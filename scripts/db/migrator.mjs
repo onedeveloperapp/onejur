@@ -70,6 +70,14 @@ async function bootstrap(sql, environment) {
   return row.name;
 }
 
+/** The environment a database says it is, or null when the migrator never ran there. Reads only. */
+async function readEnvironment(sql) {
+  const [{ exists }] = await sql`select to_regclass('ops.environment') is not null as exists`;
+  if (!exists) return null;
+  const [row] = await sql`select name from ops.environment`;
+  return row?.name ?? null;
+}
+
 /** One transaction, with the lock wait bounded and a few more tries when the lock was not had in time. */
 async function inTransaction(sql, work, { log, label }) {
   for (let attempt = 1; ; attempt += 1) {
@@ -92,15 +100,16 @@ async function inTransaction(sql, work, { log, label }) {
 
 /**
  * @param {import("postgres").Sql} sql a connection with the rights to change the schema (one connection, max 1)
- * @param {{ environment: string, checkAncestry?: boolean, log?: (line: string) => void, commit?: string | null, dbDir?: string }} options
+ * @param {{ environment: string, checkAncestry?: boolean, log?: (line: string) => void, commit?: string | null, dbDir?: string, dryRun?: boolean }} options
+ *   dryRun: every check, and what would be applied, writing nothing (not even the migrator's own tables).
  */
 export async function migrate(sql, options) {
-  const { environment, checkAncestry = false, log = () => {}, dbDir = DB_DIR } = options;
+  const { environment, checkAncestry = false, log = () => {}, dbDir = DB_DIR, dryRun = false } = options;
   if (!ENVIRONMENTS.includes(environment)) throw new Error(`Unknown environment ${environment}`);
   const head = options.commit === undefined ? gitHead() : options.commit;
 
-  const stored = await bootstrap(sql, environment);
-  if (stored !== environment) {
+  const stored = dryRun ? await readEnvironment(sql) : await bootstrap(sql, environment);
+  if (stored !== null && stored !== environment) {
     throw new MigrationRefused([`This database is marked "${stored}", and the caller asked for "${environment}".`]);
   }
 
@@ -108,10 +117,13 @@ export async function migrate(sql, options) {
   const repeatables = listRepeatables(dbDir);
   const reservations = readReservations(path.join(dbDir, "migrations", "NUMEROS.md"));
   const retired = readRetired(path.join(dbDir, "removidos.txt"));
+  const fresh = stored === null;
   const applied = new Map(
-    (await sql`select number, name, checksum from ops.schema_migrations`).map((r) => [r.number, r]),
+    fresh ? [] : (await sql`select number, name, checksum from ops.schema_migrations`).map((r) => [r.number, r]),
   );
-  const recorded = new Map((await sql`select path, hash, commit from ops.repeatable_objects`).map((r) => [r.path, r]));
+  const recorded = new Map(
+    fresh ? [] : (await sql`select path, hash, commit from ops.repeatable_objects`).map((r) => [r.path, r]),
+  );
 
   const problems = [];
   const byNumber = new Map();
@@ -154,7 +166,7 @@ export async function migrate(sql, options) {
   if (checkAncestry) {
     for (const object of changed) {
       const before = recorded.get(object.path);
-      if (before?.commit && !gitIsAncestor(before.commit)) {
+      if (before?.commit && !gitIsAncestor(before.commit, head ?? "HEAD")) {
         problems.push(
           `${object.path} was applied from ${before.commit.slice(0, 8)}, which this copy does not have: rebase on main first.`,
         );
@@ -162,6 +174,14 @@ export async function migrate(sql, options) {
     }
   }
   if (problems.length) throw new MigrationRefused(problems);
+  if (dryRun) {
+    return {
+      migrations: pending.map((f) => f.name),
+      repeatables: changed.map((r) => r.path),
+      environment: stored ?? environment,
+      dryRun: true,
+    };
+  }
 
   for (const file of pending) {
     await inTransaction(

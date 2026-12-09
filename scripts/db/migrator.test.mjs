@@ -199,3 +199,20 @@ test("waits for a busy lock a few times instead of failing at once", async () =>
     "it said it tried again",
   );
 });
+
+test("a dry run says what would be applied and writes nothing, not even the migrator's own tables", async () => {
+  const f = await fixture({
+    "migrations/0001_a.sql": "create schema app;",
+    "grants/app.sql": "grant usage on schema app to authenticated;",
+  });
+  const plan = await f.run({ dryRun: true });
+  assert.deepEqual([plan.migrations, plan.repeatables], [["0001_a.sql"], ["grants/app.sql"]]);
+  const [{ exists }] = await f.sql`select to_regclass('ops.schema_migrations') is not null as exists`;
+  assert.equal(exists, false, "the dry run created nothing");
+  await f.run();
+  f.write("migrations/0002_b.sql", "create table app.b (id int);");
+  assert.deepEqual((await f.run({ dryRun: true })).migrations, ["0002_b.sql"]);
+  const [{ count }] = await f.sql`select count(*)::int as count from ops.schema_migrations`;
+  assert.equal(count, 1, "the dry run applied nothing");
+  await refusal(f.run({ dryRun: true, environment: "producao" }), 'marked "testes"');
+});
