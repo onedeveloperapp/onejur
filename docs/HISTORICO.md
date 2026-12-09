@@ -130,3 +130,12 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
   - `src/infra/action.ts` é o `action(schema, handler)`, com a validação por zod, a transação, um código no lugar de frase e as marcas que andaram na resposta.
 - **O papel do app** (`app_login`, `NOINHERIT`) foi criado no projeto Free pelo `scripts/db/papel-login.mjs`, que agora aceita vários papéis, `--noinherit` e a gravação direta no `.env.local`. As medidas 13 e a do caminho de ponta a ponta estão em `docs/medidas-f0.md`.
 - **O orçamento de JavaScript** (medida 7, `scripts/orcamento-js.mjs` e `budgets.json`, no novo job `build` da CI): o piso do Next 16 com o React 19 é perto de 177 kB por página, então os orçamentos do plano foram rebaseados: o site 185 kB, as páginas leves 190 kB e a casca logada 230 kB, com catraca de 5 kB. A entrada passou a ser uma ação de servidor e deixou de levar a biblioteca do Supabase ao navegador: caiu de 242 kB para 174,9 kB.
+
+## 2026-12-09 · A vida das telas e o caminho do comando
+
+- **O caminho do comando** (`src/infra/db.costura.test.ts`, pelo módulo `db` de verdade): um ato audita, abre a atenção, grava no registro do Onejuri e enfileira um trabalho numa transação, e responde com as marcas que andaram. Uma recusa desfaz tudo e nunca escreve para outro escritório. A leitura em pipeline obedece às regras do escritório, e uma sessão encerrada é recusada. São quatro testes, que provam o "pronto quando" de F0 sem pôr dado de demonstração no projeto Free. Os arquivos de costura passaram a rodar um de cada vez, porque dividem um banco.
+- **A vida das telas:**
+  - `GET /api/marcas` relê as marcas pelo interceptador, que renova a sessão;
+  - `src/infra/live/live-marks.tsx` escuta o canal privado do escritório e chama `router.refresh()` só quando um assunto da tela andou, perguntando no ritmo do plano quando não há socket;
+  - a página `/kit`, só em desenvolvimento (`KIT_PAGE=on`), mostra as marcas, o que espera e a ilha viva.
+- **A medida 5** fechou no projeto Free (`docs/medidas-f0.md`): o canal privado com a regra funciona, outro escritório é recusado, e uma escrita chega à tela em cerca de 370 ms.

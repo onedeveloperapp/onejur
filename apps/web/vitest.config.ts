@@ -5,6 +5,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
+    // The seam files share one database: one file at a time, so a worker of one never takes another's job.
+    fileParallelism: false,
     include: ["src/**/*.test.ts", "worker/**/*.test.ts"],
     testTimeout: 30_000,
     hookTimeout: 30_000,
