@@ -19,17 +19,26 @@ export const handlers: Record<string, Handler> = {
     await sql`select 1`;
   },
 
+  // The hourly net (docs/PLANO.md 4.5): the schedule's run fans out one job per kind by event, and each asks its own
+  // set query in the transaction that ends it. What it enqueued is logged; the operator hears of it by the alert.
+  "ops.reconcile":
+    async ({ job, log }) =>
+    async (tx) => {
+      const [row] = await tx<{ count: number }[]>`select worker.reconcile(${job.key}) as count`;
+      if (job.key && row?.count) log("reconciled", { kind: job.key, count: row.count });
+    },
+
   // Reserve, then send, once (docs/PLANO.md 4.5): the notice is marked 'sending' before the provider is called, and a
   // retry of this job sends it again under the same key, which the provider keeps to one e-mail. A refusal fails the
   // notice; a key seen with another message leaves it unconfirmed; what the provider did not say is tried again.
   "ops.email_send": async ({ job, sql, signal, log }) => {
     const [notice] = await sql<NoticeRow[]>`
-      select id, org_id, kind, channel, subject_type, subject_id, recipient, occurrence, reserved_at
+      select id, org_id, kind, channel, subject_type, subject_id, recipient, occurrence, params, reserved_at
       from worker.notice_sending(${job.key}, ${job.attempts > 1})`;
     if (!notice) return; // sent, failed, skipped or unconfirmed already: nothing more to do
     if (notice.channel !== "email") throw new PermanentError("notice_not_email");
     const render = emailRenderers()[notice.kind];
-    const rendered = render ? await render({ sql, notice, payload: job.payload }) : null;
+    const rendered = render ? await render({ sql, notice }) : null;
     if (!rendered) return done(notice.id, "skipped", render ? "nothing_to_send" : "no_renderer");
     const { html, text } = layout(rendered.content);
     const outcome = await emailSender().send(

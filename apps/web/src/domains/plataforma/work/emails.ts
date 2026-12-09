@@ -1,11 +1,11 @@
 // The platform's e-mails: the alert to the operators (docs/PLANO.md 4.5), reserved by the tick when a condition passes
-// its limit in ref.settings, with its numbers in the job's payload. In Portuguese like the operator's console.
+// its limit in ref.settings, with its numbers on the notice (params). In Portuguese like the operator's console.
 import { fill } from "../../../infra/catalog.ts";
 import { operatorAddresses } from "../../../infra/email.ts";
 import type { EmailRenderer } from "../../../infra/notices.ts";
 import messages from "../messages.pt-BR.json" with { type: "json" };
 
-const ALERTS = ["app_failure", "job_dead"] as const;
+const ALERTS = ["app_failure", "job_dead", "work_reconciled"] as const;
 type AlertKind = (typeof ALERTS)[number];
 
 const time = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -18,17 +18,18 @@ const text = (key: string): string => {
 };
 
 export const emails: Record<string, EmailRenderer> = {
-  "ops.alert": async ({ payload }) => {
-    const alert = String(payload.alert ?? "") as AlertKind;
+  "ops.alert": async ({ notice }) => {
+    const params = notice.params;
+    const alert = String(params.alert ?? "") as AlertKind;
     if (!ALERTS.includes(alert)) return null;
     const to = operatorAddresses();
     if (to.length === 0) return null;
-    const startedAt = new Date(String(payload.window_start));
-    const count = Number(payload.count ?? 0);
+    const startedAt = new Date(String(params.window_start));
+    const count = Number(params.count ?? 0);
     const values = {
-      where: String(payload.key ?? ""),
+      where: String(params.key ?? ""),
       count,
-      code: typeof payload.code === "string" && payload.code ? payload.code : text("email.alert.no_code"),
+      code: typeof params.code === "string" && params.code ? params.code : text("email.alert.no_code"),
       since: fill(text("email.alert.since"), { time: time.format(startedAt), day: day.format(startedAt) }),
     };
     return {

@@ -28,6 +28,12 @@ export interface KindDeclaration {
   backoffSeconds: readonly number[];
   /** For a periodic kind: the cadence, as a PostgreSQL interval ("10 minutes"). */
   every?: string;
+  /**
+   * For a kind by event or by stored instant: the SQL function, with no arguments and answering how many jobs it
+   * enqueued, that asks the domain's rows again what is due and has no job (the queue is never the truth). A kind by
+   * event is asked once an hour (ops.reconcile); a kind by instant at every tick.
+   */
+  reconciler?: string;
   source?: string;
   moduleKey?: string;
   perFirmCap?: number;

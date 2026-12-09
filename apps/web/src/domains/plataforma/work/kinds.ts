@@ -13,22 +13,36 @@ export const kinds: readonly KindDeclaration[] = [
     every: "10 minutes",
   },
   {
+    // The hourly net of the kinds by event: the schedule's run enqueues one per kind that names a reconciler (keyed by
+    // that kind), and each runs its set query in the transaction that ends it (worker.reconcile).
+    kind: "ops.reconcile",
+    lane: "maintenance",
+    trigger: "P",
+    leaseSeconds: 120,
+    maxAttempts: 3,
+    backoffSeconds: [300, 900],
+    every: "1 hour",
+  },
+  {
     // One e-mail of a reserved notice (ops.outbound_notices), keyed by the notice. Its tries span about ten minutes,
     // well inside the half hour after which a send left in 'sending' is unconfirmed; the lease is longer than the
     // provider's timeout.
     kind: "ops.email_send",
     lane: "send",
     trigger: "E",
+    reconciler: "worker.reconcile_email_send",
     leaseSeconds: 45,
     maxAttempts: 5,
     backoffSeconds: [20, 60, 180, 300],
   },
   {
     // Bytes no row keeps any more (a rejected file, an expired reservation, a file taken back), keyed by bucket and
-    // path. The database says first which paths no reserved or stored row names; only those are removed.
+    // path. The database says first which paths no reserved or stored row names; only those are removed. Its hourly net
+    // is the one for orphan bytes (parity CA-056).
     kind: "ops.storage_remove",
     lane: "maintenance",
     trigger: "E",
+    reconciler: "worker.reconcile_storage_remove",
     leaseSeconds: 60,
     maxAttempts: 6,
     backoffSeconds: [60, 300, 900, 3600],

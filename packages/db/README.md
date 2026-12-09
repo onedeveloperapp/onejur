@@ -26,7 +26,9 @@ the free project.
   reference data (the platform's revision). Every table is declared in `ops.mark_sources` in the migration that creates
   it (marks, reference or exempt with the reason); a catalog invariant fails on a table in none.
 - `seeds/` — idempotent upserts of the platform's data, applied last and again whenever their text changes.
-  `seeds/_gerado/ops.job_kinds.sql` is written by `npm run db:gen` from each domain's `work/kinds.ts`. The platform's data (instructions, module versions, court references), from
+  `seeds/_gerado/ops.job_kinds.sql` is written by `npm run db:gen` from each domain's `work/kinds.ts`, with each kind's
+  trigger and, for a kind by event or by stored instant, its reconciler (`worker.reconcile_<what>()`, the set query that
+  enqueues what is due and has no job): the generator refuses a kind without one. The platform's data (instructions, module versions, court references), from
   `C:\AppsProjects\_sementes-one-2026-12-08` and with the name Onejuri.
 - `tests/_fixture.sql` (and any `tests/_*.sql`) — applied to the test template after the migrations: invented people
   (`tests.person`), firms and memberships (`tests.firm`, `tests.member`, `tests.two_firms()`), the sign-in the server

@@ -81,8 +81,12 @@ describe.skipIf(!url)("the worker against the database", () => {
     await admin`select private.enqueue('tests.eco', 'acordar:1', null)`;
     expect(await waitFor(async () => seen.includes("acordar:1"), 3_000)).toBe(true);
     expect(Date.now() - enqueued).toBeLessThan(1_000);
-    const [run] = await admin`select outcome from ops.job_runs where key = 'acordar:1'`;
-    expect(run?.outcome).toBe("done");
+    // The handler runs before the transaction that records the run commits: the record is awaited, not assumed.
+    expect(
+      await waitFor(
+        async () => (await admin`select 1 from ops.job_runs where key = 'acordar:1' and outcome = 'done'`).length > 0,
+      ),
+    ).toBe(true);
     await worker.stop();
     await work.end();
     await session.end();

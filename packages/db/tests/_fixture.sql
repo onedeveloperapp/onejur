@@ -114,9 +114,9 @@ $$;
 grant execute on function tests.as_worker() to public;
 
 -- Kinds only the tests run: one on the core lane, with a short lease and two retries, and one periodic.
-insert into ops.job_kinds (kind, lane, lease_seconds, max_attempts, backoff_seconds) values
-  ('tests.eco', 'core', 30, 3, '{1,2}'),
-  ('tests.periodico', 'maintenance', 60, 3, '{10}')
+insert into ops.job_kinds (kind, lane, trigger, lease_seconds, max_attempts, backoff_seconds) values
+  ('tests.eco', 'core', 'E', 30, 3, '{1,2}'),
+  ('tests.periodico', 'maintenance', 'P', 60, 3, '{10}')
 on conflict (kind) do nothing;
 insert into ops.schedules (kind, cadence, next_run) values ('tests.periodico', interval '1 hour', now() - interval '3 hours')
 on conflict (kind) do nothing;

@@ -142,12 +142,15 @@ export async function startWorker(options: WorkerOptions): Promise<RunningWorker
   async function turn() {
     const now = Date.now();
     if (now >= nextTickAt) {
-      const [row] = await work<{ tick: { next_due: string | null; scheduled: number; expired: number } }[]>`
+      const [row] = await work<
+        { tick: { next_due: string | null; scheduled: number; expired: number; reconciled: number } }[]
+      >`
         select worker.tick(${process}, ${names}, ${options.host ?? null}, ${options.commit ?? null}, ${lanes}) as tick`;
       nextTickAt = now + tickMs;
       nextDue = row?.tick.next_due ? Date.parse(row.tick.next_due) : null;
-      if (row && (row.tick.scheduled > 0 || row.tick.expired > 0)) pending = true;
+      if (row && (row.tick.scheduled > 0 || row.tick.expired > 0 || row.tick.reconciled > 0)) pending = true;
       if (row?.tick.expired) log("leases_expired", { count: row.tick.expired });
+      if (row?.tick.reconciled) log("instants_reconciled", { count: row.tick.reconciled });
     }
     if (nextDue !== null && nextDue <= Date.now()) pending = true;
     if (!pending) return;

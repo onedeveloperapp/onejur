@@ -1,5 +1,6 @@
 -- The person's browser says the bytes reached the upload address: the worker measures them now (docs.file_measure,
--- on the core lane). Only the person who reserved it, in their own firm, never in a visit. Answers the file's state:
+-- on the core lane). The file keeps when it was finished, so the hourly net asks the measure again if its job was
+-- lost (worker.reconcile_file_measure). Only the person who reserved it, in their own firm, never in a visit. Answers the file's state:
 -- `measuring` while the measure is due, `stored` or `rejected` once it was done (a second call changes nothing).
 create or replace function api.file_finish(p_file uuid) returns text
 language plpgsql volatile security definer set search_path = ''
@@ -28,6 +29,7 @@ begin
   if f.reserved_until <= now() then
     raise exception 'reservation_expired' using errcode = '22023';
   end if;
+  update docs.files set finished_at = coalesce(finished_at, now()) where id = f.id;
   perform private.enqueue('docs.file_measure', f.id::text, f.org_id, '{}'::jsonb, now());
   return 'measuring';
 end

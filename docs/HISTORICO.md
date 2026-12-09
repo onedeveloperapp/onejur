@@ -230,3 +230,34 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
   trabalhador pode estar com o alerta na mão nesse instante: agora ele espera o aviso.
 - **Falta:** a tela de envio vem com o kit, depois do D2; a rede que acha bytes sem registro, deixados por uma queda,
   vem com a moldura de `ops.reconcile`. A CA-055 e a CA-056 ficam abertas até lá.
+
+## 2026-12-09 · Os conciliadores: o que a fila perdeu volta a ela (0010)
+
+A fila nunca é a verdade (regra 6; PLANO 4.5): cada tipo por evento ou por instante guardado nomeia a consulta de
+conjunto que pergunta de novo, às linhas do próprio domínio, o que está devido e não tem trabalho, e o enfileira.
+
+- **O catálogo:** `ops.job_kinds` ganha `trigger` (E, I, P) e `reconciler` (um `regprocedure`, que o seed gerado
+  escreve e o cast confere). O gerador recusa um tipo por evento ou por instante sem a sua rede, e um periódico com
+  uma; o teste do registro e o pgTAP conferem o mesmo.
+- **Por evento, de hora em hora:** `ops.reconcile` (periódico, raia `maintenance`) roda primeiro sem chave e enfileira
+  um `ops.reconcile` por tipo por evento, com a chave do tipo, para que cada um rode, falhe e fique registrado sozinho
+  (`worker.reconcile`). As três redes de agora: a medida que uma pessoa finalizou e a fila perdeu
+  (`docs.files.finished_at`, gravado pelo `file_finish`); o e-mail de um aviso ainda reservado, até
+  `notice_reconcile_hours` (24); e os bytes sem registro (CA-056): um objeto do balde `firm-files`, no formato de um
+  arquivo de escritório, com mais de uma hora e que nenhuma linha nomeia, no máximo mil por hora, removido por
+  `ops.storage_remove`, que ainda pergunta ao banco antes de apagar.
+- **Por instante, a cada batida:** o `tick` sonda o índice parcial de cada tipo por instante do processo
+  (`worker.reconcile_instants`): a reserva vencida e o arquivo devolvível cujo instante passou. O instante de devolver
+  agora é guardado (`docs.files.take_back_at`), e o `file_take_back` espera por ele se rodar antes; um arquivo em uso
+  perde o instante, para nenhuma rede o trazer de volta. Um arquivo de um propósito que não devolve nada nunca é
+  devolvido, qualquer que seja o trabalho que o nomeie (antes, era).
+- **Um trabalho morto espera o operador:** a rede só enfileira o assunto que não tem trabalho em estado nenhum. O que
+  ela acha conta o alerta `work_reconciled`, e o operador recebe um e-mail, no máximo um por tipo por hora.
+- **O aviso guarda os seus números:** `ops.outbound_notices.params` (ids e números, nunca dado de pessoa) e
+  `private.notice_reserve(..., p_params)`, para que o e-mail cujo trabalho se perdeu seja escrito de novo só pela
+  linha; o renderizador lê o aviso, não o trabalho.
+- **Provas:** `tests/ops/conciliadores.sql` (27 asserções, dois escritórios) e um teste de costura em que a medida que
+  a fila perdeu volta pela rede e o arquivo é guardado. O teste do despertar lia o registro da execução no instante em
+  que o tratador rodava, antes do commit do trabalhador: agora espera o registro.
+- **Falta de F0 nesta moldura:** `ops.attention_reconcile` e `ops.partitions`. A CA-056 fica aberta até a tela e a
+  caminhada.

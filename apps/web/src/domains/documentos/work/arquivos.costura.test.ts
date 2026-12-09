@@ -53,8 +53,8 @@ describe.skipIf(!url)("the firm's files", () => {
   });
 
   afterAll(async () => {
-    // The measure this file let die raised its alert; the next file reads the alerts as its own.
-    await admin`delete from ops.alerts where kind = 'job_dead' and key = 'docs.file_measure'`;
+    // The measure this file let die, and the one it lost, raised their alerts; the next file reads the alerts as its own.
+    await admin`delete from ops.alerts where kind in ('job_dead', 'work_reconciled') and key = 'docs.file_measure'`;
     await work.end({ timeout: 5 });
     await session.end({ timeout: 5 });
     await admin.end({ timeout: 5 });
@@ -67,11 +67,18 @@ describe.skipIf(!url)("the firm's files", () => {
     return { sub: person, role: "authenticated", aal: "aal1", session_id: row!.id as string };
   };
 
-  /** A worker of the documents' lanes, with Storage in memory. */
-  async function worker() {
+  /** Storage in memory, in the app's place. */
+  function memoryStore() {
     store = new FakeObjectStore({ maxBytes: 1024 });
     replaceObjectStore(() => store);
-    const kinds = registry().filter((k) => k.kind.startsWith("docs.") || k.kind === "ops.storage_remove");
+  }
+
+  /** A worker of the documents' lanes, with Storage in memory (and the hourly net, when a test asks for it). */
+  async function worker(options: { extra?: readonly string[]; keepStore?: boolean } = {}) {
+    if (!options.keepStore) memoryStore();
+    const kinds = registry().filter(
+      (k) => k.kind.startsWith("docs.") || k.kind === "ops.storage_remove" || options.extra?.includes(k.kind),
+    );
     running.push(
       await startWorker({
         process: "t-arquivos",
@@ -135,6 +142,22 @@ describe.skipIf(!url)("the firm's files", () => {
     expect(signed.ok).toBe(true);
     const b = await signedIn(ids.personB);
     expect((await readFileToOpen(b, file.fileId)).file).toBeNull();
+  });
+
+  it("measures a file whose measure the queue lost, once the hourly net asks again", async () => {
+    memoryStore();
+    const a = await signedIn(ids.personA);
+    // Sent and finished with no worker running, then the queue loses the measure.
+    const file = await send(a, "upload", "Perdido.pdf", PDF);
+    await admin`delete from ops.jobs where kind = 'docs.file_measure' and key = ${file.fileId}`;
+    // The net of this one kind, as the hourly run fans it out (the fan-out itself is pgTAP's: ops/conciliadores).
+    await admin`select private.enqueue('ops.reconcile', 'docs.file_measure')`;
+    await worker({ extra: ["ops.reconcile"], keepStore: true });
+    expect(await settled(file.fileId)).toMatchObject({ state: "stored", rejected_reason: null });
+    const [alert] = await admin<{ code: string }[]>`
+      select code from ops.alerts where kind = 'work_reconciled' and key = 'docs.file_measure'`;
+    expect(alert?.code).toBe("1");
+    await admin`delete from ops.alerts where kind = 'work_reconciled' and key = 'docs.file_measure'`;
   });
 
   it("rejects a page renamed to .pdf, and its bytes leave the bucket", async () => {

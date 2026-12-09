@@ -5,7 +5,7 @@ grant select on docs.files to authenticated;
 grant select on msg.notifications, msg.bell_state to authenticated;
 grant usage on schema msg to authenticated;
 grant execute on function
-  private.notice_reserve(text, uuid, text, text, text, text, text),
+  private.notice_reserve(text, uuid, text, text, text, text, text, jsonb),
   private.record_event(text, text, uuid, text, jsonb),
   private.access_link_create(text, uuid, text, text, timestamptz),
   private.access_link_revoke(uuid),

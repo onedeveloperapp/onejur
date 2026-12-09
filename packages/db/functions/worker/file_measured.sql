@@ -1,7 +1,8 @@
 -- The worker's measure of a reserved file, applied in the transaction that ends its job: kept when the bytes are of a
 -- type the purpose takes and within its size, rejected otherwise, with the reason; `p_reason` is the worker's own
 -- (not_uploaded: no bytes at the path; too_large: the size alone said so, unread). A rejected file's bytes are removed
--- by ops.storage_remove; a kept file of a purpose that takes files back gets its docs.take_back_upload. A file
+-- by ops.storage_remove; a kept file of a purpose that takes files back stores the instant it is due (take_back_at,
+-- the tick's net) and gets its docs.take_back_upload then. A file
 -- measured once is never measured again: the state it has is the answer.
 create or replace function worker.file_measured(
   p_file uuid,
@@ -45,7 +46,9 @@ begin
     mime = coalesce(v_mime, mime),
     pages = case when v_reason is null and p_pages > 0 then p_pages end,
     rejected_reason = v_reason,
-    measured_at = now()
+    measured_at = now(),
+    take_back_at = case when v_reason is null and r.take_back_hours is not null
+      then f.created_at + make_interval(hours => r.take_back_hours) end
   where id = f.id;
 
   perform private.record_audit(

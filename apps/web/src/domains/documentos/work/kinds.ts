@@ -8,6 +8,7 @@ export const kinds: readonly KindDeclaration[] = [
     kind: "docs.file_measure",
     lane: "core",
     trigger: "E",
+    reconciler: "worker.reconcile_file_measure",
     leaseSeconds: 120,
     maxAttempts: 5,
     backoffSeconds: [10, 60, 300],
@@ -18,16 +19,18 @@ export const kinds: readonly KindDeclaration[] = [
     kind: "docs.expire_reservation",
     lane: "maintenance",
     trigger: "I",
+    reconciler: "worker.reconcile_expire_reservation",
     leaseSeconds: 30,
     maxAttempts: 5,
     backoffSeconds: [60, 300, 900],
   },
   {
-    // A kept file of a purpose that takes files back, its hours after the reservation (I): when nothing names it, its
-    // row goes and then its bytes. Keyed by the file.
+    // A kept file of a purpose that takes files back, its hours after the reservation (I: docs.files.take_back_at,
+    // written when it is kept): when nothing names it, its row goes and then its bytes. Keyed by the file.
     kind: "docs.take_back_upload",
     lane: "maintenance",
     trigger: "I",
+    reconciler: "worker.reconcile_take_back_upload",
     leaseSeconds: 30,
     maxAttempts: 5,
     backoffSeconds: [60, 300, 900],

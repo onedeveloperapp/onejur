@@ -1,5 +1,6 @@
 -- One statement a minute, and the only one of an idle minute (docs/PLANO.md 4.5): the process's beat, the periodic
 -- kinds that are due turned into jobs (late means postponed, never lost: one run, and the next a cadence later), the
+-- stored instants already due that lost their job enqueued again (worker.reconcile_instants, one probe per kind), the
 -- expired leases given back, the marks folded if nobody folded them, the alerts past their limit told to the operators,
 -- and when to wake next for the kinds this process knows.
 drop function if exists worker.tick(text, text, text, text[]);
@@ -19,6 +20,7 @@ declare
   v_expired int := 0;
   v_folded int;
   v_alerts int;
+  v_reconciled int;
 begin
   -- The fold, if nobody folded since the last write: one index probe when no firm is dirty.
   v_folded := worker.fold_marks(200);
@@ -41,6 +43,8 @@ begin
     v_scheduled := v_scheduled + 1;
   end loop;
 
+  v_reconciled := worker.reconcile_instants(p_kinds);
+
   for j in select * from ops.jobs where state = 'running' and locked_until < now() for update skip locked loop
     perform private.job_retry_or_kill(j, 'lease_expired', true, 'lease_expired');
     v_expired := v_expired + 1;
@@ -49,6 +53,7 @@ begin
   return jsonb_build_object(
     'scheduled', v_scheduled,
     'expired', v_expired,
+    'reconciled', v_reconciled,
     'folded', v_folded,
     'alerts', v_alerts,
     'next_due', worker.next_due(p_kinds)

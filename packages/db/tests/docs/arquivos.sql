@@ -171,10 +171,12 @@ select ok(
   'a kept file of a purpose that takes files back is due its hours after the reservation'
 );
 insert into tests.uses (file_id) values (tests.id('f5'));
+-- The time of a pgTAP file does not move: the instant is brought to now instead.
+update docs.files set take_back_at = now() where id in (tests.id('f5'), tests.id('f6'));
 select tests.as_worker();
 select is(worker.file_take_back(tests.id('f5')), 'in_use', 'a file something names stays');
 select is(worker.file_take_back(tests.id('f6')), 'taken_back', 'a file nothing names is taken back');
-select is(worker.file_take_back(tests.id('f1')), 'taken_back', 'any kept file the job names, when nothing names it');
+select is(worker.file_take_back(tests.id('f1')), 'nothing', 'a file of a purpose that takes nothing back stays, whatever job names it');
 select tests.sign_out();
 select results_eq(
   $$ select id from docs.files where id in (tests.id('f5'), tests.id('f6')) $$,

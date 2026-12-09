@@ -25,9 +25,9 @@ select is(
   'the e-mail is a job keyed by the notice'
 );
 select is(
-  (select payload - 'window_start' from ops.jobs where kind = 'ops.email_send'),
+  (select params - 'window_start' from ops.outbound_notices where kind = 'ops.alert'),
   '{"alert": "app_failure", "key": "action:/casos/abrir", "code": "23505", "count": 5}'::jsonb,
-  'which carries the numbers, so every try writes the same e-mail'
+  'whose notice carries the numbers, so every try, and a send the net asks again, writes the same e-mail'
 );
 
 -- Once per condition and hour.

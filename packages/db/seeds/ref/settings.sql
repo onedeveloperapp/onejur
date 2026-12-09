@@ -2,9 +2,14 @@
 -- alert_<kind>: how many in a window of 15 minutes make an alert to the operators (private.alerts_raise).
 insert into ref.settings (key, value) values
   ('alert_app_failure', '5'::jsonb),
-  ('alert_job_dead', '1'::jsonb)
+  ('alert_job_dead', '1'::jsonb),
+  ('alert_work_reconciled', '1'::jsonb)
 on conflict (key) do nothing;
 -- file_reservation_minutes: how long a reserved upload waits for its bytes; longer than the two hours a signed upload
 -- address lives (UPLOAD_ADDRESS_SECONDS in @onejuri/storage), so no bytes arrive after the reservation is forgotten.
 insert into ref.settings (key, value) values ('file_reservation_minutes', '125'::jsonb)
+on conflict (key) do nothing;
+-- notice_reconcile_hours: how old a reserved e-mail notice whose job was lost may be for the hourly net to send it
+-- (worker.reconcile_email_send); an older one is no longer the message that was due.
+insert into ref.settings (key, value) values ('notice_reconcile_hours', '24'::jsonb)
 on conflict (key) do nothing;

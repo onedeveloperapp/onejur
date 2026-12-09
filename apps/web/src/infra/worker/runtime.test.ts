@@ -15,6 +15,13 @@ describe("the worker's registry", () => {
       if (kind.trigger === "P") expect(kind.every).toBeTruthy();
     }
   });
+
+  it("gives every kind by event or by stored instant its net, and no periodic kind one (the queue is never the truth)", () => {
+    for (const kind of registry()) {
+      if (kind.trigger === "P") expect(kind.reconciler, kind.kind).toBeUndefined();
+      else expect(kind.reconciler, kind.kind).toMatch(/^worker\.reconcile_[a-z_]+$/);
+    }
+  });
 });
 
 describe("the code of a failure", () => {
