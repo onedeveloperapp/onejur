@@ -86,13 +86,13 @@
     },
     {
       "id": "entrega-do-trabalhador-a-mao",
-      "what": "O trabalhador de desenvolvimento chega ao VPS a mão, desta máquina, por receber.sh, e as migrações do main vão ao banco de desenvolvimento por npm run db:migrate:dev a mão.",
+      "what": "O job dev da CI existe, mas espera os seus segredos: até lá, o trabalhador de desenvolvimento chega ao VPS a mão, desta máquina, por receber.sh, e as migrações do main vão ao banco de desenvolvimento por npm run db:migrate:dev a mão.",
       "owner": "usuario",
-      "ends_when": "Os segredos do job dev estão no GitHub e o job dev da CI entrega o trabalhador e aplica as migrações a cada push no main.",
+      "ends_when": "O usuário cria a chave de entrega restrita a receber.sh dev no authorized_keys do usuário one do VPS e os segredos DEV_DATABASE_URL, VPS_DEV_DEPLOY_KEY e VPS_KNOWN_HOSTS no GitHub, e o job dev entrega o trabalhador depois de um push no main.",
       "review_on": "2026-12-12",
       "leaves_with": {
         "paths": ["CLAUDE.md", ".github/workflows/pipeline.yml"],
-        "notes": "A linha do CLAUDE.md com o comando de entrega a mão sai; o pipeline ganha o job dev."
+        "notes": "A linha do CLAUDE.md com o comando de entrega a mão fica só como o caminho manual; o aviso do job dev de que espera os segredos deixa de aparecer."
       }
     }
   ]

@@ -356,3 +356,15 @@ partições.
 - **Medida 14 (fechada):** `scripts/medidas/memoria-worktree.mjs` mede uma worktree em uso (o Postgres embutido, o
   `next dev` com as rotas compiladas e o `tsc`): 0,7 a 0,85 GB, com a máquina em 0,7 a 1,3 GB livres. Cabe um
   `next dev` e um Postgres por vez; o detalhe e a regra estão em `docs/medidas-f0.md`, e a U6 é do usuário.
+
+## 2026-12-09 · O job `dev` da CI, à espera dos segredos
+
+- **`.github/workflows/pipeline.yml`, o job `dev`:** num push ao `main` que muda o banco ou o trabalhador
+  (`packages/`, `scripts/db/`, `infra/`, `apps/web/worker/`, `apps/web/src/infra/` ou `domains/`, o lockfile), depois
+  de `checar` e `banco`, aplica a migração do `main` ao projeto Free e entrega o trabalhador do commit ao VPS por
+  `receber.sh`, uma entrega por vez. Sem `DEV_DATABASE_URL`, `VPS_DEV_DEPLOY_KEY` e `VPS_KNOWN_HOSTS`, deixa um aviso
+  e não faz nada.
+- **`scripts/db/migrate-dev.mjs`** lê a URL de `DEV_DATABASE_URL` quando o ambiente a tem (a CI), com a mesma
+  conferência do pooler e sem imprimir o valor; nesta máquina continua lendo o `.env.local`.
+- **Do usuário:** a chave de entrega e os três segredos. A tentativa de criar a chave daqui foi recusada pelo modo
+  automático, e a seção 3 do plano já dá esse passo ao usuário.

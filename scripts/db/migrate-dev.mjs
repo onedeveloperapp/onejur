@@ -6,10 +6,11 @@
  *   npm run db:migrate:dev -- --plan    say what would be applied, writing nothing
  *
  * It fetches origin, copies packages/db and scripts/db of origin/main into .cache/migrate-dev/<commit>/ and runs that
- * copy's migrator against DATABASE_SESSION_URL from apps/web/.env.local (the session pooler), as the environment
+ * copy's migrator against DATABASE_SESSION_URL from apps/web/.env.local (the session pooler; in the CI's `dev` job,
+ * DEV_DATABASE_URL from the environment, its secret), as the environment
  * "desenvolvimento", with the ancestry check on: a database marked as another environment, or an object applied from
- * a commit main does not have, stops it. Until the CI's `dev` job exists this is the one way the free project is
- * migrated. It prints no credential: the URL is read by name and never echoed, not even in an error.
+ * a commit main does not have, stops it. The CI's `dev` job runs it after every push to main that changes the
+ * database or the worker; by hand, it is the same command. It prints no credential: the URL is read by name and never echoed, not even in an error.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -22,7 +23,9 @@ const plan = process.argv.includes("--plan");
 const git = (args, encoding = "utf8") =>
   execFileSync("git", args, { cwd: ROOT, encoding, stdio: ["ignore", "pipe", "pipe"] });
 
-function sessionUrl() {
+function readUrl() {
+  const fromEnv = process.env.DEV_DATABASE_URL?.trim();
+  if (fromEnv) return { value: fromEnv, name: "DEV_DATABASE_URL" };
   const file = path.join(ROOT, "apps", "web", ".env.local");
   if (!fs.existsSync(file))
     throw new Error("apps/web/.env.local is missing: the user types the free project's keys there.");
@@ -37,14 +40,18 @@ function sessionUrl() {
         .replace(/^["']|["']$/gu, "")
     : "";
   if (!value) throw new Error("DATABASE_SESSION_URL is empty in apps/web/.env.local.");
+  return { value, name: "DATABASE_SESSION_URL" };
+}
+
+function sessionUrl() {
+  const { value, name } = readUrl();
   let host;
   try {
     host = new URL(value).hostname;
   } catch {
-    throw new Error("DATABASE_SESSION_URL does not read as a URL (its value is not shown).");
+    throw new Error(`${name} does not read as a URL (its value is not shown).`);
   }
-  if (!/\.pooler\.supabase\.com$/u.test(host))
-    throw new Error("DATABASE_SESSION_URL is not a Supabase pooler address.");
+  if (!/\.pooler\.supabase\.com$/u.test(host)) throw new Error(`${name} is not a Supabase pooler address.`);
   return { value, host };
 }
 

@@ -1,5 +1,5 @@
-# The one flow of the repository (docs/PLANO.md 3.1). F0 starts it with the jobs that have something to run; the
-# plan's other jobs (plano, build, dev, entregar, avaliar) join as their parts exist.
+# The one flow of the repository (docs/PLANO.md 3.1). F0 starts it with the jobs that have something to run (checar,
+# banco, build, dev); the plan's other jobs (plano, entregar, avaliar) join as their parts exist.
 #
 # - A push that changes only documents or the harness costs nothing (paths-ignore); the pre-commit hook checks the
 #   harness on every commit anyway.
@@ -90,3 +90,64 @@ jobs:
           (cd apps/web && npx next start --port 3200 > /tmp/next.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3200/ && break; sleep 1; done
           node scripts/orcamento-js.mjs http://localhost:3200
+
+  # The free project and the development worker follow main (docs/PLANO.md 3.1 and 4.8): after checar and banco pass
+  # on a push to main that changes the database or the worker, main's migration first, then this commit's worker
+  # through receber.sh, with a deploy key that can run nothing else. Without its secrets (DEV_DATABASE_URL,
+  # VPS_DEV_DEPLOY_KEY, VPS_KNOWN_HOSTS) it says so and does nothing. One delivery at a time.
+  dev:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [checar, banco]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: dev
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Whether the secrets exist and this push changes the database or the worker
+        id: need
+        env:
+          HAS_DB: ${{ secrets.DEV_DATABASE_URL != '' }}
+          HAS_KEY: ${{ secrets.VPS_DEV_DEPLOY_KEY != '' && secrets.VPS_KNOWN_HOSTS != '' }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$HAS_DB" != "true" ] || [ "$HAS_KEY" != "true" ]; then
+            echo "::notice::The dev job waits for its secrets: DEV_DATABASE_URL, VPS_DEV_DEPLOY_KEY and VPS_KNOWN_HOSTS."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -qE '^(packages/|scripts/db/|infra/|apps/web/worker/|apps/web/src/(infra|domains)/|apps/web/package\.json|package-lock\.json)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Nothing of the database or the worker changed: the free project and the worker stay as they are."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v7
+        if: steps.need.outputs.run == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.need.outputs.run == 'true'
+        run: npm ci --no-audit --no-fund
+      - name: Main's migration on the free project, first
+        if: steps.need.outputs.run == 'true'
+        env:
+          DEV_DATABASE_URL: ${{ secrets.DEV_DATABASE_URL }}
+        run: npm run -s db:migrate:dev
+      - name: This commit's worker to the development VPS, through receber.sh
+        if: steps.need.outputs.run == 'true'
+        env:
+          DEPLOY_KEY: ${{ secrets.VPS_DEV_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          npm run -s build:worker -w @onejuri/web
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          tar -C apps/web/dist/worker -cf - main.mjs main.mjs.map manifest.json \
+            | ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes one@187.53.106.93 dev
+          rm -f ~/.ssh/deploy
