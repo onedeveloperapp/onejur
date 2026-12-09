@@ -120,3 +120,12 @@ insert into ops.job_kinds (kind, lane, lease_seconds, max_attempts, backoff_seco
 on conflict (kind) do nothing;
 insert into ops.schedules (kind, cadence, next_run) values ('tests.periodico', interval '1 hour', now() - interval '3 hours')
 on conflict (kind) do nothing;
+
+-- Kinds of attention and of Onejuri's work only the tests use.
+insert into ref.attention_kinds (kind, grp, icon, message_key, for_functions, needs) values
+  ('tests.aviso', 'teste', 'bell', 'teste.aviso', null, '{}'),
+  ('tests.so_advogado', 'teste', 'scales', 'teste.so_advogado', array['advogado']::core.firm_function[], '{}'),
+  ('tests.so_gestao', 'teste', 'gear', 'teste.so_gestao', null, array['manages'])
+on conflict (kind) do nothing;
+insert into ref.work_kinds (kind, minutes, description) values ('tests.feito', 5, 'Um ato de teste.')
+on conflict (kind) do nothing;

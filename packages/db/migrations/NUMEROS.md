@@ -9,3 +9,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0003 | principal | a trilha de auditoria e a configuração como dado | 2026-12-09 |
 | 0004 | principal | a fila única e o trabalhador | 2026-12-09 |
 | 0005 | principal | as marcas que fazem as telas viverem | 2026-12-09 |
+| 0006 | principal | a atenção e o registro do que o Onejuri fez | 2026-12-09 |

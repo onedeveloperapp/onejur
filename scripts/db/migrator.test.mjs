@@ -216,3 +216,22 @@ test("a dry run says what would be applied and writes nothing, not even the migr
   assert.equal(count, 1, "the dry run applied nothing");
   await refusal(f.run({ dryRun: true, environment: "producao" }), 'marked "testes"');
 });
+
+test("a function written again applies every grant again, since a drop inside it takes its grants", async () => {
+  const f = await fixture({
+    "migrations/0001_a.sql": "create schema app;",
+    "functions/app/one.sql":
+      "create or replace function app.one() returns int language sql immutable as $$ select 1 $$;",
+    "grants/app/one.sql": "grant execute on function app.one() to authenticated;",
+    "grants/app/schema.sql": "grant usage on schema app to authenticated;",
+  });
+  await f.run();
+  f.write(
+    "functions/app/one.sql",
+    "drop function if exists app.one();\ncreate function app.one() returns bigint language sql immutable as $$ select 1::bigint $$;",
+  );
+  const second = await f.run();
+  assert.deepEqual(second.repeatables, ["functions/app/one.sql", "grants/app/one.sql", "grants/app/schema.sql"]);
+  const [{ ok }] = await f.sql`select has_function_privilege('authenticated', 'app.one()', 'execute') as ok`;
+  assert.equal(ok, true, "the grant is back");
+});

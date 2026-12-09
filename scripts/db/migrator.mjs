@@ -166,6 +166,14 @@ export async function migrate(sql, options) {
     }
   }
   const changed = repeatables.filter((r) => recorded.get(r.path)?.hash !== r.hash);
+  // A function written again may have been dropped first (a new return type), which takes its grants with it: when any
+  // function changes, every grant is applied again (they are idempotent), in their usual place after the policies.
+  if (changed.some((r) => r.kind === "functions")) {
+    const inChanged = new Set(changed.map((r) => r.path));
+    for (const r of repeatables) if (r.kind === "grants" && !inChanged.has(r.path)) changed.push(r);
+    const order = new Map(KINDS.map((k, i) => [k, i]));
+    changed.sort((x, y) => order.get(x.kind) - order.get(y.kind) || x.path.localeCompare(y.path));
+  }
   if (checkAncestry) {
     for (const object of changed) {
       const before = recorded.get(object.path);
