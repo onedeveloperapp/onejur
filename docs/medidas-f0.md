@@ -86,3 +86,13 @@ Desta máquina, pela internet de casa (a ida e volta de um `select 1` varia de 2
   que tocam (o `tsc` e o lint são pequenos), mas não subir um segundo `next dev` nem um segundo Postgres ao mesmo
   tempo. Três sessões em F0 e F1, como a U6 recomenda, cabem nessa regra; quatro ou cinco de F3 em diante pedem
   memória livre de pelo menos 3 GB, ou a mesma regra de um `next dev` por vez.
+
+## Tomadas em 2026-12-09, os minutos da CI
+
+- **Medida 11, o `next build` e o pgTAP no runner de 2 núcleos (fechada).** Nas seis rodadas de `main` de 2026-12-09
+  com o app, o trabalhador e os 13 arquivos de pgTAP: o job `checar` levou de 31 a 39 s, o `build` (o `next build`)
+  de 39 a 44 s e o `banco` (migrações, 267 asserções, o migrador e a fila sob reservas, os gerados, a costura e o
+  pacote do trabalhador) de 47 a 55 s; os três correm lado a lado, e o push inteiro fica pronto em cerca de 1 min 15 s.
+  O GitHub fatura cada job arredondado para o minuto de cima: 3 minutos por push, contra os 19 do orçamento, e os
+  2.000 minutos do mês dão cerca de 650 pushes. Decisão: os três jobs ficam como estão, sem dividir; a medida volta
+  quando um job passar de 3 minutos, e o job `dev` soma os seus quando tiver os segredos.
