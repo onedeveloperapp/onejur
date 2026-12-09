@@ -28,6 +28,22 @@ export const handlers: Record<string, Handler> = {
       if (job.key && row?.count) log("reconciled", { kind: job.key, count: row.count });
     },
 
+  // The months of the partitioned tables, made ahead and dropped past their keep.
+  "ops.partitions":
+    async ({ log }) =>
+    async (tx) => {
+      const [row] = await tx<{ months: { created: number; dropped: number } }[]>`select worker.partitions() as months`;
+      if (row && (row.months.created || row.months.dropped)) log("partitions", row.months);
+    },
+
+  // The hourly check of the attention, fanned out the same way: each kind's rows against its predicate.
+  "ops.attention_reconcile":
+    async ({ job, log }) =>
+    async (tx) => {
+      const [row] = await tx<{ count: number }[]>`select worker.attention_reconcile(${job.key}) as count`;
+      if (job.key && row?.count) log("attention_reconciled", { kind: job.key, count: row.count });
+    },
+
   // Reserve, then send, once (docs/PLANO.md 4.5): the notice is marked 'sending' before the provider is called, and a
   // retry of this job sends it again under the same key, which the provider keeps to one e-mail. A refusal fails the
   // notice; a key seen with another message leaves it unconfirmed; what the provider did not say is tried again.

@@ -261,3 +261,32 @@ conjunto que pergunta de novo, às linhas do próprio domínio, o que está devi
   que o tratador rodava, antes do commit do trabalhador: agora espera o registro.
 - **Falta de F0 nesta moldura:** `ops.attention_reconcile` e `ops.partitions`. A CA-056 fica aberta até a tela e a
   caminhada.
+
+## 2026-12-09 · O conferente da atenção (0011) e as tabelas de acréscimo por mês (0012)
+
+Com isto, a moldura de F0 do que roda sozinho fica inteira: as redes da fila (0010), o conferente da atenção e as
+partições.
+
+- **O conferente da atenção (0011):** cada tipo de `ref.attention_kinds` nomeia o seu predicado (`predicate`, um
+  `regprocedure`), a função que responde, das linhas do próprio domínio, todo assunto que deve estar aberto agora, no
+  formato do tipo `ops.attention_due`. `ops.attention_reconcile`, de hora em hora, abre um trabalho por tipo, e cada um
+  compara as linhas do tipo com o predicado, para todos os escritórios numa instrução só: abre o que falta, fecha o
+  que não espera mais e corrige o que mudou, sem mexer no `since`. As marcas dos escritórios andam, e as telas leem de
+  novo. Qualquer correção quer dizer que um comando deixou de abrir ou fechar a sua linha: o operador recebe o alerta
+  `attention_reconciled`, com quantas foram abertas, fechadas e corrigidas. Como um tipo nomeia uma função, os tipos de
+  atenção passam a ser declarados nos seeds do domínio, que rodam depois das funções. O catálogo segue vazio; o pgTAP
+  recusa um tipo sem predicado ou com um predicado de outro formato.
+- **As partições (0012):** `ops.audit_events` e `ops.job_runs` foram recriadas particionadas por mês (UTC), com o
+  instante na chave primária, as linhas copiadas com os seus ids e as tabelas antigas apagadas; o plano pedia isso
+  desde o primeiro dia, e o 0003 e o 0004 tinham criado as duas sem partição. `ref.partitions` diz quais tabelas, quantos
+  meses à frente existem (três) e por quanto tempo um mês fica: a trilha, até o dono definir o prazo (D10); as
+  execuções, 30 dias. `ops.partitions`, diário, faz os meses à frente e apaga inteiro o mês vencido, com espera de
+  trava de 3 s. `ops.access_events` e `analytics.usage_events` nascem particionadas em F1: o pgTAP recusa uma tabela
+  particionada fora de `ref.partitions`.
+- **O migrador:** recriar uma tabela leva junto os gatilhos, as políticas e as concessões que os arquivos
+  reaplicáveis prendem a ela, e esses arquivos só voltavam quando o seu texto mudava. Agora, quando uma migração
+  numerada é aplicada, todo gatilho, política e concessão é aplicado de novo (são idempotentes), como as concessões já
+  voltavam quando uma função mudava; um teste do migrador recria uma tabela particionada e confere que tudo voltou.
+- **Provas:** `tests/ops/conferente.sql` (14 asserções, dois escritórios) e `tests/ops/particoes.sql` (13: o
+  catálogo, os meses, a trilha que continua só de acréscimo e lida só pelo próprio escritório, e o tipo diário que faz
+  e apaga meses uma vez). 267 asserções em 13 arquivos.

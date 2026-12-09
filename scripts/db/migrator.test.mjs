@@ -235,3 +235,33 @@ test("a function written again applies every grant again, since a drop inside it
   const [{ ok }] = await f.sql`select has_function_privilege('authenticated', 'app.one()', 'execute') as ok`;
   assert.equal(ok, true, "the grant is back");
 });
+
+test("a migration that recreates a table gets every trigger, policy and grant back, though none of their texts changed", async () => {
+  const f = await fixture({
+    "migrations/0001_a.sql":
+      "create schema app; create table app.t (id int, at timestamptz not null default now()); grant usage on schema app to authenticated;",
+    "functions/app/refuse.sql":
+      "create or replace function app.refuse() returns trigger language plpgsql as $$ begin raise exception 'no'; end $$;",
+    "triggers/app/t.sql":
+      "drop trigger if exists t_refuse on app.t;\ncreate trigger t_refuse before delete on app.t for each row execute function app.refuse();",
+    "policies/app/t.sql":
+      "alter table app.t enable row level security;\ndrop policy if exists t_all on app.t;\ncreate policy t_all on app.t to authenticated using (true);",
+    "grants/app/t.sql": "grant select on app.t to authenticated;",
+  });
+  await f.run();
+  // The table becomes partitioned by month: the old one, and everything attached to it, is dropped.
+  f.write(
+    "migrations/0002_b.sql",
+    "drop table app.t;\ncreate table app.t (id int, at timestamptz not null default now()) partition by range (at);\n" +
+      "create table app.t_2026_12 partition of app.t for values from ('2026-12-01') to ('2027-01-01');",
+  );
+  const second = await f.run();
+  assert.deepEqual(second.repeatables, ["triggers/app/t.sql", "policies/app/t.sql", "grants/app/t.sql"]);
+  const [state] = await f.sql`
+    select (select relrowsecurity from pg_class where oid = 'app.t'::regclass) as rls,
+           (select count(*)::int from pg_policy where polrelid = 'app.t'::regclass) as policies,
+           (select count(*)::int from pg_trigger where tgrelid = 'app.t'::regclass and not tgisinternal) as triggers,
+           has_table_privilege('authenticated', 'app.t', 'select') as granted`;
+  assert.deepEqual(state, { rls: true, policies: 1, triggers: 1, granted: true });
+  assert.deepEqual((await f.run()).repeatables, [], "and a run with nothing pending applies nothing");
+});

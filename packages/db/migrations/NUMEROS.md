@@ -14,3 +14,5 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0008 | principal | os alertas ao operador | 2026-12-09 |
 | 0009 | principal | os arquivos do escritório: a reserva e o envio assinado | 2026-12-09 |
 | 0010 | principal | os conciliadores: o que a fila perdeu volta a ela | 2026-12-09 |
+| 0011 | principal | o conferente da atenção | 2026-12-09 |
+| 0012 | principal | as tabelas de acréscimo particionadas por mês | 2026-12-09 |

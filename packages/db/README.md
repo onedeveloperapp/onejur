@@ -13,8 +13,10 @@ the free project.
 - `functions/`, `triggers/`, `policies/`, `grants/` — one file per object, applied again whenever its text changes, in
   that order and after the numbered migrations, with `check_function_bodies` off (a body may name a table another
   file creates in the same run; the tests run the bodies). Recorded in `ops.repeatable_objects` with the hash and the
-  last commit that touched the file. To retire one, drop the object in a numbered migration and list the path in
-  `removidos.txt`.
+  last commit that touched the file. What such a file attaches to a table goes with the table, so when any numbered
+  migration is applied every trigger, policy and grant file is applied again (a migration that recreates a table, to
+  partition it, gets them back), and when any function changes, every grant. To retire one, drop the object in a
+  numbered migration and list the path in `removidos.txt`.
 - `policies/_gerado/<schema>.<table>.sql` — written by `npm run db:gen` from the catalog of a migrated database, never
   by hand: every table of the table schemas gets its row level security on, and a firm table (an `org_id` column, or
   the key `FIRM_KEYS` names) its two policies, `firm_isolation` (the firm of whoever reads, `(select private.firm())`,

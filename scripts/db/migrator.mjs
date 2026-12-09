@@ -166,11 +166,16 @@ export async function migrate(sql, options) {
     }
   }
   const changed = repeatables.filter((r) => recorded.get(r.path)?.hash !== r.hash);
-  // A function written again may have been dropped first (a new return type), which takes its grants with it: when any
-  // function changes, every grant is applied again (they are idempotent), in their usual place after the policies.
-  if (changed.some((r) => r.kind === "functions")) {
+  // What a repeatable file attaches to a table goes with the table: a function written again may have been dropped
+  // first (a new return type), which takes its grants with it, and a migration may recreate a table (one partitioned
+  // by month, say), which takes its triggers, policies and grants. So when any function changes, every grant is
+  // applied again, and when any migration is applied, every trigger, policy and grant (all idempotent), in their usual
+  // order after the functions.
+  const again = new Set(pending.length ? ["triggers", "policies", "grants"] : []);
+  if (changed.some((r) => r.kind === "functions")) again.add("grants");
+  if (again.size) {
     const inChanged = new Set(changed.map((r) => r.path));
-    for (const r of repeatables) if (r.kind === "grants" && !inChanged.has(r.path)) changed.push(r);
+    for (const r of repeatables) if (again.has(r.kind) && !inChanged.has(r.path)) changed.push(r);
     const order = new Map(KINDS.map((k, i) => [k, i]));
     changed.sort((x, y) => order.get(x.kind) - order.get(y.kind) || x.path.localeCompare(y.path));
   }

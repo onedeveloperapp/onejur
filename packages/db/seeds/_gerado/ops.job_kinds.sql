@@ -4,8 +4,10 @@ insert into ops.job_kinds (kind, lane, trigger, reconciler, source, module_key, 
   ('docs.expire_reservation', 'maintenance', 'I', 'worker.reconcile_expire_reservation()'::regprocedure, null, null, 30, 5, '{60,300,900}', null),
   ('docs.file_measure', 'core', 'E', 'worker.reconcile_file_measure()'::regprocedure, null, null, 120, 5, '{10,60,300}', null),
   ('docs.take_back_upload', 'maintenance', 'I', 'worker.reconcile_take_back_upload()'::regprocedure, null, null, 30, 5, '{60,300,900}', null),
+  ('ops.attention_reconcile', 'maintenance', 'P', null, null, null, 120, 3, '{300,900}', null),
   ('ops.email_send', 'send', 'E', 'worker.reconcile_email_send()'::regprocedure, null, null, 45, 5, '{20,60,180,300}', null),
   ('ops.health_probe', 'maintenance', 'P', null, null, null, 30, 3, '{30,120}', null),
+  ('ops.partitions', 'maintenance', 'P', null, null, null, 60, 5, '{300,1800,7200}', null),
   ('ops.reconcile', 'maintenance', 'P', null, null, null, 120, 3, '{300,900}', null),
   ('ops.storage_remove', 'maintenance', 'E', 'worker.reconcile_storage_remove()'::regprocedure, null, null, 60, 6, '{60,300,900,3600}', null)
 on conflict (kind) do update set lane = excluded.lane, trigger = excluded.trigger, reconciler = excluded.reconciler,
@@ -13,6 +15,8 @@ on conflict (kind) do update set lane = excluded.lane, trigger = excluded.trigge
   lease_seconds = excluded.lease_seconds, max_attempts = excluded.max_attempts,
   backoff_seconds = excluded.backoff_seconds, per_firm_cap = excluded.per_firm_cap;
 insert into ops.schedules (kind, cadence) values
+  ('ops.attention_reconcile', interval '1 hour'),
   ('ops.health_probe', interval '10 minutes'),
+  ('ops.partitions', interval '1 day'),
   ('ops.reconcile', interval '1 hour')
 on conflict (kind) do update set cadence = excluded.cadence;

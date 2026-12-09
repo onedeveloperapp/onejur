@@ -24,6 +24,29 @@ export const kinds: readonly KindDeclaration[] = [
     every: "1 hour",
   },
   {
+    // The hourly check of what waits for a person: the schedule's run enqueues one per kind of attention that names a
+    // predicate (keyed by that kind), and each corrects its rows for every firm in one statement
+    // (worker.attention_reconcile).
+    kind: "ops.attention_reconcile",
+    lane: "maintenance",
+    trigger: "P",
+    leaseSeconds: 120,
+    maxAttempts: 3,
+    backoffSeconds: [300, 900],
+    every: "1 hour",
+  },
+  {
+    // The months of the partitioned tables (ref.partitions): the next ones made, the ones past their keep dropped
+    // whole. Daily; three months ahead exist, so a long stop of the worker never leaves a row without its month.
+    kind: "ops.partitions",
+    lane: "maintenance",
+    trigger: "P",
+    leaseSeconds: 60,
+    maxAttempts: 5,
+    backoffSeconds: [300, 1800, 7200],
+    every: "1 day",
+  },
+  {
     // One e-mail of a reserved notice (ops.outbound_notices), keyed by the notice. Its tries span about ten minutes,
     // well inside the half hour after which a send left in 'sending' is unconfirmed; the lease is longer than the
     // provider's timeout.
