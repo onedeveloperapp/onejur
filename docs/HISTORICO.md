@@ -27,3 +27,7 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 - **O alocador** (`npm run db:new`): o estado fica na pasta comum do git, partilhada pelas worktrees desta máquina, sob uma trava exclusiva. Cada número ganha a sua linha em `packages/db/migrations/NUMEROS.md`, juntado por união, com a data de Brasília.
 - **A migração 0001**: os esquemas de F0 (`core`, `ops`, `ref`, `docs`, `msg`, `api`, `admin`, `worker`, `private`, `live`) e os papéis sem login (`operator`, `app_server`, `app_worker`). PUBLIC sai dos esquemas e da execução das funções, e cada grant fica escrito em `packages/db/grants/`. O primeiro pgTAP (`tests/ops/fundacao.sql`, 17 asserções) confere tudo isso.
 - **Os ganchos** (husky): o pre-commit roda o harness, `check:db` e o Prettier em modo de conferência sobre o código preparado, sem esconder o trabalho de outra sessão. O commit-msg recusa apagar linhas do `HISTORICO.md`, e o pre-push confere as migrações contra `origin/main`.
+
+## 2026-12-08 · O repositório no GitHub
+
+- O usuário criou o repositório privado `onedeveloperapp/onejur`, com esse nome, e deu escrita à conta desta máquina. A pasta local continua `C:\AppsProjects\onejuri`, e o produto continua Onejuri. O convite foi aceito, os documentos passaram a citar o nome real e os commits locais foram enviados para `main`. Ainda não há CI nem entrega: o fluxo `.github/workflows/pipeline.yml` entra em F0.
