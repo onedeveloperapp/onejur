@@ -56,3 +56,9 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 ## 2026-12-09 · A CI começa
 
 - **`.github/workflows/pipeline.yml`**, o fluxo único do plano, começa com os dois jobs que já têm o que rodar. O `checar` roda o harness e os ganchos, as regras de `packages/db` e o Prettier no código. O `banco` roda as migrações e o pgTAP no PostgreSQL 17 embutido, os testes do migrador e a conferência das políticas geradas. Um push só de documentos ou do harness não roda nada, um pull request só roda com a etiqueta `ci`, e não há grupo de concorrência, para que todo push do `main` seja conferido. Os outros jobs do plano (`plano`, `build`, `dev`, `entregar`, `avaliar`) entram quando as suas partes existirem.
+
+## 2026-12-09 · A CI verde, a 0002 no projeto Free e as medidas 1, 2 e 11
+
+- A primeira rodada da CI (`48302293882`) passou: `checar` em 19 s, `banco` em 30 s, com o pgTAP inteiro em 0,3 s e o mesmo hash de banco modelo desta máquina.
+- `npm run db:migrate:dev -- --plan` listou a 0002 e 22 objetos que se reaplicam, e a aplicação fez exatamente isso no projeto Free, a partir de `df554316`.
+- `scripts/medidas/sessao.mjs` fechou as medidas 1 e 2 com uma conta inventada, criada e apagada pela API de administração. O token ES256 é conferido localmente em 160 µs. `api.my_viewer()` recusa a sessão encerrada e a pessoa banida na requisição seguinte, mesmo com o token ainda válido. Os resultados e as decisões estão em `docs/medidas-f0.md`.

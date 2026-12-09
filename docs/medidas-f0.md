@@ -19,3 +19,11 @@ Desta máquina, pela internet de casa (a ida e volta de um `select 1` varia de 2
   - esse ajuste e a primeira leitura num pipeline dentro da transação, três idas e voltas: 84 a 88 ms, p95 perto de 110 ms, e as dez ao mesmo tempo terminando em 174 a 217 ms.
 
   Decisão: o módulo `db` abre a transação, manda num pipeline o ajuste (o papel, as claims, `statement_timeout` e `lock_timeout` por `set_config`), `api.my_viewer()` e as leituras da página, e fecha. São três idas e voltas por página, que a partir de `gru1`, ao lado do banco, devem custar poucos milissegundos. O pool começa com 5 conexões por instância e é revisto em F9, com a medida feita de lá.
+
+## Tomadas em 2026-12-09, com uma sessão de verdade e na CI
+
+`scripts/medidas/sessao.mjs` cria uma conta inventada já confirmada pela API de administração (sem e-mail), entra com ela, mede, sai, bane e apaga a conta. Ele não imprime token, senha nem chave.
+
+- **Medida 1, o token e a conferência local (fechada).** O token é ES256, a chave é achada pelo `kid` nas chaves públicas do projeto, a vida é de 60 minutos, e as claims trazem `aal` e `session_id`. A assinatura conferida localmente pela WebCrypto do Node leva 160 µs, sem rede, e um conteúdo mudado é recusado. Decisão: o interceptador confere o token assim, contra as chaves públicas guardadas como configuração, e só vai ao servidor de login no vencimento.
+- **Medida 2, a sessão encerrada ou banida (fechada).** Com a sessão viva, `api.my_viewer()` respondeu `no_firm` (a conta inventada não tem escritório). Depois da saída, com o mesmo token ainda válido, respondeu `session_ended`. Numa sessão nova voltou a `no_firm`, e depois de um banimento, com o mesmo token, `session_ended`. As funções definidoras do `postgres` leem `auth.sessions` e `auth.users` no Supabase. Decisão: a conferência da sessão fica em `my_viewer`, e a volta (token de 10 minutos) não é necessária.
+- **Medida 11, o pgTAP no runner da CI (parcial).** No runner de 2 núcleos, o banco modelo sai em 0,2 s, as duas cópias em 282 ms e as 47 asserções em 0,3 s. O job `banco` inteiro leva 30 s e o `checar` 19 s. O hash do modelo é o mesmo desta máquina, então as somas batem aqui e na CI. Falta o `next build`, quando o app existir.
