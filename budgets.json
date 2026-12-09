@@ -16,5 +16,46 @@
   "idle": {
     "about": "Statements of an idle minute of the worker (docs/PLANO.md 4.5): the tick alone.",
     "worker_statements_per_minute": 1
+  },
+  "marks": {
+    "about": "Measure 8 (docs/PLANO.md 13), on the embedded PostgreSQL 17 of this machine, so the numbers compare a table with the marks' triggers against one without, never against the hosted project. Milliseconds of one autocommitted insert (p50 and p95, after 100 to warm), the median of five imports of 5,000 rows of 5,000 cases in one statement, and commits per second of 8 and 16 writers for 4 s. The budget is the overhead: a row's p95 with the marks at most rowOverheadMs over the one without, an import at most importRatio times it, and the writers at most writerLoss slower.",
+    "budget": {
+      "rowOverheadMs": 1,
+      "importRatio": 3.5,
+      "writerLoss": 0.5
+    },
+    "measured": "2026-12-09",
+    "single_row_ms": {
+      "without": {
+        "p50": 1.256,
+        "p95": 2.583
+      },
+      "with_dirty": {
+        "p50": 1.761,
+        "p95": 2.528
+      },
+      "with_notify": {
+        "p50": 1.859,
+        "p95": 2.949
+      }
+    },
+    "import_5000_ms": {
+      "without": 55.2,
+      "with": 155.2
+    },
+    "commits_per_second": {
+      "8": {
+        "without": 3380,
+        "one_firm": 2557,
+        "one_firm_folding": 2309,
+        "a_firm_each_folding": 2312
+      },
+      "16": {
+        "without": 4247,
+        "one_firm": 3067,
+        "one_firm_folding": 2347,
+        "a_firm_each_folding": 2196
+      }
+    }
   }
 }

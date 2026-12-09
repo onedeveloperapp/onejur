@@ -9,6 +9,11 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "npm run dev -w @onejuri/web",
+    "build": "npm run build -w @onejuri/web",
+    "start": "npm run start -w @onejuri/web",
+    "conferir": "node scripts/conferir.mjs",
+    "ci:verify": "node scripts/conferir.mjs --tudo",
     "harness:sync": "node scripts/sync-agent-harness.mjs",
     "harness:check": "node scripts/sync-agent-harness.mjs --check",
     "harness:test": "node scripts/test-agent-harness.mjs",

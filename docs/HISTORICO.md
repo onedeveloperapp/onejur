@@ -290,3 +290,18 @@ partições.
 - **Provas:** `tests/ops/conferente.sql` (14 asserções, dois escritórios) e `tests/ops/particoes.sql` (13: o
   catálogo, os meses, a trilha que continua só de acréscimo e lida só pelo próprio escritório, e o tipo diário que faz
   e apaga meses uma vez). 267 asserções em 13 arquivos.
+
+## 2026-12-09 · A conferência do que uma mudança toca, e o custo de escrita das marcas (medida 8)
+
+- **`npm run conferir`** (`scripts/conferir.mjs`): os arquivos mudados desde onde o ramo saiu de `origin/main`,
+  com commit ou não, escolhem quais passos da CI rodam, na ordem dos jobs, e a primeira falha para o resto. O lint e o
+  prettier só nos arquivos mudados, os testes de unidade só os que importam o que mudou (`vitest related`), o pgTAP e
+  a costura quando o banco ou o código do trabalhador mudam, o build e a medida do JavaScript de cada rota quando muda
+  o que uma página baixa. Uma mudança no banco conferiu em 90 s, com o modelo do banco refeito; o plano pede menos de
+  2 minutos. `npm run conferir -- --plano` só diz os passos; `npm run ci:verify` roda tudo, como os três jobs. Na
+  raiz, `dev`, `build` e `start` levam ao app.
+- **Medida 8, o custo de escrita das marcas** (`scripts/medidas/marcas-escrita.mjs`, detalhe em `docs/medidas-f0.md`):
+  o gatilho rodava duas instruções dinâmicas por escrita, cada uma planejada de novo; numa só, a sobrecarga de uma
+  linha caiu de 3 a 4 ms para 0,2 a 0,4 ms no p95, a da importação de 5.000 linhas de 3,5 para cerca de 2,5 vezes, e
+  a perda de commits por segundo com 8 e 16 escritores de 40% a 50% para 20% a 48%. O orçamento ficou em
+  `budgets.json` (`marks`).
