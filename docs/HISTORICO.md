@@ -330,3 +330,21 @@ partições.
   exceção com o seu número e o porquê). Uma função de uma porta que a tabela do teste não chama falha o teste, e com
   ela uma exceção de função que não existe. Hoje: `readMarks`, `readKit` e `readFileToOpen` com 1; `reserveUpload`,
   `startUpload` e `finishUpload` com 1. Com o orçamento dos carregadores posto em 0, os três falharam, como deviam.
+
+## 2026-12-09 · As decisões do dono, uma por arquivo
+
+- **`docs/decisoes/`**: as 46 decisões da seção 3 do `docs/PRODUCT.md`, uma por arquivo
+  (`<data>-<assunto>.md`, com `data`, `titulo` e, quando há, `substitui` ou `substitui_em_parte`), cada uma com o texto
+  da linha da tabela sem mudança; o que o resumo antigo do `CLAUDE.md` dizia a mais (os papéis do escritório, o
+  passageiro sem conta, a empresa sem sócios advogados, o protocolo assistido, as regras escritas dos tribunais nas
+  três formas, a regra do lint dos livros, a publicação por `/admin/modulos`) entrou no arquivo da decisão, marcado
+  "Do resumo do `CLAUDE.md`". As referências que perderam a tabela ("seção 6", "abaixo") apontam agora para o
+  documento. O índice `docs/decisoes/README.md` é gerado (`npm run decisoes`) e diz o que substituiu cada uma: seis
+  substituídas em parte.
+- **Os resumos:** a seção 3 do `docs/PRODUCT.md` virou a lista das 46, com a data e o título ligado ao arquivo; a
+  seção "Product decisions the code assumes" do `CLAUDE.md` resume o que o código precisa guardar, com os links, e o
+  `CLAUDE.md` caiu de 39.669 para cerca de 35.000 caracteres.
+- **`scripts/decisoes.mjs --check`**, em `npm run harness:check`: falha o arquivo malformado, a decisão que substitui
+  uma que não existe ou uma posterior, o link do `CLAUDE.md`, do `docs/PRODUCT.md`, das regras ou de outra decisão que
+  cita uma decisão que não existe, uma decisão que o `docs/PRODUCT.md` deixa fora e o índice desatualizado. Seis
+  testes em `scripts/decisoes.test.mjs`; à mão, um link morto no `CLAUDE.md` e uma decisão tirada da pasta falharam.
