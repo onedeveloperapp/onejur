@@ -348,3 +348,11 @@ partições.
   uma que não existe ou uma posterior, o link do `CLAUDE.md`, do `docs/PRODUCT.md`, das regras ou de outra decisão que
   cita uma decisão que não existe, uma decisão que o `docs/PRODUCT.md` deixa fora e o índice desatualizado. Seis
   testes em `scripts/decisoes.test.mjs`; à mão, um link morto no `CLAUDE.md` e uma decisão tirada da pasta falharam.
+
+## 2026-12-09 · As medidas 6 e 14
+
+- **Medida 6 (fechada):** o TypeScript 7.0.2 confere o `apps/web` novo em 1,2 s com 136 MB, contra 10,0 s e 318 MB
+  do 6.0.3; o `typecheck` e a CI ficam com o 7.
+- **Medida 14 (fechada):** `scripts/medidas/memoria-worktree.mjs` mede uma worktree em uso (o Postgres embutido, o
+  `next dev` com as rotas compiladas e o `tsc`): 0,7 a 0,85 GB, com a máquina em 0,7 a 1,3 GB livres. Cabe um
+  `next dev` e um Postgres por vez; o detalhe e a regra estão em `docs/medidas-f0.md`, e a U6 é do usuário.

@@ -66,3 +66,23 @@ Desta máquina, pela internet de casa (a ida e volta de um `select 1` varia de 2
   só aparece com muitos escritores do mesmo escritório ao mesmo tempo, muito acima do ritmo de um escritório; o
   orçamento em `budgets.json` (`marks`) é a sobrecarga: no máximo 1 ms no p95 de uma linha, 3,5 vezes numa
   importação e metade dos commits por segundo. A medida roda de novo quando o gatilho ou a dobra mudarem.
+
+## Tomadas em 2026-12-09, os tipos e a memória de uma worktree
+
+- **Medida 6, o TypeScript 7 nativo com o código novo (fechada).** O `tsc` 7.0.2 (`typescript-native`) confere o
+  `apps/web` do Onejuri (997 arquivos, 262 mil linhas com as dependências) em 1,2 s com 136 MB, e os pacotes dos
+  adaptadores em 0,4 s com 44 MB; o TypeScript 6.0.3 confere o mesmo `apps/web` em 10,0 s com 318 MB, sem erro.
+  Decisão: o `npm run typecheck` e a CI ficam com o 7.0.2, por `-p` em cada projeto; o 6.0.3 fica só para o
+  `typescript-eslint`, que roda sem programa de tipos. O ganho cresce com o código: no tamanho do ONE antigo, 35 s
+  contra os 13 min 41 s do 5.8. Volta a ser medida quando o Next ou o TypeScript mudarem de versão maior.
+- **Medida 14, a memória de uma worktree nesta máquina (fechada).** `scripts/medidas/memoria-worktree.mjs`, dentro
+  do runner do Postgres embutido: sobe o `next dev`, compila `/`, `/entrar`, `/sessao` e `/inicio`, roda o `tsc`
+  ao lado e lê a cada amostra, pelo `Win32_Process`, os processos da worktree (os filhos dela e os `postgres` da sua
+  pasta de dados). Duas rodadas, com as outras sessões abertas: o Postgres ocioso 147 a 149 MB; o `next dev` com as
+  rotas compiladas 421 a 558 MB; o `tsc` 133 MB pela própria conta (ele acaba entre duas amostras). Uma worktree em
+  uso pede, então, de 0,7 a 0,85 GB. A máquina tem 16 GB e estava com 0,7 a 1,3 GB livres antes da medida, e a
+  memória livre chegou a 272 a 294 MB durante ela. Decisão (a resposta da U6 é do usuário): com a memória de hoje,
+  cabe uma worktree subindo o `next dev` e os testes por vez; outras sessões podem editar e rodar a conferência do
+  que tocam (o `tsc` e o lint são pequenos), mas não subir um segundo `next dev` nem um segundo Postgres ao mesmo
+  tempo. Três sessões em F0 e F1, como a U6 recomenda, cabem nessa regra; quatro ou cinco de F3 em diante pedem
+  memória livre de pelo menos 3 GB, ou a mesma regra de um `next dev` por vez.
