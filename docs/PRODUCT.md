@@ -269,7 +269,7 @@ Todo fornecedor fica atrás de um adaptador, com a versão real, um simulador e 
 
 ## 9. Onde está o desenvolvimento
 
-**A reconstrução começou em 2026-12-08.** Nesse dia o ONE saiu do ar e o Onejuri começou a ser reconstruído do zero, num repositório privado novo (`onedeveloperapp/onejuri`), pelo plano escrito no mesmo dia a partir da revisão de arquitetura de 2026-12-08, dos inventários de cada domínio do ONE e dos itens que as frentes antigas deixaram em aberto. O alvo é a paridade com o que o ONE fazia em 2026-12-08, mais esses itens, reescritos para a versão nova; trabalho novo além disso, só depois de o Onejuri estar no ar.
+**A reconstrução começou em 2026-12-08.** Nesse dia o ONE saiu do ar e o Onejuri começou a ser reconstruído do zero, num repositório privado novo (`onedeveloperapp/onejur`), pelo plano escrito no mesmo dia a partir da revisão de arquitetura de 2026-12-08, dos inventários de cada domínio do ONE e dos itens que as frentes antigas deixaram em aberto. O alvo é a paridade com o que o ONE fazia em 2026-12-08, mais esses itens, reescritos para a versão nova; trabalho novo além disso, só depois de o Onejuri estar no ar.
 
 **As decisões de 2026-12-08** são de quem conduz o desenvolvimento, e o plano não as reabre:
 
