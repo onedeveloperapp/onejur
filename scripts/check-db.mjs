@@ -41,6 +41,19 @@ for (const name of fs.existsSync(MIGRATIONS_DIR) ? fs.readdirSync(MIGRATIONS_DIR
     problems.push(`packages/db/migrations/${name}: a migration is named NNNN_assunto.sql by npm run db:new.`);
 }
 
+// E16: the product's name never in a database identifier (a rename is a change of data, never of 300 migrations).
+// Comments and quoted text may name it; the code may not.
+for (const file of walk(DB_DIR).filter((f) => f.endsWith(".sql"))) {
+  const code = fs
+    .readFileSync(file, "utf8")
+    .replace(/\/\*[\s\S]*?\*\//gu, " ")
+    .replace(/--[^\n]*/gu, " ")
+    .replace(/'(?:[^']|'')*'/gu, "''");
+  if (/onejuri|\bone_/iu.test(code)) {
+    problems.push(`${path.relative(ROOT, file)} names the product in an identifier: use a neutral name (E16).`);
+  }
+}
+
 const migrations = listMigrations();
 const reservations = readReservations();
 const seen = new Map();

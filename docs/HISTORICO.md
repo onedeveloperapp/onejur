@@ -139,3 +139,9 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
   - `src/infra/live/live-marks.tsx` escuta o canal privado do escritório e chama `router.refresh()` só quando um assunto da tela andou, perguntando no ritmo do plano quando não há socket;
   - a página `/kit`, só em desenvolvimento (`KIT_PAGE=on`), mostra as marcas, o que espera e a ilha viva.
 - **A medida 5** fechou no projeto Free (`docs/medidas-f0.md`): o canal privado com a regra funciona, outro escritório é recusado, e uma escrita chega à tela em cerca de 370 ms.
+
+## 2026-12-09 · Os tokens, a marca no texto e as regras de cópia
+
+- **`@onejuri/design-tokens`**: os valores de hoje do ONE, sem mudança (regra 13), só com a paleta em uso (`common`, `blue`, `marketing`). Os temas verde, laranja e roxo, que ninguém usava, ficaram de fora. O espelho em TypeScript foi gerado de novo: 73 tokens comuns no claro, 62 no escuro e 21 do site.
+- **`@onejuri/content`**: o `BRAND` com o nome Onejuri e `withBrand`, que troca `{brand}` pelo nome nos textos dos catálogos (E16). O catálogo antigo (1 MB num arquivo) não veio: cada domínio terá o seu `messages.pt-BR.json`.
+- **As regras do texto** (`src/infra/copy-rules.test.ts`): nenhuma tela fora do console do operador e nenhum catálogo de domínio com travessão, exclamação, emoji, palavra proibida ou o nome do produto escrito errado, e os catálogos citam o produto só por `{brand}`. O `check:db` passou a recusar o nome do produto em qualquer identificador do banco (E16).

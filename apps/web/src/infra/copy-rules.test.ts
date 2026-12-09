@@ -1,0 +1,84 @@
+// What a person reads (rule 18; docs/PLANO.md 2): Portuguese, plain, with no dash (— or –), no exclamation mark, no
+// emoji and none of the banned words, in every catalog of a domain and in the text the screens write; and the product
+// named Onejuri in this spelling, through {brand} in the catalogs. The operator's console is exempt from the copy rules.
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { BRAND, withBrand } from "@onejuri/content";
+
+const src = path.resolve(__dirname, "..");
+const BANNED = ["desbloqueie", "potencialize", "sem esforço", "soluções inovadoras"];
+const EMOJI = /\p{Extended_Pictographic}/u;
+const WRONG_NAMES = /\b(?:ONE|OneJuri|ONEJURI|One Juri|One juri|onejuri)\b/u;
+
+function files(dir: string, test: (name: string) => boolean): string[] {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === "node_modules" ? [] : files(full, test);
+    return test(entry.name) ? [full] : [];
+  });
+}
+
+/** The texts a person reads in a screen's file: JSX text, and the attributes a reader hears or sees. */
+function visibleTexts(source: string): string[] {
+  const withoutComments = source.replace(/\/\*[\s\S]*?\*\//gu, "").replace(/^\s*\/\/.*$/gmu, "");
+  // Only the text right after a tag, up to the next tag: never a stretch of code between a comparison and a generic.
+  const jsxText = [...withoutComments.matchAll(/<\/?[A-Za-z][\w.:-]*(?:\s[^<>]*)?>([^<>{}]*[\p{L}][^<>{}]*)</gu)].map(
+    (m) => m[1]!.trim(),
+  );
+  const attributes = [...withoutComments.matchAll(/\b(?:alt|aria-label|placeholder|title)="([^"]+)"/gu)].map(
+    (m) => m[1]!,
+  );
+  const literals = [...withoutComments.matchAll(/"([^"\n]*\s[^"\n]*[\p{L}]{3,}[^"\n]*)"/gu)]
+    .map((m) => m[1]!)
+    .filter((text) => /[áéíóúâêôãõç]|\b(?:o|a|os|as|de|do|da|não|com|para|um|uma)\b/u.test(text));
+  return [...jsxText, ...attributes, ...literals].filter(Boolean);
+}
+
+function problems(text: string): string[] {
+  const found: string[] = [];
+  if (/[—–]/u.test(text)) found.push("a dash");
+  if (text.includes("!")) found.push("an exclamation mark");
+  if (EMOJI.test(text)) found.push("an emoji");
+  for (const word of BANNED) if (text.toLowerCase().includes(word)) found.push(`"${word}"`);
+  if (WRONG_NAMES.test(text)) found.push("the product's name misspelled (write {brand} in a catalog, Onejuri in code)");
+  return found;
+}
+
+describe("the copy a person reads", () => {
+  it("has no dash, exclamation mark, emoji, banned word or misspelled name on any screen outside the operator's console", () => {
+    const screens = files(path.join(src, "app"), (n) => n.endsWith(".tsx")).filter(
+      (f) => !f.includes(`${path.sep}admin${path.sep}`),
+    );
+    const found: string[] = [];
+    for (const file of screens) {
+      for (const text of visibleTexts(fs.readFileSync(file, "utf8"))) {
+        for (const problem of problems(text)) found.push(`${path.relative(src, file)}: "${text}" has ${problem}`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  it("has none of them in any domain's catalog, and names the product only as {brand}", () => {
+    const catalogs = files(path.join(src, "domains"), (n) => n === "messages.pt-BR.json");
+    const found: string[] = [];
+    for (const file of catalogs) {
+      const walk = (value: unknown, key: string) => {
+        if (typeof value === "string") {
+          for (const problem of problems(value)) found.push(`${path.relative(src, file)} ${key}: ${problem}`);
+          if (value.includes(BRAND.name)) found.push(`${path.relative(src, file)} ${key}: write {brand}, not the name`);
+        } else if (value && typeof value === "object") {
+          for (const [k, v] of Object.entries(value)) walk(v, key ? `${key}.${k}` : k);
+        }
+      };
+      walk(JSON.parse(fs.readFileSync(file, "utf8")), "");
+    }
+    expect(found).toEqual([]);
+  });
+
+  it("writes the name through {brand}", () => {
+    expect(withBrand("O {brand} leva cada caso.")).toBe("O Onejuri leva cada caso.");
+    expect(problems(withBrand(BRAND.description))).toEqual([]);
+  });
+});
