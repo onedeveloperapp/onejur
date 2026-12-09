@@ -2,6 +2,7 @@ export {
   UPLOAD_ADDRESS_SECONDS,
   validPath,
   type ObjectInfo,
+  type ObjectReader,
   type ObjectStore,
   type StoreCode,
   type StoreResult,

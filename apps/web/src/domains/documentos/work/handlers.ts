@@ -1,6 +1,6 @@
 import { measureFile } from "@onejuri/documents/measure";
 import type { TransactionSql } from "postgres";
-import { objectStore, storeFailure } from "../../../infra/storage.ts";
+import { objectReader, storeFailure } from "../../../infra/storage.ts";
 import type { Handler } from "../../../infra/worker/types.ts";
 
 interface Measured {
@@ -22,7 +22,7 @@ export const handlers: Record<string, Handler> = {
     const [file] = await sql<{ bucket: string; path: string; max_bytes: string }[]>`
       select bucket, path, max_bytes from worker.file_measuring(${job.key})`;
     if (!file) return; // gone, or measured already
-    const store = objectStore(file.bucket);
+    const store = objectReader(file.bucket);
     const info = await store.info(file.path, signal);
     if (!info.ok && info.code === "not_found")
       return measured(job.key, { sha256: null, bytes: null, mime: null, pages: null, reason: "not_uploaded" });

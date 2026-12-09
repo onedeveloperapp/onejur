@@ -31,8 +31,23 @@ export interface ObjectInfo {
  */
 export const UPLOAD_ADDRESS_SECONDS = 2 * 60 * 60;
 
-export interface ObjectStore {
+/**
+ * What reads and removes objects: the worker's side, which measures what arrived and removes what no row keeps. It
+ * never signs an address for a browser, so a credential that only reads and removes is enough (the Storage S3 key on
+ * the worker, never the project's secret key: docs/medidas-f0.md, measure 18).
+ */
+export interface ObjectReader {
   readonly bucket: string;
+  /** The size and the declared type of an object, without reading it. */
+  info(path: string, signal?: AbortSignal): Promise<StoreResult<ObjectInfo>>;
+  /** The object's bytes. */
+  read(path: string, signal?: AbortSignal): Promise<StoreResult<{ bytes: Uint8Array }>>;
+  /** Removes the objects; a path with no object is not an error. Says which paths had one. */
+  remove(paths: readonly string[], signal?: AbortSignal): Promise<StoreResult<{ removed: string[] }>>;
+}
+
+/** The app's side as well: the addresses a person's browser sends the bytes to and opens them through. */
+export interface ObjectStore extends ObjectReader {
   /** An address the browser PUTs the bytes to, with no key. It never replaces an object: a path in use is `exists`. */
   signUpload(path: string, signal?: AbortSignal): Promise<StoreResult<{ url: string }>>;
   /** An address that opens the object for `seconds`, saved under `downloadName` when one is given. */
@@ -42,12 +57,6 @@ export interface ObjectStore {
     downloadName?: string,
     signal?: AbortSignal,
   ): Promise<StoreResult<{ url: string }>>;
-  /** The size and the declared type of an object, without reading it. */
-  info(path: string, signal?: AbortSignal): Promise<StoreResult<ObjectInfo>>;
-  /** The object's bytes. */
-  read(path: string, signal?: AbortSignal): Promise<StoreResult<{ bytes: Uint8Array }>>;
-  /** Removes the objects; a path with no object is not an error. Says which paths had one. */
-  remove(paths: readonly string[], signal?: AbortSignal): Promise<StoreResult<{ removed: string[] }>>;
 }
 
 /** A path the platform writes: segments of letters, digits, dots, dashes and underscores, never `.` or `..`. */

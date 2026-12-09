@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Object storage behind an interface: Supabase Storage over its REST API, the store in memory that stands in for it, the contract both keep, and the browser's PUT to a signed address.",
+  "description": "Object storage behind an interface: Supabase Storage over its REST API for the app, any S3 endpoint over SigV4 for the worker, the store in memory that stands in for both, the contract they keep, and the browser's PUT to a signed address.",
   "engines": {
     "node": "24.x"
   },
@@ -11,9 +11,11 @@
     ".": "./src/index.ts",
     "./types": "./src/types.ts",
     "./answers": "./src/answers.ts",
+    "./sigv4": "./src/sigv4.ts",
     "./fake": "./src/fake.ts",
     "./put": "./src/put.ts",
-    "./providers/supabase": "./src/providers/supabase.ts"
+    "./providers/supabase": "./src/providers/supabase.ts",
+    "./providers/s3": "./src/providers/s3.ts"
   },
   "scripts": {
     "test": "node --experimental-strip-types --test src/contract.test.ts"

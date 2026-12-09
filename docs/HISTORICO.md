@@ -195,8 +195,15 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
   falta, e uma URL assinada vencida responde `InvalidJWT` com `"exp" claim timestamp check failed`.
 - **`@onejuri/storage`**, o segundo adaptador: a interface de um balde (assinar o envio e a leitura, a ficha, os bytes,
   remover), o Storage do Supabase pela API REST, sem biblioteca, o dublê em memória que também atende as URLs que o
-  navegador usa, e o contrato que os dois cumprem (20 testes). O balde S3 de fora entra em F9 como outro provedor da
+  navegador usa, o leitor S3, e o contrato que cada um cumpre (36 testes). O balde S3 de fora entra em F9 como outro provedor da
   mesma interface (a linha do plano foi ajustada).
+- **A credencial de cada lado:** o app assina pela API REST com a chave secreta; o trabalhador lê, mede e remove pelo
+  protocolo S3 com a chave S3 do Storage, que só alcança os arquivos, e nunca recebe a chave secreta, que o plano tira
+  de perto das tarefas de IA (medida 4). A assinatura SigV4 foi escrita sem SDK e conferida contra os dois exemplos
+  publicados pela AWS; o mesmo provedor S3 serve o balde de fora em F9. Um `HEAD` responde 404 sem corpo tanto para o
+  arquivo que falta quanto para o balde que não existe, e o leitor pergunta o código a um `GET` de um byte antes de
+  dizer que o arquivo falta. A chave S3 só se cria no painel do projeto: até lá, a medida no trabalhador do VPS morre
+  com `storage_refused`.
 - **`@onejuri/documents`**, a detecção pelos primeiros bytes e a medida, levadas do ONE com os seus testes; o `pdf-lib`
   1.17.1 conta as páginas.
 - **O banco (0009):** `ref.file_purposes` (o que cada propósito aceita, como dado: `upload`, de uma pessoa, e `issued`,

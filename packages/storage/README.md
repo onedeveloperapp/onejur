@@ -1,9 +1,10 @@
 # @onejuri/storage
 
 Object storage behind an interface (rule 3), in the mould of `@onejuri/email`: `src/types.ts` (what any store does),
-`src/providers/supabase.ts` (Supabase Storage, the real one), `src/fake.ts` (in memory, deterministic) and
-`src/contract.test.ts` (what both must do, Supabase on answers recorded from the project on 2026-12-09, measure 18 in
-`docs/medidas-f0.md`). Run with `npm run test:adapters`, on `node --experimental-strip-types`.
+`src/providers/supabase.ts` (Supabase Storage over REST, the app's), `src/providers/s3.ts` (any S3 endpoint over
+SigV4, the worker's), `src/fake.ts` (in memory, deterministic) and `src/contract.test.ts` (what each must do: Supabase
+on answers recorded from the project on 2026-12-09, measure 18 in `docs/medidas-f0.md`; SigV4 on AWS's published
+examples). Run with `npm run test:adapters`, on `node --experimental-strip-types`.
 
 - **The bytes never pass through the app.** A person's browser PUTs them to a signed upload address with no key
   (`putSigned`, `@onejuri/storage/put`, which needs no library of the provider), and opens them through a signed
@@ -15,8 +16,12 @@ Object storage behind an interface (rule 3), in the mould of `@onejuri/email`: `
   refused: a wrong key answers `NoSuchBucket`, which is never read as a missing object) and `unavailable` (no answer, or
   the provider failed: the same call may go again). Supabase answers its errors as HTTP 400 with the real state in the
   body's `statusCode` and `code`, which `codeOfAnswer` reads first.
-- **No SDK.** The REST API with the project's secret key in the `apikey` header alone, the network given in, so the
-  contract runs offline and the worker carries no library. Only `apps/web/src/infra/storage.ts` builds the provider,
-  and only it reads `SUPABASE_SECRET_KEY`.
-- **Later (F9):** the S3 bucket outside the vendor, for the nightly dump and the copy of the files, joins as a second
-  provider of the same interface.
+- **Two sides, the least key each.** `ObjectStore` signs the addresses a browser uses and is the app's, with the
+  project's secret key in the `apikey` header alone. `ObjectReader` only reads and removes and is the worker's, over the
+  S3 protocol with Storage's S3 access key, which reaches the files and nothing else: the worker never holds the
+  secret key. A HEAD answers 404 with no body for a missing bucket as for a missing file, so the S3 reader asks a GET
+  of one byte for the code before it says a file is missing.
+- **No SDK.** The REST calls and SigV4 by hand, the network given in, so the contract runs offline and the worker
+  carries no library. Only `apps/web/src/infra/storage.ts` builds the providers and reads their keys.
+- **Later:** Supabase's own S3 answers join the contract once its S3 key exists (created only in the project's
+  dashboard); the bucket outside the vendor (F9) uses the same S3 provider, with writes added then.

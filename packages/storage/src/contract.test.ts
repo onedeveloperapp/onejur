@@ -3,9 +3,11 @@ import { describe, it } from "node:test";
 
 import { codeOfAnswer } from "./answers.ts";
 import { FakeObjectStore } from "./fake.ts";
+import { codeOfS3, S3ObjectReader } from "./providers/s3.ts";
 import { SupabaseObjectStore } from "./providers/supabase.ts";
 import { putSigned } from "./put.ts";
-import { UPLOAD_ADDRESS_SECONDS, validPath, type ObjectStore } from "./types.ts";
+import { authorization, EMPTY_SHA256, sha256Hex } from "./sigv4.ts";
+import { UPLOAD_ADDRESS_SECONDS, validPath, type ObjectReader, type ObjectStore } from "./types.ts";
 
 const PATH = "org/00000000-0000-4000-8000-00000000000a/upload/00000000-0000-4000-8000-0000000000f1";
 const OTHER = "org/00000000-0000-4000-8000-00000000000a/upload/00000000-0000-4000-8000-0000000000f2";
@@ -365,5 +367,226 @@ describe("Supabase Storage over REST", () => {
     assert.equal(codeOfAnswer(502, null), "unavailable");
     assert.equal(codeOfAnswer(400, { statusCode: "404" }), "not_found");
     assert.equal(codeOfAnswer(400, "não é JSON"), "refused");
+  });
+});
+
+// ---------- SigV4, on AWS's own published examples ----------
+
+describe("SigV4", () => {
+  it("signs the vanilla GET of AWS's signature test suite", () => {
+    const signed = authorization({
+      method: "GET",
+      url: new URL("https://example.amazonaws.com/"),
+      headers: { Host: "example.amazonaws.com", "X-Amz-Date": "20150830T123600Z" },
+      payloadHash: EMPTY_SHA256,
+      keys: {
+        accessKeyId: "AKIDEXAMPLE",
+        secretAccessKey: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",
+        region: "us-east-1",
+        service: "service",
+      },
+    });
+    assert.equal(
+      signed,
+      "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20150830/us-east-1/service/aws4_request, SignedHeaders=host;x-amz-date, " +
+        "Signature=5fa00fa31553b73ebf1942676e86291e8372ff2a2260956d9b8aae1d763fbf31",
+    );
+  });
+
+  it("signs the GET Object example of S3's documentation", () => {
+    const signed = authorization({
+      method: "GET",
+      url: new URL("https://examplebucket.s3.amazonaws.com/test.txt"),
+      headers: {
+        Host: "examplebucket.s3.amazonaws.com",
+        Range: "bytes=0-9",
+        "x-amz-content-sha256": EMPTY_SHA256,
+        "x-amz-date": "20130524T000000Z",
+      },
+      payloadHash: EMPTY_SHA256,
+      keys: {
+        accessKeyId: "AKIAIOSFODNN7EXAMPLE",
+        secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+        region: "us-east-1",
+        service: "s3",
+      },
+    });
+    assert.match(signed, /SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, /u);
+    assert.match(signed, /Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41$/u);
+    assert.equal(sha256Hex(""), EMPTY_SHA256);
+  });
+});
+
+// ---------- An S3 endpoint as AWS specifies it (Supabase's answers join once its S3 key exists) ----------
+
+const S3_KEYS = {
+  accessKeyId: "chave-s3-teste",
+  secretAccessKey: "segredo-s3-teste",
+  region: "sa-east-1",
+  service: "s3",
+};
+const S3_ENDPOINT = "https://projeto.storage.supabase.co/storage/v1/s3";
+
+const xmlError = (status: number, code: string) =>
+  new Response(`<?xml version="1.0" encoding="UTF-8"?><Error><Code>${code}</Code><Message>m</Message></Error>`, {
+    status,
+    headers: { "content-type": "application/xml" },
+  });
+
+/** Checks each request's signature with the test's key, path-style, and answers as S3 does (a HEAD with no body). */
+function s3Server(bucket = "firm-files") {
+  const objects = new Map<string, { bytes: Uint8Array; type: string }>();
+  const queue: Scripted[] = [];
+  const fetchImpl = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const url = new URL(String(input));
+    const method = (init?.method ?? "GET").toUpperCase();
+    const headers = new Headers(init?.headers);
+    const scripted = queue.shift();
+    if (scripted === "network") throw new TypeError("fetch failed");
+    if (scripted === "timeout") throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    if (scripted) return json(scripted.status, scripted.body);
+    const given = headers.get("authorization") ?? "";
+    const named = /SignedHeaders=([^,]+),/u.exec(given)?.[1]?.split(";") ?? [];
+    const toSign: Record<string, string> = {};
+    for (const name of named) toSign[name] = name === "host" ? url.host : (headers.get(name) ?? "");
+    const expected = (() => {
+      try {
+        return authorization({ method, url, headers: toSign, payloadHash: EMPTY_SHA256, keys: S3_KEYS });
+      } catch {
+        return "";
+      }
+    })();
+    const empty = (status: number) => new Response(null, { status });
+    if (given !== expected || !named.includes("host") || !named.includes("x-amz-date"))
+      return method === "HEAD" ? empty(403) : xmlError(403, "SignatureDoesNotMatch");
+    const prefix = "/storage/v1/s3/";
+    const [b, ...rest] = url.pathname.slice(prefix.length).split("/");
+    const key = rest.map(decodeURIComponent).join("/");
+    if (b !== bucket) return method === "HEAD" ? empty(404) : xmlError(404, "NoSuchBucket");
+    const stored = objects.get(key);
+    if (method === "DELETE") {
+      objects.delete(key);
+      return empty(204);
+    }
+    if (!stored) return method === "HEAD" ? empty(404) : xmlError(404, "NoSuchKey");
+    if (method === "HEAD")
+      return new Response(null, {
+        status: 200,
+        headers: { "content-length": String(stored.bytes.byteLength), "content-type": stored.type },
+      });
+    const range = /^bytes=(\d+)-(\d+)$/u.exec(headers.get("range") ?? "");
+    const body = range ? stored.bytes.slice(Number(range[1]), Number(range[2]) + 1) : stored.bytes.slice();
+    return new Response(body, { status: range ? 206 : 200, headers: { "content-type": stored.type } });
+  }) as typeof fetch;
+  return { fetchImpl, objects, queue };
+}
+
+// ---------- The contract any reader keeps ----------
+
+interface ReaderSubject {
+  reader: ObjectReader;
+  place(path: string, bytes: Uint8Array, type: string): void;
+  failNext(): void;
+}
+
+function readerContract(name: string, make: () => ReaderSubject) {
+  describe(`reader contract: ${name}`, () => {
+    it("says an object's size and type without reading it, and reads its bytes", async () => {
+      const { reader, place } = make();
+      place(PATH, PDF, "application/pdf");
+      assert.deepEqual(await reader.info(PATH), { ok: true, bytes: PDF.byteLength, contentType: "application/pdf" });
+      const read = await reader.read(PATH);
+      assert.ok(read.ok);
+      assert.deepEqual([...read.bytes], [...PDF]);
+    });
+
+    it("what is not there is not_found, and a path the platform does not write is refused before any call", async () => {
+      const { reader } = make();
+      assert.deepEqual(await reader.info(PATH), { ok: false, code: "not_found" });
+      assert.deepEqual(await reader.read(PATH), { ok: false, code: "not_found" });
+      assert.deepEqual(await reader.info("../fora"), { ok: false, code: "invalid_path" });
+    });
+
+    it("removes what is there and says which paths had an object", async () => {
+      const { reader, place } = make();
+      place(PATH, PDF, "application/pdf");
+      assert.deepEqual(await reader.remove([PATH, OTHER]), { ok: true, removed: [PATH] });
+      assert.deepEqual(await reader.remove([PATH]), { ok: true, removed: [] });
+      assert.deepEqual(await reader.info(PATH), { ok: false, code: "not_found" });
+    });
+
+    it("a failure of the provider is unavailable", async () => {
+      const { reader, failNext } = make();
+      failNext();
+      assert.deepEqual(await reader.info(PATH), { ok: false, code: "unavailable" });
+    });
+  });
+}
+
+readerContract("the store in memory", () => {
+  const store = new FakeObjectStore();
+  return {
+    reader: store,
+    place: (path, bytes, type) => store.place(path, bytes, type),
+    failNext: () => store.script("unavailable"),
+  };
+});
+
+readerContract("Supabase Storage over REST", () => {
+  const server = storageServer();
+  return {
+    reader: new SupabaseObjectStore({
+      url: "https://projeto.supabase.co",
+      secretKey: "sb_secret_teste",
+      bucket: "firm-files",
+      fetch: server.fetchImpl,
+    }),
+    place: (path, bytes, type) => server.objects.set(path, { bytes, type }),
+    failNext: () => server.queue.push({ status: 503, body: null }),
+  };
+});
+
+const s3Reader = (server: ReturnType<typeof s3Server>, keys = S3_KEYS, bucket = "firm-files") =>
+  new S3ObjectReader({
+    endpoint: S3_ENDPOINT,
+    region: keys.region,
+    accessKeyId: keys.accessKeyId,
+    secretAccessKey: keys.secretAccessKey,
+    bucket,
+    fetch: server.fetchImpl,
+  });
+
+readerContract("an S3 endpoint", () => {
+  const server = s3Server();
+  return {
+    reader: s3Reader(server),
+    place: (path, bytes, type) => server.objects.set(path, { bytes, type }),
+    failNext: () => server.queue.push({ status: 503, body: { code: "SlowDown" } }),
+  };
+});
+
+describe("the S3 reader", () => {
+  it("a wrong key or a missing bucket is refused, never read as a missing object", async () => {
+    const server = s3Server();
+    server.objects.set(PATH, { bytes: PDF, type: "application/pdf" });
+    const wrong = s3Reader(server, { ...S3_KEYS, secretAccessKey: "outro" });
+    assert.deepEqual(await wrong.info(PATH), { ok: false, code: "refused" });
+    assert.deepEqual(await wrong.read(PATH), { ok: false, code: "refused" });
+    const elsewhere = s3Reader(server, S3_KEYS, "outro-balde");
+    assert.deepEqual(await elsewhere.info(PATH), { ok: false, code: "refused" });
+    assert.deepEqual(await elsewhere.remove([PATH]), { ok: false, code: "refused" });
+    assert.ok(server.objects.has(PATH));
+  });
+
+  it("reads each answer's code: the XML first, Supabase's JSON when it came, the status last", () => {
+    const xml = (code: string) => `<?xml version="1.0"?><Error><Code>${code}</Code></Error>`;
+    assert.equal(codeOfS3(404, xml("NoSuchKey")), "not_found");
+    assert.equal(codeOfS3(404, xml("NoSuchBucket")), "refused");
+    assert.equal(codeOfS3(403, xml("SignatureDoesNotMatch")), "refused");
+    assert.equal(codeOfS3(503, xml("SlowDown")), "unavailable");
+    assert.equal(codeOfS3(400, JSON.stringify(RECORDED.noSuchKey)), "not_found");
+    assert.equal(codeOfS3(400, JSON.stringify(RECORDED.noSuchBucket)), "refused");
+    assert.equal(codeOfS3(502, ""), "unavailable");
+    assert.equal(codeOfS3(403, ""), "refused");
   });
 });
