@@ -34,3 +34,6 @@ Thumbs.db
 # Local only, never in git: reports written for the owner and the source material with real data
 /reports/
 /attachments/
+
+# The Supabase CLI's local state (the linked project, its version check).
+supabase/.temp/

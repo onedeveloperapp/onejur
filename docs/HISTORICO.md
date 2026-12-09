@@ -31,3 +31,8 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 ## 2026-12-08 · O repositório no GitHub
 
 - O usuário criou o repositório privado `onedeveloperapp/onejur`, com esse nome, e deu escrita à conta desta máquina. A pasta local continua `C:\AppsProjects\onejuri`, e o produto continua Onejuri. O convite foi aceito, os documentos passaram a citar o nome real e os commits locais foram enviados para `main`. Ainda não há CI nem entrega: o fluxo `.github/workflows/pipeline.yml` entra em F0.
+
+## 2026-12-09 · A pasta local e o projeto Free
+
+- O usuário renomeou a pasta local para `C:\AppsProjects\onejur`, o mesmo nome do repositório. A memória do Claude Code deste projeto foi junto (`c--AppsProjects-onejur`).
+- O projeto Free do Supabase foi criado de novo em São Paulo (`sa-east-1`), porque o painel só oferecia a área "Américas". A linha de comando aceita a região exata (`npx supabase projects create ... --region sa-east-1`). As variáveis estão em `apps/web/.env.local`: as chaves são do tipo novo (`sb_publishable_`, `sb_secret_`), os tokens são assinados com ES256, e o pooler responde em São Paulo nas portas 6543 (transação) e 5432 (sessão). A confirmação de e-mail ainda está ligada, e o plano quer ela desligada nesse projeto antes das caminhadas. A pasta `supabase/.temp/`, que o CLI cria, ficou fora do git.
