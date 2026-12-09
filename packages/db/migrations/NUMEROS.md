@@ -11,3 +11,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0005 | principal | as marcas que fazem as telas viverem | 2026-12-09 |
 | 0006 | principal | a atenção e o registro do que o Onejuri fez | 2026-12-09 |
 | 0007 | principal | as famílias comuns: avisos, linhas do tempo, links, sino, alertas, importações e arquivos | 2026-12-09 |
+| 0008 | principal | os alertas ao operador | 2026-12-09 |

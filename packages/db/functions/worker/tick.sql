@@ -1,7 +1,7 @@
 -- One statement a minute, and the only one of an idle minute (docs/PLANO.md 4.5): the process's beat, the periodic
 -- kinds that are due turned into jobs (late means postponed, never lost: one run, and the next a cadence later), the
--- expired leases given back, the marks folded if nobody folded them, and when to wake next for the kinds this
--- process knows.
+-- expired leases given back, the marks folded if nobody folded them, the alerts past their limit told to the operators,
+-- and when to wake next for the kinds this process knows.
 drop function if exists worker.tick(text, text, text, text[]);
 create or replace function worker.tick(
   p_process text,
@@ -18,11 +18,15 @@ declare
   v_scheduled int := 0;
   v_expired int := 0;
   v_folded int;
+  v_alerts int;
 begin
   -- The fold, if nobody folded since the last write: one index probe when no firm is dirty.
   v_folded := worker.fold_marks(200);
-  -- A send forgotten in sending is unconfirmed, never sent again.
-  perform worker.notices_unconfirm();
+  -- A send left in sending past every try of its job (ops.email_send spans about ten minutes) is unconfirmed, never
+  -- sent again.
+  perform worker.notices_unconfirm(interval '30 minutes');
+  -- The alerts past their limit, once per condition and hour: one index probe when none is open.
+  v_alerts := private.alerts_raise();
 
   insert into ops.worker_beats (process, host, commit, lanes, at)
   values (p_process, p_host, p_commit, coalesce(p_lanes, '{}'), now())
@@ -46,6 +50,7 @@ begin
     'scheduled', v_scheduled,
     'expired', v_expired,
     'folded', v_folded,
+    'alerts', v_alerts,
     'next_due', worker.next_due(p_kinds)
   );
 end

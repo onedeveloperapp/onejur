@@ -1,6 +1,6 @@
 -- The common families (docs/PLANO.md F0), with two firms: notices reserved once and never sent twice, timelines, links
 -- by token, the bell, the app's failures and the firm's files.
-select plan(21);
+select plan(23);
 
 select tests.two_firms();
 select tests.keep('colleague_a', tests.person('colega.a'));
@@ -13,10 +13,18 @@ select is(private.notice_reserve('client.lembrete', tests.id('firm_a'), 'whatsap
 select throws_ok($$ select private.notice_reserve('client.lembrete', tests.id('firm_b'), 'whatsapp', 'caso', '1', 'pessoa:9', '7d') $$, '42501', 'notice_other_firm', 'not for another firm');
 select tests.sign_out();
 select set_config('tests.notice', (select id::text from ops.outbound_notices where occurrence = '7d'), true);
-select ok(worker.notice_sending(current_setting('tests.notice')::bigint), 'the send begins');
-select is(worker.notice_sending(current_setting('tests.notice')::bigint), false, 'and cannot begin twice');
+select isnt_empty($$ select * from worker.notice_sending(current_setting('tests.notice')::bigint) $$, 'the send begins');
+select is_empty($$ select * from worker.notice_sending(current_setting('tests.notice')::bigint) $$, 'and cannot begin twice');
+select isnt_empty(
+  $$ select * from worker.notice_sending(current_setting('tests.notice')::bigint, true) $$,
+  'a retry of its own job takes it again, to send under the same key'
+);
 update ops.outbound_notices set sending_at = now() - interval '1 hour' where id = current_setting('tests.notice')::bigint;
 select is(worker.notices_unconfirm(), 1, 'a send forgotten for an hour is unconfirmed');
+select is_empty(
+  $$ select * from worker.notice_sending(current_setting('tests.notice')::bigint, true) $$,
+  'and no retry takes it again'
+);
 select is(worker.notice_done(current_setting('tests.notice')::bigint, 'sent'), false, 'an unconfirmed notice is never marked sent afterwards');
 
 -- Timelines: the actor derived, the firm's own.

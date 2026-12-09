@@ -1,0 +1,16 @@
+{
+  "email.alert.app_failure.subject": "{brand}: falhas em {where}",
+  "email.alert.app_failure.heading": "O app falhou mais do que devia",
+  "email.alert.app_failure.body_one": "{where} falhou uma vez na janela de 15 minutos que começou às {since}, com o código {code}.",
+  "email.alert.app_failure.body_many": "{where} falhou {count} vezes na janela de 15 minutos que começou às {since}, a última com o código {code}.",
+  "email.alert.app_failure.hint": "O aviso traz só a rota ou a ação e o código da falha, nunca o que a pessoa enviou. O registro do app na Vercel mostra o resto.",
+  "email.alert.job_dead.subject": "{brand}: trabalho parado em {where}",
+  "email.alert.job_dead.heading": "Um trabalho esgotou as tentativas",
+  "email.alert.job_dead.body_one": "Um trabalho do tipo {where} esgotou as tentativas na janela de 15 minutos que começou às {since}, com o código {code}.",
+  "email.alert.job_dead.body_many": "{count} trabalhos do tipo {where} esgotaram as tentativas na janela de 15 minutos que começou às {since}, o último com o código {code}.",
+  "email.alert.job_dead.hint": "Eles ficam na fila como mortos, à espera do operador, e nada se perde.",
+  "email.alert.preview": "{where}, na janela das {since}",
+  "email.alert.note": "Você recebe este aviso porque opera a plataforma {brand}. Vem no máximo um por condição a cada hora.",
+  "email.alert.no_code": "nenhum",
+  "email.alert.since": "{time} de {day}, horário de Brasília"
+}

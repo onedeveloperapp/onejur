@@ -43,8 +43,10 @@ jobs:
         run: npm run -s typecheck
       - name: Unit tests
         run: npm run -s test -- --exclude "**/*.costura.test.ts"
+      - name: The adapters against their contracts
+        run: npm run -s test:adapters
       - name: Prettier on the code
-        run: npx prettier --check "scripts/**/*.mjs" ".claude/hooks/**/*.mjs" "apps/web/src/**/*.ts" "apps/web/worker/**/*.{ts,mjs}" package.json
+        run: npx prettier --check "scripts/**/*.mjs" ".claude/hooks/**/*.mjs" "apps/web/src/**/*.ts" "apps/web/worker/**/*.{ts,mjs}" "packages/*/src/**/*.ts" package.json
 
   banco:
     if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'ci')

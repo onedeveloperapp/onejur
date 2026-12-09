@@ -14,4 +14,4 @@ to authenticated, operator, app_server, app_worker;
 grant execute on function private.access_link_resolve(text) to anon, authenticated, app_server, app_worker;
 grant execute on function private.alert_count(text, text, text) to app_server, app_worker;
 grant execute on function api.my_bell(int), api.bell_seen() to authenticated;
-grant execute on function worker.notice_sending(bigint), worker.notice_done(bigint, text, text), worker.notices_unconfirm(interval) to app_worker;
+grant execute on function worker.notice_sending(bigint, boolean), worker.notice_done(bigint, text, text), worker.notices_unconfirm(interval) to app_worker;

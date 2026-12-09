@@ -135,7 +135,7 @@ The full text is `docs/PLANO.md` section 11; what every session keeps:
 The details are in `packages/db/README.md` and `docs/PLANO.md` 4.8.
 
 - `npm run harness:check` / `harness:test` — the Codex mirror, the size of this file and of "Where things stand", the hooks.
-- `npm run typecheck` (the native TypeScript 7, incremental) · `npm run test` (Vitest in node) · `npm run test:costura` (`*.costura.test.ts` against the embedded database).
+- `npm run typecheck` (the native TypeScript 7, incremental) · `npm run test` (Vitest in node) · `npm run test:costura` (`*.costura.test.ts` against the embedded database) · `npm run test:adapters` (each package's own test: the adapters' contracts on `node --experimental-strip-types`, typed by `packages/tsconfig.adapters.json`).
 - `npm run test:db` (migrations and pgTAP on the embedded PostgreSQL 17, a template kept by the schema's hash; `--only`, `--fresh`, `--sql`, `--then`) · `npm run test:db:tools` (the migrator's tests and `packages/db/tests-node/`).
 - `npm run db:new -- <assunto>` (the next migration number, from the allocator every worktree shares) · `npm run db:gen` / `check:db:gen` (the generated policies and kinds of work) · `npm run check:db` (what the hooks check in `packages/db`).
 - `npm run db:migrate:dev` (`-- --plan` to only look): `origin/main`'s database on the free project, through a copy of main's `packages/db` and migrator, never a worktree's files.

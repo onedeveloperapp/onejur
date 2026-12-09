@@ -12,4 +12,15 @@ export const kinds: readonly KindDeclaration[] = [
     backoffSeconds: [30, 120],
     every: "10 minutes",
   },
+  {
+    // One e-mail of a reserved notice (ops.outbound_notices), keyed by the notice. Its tries span about ten minutes,
+    // well inside the half hour after which a send left in 'sending' is unconfirmed; the lease is longer than the
+    // provider's timeout.
+    kind: "ops.email_send",
+    lane: "send",
+    trigger: "E",
+    leaseSeconds: 45,
+    maxAttempts: 5,
+    backoffSeconds: [20, 60, 180, 300],
+  },
 ];

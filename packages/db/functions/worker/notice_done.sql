@@ -1,9 +1,10 @@
--- The send ended: sent, failed or skipped, with the reason's code.
+-- The send ended: sent, failed, skipped, or unconfirmed when the vendor says the key had come with another message
+-- (the first may have gone), with the reason's code.
 create or replace function worker.notice_done(p_id bigint, p_state text, p_reason text default null) returns boolean
 language plpgsql volatile security definer set search_path = ''
 as $$
 begin
-  if p_state not in ('sent', 'failed', 'skipped') then
+  if p_state not in ('sent', 'failed', 'skipped', 'unconfirmed') then
     raise exception 'notice_state_invalid' using errcode = '22023';
   end if;
   update ops.outbound_notices

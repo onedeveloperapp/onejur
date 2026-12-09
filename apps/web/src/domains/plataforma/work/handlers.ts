@@ -1,7 +1,58 @@
-import type { Handler } from "../../../infra/worker/types.ts";
+import { layout } from "@onejuri/email";
+import type { TransactionSql } from "postgres";
+import { emailSender, emailSimulated } from "../../../infra/email.ts";
+import { noticeKey, type NoticeRow } from "../../../infra/notices.ts";
+import { emailRenderers } from "../../../infra/worker/emails.ts";
+import { PermanentError, type Handler } from "../../../infra/worker/types.ts";
+
+const done =
+  (id: string, state: "sent" | "failed" | "skipped" | "unconfirmed", reason: string | null) =>
+  async (tx: TransactionSql) => {
+    await tx`select worker.notice_done(${id}, ${state}, ${reason})`;
+  };
+
+const TAG_VALUE = /[^A-Za-z0-9_-]/gu;
 
 export const handlers: Record<string, Handler> = {
   "ops.health_probe": async ({ sql }) => {
     await sql`select 1`;
+  },
+
+  // Reserve, then send, once (docs/PLANO.md 4.5): the notice is marked 'sending' before the provider is called, and a
+  // retry of this job sends it again under the same key, which the provider keeps to one e-mail. A refusal fails the
+  // notice; a key seen with another message leaves it unconfirmed; what the provider did not say is tried again.
+  "ops.email_send": async ({ job, sql, signal, log }) => {
+    const [notice] = await sql<NoticeRow[]>`
+      select id, org_id, kind, channel, subject_type, subject_id, recipient, occurrence, reserved_at
+      from worker.notice_sending(${job.key}, ${job.attempts > 1})`;
+    if (!notice) return; // sent, failed, skipped or unconfirmed already: nothing more to do
+    if (notice.channel !== "email") throw new PermanentError("notice_not_email");
+    const render = emailRenderers()[notice.kind];
+    const rendered = render ? await render({ sql, notice, payload: job.payload }) : null;
+    if (!rendered) return done(notice.id, "skipped", render ? "nothing_to_send" : "no_renderer");
+    const { html, text } = layout(rendered.content);
+    const outcome = await emailSender().send(
+      {
+        to: rendered.to,
+        subject: rendered.subject,
+        html,
+        text,
+        tags: [{ name: "kind", value: notice.kind.replace(TAG_VALUE, "_") }],
+        idempotencyKey: noticeKey(notice),
+      },
+      signal,
+    );
+    switch (outcome.kind) {
+      case "sent":
+        log("email_sent", { kind: notice.kind, notice: notice.id, simulated: emailSimulated() });
+        return done(notice.id, "sent", emailSimulated() ? "simulated" : null);
+      case "refused":
+        log("email_refused", { kind: notice.kind, notice: notice.id, code: outcome.code });
+        return done(notice.id, "failed", outcome.code);
+      case "seen":
+        return done(notice.id, "unconfirmed", outcome.code);
+      case "retry":
+        throw Object.assign(new Error(outcome.code), { code: outcome.code });
+    }
   },
 };

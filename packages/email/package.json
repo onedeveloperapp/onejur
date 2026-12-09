@@ -1,0 +1,20 @@
+{
+  "name": "@onejuri/email",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "E-mail behind an interface: Resend over its REST API, the provider in memory that stands in for it, the contract both keep, and the frame of every message.",
+  "engines": {
+    "node": "24.x"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts",
+    "./fake": "./src/fake.ts",
+    "./layout": "./src/layout.ts",
+    "./providers/resend": "./src/providers/resend.ts"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test src/contract.test.ts"
+  }
+}

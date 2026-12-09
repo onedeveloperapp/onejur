@@ -72,8 +72,8 @@ select is((select count(*)::int from worker.claim('w1', array['tests.eco'])), 0,
 update ops.jobs set locked_until = now() - interval '1 second' where key = 'caso:1' and state = 'running';
 select is(
   worker.tick('worker', array['tests.eco', 'tests.periodico'], 'teste', 'abc', array['core']) - 'next_due' - 'folded',
-  '{"expired": 1, "scheduled": 1}'::jsonb,
-  'the tick schedules the late periodic kind once and gives back the expired lease'
+  '{"expired": 1, "scheduled": 1, "alerts": 1}'::jsonb,
+  'the tick schedules the late periodic kind once, gives back the expired lease and tells of the job that died'
 );
 select is(
   (worker.tick('worker', array['tests.nenhum']) ->> 'next_due')::timestamptz,

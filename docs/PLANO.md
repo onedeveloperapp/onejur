@@ -768,7 +768,7 @@ Pelos inventários, seção 6 de cada um. "Como está" quer dizer só o escopo t
 | `packages/content` | com mudanças | `BRAND` com o nome Onejuri; o catálogo sai daqui e vai para cada domínio |
 | `packages/ai` | com mudanças | o registro de duas viagens, a chave de conteúdo, `cache_control`, transmissão; saem `openai.ts`, `openrouter.ts` e `strict-schema.ts` |
 | `packages/billing` | com mudanças | o cliente do Asaas, os tipos, o dublê, o contrato e as chaves de direito ficam; a escada herdada sai (decisão D6) |
-| `packages/email` | com mudanças | vira adaptador como os outros (Resend 6.43.0, simulador, contrato), rodando na raia `send`; os modelos com o nome novo |
+| `packages/email` | com mudanças | vira adaptador como os outros (Resend pela API REST, sem o SDK, desde 2026-12-09; o dublê em memória como simulador; contrato), rodando na raia `send`; os modelos com o nome novo |
 | `packages/storage` | novo | o balde S3 de fora (dublê e contrato): o `pg_dump` e a cópia dos arquivos |
 | `packages/db` | reescrito | a árvore nova (seção 4.8); o espelho Drizzle não volta |
 | `packages/auth`, `packages/audit`, `packages/backup`, `packages/onboarding` | reescritos | sessão local, `record_audit` no SQL, `pg_dump` no VPS; do `onboarding` fica o cálculo do progresso |
@@ -806,7 +806,7 @@ Conferidas no npm em 2026-12-08:
 | `esbuild` | 0.28.2 |
 | `jose` | 6.3.1 |
 | `@anthropic-ai/sdk` | 1.18.0 |
-| `resend` | 6.43.0 |
+| `resend` | não entra: a API REST do Resend, uma chamada, pelo adaptador (F0, 2026-12-09) |
 | `embedded-postgres` | 17.12.0-beta.19 (a mesma versão maior do Supabase) |
 | Node | 24 em todo lugar (`.nvmrc`, `engines.node` 24.x em todo `package.json`, CI, imagens; na Vercel, pelo `engines.node`, porque o `vercel.json` não diz a versão; a conferir em F9) |
 
