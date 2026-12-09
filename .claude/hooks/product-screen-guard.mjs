@@ -33,7 +33,9 @@ function catalogDigest(cwd) {
     return [
       "5. COMPONENT CATALOG — check the shape against this BEFORE writing markup. A series, a ratio, a share or a counter set rendered as a sentence is a defect:",
       ...shared,
-      ...(template.length ? ["   Described but not packaged yet (build to this shape, never reinvent):", ...template] : []),
+      ...(template.length
+        ? ["   Described but not packaged yet (build to this shape, never reinvent):", ...template]
+        : []),
       ...(catalog.tones?.rule ? [`   Tones: ${catalog.tones.rule}`] : []),
       ...(catalog.traps ?? []).map((t) => `   Trap: ${t}`),
     ].join("\n");

@@ -1,0 +1,3 @@
+# Repeatable objects retired on purpose, one path per line, relative to packages/db (for example
+# functions/private/firm.sql). The numbered migration that drops the object comes first; the migrator then
+# forgets the path. A repeatable file gone from disk and not listed here stops the migration.

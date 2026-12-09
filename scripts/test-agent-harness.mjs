@@ -105,7 +105,10 @@ const productLintCodex = runHook("product-lint.mjs", {
   },
 });
 assert(productLintCodex?.systemMessage?.includes("[raw-color]"), "Codex product lint missed the raw color");
-assert(productLintCodex.systemMessage.includes("[a11y-icon-button]"), "Codex product lint missed the unnamed IconButton");
+assert(
+  productLintCodex.systemMessage.includes("[a11y-icon-button]"),
+  "Codex product lint missed the unnamed IconButton",
+);
 
 const productLintClaude = runHook("product-lint.mjs", {
   cwd: repoRoot,

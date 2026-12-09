@@ -28,7 +28,9 @@ const CODEX_RAISED_DOC_BYTES = 96 * 1024;
 function codexDocLimit() {
   const path = join(repoRoot, ".codex", "config.toml");
   if (!existsSync(path)) return null;
-  const top = readFileSync(path, "utf8").replace(/\r\n/g, "\n").split(/^\s*\[/m)[0];
+  const top = readFileSync(path, "utf8")
+    .replace(/\r\n/g, "\n")
+    .split(/^\s*\[/m)[0];
   const match = top.match(/^\s*project_doc_max_bytes\s*=\s*(\d+)\s*$/m);
   return match ? Number(match[1]) : null;
 }
@@ -47,7 +49,10 @@ function splitState(claude) {
   let end = lines.findIndex((line, index) => index > start && line.startsWith("## "));
   if (end < 0) end = lines.length;
   return {
-    rules: [...lines.slice(0, start), ...lines.slice(end)].join("\n").replace(/\n{3,}/g, "\n\n").trim(),
+    rules: [...lines.slice(0, start), ...lines.slice(end)]
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim(),
     state: lines.slice(start, end).join("\n").trim(),
   };
 }

@@ -1,0 +1,7 @@
+# Os números das migrações
+
+Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua migração. O arquivo é juntado por união (`.gitattributes`), e nunca é a fonte do próximo número: a fonte é o estado do alocador, fora da árvore.
+
+| Número | Sessão | Assunto | Data |
+|---|---|---|---|
+| 0001 | principal | fundação: os esquemas e os papéis | 2026-12-08 |

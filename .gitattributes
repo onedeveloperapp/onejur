@@ -12,3 +12,7 @@
 *.ttf binary
 *.zip binary
 *.gz binary
+
+# Files every session appends to: a merge keeps both sides (docs/PLANO.md 11).
+packages/db/migrations/NUMEROS.md merge=union
+docs/HISTORICO.md merge=union

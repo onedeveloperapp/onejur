@@ -32,7 +32,8 @@ const JSX_TEXT = />\s*([A-Za-zÀ-ÿ][^<>{}]*?\s+\S+\s+\S+[^<>{}]*?)\s*</;
 /** `.catch(() => setX([]))` — a failed fetch rendered as "no data". */
 const CATCH_ARROW_EMPTY = /\.catch\(\s*(?:\(\s*\w*\s*\)|\w+)?\s*=>\s*set[A-Z]\w*\(\s*(?:\[\]|null|""|'')\s*\)/;
 /** try/catch that only resets state to empty — same failure, statement form. */
-const CATCH_BLOCK_EMPTY = /\bcatch\s*(?:\([^)]*\)\s*)?\{[^{}]{0,200}?set[A-Z]\w*\(\s*(?:\[\]|null|""|'')\s*\)[^{}]{0,80}?\}/;
+const CATCH_BLOCK_EMPTY =
+  /\bcatch\s*(?:\([^)]*\)\s*)?\{[^{}]{0,200}?set[A-Z]\w*\(\s*(?:\[\]|null|""|'')\s*\)[^{}]{0,80}?\}/;
 /** Swallowed failures: empty catch block / no-op .catch. */
 const CATCH_SWALLOWED = /\bcatch\s*(?:\([^)]*\)\s*)?\{\s*\}|\.catch\(\s*\(\s*\)\s*=>\s*\{\s*\}\s*\)/;
 const NATIVE_CONFIRM = /\bwindow\.(?:confirm|alert)\s*\(|(?<![.\w])confirm\s*\(/;
@@ -86,7 +87,8 @@ function lint(filePath, content) {
       violations.push(
         `[raw-color] ${at}: hex literal — theme values come from the design tokens / MUI theme, never hardcoded in an app (CLAUDE.md golden rule).`,
       );
-    if (RAW_COLOR_FN.test(line)) violations.push(`[raw-color] ${at}: rgb()/oklch() literal — use the theme/token value.`);
+    if (RAW_COLOR_FN.test(line))
+      violations.push(`[raw-color] ${at}: rgb()/oklch() literal — use the theme/token value.`);
     if (RAW_HSL.test(line))
       violations.push(`[raw-color] ${at}: hsl() with raw values — only hsl(var(--token) / alpha) is allowed.`);
     if (NATIVE_CONFIRM.test(line))
