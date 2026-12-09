@@ -3,8 +3,9 @@
 // The life of a screen (docs/PLANO.md 4.4; E8): the firm's private Realtime channel pushes which topics moved, and the
 // page re-reads only when one of its topics did. Without the socket, or with an expired token, it asks the marks
 // itself: once a minute with the socket and the tab visible, three times a minute without it, never with the tab
-// hidden, and once on coming back to the tab. The browser carries only the Realtime client, never the whole Supabase
-// library; the server hands it the session's token at every render.
+// hidden, and once on coming back to the tab, straight from the Data API (schema live), never through the app's host.
+// The browser carries only the Realtime client, never the whole Supabase library; the server hands it the session's
+// token at every render.
 import { RealtimeClient, type RealtimeChannel } from "@supabase/realtime-js";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -33,8 +34,29 @@ export function LiveMarks({ url, publishableKey, token, org, topics, initial }: 
       known.current = { ...known.current, ...firm };
       if (moved) router.refresh();
     };
+    // The marks are read straight from the Data API, where only the schema live is exposed, with the session's token:
+    // never through a function of the app's host. Until live is exposed in the project, or with no token, the app's
+    // own GET route stands in; an expired token asks the server to render again, which brings a fresh one.
+    let direct = Boolean(token);
     const poll = async () => {
       if (document.visibilityState !== "visible") return;
+      if (direct && token) {
+        const response = await fetch(`${url}/rest/v1/rpc/my_marks`, {
+          method: "POST",
+          headers: {
+            apikey: publishableKey,
+            authorization: `Bearer ${token}`,
+            "content-type": "application/json",
+            "content-profile": "live",
+            "accept-profile": "live",
+          },
+          body: "{}",
+          cache: "no-store",
+        }).catch(() => null);
+        if (response?.ok) return accept(((await response.json()) as { firm?: Record<string, number> }).firm ?? {});
+        if (response?.status === 401) return router.refresh();
+        direct = false;
+      }
       const response = await fetch("/api/marcas", { cache: "no-store" }).catch(() => null);
       if (response?.ok) accept(((await response.json()) as { firm?: Record<string, number> }).firm ?? {});
     };
