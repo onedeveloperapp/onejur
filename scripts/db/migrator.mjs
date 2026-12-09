@@ -61,6 +61,9 @@ async function bootstrap(sql, environment) {
       applied_at timestamptz not null default now()
     );
     revoke all on ops.environment, ops.schema_migrations, ops.repeatable_objects from public;
+    alter table ops.environment enable row level security;
+    alter table ops.schema_migrations enable row level security;
+    alter table ops.repeatable_objects enable row level security;
   `);
   const [row] = await sql`select name from ops.environment`;
   if (!row) {

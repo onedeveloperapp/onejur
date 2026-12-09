@@ -119,11 +119,22 @@ function describeError(error, source) {
   return lines.join("\n");
 }
 
-/** The hash a template is kept by: the stand-in, every migration and every repeatable object, and pgTAP. */
+/** The test fixtures: tests/_*.sql, applied to the template after the migrations (the two firms, sign in). */
+function fixtureFiles() {
+  if (!fs.existsSync(testsDir)) return [];
+  return fs
+    .readdirSync(testsDir)
+    .filter((name) => name.startsWith("_") && name.endsWith(".sql"))
+    .sort()
+    .map((name) => ({ name, text: normalize(fs.readFileSync(path.join(testsDir, name), "utf8")) }));
+}
+
+/** The hash a template is kept by: the stand-in, every migration, repeatable object and fixture, and pgTAP. */
 function schemaHash() {
   const parts = [`pgtap ${PGTAP_VERSION}`, normalize(fs.readFileSync(shimFile, "utf8"))];
   for (const file of listMigrations()) parts.push(`${file.name}\n${file.checksum}`);
   for (const object of listRepeatables()) parts.push(`${object.path}\n${object.hash}`);
+  for (const fixture of fixtureFiles()) parts.push(`tests/${fixture.name}\n${sha256(fixture.text)}`);
   return sha256(parts.join("\n\u0000\n")).slice(0, 12);
 }
 
@@ -150,6 +161,7 @@ async function buildTemplate(admin, name) {
     await db.unsafe(normalize(fs.readFileSync(shimFile, "utf8")));
     await db.unsafe("create extension if not exists pgtap with schema extensions");
     const result = await migrate(db, { environment: "testes", log: verbose ? log : () => {}, commit: null });
+    for (const fixture of fixtureFiles()) await db.unsafe(fixture.text);
     log(
       `Template ${name}: ${result.migrations.length} migrations and ${result.repeatables.length} repeatable objects in ${((Date.now() - started) / 1000).toFixed(1)} s.`,
     );
@@ -172,7 +184,7 @@ function testFiles() {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith(".sql")) out.push(full);
+      else if (entry.name.endsWith(".sql") && !entry.name.startsWith("_")) out.push(full);
     }
   };
   walk(testsDir);

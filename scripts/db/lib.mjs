@@ -11,6 +11,31 @@ export const MIGRATIONS_DIR = path.join(DB_DIR, "migrations");
 export const NUMBERS_FILE = path.join(MIGRATIONS_DIR, "NUMEROS.md");
 export const RETIRED_FILE = path.join(DB_DIR, "removidos.txt");
 
+/** The schemas that hold tables (docs/PLANO.md 4.2); the function schemas (api, admin, worker, private, live) hold none. */
+export const TABLE_SCHEMAS = [
+  "core",
+  "billing",
+  "custody",
+  "cases",
+  "docs",
+  "lawsuits",
+  "filing",
+  "msg",
+  "work",
+  "fin",
+  "mkt",
+  "site",
+  "pub",
+  "ai",
+  "ref",
+  "ops",
+  "pax",
+  "analytics",
+  "test",
+];
+/** Tables whose firm is not an org_id column. */
+export const FIRM_KEYS = { "core.firms": "id" };
+
 /** The repeatable kinds, in the order they are applied: a trigger needs its function, a policy its helpers. */
 export const KINDS = ["functions", "triggers", "policies", "grants"];
 export const MIGRATION_RE = /^(\d{4})_([a-z0-9_]+)\.sql$/u;

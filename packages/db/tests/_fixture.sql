@@ -1,0 +1,98 @@
+-- The fixture every database test starts from (docs/PLANO.md 4.8): invented people only, two firms in every file
+-- that touches firm data, and a sign-in the way the server does it (a session row, the claims, the role). Applied to
+-- the template after the migrations, only in test databases.
+create schema if not exists tests;
+grant usage on schema tests to public;
+
+-- An id the file keeps across role changes (a setting of the transaction, readable by any role).
+create or replace function tests.id(key text) returns uuid
+language sql stable as $$ select nullif(current_setting('tests.' || key, true), '')::uuid $$;
+
+create or replace function tests.keep(key text, value uuid) returns uuid
+language sql as $$ select set_config('tests.' || key, value::text, true)::uuid $$;
+
+-- A person with an account and a profile; with a verified second factor when asked. Addresses end in .test.
+create or replace function tests.person(label text, verified_factor boolean default false) returns uuid
+language plpgsql as $$
+declare
+  person uuid := gen_random_uuid();
+begin
+  insert into auth.users (id, email, aud, role, created_at, updated_at, email_confirmed_at)
+  values (person, label || '@exemplo.test', 'authenticated', 'authenticated', now(), now(), now());
+  insert into core.profiles (id, display_name) values (person, initcap(replace(label, '.', ' ')));
+  if verified_factor then
+    insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at)
+    values (gen_random_uuid(), person, 'totp', 'verified', now(), now());
+  end if;
+  return person;
+end
+$$;
+
+create or replace function tests.firm(name text, owner uuid, owner_function core.firm_function default 'socio')
+returns uuid
+language plpgsql as $$
+declare
+  firm uuid;
+begin
+  insert into core.firms (name, created_by) values (name, owner) returning id into firm;
+  insert into core.memberships (org_id, user_id, role, firm_function) values (firm, owner, 'owner', owner_function);
+  return firm;
+end
+$$;
+
+create or replace function tests.member(
+  firm uuid, person uuid, fn core.firm_function default 'advogado', r core.firm_role default 'member'
+) returns void
+language sql as $$
+  insert into core.memberships (org_id, user_id, role, firm_function) values (firm, person, r, fn)
+$$;
+
+-- Firms A and B, each with its owner; the ids are kept as firm_a, firm_b, person_a and person_b.
+create or replace function tests.two_firms() returns void
+language plpgsql as $$
+declare
+  pa uuid := tests.keep('person_a', tests.person('pessoa.a'));
+  pb uuid := tests.keep('person_b', tests.person('pessoa.b'));
+begin
+  perform tests.keep('firm_a', tests.firm('Escritório de Teste A', pa));
+  perform tests.keep('firm_b', tests.firm('Escritório de Teste B', pb));
+end
+$$;
+
+-- The claims and the role of a signed-in person for the rest of the transaction, as the server sets them.
+create or replace function tests.claims(person uuid, session uuid, aal text default 'aal1') returns void
+language plpgsql as $$
+begin
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', person, 'role', 'authenticated', 'aal', aal, 'session_id', session)::text,
+    true
+  );
+  perform set_config('app.firm', '', true);
+  perform set_config('role', 'authenticated', true);
+end
+$$;
+
+-- Signs a person in: a live session row, then the claims. Returns the session's id.
+create or replace function tests.sign_in(person uuid, aal text default 'aal1') returns uuid
+language plpgsql as $$
+declare
+  session uuid := gen_random_uuid();
+begin
+  insert into auth.sessions (id, user_id, created_at, updated_at, aal) values (session, person, now(), now(), aal::auth.aal_level);
+  perform tests.claims(person, session, aal);
+  return session;
+end
+$$;
+
+-- Back to the test's own role, with no claims.
+create or replace function tests.sign_out() returns void
+language plpgsql as $$
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('app.firm', '', true);
+end
+$$;
+
+grant execute on all functions in schema tests to public;

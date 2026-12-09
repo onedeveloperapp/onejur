@@ -5,3 +5,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | Número | Sessão | Assunto | Data |
 |---|---|---|---|
 | 0001 | principal | fundação: os esquemas e os papéis | 2026-12-08 |
+| 0002 | principal | o escritório em tudo: perfis, escritórios e filiações | 2026-12-09 |

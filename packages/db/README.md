@@ -15,8 +15,18 @@ the free project.
   file creates in the same run; the tests run the bodies). Recorded in `ops.repeatable_objects` with the hash and the
   last commit that touched the file. To retire one, drop the object in a numbered migration and list the path in
   `removidos.txt`.
+- `policies/_gerado/<schema>.<table>.sql` — written by `npm run db:gen` from the catalog of a migrated database, never
+  by hand: every table of the table schemas gets its row level security on, and a firm table (an `org_id` column, or
+  the key `FIRM_KEYS` names) its two policies, `firm_isolation` (the firm of whoever reads, `(select private.firm())`,
+  once per query) and `second_factor` (restrictive: who has a verified factor reads only at aal2). A table that needs
+  more has a hand-written `policies/<schema>/<table>.sql` beside it. `npm run check:db:gen` fails when a generated
+  file is missing or stale.
 - `seeds/` — the platform's data (instructions, module versions, court references), from
   `C:\AppsProjects\_sementes-one-2026-12-08` and with the name Onejuri.
+- `tests/_fixture.sql` (and any `tests/_*.sql`) — applied to the test template after the migrations: invented people
+  (`tests.person`), firms and memberships (`tests.firm`, `tests.member`, `tests.two_firms()`), the sign-in the server
+  does (`tests.sign_in(person, aal)`: a session row, the claims, the role `authenticated`; `tests.sign_out()`), and ids
+  kept across role changes (`tests.keep`, `tests.id`).
 - `tests/<schema>/*.sql` — pgTAP, run by `npm run test:db` inside a transaction the runner rolls back, on a copy of a
   template database kept by the hash of the schema. A file never opens or closes its own transaction; every file
   that touches firm data runs with two firms.
@@ -39,4 +49,5 @@ the free project.
 - `npm run test:db` — the template (built once per schema hash) and every pgTAP file, two copies at once by default
   (`--workers`, `--only`, `--fresh`, `--sql file`, `--then "command"`, `--keep`).
 - `npm run test:db:tools` — the migrator's own tests.
+- `npm run db:gen` / `npm run check:db:gen` — the generated policies, written or checked.
 - `npm run check:db` — the checks the commit hooks run.
