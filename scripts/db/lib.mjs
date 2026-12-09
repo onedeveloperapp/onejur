@@ -36,8 +36,11 @@ export const TABLE_SCHEMAS = [
 /** Tables whose firm is not an org_id column. */
 export const FIRM_KEYS = { "core.firms": "id" };
 
-/** The repeatable kinds, in the order they are applied: a trigger needs its function, a policy its helpers. */
-export const KINDS = ["functions", "triggers", "policies", "grants"];
+/**
+ * The repeatable kinds, in the order they are applied: a trigger needs its function, a policy its helpers, and the
+ * seeds (idempotent upserts of the platform's data, such as the kinds of work) come last.
+ */
+export const KINDS = ["functions", "triggers", "policies", "grants", "seeds"];
 export const MIGRATION_RE = /^(\d{4})_([a-z0-9_]+)\.sql$/u;
 /** A numbered migration may sit below the highest applied number only when it says so (docs/PLANO.md 4.8). */
 export const OUT_OF_ORDER_MARK = "-- migracao:fora-de-ordem";

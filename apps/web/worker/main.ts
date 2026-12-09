@@ -1,0 +1,61 @@
+// The worker process on the VPS (docs/PLANO.md 4.5): the lanes send, core, ai-*, external and maintenance. Bundled by
+// worker/build.mjs; its environment comes from worker.env, which only this service reads.
+import os from "node:os";
+import postgres from "postgres";
+import { registry } from "../src/infra/worker/registry.ts";
+import { startWorker } from "../src/infra/worker/runtime.ts";
+
+const LANES = ["send", "core", "ai-interactive", "ai-background", "ai-batch", "external", "maintenance"];
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set`);
+  return value;
+}
+
+const log = (event: string, data?: Record<string, unknown>) =>
+  console.log(JSON.stringify({ at: new Date().toISOString(), event, ...data }));
+
+const work = postgres(required("DATABASE_URL"), {
+  max: Number(process.env.WORKER_POOL ?? 5),
+  prepare: false,
+  ssl: process.env.DATABASE_SSL === "off" ? false : "require",
+  idle_timeout: 20,
+  max_lifetime: 30 * 60,
+  connect_timeout: 15,
+  onnotice: () => {},
+});
+const session = postgres(required("DATABASE_SESSION_URL"), {
+  max: 3,
+  prepare: false,
+  ssl: process.env.DATABASE_SSL === "off" ? false : "require",
+  connect_timeout: 15,
+  onnotice: () => {},
+});
+
+const worker = await startWorker({
+  process: "worker",
+  lanes: LANES,
+  kinds: registry(),
+  work,
+  session,
+  host: os.hostname(),
+  commit: process.env.COMMIT ?? "local",
+  log,
+}).catch((error: unknown) => {
+  log("start_failed", { name: (error as Error)?.name ?? "error" });
+  process.exit(1);
+});
+log("started", { lanes: LANES, kinds: registry().length, commit: process.env.COMMIT ?? "local" });
+
+let stopping = false;
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.on(signal, () => {
+    if (stopping) return;
+    stopping = true;
+    void worker
+      .stop()
+      .then(() => Promise.all([work.end({ timeout: 5 }), session.end({ timeout: 5 })]))
+      .then(() => process.exit(0));
+  });
+}

@@ -39,8 +39,12 @@ jobs:
         run: npm run -s harness:check && npm run -s harness:test
       - name: The rules of packages/db
         run: npm run -s check:db
+      - name: Types, with the native TypeScript 7
+        run: npm run -s typecheck
+      - name: Unit tests
+        run: npm run -s test -- --exclude "**/*.costura.test.ts"
       - name: Prettier on the code
-        run: npx prettier --check "scripts/**/*.mjs" ".claude/hooks/**/*.mjs" package.json
+        run: npx prettier --check "scripts/**/*.mjs" ".claude/hooks/**/*.mjs" "apps/web/src/**/*.ts" "apps/web/worker/**/*.{ts,mjs}" package.json
 
   banco:
     if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'ci')
@@ -57,5 +61,9 @@ jobs:
         run: npm run -s test:db
       - name: The migrator's tests and the queue under concurrent reservations
         run: npm run -s test:db:tools
-      - name: The generated policies are current
+      - name: The generated policies and kinds of work are current
         run: npm run -s check:db:gen
+      - name: The worker against the database (the seam)
+        run: npm run -s test:costura
+      - name: The worker bundles
+        run: npm run -s build:worker -w @onejuri/web

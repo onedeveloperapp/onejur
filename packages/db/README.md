@@ -21,7 +21,8 @@ the free project.
   once per query) and `second_factor` (restrictive: who has a verified factor reads only at aal2). A table that needs
   more has a hand-written `policies/<schema>/<table>.sql` beside it. `npm run check:db:gen` fails when a generated
   file is missing or stale.
-- `seeds/` — the platform's data (instructions, module versions, court references), from
+- `seeds/` — idempotent upserts of the platform's data, applied last and again whenever their text changes.
+  `seeds/_gerado/ops.job_kinds.sql` is written by `npm run db:gen` from each domain's `work/kinds.ts`. The platform's data (instructions, module versions, court references), from
   `C:\AppsProjects\_sementes-one-2026-12-08` and with the name Onejuri.
 - `tests/_fixture.sql` (and any `tests/_*.sql`) — applied to the test template after the migrations: invented people
   (`tests.person`), firms and memberships (`tests.firm`, `tests.member`, `tests.two_firms()`), the sign-in the server

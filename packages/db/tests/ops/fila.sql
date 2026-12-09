@@ -1,6 +1,6 @@
 -- One queue (rule 6; docs/PLANO.md 4.5): enqueue, reserve, finish, fail, retry, die, the tick and the beat, with two
 -- firms. The time of a pgTAP file is one transaction, so now() does not move: what is due is run_at <= now().
-select plan(27);
+select plan(28);
 
 select tests.two_firms();
 select tests.sign_in(tests.id('person_a'));
@@ -71,9 +71,14 @@ select is((select count(*)::int from worker.claim('w1', array['tests.eco'])), 0,
 -- The tick: the beat, a late schedule run once and moved a cadence on, an expired lease given back.
 update ops.jobs set locked_until = now() - interval '1 second' where key = 'caso:1' and state = 'running';
 select is(
-  worker.tick('worker', 'teste', 'abc', array['core']),
+  worker.tick('worker', array['tests.eco', 'tests.periodico'], 'teste', 'abc', array['core']) - 'next_due',
   '{"expired": 1, "scheduled": 1}'::jsonb,
   'the tick schedules the late periodic kind once and gives back the expired lease'
+);
+select is(
+  (worker.tick('worker', array['tests.nenhum']) ->> 'next_due')::timestamptz,
+  (select min(locked_until) from ops.jobs where state = 'running'),
+  'a process wakes for no kind it does not know, only for a lease that ends'
 );
 select is((select next_run from ops.schedules where kind = 'tests.periodico'), now() + interval '1 hour', 'the next run is a cadence from now');
 select results_eq(

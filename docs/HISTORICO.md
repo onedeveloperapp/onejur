@@ -80,3 +80,19 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
   - `worker.tick` grava a batida, transforma as agendas vencidas em trabalhos (atrasado quer dizer adiado, nunca perdido) e devolve as reservas vencidas.
   - `worker.next_due` diz quando acordar.
 - **Os testes:** 27 asserções de pgTAP com dois escritórios. Mais três testes em Node com quatro conexões no papel do trabalhador: cada trabalho vai a um só trabalhador em 20 rodadas, cinco eventos durante uma execução viram exatamente mais uma, e reservas simultâneas nunca passam da concorrência da raia. São 92 asserções de banco e 12 testes de Node.
+
+## 2026-12-09 · O trabalhador
+
+- **A base de TypeScript:** o `typescript` 6.0.3 para o editor e o lint, o TypeScript 7 nativo por alias (`typescript-native`) para `npm run typecheck`, o esbuild 0.28.2, o Vitest 5.1.2 e os tipos do Node 24. O `apps/web` nasce como pacote (`@onejuri/web`) e por enquanto tem só o trabalhador.
+- **O tempo de execução** (`apps/web/src/infra/worker/runtime.ts`):
+  - toma uma trava consultiva por tipo de processo e por banco, e um segundo processo igual não sobe e diz por quê;
+  - diz o seu nome por `set_config('application_name')` depois de conectar, porque o pooler não leva o nome da conexão;
+  - acorda pelo `NOTIFY` em `jobs`, pela hora do próximo trabalho ou pelo `tick`, e o `tick` devolve essa hora;
+  - reserva só os tipos que o build conhece e roda o tratador com prazo dentro da reserva;
+  - o efeito no banco que o tratador devolve entra na mesma transação do `worker.finish`;
+  - de uma falha guarda o código, nunca a mensagem;
+  - quando o banco não responde, espera mais a cada vez e avisa uma vez;
+  - ao parar, espera o trabalho em curso.
+- **Os tipos de trabalho como dado:** cada domínio declara os seus em `work/kinds.ts` (só dados) e os tratadores em `work/handlers.ts`. O registro confere que todo tipo tem tratador e vice-versa. `npm run db:gen` escreve `ops.job_kinds` e as agendas em `seeds/_gerado/ops.job_kinds.sql`, e `seeds` passou a ser o último tipo de arquivo que se reaplica. O primeiro tipo é `ops.health_probe`, periódico, a cada 10 minutos.
+- **A costura** (`npm run test:costura`, seis testes contra o banco embutido, cada conexão no papel do trabalhador): o trabalhador acorda pelo banco em menos de 1 s; ocioso, faz uma instrução por ciclo e nunca reserva; tenta de novo com a espera do tipo; aplica o efeito na transação que fecha o trabalho; recusa um segundo processo igual; e, ao parar, espera o trabalho em curso.
+- **A entrada e o pacote:** `apps/web/worker/main.ts` e `worker/build.mjs` geram `dist/worker/main.mjs` com um manifesto dos hashes e do commit. Na CI, o `checar` ganhou os tipos e os testes de unidade, e o `banco` ganhou a costura e o pacote.

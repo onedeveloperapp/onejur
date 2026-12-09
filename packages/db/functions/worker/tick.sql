@@ -1,8 +1,15 @@
--- One statement a minute (docs/PLANO.md 4.5): the process's beat, the periodic kinds that are due turned into jobs
--- (late means postponed, never lost: one run, and the next one a cadence later), and the expired leases given back.
--- The fold of the marks joins it with the marks.
-create or replace function worker.tick(p_process text, p_host text default null, p_commit text default null, p_lanes text[] default '{}')
-returns jsonb
+-- One statement a minute, and the only one of an idle minute (docs/PLANO.md 4.5): the process's beat, the periodic
+-- kinds that are due turned into jobs (late means postponed, never lost: one run, and the next a cadence later), the
+-- expired leases given back, and when to wake next for the kinds this process knows. The fold of the marks joins it
+-- with the marks.
+drop function if exists worker.tick(text, text, text, text[]);
+create or replace function worker.tick(
+  p_process text,
+  p_kinds text[],
+  p_host text default null,
+  p_commit text default null,
+  p_lanes text[] default '{}'
+) returns jsonb
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare
@@ -15,7 +22,7 @@ begin
   values (p_process, p_host, p_commit, coalesce(p_lanes, '{}'), now())
   on conflict (process) do update set host = excluded.host, commit = excluded.commit, lanes = excluded.lanes, at = now();
 
-  for s in select * from ops.schedules where enabled and next_run <= now() for update skip locked loop
+  for s in select * from ops.schedules where enabled and next_run <= now() and kind = any (p_kinds) for update skip locked loop
     perform private.enqueue(s.kind, '', null, '{}'::jsonb, now());
     update ops.schedules
     set last_run = now(),
@@ -29,6 +36,10 @@ begin
     v_expired := v_expired + 1;
   end loop;
 
-  return jsonb_build_object('scheduled', v_scheduled, 'expired', v_expired);
+  return jsonb_build_object(
+    'scheduled', v_scheduled,
+    'expired', v_expired,
+    'next_due', worker.next_due(p_kinds)
+  );
 end
 $$;

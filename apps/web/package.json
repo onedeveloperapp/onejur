@@ -1,0 +1,14 @@
+{
+  "name": "@onejuri/web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "build:worker": "node worker/build.mjs"
+  },
+  "dependencies": {
+    "postgres": "4.2.0"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "tsBuildInfoFile": "../../.cache/tsbuildinfo/web.tsbuildinfo"
+  },
+  "include": ["src/**/*.ts", "worker/**/*.ts", "vitest.config.ts"]
+}
