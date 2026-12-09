@@ -69,3 +69,14 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 - **`private.record_audit`** é a única porta da trilha. O comando chama na própria transação, e o ato e o evento entram juntos. O tipo do autor sai da sessão e nunca é passado: suporte numa visita, pessoa com `auth.uid()`, IA ou cliente quando o trabalhador ou um link por token o declara, sistema no resto. A função recusa ação fora da lista, autor que a ação não permite e pessoa gravando para outro escritório. Um gatilho recusa mudar evento e só deixa apagar dentro de um apagamento (`app.erasure`). Titulares e admins leem a trilha do próprio escritório; um membro não lê nada dela.
 - **`private.knobs()`** devolve a configuração inteira num valor, lido uma vez por instrução.
 - **Os testes:** mais 17 asserções com dois escritórios e um invariante novo do catálogo (nenhum papel da plataforma escreve na trilha direto), somando 65 asserções.
+
+## 2026-12-09 · A fila única
+
+- **A migração 0004** cria as raias com a concorrência inicial do plano (`ops.lanes`), as fontes, os tipos de trabalho (`ops.job_kinds`: raia, fonte, módulo, reserva, tentativas e espera entre elas, teto por escritório), a fila (`ops.jobs`), as execuções (`ops.job_runs`), as agendas (`ops.schedules`) e a batida de cada processo (`ops.worker_beats`). Dois índices únicos parciais garantem um trabalho esperando e um rodando por tipo e assunto.
+- **As funções:**
+  - `private.enqueue` é a entrada única. O comando, o webhook ou o trabalhador enfileira na transação do ato. Um segundo enfileiramento do mesmo assunto não cria outra linha, só traz a hora para antes. Com o assunto rodando, vira uma nova linha na espera. O trabalho devido agora acorda o trabalhador por `NOTIFY`, e uma pessoa só enfileira para o próprio escritório.
+  - `worker.claim` reserva raia por raia, dentro da concorrência, só os tipos que o build conhece e nunca um assunto que já roda, com `skip locked` e uma trava por raia.
+  - `worker.finish` e `worker.fail` fecham a execução: tenta de novo com a espera do tipo, junta quando chegou outro evento, ou marca como morto.
+  - `worker.tick` grava a batida, transforma as agendas vencidas em trabalhos (atrasado quer dizer adiado, nunca perdido) e devolve as reservas vencidas.
+  - `worker.next_due` diz quando acordar.
+- **Os testes:** 27 asserções de pgTAP com dois escritórios. Mais três testes em Node com quatro conexões no papel do trabalhador: cada trabalho vai a um só trabalhador em 20 rodadas, cinco eventos durante uma execução viram exatamente mais uma, e reservas simultâneas nunca passam da concorrência da raia. São 92 asserções de banco e 12 testes de Node.

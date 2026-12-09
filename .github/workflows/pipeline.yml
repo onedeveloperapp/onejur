@@ -55,7 +55,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Migrations and pgTAP on the embedded PostgreSQL 17
         run: npm run -s test:db
-      - name: The migrator's own tests
+      - name: The migrator's tests and the queue under concurrent reservations
         run: npm run -s test:db:tools
       - name: The generated policies are current
         run: npm run -s check:db:gen

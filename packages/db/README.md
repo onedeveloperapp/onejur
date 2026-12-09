@@ -48,6 +48,7 @@ the free project.
 - `npm run db:new -- <assunto>` — the next number and its file.
 - `npm run test:db` — the template (built once per schema hash) and every pgTAP file, two copies at once by default
   (`--workers`, `--only`, `--fresh`, `--sql file`, `--then "command"`, `--keep`).
-- `npm run test:db:tools` — the migrator's own tests.
+- `npm run test:db:tools` — the migrator's own tests and `tests-node/*.test.mjs`, what one pgTAP transaction cannot
+  show (the queue under concurrent reservations, on a copy of the template, each connection in the worker's role).
 - `npm run db:gen` / `npm run check:db:gen` — the generated policies, written or checked.
 - `npm run check:db` — the checks the commit hooks run.

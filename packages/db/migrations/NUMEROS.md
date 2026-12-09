@@ -7,3 +7,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0001 | principal | fundação: os esquemas e os papéis | 2026-12-08 |
 | 0002 | principal | o escritório em tudo: perfis, escritórios e filiações | 2026-12-09 |
 | 0003 | principal | a trilha de auditoria e a configuração como dado | 2026-12-09 |
+| 0004 | principal | a fila única e o trabalhador | 2026-12-09 |

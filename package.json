@@ -14,7 +14,7 @@
     "harness:test": "node scripts/test-agent-harness.mjs",
     "db:new": "node scripts/db-new.mjs",
     "test:db": "node scripts/db/embedded.mjs",
-    "test:db:tools": "node scripts/db/embedded.mjs --no-tests --then \"node --test scripts/db/migrator.test.mjs\"",
+    "test:db:tools": "node scripts/db/embedded.mjs --no-tests --then \"node --test scripts/db/migrator.test.mjs packages/db/tests-node/*.test.mjs\"",
     "db:migrate:dev": "node scripts/db/migrate-dev.mjs",
     "db:gen": "node scripts/db/embedded.mjs --no-tests --then \"node scripts/db/gerar.mjs\"",
     "check:db:gen": "node scripts/db/embedded.mjs --no-tests --then \"node scripts/db/gerar.mjs --check\"",
