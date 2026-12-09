@@ -100,3 +100,14 @@ export async function write<T>(
     return { viewer, result, marks: marks?.marks.firm ?? {} };
   });
 }
+
+/**
+ * The server's own acts, with no person (a webhook received, a failure counted): one transaction in the role
+ * app_server, which the app's login may take.
+ */
+export async function asServer<T>(work: (tx: TransactionSql) => Promise<T>): Promise<T> {
+  return connection().begin(async (tx) => {
+    await tx`select set_config('role', 'app_server', true), set_config('statement_timeout', '5s', true)`;
+    return work(tx);
+  }) as Promise<T>;
+}

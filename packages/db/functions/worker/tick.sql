@@ -21,6 +21,8 @@ declare
 begin
   -- The fold, if nobody folded since the last write: one index probe when no firm is dirty.
   v_folded := worker.fold_marks(200);
+  -- A send forgotten in sending is unconfirmed, never sent again.
+  perform worker.notices_unconfirm();
 
   insert into ops.worker_beats (process, host, commit, lanes, at)
   values (p_process, p_host, p_commit, coalesce(p_lanes, '{}'), now())

@@ -1,0 +1,14 @@
+-- The send ended: sent, failed or skipped, with the reason's code.
+create or replace function worker.notice_done(p_id bigint, p_state text, p_reason text default null) returns boolean
+language plpgsql volatile security definer set search_path = ''
+as $$
+begin
+  if p_state not in ('sent', 'failed', 'skipped') then
+    raise exception 'notice_state_invalid' using errcode = '22023';
+  end if;
+  update ops.outbound_notices
+  set state = p_state, reason = p_reason, sent_at = case when p_state = 'sent' then now() end
+  where id = p_id and state in ('reserved', 'sending');
+  return found;
+end
+$$;

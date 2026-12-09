@@ -150,3 +150,14 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 ## 2026-12-09 · O canvas da D2 para o dono
 
 - O canvas "Onejuri · O kit e as duas telas de referência (D2)" (https://claude.ai/artifact/JGbmYKJWx7MKbF98anAuLE) tem quatro pranchetas: o kit, nos estados que a D2 decide (carregando, lido, falhou, vazio, conferido às, trabalhador atrasado, o Onejuri está fazendo); o início, com a moldura, o sino e o que espera a pessoa chegando primeiro; o caso, com o topo que diz o andamento sem segurar a tela e o painel da aba que carrega ao abrir; e a página do cliente no celular, na marca do escritório. Tudo usa os tokens e a fonte de hoje, sem mudança. Uma nota no canvas lista o que a D2 pede ao dono, com a recomendação de aprovar. As telas de F1 esperam esse sim.
+
+## 2026-12-09 · As famílias comuns (0007) e as falhas do app
+
+- **A migração 0007** cria as famílias que todo domínio divide, cada uma escrita só pelas funções privadas dela:
+  - `ops.outbound_notices`, o que o Onejuri escreveu a alguém: reservado antes de ir, uma vez por tipo, assunto, destinatário e ocorrência. Um envio esquecido em `sending` vira `unconfirmed` no tique do trabalhador (`worker.notices_unconfirm`), nunca um segundo envio;
+  - `ops.entity_events`, a linha do tempo de cada assunto, com ids e números, nunca o dado de uma pessoa;
+  - `core.access_links`, os links por token de quem não tem conta (criar, abrir e revogar), guardando só o hash do token;
+  - `msg.notifications` e `msg.bell_state`, o sino de cada pessoa, com `api.my_bell` e `api.bell_seen`;
+  - `ops.alerts`, as falhas contadas por janela de 15 minutos; `ops.read_cache`; `ops.import_batches` e `ops.import_rows`, as importações; `docs.files`, os arquivos do escritório.
+- As políticas e os gatilhos de marcas dessas tabelas são gerados (`npm run db:gen`), e `tests/ops/familias.sql` prova cada família com dois escritórios: 21 asserções, 149 no total.
+- **As falhas do app** (C21): `src/instrumentation.ts` conta cada rota ou ação que falha em `ops.alerts` pelo papel do servidor (`asServer` em `src/infra/db.ts`), com o código da falha e nunca a mensagem, e a contagem nunca quebra a resposta. O teste de costura `src/infra/alerts.costura.test.ts` prova que duas falhas na mesma janela dão 2 e que o texto do erro não chega ao banco. Falta o trabalhador ler essa taxa e avisar o operador por e-mail, o que espera o adaptador de e-mail.
