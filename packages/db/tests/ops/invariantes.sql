@@ -1,6 +1,6 @@
 -- The invariants generated from the catalog (docs/PLANO.md 4.8): what every table and function must be, checked
 -- over every schema that holds them, so a new table or function cannot forget it.
-select plan(7);
+select plan(8);
 
 create temp table catalog_tables as
 select n.nspname as schema, c.relname as name, c.oid, c.relrowsecurity as rls,
@@ -54,6 +54,15 @@ select is_empty(
 select is_empty(
   $$ select f.schema || '.' || f.name from catalog_functions f where f.definer and f.schema = 'live' $$,
   'no security definer function in live, the schema the Data API exposes'
+);
+
+select is_empty(
+  $$ select r.rolname || ' ' || p.privilege
+     from pg_roles r
+     cross join unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) as p(privilege)
+     where r.rolname in ('anon', 'authenticated', 'operator', 'app_server', 'app_worker')
+       and has_table_privilege(r.rolname, 'ops.audit_events', p.privilege) $$,
+  'no role of the platform writes the trail directly: only private.record_audit does'
 );
 
 select * from finish();

@@ -96,3 +96,19 @@ end
 $$;
 
 grant execute on all functions in schema tests to public;
+
+-- Two actions only the tests record: one a person may record, one only the system or the AI may.
+insert into ref.audit_actions (action, actor_types, description) values
+  ('tests.probe', array['person', 'support', 'system'], 'Uma ação de teste.'),
+  ('tests.system_only', array['system', 'ai'], 'Uma ação de teste que só o sistema registra.')
+on conflict (action) do nothing;
+
+-- The worker's role for the rest of the transaction, with no person's claims.
+create or replace function tests.as_worker() returns void
+language plpgsql as $$
+begin
+  perform tests.sign_out();
+  perform set_config('role', 'app_worker', true);
+end
+$$;
+grant execute on function tests.as_worker() to public;

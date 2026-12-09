@@ -62,3 +62,10 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 - A primeira rodada da CI (`48302293882`) passou: `checar` em 19 s, `banco` em 30 s, com o pgTAP inteiro em 0,3 s e o mesmo hash de banco modelo desta máquina.
 - `npm run db:migrate:dev -- --plan` listou a 0002 e 22 objetos que se reaplicam, e a aplicação fez exatamente isso no projeto Free, a partir de `df554316`.
 - `scripts/medidas/sessao.mjs` fechou as medidas 1 e 2 com uma conta inventada, criada e apagada pela API de administração. O token ES256 é conferido localmente em 160 µs. `api.my_viewer()` recusa a sessão encerrada e a pessoa banida na requisição seguinte, mesmo com o token ainda válido. Os resultados e as decisões estão em `docs/medidas-f0.md`.
+
+## 2026-12-09 · A trilha de auditoria e a configuração como dado
+
+- **A migração 0003** cria `ref.audit_actions` (a lista fechada de ações, cada uma com os tipos de autor que podem registrá-la), `ops.audit_events` (a trilha, só de acréscimo) e `ref.settings` (uma linha por chave, nunca segredo).
+- **`private.record_audit`** é a única porta da trilha. O comando chama na própria transação, e o ato e o evento entram juntos. O tipo do autor sai da sessão e nunca é passado: suporte numa visita, pessoa com `auth.uid()`, IA ou cliente quando o trabalhador ou um link por token o declara, sistema no resto. A função recusa ação fora da lista, autor que a ação não permite e pessoa gravando para outro escritório. Um gatilho recusa mudar evento e só deixa apagar dentro de um apagamento (`app.erasure`). Titulares e admins leem a trilha do próprio escritório; um membro não lê nada dela.
+- **`private.knobs()`** devolve a configuração inteira num valor, lido uma vez por instrução.
+- **Os testes:** mais 17 asserções com dois escritórios e um invariante novo do catálogo (nenhum papel da plataforma escreve na trilha direto), somando 65 asserções.
