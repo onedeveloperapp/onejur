@@ -67,3 +67,22 @@ jobs:
         run: npm run -s test:costura
       - name: The worker bundles
         run: npm run -s build:worker -w @onejuri/web
+
+  build:
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: The production build (types are checar's)
+        run: npm run -s build -w @onejuri/web
+      - name: The JavaScript each route downloads, against budgets.json
+        run: |
+          (cd apps/web && npx next start --port 3200 > /tmp/next.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3200/ && break; sleep 1; done
+          node scripts/orcamento-js.mjs http://localhost:3200
