@@ -3,6 +3,7 @@
 // api.my_viewer() and the page's reads, so a page costs three round trips (begin, the pipeline, commit; measure 9).
 // The app logs in with its own role (NOINHERIT, no BYPASSRLS, owner of nothing): without the role set here it reads
 // nothing (measure 13). No other file opens a connection.
+import { AsyncLocalStorage } from "node:async_hooks";
 import postgres, { type PendingQuery, type Sql, type TransactionSql } from "postgres";
 
 export interface Claims {
@@ -35,6 +36,24 @@ export class DatabaseRefusal extends Error {
 }
 
 let pool: Sql | null = null;
+
+const trips = new AsyncLocalStorage<{ transactions: number }>();
+
+/** Counts a transaction for the counter of trips (docs/PLANO.md 4.3); outside counted() it does nothing. */
+function trip(): void {
+  const count = trips.getStore();
+  if (count) count.transactions += 1;
+}
+
+/**
+ * The transactions a piece of work opens through this module: what the test of trips per loader holds to the budget
+ * of budgets.json ("trips"). Every transaction is one pipelined trip and its commit, so the transactions are the trips.
+ */
+export async function counted<T>(work: () => Promise<T>): Promise<{ result: T; transactions: number }> {
+  const count = { transactions: 0 };
+  const result = await trips.run(count, work);
+  return { result, transactions: count.transactions };
+}
 
 function connection(): Sql {
   if (pool) return pool;
@@ -74,6 +93,7 @@ export async function read<const Q extends readonly PendingQuery<any>[]>(
   claims: Claims | null,
   reads: (tx: TransactionSql) => Q,
 ): Promise<{ viewer: Viewer; results: Results<Q> }> {
+  trip();
   const all = (await connection().begin("read only", (tx) => [
     setup(tx, claims),
     tx<Viewer[]>`select * from api.my_viewer()`,
@@ -93,6 +113,7 @@ export async function write<T>(
   claims: Claims,
   work: (tx: TransactionSql, viewer: Viewer) => Promise<T>,
 ): Promise<{ viewer: Viewer; result: T; marks: Record<string, number> }> {
+  trip();
   return connection().begin(async (tx) => {
     const [, viewerRows] = await Promise.all([setup(tx, claims), tx<Viewer[]>`select * from api.my_viewer()`]);
     const viewer = viewerRows[0];
@@ -108,6 +129,7 @@ export async function write<T>(
  * app_server, which the app's login may take.
  */
 export async function asServer<T>(work: (tx: TransactionSql) => Promise<T>): Promise<T> {
+  trip();
   return connection().begin(async (tx) => {
     await tx`select set_config('role', 'app_server', true), set_config('statement_timeout', '5s', true)`;
     return work(tx);

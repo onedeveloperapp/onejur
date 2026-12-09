@@ -318,3 +318,15 @@ partições.
   do plano não tem e o caminho que não existe mais, porque quem tira o provisório tira a entrada no mesmo commit. Dez
   testes em `scripts/check-temporario.test.mjs`, em `npm run harness:test`. A linha no console do operador vem em F1.
 - **`npm run ci:verify`** inteiro, os três jobs da CI nesta máquina, passou em 236 s.
+
+## 2026-12-09 · O contador de viagens por carregador
+
+- **`counted()` no módulo `db`** (`apps/web/src/infra/db.ts`): um `AsyncLocalStorage` conta cada transação que
+  `read`, `write` e `asServer` abrem dentro do trabalho embrulhado, e fora dele não conta nada. Cada transação é uma
+  ida com tudo encadeado e o seu commit, então as transações são as viagens.
+- **O teste** (`apps/web/src/infra/viagens.costura.test.ts`, na costura): abre o `index.ts` de cada domínio, chama
+  cada função que ele exporta pelo módulo `db` de verdade contra o Postgres embutido, com uma pessoa inventada num
+  escritório inventado, e confere cada uma contra `budgets.json` (`trips`: um carregador 1 transação, uma ação 1, uma
+  exceção com o seu número e o porquê). Uma função de uma porta que a tabela do teste não chama falha o teste, e com
+  ela uma exceção de função que não existe. Hoje: `readMarks`, `readKit` e `readFileToOpen` com 1; `reserveUpload`,
+  `startUpload` e `finishUpload` com 1. Com o orçamento dos carregadores posto em 0, os três falharam, como deviam.

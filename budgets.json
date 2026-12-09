@@ -57,5 +57,11 @@
         "a_firm_each_folding": 2196
       }
     }
+  },
+  "trips": {
+    "about": "Transactions a function of a domain's door opens through the db module (docs/PLANO.md 4.3, the budget by kind of request): a loader 1 (who looks and every read it needs, pipelined), an action 1 (the command; its reread is the GET of the same loader). An exception names the function, its count and why. Held by apps/web/src/infra/viagens.costura.test.ts, which fails when a door exports a function it does not call.",
+    "perLoader": 1,
+    "perAction": 1,
+    "exceptions": {}
   }
 }
