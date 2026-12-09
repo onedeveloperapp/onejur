@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# The one command a deploy key may run on the VPS (docs/PLANO.md 4.5). It takes the worker's package of the app on its
+# input (a tar holding main.mjs, main.mjs.map and manifest.json, as apps/web/worker/build.mjs makes them) for one
+# environment, refuses anything else, checks every file against the manifest's hash, installs it as
+# releases/<commit>, points the environment at it and recreates the worker service alone. The compose file and the
+# env files reach the server only by the preparation step, checked by hash, never through here: a package can bring
+# no compose file, Dockerfile or volume, so the key that delivers it is worth no more than the app's own code.
+#
+#   receber.sh dev|staging|prod < package.tar
+set -euo pipefail
+
+case "${1:-}" in
+  dev | staging | prod) env_name="$1" ;;
+  *)
+    echo "usage: receber.sh dev|staging|prod < package.tar" >&2
+    exit 2
+    ;;
+esac
+root="/opt/onejuri/$env_name"
+[ -f "$root/compose.yml" ] || {
+  echo "refused: $root has no compose.yml; run the preparation step first" >&2
+  exit 1
+}
+
+exec 9>"$root/.receber.lock"
+flock -n 9 || {
+  echo "refused: another delivery to $env_name is running" >&2
+  exit 1
+}
+
+umask 027
+mkdir -p "$root/releases"
+incoming="$(mktemp -d "$root/releases/.receiving.XXXXXX")"
+tar -x -C "$incoming" -f - --no-same-owner --no-same-permissions
+
+for path in "$incoming"/* "$incoming"/.[!.]*; do
+  [ -e "$path" ] || [ -L "$path" ] || continue
+  name="$(basename "$path")"
+  case "$name" in
+    main.mjs | main.mjs.map | manifest.json)
+      if [ ! -f "$path" ] || [ -L "$path" ]; then
+        echo "refused: $name is not a plain file" >&2
+        exit 1
+      fi
+      ;;
+    *)
+      echo "refused: $name is not part of the app's package" >&2
+      exit 1
+      ;;
+  esac
+done
+
+commit="$(
+  python3 - "$incoming" <<'PY'
+import hashlib, json, os, re, sys
+folder = sys.argv[1]
+manifest = json.load(open(os.path.join(folder, "manifest.json")))
+commit = manifest.get("commit", "")
+if not re.fullmatch(r"[0-9a-f]{40}", commit):
+    sys.exit("refused: the manifest names no commit")
+files = manifest.get("files", {})
+if set(files) != {"main.mjs", "main.mjs.map"}:
+    sys.exit("refused: the manifest lists other files than the worker's")
+for name, expected in files.items():
+    with open(os.path.join(folder, name), "rb") as f:
+        if hashlib.sha256(f.read()).hexdigest() != expected:
+            sys.exit("refused: " + name + " does not match its hash")
+print(commit)
+PY
+)"
+
+if [ -d "$root/releases/$commit" ]; then
+  echo "release $commit is already installed"
+else
+  mv "$incoming" "$root/releases/$commit"
+fi
+printf 'COMMIT=%s\n' "$commit" >"$root/.env.next"
+mv "$root/.env.next" "$root/.env"
+docker compose --project-directory "$root" -f "$root/compose.yml" up -d --no-deps worker
+echo "the worker of $env_name now runs $commit"

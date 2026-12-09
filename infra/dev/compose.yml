@@ -1,0 +1,28 @@
+# The development environment on the shared VPS (docs/PLANO.md 3.1 and 4.5): for now, the worker alone. It reaches
+# the free project in São Paulo through the pooler, needs no public route and joins no network of the edge, which is
+# Orkestree's. Installed by the preparation step as /opt/onejuri/dev/compose.yml, checked by its hash; the worker's
+# package arrives through receber.sh, which sets COMMIT in /opt/onejuri/dev/.env.
+name: onejuri-dev
+
+services:
+  worker:
+    image: node:24.14.1-alpine
+    command: ["node", "--enable-source-maps", "/app/releases/${COMMIT:?run receber.sh first}/main.mjs"]
+    env_file: worker.env
+    environment:
+      COMMIT: ${COMMIT:?run receber.sh first}
+      WORKER_POOL: "3"
+    volumes:
+      - ./releases:/app/releases:ro
+    user: "1001:1001"
+    read_only: true
+    init: true
+    mem_limit: 512m
+    cpus: "1.0"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

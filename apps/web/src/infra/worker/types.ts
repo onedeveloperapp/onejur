@@ -34,7 +34,8 @@ export interface KindDeclaration {
 }
 
 export interface JobRow {
-  id: number;
+  /** A bigint, which postgres.js gives as a string. */
+  id: string;
   kind: string;
   lane: Lane;
   org_id: string | null;

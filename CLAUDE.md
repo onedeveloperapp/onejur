@@ -112,16 +112,18 @@ The full text is `docs/PLANO.md` section 11; what every session keeps:
 
 ## Commands (root)
 
-- `npm run harness:check` / `harness:test` — the harness mirror, the size of "Where things stand" and the hooks.
-- `npm run db:new -- <assunto>` — the next migration number, from the allocator shared by every worktree, and its file.
-- `npm run test:db` — migrations and pgTAP on the embedded PostgreSQL 17 (no Docker): a template database built once per schema hash, copied for each worker (`--only`, `--workers`, `--fresh`, `--sql`, `--then`, `--keep`; `packages/db/README.md`). `npm run test:db:tools` — the migrator's own tests and `packages/db/tests-node/` (the queue under concurrent reservations).
-- `npm run db:migrate:dev` — main's database on the free project: it copies `packages/db` and `scripts/db` of `origin/main` into `.cache/migrate-dev/<commit>/` and runs that copy's migrator through `DATABASE_SESSION_URL`, as "desenvolvimento", with the ancestry check (`-- --plan` says what it would apply). Never a worktree's own files. The measurements of `docs/PLANO.md` 13.1 are `node scripts/medidas/<medida>.mjs`, and they print no credential.
-- `npm run typecheck` — the native TypeScript 7 over `apps/web` (`tsc -p`, incremental). `npm run test` — Vitest in node. `npm run test:costura` — the `*.costura.test.ts` files against the embedded database (the worker's seam). `npm run build:worker -w @onejuri/web` — the worker's bundles and manifest in `apps/web/dist/worker/`.
-- `npm run db:gen` — the generated policies and kinds of work (`packages/db/policies/_gerado/`) from the catalog of a migrated template; `npm run check:db:gen` fails when one is missing or stale.
-- `npm run check:db` — the checks of `packages/db` the pre-commit and pre-push hooks run (no BOM, no function, trigger or policy in a numbered migration, one number each and in `NUMEROS.md`, nothing on main changed).
-- F0 adds the rest (`docs/PLANO.md` 4.8): `dev`, `build`, `start`, `lint`, `typecheck` (`tsc -b` on the native TypeScript 7; Next and typescript-eslint stay on TypeScript 6), `test`, `db:migrate:dev` (the free project, from a clean checkout of `origin/main`, with checksum and `lock_timeout`), the catalog and budget checks, and `ci:verify`. Each is listed here once it exists.
-- Hooks (husky): pre-commit runs the harness checks, `check:db` and Prettier's check on the staged code, never stashing another session's work; commit-msg refuses a commit that deletes lines of `docs/HISTORICO.md` (unless the message says `[historico:corrige]`); pre-push runs `check:db` against `origin/main`.
-- CI: `.github/workflows/pipeline.yml`, one flow with path filters (a push of documents only costs nothing), the jobs `plano`, `checar`, `banco`, `build`, `dev`, `entregar` (only after Vercel Pro) and `avaliar` (manual), within about 2,000 free minutes a month.
+The details are in `packages/db/README.md` and `docs/PLANO.md` 4.8.
+
+- `npm run harness:check` / `harness:test` — the Codex mirror, the size of this file and of "Where things stand", the hooks.
+- `npm run typecheck` (the native TypeScript 7, incremental) · `npm run test` (Vitest in node) · `npm run test:costura` (`*.costura.test.ts` against the embedded database).
+- `npm run test:db` (migrations and pgTAP on the embedded PostgreSQL 17, a template kept by the schema's hash; `--only`, `--fresh`, `--sql`, `--then`) · `npm run test:db:tools` (the migrator's tests and `packages/db/tests-node/`).
+- `npm run db:new -- <assunto>` (the next migration number, from the allocator every worktree shares) · `npm run db:gen` / `check:db:gen` (the generated policies and kinds of work) · `npm run check:db` (what the hooks check in `packages/db`).
+- `npm run db:migrate:dev` (`-- --plan` to only look): `origin/main`'s database on the free project, through a copy of main's `packages/db` and migrator, never a worktree's files.
+- The worker on the VPS (development): `npm run build:worker -w @onejuri/web`, then `tar -C apps/web/dist/worker -cf - main.mjs main.mjs.map manifest.json | ssh -i ~/.ssh/one_vps one@187.53.106.93 /opt/onejuri/receber.sh dev` (`MSYS_NO_PATHCONV=1` in Git Bash). `infra/` reaches the server only by the preparation step, compared by hash; `scripts/db/papel-login.mjs` creates or rotates a login role and writes its addresses straight into an env file there.
+- The measurements of `docs/PLANO.md` 13.1: `node scripts/medidas/<medida>.mjs`, which print no credential.
+- F0 still adds `dev`, `build`, `start`, `lint` and `ci:verify`.
+- Hooks (husky): pre-commit (harness, `check:db`, Prettier's check on the staged code, never stashing another session's work); commit-msg (no line of `docs/HISTORICO.md` deleted without `[historico:corrige]`); pre-push (`check:db` against `origin/main`).
+- CI: `.github/workflows/pipeline.yml`, one flow; a push of documents only costs nothing; today the jobs `checar` and `banco`, the plan's others as their parts exist.
 
 ## Platform decisions
 
