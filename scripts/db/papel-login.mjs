@@ -15,6 +15,7 @@
  */
 import { spawn } from "node:child_process";
 import crypto from "node:crypto";
+import fs from "node:fs";
 import os from "node:os";
 import postgres from "postgres";
 import { readEnv, safeError } from "../medidas/env.mjs";
@@ -22,8 +23,10 @@ import { readEnv, safeError } from "../medidas/env.mjs";
 const args = process.argv.slice(2);
 const value = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
 const role = value("--role");
-const member = value("--member");
-if (!role || !member || !/^[a-z][a-z0-9_]*$/u.test(role) || !/^[a-z][a-z0-9_]*$/u.test(member)) {
+const members = (value("--member") ?? "").split(",").filter(Boolean);
+const member = members.join(",");
+const inherit = !args.includes("--noinherit");
+if (!role || !members.length || ![role, ...members].every((r) => /^[a-z][a-z0-9_]*$/u.test(r))) {
   console.error(
     "Usage: --role <login role> --member <role it joins> [--ssh user@host --ssh-key file --remote-file path]",
   );
@@ -58,12 +61,14 @@ try {
     do $$
     begin
       if not exists (select 1 from pg_roles where rolname = '${role}') then
-        create role ${role} login inherit nocreatedb nocreaterole nobypassrls;
+        create role ${role} login nocreatedb nocreaterole nobypassrls;
       end if;
     end
     $$;`);
-  await admin.unsafe(`alter role ${role} with login inherit nobypassrls password '${scramVerifier(password)}'`);
-  await admin.unsafe(`grant ${member} to ${role}`);
+  await admin.unsafe(
+    `alter role ${role} with login ${inherit ? "inherit" : "noinherit"} nobypassrls password '${scramVerifier(password)}'`,
+  );
+  for (const m of members) await admin.unsafe(`grant ${m} to ${role}`);
   console.log(`Role ${role}: password set (as a SCRAM verifier), member of ${member}.`);
 } catch (error) {
   console.error(`Could not set the role: ${safeError(error)}`);
@@ -80,9 +85,18 @@ for (let attempt = 1; attempt <= 6 && !checked; attempt += 1) {
   try {
     const [a] =
       await session`select current_user as who, pg_try_advisory_lock(hashtext('papel-login-check')) as locked`;
-    const [b] = await work`select current_user as who, worker.next_due(array['ops.health_probe']) is not null as due`;
+    const [b] = inherit
+      ? await work`select current_user as who, worker.next_due(array['ops.health_probe']) is not null as due`
+      : await work.begin(async (tx) => {
+          const [denied] = await tx`select has_schema_privilege('core', 'usage') as can`;
+          if (denied.can) throw Object.assign(new Error("inherits"), { code: "reads_without_role" });
+          await tx`select set_config('role', ${members[0]}, true)`;
+          return tx`select current_user as who`;
+        });
     console.log(
-      `Through the pooler as ${role}: session mode is ${a.who} (lock ${a.locked ? "taken" : "refused"}), transaction mode is ${b.who}, and worker.next_due answers.`,
+      inherit
+        ? `Through the pooler as ${role}: session mode is ${a.who} (lock ${a.locked ? "taken" : "refused"}), transaction mode is ${b.who}, and worker.next_due answers.`
+        : `Through the pooler as ${role}: it reads nothing without a role, and in transaction mode it took the role ${b.who}.`,
     );
     checked = true;
   } catch (error) {
@@ -96,6 +110,18 @@ for (let attempt = 1; attempt <= 6 && !checked; attempt += 1) {
 if (!checked) {
   console.error("The role could not connect through the pooler; nothing was written.");
   process.exit(1);
+}
+
+const localFile = value("--local-file");
+if (localFile) {
+  const name = value("--env-name") ?? "DATABASE_URL";
+  const line = `${name}=${urlFor(transactionUrl)}`;
+  const before = fs.existsSync(localFile) ? fs.readFileSync(localFile, "utf8").split(/\r?\n/u) : [];
+  const kept = before.filter(
+    (l) => !l.startsWith(`${name}=`) && !(l === "" && before.indexOf(l) === before.length - 1),
+  );
+  fs.writeFileSync(localFile, `${[...kept, line].join("\n")}\n`, { mode: 0o600 });
+  console.log(`Wrote ${name} for ${role} (transaction pooler) to ${localFile}.`);
 }
 
 const sshTarget = value("--ssh");

@@ -119,3 +119,13 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 - **As funções:** `private.attention_open` e `attention_close` são chamadas pelo comando dono do fato, na sua transação; uma pessoa só abre e fecha no próprio escritório. `private.record_work` e `undo_work` cuidam do registro, e um ato desfeito sai da conta. `api.my_attention()` devolve o que é da pessoa: o que é de todos, o da sua função, o dela, e o que pede quem gerencia só para titular e admin, sempre depois de `shows_from`. `api.my_viewer()` ganhou `waiting`, contado das mesmas linhas da lista, então o número do cabeçalho e a lista não discordam.
 - **O migrador** passou a reaplicar todos os grants quando uma função muda, porque recriar uma função (um tipo de retorno novo) leva os grants dela junto. Mais um teste do migrador.
 - **Os testes:** mais 15 asserções com dois escritórios, somando 128.
+
+## 2026-12-09 · O app e o caminho de uma requisição
+
+- **Next 16.5.1 com React 19.3.1 e Tailwind 4.3.5** no `apps/web`, com os três layouts raiz do plano: `(site)` (o site, só a página inicial por enquanto), `(link)` (a entrada e a página "sessão não confirmada") e `(app)` (a área logada, com `/inicio`). O build não confere tipos (`typescript.ignoreBuildErrors`), porque eles são do TypeScript 7 no `checar`.
+- **O caminho:**
+  - `src/proxy.ts`, o interceptador do Next 16, confere o token localmente pelo `getClaims` do `@supabase/ssr` e só renova no vencimento; uma renovação que não responde leva a `/sessao`, nunca à entrada;
+  - `src/infra/session.ts` lê as claims conferidas e dá ao navegador a configuração em tempo de execução, nunca em `NEXT_PUBLIC_`;
+  - `src/infra/db.ts` é o único módulo que fala com o banco. Ele abre uma transação por requisição e manda num pipeline o ajuste (papel, claims, prazos), `api.my_viewer()` e as leituras da página: três idas e voltas;
+  - `src/infra/action.ts` é o `action(schema, handler)`, com a validação por zod, a transação, um código no lugar de frase e as marcas que andaram na resposta.
+- **O papel do app** (`app_login`, `NOINHERIT`) foi criado no projeto Free pelo `scripts/db/papel-login.mjs`, que agora aceita vários papéis, `--noinherit` e a gravação direta no `.env.local`. As medidas 13 e a do caminho de ponta a ponta estão em `docs/medidas-f0.md`.

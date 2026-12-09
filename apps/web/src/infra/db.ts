@@ -1,0 +1,102 @@
+// The one module that talks to the database for the app (docs/PLANO.md 4.3; rule 9). Every request is one
+// transaction: the role, the verified claims and the timeouts are set in one statement, pipelined with
+// api.my_viewer() and the page's reads, so a page costs three round trips (begin, the pipeline, commit; measure 9).
+// The app logs in with its own role (NOINHERIT, no BYPASSRLS, owner of nothing): without the role set here it reads
+// nothing (measure 13). No other file opens a connection.
+import postgres, { type PendingQuery, type Sql, type TransactionSql } from "postgres";
+
+export interface Claims {
+  sub: string;
+  role: string;
+  aal: "aal1" | "aal2";
+  session_id: string;
+  [claim: string]: unknown;
+}
+
+export interface Viewer {
+  ok: boolean;
+  code: "ok" | "no_firm" | "no_session" | "session_ended" | "factor_due";
+  user_id: string | null;
+  org_id: string | null;
+  role: "owner" | "admin" | "member" | null;
+  firm_function: "socio" | "advogado" | "controladoria" | "atendimento" | null;
+  aal: string | null;
+  factor_due: boolean | null;
+  waiting: number | null;
+}
+
+/** A failure the screens say in words by its code; never a message that could carry data. */
+export class DatabaseRefusal extends Error {
+  readonly code: string;
+  constructor(code: string) {
+    super(code);
+    this.code = code;
+  }
+}
+
+let pool: Sql | null = null;
+
+function connection(): Sql {
+  if (pool) return pool;
+  const url = process.env.APP_DATABASE_URL;
+  if (!url) throw new DatabaseRefusal("database_not_configured");
+  pool = postgres(url, {
+    max: Number(process.env.APP_DATABASE_POOL ?? 5),
+    prepare: false,
+    ssl: process.env.DATABASE_SSL === "off" ? false : "require",
+    idle_timeout: 5,
+    max_lifetime: 30 * 60,
+    connect_timeout: 10,
+    onnotice: () => {},
+  });
+  return pool;
+}
+
+/** The statement that opens every transaction: the role, the claims and the timeouts at once. */
+function setup(tx: TransactionSql, claims: Claims | null) {
+  const role = claims ? "authenticated" : "anon";
+  return tx`
+    select set_config('request.jwt.claims', ${claims ? JSON.stringify(claims) : ""}, true),
+           set_config('role', ${role}, true),
+           set_config('statement_timeout', '8s', true),
+           set_config('lock_timeout', '3s', true)`;
+}
+
+type Results<Q extends readonly PendingQuery<any>[]> = { [K in keyof Q]: Awaited<Q[K]> };
+
+/**
+ * A page's reads: one read-only transaction, the setup, my_viewer and the reads pipelined. A request with no claims
+ * reads as anon (the pages by token); every read is under the policies of the firm.
+ */
+export async function read<const Q extends readonly PendingQuery<any>[]>(
+  claims: Claims | null,
+  reads: (tx: TransactionSql) => Q,
+): Promise<{ viewer: Viewer; results: Results<Q> }> {
+  const all = (await connection().begin("read only", (tx) => [
+    setup(tx, claims),
+    tx<Viewer[]>`select * from api.my_viewer()`,
+    ...reads(tx),
+  ])) as unknown as [unknown, Viewer[], ...Results<Q>];
+  const [, viewerRows, ...results] = all;
+  const viewer = viewerRows[0];
+  if (!viewer) throw new DatabaseRefusal("viewer_missing");
+  return { viewer, results: results as unknown as Results<Q> };
+}
+
+/**
+ * A command: one transaction, the setup and my_viewer first, then the work, which refuses itself unless the viewer is
+ * ok. The marks that moved are read before the commit, so the response says which parts to read again.
+ */
+export async function write<T>(
+  claims: Claims,
+  work: (tx: TransactionSql, viewer: Viewer) => Promise<T>,
+): Promise<{ viewer: Viewer; result: T; marks: Record<string, number> }> {
+  return connection().begin(async (tx) => {
+    const [, viewerRows] = await Promise.all([setup(tx, claims), tx<Viewer[]>`select * from api.my_viewer()`]);
+    const viewer = viewerRows[0];
+    if (!viewer?.ok || viewer.code !== "ok") throw new DatabaseRefusal(viewer?.code ?? "viewer_missing");
+    const result = await work(tx, viewer);
+    const [marks] = await tx<{ marks: { firm: Record<string, number> } }[]>`select live.my_marks() as marks`;
+    return { viewer, result, marks: marks?.marks.firm ?? {} };
+  });
+}
