@@ -23,4 +23,14 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [20, 60, 180, 300],
   },
+  {
+    // Bytes no row keeps any more (a rejected file, an expired reservation, a file taken back), keyed by bucket and
+    // path. The database says first which paths no reserved or stored row names; only those are removed.
+    kind: "ops.storage_remove",
+    lane: "maintenance",
+    trigger: "E",
+    leaseSeconds: 60,
+    maxAttempts: 6,
+    backoffSeconds: [60, 300, 900, 3600],
+  },
 ];

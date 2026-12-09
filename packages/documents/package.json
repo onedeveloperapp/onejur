@@ -1,0 +1,21 @@
+{
+  "name": "@onejuri/documents",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The firm's files as bytes: what a file is by its first bytes, and its measure (hash, size, type, pages of a PDF).",
+  "engines": {
+    "node": "24.x"
+  },
+  "exports": {
+    "./types": "./src/types.ts",
+    "./detect": "./src/detect.ts",
+    "./measure": "./src/measure.ts"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test src/detect.test.ts src/measure.test.ts"
+  },
+  "dependencies": {
+    "pdf-lib": "1.17.1"
+  }
+}

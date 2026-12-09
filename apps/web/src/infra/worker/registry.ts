@@ -1,11 +1,14 @@
 // Every kind the worker build knows, from each domain's declarations and handlers. A kind declared without a
 // handler, or a handler without a declaration, is a build error the test catches.
+import { kinds as documentosKinds } from "../../domains/documentos/work/kinds.ts";
+import { handlers as documentosHandlers } from "../../domains/documentos/work/handlers.ts";
 import { kinds as plataformaKinds } from "../../domains/plataforma/work/kinds.ts";
 import { handlers as plataformaHandlers } from "../../domains/plataforma/work/handlers.ts";
 import type { Handler, KindDeclaration, WorkerKind } from "./types.ts";
 
 const domains: readonly { kinds: readonly KindDeclaration[]; handlers: Record<string, Handler> }[] = [
   { kinds: plataformaKinds, handlers: plataformaHandlers },
+  { kinds: documentosKinds, handlers: documentosHandlers },
 ];
 
 export function registry(): WorkerKind[] {

@@ -185,3 +185,41 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
   - três `catch` vazios passaram a dizer por quê;
   - um valor inicial que ninguém lia, em `proxy.ts`.
 - O lint roda no `checar` da CI e no pre-commit, sobre os arquivos preparados. O orçamento de JavaScript continua igual: 177,3 kB no site, 174,8 kB em `/entrar`.
+
+## 2026-12-09 · Os arquivos do escritório: a reserva e o envio assinado (0009)
+
+- **Medida 18, o Storage com a chave secreta nova** (`scripts/medidas/storage.mjs`, num balde que a medida cria e
+  apaga): a chave só em `apikey`; o envio por URL assinada aceita um `PUT` sem chave e nunca sobrescreve; o limite do
+  balde vale no envio; os erros vêm como HTTP 400 com o estado no corpo. Duas respostas gravadas depois mudaram o
+  desenho: uma chave errada responde `NoSuchBucket` (404), que o adaptador lê como recusa e nunca como arquivo que
+  falta, e uma URL assinada vencida responde `InvalidJWT` com `"exp" claim timestamp check failed`.
+- **`@onejuri/storage`**, o segundo adaptador: a interface de um balde (assinar o envio e a leitura, a ficha, os bytes,
+  remover), o Storage do Supabase pela API REST, sem biblioteca, o dublê em memória que também atende as URLs que o
+  navegador usa, e o contrato que os dois cumprem (20 testes). O balde S3 de fora entra em F9 como outro provedor da
+  mesma interface (a linha do plano foi ajustada).
+- **`@onejuri/documents`**, a detecção pelos primeiros bytes e a medida, levadas do ONE com os seus testes; o `pdf-lib`
+  1.17.1 conta as páginas.
+- **O banco (0009):** `ref.file_purposes` (o que cada propósito aceita, como dado: `upload`, de uma pessoa, e `issued`,
+  da plataforma, ambos até 30 MB), o balde privado `firm-files` com o limite do maior propósito, e `docs.files` com o
+  nome, o estado (reservado, guardado, recusado), o prazo da reserva, a medida e o motivo da recusa.
+  - `api.file_reserve` confere o escritório, o propósito, o nome, o tipo declarado e o tamanho, nunca numa visita de
+    suporte, audita e agenda o vencimento. Um tipo que o navegador não soube dizer não é recusa: os bytes decidem.
+  - A reserva dura 125 minutos, mais que as duas horas da URL de envio, para nenhum byte chegar depois de a reserva ser
+    esquecida (`file_reservation_minutes`).
+  - `api.file_finish` enfileira a medida (`docs.file_measure`, raia `core`); o trabalhador lê primeiro a ficha, recusa
+    sem ler o que passa do limite do propósito, mede o resto e o banco decide guardar ou recusar
+    (`worker.file_measured`).
+  - Os bytes de um arquivo recusado, de uma reserva vencida (`docs.expire_reservation`, que espera a medida em curso) e
+    de um arquivo devolvido (`docs.take_back_upload`) saem por `ops.storage_remove`, que só remove o caminho que nenhuma
+    linha reservada ou guardada nomeia. Devolver é apagar a linha: o que nomeia um arquivo o segura por chave
+    estrangeira com `on delete restrict`, e a recusa da chave é a resposta "em uso".
+- **O app:** `domains/documentos` (`startUpload`, que reserva e só depois assina, de modo que uma falha do Storage
+  deixa a reserva vencer sozinha; `finishUpload`; `readFileToOpen`) e `GET /api/arquivos/[id]`, que lê a linha pela
+  sessão e manda o navegador a uma URL de um minuto, sem cache nem referrer. `src/infra/storage.ts` é o único que lê
+  `SUPABASE_SECRET_KEY`; sem ela, o Storage recusa tudo e a medida morre com `storage_refused`, que alerta o operador.
+- **Provas:** `tests/docs/arquivos.sql` (44 asserções com dois escritórios) e `arquivos.costura.test.ts` (o envio de
+  ponta a ponta com o trabalhador; a página renomeada recusada e removida; o tamanho que passa do propósito; nada
+  enviado; a chave recusada). O teste do e-mail esperava ler o aviso logo depois de levantar o alerta, e uma batida do
+  trabalhador pode estar com o alerta na mão nesse instante: agora ele espera o aviso.
+- **Falta:** a tela de envio vem com o kit, depois do D2; a rede que acha bytes sem registro, deixados por uma queda,
+  vem com a moldura de `ops.reconcile`. A CA-055 e a CA-056 ficam abertas até lá.

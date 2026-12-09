@@ -1,0 +1,369 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { codeOfAnswer } from "./answers.ts";
+import { FakeObjectStore } from "./fake.ts";
+import { SupabaseObjectStore } from "./providers/supabase.ts";
+import { putSigned } from "./put.ts";
+import { UPLOAD_ADDRESS_SECONDS, validPath, type ObjectStore } from "./types.ts";
+
+const PATH = "org/00000000-0000-4000-8000-00000000000a/upload/00000000-0000-4000-8000-0000000000f1";
+const OTHER = "org/00000000-0000-4000-8000-00000000000a/upload/00000000-0000-4000-8000-0000000000f2";
+const PDF = new TextEncoder().encode("%PDF-1.4\n%%EOF\n");
+
+// ---------- Supabase Storage as measured on 2026-12-09 (measure 18, docs/medidas-f0.md) ----------
+
+type Scripted = "network" | "timeout" | { status: number; body: unknown };
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+/** The bodies Storage answered, word for word (the bucket and the path left out). */
+const RECORDED = {
+  noSuchKey: { statusCode: "404", error: "not_found", message: "Object not found", code: "NoSuchKey" },
+  exists: { statusCode: "409", error: "Duplicate", message: "The resource already exists", code: "KeyAlreadyExists" },
+  tooLarge: {
+    statusCode: "413",
+    error: "Payload too large",
+    message: "The object exceeded the maximum allowed size",
+    code: "EntityTooLarge",
+  },
+  noSuchBucket: { statusCode: "404", error: "Bucket not found", message: "Bucket not found", code: "NoSuchBucket" },
+  expired: {
+    statusCode: "400",
+    error: "InvalidJWT",
+    message: '"exp" claim timestamp check failed',
+    code: "InvalidJWT",
+  },
+  tampered: { statusCode: "400", error: "InvalidJWT", message: "signature verification failed", code: "InvalidJWT" },
+  otherPath: { statusCode: "400", error: "InvalidSignature", message: "Invalid signature", code: "InvalidSignature" },
+};
+
+/**
+ * A Storage that keeps objects for the test and answers in the shapes measured: errors as HTTP 400 with the state in
+ * the body, signed addresses relative to /storage/v1, the key only in `apikey`, a bucket limited in bytes.
+ */
+function storageServer(options: { bucket?: string; key?: string; maxBytes?: number } = {}) {
+  const bucket = options.bucket ?? "firm-files";
+  const key = options.key ?? "sb_secret_teste";
+  const maxBytes = options.maxBytes ?? 1024;
+  const objects = new Map<string, { bytes: Uint8Array; type: string | null }>();
+  const tokens = new Map<string, { path: string; kind: "upload" | "download"; exp: number }>();
+  const queue: Scripted[] = [];
+  const requests: { method: string; url: string; headers: Headers }[] = [];
+  let clock = Date.parse("2026-12-09T15:00:00Z");
+  let counter = 0;
+  const base = "https://projeto.supabase.co/storage/v1";
+
+  const fetchImpl = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const url = new URL(String(input));
+    const method = (init?.method ?? "GET").toUpperCase();
+    const headers = new Headers(init?.headers);
+    requests.push({ method, url: url.toString(), headers });
+    const scripted = queue.shift();
+    if (scripted === "network") throw new TypeError("fetch failed");
+    if (scripted === "timeout") throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    if (scripted) return json(scripted.status, scripted.body);
+    assert.ok(url.toString().startsWith(base), "every call goes to /storage/v1");
+    const route = url.pathname.slice("/storage/v1".length);
+    const at = (prefix: string) => {
+      const rest = route.slice(prefix.length);
+      const [b, ...p] = rest.split("/");
+      return { b: decodeURIComponent(b ?? ""), p: p.map(decodeURIComponent).join("/") };
+    };
+    const token = url.searchParams.get("token");
+    // The browser's side: a signed address carries its token and no key.
+    if (token !== null) {
+      const signed = tokens.get(token);
+      const kind = route.startsWith("/object/upload/sign/") ? "upload" : "download";
+      const { b, p } = at(kind === "upload" ? "/object/upload/sign/" : "/object/sign/");
+      if (!signed) return json(400, RECORDED.tampered);
+      if (signed.path !== p || signed.kind !== kind || b !== bucket) return json(400, RECORDED.otherPath);
+      if (clock > signed.exp) return json(400, RECORDED.expired);
+      if (kind === "upload") {
+        if (objects.has(p)) return json(400, RECORDED.exists);
+        const bytes = new Uint8Array(await new Response(init?.body ?? null).arrayBuffer());
+        if (bytes.byteLength > maxBytes) return json(400, RECORDED.tooLarge);
+        objects.set(p, { bytes, type: headers.get("content-type") });
+        return json(200, { Key: `${bucket}/${p}`, version: "1a1853c7-1c28-4a2e-b3d1-1990ee96dffb" });
+      }
+      const stored = objects.get(p);
+      if (!stored) return json(400, RECORDED.noSuchKey);
+      const name = url.searchParams.get("download");
+      return new Response(stored.bytes.slice(), {
+        status: 200,
+        headers: {
+          "content-type": stored.type ?? "application/octet-stream",
+          ...(name
+            ? { "content-disposition": `attachment; filename="${name}"; filename*=UTF-8''${encodeURIComponent(name)}` }
+            : {}),
+        },
+      });
+    }
+    // The secret key goes in apikey alone; with any other key the project finds no bucket (measured).
+    if (headers.get("apikey") !== key || headers.has("authorization")) return json(400, RECORDED.noSuchBucket);
+    const sign = (path: string, kind: "upload" | "download", seconds: number) => {
+      counter += 1;
+      const t = `eyJ.token${counter}.sig`;
+      tokens.set(t, { path, kind, exp: clock + seconds * 1000 });
+      return t;
+    };
+    if (method === "POST" && route.startsWith("/object/upload/sign/")) {
+      const { b, p } = at("/object/upload/sign/");
+      if (b !== bucket) return json(400, RECORDED.noSuchBucket);
+      if (objects.has(p)) return json(400, RECORDED.exists);
+      const t = sign(p, "upload", UPLOAD_ADDRESS_SECONDS);
+      return json(200, { url: `/object/upload/sign/${b}/${p}?token=${t}`, token: t });
+    }
+    if (method === "POST" && route.startsWith("/object/sign/")) {
+      const { b, p } = at("/object/sign/");
+      if (b !== bucket) return json(400, RECORDED.noSuchBucket);
+      if (!objects.has(p)) return json(400, RECORDED.noSuchKey);
+      const { expiresIn } = JSON.parse(String(init?.body ?? "{}")) as { expiresIn: number };
+      return json(200, { signedURL: `/object/sign/${b}/${p}?token=${sign(p, "download", expiresIn)}` });
+    }
+    if (method === "GET" && route.startsWith("/object/info/")) {
+      const { p } = at("/object/info/");
+      const stored = objects.get(p);
+      if (!stored) return json(400, RECORDED.noSuchKey);
+      return json(200, {
+        id: "431c596d-859f-4bd6-87ad-cd1f35119bb5",
+        name: p,
+        version: "1a1853c7-1c28-4a2e-b3d1-1990ee96dffb",
+        bucket_id: bucket,
+        size: stored.bytes.byteLength,
+        content_type: stored.type,
+        cache_control: "no-cache",
+        content_encoding: null,
+        etag: '"f62b27e45a1dfb140c91a291ab586d3e"',
+        metadata: {},
+        last_modified: "2026-12-09T14:48:12.684Z",
+        created_at: "2026-12-09T14:48:12.684Z",
+        archived_at: null,
+        is_delete_marker: false,
+        is_versioned: false,
+      });
+    }
+    if (method === "GET" && route.startsWith("/object/")) {
+      const { p } = at("/object/");
+      const stored = objects.get(p);
+      if (!stored) return json(400, RECORDED.noSuchKey);
+      return new Response(stored.bytes.slice(), { status: 200, headers: { "content-type": stored.type ?? "" } });
+    }
+    if (method === "DELETE" && route === `/object/${bucket}`) {
+      const { prefixes } = JSON.parse(String(init?.body ?? "{}")) as { prefixes: string[] };
+      const gone = prefixes.filter((p) => objects.delete(p));
+      return json(
+        200,
+        gone.map((name) => ({
+          name,
+          bucket_id: bucket,
+          owner: "",
+          metadata: { size: 1, mimetype: "application/pdf" },
+        })),
+      );
+    }
+    return json(400, { statusCode: "400", error: "Bad Request", message: "route", code: "InvalidRequest" });
+  }) as typeof fetch;
+
+  return {
+    fetchImpl,
+    queue,
+    requests,
+    objects,
+    base,
+    advance: (ms: number) => {
+      clock += ms;
+    },
+  };
+}
+
+// ---------- The contract any store keeps ----------
+
+interface Subject {
+  store: ObjectStore;
+  /** The browser's network, which reaches the signed addresses. */
+  browser: typeof fetch;
+  advance(ms: number): void;
+  /** The provider fails the next call of the store. */
+  failNext(): void;
+}
+
+function storeContract(name: string, make: () => Subject) {
+  describe(`storage contract: ${name}`, () => {
+    it("the browser sends the bytes to a signed address with no key, and the store reads them back", async () => {
+      const { store, browser } = make();
+      const signed = await store.signUpload(PATH);
+      assert.ok(signed.ok);
+      assert.deepEqual(await putSigned(signed.url, PDF, "application/pdf", browser), { ok: true });
+      assert.deepEqual(await store.info(PATH), { ok: true, bytes: PDF.byteLength, contentType: "application/pdf" });
+      const read = await store.read(PATH);
+      assert.ok(read.ok);
+      assert.deepEqual([...read.bytes], [...PDF]);
+    });
+
+    it("a signed upload never replaces what is stored, and a path in use is not signed again", async () => {
+      const { store, browser } = make();
+      const signed = await store.signUpload(PATH);
+      assert.ok(signed.ok);
+      await putSigned(signed.url, PDF, "application/pdf", browser);
+      assert.deepEqual(await putSigned(signed.url, new Uint8Array([1, 2, 3]), "application/pdf", browser), {
+        ok: false,
+        code: "exists",
+      });
+      assert.deepEqual(await store.signUpload(PATH), { ok: false, code: "exists" });
+      const read = await store.read(PATH);
+      assert.ok(read.ok);
+      assert.equal(read.bytes.byteLength, PDF.byteLength);
+    });
+
+    it("the bucket's limit refuses more bytes", async () => {
+      const { store, browser } = make();
+      const signed = await store.signUpload(PATH);
+      assert.ok(signed.ok);
+      assert.deepEqual(await putSigned(signed.url, new Uint8Array(2048), "application/pdf", browser), {
+        ok: false,
+        code: "too_large",
+      });
+      assert.deepEqual(await store.info(PATH), { ok: false, code: "not_found" });
+    });
+
+    it("an upload address serves its own path only, and only for two hours", async () => {
+      const { store, browser, advance } = make();
+      const signed = await store.signUpload(PATH);
+      assert.ok(signed.ok);
+      const elsewhere = signed.url.replace(PATH, OTHER);
+      assert.deepEqual(await putSigned(elsewhere, PDF, "application/pdf", browser), { ok: false, code: "refused" });
+      advance(UPLOAD_ADDRESS_SECONDS * 1000 + 1000);
+      assert.deepEqual(await putSigned(signed.url, PDF, "application/pdf", browser), { ok: false, code: "expired" });
+      assert.deepEqual(await store.info(PATH), { ok: false, code: "not_found" });
+    });
+
+    it("a download address opens the bytes with no key, under the name given, for its seconds only", async () => {
+      const { store, browser, advance } = make();
+      const up = await store.signUpload(PATH);
+      assert.ok(up.ok);
+      await putSigned(up.url, PDF, "application/pdf", browser);
+      const down = await store.signDownload(PATH, 60, "Contrato de Teste.pdf");
+      assert.ok(down.ok);
+      const opened = await browser(down.url);
+      assert.equal(opened.status, 200);
+      assert.match(opened.headers.get("content-disposition") ?? "", /Contrato%20de%20Teste\.pdf/u);
+      assert.equal((await opened.arrayBuffer()).byteLength, PDF.byteLength);
+      advance(61_000);
+      const late = await browser(down.url);
+      assert.equal(late.status, 400);
+      assert.equal(codeOfAnswer(late.status, await late.json()), "expired");
+    });
+
+    it("what is not there is not_found, and a path the platform does not write is refused before any call", async () => {
+      const { store } = make();
+      assert.deepEqual(await store.info(PATH), { ok: false, code: "not_found" });
+      assert.deepEqual(await store.read(PATH), { ok: false, code: "not_found" });
+      assert.deepEqual(await store.signDownload(PATH, 60), { ok: false, code: "not_found" });
+      for (const bad of ["", "../segredo", "org//x", "org/./x", "org/x y", "/org/x"]) {
+        assert.equal(validPath(bad), false, bad);
+        assert.deepEqual(await store.signUpload(bad), { ok: false, code: "invalid_path" });
+      }
+    });
+
+    it("removing says which paths had an object, and removing again is no error", async () => {
+      const { store, browser } = make();
+      const signed = await store.signUpload(PATH);
+      assert.ok(signed.ok);
+      await putSigned(signed.url, PDF, "application/pdf", browser);
+      assert.deepEqual(await store.remove([PATH, OTHER]), { ok: true, removed: [PATH] });
+      assert.deepEqual(await store.remove([PATH]), { ok: true, removed: [] });
+      assert.deepEqual(await store.remove([]), { ok: true, removed: [] });
+      assert.deepEqual(await store.info(PATH), { ok: false, code: "not_found" });
+    });
+
+    it("a failure of the provider is unavailable, and the same call goes again", async () => {
+      const { store, failNext } = make();
+      failNext();
+      assert.deepEqual(await store.signUpload(PATH), { ok: false, code: "unavailable" });
+      const again = await store.signUpload(PATH);
+      assert.ok(again.ok);
+    });
+  });
+}
+
+storeContract("the store in memory", () => {
+  let clock = Date.parse("2026-12-09T15:00:00Z");
+  const store = new FakeObjectStore({ maxBytes: 1024, now: () => clock });
+  return {
+    store,
+    browser: store.fetch,
+    advance: (ms) => {
+      clock += ms;
+    },
+    failNext: () => store.script("unavailable"),
+  };
+});
+
+storeContract("Supabase Storage", () => {
+  const server = storageServer();
+  return {
+    store: new SupabaseObjectStore({
+      url: "https://projeto.supabase.co/",
+      secretKey: "sb_secret_teste",
+      bucket: "firm-files",
+      fetch: server.fetchImpl,
+    }),
+    browser: server.fetchImpl,
+    advance: server.advance,
+    failNext: () => server.queue.push({ status: 500, body: { statusCode: "500", error: "internal", message: "x" } }),
+  };
+});
+
+// ---------- What only the REST provider does ----------
+
+describe("Supabase Storage over REST", () => {
+  const make = (secretKey = "sb_secret_teste") => {
+    const server = storageServer();
+    const store = new SupabaseObjectStore({
+      url: "https://projeto.supabase.co",
+      secretKey,
+      bucket: "firm-files",
+      fetch: server.fetchImpl,
+    });
+    return { server, store };
+  };
+
+  it("sends the secret key in apikey alone, and gives absolute addresses under /storage/v1", async () => {
+    const { server, store } = make();
+    const signed = await store.signUpload(PATH);
+    assert.ok(signed.ok);
+    assert.ok(signed.url.startsWith(`${server.base}/object/upload/sign/firm-files/${PATH}?token=`));
+    const call = server.requests[0];
+    assert.ok(call);
+    assert.equal(call.headers.get("apikey"), "sb_secret_teste");
+    assert.equal(call.headers.has("authorization"), false);
+    assert.equal(call.headers.get("content-type"), "application/json");
+  });
+
+  it("a key the project does not know is refused, never read as a missing object", async () => {
+    const { store } = make("sb_secret_errada");
+    assert.deepEqual(await store.info(PATH), { ok: false, code: "refused" });
+    assert.deepEqual(await store.read(PATH), { ok: false, code: "refused" });
+  });
+
+  it("no answer, a timeout or a busy provider is unavailable", async () => {
+    const { server, store } = make();
+    server.queue.push("network", "timeout", { status: 503, body: null }, { status: 429, body: {} });
+    for (let i = 0; i < 4; i += 1) assert.deepEqual(await store.info(PATH), { ok: false, code: "unavailable" });
+  });
+
+  it("reads each recorded answer as its code", () => {
+    assert.equal(codeOfAnswer(400, RECORDED.noSuchKey), "not_found");
+    assert.equal(codeOfAnswer(400, RECORDED.exists), "exists");
+    assert.equal(codeOfAnswer(400, RECORDED.tooLarge), "too_large");
+    assert.equal(codeOfAnswer(400, RECORDED.noSuchBucket), "refused");
+    assert.equal(codeOfAnswer(400, RECORDED.expired), "expired");
+    assert.equal(codeOfAnswer(400, RECORDED.tampered), "refused");
+    assert.equal(codeOfAnswer(400, RECORDED.otherPath), "refused");
+    assert.equal(codeOfAnswer(502, null), "unavailable");
+    assert.equal(codeOfAnswer(400, { statusCode: "404" }), "not_found");
+    assert.equal(codeOfAnswer(400, "não é JSON"), "refused");
+  });
+});

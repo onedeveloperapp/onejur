@@ -2,6 +2,7 @@ import { layout } from "@onejuri/email";
 import type { TransactionSql } from "postgres";
 import { emailSender, emailSimulated } from "../../../infra/email.ts";
 import { noticeKey, type NoticeRow } from "../../../infra/notices.ts";
+import { objectStore, storeFailure } from "../../../infra/storage.ts";
 import { emailRenderers } from "../../../infra/worker/emails.ts";
 import { PermanentError, type Handler } from "../../../infra/worker/types.ts";
 
@@ -54,5 +55,20 @@ export const handlers: Record<string, Handler> = {
       case "retry":
         throw Object.assign(new Error(outcome.code), { code: outcome.code });
     }
+  },
+
+  // Bytes are removed only when no reserved or stored row names their path, whatever job asked (rule of CA-056: a
+  // record never stays without its bytes).
+  "ops.storage_remove": async ({ job, sql, signal, log }) => {
+    const { bucket, path } = job.payload as { bucket?: unknown; path?: unknown };
+    if (typeof bucket !== "string" || typeof path !== "string") throw new PermanentError("payload_invalid");
+    const [row] = await sql<
+      { paths: string[] }[]
+    >`select worker.storage_removable(${bucket}, ${[path]}::text[]) as paths`;
+    const paths = row?.paths ?? [];
+    if (paths.length === 0) return;
+    const removed = await objectStore(bucket).remove(paths, signal);
+    if (!removed.ok) throw storeFailure(removed.code);
+    log("storage_removed", { bucket, asked: paths.length, removed: removed.removed.length });
   },
 };

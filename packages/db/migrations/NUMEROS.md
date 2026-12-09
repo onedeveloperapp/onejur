@@ -12,3 +12,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0006 | principal | a atenção e o registro do que o Onejuri fez | 2026-12-09 |
 | 0007 | principal | as famílias comuns: avisos, linhas do tempo, links, sino, alertas, importações e arquivos | 2026-12-09 |
 | 0008 | principal | os alertas ao operador | 2026-12-09 |
+| 0009 | principal | os arquivos do escritório: a reserva e o envio assinado | 2026-12-09 |

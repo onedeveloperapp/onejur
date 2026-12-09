@@ -38,12 +38,19 @@ describe.skipIf(!url)("the e-mail to the operators", () => {
     await admin.end({ timeout: 5 });
   });
 
-  /** An alert past its limit, raised as the tick raises it: the notice's id and the job's row. */
+  /**
+   * An alert past its limit, raised as the tick raises it: the notice's id and the job's row. A worker's tick may be
+   * raising it at the same moment (its alerts_raise skips what another holds), so the notice is awaited, not assumed.
+   */
   async function raise(where: string): Promise<{ notice: string; job: JobRow }> {
     for (let i = 0; i < 5; i += 1) await admin`select private.alert_count('app_failure', ${where}, '23505')`;
-    await admin`select private.alerts_raise()`;
-    const [notice] = await admin<{ id: string }[]>`
-      select id from ops.outbound_notices where kind = 'ops.alert' and subject_id = ${`app_failure:${where}`}`;
+    let notice: { id: string } | undefined;
+    for (const until = Date.now() + 5_000; !notice && Date.now() < until;) {
+      await admin`select private.alerts_raise()`;
+      [notice] = await admin<{ id: string }[]>`
+        select id from ops.outbound_notices where kind = 'ops.alert' and subject_id = ${`app_failure:${where}`}`;
+      if (!notice) await new Promise((r) => setTimeout(r, 50));
+    }
     const [job] = await admin<JobRow[]>`
       select id, kind, lane, org_id, key, payload, attempts, locked_until from ops.jobs
       where kind = 'ops.email_send' and key = ${notice!.id}`;

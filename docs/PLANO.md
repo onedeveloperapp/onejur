@@ -760,7 +760,7 @@ Pelos inventários, seção 6 de cada um. "Como está" quer dizer só o escopo t
 | O quê | Destino | Por quê |
 |---|---|---|
 | `packages/rules` (23 arquivos de teste), `packages/knowledge`, `packages/fields` | como está | regras puras e testadas; `JUSTICES` fica num lugar só; `checkMessage` e `checkTemplate` passam para `packages/rules/publicity` |
-| `packages/documents` | como está | detectar, medir, normalizar, qualidade, códigos, emitir, selo, `.p7s` (`cms`), PDFs; `text-pdf` ganha uma fonte Unicode embutida (F5) |
+| `packages/documents` | como está | detectar, medir, normalizar, qualidade, códigos, emitir, selo, `.p7s` (`cms`), PDFs; `text-pdf` ganha uma fonte Unicode embutida (F5); detectar e medir entraram em F0 (2026-12-09), o resto entra com a fase que o usa |
 | `packages/courts`, `signatures`, `flights`, `identity`, `calendar`, `psc`, `indices`, `jurimetrics`, `radar`, `presence`, `site` | como está | adaptadores com dublê e teste de contrato (regra 3); muda só o agente de usuário |
 | `packages/whatsapp` | como está, sem o provedor `test` | Meta, OpenWA, simulador, assinatura do webhook, regras da janela e dos modelos |
 | `packages/connectors` | com mudanças | o cofre (AES-256-GCM, `VAULT_KEYS` fora do banco, recusa de nomes de credencial); muda o armazém do app para SQL do servidor, e a custódia 2 passa a ser selada por chave pública, para que só o `navegador` a abra (4.5); a porta própria da credencial do MNI espera a D53 |
@@ -769,7 +769,7 @@ Pelos inventários, seção 6 de cada um. "Como está" quer dizer só o escopo t
 | `packages/ai` | com mudanças | o registro de duas viagens, a chave de conteúdo, `cache_control`, transmissão; saem `openai.ts`, `openrouter.ts` e `strict-schema.ts` |
 | `packages/billing` | com mudanças | o cliente do Asaas, os tipos, o dublê, o contrato e as chaves de direito ficam; a escada herdada sai (decisão D6) |
 | `packages/email` | com mudanças | vira adaptador como os outros (Resend pela API REST, sem o SDK, desde 2026-12-09; o dublê em memória como simulador; contrato), rodando na raia `send`; os modelos com o nome novo |
-| `packages/storage` | novo | o balde S3 de fora (dublê e contrato): o `pg_dump` e a cópia dos arquivos |
+| `packages/storage` | novo | uma interface para os baldes, com dublê e contrato: o Storage do Supabase pela API REST, para os arquivos do escritório (F0, 2026-12-09, medida 18), e o balde S3 de fora, para o `pg_dump` e a cópia dos arquivos (F9) |
 | `packages/db` | reescrito | a árvore nova (seção 4.8); o espelho Drizzle não volta |
 | `packages/auth`, `packages/audit`, `packages/backup`, `packages/onboarding` | reescritos | sessão local, `record_audit` no SQL, `pg_dump` no VPS; do `onboarding` fica o cálculo do progresso |
 | `packages/chatwoot`, `packages/atendimento`, `packages/jobs` | não vêm | o Chatwoot sai; do kit de atendimento vão para `infra/` só os arquivos do OpenWA; o Inngest não guarda nada desde 2026-11-14 |
@@ -805,6 +805,7 @@ Conferidas no npm em 2026-12-08:
 | `@playwright/test` | 1.65.2 |
 | `esbuild` | 0.28.2 |
 | `jose` | 6.3.1 |
+| `pdf-lib` | 1.17.1 (contar as páginas de um PDF ao medir; a última versão, de 2021) |
 | `@anthropic-ai/sdk` | 1.18.0 |
 | `resend` | não entra: a API REST do Resend, uma chamada, pelo adaptador (F0, 2026-12-09) |
 | `embedded-postgres` | 17.12.0-beta.19 (a mesma versão maior do Supabase) |

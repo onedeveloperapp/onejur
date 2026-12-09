@@ -14,7 +14,9 @@
   "dependencies": {
     "@onejuri/content": "0.1.0",
     "@onejuri/design-tokens": "0.1.0",
+    "@onejuri/documents": "0.1.0",
     "@onejuri/email": "0.1.0",
+    "@onejuri/storage": "0.1.0",
     "@supabase/realtime-js": "2.120.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
