@@ -8,10 +8,10 @@
  *   npm run test:db -- --no-tests           only build (or reuse) the template
  *   npm run test:db -- --fresh              build the template again even if its hash is known
  *   npm run test:db -- --sql file.sql       run a SQL file on a fresh copy and print its rows
- *   npm run test:db -- --then "command"     run a command with ONEJURI_EMBEDDED_DB_URL on a fresh copy
+ *   npm run test:db -- --then "command"     run a command with EMBEDDED_DB_URL on a fresh copy
  *   npm run test:db -- --keep               leave the server running when done
  *
- * Each worktree has its own data folder (.cache/db-embedded) and its own port, from ONEJURI_PG_PORT or derived
+ * Each worktree has its own data folder (.cache/db-embedded) and its own port, from TEST_PG_PORT or derived
  * from the worktree's path in 54400 to 54499, so two sessions never share a server. The first run downloads
  * pgTAP from PGXN into the embedded server's folder of extensions. A test file runs inside a transaction that
  * is rolled back, on its own copy of the template.
@@ -34,7 +34,7 @@ const PGTAP_VERSION = "1.3.3";
 const cache = path.join(ROOT, ".cache", "db-embedded");
 const dataDir = path.join(cache, "data");
 const port = Number(
-  process.env.ONEJURI_PG_PORT || 54400 + (parseInt(sha256(fs.realpathSync(ROOT).toLowerCase()).slice(0, 8), 16) % 100),
+  process.env.TEST_PG_PORT || 54400 + (parseInt(sha256(fs.realpathSync(ROOT).toLowerCase()).slice(0, 8), 16) % 100),
 );
 const workers = Math.max(1, Number(value("--workers", Math.min(4, Math.max(2, Math.floor(os.cpus().length / 4))))));
 const only = value("--only", null);
@@ -253,8 +253,8 @@ await server.start();
 const admin = connect("postgres");
 try {
   await ensureRoles(admin);
-  const template = `onejuri_tpl_${schemaHash()}`;
-  const known = (await admin`select datname from pg_database where datname like 'onejuri_tpl_%'`).map((r) => r.datname);
+  const template = `tpl_${schemaHash()}`;
+  const known = (await admin`select datname from pg_database where left(datname, 4) = 'tpl_'`).map((r) => r.datname);
   if (flag("--fresh") || !known.includes(template)) {
     if (known.includes(template)) await admin.unsafe(`drop database ${template} with (force)`);
     try {
@@ -272,8 +272,8 @@ try {
   if (value("--sql", null)) {
     const file = path.resolve(value("--sql"));
     const source = normalize(fs.readFileSync(file, "utf8"));
-    await copyOf(admin, template, "onejuri_sql");
-    const db = connect("onejuri_sql");
+    await copyOf(admin, template, "run_sql");
+    const db = connect("run_sql");
     try {
       const results = await db.unsafe(source);
       const sets = Array.isArray(results[0]) ? results : [results];
@@ -290,13 +290,13 @@ try {
     const tests = testFiles();
     const count = Math.min(workers, Math.max(1, tests.length));
     const started = Date.now();
-    for (let i = 1; i <= count; i += 1) await copyOf(admin, template, `onejuri_t${i}`);
+    for (let i = 1; i <= count; i += 1) await copyOf(admin, template, `test_${i}`);
     const copiedIn = Date.now() - started;
     const queue = [...tests];
     const results = [];
     await Promise.all(
       Array.from({ length: count }, async (_, i) => {
-        const db = connect(`onejuri_t${i + 1}`);
+        const db = connect(`test_${i + 1}`);
         try {
           for (let test = queue.shift(); test; test = queue.shift()) {
             const result = await runFile(db, test);
@@ -317,13 +317,13 @@ try {
   }
 
   if (value("--then", null)) {
-    await copyOf(admin, template, "onejuri_then");
+    await copyOf(admin, template, "then_db");
     const { execSync } = await import("node:child_process");
     try {
       execSync(value("--then"), {
         cwd: ROOT,
         stdio: "inherit",
-        env: { ...process.env, ONEJURI_EMBEDDED_DB_URL: `postgres://postgres:postgres@127.0.0.1:${port}/onejuri_then` },
+        env: { ...process.env, EMBEDDED_DB_URL: `postgres://postgres:postgres@127.0.0.1:${port}/then_db` },
       });
     } catch {
       console.error(`COMMAND FAILED ${value("--then")}`);

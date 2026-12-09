@@ -59,7 +59,7 @@ async function takeLock() {
   throw new Error(`The allocator's lock is held (${lockFile}); try again in a moment.`);
 }
 
-const session = process.env.ONEJURI_SESSION || path.basename(ROOT);
+const session = process.env.WORKTREE_SESSION || path.basename(ROOT);
 // The day in Brasília, as every date of the project is written.
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 await takeLock();

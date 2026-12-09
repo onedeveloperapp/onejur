@@ -27,7 +27,7 @@ the free project.
   refuse it).
 - No file of this folder starts with a BOM.
 - A pending migration numbered below the highest applied stops the migrator, unless `NUMEROS.md` shows the allocator
-  gave it and it is not applied yet, or the file says `-- onejuri:fora-de-ordem`.
+  gave it and it is not applied yet, or the file says `-- migracao:fora-de-ordem`.
 - A database says which environment it is (`ops.environment`: testes, desenvolvimento, homologacao, producao), and the
   migrator refuses to run against another one than the caller names.
 - Nothing is reachable by default: `0001` revokes PUBLIC from the schemas and the default execute on functions, so

@@ -5,7 +5,7 @@ select has_schema(s, format('the schema %s exists', s))
 from unnest(array['core', 'ops', 'ref', 'docs', 'msg', 'api', 'admin', 'worker', 'private', 'live']) as s;
 
 select has_role('operator', 'the operator role exists');
-select has_role('onejuri_worker', 'the worker role exists');
+select has_role('app_worker', 'the worker role exists');
 
 select is(
   (select name from ops.environment),

@@ -3,8 +3,8 @@
 grant usage on schema api to authenticated;
 grant usage on schema live to anon, authenticated;
 grant usage on schema admin to operator;
-grant usage on schema worker to onejuri_worker;
+grant usage on schema worker to app_worker;
 -- The helpers the policies call (private.firm(), private.aal_ok()) run as whoever reads.
-grant usage on schema private to anon, authenticated, operator, onejuri_server, onejuri_worker;
+grant usage on schema private to anon, authenticated, operator, app_server, app_worker;
 -- The tables, under their policies, read by the invoker functions of api and live.
-grant usage on schema core, ops, ref, docs, msg to authenticated, operator, onejuri_server, onejuri_worker;
+grant usage on schema core, ops, ref, docs, msg to authenticated, operator, app_server, app_worker;

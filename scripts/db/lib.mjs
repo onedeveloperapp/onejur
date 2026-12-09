@@ -15,7 +15,7 @@ export const RETIRED_FILE = path.join(DB_DIR, "removidos.txt");
 export const KINDS = ["functions", "triggers", "policies", "grants"];
 export const MIGRATION_RE = /^(\d{4})_([a-z0-9_]+)\.sql$/u;
 /** A numbered migration may sit below the highest applied number only when it says so (docs/PLANO.md 4.8). */
-export const OUT_OF_ORDER_MARK = "-- onejuri:fora-de-ordem";
+export const OUT_OF_ORDER_MARK = "-- migracao:fora-de-ordem";
 
 /** The text a checksum is taken over: no BOM (the PowerShell of this machine writes one) and LF line ends. */
 export function normalize(text) {

@@ -8,7 +8,7 @@ import { after, test } from "node:test";
 import postgres from "postgres";
 import { MigrationRefused, migrate } from "./migrator.mjs";
 
-const url = process.env.ONEJURI_EMBEDDED_DB_URL;
+const url = process.env.EMBEDDED_DB_URL;
 if (!url)
   throw new Error(
     'Run through the embedded runner: npm run test:db -- --no-tests --then "node --test scripts/db/migrator.test.mjs"',
@@ -38,7 +38,7 @@ async function fixture(files) {
   await admin.unsafe(`create database ${name}`);
   const sql = postgres({ ...connectionOf(name), max: 1 });
   opened.push({ sql, name });
-  const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), "onejuri-db-"));
+  const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), "db-fixture-"));
   const write = (rel, text) => {
     const file = path.join(dbDir, ...rel.split("/"));
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -139,7 +139,7 @@ test("refuses a pending migration below the highest applied, unless it carries t
   await f.run();
   f.write("migrations/0002_b.sql", "create table app.b (id int);");
   await refusal(f.run(), "numbered below 3");
-  f.write("migrations/0002_b.sql", "-- onejuri:fora-de-ordem\ncreate table app.b (id int);");
+  f.write("migrations/0002_b.sql", "-- migracao:fora-de-ordem\ncreate table app.b (id int);");
   assert.deepEqual((await f.run()).migrations, ["0002_b.sql"]);
   f.write("migrations/0005_e.sql", "create table app.e (id int);");
   await f.run();

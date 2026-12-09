@@ -21,17 +21,17 @@ create schema if not exists live;
 -- The roles without login the server and the worker take for a transaction (docs/PLANO.md 4.3). Roles belong to
 -- the cluster, so they are created once and kept. The login roles, with their passwords, are made per project by
 -- the user's setup step, never by a migration: the app's (NOINHERIT, no BYPASSRLS, owner of nothing, a member of
--- authenticated, operator and onejuri_server) and the worker's (a member of onejuri_worker).
+-- authenticated, operator and app_server) and the worker's (a member of app_worker).
 do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'operator') then
     create role operator nologin noinherit;
   end if;
-  if not exists (select 1 from pg_roles where rolname = 'onejuri_server') then
-    create role onejuri_server nologin noinherit;
+  if not exists (select 1 from pg_roles where rolname = 'app_server') then
+    create role app_server nologin noinherit;
   end if;
-  if not exists (select 1 from pg_roles where rolname = 'onejuri_worker') then
-    create role onejuri_worker nologin noinherit;
+  if not exists (select 1 from pg_roles where rolname = 'app_worker') then
+    create role app_worker nologin noinherit;
   end if;
 end
 $$;
