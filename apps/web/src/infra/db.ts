@@ -62,12 +62,14 @@ function setup(tx: TransactionSql, claims: Claims | null) {
            set_config('lock_timeout', '3s', true)`;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- PendingQuery's rows are invariant: no narrower type fits every read.
 type Results<Q extends readonly PendingQuery<any>[]> = { [K in keyof Q]: Awaited<Q[K]> };
 
 /**
  * A page's reads: one read-only transaction, the setup, my_viewer and the reads pipelined. A request with no claims
  * reads as anon (the pages by token); every read is under the policies of the firm.
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- PendingQuery's rows are invariant: no narrower type fits every read.
 export async function read<const Q extends readonly PendingQuery<any>[]>(
   claims: Claims | null,
   reads: (tx: TransactionSql) => Q,

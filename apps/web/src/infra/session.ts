@@ -26,10 +26,11 @@ export async function authClient() {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
-        // A server component cannot write cookies; the proxy and the actions can, and do.
         try {
           for (const { name, value, options } of list) store.set(name, value, options);
-        } catch {}
+        } catch {
+          // A server component cannot write cookies; the proxy and the actions can, and do.
+        }
       },
     },
   });

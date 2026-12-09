@@ -22,7 +22,10 @@ export interface LiveMarksProps {
 export function LiveMarks({ url, publishableKey, token, org, topics, initial }: LiveMarksProps) {
   const router = useRouter();
   const known = useRef<Record<string, number>>(initial);
-  known.current = { ...known.current, ...initial };
+  useEffect(() => {
+    // A new render from the server brings fresher marks: they join what this tab already knows.
+    known.current = { ...known.current, ...initial };
+  }, [initial]);
 
   useEffect(() => {
     let stopped = false;

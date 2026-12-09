@@ -13,7 +13,9 @@ fs.rmSync(out, { recursive: true, force: true });
 let commit = "local";
 try {
   commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: here, encoding: "utf8" }).trim();
-} catch {}
+} catch {
+  // With no git at hand the bundle says "local".
+}
 await build({
   entryPoints: { main: path.join(here, "main.ts") },
   outdir: out,

@@ -7,5 +7,7 @@ export const onRequestError: Instrumentation.onRequestError = async (error, _req
   try {
     const { countFailure } = await import("./infra/alerts.ts");
     await countFailure(`${context.routeType}:${context.routePath}`, error);
-  } catch {}
+  } catch {
+    // Counting never breaks the response.
+  }
 };

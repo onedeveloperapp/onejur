@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { read } from "../../../infra/db.ts";
+import { readKit } from "../../../domains/plataforma/index.ts";
 import { LiveMarks } from "../../../infra/live/live-marks.tsx";
 import { authClient, browserConfig, currentClaims } from "../../../infra/session.ts";
 
@@ -13,17 +13,7 @@ export default async function Kit() {
   if (process.env.KIT_PAGE !== "on") notFound();
   const claims = await currentClaims();
   if (!claims) redirect("/entrar");
-  const { viewer, results } = await read(
-    claims,
-    (tx) =>
-      [
-        tx<
-          { marks: { firm: Record<string, number>; platform: number; worker_late: boolean } }[]
-        >`select live.my_marks() as marks`,
-        tx<{ kind: string; subject_id: string }[]>`select kind, subject_id from api.my_attention()`,
-      ] as const,
-  );
-  const marks = results[0][0]?.marks;
+  const { viewer, marks, attention } = await readKit(claims);
   const config = browserConfig();
   const session = await (await authClient())?.auth.getSession();
   return (
@@ -42,7 +32,7 @@ export default async function Kit() {
           Esperando: {viewer.waiting ?? 0}. Revisão da plataforma: {marks?.platform ?? 0}.
           {marks?.worker_late ? " O Onejuri está atrasado." : ""}
         </p>
-        <p className="text-sm text-neutral-600">Avisos abertos: {results[1].length}.</p>
+        <p className="text-sm text-neutral-600">Avisos abertos: {attention.length}.</p>
       </section>
       {config && viewer.org_id ? (
         <LiveMarks

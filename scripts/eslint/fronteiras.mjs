@@ -1,0 +1,94 @@
+/**
+ * The boundaries of the tree as one rule of the lint (.claude/rules/web-boundaries.md; docs/PLANO.md 5.1), so a slice
+ * cannot lean on another's insides and the worker never carries the app:
+ *
+ * - a domain, a page or a route imports another domain only through its `index.ts`; the worker's registry
+ *   (`src/infra/worker/`) alone reaches a domain's `work/`;
+ * - a module of a product area (`pax`) is reached only through the modules' registry, never by the core;
+ * - the `db` module enters only a domain's `queries.ts` and `commands.ts` and `src/infra/` (a type may be named anywhere);
+ * - a provider of an adapter (`@onejuri/<x>/providers/*`) is built only in `src/infra/` and the worker's entries;
+ * - the worker's code (`work/`, `src/infra/worker/`, `apps/web/worker/`) never imports `next` or React;
+ * - a client component ("use client") never imports `postgres` nor a `node:` module.
+ * Tests are exempt from the first four: they reach what they prove.
+ */
+import path from "node:path";
+
+const WEB = path.resolve(import.meta.dirname, "../../apps/web");
+const SRC = path.join(WEB, "src");
+const MODULES = new Set(["pax"]);
+const MODULES_REGISTRY = "infra/modules/registry.ts";
+
+const posix = (p) => p.split(path.sep).join("/");
+const under = (root, file) => {
+  const rel = posix(path.relative(root, file));
+  return rel.startsWith("..") || path.isAbsolute(rel) ? null : rel;
+};
+const domainOf = (rel) => /^domains\/([^/]+)\//u.exec(rel ?? "")?.[1] ?? null;
+
+const rule = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      throughIndex: "Another domain is imported only through its index.ts ({{target}}).",
+      moduleThroughRegistry: "A module ({{module}}) is reached only through src/{{registry}}, never by the core.",
+      dbOnlyInSlices: "The db module enters only a domain's queries.ts or commands.ts, or src/infra/.",
+      providerOnlyInInfra:
+        "An adapter's provider is built only in src/infra/ or the worker's entries: use the adapter's interface.",
+      workerNoNext: "The worker's code never imports next or React: it is bundled apart by esbuild.",
+      clientServerOnly: "A client component never imports postgres nor a node: module.",
+    },
+  },
+  create(context) {
+    const file = context.filename;
+    const fromSrc = under(SRC, file);
+    const fromWeb = under(WEB, file);
+    if (fromWeb === null) return {};
+    const isTest = /\.test\.tsx?$/u.test(file);
+    const isClient = /^\s*(["'])use client\1/u.test(context.sourceCode.text);
+    const isWorkerCode =
+      /^domains\/[^/]+\/work\//u.test(fromSrc ?? "") ||
+      /^infra\/worker\//u.test(fromSrc ?? "") ||
+      /^worker\//u.test(fromWeb);
+    const fromDomain = domainOf(fromSrc);
+
+    function check(node, spec, typeOnly) {
+      if (typeof spec !== "string") return;
+      const report = (messageId, data) => context.report({ node, messageId, data });
+      if (isWorkerCode && !typeOnly && /^(?:next|react|react-dom)(?:\/|$)/u.test(spec)) return report("workerNoNext");
+      if (isClient && !typeOnly && (spec === "postgres" || spec.startsWith("node:"))) return report("clientServerOnly");
+      if (isTest) return;
+      if (
+        /^@onejuri\/[^/]+\/providers\//u.test(spec) &&
+        !/^infra\//u.test(fromSrc ?? "") &&
+        !/^worker\//u.test(fromWeb)
+      ) {
+        return report("providerOnlyInInfra");
+      }
+      if (!spec.startsWith(".")) return;
+      const target = under(SRC, path.resolve(path.dirname(file), spec));
+      if (target === null) return;
+      if (target === "infra/db.ts" && !typeOnly) {
+        const allowed =
+          /^domains\/[^/]+\/(?:queries|commands)\.ts$/u.test(fromSrc ?? "") || /^infra\//u.test(fromSrc ?? "");
+        if (!allowed) return report("dbOnlyInSlices");
+      }
+      const toDomain = domainOf(target);
+      if (!toDomain || toDomain === fromDomain) return;
+      if (MODULES.has(toDomain) && fromSrc !== MODULES_REGISTRY) {
+        return report("moduleThroughRegistry", { module: toDomain, registry: MODULES_REGISTRY });
+      }
+      if (/^infra\/worker\//u.test(fromSrc ?? "") && /^domains\/[^/]+\/work\//u.test(target)) return;
+      if (!/^domains\/[^/]+\/index\.tsx?$/u.test(target)) report("throughIndex", { target });
+    }
+
+    return {
+      ImportDeclaration: (node) => check(node, node.source.value, node.importKind === "type"),
+      ExportNamedDeclaration: (node) => node.source && check(node, node.source.value, node.exportKind === "type"),
+      ExportAllDeclaration: (node) => check(node, node.source.value, node.exportKind === "type"),
+      ImportExpression: (node) => node.source.type === "Literal" && check(node, node.source.value, false),
+    };
+  },
+};
+
+export default { meta: { name: "onejuri" }, rules: { fronteiras: rule } };

@@ -121,7 +121,7 @@ The details are in `packages/db/README.md` and `docs/PLANO.md` 4.8.
 - `npm run db:migrate:dev` (`-- --plan` to only look): `origin/main`'s database on the free project, through a copy of main's `packages/db` and migrator, never a worktree's files.
 - The worker on the VPS (development): `npm run build:worker -w @onejuri/web`, then `tar -C apps/web/dist/worker -cf - main.mjs main.mjs.map manifest.json | ssh -i ~/.ssh/one_vps one@187.53.106.93 /opt/onejuri/receber.sh dev` (`MSYS_NO_PATHCONV=1` in Git Bash). `infra/` reaches the server only by the preparation step, compared by hash; `scripts/db/papel-login.mjs` creates or rotates a login role and writes its addresses straight into an env file there.
 - The measurements of `docs/PLANO.md` 13.1: `node scripts/medidas/<medida>.mjs`, which print no credential.
-- F0 still adds `dev`, `build`, `start`, `lint` and `ci:verify`.
+- `npm run lint` (ESLint with no type program: the boundaries of `.claude/rules/web-boundaries.md` as `onejuri/fronteiras`, tested by `npm run test:lint`; React's hooks and Next's rules; licences and vendor SDKs refused). F0 still adds the root `dev`, `build`, `start` and `ci:verify`.
 - Hooks (husky): pre-commit (harness, `check:db`, Prettier's check on the staged code, never stashing another session's work); commit-msg (no line of `docs/HISTORICO.md` deleted without `[historico:corrige]`); pre-push (`check:db` against `origin/main`).
 - CI: `.github/workflows/pipeline.yml`, one flow; a push of documents only costs nothing; today the jobs `checar` and `banco`, the plan's others as their parts exist.
 

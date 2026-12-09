@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { read } from "../../../infra/db.ts";
+import { readMarks } from "../../../domains/plataforma/index.ts";
 import { currentClaims } from "../../../infra/session.ts";
 
 // The home, for now the proof of the request's path: the verified claims, one transaction, my_viewer and a read in the
@@ -14,12 +14,8 @@ const NOTES: Record<string, string> = {
 export default async function Home() {
   const claims = await currentClaims();
   if (!claims) redirect("/entrar");
-  const { viewer, results } = await read(
-    claims,
-    (tx) => [tx<{ marks: { platform: number; worker_late: boolean } }[]>`select live.my_marks() as marks`] as const,
-  );
+  const { viewer, marks } = await readMarks(claims);
   if (!viewer.ok && viewer.code === "session_ended") redirect("/entrar");
-  const marks = results[0][0]?.marks;
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-4 px-6 py-12">
       <h1 className="text-2xl font-semibold">Início</h1>

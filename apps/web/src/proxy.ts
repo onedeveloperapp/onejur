@@ -25,7 +25,7 @@ export async function proxy(request: NextRequest) {
     },
   });
   let signedIn = false;
-  let unconfirmed = false;
+  let unconfirmed: boolean;
   try {
     const { data, error } = await supabase.auth.getClaims();
     signedIn = Boolean(data?.claims?.sub) && !error;

@@ -169,3 +169,19 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 - **Os alertas ao operador:** o tique chama `private.alerts_raise()`, que, numa sonda do índice parcial da 0008 quando nada está aberto, transforma as condições acima do limite de `ref.settings` (`alert_app_failure`, 5 por janela de 15 minutos; `alert_job_dead`, 1) em uma nota aos operadores por condição e hora, com os números no trabalho. Um trabalho que morre conta como alerta (`private.job_retry_or_kill`). O endereço vem de `ALERT_EMAIL_TO`, só no ambiente do trabalhador: nenhum endereço fica no banco. `ops.alert_email`, da lista do plano, não foi preciso.
 - **O primeiro catálogo de domínio** (`domains/plataforma/messages.pt-BR.json`, com `{brand}`), lido por `fill` (`src/infra/catalog.ts`), e a moldura dos e-mails, com as cores dos tokens em hex, conferidas contra o espelho (`src/infra/email.test.ts`; a cinza herdada do ONE estava uma unidade fora do token).
 - **Provas:** `tests/ops/alertas.sql` (18 asserções: o limite, uma por hora, outra rota, o limite como dado, o trabalho morto, ninguém de escritório lê nem levanta), os dois arquivos de pgTAP ajustados e `email.costura.test.ts` (o trabalhador acorda pelo alerta e escreve uma vez; a nova tentativa sai uma vez; a chave vista; a recusa; ninguém para receber). A CI ganhou `test:adapters` e a checagem de tipos dos adaptadores (`packages/tsconfig.adapters.json`). Em F9, a produção recusa o dublê.
+
+## 2026-12-09 · O lint e as fronteiras da árvore
+
+- **ESLint 10.16.0 sem programa de tipos** (`eslint.config.mjs`; os tipos continuam com o `tsc` nativo), com `typescript-eslint` 8.75.0 sobre o TypeScript 6.0.3, as regras dos hooks do React 7.1.1 e as do Next 16.5.1 no app. Recusa `@mui/*` e os pacotes que pedem chave de licença em todo o repositório (regra 20), e o SDK de um fornecedor dentro do app, que só o alcança pelo adaptador (regra 3).
+- **As fronteiras** viraram uma regra do lint (`onejuri/fronteiras`, `scripts/eslint/fronteiras.mjs`), com 22 casos em `fronteiras.test.mjs` (`npm run test:lint`):
+  - outro domínio só pelo seu `index.ts`, e o `work/` de um domínio só pelo registro do trabalhador;
+  - um módulo (`pax`) só pelo registro dos módulos;
+  - o módulo `db` só em `queries.ts`, `commands.ts` e `src/infra/`;
+  - o provedor de um adaptador só em `src/infra/` e nas entradas do trabalhador;
+  - nada de `next` ou React no código do trabalhador, e nada de `postgres` ou `node:` num componente de cliente.
+- **O que o lint achou, corrigido:**
+  - `/inicio`, `/kit` e `/api/marcas` liam o banco direto; agora leem por `domains/plataforma/queries.ts` (`readMarks`, `readKit`), pela porta `index.ts`;
+  - a ilha viva escrevia numa ref durante a renderização; agora o faz num efeito;
+  - três `catch` vazios passaram a dizer por quê;
+  - um valor inicial que ninguém lia, em `proxy.ts`.
+- O lint roda no `checar` da CI e no pre-commit, sobre os arquivos preparados. O orçamento de JavaScript continua igual: 177,3 kB no site, 174,8 kB em `/entrar`.
