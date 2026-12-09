@@ -21,6 +21,10 @@ the free project.
   once per query) and `second_factor` (restrictive: who has a verified factor reads only at aal2). A table that needs
   more has a hand-written `policies/<schema>/<table>.sql` beside it. `npm run check:db:gen` fails when a generated
   file is missing or stale.
+- `triggers/_gerado/<schema>.<table>.sql` — also written by `npm run db:gen`, from `ops.mark_sources`: the three
+  statement triggers of each table that moves a mark (with their transition tables) and the three of each table of
+  reference data (the platform's revision). Every table is declared in `ops.mark_sources` in the migration that creates
+  it (marks, reference or exempt with the reason); a catalog invariant fails on a table in none.
 - `seeds/` — idempotent upserts of the platform's data, applied last and again whenever their text changes.
   `seeds/_gerado/ops.job_kinds.sql` is written by `npm run db:gen` from each domain's `work/kinds.ts`. The platform's data (instructions, module versions, court references), from
   `C:\AppsProjects\_sementes-one-2026-12-08` and with the name Onejuri.

@@ -1,14 +1,24 @@
 // The worker's seam (docs/PLANO.md 4.8): the runtime against the embedded database through the real postgres.js
 // client, each connection in the worker's role. Run by npm run test:costura, which gives EMBEDDED_DB_URL.
 import postgres, { type Sql } from "postgres";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { startWorker, WorkerLeaseHeld } from "./runtime.ts";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { startWorker as start, WorkerLeaseHeld, type RunningWorker, type WorkerOptions } from "./runtime.ts";
 import type { Handler, WorkerKind } from "./types.ts";
 
 const url = process.env.EMBEDDED_DB_URL;
+const opened: Sql[] = [];
+const running: RunningWorker[] = [];
 const asWorker = { connection: { options: "-c role=app_worker" } } as const;
-const open = (max: number, role = true) =>
-  postgres(url ?? "", { max, prepare: false, onnotice: () => {}, ...(role ? asWorker : {}) });
+const open = (max: number, role = true) => {
+  const sql = postgres(url ?? "", { max, prepare: false, onnotice: () => {}, ...(role ? asWorker : {}) });
+  opened.push(sql);
+  return sql;
+};
+const startWorker = async (options: WorkerOptions) => {
+  const worker = await start(options);
+  running.push(worker);
+  return worker;
+};
 
 /** A pool that counts the statements it is given, as the idle budget is counted. */
 function counted(sql: Sql) {
@@ -36,6 +46,10 @@ describe.skipIf(!url)("the worker against the database", () => {
   let admin: Sql;
   beforeAll(() => {
     admin = open(1, false);
+  });
+  afterEach(async () => {
+    for (const worker of running.splice(0)) await worker.stop(5_000).catch(() => {});
+    for (const sql of opened.splice(0)) if (sql !== admin) await sql.end({ timeout: 5 }).catch(() => {});
   });
   afterAll(async () => {
     await admin.end({ timeout: 5 });
@@ -116,7 +130,9 @@ describe.skipIf(!url)("the worker against the database", () => {
       tickMs: 200,
     });
     await admin`select private.enqueue('tests.eco', 'falha:1', null)`;
-    expect(await waitFor(async () => calls >= 2, 6_000)).toBe(true);
+    expect(
+      await waitFor(async () => (await admin`select 1 from ops.job_runs where key = 'falha:1'`).length >= 2, 6_000),
+    ).toBe(true);
     const runs = await admin`select outcome, error_code from ops.job_runs where key = 'falha:1' order by id`;
     expect(runs.map((r) => [r.outcome, r.error_code])).toEqual([
       ["retry", "vendor_down"],
@@ -190,6 +206,36 @@ describe.skipIf(!url)("the worker against the database", () => {
     expect(finished).toBe(true);
     const [run] = await admin`select outcome from ops.job_runs where key = 'parar:1'`;
     expect(run?.outcome).toBe("done");
+    await work.end();
+    await session.end();
+  });
+
+  it("folds the marks a moment after a write and tells the firm's private channel", async () => {
+    const work = open(3);
+    const session = open(3);
+    const worker = await startWorker({
+      process: "t-marks",
+      lanes: ["core"],
+      kinds: [],
+      work,
+      session,
+      foldMarks: true,
+    });
+    const [firm] = await admin<
+      { id: string }[]
+    >`insert into core.firms (name) values ('Escritório de Costura') returning id`;
+    const folded = await waitFor(
+      async () =>
+        (await admin`select 1 from ops.firm_marks where org_id = ${firm!.id} and topic = 'configuracao' and rev = 1`)
+          .length > 0,
+      3_000,
+    );
+    expect(folded).toBe(true);
+    const [dirty] = await admin`select count(*)::int as n from ops.dirty_firms where org_id = ${firm!.id}`;
+    expect(dirty?.n).toBe(0);
+    const [sent] = await admin`select count(*)::int as n from realtime.messages where topic = ${"firm:" + firm!.id}`;
+    expect(sent?.n).toBe(1);
+    await worker.stop();
     await work.end();
     await session.end();
   });

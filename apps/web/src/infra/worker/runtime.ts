@@ -21,6 +21,8 @@ export interface WorkerOptions {
   tickMs?: number;
   /** How many jobs one reservation asks for at most. */
   batch?: number;
+  /** Fold the marks on their NOTIFY, after a short wait to gather (the worker process does; the others do not). */
+  foldMarks?: boolean;
   log?: Log;
 }
 
@@ -79,6 +81,24 @@ export async function startWorker(options: WorkerOptions): Promise<RunningWorker
     wakeUp?.();
   };
   const listening = await session.listen("jobs", () => wake());
+
+  // The marks: a firm turned dirty notifies "marcas"; 300 ms gathers a burst of writes into one fold. The tick folds
+  // too, as the net.
+  let foldTimer: ReturnType<typeof setTimeout> | null = null;
+  const fold = async () => {
+    foldTimer = null;
+    try {
+      const [row] = await work<{ n: number }[]>`select worker.fold_marks(200) as n`;
+      if (row?.n) log("marks_folded", { firms: row.n });
+    } catch (error) {
+      log("fold_failed", { code: failureCode(error) });
+    }
+  };
+  const listeningMarks = options.foldMarks
+    ? await session.listen("marcas", () => {
+        foldTimer ??= setTimeout(() => void fold(), 300);
+      })
+    : null;
 
   const inflight = new Set<Promise<void>>();
   let nextTickAt = 0;
@@ -180,7 +200,9 @@ export async function startWorker(options: WorkerOptions): Promise<RunningWorker
       await done;
       const deadline = new Promise<void>((resolve) => setTimeout(resolve, deadlineMs).unref());
       await Promise.race([Promise.allSettled([...inflight]), deadline]);
+      if (foldTimer) clearTimeout(foldTimer);
       await listening.unlisten().catch(() => {});
+      await listeningMarks?.unlisten().catch(() => {});
       await lease`select pg_advisory_unlock(hashtext(${lockKey}))`.catch(() => {});
       lease.release();
       log("stopped", { inflight: inflight.size });

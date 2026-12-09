@@ -39,6 +39,7 @@ const worker = await startWorker({
   kinds: registry(),
   work,
   session,
+  foldMarks: true,
   host: os.hostname(),
   commit: process.env.COMMIT ?? "local",
   log,

@@ -71,7 +71,7 @@ select is((select count(*)::int from worker.claim('w1', array['tests.eco'])), 0,
 -- The tick: the beat, a late schedule run once and moved a cadence on, an expired lease given back.
 update ops.jobs set locked_until = now() - interval '1 second' where key = 'caso:1' and state = 'running';
 select is(
-  worker.tick('worker', array['tests.eco', 'tests.periodico'], 'teste', 'abc', array['core']) - 'next_due',
+  worker.tick('worker', array['tests.eco', 'tests.periodico'], 'teste', 'abc', array['core']) - 'next_due' - 'folded',
   '{"expired": 1, "scheduled": 1}'::jsonb,
   'the tick schedules the late periodic kind once and gives back the expired lease'
 );

@@ -1,7 +1,7 @@
 -- One statement a minute, and the only one of an idle minute (docs/PLANO.md 4.5): the process's beat, the periodic
 -- kinds that are due turned into jobs (late means postponed, never lost: one run, and the next a cadence later), the
--- expired leases given back, and when to wake next for the kinds this process knows. The fold of the marks joins it
--- with the marks.
+-- expired leases given back, the marks folded if nobody folded them, and when to wake next for the kinds this
+-- process knows.
 drop function if exists worker.tick(text, text, text, text[]);
 create or replace function worker.tick(
   p_process text,
@@ -17,7 +17,11 @@ declare
   j ops.jobs;
   v_scheduled int := 0;
   v_expired int := 0;
+  v_folded int;
 begin
+  -- The fold, if nobody folded since the last write: one index probe when no firm is dirty.
+  v_folded := worker.fold_marks(200);
+
   insert into ops.worker_beats (process, host, commit, lanes, at)
   values (p_process, p_host, p_commit, coalesce(p_lanes, '{}'), now())
   on conflict (process) do update set host = excluded.host, commit = excluded.commit, lanes = excluded.lanes, at = now();
@@ -39,6 +43,7 @@ begin
   return jsonb_build_object(
     'scheduled', v_scheduled,
     'expired', v_expired,
+    'folded', v_folded,
     'next_due', worker.next_due(p_kinds)
   );
 end

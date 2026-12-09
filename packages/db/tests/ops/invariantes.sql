@@ -1,6 +1,6 @@
 -- The invariants generated from the catalog (docs/PLANO.md 4.8): what every table and function must be, checked
 -- over every schema that holds them, so a new table or function cannot forget it.
-select plan(8);
+select plan(11);
 
 create temp table catalog_tables as
 select n.nspname as schema, c.relname as name, c.oid, c.relrowsecurity as rls,
@@ -63,6 +63,32 @@ select is_empty(
      where r.rolname in ('anon', 'authenticated', 'operator', 'app_server', 'app_worker')
        and has_table_privilege(r.rolname, 'ops.audit_events', p.privilege) $$,
   'no role of the platform writes the trail directly: only private.record_audit does'
+);
+
+select is_empty(
+  $$ select schema || '.' || name from catalog_tables t
+     where not exists (select 1 from ops.mark_sources m where m.table_name = t.schema || '.' || t.name) $$,
+  'every table is declared for the marks: it moves one, it is reference data, or it is exempt with the reason'
+);
+
+select is_empty(
+  $$ select m.table_name || ' ' || e.event from ops.mark_sources m
+     cross join unnest(array['insert', 'update', 'delete']) as e(event)
+     where m.state = 'marks' and not exists (
+       select 1 from pg_trigger g
+       where g.tgrelid = m.table_name::regclass and g.tgname = 'marks_' || e.event and not g.tgisinternal
+     ) $$,
+  'every table that moves a mark has its three generated statement triggers'
+);
+
+select is_empty(
+  $$ select m.table_name || ' ' || e.event from ops.mark_sources m
+     cross join unnest(array['insert', 'update', 'delete']) as e(event)
+     where m.state = 'reference' and not exists (
+       select 1 from pg_trigger g
+       where g.tgrelid = m.table_name::regclass and g.tgname = 'platform_' || e.event and not g.tgisinternal
+     ) $$,
+  'every table of reference data moves the platform''s revision'
 );
 
 select * from finish();
