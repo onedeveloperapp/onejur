@@ -1,0 +1,99 @@
+{
+  "about": "O que é provisório no Onejuri (docs/PLANO.md 4.8, item 12.15): cada dublê, espera ou tela de agora, com quem decide o fim, a condição que o encerra, a data de rever e o que sai junto. Quem acrescenta algo provisório acrescenta a entrada no mesmo commit; quem encerra apaga a entrada e o que sai junto no mesmo commit. Uma data vencida é um aviso de npm run harness:check e, desde F1, uma linha no console do operador; nunca uma falha de commit ou de CI. Falha só uma entrada malformada ou que cita um caminho que não existe mais. owner: dono (uma decisão do dono do produto), usuario (um passo do usuário numa conta ou num painel), sessao (trabalho de uma fase do plano).",
+  "entries": [
+    {
+      "id": "inicio-prova-do-caminho",
+      "what": "O /inicio mostra só a prova do caminho de uma requisição (as reivindicações conferidas, uma transação, my_viewer e uma leitura), sem o início de verdade.",
+      "owner": "dono",
+      "decision": "D2",
+      "ends_when": "O dono aprova o canvas da D2 e a fase que constrói o início (F7) o entrega.",
+      "review_on": "2026-12-16",
+      "leaves_with": {
+        "paths": ["apps/web/src/app/(app)/inicio/page.tsx"],
+        "notes": "O texto de NOTES e a lista crua das marcas saem; a leitura readMarks continua no domínio plataforma."
+      }
+    },
+    {
+      "id": "casca-logada-sem-moldura",
+      "what": "A área logada não tem moldura: sem menu, sem o cabeçalho com o sino e a gaveta do que espera, sem a linha \"o Onejuri está atrasado\".",
+      "owner": "dono",
+      "decision": "D2",
+      "ends_when": "O dono aprova o canvas da D2 e F0 constrói o kit e a moldura com ele.",
+      "review_on": "2026-12-16",
+      "leaves_with": {
+        "paths": ["apps/web/src/app/(app)/layout.tsx"],
+        "notes": "O layout raiz ganha a moldura; o comentário que diz que ela falta sai."
+      }
+    },
+    {
+      "id": "pagina-do-kit-so-com-marcas",
+      "what": "A página do kit (só em desenvolvimento, com KIT_PAGE=on) mostra só a vida de uma tela, as marcas do escritório e a releitura, sem os componentes do kit.",
+      "owner": "dono",
+      "decision": "D2",
+      "ends_when": "Os componentes do kit chegam depois do canvas da D2 e a página passa a mostrá-los.",
+      "review_on": "2026-12-16",
+      "leaves_with": {
+        "paths": ["apps/web/src/app/(app)/kit/page.tsx"],
+        "notes": "A página fica, nunca publicada; sai só o conteúdo de demonstração das marcas."
+      }
+    },
+    {
+      "id": "site-de-uma-linha",
+      "what": "O site público é uma página com o nome, a frase e o link Entrar.",
+      "owner": "sessao",
+      "decision": "D2",
+      "ends_when": "F8 constrói o site sobre o canvas do início do site da D2.",
+      "review_on": "2027-02-01",
+      "leaves_with": {
+        "paths": ["apps/web/src/app/(site)/page.tsx"],
+        "notes": "A página de uma linha é trocada pela do site."
+      }
+    },
+    {
+      "id": "paleta-provisoria",
+      "what": "A paleta, levada sem mudança do ONE antigo, é provisória; ainda não há logo.",
+      "owner": "dono",
+      "decision": "D12",
+      "ends_when": "A identidade oficial chega, ou o dono aprova a marca provisória da D12 (o símbolo de hoje e Onejuri em Urbanist ExtraBold).",
+      "review_on": "2027-02-01",
+      "leaves_with": {
+        "paths": ["packages/design-tokens/css/blue.css", "packages/design-tokens/README.md"],
+        "notes": "Muda só o valor dos tokens, num canvas antes; o tokens.generated.ts é regerado junto."
+      }
+    },
+    {
+      "id": "email-em-memoria",
+      "what": "Sem RESEND_API_KEY e EMAIL_FROM, o e-mail vai ao dublê em memória, que não manda nada a ninguém, e um aviso diz que foi simulado.",
+      "owner": "usuario",
+      "decision": "D11",
+      "ends_when": "O domínio existe (D11), o subdomínio está verificado no Resend e a chave e o remetente estão no ambiente do trabalhador e no .env.local.",
+      "review_on": "2026-12-23",
+      "leaves_with": {
+        "paths": ["apps/web/src/infra/email.ts"],
+        "notes": "O dublê continua nos testes; fora deles, a falta da chave passa a ser um erro de configuração, não um envio simulado."
+      }
+    },
+    {
+      "id": "trabalhador-sem-chave-s3",
+      "what": "O trabalhador do VPS não tem a chave S3 do Storage, então recusa medir e remover arquivos (storage_refused), e a caminhada dos arquivos para nesse ponto.",
+      "owner": "usuario",
+      "ends_when": "O usuário cria a chave de acesso S3 no painel do Storage do projeto de desenvolvimento; ela vai para STORAGE_S3_KEY_ID e STORAGE_S3_SECRET no .env.local e em /opt/onejuri/dev/worker.env, e scripts/medidas/arquivos.mjs passa de ponta a ponta.",
+      "review_on": "2026-12-12",
+      "leaves_with": {
+        "paths": ["scripts/medidas/arquivos.mjs"],
+        "notes": "A caminhada fica; sai a nota de docs/medidas-f0.md que diz que ela para no storage_refused, e as respostas reais do S3 entram no teste de contrato de @onejuri/storage."
+      }
+    },
+    {
+      "id": "entrega-do-trabalhador-a-mao",
+      "what": "O trabalhador de desenvolvimento chega ao VPS a mão, desta máquina, por receber.sh, e as migrações do main vão ao banco de desenvolvimento por npm run db:migrate:dev a mão.",
+      "owner": "usuario",
+      "ends_when": "Os segredos do job dev estão no GitHub e o job dev da CI entrega o trabalhador e aplica as migrações a cada push no main.",
+      "review_on": "2026-12-12",
+      "leaves_with": {
+        "paths": ["CLAUDE.md", ".github/workflows/pipeline.yml"],
+        "notes": "A linha do CLAUDE.md com o comando de entrega a mão sai; o pipeline ganha o job dev."
+      }
+    }
+  ]
+}

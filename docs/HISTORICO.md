@@ -305,3 +305,16 @@ partições.
   linha caiu de 3 a 4 ms para 0,2 a 0,4 ms no p95, a da importação de 5.000 linhas de 3,5 para cerca de 2,5 vezes, e
   a perda de commits por segundo com 8 e 16 escritores de 40% a 50% para 20% a 48%. O orçamento ficou em
   `budgets.json` (`marks`).
+
+## 2026-12-09 · O registro do que é provisório
+
+- **`docs/temporario.json`** (seção 4.8, item 12.15): oito entradas, cada uma com quem a encerra (o dono, o usuário
+  ou uma fase), a decisão do plano quando há, a condição de fim, a data de rever e os caminhos que saem junto: o
+  `/inicio` de prova, a casca logada sem moldura e a página do kit só com as marcas (D2), o site de uma linha (F8), a
+  paleta provisória (D12), o e-mail em memória sem o Resend (D11), o trabalhador sem a chave S3 do Storage e a entrega
+  do trabalhador e das migrações a mão enquanto o job `dev` não tem os segredos.
+- **`scripts/check-temporario.mjs`**, em `npm run harness:check` (o pre-commit e a CI): a data vencida é um aviso,
+  nunca uma falha, para que a espera do dono não trave uma sessão; falha a entrada malformada, a decisão que a tabela
+  do plano não tem e o caminho que não existe mais, porque quem tira o provisório tira a entrada no mesmo commit. Dez
+  testes em `scripts/check-temporario.test.mjs`, em `npm run harness:test`. A linha no console do operador vem em F1.
+- **`npm run ci:verify`** inteiro, os três jobs da CI nesta máquina, passou em 236 s.

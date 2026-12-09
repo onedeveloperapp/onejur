@@ -48,7 +48,7 @@ const steps = [
   {
     name: "o harness e os seus ganchos",
     when: touches(
-      /^(?:CLAUDE\.md|AGENTS\.md|\.claude\/|\.agents\/|\.codex\/|apps\/web\/CLAUDE\.md|apps\/web\/src\/domains\/[^/]+\/CLAUDE\.md|scripts\/(?:sync|test)-agent-harness\.mjs)/u,
+      /^(?:CLAUDE\.md|AGENTS\.md|\.claude\/|\.agents\/|\.codex\/|apps\/web\/CLAUDE\.md|apps\/web\/src\/domains\/[^/]+\/CLAUDE\.md|scripts\/(?:sync|test)-agent-harness\.mjs|scripts\/check-temporario|docs\/temporario\.json|docs\/PLANO\.md)/u,
     ),
     run: "npm run -s harness:check && npm run -s harness:test",
   },
