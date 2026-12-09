@@ -1,0 +1,170 @@
+Route (app)                                 Size  First Load JS  Revalidate  Expire
+┌ ƒ /_not-found                            197 B         104 kB
+├ ƒ /[locale]                            7.88 kB         201 kB
+├ ƒ /[locale]/ajuda                      3.27 kB         181 kB
+├ ƒ /[locale]/ajuda/[slug]               2.01 kB         173 kB
+├ ƒ /[locale]/blog                       2.07 kB         173 kB
+├ ƒ /[locale]/blog/[slug]                6.36 kB         257 kB
+├ ƒ /[locale]/contato                    4.54 kB         203 kB
+├ ƒ /[locale]/descadastro                4.05 kB         169 kB
+├ ƒ /[locale]/espera                     8.28 kB         223 kB
+├ ƒ /[locale]/espera/confirmar           4.04 kB         169 kB
+├ ƒ /[locale]/legal/cookies              1.79 kB         121 kB
+├ ƒ /[locale]/legal/privacidade          1.79 kB         121 kB
+├ ƒ /[locale]/legal/termos               1.79 kB         121 kB
+├ ƒ /acordo/[token]                      35.8 kB         374 kB
+├ ○ /acordo/opengraph-image-18evuz         197 B         104 kB
+├ ƒ /admin                               14.4 kB         196 kB
+├ ƒ /admin/ai                            48.6 kB         364 kB
+├ ƒ /admin/announcements                 5.26 kB         467 kB
+├ ƒ /admin/audit                         14.4 kB         473 kB
+├ ƒ /admin/backups                       22.2 kB         466 kB
+├ ƒ /admin/billing                       19.7 kB         507 kB
+├ ƒ /admin/blog                          7.83 kB         478 kB
+├ ƒ /admin/calendario                    19.4 kB         235 kB
+├ ƒ /admin/conteudo                      13.8 kB         261 kB
+├ ƒ /admin/escritorios                   32.9 kB         513 kB
+├ ƒ /admin/help                          4.64 kB         475 kB
+├ ƒ /admin/leads                         31.2 kB         423 kB
+├ ƒ /admin/modulos                       13.1 kB         222 kB
+├ ƒ /admin/support                       8.64 kB         299 kB
+├ ƒ /agenda                              50.5 kB         608 kB
+├ ƒ /api/billing/providers                 197 B         104 kB
+├ ƒ /api/connections/google/callback       197 B         104 kB
+├ ƒ /api/connections/psc/callback          198 B         361 kB
+├ ƒ /api/extensao/v1/[...rota]             198 B         361 kB
+├ ƒ /api/impersonation/exit                197 B         104 kB
+├ ƒ /api/inngest                           197 B         104 kB
+├ ƒ /api/parceiros/v1/links                197 B         104 kB
+├ ƒ /api/parceiros/v1/passageiros          197 B         104 kB
+├ ƒ /api/parceiros/v1/situacao             197 B         104 kB
+├ ƒ /api/public/agenda/[token]             197 B         104 kB
+├ ƒ /api/public/agenda/parar               197 B         104 kB
+├ ƒ /api/public/email/unsubscribe          197 B         104 kB
+├ ƒ /api/public/resumo/parar               197 B         104 kB
+├ ƒ /api/public/site/ask                   197 B         104 kB
+├ ƒ /api/webhooks/[provider]               197 B         104 kB
+├ ƒ /api/webhooks/chatwoot                 197 B         361 kB
+├ ƒ /api/webhooks/d4sign                   198 B         361 kB
+├ ƒ /api/webhooks/openwa                   198 B         361 kB
+├ ƒ /api/webhooks/whatsapp                 198 B         361 kB
+├ ƒ /api/webhooks/zapsign                  198 B         361 kB
+├ ƒ /aprovacoes                          26.6 kB         640 kB
+├ ƒ /assinatura                          14.5 kB         309 kB
+├ ƒ /atendimento                         51.8 kB         689 kB
+├ ƒ /atendimento/atendente               43.7 kB         442 kB
+├ ƒ /atendimento/painel                    197 B         104 kB
+├ ƒ /atendimento/salas                   23.9 kB         260 kB
+├ ƒ /auth                                  386 B         104 kB
+├ ƒ /auth/callback                         197 B         104 kB
+├ ƒ /auth/complete-profile               11.4 kB         280 kB
+├ ƒ /auth/get-verification               6.33 kB         254 kB
+├ ƒ /auth/password-new                   8.24 kB         290 kB
+├ ƒ /auth/password-reset                 6.53 kB         251 kB
+├ ƒ /auth/password-sent                  5.25 kB         176 kB
+├ ƒ /auth/sign-in                        12.5 kB         302 kB
+├ ƒ /auth/sign-up                        8.41 kB         301 kB
+├ ƒ /auth/two-factor                     8.02 kB         277 kB
+├ ƒ /biblioteca                          42.5 kB         373 kB
+├ ƒ /c/[token]                             41 kB         469 kB
+├ ƒ /c/[token]/assinar                   11.6 kB         407 kB
+├ ○ /c/opengraph-image                     197 B         104 kB
+├ ƒ /casos                               36.2 kB         578 kB
+├ ƒ /casos/[id]                           154 kB         758 kB
+├ ƒ /casos/importar                      35.6 kB         302 kB
+├ ƒ /configurar                          24.2 kB         493 kB
+├ ƒ /configurar/direito-do-passageiro    24.5 kB         711 kB
+├ ƒ /controladoria                       27.4 kB         668 kB
+├ ƒ /controladoria/metas                 21.7 kB         548 kB
+├ ƒ /convite/[token]                     3.48 kB         230 kB
+├ ƒ /equipe                              50.4 kB         437 kB
+├ ƒ /equipe/folha                        26.4 kB         361 kB
+├ ƒ /equipe/vagas                          27 kB         362 kB
+├ ƒ /financeiro                          18.5 kB         368 kB
+├ ƒ /financeiro/conciliacao              19.8 kB         372 kB
+├ ƒ /financeiro/configuracao             28.1 kB         356 kB
+├ ƒ /financeiro/contas                   29.8 kB         420 kB
+├ ƒ /financeiro/lancamentos              18.8 kB         379 kB
+├ ƒ /financeiro/relatorios               22.7 kB         360 kB
+├ ƒ /financeiro/repasses                 22.6 kB         319 kB
+├ ƒ /inicio                              22.2 kB         772 kB
+├ ƒ /marketing/conteudo                  51.8 kB         358 kB
+├ ƒ /marketing/funil                     39.3 kB         409 kB
+├ ƒ /marketing/radar                     35.4 kB         533 kB
+├ ƒ /marketing/resultados                19.6 kB         324 kB
+├ ƒ /marketing/retomadas                 19.3 kB         274 kB
+├ ƒ /marketing/segmentos                 24.5 kB         346 kB
+├ ƒ /marketing/site                        41 kB         337 kB
+├ ƒ /marketing/site/previa/[[...path]]     197 B         104 kB
+├ ƒ /numeros                             28.7 kB         270 kB
+├ ○ /one.webmanifest                       197 B         104 kB
+├ ○ /opengraph-image                       197 B         104 kB
+├ ƒ /parceiro                            9.79 kB         487 kB
+├ ƒ /parceiro/configurar                   17 kB         356 kB
+├ ƒ /parceiro/equipe                     7.37 kB         251 kB
+├ ƒ /parceiro/passageiros                19.6 kB         386 kB
+├ ƒ /parceiro/passageiros/[id]           22.4 kB         368 kB
+├ ƒ /parceiro/passageiros/importar       10.8 kB         248 kB
+├ ƒ /parceiro/passageiros/integracao     9.83 kB         233 kB
+├ ƒ /parceria/[token]                    24.5 kB         367 kB
+├ ƒ /pessoas                             31.5 kB         374 kB
+├ ƒ /pessoas/[id]                        34.9 kB         371 kB
+├ ƒ /prazos                              31.1 kB         542 kB
+├ ƒ /protocolo                           35.6 kB         615 kB
+├ ƒ /publicacoes                         34.9 kB         585 kB
+├ ○ /robots.txt                            197 B         104 kB
+├ ƒ /settings                            25.9 kB         646 kB
+├ ƒ /settings/atuacao                      218 B         669 kB
+├ ƒ /settings/autonomia                  8.01 kB         642 kB
+├ ƒ /settings/billing                    30.4 kB         616 kB
+├ ƒ /settings/connections                21.8 kB         532 kB
+├ ƒ /settings/dados                      18.1 kB         580 kB
+├ ƒ /settings/direito-do-passageiro      7.06 kB         665 kB
+├ ƒ /settings/escritorio                   218 B         669 kB
+├ ƒ /settings/mensagens                  20.8 kB         522 kB
+├ ƒ /settings/modulos                    9.34 kB         484 kB
+├ ƒ /settings/parceiros                  22.5 kB         646 kB
+├ ƒ /settings/regras                     13.9 kB         522 kB
+├ ƒ /settings/security                   12.8 kB         745 kB
+├ ƒ /settings/team                         197 B         104 kB
+├ ○ /sitemap.xml                           197 B         104 kB          1h      1y
+├ ƒ /t/[token]                           22.4 kB         372 kB
+├ ƒ /t/[token]/tribunal                  27.5 kB         366 kB
+├ ƒ /tarefas                             30.3 kB         281 kB
+├ ƒ /tarefas/pops                        28.1 kB         335 kB
+├ ƒ /trabalho-do-one                     20.9 kB         545 kB
+├ ƒ /vaga/[token]                        12.8 kB         302 kB
+├ ƒ /verificar                           1.89 kB         166 kB
+└ ƒ /verificar/[code]                    1.71 kB         172 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/18-03f9ad6f3ded61b6.js        46.7 kB
+  ├ chunks/87c73c54-09e1ba5c70e60a51.js  54.2 kB
+  └ other shared chunks (total)          2.48 kB
+
+
+ƒ Middleware                              103 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+verify	Post Run actions/setup-node@v4	﻿2026-12-08T02:26:24.7329124Z Post job cleanup.
+(node:6945) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/one-platform/one-platform --files-from manifest.txt --use-compress-program zstdmt
+Failed to save: Unable to reserve cache with key node-cache-Linux-x64-npm-636aa9582e15a729d815a545f2f918566a45d285f06ad0649045f1a0ccb4c09f, another job may be creating this cache.
+verify	Post Run actions/checkout@v4	﻿2026-12-08T02:26:25.7283275Z Post job cleanup.
+[command]/usr/bin/git version
+git version 2.56.1
+Temporarily overriding HOME='/home/runner/work/_temp/285d1958-a51b-4c51-95f3-36bc6a6a8912' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+[command]/usr/bin/git config --global --add safe.directory /home/runner/work/one-platform/one-platform
+[command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+http.https://github.com/.extraheader
+[command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+verify	Complete job	﻿2026-12-08T02:26:25.9617633Z Cleaning up orphan processes
+##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

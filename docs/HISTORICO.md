@@ -1,0 +1,21 @@
+# Onejuri · Histórico
+
+O registro do que cada parte entregou, da mais antiga para a mais recente. O estado de agora fica em "Where things stand", no `CLAUDE.md`.
+
+## 2026-12-08 · O começo da reconstrução
+
+- **A decisão.** O usuário decidiu refazer o produto do zero, depois da revisão de arquitetura de 2026-12-08 (no repositório antigo, `reports/revisao-arquitetura-2026-12-08/`, fora do git). O produto passa a se chamar Onejuri, nome definitivo. Não há piloto, e nenhum dado do ONE antigo passa para o novo. O que estava em aberto nas frentes do ONE é reescrito aqui. Recurso novo só depois que o Onejuri estiver no ar.
+- **O ONE antigo saiu do ar.** No VPS compartilhado, os dez contêineres do ONE foram parados (os grupos `one-relogio` e `atendimento-one`); os do Orkestree e a borda seguem como estavam. Na Vercel, os três endereços de produção deixaram de apontar para o app e respondem 404. O banco antigo continua no Supabase até ser pausado; o plano recomenda apagá-lo antes de F1, com o sim do dono (D49).
+- **A cópia do antigo** ficou na máquina do usuário, fora de qualquer repositório: o backup lógico da madrugada de 2026-12-08 (310 tabelas, 106.364 linhas, sem o cofre) e os 64 arquivos dos escritórios. Ela guarda dados pessoais e nunca entra neste repositório.
+- **Este repositório** foi criado com as regras de fim de linha (LF), as skills de telas e de páginas trazidas do ONE e o gerador do espelho do Codex.
+
+## 2026-12-08 · O plano, a paridade e as sementes
+
+- **O plano** (`docs/PLANO.md`) foi escrito por um fluxo de agentes a partir da revisão de arquitetura e dos doze inventários do ONE: 14 fases, de F0 a F13. F0 a F9 vão ao ar primeiro (271 a 436,5 dias de frente); a paridade completa soma 365,75 a 582,25. Com três sessões em paralelo, o conjunto que vai ao ar leva cerca de 154 a 247 dias úteis (seção 7, que diz por que são pisos). Quatro verificadores (paridade, arquitetura, regras, execução) acharam 78 pontos, todos aplicados (`docs/plano/verificacao.md`). Um crítico final achou mais 23 lacunas, também aplicadas (`docs/plano/critica-final.md`), entre elas duas decisões novas do dono: D55, os avisos ao cliente fora das 24 horas quando o escritório usa o WhatsApp Web, e D56, as obrigações de operador de dados.
+- **A paridade** (`docs/PARIDADE.md` e `docs/paridade/`): 964 recursos e 241 itens em aberto do ONE, uma linha cada, com a fase de destino, o que muda pelo desenho novo e o que espera o dono.
+- **O produto** (`docs/PRODUCT.md`) foi reescrito para o Onejuri, com as decisões do dono em ordem de data.
+- **As fontes** (`docs/fontes/`): a revisão de 2026-12-08 com os seus anexos, os documentos do desenho e os doze inventários. Antes de entrarem aqui, foram varridas em busca de CPF, e-mail, telefone, número de processo e chaves: nada foi achado.
+- **As sementes.** As linhas da plataforma do ONE (instruções e versões de módulo, tipos de peça, referência dos tribunais, calendários, aeroportos, companhias, configurações) foram lidas do projeto antigo para `C:\AppsProjects\_sementes-one-2026-12-08`, fora deste repositório: 33 tabelas e 11.264 linhas, nenhuma de escritório, sem dado pessoal, com um manifesto. Uma segunda leitura deu os mesmos hashes. O projeto antigo tinha 2 versões de instrução e 3 migrações que a cópia das 03:00 UTC não tem.
+- **As medidas de F0 já tomadas** (`docs/medidas-f0.md`): o `LISTEN` funciona pelo pooler de sessão do Supabase, e o TypeScript 7 nativo confere os tipos de um app do tamanho do ONE em 35 s.
+- **O harness.** O `CLAUDE.md` novo traz as decisões de produto com o nome Onejuri, as regras de engenharia do desenho novo e o jeito de as sessões trabalharem. Das regras de `.claude/rules`, `app-ux.md` e `marketing.md` vieram do ONE com uma nota do que F0 muda; `design-tokens.md`, `icons.md` e `web-boundaries.md` foram reescritas para as fatias. Os ganchos e as skills perderam o nome antigo. O Node é o 24, e o `package.json` da raiz tem os comandos do harness. O teste do harness pula a conferência do catálogo até o kit existir, e os caminhos que os ganchos vigiam, ainda os da árvore antiga, mudam em F0.
+- **A memória do Claude Code.** As lições desta máquina que ainda valem foram levadas para a memória do projeto novo.

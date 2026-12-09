@@ -1,0 +1,193 @@
+id	impact	effort	verdict	removal	title
+db-schema-1	high	large	corrected	-	52 job queues embedded in 48 tables instead of one jobs table
+db-schema-2	high	medium	corrected	removal	Raw analytical decisions live in the transactional database and its daily backup
+db-schema-3	high	medium	corrected	-	No change stamp in the schema: a pulse recomputes the page it watches
+db-schema-4	medium	medium	corrected	removal	Half of all triggers are one support-visit fence repeated on 231 tables
+db-schema-5	medium	large	corrected	-	Everything sits in the one schema PostgREST exposes
+db-schema-6	medium	small	corrected	-	RLS calls a definer function per row, and guards 2.5% of the database's work
+db-schema-7	medium	medium	corrected	-	Eleven per-feature tables record the same thing: ONE wrote to somebody about X
+db-schema-8	medium	large	corrected	-	Derived state is spread over trigger chains written by many migrations
+db-schema-9	medium	large	confirmed	-	Wide tables mix the record, ONE's work state and module columns
+db-schema-10	medium	medium	corrected	removal	132 empty tables are features built ahead of use, not orphans
+db-schema-11	low	small	corrected	removal	Indexes: the count follows the table count; one sweep, one partial index is the real risk
+db-schema-12	low	medium	corrected	-	23 one-row-per-firm settings tables beside 36 columns on organizations
+db-schema-13	low	small	confirmed	removal	The Drizzle mirror describes 141 of the 313 tables and nothing imports it
+db-schema-14	low	medium	corrected	-	Smaller same-shape families: timelines, token links, flight legs, imports, answers
+db-functions-1	high	large	corrected	-	Eight hub functions enumerate every feature, so every feature rewrites them
+db-functions-2	high	large	corrected	-	Who holds a case is recomputed at every read, per row, in 30 kB of SQL
+db-functions-3	high	medium	corrected	-	A pulse is the hash of the reads it is meant to spare
+db-functions-4	high	large	corrected	-	One function family and one poll per kind of background work
+db-functions-5	medium	medium	confirmed	-	All 2,057 functions sit in the exposed schema; a browser calls 22
+db-functions-6	medium	medium	corrected	-	The same rule is written in SQL and in TypeScript
+db-functions-7	medium	medium	corrected	-	Helpers are written so the planner can never fold them
+db-functions-8	medium	medium	confirmed	-	Function bodies live in numbered migrations: 655 rewrites and a lost branch
+db-functions-9	medium	large	confirmed	-	One page view makes a connection load 39% of the schema
+db-functions-10	medium	small	corrected	-	More than half of the callable API never ran in production
+db-functions-11	low	small	corrected	-	52 settings getters, 468 call sites
+db-functions-12	medium	medium	confirmed	-	Triggers form a second, hidden program
+db-functions-13	low	medium	corrected	-	Eligibility and text-reading rules that exist only in SQL
+db-functions-14	low	small	corrected	removal	28 functions have no caller at all
+db-hot-paths-1	high	small	corrected	-	The header's pending center is the largest reader of the database
+db-hot-paths-2	high	medium	confirmed	-	The pulses recompute what they exist to avoid reading
+db-hot-paths-3	high	small	corrected	-	One home view computes the same read models three to five times
+db-hot-paths-4	high	large	corrected	-	Every answer is computed on read by wide functions; the cost is per call, not per row
+db-hot-paths-5	high	small	corrected	-	An idle tab is a steady load on the database
+db-hot-paths-6	high	large	corrected	-	The wide read functions leave 18 MB per pooled connection on a 426 MB host
+db-hot-paths-7	high	large	corrected	-	The rule of who has a case exists twice; its SQL twin is the costliest object
+db-hot-paths-8	medium	small	corrected	-	Four VPS loops poll empty queues: 28% of all requests
+db-hot-paths-9	medium	medium	corrected	-	firm_cases computes the whole firm before cutting a page
+db-hot-paths-10	medium	small	corrected	-	The case page asks the same functions several times per view
+db-hot-paths-11	medium	small	confirmed	-	org_entitlements is recomputed on every server request
+db-hot-paths-12	medium	medium	corrected	-	ONE's work report is rebuilt from 35 tables on each view
+db-hot-paths-13	medium	medium	corrected	-	The notices sweep recomputes every firm's candidates each beat for almost nothing
+db-hot-paths-14	low	small	corrected	-	Helpers are called per number and per row, and cannot be inlined
+request-fanout-1	high	medium	corrected	-	The header's pending center polls 14 heavy reads through a server action on every navigation and every minute
+request-fanout-2	high	large	corrected	-	One view of a case is about 100-120 database round trips in 13-15 sequential hops
+request-fanout-3	high	small	corrected	removal	The same read repeated inside one case view: firm_team x5, firm_hearings x4, platform_settings x4, case_parties x3
+request-fanout-4	high	medium	corrected	-	The home fires 29-33 reads (36-40 with the fixed path) and fails whole when one of them fails
+request-fanout-5	high	small	confirmed	-	The session is verified over the network twice per request, with no deadline; an auth failure looks like a logout
+request-fanout-6	high	medium	confirmed	-	The member context costs 5 round trips in 3 hops per request and nothing of it is cached across requests
+request-fanout-7	medium	small	corrected	removal	org_entitlements is awaited alone on every request and its result is used by one server file
+request-fanout-8	high	large	corrected	-	router.refresh() and every revalidating server action re-run the layout and the whole page
+request-fanout-9	medium	small	corrected	removal	The shell re-reads from the browser what the server layout already holds
+request-fanout-10	medium	small	confirmed	-	Reference data is fetched from Virginia on every view; no cross-request cache exists
+request-fanout-11	medium	medium	corrected	-	The passenger's page by token is 19 round trips, and resolves the same token 15 times
+request-fanout-12	medium	small	confirmed	-	The middleware matcher sends prefetches, server actions and API calls through the auth round trip
+request-fanout-13	medium	medium	corrected	-	Finance, attendance, filing queue and library loaders chain sequential awaits
+request-fanout-14	medium	small	corrected	-	Keep: the newest screens already read one to three functions that return the screen, all under the session client
+live-and-polling-1	high	medium	corrected	-	The header's pending center is the heaviest poller, on every page
+live-and-polling-2	high	medium	confirmed	-	firm_pulse recomputes the home's heaviest reads to learn whether they changed
+live-and-polling-3	high	medium	confirmed	-	case_pulse hashes whole rows of 58 relations, piece texts included
+live-and-polling-4	high	large	confirmed	-	A changed mark re-reads the whole route, never the card that changed
+live-and-polling-5	high	large	corrected	-	Polling alone would need tens of database cores at 50 firms
+live-and-polling-6	high	medium	corrected	-	About half of the authenticated role's database time so far is polling
+live-and-polling-7	medium	medium	corrected	-	The mark moves for worker bookkeeping the screen does not show
+live-and-polling-8	medium	small	corrected	-	sweepWhileUsed can run 56 sweeps inside a page view, and fires when the database is slow
+live-and-polling-9	medium	small	confirmed	-	The attendance screen asks its pulse every 2 seconds for as long as it is open
+live-and-polling-10	medium	small	confirmed	-	One view of the home computes four heavy reads three times and six twice
+live-and-polling-11	medium	medium	corrected	-	The pending center's tick grows with every feature
+live-and-polling-12	medium	medium	corrected	-	The hash pulse must be rewritten for every card and still missed tables
+live-and-polling-13	low	small	corrected	-	The case screen discards the pulse's own answer about ONE at work
+live-and-polling-14	low	small	confirmed	-	Timers make three auth-server round trips a minute per tab
+background-work-1	high	large	corrected	-	About 96% of background requests ask a question answered with nothing
+background-work-2	high	small	confirmed	-	Three VPS loops poll every 5 to 10 s: 35.5% of service traffic for 13 pieces of work
+background-work-3	medium	small	corrected	-	274,714 requests polled features whose tables hold no row
+background-work-4	high	medium	corrected	-	A beat is one serial lane with no timeout: latency floor, head-of-line blocking, platform-wide caps
+background-work-5	medium	small	confirmed	-	The fallback rounds on the web host can pile onto a stalled database
+background-work-6	high	medium	corrected	removal	The nightly backup: about 620 requests, same project, no snapshot, no restore
+background-work-7	medium	small	confirmed	-	The schedule has no memory: a beat that overruns drops daily and hourly sweeps
+background-work-8	medium	large	corrected	-	Every work has three entry points and its own queue; the web host is the worker
+background-work-9	medium	medium	corrected	-	Sweeps that loop per firm: client notices cost 2,580 s for one notice
+background-work-10	medium	medium	corrected	-	The market capture made 42% of the database, for 30 cases
+background-work-11	low	small	corrected	removal	Inngest is gone in function and still present in eight places
+background-work-12	low	small	confirmed	removal	firm-files-copy doubles the files inside the project it is meant to protect
+background-work-13	medium	medium	corrected	-	Five always-on containers and four bundles of the same code for occasional work
+background-work-14	low	small	corrected	-	Sweeps re-read configuration every round: 159 thousand reads
+frontend-weight-1	high	small	corrected	removal	The logged area's page is not in the server HTML, and a white overlay hides the wait
+frontend-weight-2	high	medium	corrected	-	The whole message catalog is inlined in every HTML document
+frontend-weight-3	high	small	confirmed	-	The menu's icon registry puts all 431 icons in every dashboard page
+frontend-weight-4	high	large	corrected	-	Every screen is a server loader handing its state to one client view
+frontend-weight-5	high	medium	confirmed	-	The public site and the passenger link pay for the dashboard's root, and no page can be static
+frontend-weight-6	medium	large	corrected	-	A runtime CSS-in-JS engine runs only to inject defaults that a stylesheet then overrides
+frontend-weight-7	medium	small	corrected	-	The shell statically imports panels and domain libraries for actions behind a click
+frontend-weight-8	medium	medium	corrected	-	Screens load code for parts the person does not open: 8 lazy points in the whole app
+frontend-weight-9	medium	small	corrected	removal	One 600 KB stylesheet of template overrides ships to every page, much of it for components never rendered
+frontend-weight-10	low	small	corrected	removal	Dead dependencies and dead files
+frontend-weight-11	low	small	confirmed	removal	Libraries kept for one use each
+frontend-weight-12	medium	medium	corrected	-	The passenger's link page is as heavy as the app
+frontend-weight-13	low	small	confirmed	removal	Icon residue: 330 Nexture files no import can reach
+frontend-weight-14	medium	small	corrected	-	Nothing measures what ships: no bundle budget, and the build config describes another product
+code-organization-1	high	large	confirmed	-	Untyped jsonb boundary: every shape re-declared by hand
+code-organization-2	high	large	corrected	-	The case-standing rule exists in TypeScript and in PL/pgSQL
+code-organization-3	high	large	confirmed	-	No data-access layer: 421 files call the database, joins finished over HTTP
+code-organization-4	medium	medium	corrected	-	625 server actions repeat the same scaffold by hand
+code-organization-5	medium	small	corrected	-	Input validated twice, and the two copies already disagree
+code-organization-6	low	small	corrected	removal	The Drizzle mirror is unused and stale
+code-organization-7	medium	medium	corrected	-	Enum lists and their labels are written in up to six places
+code-organization-8	medium	large	corrected	-	lib/cases is seven domains under one name
+code-organization-9	medium	large	confirmed	-	The module boundary holds for routes, not for the library
+code-organization-10	medium	medium	corrected	-	Giant files concentrate unrelated work
+code-organization-11	medium	medium	corrected	-	Views hand-roll pending, error and notice state
+code-organization-12	low	medium	corrected	-	Single-file registries are edited by most commits
+code-organization-13	low	small	corrected	removal	packages/atendimento is not a package; packages/jobs is an empty runner
+code-organization-14	low	small	corrected	removal	Dead code is small: deleting it will not shrink the app
+residue-1	high	small	confirmed	-	Garbage is not what loads the database: 1.1% of its time
+residue-2	medium	large	corrected	-	Inherited billing ladder: 10,400 lines, and 3.0% of database time in one merge
+residue-3	medium	medium	confirmed	-	Sweeps poll features no firm uses: the passenger module alone is 3.2% of database time
+residue-4	medium	small	corrected	removal	The database has almost no dead objects: 24 of 2,053 functions, 0 unwritten tables
+residue-5	medium	medium	corrected	removal	Chatwoot: scheduled to leave, about 12,200 lines and a server stack
+residue-6	medium	small	confirmed	removal	686 of 884 icon files are unused, and the registry imports all 431
+residue-7	low	medium	corrected	removal	The growth funnel of the previous product: 13 empty tables and four consoles
+residue-8	medium	large	corrected	removal	Test tools live inside the production schema and routes
+residue-9	low	small	corrected	removal	The Drizzle mirror is dead: 8,455 lines, stale since 2026-11-03
+residue-10	low	small	corrected	removal	Inngest is an empty shell that still deploys, with a public route
+residue-11	low	small	confirmed	removal	Six dependencies with no import, and 522 lines of their CSS still ship
+residue-12	low	small	corrected	removal	34 unreachable source files, 12 of the 44 marketing archetypes among them
+residue-13	low	small	corrected	removal	Documents and config of the previous product still steer sessions
+residue-14	medium	small	corrected	-	Nothing temporary has an owner, a condition or a date a check can read
+migrations-and-tests-1	high	large	confirmed	-	A function change is a full copy: 26% of migration text is superseded
+migrations-and-tests-2	high	medium	corrected	-	Whole verification costs an hour, so sessions verify parts
+migrations-and-tests-3	medium	small	confirmed	removal	ESLint builds the whole type program with no typed rule enabled
+migrations-and-tests-4	medium	large	confirmed	-	One rule, four harnesses: SQL and TypeScript hold the same words with no generated type
+migrations-and-tests-5	medium	medium	corrected	-	pgTAP is filed by migration, with hot files and no shared fixture
+migrations-and-tests-6	high	small	corrected	removal	pgTAP is run inside the database production uses
+migrations-and-tests-7	high	medium	confirmed	-	The migration ledger has no checksum, no lock timeout, and the deploy does not apply it
+migrations-and-tests-8	medium	small	refuted	-	A hook injects 55 KB into the session on every edit of a screen
+migrations-and-tests-9	low	small	confirmed	removal	CI applies all 378 migrations from zero twice
+migrations-and-tests-10	low	small	confirmed	-	215 pure test files run under a browser environment they never touch
+migrations-and-tests-11	low	small	corrected	removal	The embedded runner has one data folder per checkout: 52 private clusters left on disk
+migrations-and-tests-12	low	small	confirmed	removal	The Drizzle mirror is stale and imported by nothing
+migrations-and-tests-13	medium	medium	confirmed	-	No automated browser test of the logged area; seam tests run on an emulated PostgREST
+migrations-and-tests-14	medium	medium	corrected	removal	Migrations never remove anything
+infra-topology-1	high	large	corrected	-	Every query is its own HTTPS request; the direct SQL client is never used
+infra-topology-2	high	small	corrected	-	Production, development and test are one Supabase project
+infra-topology-3	high	small	confirmed	-	The backup lives inside the project it backs up and omits the logins
+infra-topology-4	high	medium	corrected	-	Three idle loops are 28% of everything the database ever received
+infra-topology-5	medium	medium	corrected	-	Five worker containers and 5.1 GB of limits for work done a few times a week
+infra-topology-6	medium	medium	corrected	removal	A Chatwoot stack with its own Postgres and Redis serves one firm's panel
+infra-topology-7	low	small	confirmed	removal	Inngest holds no function but is still deployed, synced and mocked
+infra-topology-8	medium	medium	corrected	-	Free-plan limits moved the scheduler three times and split the deploy in two
+infra-topology-9	high	large	corrected	-	The software's own share of the memory pressure: catalog per connection and a shared pool
+infra-topology-10	medium	small	confirmed	-	A production deploy waits for no check
+infra-topology-11	medium	medium	corrected	-	About 11.3 GB of container limits for 5 firms on a server shared with another product
+infra-topology-12	medium	medium	corrected	-	OpenWA and the single browser are the first infrastructure walls at 50 firms
+infra-topology-13	low	small	corrected	removal	Deploy documentation and build config still describe the previous product
+ai-layer-1	high	large	corrected	-	Thirteen private AI queues, each polled every clock beat
+ai-layer-2	medium	medium	corrected	-	The input hash is stored and never read; most keys carry the claim number
+ai-layer-3	medium	medium	confirmed	-	No prompt caching, and the request shape would defeat it
+ai-layer-4	medium	medium	confirmed	-	The same file, publication or conversation is sent to two or three tasks
+ai-layer-5	high	medium	confirmed	-	Nothing a model writes is streamed to a person
+ai-layer-6	medium	medium	corrected	-	A four-minute draft runs inside a serverless request while the screen polls the database
+ai-layer-7	medium	large	confirmed	-	Four to six database round trips and three rows for every model call
+ai-layer-8	low	medium	corrected	-	No batch lane for work nobody waits on
+ai-layer-9	medium	medium	confirmed	-	No AI budget per firm or tier; the ledger is the operator's only
+ai-layer-10	medium	medium	confirmed	-	A run's whole output is kept for ever, a second copy of the firm's data
+ai-layer-11	low	small	confirmed	-	Seven Sonnet tasks run at the default effort on small output caps
+ai-layer-12	low	small	corrected	-	Model tier chosen by copy, not by measure
+ai-layer-13	medium	small	confirmed	-	Audio transcription names a provider production may have no key for
+ai-layer-14	low	small	corrected	removal	Unused providers and functions in the AI package
+ux-data-flow-1	high	large	corrected	-	One loader and one boundary per page: content waits for the slowest read
+ux-data-flow-2	high	large	corrected	-	After a write the whole route is read again, often twice; nothing is patched in place
+ux-data-flow-3	high	medium	confirmed	-	Reads through server actions share Next's one-at-a-time queue with the person's writes
+ux-data-flow-4	high	large	corrected	-	The case: 30 results whose failure blanks it, six tabs always loaded, seven reads that fail as empty
+ux-data-flow-5	high	small	confirmed	-	On the client's page a failed read is shown as nothing owed
+ux-data-flow-6	high	medium	confirmed	-	A live refresh that fails replaces a good screen; the attendance loses the typed reply
+ux-data-flow-7	high	medium	confirmed	-	Home and header: one read blanks all, others vanish or under-count in silence
+ux-data-flow-8	medium	small	corrected	-	The firm's open case re-reads itself every 10 s while a client's page polls
+ux-data-flow-9	medium	medium	corrected	-	The full message catalog ships on every page, and again on every refresh
+ux-data-flow-10	medium	small	corrected	removal	A white overlay hides the streamed skeleton on every hard load of the logged area
+ux-data-flow-11	medium	small	corrected	-	The setup shown on /inicio pays the home's 29 reads first, at every step
+ux-data-flow-12	medium	medium	corrected	-	The books are read whole at every open and after every save
+ux-data-flow-13	medium	large	corrected	-	No client memory: every visit to a screen reads all of it again, through three data paths
+ux-data-flow-14	low	small	confirmed	-	A screen restored from the router's cache says it was checked now and first asks 20 s later
+security-and-invariants-1	high	small	corrected	-	The operator role is not fenced by the second factor
+security-and-invariants-2	high	medium	confirmed	-	Identity is re-derived over the network on every server request
+security-and-invariants-3	high	large	corrected	-	732 public endpoints for a browser that calls 22
+security-and-invariants-4	medium	large	corrected	-	The caller passes the firm and each function proves it again
+security-and-invariants-5	medium	medium	corrected	-	Policies and read functions call a definer function per row
+security-and-invariants-6	low	medium	corrected	removal	231 triggers and 268 function checks for one support-session rule
+security-and-invariants-7	low	small	corrected	-	The TypeScript support-visit check is a cookie the visitor controls
+security-and-invariants-8	medium	small	corrected	-	Audit events can be invented by a member, and 38 are written after the fact
+security-and-invariants-9	low	medium	corrected	removal	437 backend-only functions re-check a role the grant already excludes
+security-and-invariants-10	low	small	confirmed	-	Two helper functions answer without a caller check
+security-and-invariants-11	high	small	confirmed	-	What is well built and must be kept as it is

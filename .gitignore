@@ -1,0 +1,36 @@
+# Dependencies and build output
+node_modules/
+.next/
+.next-*/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Test and local tool output
+test-results/
+playwright-report/
+coverage/
+.cache/
+
+# Logs and system files
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local configuration: real keys live here, never in git (.env.example is the tracked reference)
+.env
+.env.local
+.env.*.local
+.claude/settings.local.json
+*.pem
+.vercel/
+
+# Local only, never in git: reports written for the owner and the source material with real data
+/reports/
+/attachments/
