@@ -1,0 +1,61 @@
+# The one flow of the repository (docs/PLANO.md 3.1). F0 starts it with the jobs that have something to run; the
+# plan's other jobs (plano, build, dev, entregar, avaliar) join as their parts exist.
+#
+# - A push that changes only documents or the harness costs nothing (paths-ignore); the pre-commit hook checks the
+#   harness on every commit anyway.
+# - A pull request runs only with the label "ci": each session checks locally before it pushes.
+# - Every push to main is checked: there is no concurrency group, so a pending run is never cancelled by a newer one.
+name: pipeline
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - ".claude/**"
+      - ".agents/**"
+      - ".codex/**"
+      - "**/*.md"
+      - "AGENTS.md"
+  pull_request:
+    types: [labeled, opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  checar:
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: The harness and its hooks
+        run: npm run -s harness:check && npm run -s harness:test
+      - name: The rules of packages/db
+        run: npm run -s check:db
+      - name: Prettier on the code
+        run: npx prettier --check "scripts/**/*.mjs" ".claude/hooks/**/*.mjs" package.json
+
+  banco:
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Migrations and pgTAP on the embedded PostgreSQL 17
+        run: npm run -s test:db
+      - name: The migrator's own tests
+        run: npm run -s test:db:tools
+      - name: The generated policies are current
+        run: npm run -s check:db:gen
