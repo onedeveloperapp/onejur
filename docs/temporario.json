@@ -65,8 +65,7 @@
       "id": "email-em-memoria",
       "what": "Sem RESEND_API_KEY e EMAIL_FROM, o e-mail vai ao dublê em memória, que não manda nada a ninguém, e um aviso diz que foi simulado.",
       "owner": "usuario",
-      "decision": "D11",
-      "ends_when": "O domínio existe (D11), o subdomínio está verificado no Resend e a chave e o remetente estão no ambiente do trabalhador e no .env.local.",
+      "ends_when": "A gestão do projeto dá o domínio, o subdomínio está verificado no Resend e a chave e o remetente estão no ambiente do trabalhador e no .env.local.",
       "review_on": "2026-12-23",
       "leaves_with": {
         "paths": ["apps/web/src/infra/email.ts"],

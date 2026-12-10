@@ -359,14 +359,14 @@ As decisões abertas, com a recomendação do plano, estão na seção 11. Fora 
 
 **Agora**
 
-- O sim para apagar o que sobra do ONE antigo com dados pessoais (D49), depois de lidas as linhas da plataforma; as chaves e os segredos antigos saem já.
-- A busca do nome no INPI e o registro do domínio (D11), antes de o script do nome rodar em F0. A busca só confirma que o nome pode ser registrado: o nome OneJur é decisão do usuário de 2026-12-08 e não se reabre, e um conflito achado volta ao dono. Do domínio dependem os e-mails do login, o endereço de verificação impresso em cada página de documento emitido (um PDF protocolado carrega esse endereço por anos), o cadastro nos PSC, a verificação do Google, a loja do Chrome, o app da Meta e os sites dos escritórios; o remetente dos e-mails pode esperar F9.
+- O resto da D49: apagar o projeto Vercel antigo (`one-platform`) e o app no Inngest, e revogar na origem as chaves antigas de fornecedor. O projeto Supabase antigo, a cópia local com dados pessoais e o que havia no VPS saíram em 2026-12-10.
+- O domínio e a busca do nome no INPI são da gestão do projeto, fora do plano de desenvolvimento (o usuário, 2026-12-10). Do domínio dependem os e-mails do login, o endereço de verificação impresso em cada página de documento emitido (um PDF protocolado carrega esse endereço por anos), o cadastro nos PSC, a verificação do Google, a loja do Chrome, o app da Meta e os sites dos escritórios; o remetente dos e-mails pode esperar F9.
 - O app do OneJur na Meta começado já, se o dono aceitar a recomendação da D55: a verificação da empresa, a revisão do app e a aprovação dos modelos levam semanas.
 - Os textos legais (D9) encomendados já, junto com as obrigações de operador de dados (D56), ao mesmo advogado.
 
 **Antes de F1**
 
-- Dizer quem são as duas pessoas operadoras da plataforma (D4), cada uma com o autenticador num aparelho seu.
+- A segunda pessoa operadora da plataforma (D4), com o autenticador num aparelho seu: por enquanto há uma.
 
 **Antes de F2**
 
@@ -385,7 +385,7 @@ As decisões abertas, com a recomendação do plano, estão na seção 11. Fora 
 **Antes de ir ao ar.** A fase F9 não termina sem estes itens; o resto do trabalho não espera por eles.
 
 - O Supabase Pro, numa organização própria, com a produção (Small) e a homologação (Micro) em São Paulo, cerca de US$ 40 por mês; e o Vercel Pro (US$ 20 por mês, uma cadeira), antes de qualquer versão hospedada.
-- O DNS e o remetente dos e-mails verificado no Resend, no domínio registrado já (D11). Até o domínio existir, nada é emitido para alguém de fora.
+- O DNS e o remetente dos e-mails verificado no Resend, no domínio que a gestão dá. Até o domínio existir, nada é emitido para alguém de fora.
 - Os textos legais (termos de uso, privacidade, cookies) com o nome OneJur e a empresa que opera (nome, CNPJ, cidade, também no rodapé do site), e os textos que o cliente aceita no link (D9).
 - As obrigações de operador de dados (D56): o contrato de operador com cada escritório; a lista de suboperadores (Supabase, Vercel, Anthropic, Google, Resend, Asaas, ZapSign ou D4Sign, Meta, o fornecedor do servidor próprio e o armazenamento das cópias); a base da transferência internacional (LGPD, art. 33, e as cláusulas-padrão da ANPD, Resolução CD/ANPD nº 19/2024); o roteiro de comunicação de incidente (LGPD, art. 48, e Resolução CD/ANPD nº 15/2024); o encarregado ou o canal do titular (LGPD, art. 41, e Resolução CD/ANPD nº 18/2024).
 - O caminho do WhatsApp do primeiro escritório: o OpenWA com o risco aceito (D34) é o único caminho real enquanto o app da Meta não existe; e a resposta da D55, que diz como os avisos do processo chegam ao cliente fora da janela de 24 horas.
@@ -414,7 +414,7 @@ As decisões abertas, com a recomendação do plano, estão na seção 11. Fora 
 - Os canais de suporte do OneJur (o WhatsApp ou o e-mail de suporte), que o site mostra.
 - A identidade oficial (logo, paleta, tipos); até lá, o provisório (D12).
 - Um contador que revise o plano de contas, antes de o primeiro escritório abrir os livros (D21).
-- Para publicar os sites dos escritórios: um domínio só para eles, com DNS curinga, o MX conferido no Registro.br e, se quiser, a chave do PageSpeed (D11).
+- Para publicar os sites dos escritórios: um domínio só para eles, com DNS curinga, o MX conferido no Registro.br e, se quiser, a chave do PageSpeed.
 - A página da extensão na Chrome Web Store, em nome do OneJur (D33).
 - A conta do DataForSEO, depois de ir ao ar (D38).
 - A recuperação a um ponto no tempo (cerca de US$ 100 por mês), quando o primeiro escritório contar os prazos no OneJur (D47).
@@ -456,7 +456,6 @@ As decisões abertas, com a recomendação do plano, estão na seção 11. Fora 
 | --- | --- | --- | --- |
 | D7 | Os termos comerciais: faixas, preços, limites, a conta do Asaas, a cota de IA, o que conta nela e o que acontece no limite, o financeiro nas faixas, o monitor de voo como recurso de faixa ou adicional e o plano da FlightAware, o WhatsApp Web no preço | definir antes do primeiro escritório real, ou dar cortesia a ele; tudo conta na cota; aviso aos 80%; no limite, o que ninguém espera aguarda e o que uma pessoa espera passa a uma pessoa (configuração da faixa, com isso como padrão até a resposta) | F9 |
 | D9 | Os textos legais com o nome OneJur e a empresa que opera; os textos que o cliente aceita no link; as palavras antes da cláusula da agência; um novo aceite a cada versão | encomendar já, junto com a D56, ao mesmo advogado; publicar como versão 1 antes de qualquer escritório | F9 (segura a ida ao ar) |
-| D11 | O domínio e os endereços | a busca no INPI, que só confirma que o nome pode ser registrado (o nome OneJur é decisão do usuário e não se reabre; um conflito achado volta ao dono); `onejur.com.br`, com o app em `app.onejur.com.br`; os e-mails de um subdomínio verificado no Resend, que pode esperar F9; um domínio próprio para os sites dos escritórios | agora, antes de o script do nome rodar em F0 |
 | D12 | O logo provisório e a frase da marca | a marca de hoje mais a palavra "OneJur" em Urbanist ExtraBold; "A automação com IA do escritório de contencioso de massa." | F8 |
 | D13 | O que o site diz, e o funil herdado do site | nenhum rastreador no lançamento; ajuda e blog como artigos do operador; sem comentários, newsletter nem atribuição; as frases do item "O que o site promete", acima; o início sem o piloto e com as três formas de protocolar | F8 |
 | D14 | O aviso de 72 horas antes da produção | no sim ao alerta, não abrir o caso; num caso aberto à mão, as ações esperam um sócio ou um advogado liberar, com motivo | F3 |
@@ -491,7 +490,7 @@ As decisões abertas, com a recomendação do plano, estão na seção 11. Fora 
 | D46 | A cópia fora do fornecedor: o fornecedor, a chave de desastre, as noites, o cofre | um armazenamento em São Paulo que não seja da Cloudflare; a chave com o dono, fora de qualquer máquina; 30 noites; o cofre fora da cópia noturna, com a cópia gerenciada do Supabase, que o leva selado, como o caminho dele num desastre; dos logins, a cópia noturna leva só as contas, nunca as sementes de segundo fator, as sessões e os tokens de renovação, e depois de uma restauração por ela cada pessoa cadastra o fator de novo | F9 |
 | D47 | A recuperação a um ponto no tempo | ligar quando o primeiro escritório contar os prazos no OneJur | F9 |
 | D48 | Um servidor próprio para o trabalhador | o servidor dividido na construção e nos primeiros escritórios; um próprio antes de 50 escritórios ou de muitos números no WhatsApp Web; e um próprio para a produção antes de ir ao ar, se a memória da produção, da homologação e do desenvolvimento não couber no servidor dividido | depois de ir ao ar; antes, se a memória não couber |
-| D49 | O que sobra do ONE com dados pessoais | apagar logo depois de lidas as linhas da plataforma, antes de F1; as chaves e os segredos antigos saem já | agora |
+| D49 | O que sobra do ONE com dados pessoais | **Em parte feita em 2026-12-10:** o projeto Supabase antigo e a cópia local apagados, e o VPS refeito do zero depois de desligadas as duas sessões do WhatsApp; faltam o projeto Vercel antigo, o app do Inngest e as chaves antigas revogadas na origem. Apagar logo depois de lidas as linhas da plataforma, antes de F1; as chaves e os segredos antigos saem já | agora |
 | D50 | O valor da causa quando o escritório não dá o Valor da Causa Pedido: manter "o valor que este Juízo arbitrar" (decisão de 2026-10-27) ou escrever um valor, diante do CPC, arts. 291, 292, V, e 319, V, e da Lei 9.099, art. 14, § 1º, III | reabrir com o documento "ONE · Três decisões sobre as petições e o aviso de audiência" (2026-11-12), que traz a lei, o risco, a recomendação e a alternativa, e ficou sem resposta | F5 e F13 |
 | D51 | O foro na sede da companhia (Lei 9.099, art. 4º, I), que a regra do dono recusa salvo numa cidade da viagem | o mesmo documento | F13 |
 | D52 | O lembrete de audiência diz o que custa faltar (Lei 9.099, art. 51, I; CPC, art. 334, § 8º) | o mesmo documento | F4, antes de submeter os modelos de aviso |

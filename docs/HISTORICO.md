@@ -405,3 +405,33 @@ partições.
   plano; saíram da lista de decisões abertas do produto. Da D4 falta dizer quem são as duas pessoas operadoras.
 - Com a D2, o canvas do kit e das telas de referência está aprovado, com o aviso "o OneJur está fazendo" que não segura
   a tela: o kit, a moldura da área logada e a página do kit, o resto de F0, deixam de esperar.
+
+## 2026-12-10 · O VPS refeito do zero, e o que sobrava do ONE apagado
+
+- **As sessões do WhatsApp.** Antes do reset, as duas sessões do OpenWA ligadas a números reais foram desligadas pelo
+  logout: a do Orkestree, que o usuário descontinuou (as coisas dele saem sem aviso), e a do ONE antigo, com só o
+  OpenWA subido, sem o resto da pilha, e parado de novo. Nenhum celular ficou ligado ao servidor.
+- **O VPS, reinstalado pelo usuário** com o Ubuntu 24.04 e a chave do Claude no root, foi preparado por
+  `scripts/vps/preparar.mjs`, que leva `infra/vps/preparar.sh` e os arquivos de um commit (nunca os da árvore de
+  trabalho) e confere o hash de cada um no servidor:
+  - `base`: atualizações, SSH só por chave, o firewall só com o SSH aberto, o Docker do repositório do Docker com as
+    peças do modo sem root, o daemon com root desligado, e os controladores de CPU e memória delegados a cada usuário;
+  - `projeto onejur`: o usuário `onejur` com o seu próprio Docker sem root (um projeto nunca entra no grupo `docker`,
+    que valeria root, e o projeto do usuário que entra no lugar do Orkestree segue o mesmo passo);
+  - `onejur dev`: `/opt/onejur/dev`, com `receber.sh` e o `compose.yml` do root, só leitura para `onejur`;
+  - `segredos`: o papel `worker_login` com senha nova e o `worker.env` do `onejur`, com a chave S3;
+  - `chave-ci`: uma chave de entrega nova presa a `receber.sh dev` no usuário `onejur`, e os segredos
+    `VPS_DEV_DEPLOY_KEY` e `VPS_KNOWN_HOSTS` trocados (a chave do servidor mudou com o reset);
+  - `entrega`: o trabalhador construído aqui e entregue por `receber.sh`.
+- **O que o reset mostrou:** com o Docker sem root, o usuário 1001 do contêiner é um id subordinado e lê o pacote como
+  qualquer outro usuário, por isso `receber.sh` deixa a versão legível (a pasta do ambiente, em 750, segura os outros
+  usuários do servidor) e passou a trabalhar da própria pasta, de onde quer que seja chamado. O trabalhador subiu com o
+  limite de 512 MB e de uma CPU aplicados e fez a sonda de saúde e as partições; o push de `672c889` foi entregue pelo
+  job `dev` com o usuário `onejur`.
+- **D49, em parte:** as sementes conferidas contra o manifesto (33 tabelas, 11.264 linhas, todos os hashes iguais), o
+  projeto Supabase antigo (`One Platform`, us-east-1) apagado pela CLI e a cópia local
+  `C:\AppsProjects\_backup-one-2026-12-08` apagada, sem nenhuma junção dentro dela. Faltam o projeto Vercel antigo, o
+  app do Inngest e as chaves antigas revogadas na origem.
+- **D4:** um operador por enquanto, indicado pelo usuário; o segundo quando ele o indicar.
+- **D11 saiu do plano:** o domínio e a busca do nome no INPI são da gestão do projeto, não do desenvolvimento. O código
+  lê o domínio como configuração, e o que depende dele (o remetente, os PSC, os sites dos escritórios) espera esse dado.
