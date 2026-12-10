@@ -575,3 +575,19 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   depois da ID-019 o fim das custódias, da extensão e da leitura do DJEN de quem sai (o cofre de F1 e F6) e, da
   ID-016, quem decide pelo escritório (um sócio ou, sem sócio, quem gerencia), que entra com a primeira decisão que o
   pede.
+- **O CI que deixou a 0015 de fora.** O push 586f962 falhou no `checar` (o teste das regras de texto leu como texto o
+  código de `team-parts.tsx` entre dois elementos; corrigido em 183723e, com tudo decidido antes do primeiro
+  elemento), e o job dev, pulado com ele, não voltou no push seguinte: comparava o push com o anterior, e 183723e não
+  mudava arquivo do banco. A 0015 só chegou ao projeto de desenvolvimento quando a caminhada a pediu. O job passou a
+  comparar com a última execução de main que passou (353c43e), e uma mudança no próprio fluxo também o roda. A
+  conferência local (`scripts/conferir.mjs`) passou a rodar sempre os testes que leem os arquivos do app (as regras
+  de texto e as mensagens), que o `vitest related` nunca acha.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com um escritório e duas pessoas inventadas, apagados no fim:
+  a titular cadastra o fator, chega a `/equipe` pelo menu e vê "1 de 10 lugares em uso"; "Convidar" abre o painel
+  sobre a equipe, o convite volta com o link para copiar, e Escape fecha o painel e volta à equipe, que lista o convite
+  aberto e "2 de 10"; a pessoa convidada, num celular, abre o link, cria a conta, cadastra o fator, entra no
+  escritório e lê a equipe como membro, sem "Convidar" e só com o próprio "⋯"; a titular muda a função para
+  Controladoria e a torna administradora, cada uma confirmada num diálogo; a pessoa sai do escritório e volta a
+  `/comecar`; o sino da titular diz "Uma pessoa saiu da equipe.", sem nome, e a equipe volta a um lugar em uso. Nenhum
+  erro de página. Uma vez, na primeira volta, a foto da página do membro saiu com o esqueleto de carregamento depois de
+  a página já ter desenhado as linhas; nas três voltas seguintes, olhando a página por três segundos, não se repetiu.
