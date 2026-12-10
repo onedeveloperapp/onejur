@@ -487,3 +487,43 @@ partições.
   cabeçalho 1 segundo depois, sem recarregar e sem nenhuma consulta de reserva, pelo canal do Realtime depois da dobra
   do trabalhador no VPS. O teste achou um defeito, corrigido: com a gaveta aberta o endereço é `/espera`, e o menu
   perdia a marca da página de baixo; `NavLink` guarda a página sob um endereço que se abre por cima (`over`).
+
+## 2026-12-10 · F1, a porta: o convite, o segundo fator de todos e o operador
+
+A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceitas no mesmo dia.
+
+- **O banco (0013).** `core.invitations` guarda os dois convites numa tabela: o do operador para fundar um escritório
+  (`found`, sem escritório ainda, D5) e o de quem gerencia para entrar nele (`join`). O link de cada um é uma linha de
+  `core.access_links` pelo assunto, guardada só como hash: um para copiar na hora e um em cada e-mail; cancelar o
+  convite fecha todos. `ops.operators` substitui a marca de superadministrador. O segundo fator passou a ser de todos
+  (D3): `private.aal_ok()` só deixa ler dado de escritório numa sessão AAL2, e `api.my_viewer()` diz `factor_due` (tem
+  fator e não o usou) ou `factor_missing` (precisa cadastrar um), além de `operator`. Os comandos `api.found_firm`,
+  `api.accept_invitation`, `api.invite`, `api.revoke_invitation` e a leitura `api.my_invitations` conferem a sessão
+  viva, o AAL2, o e-mail confirmado igual ao convidado e o escritório; `api.invitation_preview` é lida pelo papel do
+  servidor, nunca por `anon`. As funções do operador (`admin.invite_founder`, `admin.revoke_founding`,
+  `admin.founding_invitations`) são definidoras que perguntam `private.operator_ok()` (operador, AAL2, sessão viva), e o
+  servidor só assume o papel `operator` depois de `my_viewer` dizer operador. A trilha ganhou o ator `operator`. Uma
+  conta nova ganha o seu perfil pelo gatilho em `auth.users`.
+- **Os testes do banco.** `core/porta.sql` (31 asserções, dois escritórios): o operador em AAL1 recusado, o convite
+  lido pelo token só pelo servidor, fundar só com a conta convidada, em AAL2 e sem escritório, o convite substituído
+  que deixa de abrir, B sem ver nada do que A enviou. `ops/operador.sql` é gerado do catálogo: toda função de `admin` é
+  definidora, pergunta `private.operator_ok()`, só o papel `operator` a executa, e cada uma recusa um operador em AAL1.
+  O fixture passou a dar fator a cada pessoa e a entrar em AAL2, como D3 pede.
+- **As telas da porta**, no layout leve: `/convite/[token]` (de quem é o convite, quem convida, como quê e o e-mail
+  mascarado; criar a conta com nome e senha, o e-mail lido do convite no servidor e nunca digitado; a espera da
+  confirmação com reenvio depois de 60 s; a conta errada é dita, com sair), `/entrar/retorno` (o código do link vira a
+  sessão; um link que não abriu leva à entrada com uma linha que diz isso), `/fator` (o segundo fator com o emissor
+  OneJur: o código para ler, a chave escrita e os seis números; um fator começado e nunca confirmado é tirado antes),
+  `/entrar/fator` (o desafio, de volta para onde a pessoa estava), `/comecar` (fundar o escritório do convite do
+  operador, com a sua função, ou entrar no escritório que convidou; sem convite, diz que o acesso começa por um),
+  `/senha` e `/senha/nova` (a mesma resposta com ou sem conta). A entrada leva ao `next` interno e tem "Esqueci a
+  senha". O portão da moldura segue uma regra pura (`gateFor`): fator a usar, ao desafio; fator a cadastrar, ao
+  `/fator`; sem escritório, ao `/comecar`; o operador, ao console. O cabeçalho ganhou o menu da pessoa com "Sair".
+- **O console do operador** (`/admin`), com moldura própria: convidar um endereço para fundar um escritório, com o
+  link para copiar, e a lista dos convites com o estado e cancelar. Quem não é operador recebe 404.
+- **O contador de viagens** conta as novas leituras e comandos, e passou a aceitar o que não abre transação (as regras,
+  as palavras, as chamadas ao serviço de entrada), exigindo zero.
+- Fica para as próximas partes de F1: a equipe (`/equipe`, com os convites para copiar e o teto de assentos), o passo
+  a passo, as configurações, a assinatura, o cofre, a visita, as trilhas e a privacidade. A conta de operador do
+  usuário nasce quando houver um endereço hospedado para usá-la (a U8 ou F9); até lá o console é provado com um
+  operador inventado.

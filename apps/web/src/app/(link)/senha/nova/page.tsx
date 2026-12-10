@@ -1,0 +1,40 @@
+// The new password (parity ID-006), with the session the e-mail's link opened; under the rules of the sign-up.
+import type { Metadata } from "next";
+import { identityWords as t } from "../../../../domains/identidade/index.ts";
+import { currentClaims } from "../../../../infra/session.ts";
+import { ButtonLink } from "../../../../ui/button.tsx";
+import { Logo } from "../../../../ui/logo.tsx";
+import { Notice } from "../../../../ui/notice.tsx";
+import { NewPasswordForm } from "../password-forms.tsx";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+export default async function NewPasswordPage() {
+  const claims = await currentClaims();
+  return (
+    <div className="flex flex-col gap-6 py-10">
+      <Logo />
+      <h1 className="text-text-primary-dark text-2xl font-extrabold">{t("password.new_title")}</h1>
+      {claims ? (
+        <NewPasswordForm
+          words={{
+            password: t("field.password_new"),
+            hint: t("field.password_hint"),
+            save: t("password.save"),
+            saving: t("password.saving"),
+            errors: { password_weak: t("error.password_weak"), unavailable: t("error.unavailable") },
+            failed: t("error.failed"),
+          }}
+        />
+      ) : (
+        <>
+          <Notice tone="info">{t("password.no_link")}</Notice>
+          <ButtonLink href="/senha" variant="outline" className="self-start">
+            {t("password.title")}
+          </ButtonLink>
+        </>
+      )}
+    </div>
+  );
+}

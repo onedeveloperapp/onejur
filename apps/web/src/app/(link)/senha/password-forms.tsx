@@ -1,0 +1,57 @@
+"use client";
+
+import { useActionState } from "react";
+import { Button } from "../../../ui/button.tsx";
+import { Field } from "../../../ui/field.tsx";
+import { Notice } from "../../../ui/notice.tsx";
+import { newPasswordAction, sendLinkAction } from "./actions.ts";
+
+interface Words {
+  errors: Record<string, string>;
+  failed: string;
+}
+
+export function SendLinkForm({
+  words,
+}: {
+  words: Words & { email: string; send: string; sending: string; sent: string };
+}) {
+  const [state, submit, pending] = useActionState(sendLinkAction, { code: null, sent: false });
+  if (state.sent) return <Notice tone="success">{words.sent}</Notice>;
+  const error = state.code ? (words.errors[state.code] ?? words.failed) : null;
+  return (
+    <form action={submit} className="flex flex-col gap-4">
+      <Field name="email" label={words.email} type="email" autoComplete="email" required />
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      <Button type="submit" disabled={pending}>
+        {pending ? words.sending : words.send}
+      </Button>
+    </form>
+  );
+}
+
+export function NewPasswordForm({
+  words,
+}: {
+  words: Words & { password: string; hint: string; save: string; saving: string };
+}) {
+  const [state, submit, pending] = useActionState(newPasswordAction, { code: null });
+  const error = state?.code ? (words.errors[state.code] ?? words.failed) : null;
+  return (
+    <form action={submit} className="flex flex-col gap-4">
+      <Field
+        name="password"
+        label={words.password}
+        type="password"
+        autoComplete="new-password"
+        required
+        minLength={8}
+        hint={words.hint}
+        error={error}
+      />
+      <Button type="submit" disabled={pending}>
+        {pending ? words.saving : words.save}
+      </Button>
+    </form>
+  );
+}

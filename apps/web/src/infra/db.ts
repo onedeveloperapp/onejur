@@ -16,13 +16,15 @@ export interface Claims {
 
 export interface Viewer {
   ok: boolean;
-  code: "ok" | "no_firm" | "no_session" | "session_ended" | "factor_due";
+  code: "ok" | "no_firm" | "no_session" | "session_ended" | "factor_due" | "factor_missing";
   user_id: string | null;
   org_id: string | null;
   role: "owner" | "admin" | "member" | null;
   firm_function: "socio" | "advogado" | "controladoria" | "atendimento" | null;
   aal: string | null;
   factor_due: boolean | null;
+  /** An operator of the platform, who belongs to no firm on purpose (code no_firm). */
+  operator: boolean | null;
   waiting: number | null;
 }
 
@@ -106,22 +108,65 @@ export async function read<const Q extends readonly PendingQuery<any>[]>(
 }
 
 /**
- * A command: one transaction, the setup and my_viewer first, then the work, which refuses itself unless the viewer is
- * ok. The marks that moved are read before the commit, so the response says which parts to read again.
+ * A command: one transaction, the setup and my_viewer first, then the work, which refuses itself unless the viewer's
+ * code is one the command allows (ok by default; founding or joining a firm allows no_firm). The marks that moved are
+ * read before the commit, so the response says which parts to read again.
  */
 export async function write<T>(
   claims: Claims,
   work: (tx: TransactionSql, viewer: Viewer) => Promise<T>,
+  allow: readonly Viewer["code"][] = ["ok"],
 ): Promise<{ viewer: Viewer; result: T; marks: Record<string, number> }> {
   trip();
   return connection().begin(async (tx) => {
     const [, viewerRows] = await Promise.all([setup(tx, claims), tx<Viewer[]>`select * from api.my_viewer()`]);
     const viewer = viewerRows[0];
-    if (!viewer?.ok || viewer.code !== "ok") throw new DatabaseRefusal(viewer?.code ?? "viewer_missing");
+    if (!viewer?.ok || !allow.includes(viewer.code)) throw new DatabaseRefusal(viewer?.code ?? "viewer_missing");
     const result = await work(tx, viewer);
     const [marks] = await tx<{ marks: { firm: Record<string, number> } }[]>`select live.my_marks() as marks`;
     return { viewer, result, marks: marks?.marks.firm ?? {} };
   });
+}
+
+/** The statement that turns a transaction into the operator's: the role operator and the mark the trail reads. */
+function asOperatorRole(tx: TransactionSql) {
+  return tx`select set_config('role', 'operator', true), set_config('app.operator', 'on', true)`;
+}
+
+/**
+ * The operator's reads (docs/PLANO.md 4.2, "O operador"): one read-only transaction, my_viewer as the person, then the
+ * role operator and the reads of admin, pipelined. Every function of admin asks private.operator_ok() itself, so a
+ * person who is not an operator, or one at aal1, is refused by the database whatever this module does; the page
+ * checks viewer.operator only to draw the right thing.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- PendingQuery's rows are invariant: no narrower type fits every read.
+export async function operatorRead<const Q extends readonly PendingQuery<any>[]>(
+  claims: Claims,
+  reads: (tx: TransactionSql) => Q,
+): Promise<{ viewer: Viewer; results: Results<Q> }> {
+  trip();
+  const all = (await connection().begin("read only", (tx) => [
+    setup(tx, claims),
+    tx<Viewer[]>`select * from api.my_viewer()`,
+    asOperatorRole(tx),
+    ...reads(tx),
+  ])) as unknown as [unknown, Viewer[], unknown, ...Results<Q>];
+  const [, viewerRows, , ...results] = all;
+  const viewer = viewerRows[0];
+  if (!viewer) throw new DatabaseRefusal("viewer_missing");
+  return { viewer, results: results as unknown as Results<Q> };
+}
+
+/** An act of the operator: my_viewer must say operator before the role is taken; admin refuses anyone else again. */
+export async function operatorWrite<T>(claims: Claims, work: (tx: TransactionSql) => Promise<T>): Promise<T> {
+  trip();
+  return connection().begin(async (tx) => {
+    const [, viewerRows] = await Promise.all([setup(tx, claims), tx<Viewer[]>`select * from api.my_viewer()`]);
+    const viewer = viewerRows[0];
+    if (!viewer?.operator) throw new DatabaseRefusal(viewer?.ok ? "not_operator" : (viewer?.code ?? "viewer_missing"));
+    await asOperatorRole(tx);
+    return work(tx);
+  }) as Promise<T>;
 }
 
 /**

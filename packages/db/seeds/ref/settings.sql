@@ -14,3 +14,10 @@ on conflict (key) do nothing;
 -- (worker.reconcile_email_send); an older one is no longer the message that was due.
 insert into ref.settings (key, value) values ('notice_reconcile_hours', '24'::jsonb)
 on conflict (key) do nothing;
+-- The invitations (parity ID-017, OP-001): how many days a firm's invitation and the operator's invitation to found a
+-- firm stay open, and how many invitations a firm sends a day.
+insert into ref.settings (key, value) values
+  ('invitation_days', '7'::jsonb),
+  ('founding_invitation_days', '30'::jsonb),
+  ('invitations_per_day', '30'::jsonb)
+on conflict (key) do nothing;

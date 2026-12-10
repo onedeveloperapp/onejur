@@ -1,10 +1,11 @@
 -- The first statement of every request (docs/PLANO.md 4.3): who reads, checked against the database. It answers ok or
 -- a code, never "a person without a firm" by mistake: no_session (no verified claims), session_ended (signed out,
--- banned or past its end), factor_due (a verified factor and a session that did not use it), no_firm (a person who
--- has not founded or joined a firm yet) or ok. On ok it writes the firm into the transaction (app.firm), which
--- private.firm() reads once per query from then on, and says how many things wait for the person (waiting). F1 adds
--- the modules, the operator, the books' level, the steps due and the tier; the visit of support comes with the
--- operator.
+-- banned or past its end), factor_due (a verified factor and a session that did not use it), factor_missing (no
+-- verified factor yet: every person registers one before founding or joining a firm, D3), no_firm (a person who has
+-- not founded or joined a firm yet; an operator, who belongs to none on purpose, is told by operator) or ok. On ok it
+-- writes the firm into the transaction (app.firm), which private.firm() reads once per query from then on, and says
+-- how many things wait for the person (waiting). Later parts of F1 add the modules, the books' level, the steps due,
+-- the tier and the visit of support.
 drop function if exists api.my_viewer();
 create function api.my_viewer()
 returns table (
@@ -16,6 +17,7 @@ returns table (
   firm_function core.firm_function,
   aal text,
   factor_due boolean,
+  operator boolean,
   waiting int
 )
 language plpgsql volatile
@@ -23,29 +25,32 @@ as $$
 declare
   uid uuid := auth.uid();
   level text := coalesce(auth.jwt() ->> 'aal', 'aal1');
-  due boolean;
   m record;
 begin
   if uid is null then
-    return query select false, 'no_session', null::uuid, null::uuid, null::core.firm_role, null::core.firm_function, null::text, null::boolean, null::int;
+    return query select false, 'no_session', null::uuid, null::uuid, null::core.firm_role, null::core.firm_function,
+      null::text, null::boolean, null::boolean, null::int;
     return;
   end if;
   if not private.session_alive() then
-    return query select false, 'session_ended', uid, null::uuid, null::core.firm_role, null::core.firm_function, level, null::boolean, null::int;
+    return query select false, 'session_ended', uid, null::uuid, null::core.firm_role, null::core.firm_function,
+      level, null::boolean, null::boolean, null::int;
     return;
   end if;
-  due := level <> 'aal2' and private.has_verified_factor();
-  if due then
-    return query select false, 'factor_due', uid, private.firm_of_user(), null::core.firm_role, null::core.firm_function, level, true, null::int;
+  if level <> 'aal2' then
+    return query select false, case when private.has_verified_factor() then 'factor_due' else 'factor_missing' end,
+      uid, null::uuid, null::core.firm_role, null::core.firm_function, level, true, null::boolean, null::int;
     return;
   end if;
   select ms.org_id, ms.role, ms.firm_function into m from core.memberships ms where ms.user_id = uid;
   if not found then
-    return query select true, 'no_firm', uid, null::uuid, null::core.firm_role, null::core.firm_function, level, false, 0;
+    return query select true, 'no_firm', uid, null::uuid, null::core.firm_role, null::core.firm_function, level,
+      false, private.is_operator(), 0;
     return;
   end if;
   perform set_config('app.firm', m.org_id::text, true);
   -- The count the header shows, from the same rows as the list (api.my_attention).
-  return query select true, 'ok', uid, m.org_id, m.role, m.firm_function, level, false, (select count(*)::int from api.my_attention());
+  return query select true, 'ok', uid, m.org_id, m.role, m.firm_function, level, false, false,
+    (select count(*)::int from api.my_attention());
 end
 $$;

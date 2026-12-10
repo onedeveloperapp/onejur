@@ -7,15 +7,19 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * The logged area: the pages of (casca). The site and the pages of (link) pass, and so does the kit's page, which
- * answers only where KIT_PAGE=on and draws invented data.
+ * The pages that need a session: the logged area (casca), the operator's console, and the steps of the door a person
+ * takes signed in (the start, the second factor, its challenge). The site and the other pages of (link) pass, and so
+ * does the kit's page, which answers only where KIT_PAGE=on and draws invented data.
  */
-const LOGGED = /^\/(inicio|espera|casos|configuracoes)(\/|$)/u;
+const LOGGED = /^\/(inicio|espera|casos|equipe|configurar|configuracoes|admin|comecar|fator|entrar\/fator)(\/|$)/u;
 
 export async function proxy(request: NextRequest) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  const response = NextResponse.next({ request });
+  // The path the gate of a layout sends back to after the challenge (a layout does not know its own path).
+  const headers = new Headers(request.headers);
+  headers.set("x-path", request.nextUrl.pathname + request.nextUrl.search);
+  const response = NextResponse.next({ request: { headers } });
   if (!url || !key) {
     return LOGGED.test(request.nextUrl.pathname) ? NextResponse.redirect(new URL("/entrar", request.url)) : response;
   }
@@ -37,8 +41,9 @@ export async function proxy(request: NextRequest) {
     unconfirmed = true;
   }
   if (LOGGED.test(request.nextUrl.pathname) && !signedIn) {
-    const target = unconfirmed ? "/sessao" : "/entrar";
-    return NextResponse.redirect(new URL(target, request.url));
+    const target = new URL(unconfirmed ? "/sessao" : "/entrar", request.url);
+    if (!unconfirmed) target.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+    return NextResponse.redirect(target);
   }
   return response;
 }

@@ -3,7 +3,7 @@
 // module, and an envelope with a code (never a sentence) and the marks that moved. A read is never a server action.
 import type { TransactionSql } from "postgres";
 import type { z } from "zod";
-import { DatabaseRefusal, write, type Viewer } from "./db.ts";
+import { DatabaseRefusal, operatorWrite, write, type Viewer } from "./db.ts";
 import { currentClaims } from "./session.ts";
 
 export type Envelope<T> =
@@ -26,9 +26,15 @@ export function refusalCode(error: unknown): string {
   return "failed";
 }
 
+export interface ActionOptions {
+  /** The viewer's codes the command runs for: ok by default; founding or joining a firm allows no_firm. */
+  allow?: readonly Viewer["code"][];
+}
+
 export function action<S extends z.ZodType, R>(
   schema: S,
   handler: (input: z.infer<S>, context: ActionContext) => Promise<R>,
+  options: ActionOptions = {},
 ): (input: unknown) => Promise<Envelope<R>> {
   return async (input) => {
     const parsed = schema.safeParse(input);
@@ -40,8 +46,38 @@ export function action<S extends z.ZodType, R>(
     const claims = await currentClaims();
     if (!claims) return { ok: false, code: "no_session" };
     try {
-      const { result, marks } = await write(claims, (tx, viewer) => handler(parsed.data, { tx, viewer }));
+      const { result, marks } = await write(
+        claims,
+        (tx, viewer) => handler(parsed.data, { tx, viewer }),
+        options.allow,
+      );
       return { ok: true, data: result, marks };
+    } catch (error) {
+      return { ok: false, code: refusalCode(error) };
+    }
+  };
+}
+
+/**
+ * An act of the operator (docs/PLANO.md 4.2): the same envelope, in the operator's transaction (operatorWrite), with no
+ * marks of a firm to give back.
+ */
+export function operatorAction<S extends z.ZodType, R>(
+  schema: S,
+  handler: (input: z.infer<S>, context: { tx: TransactionSql }) => Promise<R>,
+): (input: unknown) => Promise<Envelope<R>> {
+  return async (input) => {
+    const parsed = schema.safeParse(input);
+    if (!parsed.success) {
+      const fields: Record<string, string> = {};
+      for (const issue of parsed.error.issues) fields[issue.path.join(".") || "_"] ??= issue.code;
+      return { ok: false, code: "invalid", fields };
+    }
+    const claims = await currentClaims();
+    if (!claims) return { ok: false, code: "no_session" };
+    try {
+      const result = await operatorWrite(claims, (tx) => handler(parsed.data, { tx }));
+      return { ok: true, data: result, marks: {} };
     } catch (error) {
       return { ok: false, code: refusalCode(error) };
     }

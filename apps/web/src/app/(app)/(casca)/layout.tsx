@@ -1,12 +1,15 @@
 // The frame of the logged area (docs/PLANO.md 4.6; D2, approved): the menu, the header with the firm's name, the bell
 // with how many things wait for the person and the drawer it opens, and the line "o OneJur está atrasado" when the
 // worker is late. One live island holds the whole area: it follows the topics the frame shows (the bell's count, the
-// names), and each page adds its own. Who is not signed in, or whose session ended, is sent to sign in here, above
-// every loading boundary, so the answer is a real redirect.
+// names), and each page adds its own. The gate (parity ID-025) is here, above every loading boundary, so the answer is
+// a real redirect: who is not signed in or whose session ended to sign in, a factor to use to its challenge and back,
+// a factor to register to its page, a person in no firm to the start, an operator to the console.
 import { BellIcon, ClockIcon } from "@phosphor-icons/react/ssr";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { gateFor } from "../../../domains/identidade/index.ts";
 import { readFrame } from "../../../domains/plataforma/index.ts";
 import { LiveRoot } from "../../../infra/live/live-root.tsx";
 import { authClient, browserConfig, currentClaims } from "../../../infra/session.ts";
@@ -17,6 +20,7 @@ import { Notice } from "../../../ui/notice.tsx";
 import { Shell } from "../../../ui/shell.tsx";
 import { renderedNow } from "../../../ui/time.ts";
 import { say } from "../../../ui/words.ts";
+import { signOutAction } from "../../actions/sign-out.ts";
 import { Menu } from "./menu.tsx";
 
 /** The topics the frame shows: the bell's count, the firm's name and the person's. */
@@ -45,9 +49,34 @@ function Header({
           <BellIcon size={20} aria-hidden />
           <Badge count={waiting} corner />
         </Link>
-        {personName ? <Avatar name={personName} /> : null}
+        {personName ? <UserMenu name={personName} /> : null}
       </div>
     </header>
+  );
+}
+
+/** The person's menu (parity ID-012): their name and signing out on this device; a native disclosure, no script. */
+function UserMenu({ name }: { name: string }) {
+  return (
+    <details className="relative">
+      <summary
+        aria-label={say("frame.account")}
+        className="flex cursor-pointer list-none rounded-full [&::-webkit-details-marker]:hidden"
+      >
+        <Avatar name={name} />
+      </summary>
+      <div className="border-grey-100 bg-background-paper absolute right-0 z-20 mt-2 flex w-56 flex-col gap-2 rounded-md border p-3 shadow-lg">
+        <span className="text-text-primary truncate text-sm font-semibold">{name}</span>
+        <form action={signOutAction}>
+          <button
+            type="submit"
+            className="text-text-primary hover:bg-grey-25 flex h-10 w-full items-center rounded-md px-2 text-left text-sm font-semibold"
+          >
+            {say("frame.sign_out")}
+          </button>
+        </form>
+      </div>
+    </details>
   );
 }
 
@@ -55,18 +84,13 @@ export default async function CascaLayout({ children, gaveta }: { children: Reac
   const claims = await currentClaims();
   if (!claims) redirect("/entrar");
   const read = await readFrame(claims).catch(() => null);
-  if (read?.viewer.code === "session_ended" || read?.viewer.code === "no_session") redirect("/entrar");
+  const target = gateFor(read?.viewer ?? null, (await headers()).get("x-path") ?? "/inicio");
+  if (target) redirect(target);
   const viewer = read?.viewer ?? null;
   const marks = read?.marks ?? null;
   const config = browserConfig();
   const session = config ? await (await authClient())?.auth.getSession() : null;
-  const note = !read
-    ? say("frame.unreadable")
-    : viewer?.code === "no_firm"
-      ? say("frame.no_firm")
-      : viewer?.code === "factor_due"
-        ? say("frame.factor_due")
-        : null;
+  const note = read ? null : say("frame.unreadable");
   return (
     <LiveRoot
       url={config?.url ?? null}

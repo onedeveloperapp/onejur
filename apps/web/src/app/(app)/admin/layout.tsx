@@ -1,0 +1,42 @@
+// The operator's console (docs/PLANO.md 4.2 and F1; parity OP-001 to OP-003): its own frame, for an operator at aal2
+// only, who belongs to no firm on purpose. A session that must still use or register its factor is sent where the gate
+// says, above every loading boundary; anyone else who is not an operator gets a 404 (parity OP-002). The fence is the
+// database: every function of admin refuses whoever is not an operator at aal2.
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import type { ReactNode } from "react";
+import { gateFor, readViewer } from "../../../domains/identidade/index.ts";
+import { operatorWords as t } from "../../../domains/operador/index.ts";
+import { currentClaims } from "../../../infra/session.ts";
+import { Button } from "../../../ui/button.tsx";
+import { Logo } from "../../../ui/logo.tsx";
+import { say } from "../../../ui/words.ts";
+import { signOutAction } from "../../actions/sign-out.ts";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminLayout({ children }: { children: ReactNode }) {
+  const claims = await currentClaims();
+  if (!claims) redirect("/entrar?next=%2Fadmin");
+  const viewer = await readViewer(claims).catch(() => null);
+  if (viewer && !viewer.operator) {
+    if (viewer.code === "no_firm" || viewer.code === "ok") notFound();
+    redirect(gateFor(viewer, (await headers()).get("x-path") ?? "/admin") ?? "/entrar");
+  }
+  return (
+    <div className="bg-background min-h-dvh">
+      <header className="border-grey-100 bg-background-paper flex items-center justify-between gap-4 border-b px-4 py-3 md:px-8">
+        <div className="flex items-center gap-4">
+          <Logo />
+          <span className="text-text-muted text-sm font-semibold">{t("console.title")}</span>
+        </div>
+        <form action={signOutAction}>
+          <Button type="submit" variant="text" size="sm">
+            {say("frame.sign_out")}
+          </Button>
+        </form>
+      </header>
+      <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 md:px-8">{children}</main>
+    </div>
+  );
+}

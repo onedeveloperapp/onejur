@@ -11,15 +11,16 @@ language sql stable as $$ select nullif(current_setting('tests.' || key, true), 
 create or replace function tests.keep(key text, value uuid) returns uuid
 language sql as $$ select set_config('tests.' || key, value::text, true)::uuid $$;
 
--- A person with an account and a profile; with a verified second factor when asked. Addresses end in .test.
-create or replace function tests.person(label text, verified_factor boolean default false) returns uuid
+-- A person with a confirmed account and its profile (made by the trigger on auth.users, as in the service), with a
+-- verified second factor, as every person of a firm has one (D3); without it when asked. Addresses end in .test.
+create or replace function tests.person(label text, verified_factor boolean default true) returns uuid
 language plpgsql as $$
 declare
   person uuid := gen_random_uuid();
 begin
-  insert into auth.users (id, email, aud, role, created_at, updated_at, email_confirmed_at)
-  values (person, label || '@exemplo.test', 'authenticated', 'authenticated', now(), now(), now());
-  insert into core.profiles (id, display_name) values (person, initcap(replace(label, '.', ' ')));
+  insert into auth.users (id, email, aud, role, created_at, updated_at, email_confirmed_at, raw_user_meta_data)
+  values (person, label || '@exemplo.test', 'authenticated', 'authenticated', now(), now(), now(),
+    jsonb_build_object('display_name', initcap(replace(label, '.', ' '))));
   if verified_factor then
     insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at)
     values (gen_random_uuid(), person, 'totp', 'verified', now(), now());
@@ -60,7 +61,8 @@ end
 $$;
 
 -- The claims and the role of a signed-in person for the rest of the transaction, as the server sets them.
-create or replace function tests.claims(person uuid, session uuid, aal text default 'aal1') returns void
+-- At aal2 unless asked: the session of a person of a firm used the second factor (D3).
+create or replace function tests.claims(person uuid, session uuid, aal text default 'aal2') returns void
 language plpgsql as $$
 begin
   perform set_config(
@@ -69,12 +71,13 @@ begin
     true
   );
   perform set_config('app.firm', '', true);
+  perform set_config('app.operator', '', true);
   perform set_config('role', 'authenticated', true);
 end
 $$;
 
 -- Signs a person in: a live session row, then the claims. Returns the session's id.
-create or replace function tests.sign_in(person uuid, aal text default 'aal1') returns uuid
+create or replace function tests.sign_in(person uuid, aal text default 'aal2') returns uuid
 language plpgsql as $$
 declare
   session uuid := gen_random_uuid();
@@ -92,6 +95,7 @@ begin
   execute 'reset role';
   perform set_config('request.jwt.claims', '', true);
   perform set_config('app.firm', '', true);
+  perform set_config('app.operator', '', true);
 end
 $$;
 
@@ -129,3 +133,29 @@ insert into ref.attention_kinds (kind, grp, icon, message_key, for_functions, ne
 on conflict (kind) do nothing;
 insert into ref.work_kinds (kind, minutes, description) values ('tests.feito', 5, 'Um ato de teste.')
 on conflict (kind) do nothing;
+
+-- An operator (ops.operators), with a verified factor, kept as the id 'operator'.
+create or replace function tests.operator(label text default 'operadora') returns uuid
+language plpgsql as $$
+declare
+  person uuid := tests.keep('operator', tests.person(label));
+begin
+  insert into ops.operators (user_id) values (person);
+  return person;
+end
+$$;
+grant execute on function tests.operator(text) to public;
+
+-- Signs the operator in the way the server does (src/infra/db.ts): a session at the level asked, the claims, then the
+-- role operator and the mark that the transaction acts as the operator.
+create or replace function tests.as_operator(aal text default 'aal2') returns uuid
+language plpgsql as $$
+declare
+  session uuid := tests.sign_in(tests.id('operator'), aal);
+begin
+  perform set_config('app.operator', 'on', true);
+  perform set_config('role', 'operator', true);
+  return session;
+end
+$$;
+grant execute on function tests.as_operator(text) to public;

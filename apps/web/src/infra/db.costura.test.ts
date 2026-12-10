@@ -30,9 +30,9 @@ describe.skipIf(!url)("a command through the db module", () => {
 
   const signedIn = async (person: string) => {
     const [session] = await admin`
-      insert into auth.sessions (id, user_id, created_at, updated_at, aal) values (gen_random_uuid(), ${person}, now(), now(), 'aal1')
+      insert into auth.sessions (id, user_id, created_at, updated_at, aal) values (gen_random_uuid(), ${person}, now(), now(), 'aal2')
       returning id`;
-    return { sub: person, role: "authenticated", aal: "aal1" as const, session_id: session!.id as string };
+    return { sub: person, role: "authenticated", aal: "aal2" as const, session_id: session!.id as string };
   };
 
   it("audits, opens attention, records the work and enqueues, in one transaction that answers with the marks", async () => {

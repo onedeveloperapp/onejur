@@ -1,6 +1,7 @@
 -- The one way into the trail (docs/PLANO.md 4.2; rule 8; parity OP-020, OP-A15). A command calls it inside its own
 -- transaction, so the act and its event commit together. The kind of actor is derived, never passed:
 --   support  a transaction of a support visit (app.visit = on);
+--   operator a signed-in operator acting through the role operator (app.operator = on, and private.operator_ok());
 --   person   a signed-in person (auth.uid());
 --   ai, client  what the worker or a link by token declared for the transaction (app.actor), only with no person;
 --   system   anything else: the worker, a webhook, a migration.
@@ -23,6 +24,7 @@ declare
 begin
   kind := case
     when current_setting('app.visit', true) = 'on' then 'support'
+    when uid is not null and current_setting('app.operator', true) = 'on' and private.operator_ok() then 'operator'
     when uid is not null then 'person'
     when current_setting('app.actor', true) in ('ai', 'client') then current_setting('app.actor', true)
     else 'system'

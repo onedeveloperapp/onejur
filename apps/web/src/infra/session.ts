@@ -50,3 +50,15 @@ export async function currentClaims(): Promise<Claims | null> {
     session_id: String(c.session_id ?? ""),
   };
 }
+
+/**
+ * The address of this app as the request reached it, for the links the sign-in service puts in its e-mails (the
+ * return of a confirmation or of a new password). Behind Vercel's edge, its forwarded host and protocol.
+ */
+export async function requestOrigin(): Promise<string> {
+  const { headers } = await import("next/headers");
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (/^(localhost|127\.0\.0\.1)(:|$)/u.test(host) ? "http" : "https");
+  return `${proto}://${host}`;
+}

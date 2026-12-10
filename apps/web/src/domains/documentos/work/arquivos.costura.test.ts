@@ -63,8 +63,8 @@ describe.skipIf(!url)("the firm's files", () => {
   const signedIn = async (person: string): Promise<Claims> => {
     const [row] = await admin`
       insert into auth.sessions (id, user_id, created_at, updated_at, aal)
-      values (gen_random_uuid(), ${person}, now(), now(), 'aal1') returning id`;
-    return { sub: person, role: "authenticated", aal: "aal1", session_id: row!.id as string };
+      values (gen_random_uuid(), ${person}, now(), now(), 'aal2') returning id`;
+    return { sub: person, role: "authenticated", aal: "aal2", session_id: row!.id as string };
   };
 
   /** Storage in memory, in the app's place. */

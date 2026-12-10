@@ -18,14 +18,20 @@ const budgets = JSON.parse(readFileSync(path.join(here, "..", "..", "..", "..", 
   trips: { perLoader: number; perAction: number; exceptions: Record<string, { transactions: number; why: string }> };
 };
 
-// An action reads its session from the request's cookies; here the person signed in below stands for it.
+// An action reads its session from the request's cookies; here the person signed in below stands for it. The sign-in
+// service is absent: what the door asks of it answers that it is unavailable, with no transaction.
 const session = vi.hoisted(() => ({ claims: null as Claims | null }));
-vi.mock("./session.ts", () => ({ currentClaims: async () => session.claims }));
+vi.mock("./session.ts", () => ({
+  currentClaims: async () => session.claims,
+  authClient: async () => null,
+  requestOrigin: async () => "http://localhost",
+}));
 
 type Door = Record<string, unknown>;
 type Doors = Record<string, Door>;
 interface Call {
-  kind: "loader" | "action";
+  /** none: a pure rule, a word or a call to the sign-in service, which opens no transaction at all. */
+  kind: "loader" | "action" | "none";
   run: (doors: Doors, who: Claims, made: string[]) => Promise<unknown>;
 }
 
@@ -35,6 +41,19 @@ function fn(doors: Doors, name: string): (...args: unknown[]) => Promise<unknown
 }
 
 const reservation = { purpose: "upload", name: "Viagens.pdf", mime: "application/pdf", bytes: 10 };
+
+/** A token of the right shape that opens nothing. */
+const TOKEN = "viagens-token-que-nao-abre-nada";
+
+/** A call that may be refused: the refusal still counts its transaction. */
+const settle = async (work: Promise<unknown>) => {
+  await work.catch(() => null);
+};
+
+const none = (name: string, ...args: unknown[]): Call => ({
+  kind: "none",
+  run: (d) => settle(Promise.resolve(fn(d, name)(...args))),
+});
 
 /** Every function of every door, with how it is called; a refusal still counts its transaction. */
 const CALLS: Record<string, Call> = {
@@ -85,9 +104,112 @@ const CALLS: Record<string, Call> = {
       expect(finished).toMatchObject({ ok: false, code: "file_not_found" });
     },
   },
+  // The door: the invitation a link opens, read by the server's own role, and the person's own.
+  "identidade.readInvitation": { kind: "loader", run: (d) => fn(d, "identidade.readInvitation")(TOKEN) },
+  "identidade.readMyInvitations": { kind: "loader", run: (d, who) => fn(d, "identidade.readMyInvitations")(who) },
+  "identidade.readViewer": { kind: "loader", run: (d, who) => fn(d, "identidade.readViewer")(who) },
+  // Creating an account and sending its confirmation again read the invitation first; it opens nothing here.
+  "identidade.signUpFromInvitation": {
+    kind: "loader",
+    run: async (d) => {
+      const made = (await fn(d, "identidade.signUpFromInvitation")(TOKEN, "Pessoa Viagens", "Senha-Forte1")) as {
+        code: string;
+      };
+      expect(made.code).toBe("invitation_closed");
+    },
+  },
+  "identidade.resendFromInvitation": { kind: "loader", run: (d) => fn(d, "identidade.resendFromInvitation")(TOKEN) },
+  "identidade.foundFirm": {
+    kind: "action",
+    // The person is in a firm already: the command refuses inside its one transaction.
+    run: async (d) => {
+      const founded = (await fn(
+        d,
+        "identidade.foundFirm",
+      )({
+        invitation: randomUUID(),
+        name: "Outro",
+        function: "socio",
+      })) as { ok: boolean; code?: string };
+      expect(founded).toMatchObject({ ok: false, code: "already_in_firm" });
+    },
+  },
+  "identidade.acceptInvitation": {
+    kind: "action",
+    run: async (d) => {
+      const accepted = (await fn(d, "identidade.acceptInvitation")({ invitation: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(accepted).toMatchObject({ ok: false, code: "already_in_firm" });
+    },
+  },
+  "identidade.invite": {
+    kind: "action",
+    run: async (d) => {
+      const invited = (await fn(
+        d,
+        "identidade.invite",
+      )({
+        email: "convidada.viagens@exemplo.test",
+        role: "member",
+        function: "advogado",
+      })) as { ok: boolean; data?: { token: string } };
+      expect(invited.ok).toBe(true);
+      expect(invited.data?.token).toMatch(/^[A-Za-z0-9_-]{32}$/u);
+    },
+  },
+  "identidade.revokeInvitation": {
+    kind: "action",
+    run: async (d) => {
+      const revoked = (await fn(d, "identidade.revokeInvitation")({ invitation: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(revoked).toMatchObject({ ok: false, code: "invitation_not_open" });
+    },
+  },
+  "identidade.answerChallenge": none("identidade.answerChallenge", "123456"),
+  "identidade.confirmFactor": none("identidade.confirmFactor", randomUUID(), "123456"),
+  "identidade.openLink": none("identidade.openLink", { code: "x", tokenHash: null, type: null }),
+  "identidade.sendPasswordLink": none("identidade.sendPasswordLink", "viagens@exemplo.test"),
+  "identidade.setNewPassword": none("identidade.setNewPassword", "Senha-Forte1"),
+  "identidade.signOut": none("identidade.signOut"),
+  "identidade.startFactor": none("identidade.startFactor"),
+  "identidade.gateFor": none("identidade.gateFor", { code: "ok", operator: false }, "/inicio"),
+  "identidade.maskEmail": none("identidade.maskEmail", "viagens@exemplo.test"),
+  "identidade.nameOk": none("identidade.nameOk", "Viagens"),
+  "identidade.passwordMissing": none("identidade.passwordMissing", "Senha-Forte1"),
+  "identidade.safeNext": none("identidade.safeNext", "/inicio"),
+  "identidade.identityRefusal": none("identidade.identityRefusal", "failed"),
+  "identidade.identityWords": none("identidade.identityWords", "sign_out"),
+  // The operator's: refused by admin for a person who is not an operator, inside the one transaction.
+  "operador.readFoundingInvitations": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readFoundingInvitations")(who)),
+  },
+  "operador.inviteFounder": {
+    kind: "action",
+    run: async (d) => {
+      const invited = (await fn(d, "operador.inviteFounder")({ email: "fundar@exemplo.test", firm: "Viagens" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(invited).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.revokeFounding": {
+    kind: "action",
+    run: async (d) => {
+      const revoked = (await fn(d, "operador.revokeFounding")({ invitation: randomUUID() })) as { ok: boolean };
+      expect(revoked.ok).toBe(false);
+    },
+  },
+  "operador.operatorRefusal": none("operador.operatorRefusal", "failed"),
+  "operador.operatorWords": none("operador.operatorWords", "console.title"),
 };
 
-function budgetOf(name: string, kind: Call["kind"]): number {
+function budgetOf(name: string, kind: Exclude<Call["kind"], "none">): number {
   return (
     budgets.trips.exceptions[name]?.transactions ??
     (kind === "loader" ? budgets.trips.perLoader : budgets.trips.perAction)
@@ -119,8 +241,8 @@ describe.skipIf(!url)("the trips of each loader and action", () => {
     firms.push(firm!.id as string);
     const [row] = await admin`
       insert into auth.sessions (id, user_id, created_at, updated_at, aal)
-      values (gen_random_uuid(), ${person!.id}, now(), now(), 'aal1') returning id`;
-    who = { sub: person!.id as string, role: "authenticated", aal: "aal1", session_id: row!.id as string };
+      values (gen_random_uuid(), ${person!.id}, now(), now(), 'aal2') returning id`;
+    who = { sub: person!.id as string, role: "authenticated", aal: "aal2", session_id: row!.id as string };
     session.claims = who;
   });
 
@@ -162,6 +284,10 @@ describe.skipIf(!url)("the trips of each loader and action", () => {
   it.each(Object.keys(CALLS))("%s opens at most its budget of transactions", async (name) => {
     const call = CALLS[name]!;
     const { transactions } = await db.counted(() => call.run(doors, who, made));
+    if (call.kind === "none") {
+      expect(transactions).toBe(0);
+      return;
+    }
     expect(transactions).toBeGreaterThan(0);
     expect(transactions).toBeLessThanOrEqual(budgetOf(name, call.kind));
   });

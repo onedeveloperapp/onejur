@@ -1,5 +1,11 @@
 -- The actions of the trail the platform records (ref.audit_actions): who may do each one is the list of actors.
 insert into ref.audit_actions (action, actor_types, description) values
+  ('core.founding_invited', array['operator'], 'Convidou um endereço para fundar um escritório.'),
+  ('core.founding_revoked', array['operator'], 'Cancelou um convite para fundar um escritório.'),
+  ('core.firm_founded', array['person'], 'Fundou o escritório a partir do convite do operador.'),
+  ('core.invitation_sent', array['person'], 'Convidou um endereço para o escritório.'),
+  ('core.invitation_revoked', array['person'], 'Cancelou um convite do escritório.'),
+  ('core.invitation_accepted', array['person'], 'Aceitou o convite e entrou no escritório.'),
   ('docs.file_reserved', array['person', 'system'], 'Reservou o envio de um arquivo.'),
   ('docs.file_stored', array['system'], 'Mediu um arquivo e o guardou.'),
   ('docs.file_rejected', array['system'], 'Mediu um arquivo e o recusou.'),

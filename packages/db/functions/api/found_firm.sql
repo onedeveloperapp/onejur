@@ -1,0 +1,29 @@
+-- Founds the firm the operator invited the person to found (parity ID-015; D5, D3): the person becomes its titular
+-- with the function they chose, under the name they keep or change. One transaction: the firm, the membership, the
+-- invitation accepted and its links closed, the event in the trail. Returns the firm.
+create or replace function api.found_firm(p_invitation uuid, p_name text, p_function core.firm_function)
+returns uuid
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  inv core.invitations;
+  clean text := btrim(coalesce(p_name, ''));
+  firm uuid;
+begin
+  inv := private.invitation_take(p_invitation, 'found');
+  if char_length(clean) not between 2 and 120 then
+    raise exception 'firm_name_invalid' using errcode = '22023';
+  end if;
+  if p_function is null then
+    raise exception 'function_required' using errcode = '22023';
+  end if;
+  insert into core.firms (name, created_by) values (clean, auth.uid()) returning id into firm;
+  insert into core.memberships (org_id, user_id, role, firm_function) values (firm, auth.uid(), 'owner', p_function);
+  update core.invitations set accepted_at = now(), accepted_by = auth.uid() where id = inv.id;
+  perform private.invitation_close(inv.id);
+  perform set_config('app.firm', firm::text, true);
+  perform private.record_audit('core.firm_founded', firm, 'firm', firm::text,
+    jsonb_build_object('invitation', inv.id, 'function', p_function));
+  return firm;
+end
+$$;
