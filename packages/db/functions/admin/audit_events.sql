@@ -1,6 +1,7 @@
 -- The operator's console of the trail of what was done (parity OP-021): fifty a page, newest first, read page by page
 -- in the database, never the last few hundred in the browser (the defect the old 0291 fixed). Each event with its
--- action and what the action means, the entity, who did it (a person's name and address, or the kind of author) and
+-- action and what the action means, the entity (a person's or a firm's name when it is one, while it exists), who
+-- did it (a person's name and address, or the kind of author) and
 -- the firm. A search matches every word typed against the action, its meaning, the entity, the author, the firm and
 -- what the event kept; one firm's trail alone when the dossier asks. 'more' says another page exists. Only the
 -- operator at aal2.
@@ -24,7 +25,13 @@ begin
   end if;
   with chosen as (
     select e.id, e.created_at, e.action, a.description, e.actor_type, e.actor_id, p.display_name as actor_name,
-           lower(u.email) as actor_email, e.org_id, f.name as firm_name, e.entity_type, e.entity_id, e.metadata
+           lower(u.email) as actor_email, e.org_id, f.name as firm_name, e.entity_type, e.entity_id, e.metadata,
+           case e.entity_type
+             when 'person' then (
+               select coalesce(tp.display_name, lower(tu.email)) from auth.users tu
+               left join core.profiles tp on tp.id = tu.id where tu.id::text = e.entity_id)
+             when 'firm' then (select tf.name from core.firms tf where tf.id::text = e.entity_id)
+           end as entity_name
     from ops.audit_events e
     join ref.audit_actions a on a.action = e.action
     left join core.profiles p on p.id = e.actor_id
@@ -49,7 +56,7 @@ begin
         'id', c.id, 'at', c.created_at, 'action', c.action, 'description', c.description,
         'actor_type', c.actor_type, 'actor_name', c.actor_name, 'actor_email', c.actor_email,
         'org_id', c.org_id, 'firm_name', c.firm_name, 'entity_type', c.entity_type, 'entity_id', c.entity_id,
-        'metadata', c.metadata
+        'entity_name', c.entity_name, 'metadata', c.metadata
       ) order by c.created_at desc, c.id desc)
       from (select * from chosen order by created_at desc, id desc limit size) c
     ), '[]'::jsonb)

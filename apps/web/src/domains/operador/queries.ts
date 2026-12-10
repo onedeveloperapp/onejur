@@ -205,6 +205,8 @@ export interface AuditEventRow {
   firm_name: string | null;
   entity_type: string | null;
   entity_id: string | null;
+  /** A person's or a firm's name, when the entity is one and still exists. */
+  entity_name: string | null;
   metadata: Record<string, unknown>;
 }
 

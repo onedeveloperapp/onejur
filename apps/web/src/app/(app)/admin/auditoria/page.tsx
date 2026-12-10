@@ -58,7 +58,9 @@ function DoneRow({ row }: { row: AuditEventRow }) {
       ? t(`trails.actor.${row.actor_type}`)
       : [row.actor_name ?? row.actor_email ?? t("trails.deleted"), t(`trails.actor.${row.actor_type}`)].join(", ");
   const detail = [
-    row.entity_type ? t("trails.entity", { type: row.entity_type, id: row.entity_id ?? "" }).trim() : null,
+    row.entity_type
+      ? t("trails.entity", { type: row.entity_type, id: row.entity_name ?? row.entity_id ?? "" }).trim()
+      : null,
     kept(row.metadata) || null,
   ].filter(Boolean);
   return (

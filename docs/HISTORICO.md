@@ -802,3 +802,23 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   com o ato do escritório, depois a de todos, e acha pela busca as duas entradas dela. Nenhum erro de página. Ela achou
   as palavras cortadas no meio num celular ("iPho ne"), porque a linha do e-mail, do aparelho e do IP quebrava em
   qualquer letra: quebra só o que não cabe, e a lição foi para o `product-screen`.
+
+## 2026-12-10 · F1, o roteiro de emergência do operador
+
+- **O banco.** Duas funções em `private` sem permissão para nenhum papel, então só o dono, `postgres`, as roda (o editor
+  de SQL do Supabase roda como ele): `private.emergency_operator_factors(e-mail, motivo)` tira os fatores e as sessões
+  de um operador trancado fora, só de um operador, porque o fator de qualquer outra pessoa é o ato do operador no
+  console; e `private.emergency_first_operator(e-mail, nota)` dá o papel só enquanto nenhum operador opera, nunca a
+  uma pessoa de escritório, o primeiro operador e a volta se nenhum sobrar. Cada uma deixa a sua linha na trilha, pelo
+  sistema, com o motivo ou a nota e o papel do banco que rodou. Sem migração: funções e as duas ações da trilha.
+  `ops/emergencia_do_operador.sql`, 17 asserções, entre elas a de que nenhum papel do app, do trabalhador ou do
+  operador executa as duas.
+- **O roteiro escrito** em `docs/operacao/emergencia-do-operador.md`: quando usar e quando não, a confirmação da pessoa
+  por um canal fora da plataforma, o SQL de cada caso, as recusas, o que a pessoa vê depois e onde conferir a trilha.
+- **O console nomeia em quem se agiu.** A linha da trilha de um ato sobre uma pessoa ou um escritório diz o nome dela,
+  enquanto existe, no lugar do id (`admin.audit_events`, uma asserção a mais no console das trilhas).
+- **O ensaio** no projeto de desenvolvimento, com um operador inventado, apagado no fim, 10 conferências: no console com
+  o fator, ele "perde o aparelho"; o roteiro, rodado como `postgres`, tira o fator e a sessão; o caminho do primeiro
+  operador recusa porque há um operador; a página aberta do console vai à entrada; com a senha, a plataforma pede um
+  aparelho novo e o console abre; a trilha tem a linha do sistema, com o motivo e `postgres`. D4 segue esperando a
+  segunda conta de operador, que o dono indica.

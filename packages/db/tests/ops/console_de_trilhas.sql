@@ -2,7 +2,7 @@
 -- fifty in the database, newest first; the trail of what was done with what each action means, its author and its
 -- firm, one firm's alone when asked, and a search that matches every word; the entries with each sign-in and when it
 -- passed the second factor, each visit with the operator who opened it, and a deleted account's rows kept, unnamed.
-select plan(18);
+select plan(19);
 
 select tests.two_firms();
 select tests.operator();
@@ -42,7 +42,7 @@ select tests.sign_out();
 
 -- ---------- What was done ----------
 
-select set_config('tests.events', (select count(*) from ops.audit_events)::text, true);
+select set_config('tests.events', ((select count(*) from ops.audit_events) + 1)::text, true);
 select tests.as_operator();
 select throws_ok($$ select admin.audit_events(repeat('x', 121)) $$, '22023', 'search_invalid',
   'a search over 120 characters is refused');
@@ -58,6 +58,12 @@ select results_eq(
 select ok(not exists (select 1 from jsonb_array_elements(admin.audit_events('', 1, tests.id('firm_a')) -> 'rows') r
   where r ->> 'org_id' = tests.id('firm_b')::text), 'never another firm''s in it');
 select is(admin.audit_events('', 1, tests.id('firm_a')) ->> 'firm', 'Escritório de Teste A', 'and says which firm');
+select tests.sign_out();
+insert into ops.audit_events (org_id, actor_type, action, entity_type, entity_id)
+values (null, 'system', 'tests.probe', 'person', tests.id('person_b')::text);
+select tests.as_operator();
+select is((select r ->> 'entity_name' from jsonb_array_elements(admin.audit_events('', 1) -> 'rows') r
+  where r ->> 'entity_type' = 'person'), 'Pessoa B', 'an act on a person names her');
 select is((select array_agg(r ->> 'entity_id') from jsonb_array_elements(admin.audit_events('março agenda') -> 'rows') r),
   array['marco-a'], 'every word typed must match, in what the event kept too');
 select is(jsonb_array_length(admin.audit_events('', 2) -> 'rows'), current_setting('tests.events')::int - 50,
