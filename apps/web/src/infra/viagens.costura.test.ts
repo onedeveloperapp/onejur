@@ -222,6 +222,7 @@ const CALLS: Record<string, Call> = {
   "identidade.readPractice": { kind: "loader", run: (d, who) => fn(d, "identidade.readPractice")(who) },
   "identidade.readFirmProfile": { kind: "loader", run: (d, who) => fn(d, "identidade.readFirmProfile")(who) },
   "identidade.readSupportAccess": { kind: "loader", run: (d, who) => fn(d, "identidade.readSupportAccess")(who) },
+  "identidade.readAccessTrail": { kind: "loader", run: (d, who) => fn(d, "identidade.readAccessTrail")(who, 1) },
   "identidade.grantSupportAccess": {
     kind: "action",
     run: async (d) => {
@@ -344,6 +345,7 @@ const CALLS: Record<string, Call> = {
   "identidade.startFactor": { kind: "action", run: (d) => settle(fn(d, "identidade.startFactor")()) },
   "identidade.gateFor": none("identidade.gateFor", { code: "ok", operator: false }, "/inicio"),
   "identidade.maskEmail": none("identidade.maskEmail", "viagens@exemplo.test"),
+  "identidade.deviceOf": none("identidade.deviceOf", "Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36"),
   "identidade.nameOk": none("identidade.nameOk", "Viagens"),
   "identidade.passwordMissing": none("identidade.passwordMissing", "Senha-Forte1"),
   "identidade.safeNext": none("identidade.safeNext", "/inicio"),

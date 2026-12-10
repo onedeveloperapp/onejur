@@ -10,3 +10,4 @@ grant execute on function api.remove_bar_registration(uuid) to authenticated;
 grant execute on function api.rename_firm(text) to authenticated;
 grant execute on function api.set_firm_office(text, text, text, text, text, text, text, text, text, text) to authenticated;
 grant execute on function api.firm_profile_view() to authenticated;
+grant execute on function api.my_access_trail(integer) to authenticated;

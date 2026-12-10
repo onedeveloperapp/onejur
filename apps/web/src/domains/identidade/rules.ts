@@ -88,3 +88,45 @@ export function teamActions(
     leave: row.is_me && row.role !== "owner",
   };
 }
+
+export type Browser = "edge" | "opera" | "samsung" | "chrome" | "firefox" | "safari";
+export type System = "windows" | "iphone" | "ipad" | "android" | "chromeos" | "macos" | "linux";
+
+/**
+ * The browser and the system a sign-in came from, read from the agent the sign-in service kept (parity ID-014,
+ * OP-022), so a person tells their own entries apart: "Chrome no Windows". The order matters: Edge, Opera and Samsung
+ * Internet carry "Chrome" in their agent too, and Chrome carries "Safari"; an iPhone carries "Mac OS X". What it does
+ * not know is null, never a guess.
+ */
+export function deviceOf(agent: string | null | undefined): { browser: Browser | null; system: System | null } {
+  const a = agent ?? "";
+  const browser: Browser | null = /Edg(e|A|iOS)?\//u.test(a)
+    ? "edge"
+    : /OPR\/|Opera/u.test(a)
+      ? "opera"
+      : /SamsungBrowser\//u.test(a)
+        ? "samsung"
+        : /Chrome\/|CriOS\//u.test(a)
+          ? "chrome"
+          : /Firefox\/|FxiOS\//u.test(a)
+            ? "firefox"
+            : /Safari\//u.test(a) && /Version\//u.test(a)
+              ? "safari"
+              : null;
+  const system: System | null = /Windows NT/u.test(a)
+    ? "windows"
+    : /iPhone|iPod/u.test(a)
+      ? "iphone"
+      : /iPad/u.test(a)
+        ? "ipad"
+        : /Android/u.test(a)
+          ? "android"
+          : /CrOS/u.test(a)
+            ? "chromeos"
+            : /Macintosh|Mac OS X/u.test(a)
+              ? "macos"
+              : /Linux/u.test(a)
+                ? "linux"
+                : null;
+  return { browser, system };
+}

@@ -173,3 +173,34 @@ export async function readSupportAccess(claims: Claims): Promise<{ viewer: Viewe
   );
   return { viewer, access: results[0][0]?.access ?? null };
 }
+
+export type AccessEntry =
+  | {
+      kind: "signin";
+      at: string;
+      ip: string | null;
+      agent: string | null;
+      /** When that session passed the second factor; null when it never did. */
+      factor_at: string | null;
+      current: boolean;
+    }
+  | { kind: "visit"; at: string; ended_at: string | null; live: boolean; reason: string };
+
+export interface AccessTrail {
+  page: number;
+  size: number;
+  more: boolean;
+  rows: AccessEntry[];
+}
+
+/** The person's own sign-ins and the support's visits to their account (parity ID-014, OP-022), a page of twenty. */
+export async function readAccessTrail(
+  claims: Claims,
+  page: number,
+): Promise<{ viewer: Viewer; trail: AccessTrail | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ trail: AccessTrail }[]>`select api.my_access_trail(${page}) as trail`] as const,
+  );
+  return { viewer, trail: results[0][0]?.trail ?? null };
+}

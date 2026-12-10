@@ -36,6 +36,7 @@ export {
   transferOwnership,
 } from "./commands.ts";
 export {
+  readAccessTrail,
   readFirmProfile,
   readInvitation,
   readMyInvitations,
@@ -44,6 +45,7 @@ export {
   readSupportAccess,
   readTeam,
   readViewer,
+  type AccessTrail,
   type BarRegistration,
   type FirmFunction,
   type FirmProfile,
@@ -57,13 +59,16 @@ export {
   type TeamPerson,
 } from "./queries.ts";
 export {
+  deviceOf,
   gateFor,
   maskEmail,
   nameOk,
   passwordMissing,
   safeNext,
   teamActions,
+  type Browser,
   type PasswordRule,
+  type System,
   type TeamActions,
 } from "./rules.ts";
 export {
