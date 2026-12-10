@@ -14,4 +14,9 @@ export {
   type FirmsPage,
   type FoundingInvitation,
 } from "./queries.ts";
-export { refusal as operatorRefusal, t as operatorWords, type OperadorKey } from "./views/words.ts";
+export {
+  refusal as operatorRefusal,
+  refusals as operatorRefusals,
+  t as operatorWords,
+  type OperadorKey,
+} from "./views/words.ts";

@@ -6,7 +6,7 @@
 -- operator is no visit; the visit outlives the end of the authorization but not its own minutes; the operator ends
 -- it in a transaction that never enters it; and the firm reads its visits, never the operator's name, while firm B
 -- reads none of A's.
-select plan(43);
+select plan(55);
 
 -- Whether an insert into a table is refused because the transaction is read only (SQLSTATE 25006), which Postgres
 -- checks before the policies and the grants.
@@ -166,5 +166,48 @@ select tests.sign_out();
 select tests.sign_in(tests.id('person_b'));
 select api.my_viewer();
 select is(jsonb_array_length(api.support_access() -> 'visits'), 0, 'firm B reads none of A''s visits');
+
+-- ---------- The ends, kept as instants ----------
+
+select tests.sign_out();
+select is(
+  (select count(*)::int from ops.jobs j join core.support_authorizations a on a.id::text = j.key
+   where j.kind = 'core.support_access_lapse' and j.run_at = a.ends_at and a.org_id = tests.id('firm_a')),
+  2, 'each authorization''s end is a job at its instant'
+);
+select ok(
+  exists (select 1 from ops.jobs j join ops.support_visits v on v.id::text = j.key
+          where j.kind = 'ops.support_visit_lapse' and v.id = tests.id('visit') and j.run_at = v.ends_at and j.org_id is null),
+  'and each visit''s end, with no firm on the job'
+);
+select is(
+  worker.support_access_lapse((select id from core.support_authorizations where org_id = tests.id('firm_a')
+                               order by ends_at limit 1)),
+  'nothing', 'an access already ended is left as it was'
+);
+insert into core.support_authorizations (org_id, granted_by, ends_at)
+values (tests.id('firm_b'), tests.id('person_b'), now() + interval '1 hour');
+select tests.keep('access_b', (select id from core.support_authorizations where org_id = tests.id('firm_b')));
+select is(worker.support_access_lapse(tests.id('access_b')), 'not_due', 'an access before its end waits for it');
+update core.support_authorizations set granted_at = now() - interval '2 hours', ends_at = now() - interval '1 hour'
+where id = tests.id('access_b');
+select is(worker.reconcile_support_access_lapse(), 0, 'with its job waiting, the net finds nothing');
+delete from ops.jobs where kind = 'core.support_access_lapse' and key = tests.id('access_b')::text;
+select is(worker.reconcile_support_access_lapse(), 1, 'the net puts back the end the queue lost');
+select is(worker.support_access_lapse(tests.id('access_b')), 'lapsed', 'an access past its end closes');
+select is(
+  (select ended_at = ends_at and ended_by is null from core.support_authorizations where id = tests.id('access_b')),
+  true, 'at its own end, ended by no one'
+);
+select is(
+  (select count(*)::int from ops.audit_events where action = 'support.access_lapsed' and actor_type = 'system'),
+  1, 'and the trail says it ended by its time'
+);
+select is(worker.support_visit_lapse(tests.id('visit')), 'nothing', 'a visit the operator ended is left as it was');
+select is(worker.reconcile_support_visit_lapse(), 1, 'the net finds the old visit still open');
+select is(
+  worker.support_visit_lapse((select id from ops.support_visits where reason = 'Uma visita antiga')),
+  'lapsed', 'and its end closes it'
+);
 
 select * from finish();

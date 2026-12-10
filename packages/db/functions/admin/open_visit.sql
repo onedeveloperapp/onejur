@@ -44,6 +44,9 @@ begin
   insert into ops.support_visits (operator_id, operator_session, user_id, org_id, authorization_id, reason, ends_at)
   values (me, session, p_user, firm, allowed, reason, now() + make_interval(mins => minutes))
   returning id into made;
+  -- The visit's end is a kept instant: ops.support_visit_lapse closes the row then (no firm on the job: the operator
+  -- enqueues for no firm of their own).
+  perform private.enqueue('ops.support_visit_lapse', made::text, null, '{}'::jsonb, now() + make_interval(mins => minutes));
   perform private.record_audit('support.visit_started', firm, 'person', p_user::text,
     jsonb_build_object('visit', made, 'reason', reason, 'minutes', minutes));
   perform private.notify(p_user, firm, 'suporte', 'identidade.support_visit_started', 'visit:' || made::text,

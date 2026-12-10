@@ -2,6 +2,7 @@
 // refusals a team act may meet, and the body of the invitation, read when it is shown.
 import {
   identityRefusal,
+  identityRefusals,
   identityWords as t,
   readTeam,
   type FirmFunction,
@@ -32,7 +33,7 @@ export function roleWord(role: FirmRole): string {
 
 /** The words of the codes a team act may be refused with, for the islands that say them. */
 export function refusals(codes: readonly string[]): Record<string, string> {
-  return Object.fromEntries(codes.map((code) => [code, identityRefusal(code)]));
+  return identityRefusals(codes);
 }
 
 const INVITE_CODES = [

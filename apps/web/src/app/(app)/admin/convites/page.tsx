@@ -1,6 +1,6 @@
 // The invitations to found a firm (parity OP-001; D5): the operator invites an address to found a firm and
 // follows the invitations; once one is used, its firm is in the list of firms. The account, never its content (D43).
-import { readFoundingInvitations, operatorRefusal, operatorWords as t } from "../../../../domains/operador/index.ts";
+import { readFoundingInvitations, operatorRefusals, operatorWords as t } from "../../../../domains/operador/index.ts";
 import { currentClaims, requestOrigin } from "../../../../infra/session.ts";
 import { Chip } from "../../../../ui/chip.tsx";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
@@ -15,7 +15,7 @@ const day = new Intl.DateTimeFormat("pt-BR", {
   year: "numeric",
 });
 
-const ERRORS = ["email_invalid", "firm_name_invalid", "not_operator", "invalid"] as const;
+const ERRORS = ["email_invalid", "firm_name_invalid"] as const;
 
 export default async function AdminInvitations() {
   const claims = await currentClaims();
@@ -39,7 +39,7 @@ export default async function AdminInvitations() {
             done: t("invite.done"),
             copy: t("invite.copy"),
             copied: t("invite.copied"),
-            errors: Object.fromEntries(ERRORS.map((code) => [code, operatorRefusal(code)])),
+            errors: operatorRefusals(ERRORS),
             failed: t("error.failed"),
           }}
         />

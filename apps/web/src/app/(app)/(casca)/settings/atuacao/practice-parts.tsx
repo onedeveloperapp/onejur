@@ -1,7 +1,12 @@
 // What the page of "Atuação profissional" and its side panel share (parity ID-020): the kinds
 // of a registration, the words of the refusals, and the body of the panel, read when it opens.
 import { UFS } from "@onejur/fields";
-import { identityRefusal, identityWords as t, readPractice } from "../../../../../domains/identidade/index.ts";
+import {
+  identityRefusal,
+  identityRefusals,
+  identityWords as t,
+  readPractice,
+} from "../../../../../domains/identidade/index.ts";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Skeleton } from "../../../../../ui/skeleton.tsx";
@@ -18,7 +23,7 @@ export const REFUSALS = [
 ] as const;
 
 export function refusals(): Record<string, string> {
-  return Object.fromEntries(REFUSALS.map((code) => [code, identityRefusal(code)]));
+  return identityRefusals(REFUSALS);
 }
 
 export function kindWord(kind: "principal" | "suplementar"): string {

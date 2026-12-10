@@ -341,6 +341,7 @@ const CALLS: Record<string, Call> = {
   "identidade.passwordMissing": none("identidade.passwordMissing", "Senha-Forte1"),
   "identidade.safeNext": none("identidade.safeNext", "/inicio"),
   "identidade.identityRefusal": none("identidade.identityRefusal", "failed"),
+  "identidade.identityRefusals": none("identidade.identityRefusals", ["not_allowed"]),
   "identidade.identityWords": none("identidade.identityWords", "sign_out"),
   // The operator's: refused by admin for a person who is not an operator, inside the one transaction.
   "operador.readFoundingInvitations": {
@@ -423,6 +424,7 @@ const CALLS: Record<string, Call> = {
     },
   },
   "operador.operatorRefusal": none("operador.operatorRefusal", "failed"),
+  "operador.operatorRefusals": none("operador.operatorRefusals", ["reason_invalid"]),
   "operador.operatorWords": none("operador.operatorWords", "console.title"),
 };
 

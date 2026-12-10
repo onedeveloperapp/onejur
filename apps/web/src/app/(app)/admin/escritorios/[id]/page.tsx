@@ -14,7 +14,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import {
-  operatorRefusal,
+  operatorRefusals,
   operatorWords as t,
   readFirmAccount,
   readFirmModules,
@@ -47,14 +47,11 @@ const CODES = [
   "module_coming_soon",
   "module_not_found",
   "firm_not_found",
-  "not_operator",
-  "invalid",
   "reason_invalid",
   "visit_self",
   "visit_operator",
   "visit_no_firm",
   "support_not_authorized",
-  "in_visit",
 ];
 const REASON = {
   label: t("dossier.visit_reason"),
@@ -70,7 +67,7 @@ function actsWords(): ActsWords {
     save: t("dossier.save"),
     working: t("dossier.working"),
     failed: t("error.failed"),
-    errors: Object.fromEntries(CODES.map((code) => [code, operatorRefusal(code)])),
+    errors: operatorRefusals(CODES),
   };
 }
 

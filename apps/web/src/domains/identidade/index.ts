@@ -65,4 +65,9 @@ export {
   type PasswordRule,
   type TeamActions,
 } from "./rules.ts";
-export { refusal as identityRefusal, t as identityWords, type IdentidadeKey } from "./views/words.ts";
+export {
+  refusal as identityRefusal,
+  refusals as identityRefusals,
+  t as identityWords,
+  type IdentidadeKey,
+} from "./views/words.ts";

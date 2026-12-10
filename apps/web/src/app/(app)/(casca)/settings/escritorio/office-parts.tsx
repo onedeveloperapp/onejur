@@ -1,7 +1,12 @@
 // What the page of "Dados do escritório" and its side panel share (parity ID-021, ID-022): the words of the form and
 // its refusals, and the body of the panel, read when it opens; only who manages the firm account changes the data.
 import { UFS } from "@onejur/fields";
-import { identityRefusal, identityWords as t, readFirmProfile } from "../../../../../domains/identidade/index.ts";
+import {
+  identityRefusal,
+  identityRefusals,
+  identityWords as t,
+  readFirmProfile,
+} from "../../../../../domains/identidade/index.ts";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
@@ -46,7 +51,7 @@ function officeWords(): OfficeWords {
     save: t("settings.save"),
     saving: t("settings.saving"),
     failed: identityRefusal("failed"),
-    errors: Object.fromEntries(REFUSALS.map((code) => [code, identityRefusal(code)])),
+    errors: identityRefusals(REFUSALS),
   };
 }
 

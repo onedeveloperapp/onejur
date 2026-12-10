@@ -4,7 +4,7 @@
 // it at any moment. The page follows the database (the mark suporte), so a visit that starts or ends shows at once.
 import { CheckCircleIcon, ClockCounterClockwiseIcon, LifebuoyIcon } from "@phosphor-icons/react/ssr";
 import {
-  identityRefusal,
+  identityRefusals,
   identityWords as t,
   readSupportAccess,
   type SupportAccess,
@@ -26,7 +26,7 @@ const ZONE = "America/Sao_Paulo";
 const DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: ZONE, day: "2-digit", month: "2-digit", year: "numeric" });
 const TIME = new Intl.DateTimeFormat("pt-BR", { timeZone: ZONE, hour: "2-digit", minute: "2-digit" });
 const HOURS = [1, 4, 24, 72, 168] as const;
-const CODES = ["hours_invalid", "note_invalid", "not_allowed", "in_visit", "no_firm", "invalid"];
+const CODES = ["hours_invalid", "note_invalid", "not_allowed"];
 
 function Visit({ visit }: { visit: SupportAccess["visits"][number] }) {
   const start = new Date(visit.started_at);
@@ -71,7 +71,7 @@ export default async function SupportPage() {
     value: String(hours),
     label: t(`support.hours_${hours}`),
   }));
-  const errors = Object.fromEntries(CODES.map((code) => [code, identityRefusal(code)]));
+  const errors = identityRefusals(CODES);
   return (
     <>
       {header}

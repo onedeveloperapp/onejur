@@ -13,3 +13,15 @@ export function refusal(code: string): string {
   const key = `error.${code}` as IdentidadeKey;
   return key in messages ? t(key) : t("error.failed");
 }
+
+/**
+ * The codes any command may answer whatever it does: a support visit, where nothing is saved (parity OP-017), a
+ * session that ended, a person no longer in the firm, a value the form let through. A screen's words always cover
+ * them, so a refusal is never said in the general words when it has its own.
+ */
+const ANY_COMMAND = ["in_visit", "no_session", "no_firm", "invalid"] as const;
+
+/** The words of the codes a screen's acts may be refused with, the ones every command may answer included. */
+export function refusals(codes: readonly string[] = []): Record<string, string> {
+  return Object.fromEntries([...ANY_COMMAND, ...codes].map((code) => [code, refusal(code)]));
+}

@@ -6,6 +6,7 @@ import { BellSimpleIcon, SignOutIcon, UserCircleIcon, WhatsappLogoIcon } from "@
 import type { ReactNode } from "react";
 import {
   identityRefusal,
+  identityRefusals,
   identityWords as t,
   readProfile,
   type IdentidadeKey,
@@ -47,7 +48,7 @@ function saveWords(): SaveWords {
     saved: t("settings.saved"),
     unchanged: t("settings.unchanged"),
     failed: identityRefusal("failed"),
-    errors: Object.fromEntries(SAVE_CODES.map((code) => [code, identityRefusal(code)])),
+    errors: identityRefusals(SAVE_CODES),
   };
 }
 
@@ -58,12 +59,7 @@ function actsWords(): ActsWords {
     save: t("settings.save"),
     working: t("settings.working"),
     failed: identityRefusal("failed"),
-    errors: Object.fromEntries(
-      (["owner_transfers_first", "not_a_member", "no_firm", "no_session"] as const).map((code) => [
-        code,
-        identityRefusal(code),
-      ]),
-    ),
+    errors: identityRefusals(["owner_transfers_first", "not_a_member"]),
   };
 }
 

@@ -1,7 +1,7 @@
 // The new password (parity ID-006), with the session the e-mail's link opened, or from Perfil (ID-039), where it goes
 // back; under the rules of the sign-up.
 import type { Metadata } from "next";
-import { identityWords as t } from "../../../../domains/identidade/index.ts";
+import { identityRefusals, identityWords as t } from "../../../../domains/identidade/index.ts";
 import { currentClaims } from "../../../../infra/session.ts";
 import { ButtonLink } from "../../../../ui/button.tsx";
 import { Logo } from "../../../../ui/logo.tsx";
@@ -26,7 +26,11 @@ export default async function NewPasswordPage({ searchParams }: { searchParams: 
             hint: t("field.password_hint"),
             save: t("password.save"),
             saving: t("password.saving"),
-            errors: { password_weak: t("error.password_weak"), unavailable: t("error.unavailable") },
+            errors: {
+              ...identityRefusals(),
+              password_weak: t("error.password_weak"),
+              unavailable: t("error.unavailable"),
+            },
             failed: t("error.failed"),
           }}
         />

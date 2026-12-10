@@ -661,3 +661,40 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   linha inteira, os outros quatro ficam dois a dois). Achou também o escritório inventado da caminhada das
   configurações, que a limpeza daquela vez não apagou: apagado. O CI aplicou a 0017 no projeto de desenvolvimento
   (6decd4f).
+
+## 2026-12-10 · F1, a visita de suporte e a autorização do escritório
+
+- **O banco (0018, 0019).** `core.support_authorizations` (uma aberta por escritório; uma nova fecha a anterior) e
+  `ops.support_visits` (presa à sessão AAL2 verificada do operador, uma por vez, com a autorização sob a qual veio).
+  `private.visit_enter()`, na primeira linha de `api.my_viewer()`: para a sessão do operador com uma visita viva presa
+  a ela, a transação vira somente leitura e as claims passam a ser as da pessoa, então o Postgres recusa toda escrita
+  (25006), sem gatilho nem conferência em cada função; `private.session_alive()` confere a visita, o operador e a
+  sessão dele. Os comandos `api.grant_support_access(horas, nota)` (quem gerencia a conta ou é sócio, de 1 hora ao
+  teto da configuração, 168, nota até 300), `api.end_support_access()`, a leitura `api.support_access()` (se pode
+  entrar, quem deixou, até quando e as 10 últimas visitas com a pessoa e o motivo, nunca o operador),
+  `admin.open_visit(pessoa, motivo)` (motivo de 8 a 500; nunca a si, a outro operador nem a quem não tem escritório; só
+  com autorização em vigor; a pessoa avisada no sino) e `admin.end_visit()`. O fim do acesso e o da visita são
+  instantes guardados (0019): `core.support_access_lapse` e `ops.support_visit_lapse` fecham a linha na hora, cada um
+  com a sua rede, e o cartão e a lista abertos numa tela se movem pela marca `suporte`. `ops/visita.sql`, 55
+  asserções, entre elas a de que toda tabela do catálogo recusa uma inserção numa visita.
+- **O servidor e as telas.** `write()` e `operatorWrite()` recusam `in_visit` antes de abrir a transação; o serviço de
+  login, que age sobre a conta do operador, recusa numa visita o fator, o aparelho novo e a senha; encerrar a visita
+  lê fora dela (`operatorBeyondVisit`), e sair da conta encerra a visita antes. A faixa da visita no topo da casca
+  diz a pessoa, o escritório, "Nada é gravado." e a hora do fim, com "Encerrar a visita", que volta ao dossiê; o
+  console fica fechado durante a visita. No dossiê, "Entrar como" no "⋯" de cada pessoa, com o motivo, só quando o
+  escritório deixou, e o fato "Suporte" diz até quando. Em Configurações, "Acesso do suporte": por quanto tempo e a
+  nota, mudar o prazo, encerrar, e as visitas; quem não gerencia lê e não muda. Segurança, numa visita, diz que o
+  segundo fator da pessoa não aparece nem muda.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com um operador, um escritório, uma titular e um membro
+  inventados, apagados no fim, 39 conferências: a titular abre o acesso por 4 horas com uma nota, e a nota continua no
+  campo; o membro, num celular, lê que o suporte pode entrar e não acha como mudar; o dossiê diz até quando e oferece
+  "Entrar como", cujo diálogo nomeia a pessoa; a visita leva ao Início da pessoa com a faixa (no celular também), o
+  Perfil mostra o nome dela, salvar é recusado em palavras com o que foi digitado mantido e o banco guarda o nome de
+  antes; Segurança não mostra fator nem troca de aparelho; o console espera o fim da visita; o membro lê no sino que o
+  suporte entrou, com o motivo; a lista das visitas mostra a visita com o motivo e nunca o nome do operador; encerrar
+  volta ao dossiê, e a trilha tem a autorização, o começo e o fim; encerrado o acesso, o dossiê não oferece visita; e
+  sair da conta no meio de uma visita a encerra. Nenhum erro de página. Ela achou que salvar numa visita dizia "Não foi
+  possível salvar.": cada página só listava as próprias recusas. As palavras das recusas que qualquer comando pode
+  dar (a visita, a sessão, o escritório, o dado inválido) passaram a vir de uma lista de cada domínio
+  (`identityRefusals`, `operatorRefusals`), e a lição foi para o `product-screen`. O CI aplicou a 0018 no projeto de
+  desenvolvimento (0ef7cab).
