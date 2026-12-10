@@ -22,5 +22,12 @@
   "email.alert.preview": "{where}, na janela das {since}",
   "email.alert.note": "Você recebe este aviso porque opera a plataforma {brand}. Vem no máximo um por condição a cada hora.",
   "email.alert.no_code": "nenhum",
-  "email.alert.since": "{time} de {day}, horário de Brasília"
+  "email.alert.since": "{time} de {day}, horário de Brasília",
+  "waiting.attention": "Esperando por você",
+  "waiting.notices": "Avisos",
+  "waiting.new": "novo",
+  "waiting.empty_title": "Nada espera você agora",
+  "waiting.empty_line": "Quando algo precisar de você, o {brand} põe aqui e conta no sino.",
+  "waiting.unknown": "Algo espera você.",
+  "waiting.notice_unknown": "Um aviso do {brand}."
 }

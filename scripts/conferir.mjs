@@ -130,6 +130,8 @@ const steps = [
 async function budgets() {
   const server = spawn("npx next start --port 3200", {
     cwd: path.join(ROOT, "apps", "web"),
+    // The kit's page draws the frame with invented data, so it measures the shell without a session.
+    env: { ...process.env, KIT_PAGE: "on" },
     shell: true,
     stdio: "ignore",
   });

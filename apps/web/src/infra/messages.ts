@@ -1,0 +1,26 @@
+// The words of a key the database names (docs/PLANO.md 4.6): an attention's or a notice's message_key is
+// "<domain>.<key>" in that domain's catalog, filled on the server with the row's values (ids and numbers). A key no
+// catalog has, or a value the text asks and the row lacks, answers null, and the screen says it in general words: a
+// "{name}" never reaches a person. Each domain with a catalog is listed here (the one file the lint lets read a
+// domain's catalog), and a test holds the list to the catalogs that exist.
+import plataforma from "../domains/plataforma/messages.pt-BR.json" with { type: "json" };
+import { fill } from "./catalog.ts";
+
+const CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>> = { plataforma };
+
+export const CATALOG_DOMAINS = Object.keys(CATALOGS);
+
+export function message(key: string, values: Readonly<Record<string, unknown>> = {}): string | null {
+  const dot = key.indexOf(".");
+  const text = dot > 0 ? CATALOGS[key.slice(0, dot)]?.[key.slice(dot + 1)] : undefined;
+  if (text === undefined) return null;
+  const plain: Record<string, string | number> = {};
+  for (const [name, value] of Object.entries(values)) {
+    if (typeof value === "string" || typeof value === "number") plain[name] = value;
+  }
+  try {
+    return fill(text, plain);
+  } catch {
+    return null;
+  }
+}

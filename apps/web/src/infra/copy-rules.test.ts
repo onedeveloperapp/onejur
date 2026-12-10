@@ -49,9 +49,13 @@ function problems(text: string): string[] {
 
 describe("the copy a person reads", () => {
   it("has no dash, exclamation mark, emoji, banned word or misspelled name on any screen outside the operator's console", () => {
-    const screens = files(path.join(src, "app"), (n) => n.endsWith(".tsx")).filter(
-      (f) => !f.includes(`${path.sep}admin${path.sep}`),
-    );
+    // The pages, the kit and every domain's views: wherever a .tsx writes what a person reads.
+    const screens = [
+      ...files(path.join(src, "app"), (n) => n.endsWith(".tsx")),
+      ...files(path.join(src, "ui"), (n) => n.endsWith(".tsx")),
+      ...files(path.join(src, "domains"), (n) => n.endsWith(".tsx")),
+    ].filter((f) => !f.includes(`${path.sep}admin${path.sep}`));
+    expect(screens.length).toBeGreaterThan(0);
     const found: string[] = [];
     for (const file of screens) {
       for (const text of visibleTexts(fs.readFileSync(file, "utf8"))) {
@@ -61,8 +65,12 @@ describe("the copy a person reads", () => {
     expect(found).toEqual([]);
   });
 
-  it("has none of them in any domain's catalog, and names the product only as {brand}", () => {
-    const catalogs = files(path.join(src, "domains"), (n) => n === "messages.pt-BR.json");
+  it("has none of them in any catalog, a domain's or the kit's, and names the product only as {brand}", () => {
+    const catalogs = [
+      ...files(path.join(src, "domains"), (n) => n === "messages.pt-BR.json"),
+      ...files(path.join(src, "ui"), (n) => n === "messages.pt-BR.json"),
+    ];
+    expect(catalogs.length).toBeGreaterThan(1);
     const found: string[] = [];
     for (const file of catalogs) {
       const walk = (value: unknown, key: string) => {

@@ -435,3 +435,48 @@ partições.
 - **D4:** um operador por enquanto, indicado pelo usuário; o segundo quando ele o indicar.
 - **D11 saiu do plano:** o domínio e a busca do nome no INPI são da gestão do projeto, não do desenvolvimento. O código
   lê o domínio como configuração, e o que depende dele (o remetente, os PSC, os sites dos escritórios) espera esse dado.
+
+## 2026-12-10 · O kit e a moldura da área logada (o resto de F0)
+
+- **Os tokens nas três raízes.** `globals.css` lê `common.css` e `blue.css` de `@onejur/design-tokens` e só dá nome aos
+  tokens para o Tailwind 4 (`bg-background-paper`, `text-text-primary`, `border-grey-100`, `rounded-xl`), com a paleta
+  do próprio Tailwind desligada, para uma tela não cair num cinza ou num azul que a identidade não tem; as tintas de
+  fundo (`bg-primary-tint`, `bg-warning-tint`) misturam a cor com o papel, e as palavras ficam nas cores de texto. A
+  Urbanist entra por `next/font` em cada layout raiz (`src/ui/font.ts`), servida pelo próprio app, e a escala de
+  tamanhos é a do canvas (13, 14, 15, 18, 22, 26, 32 e 40 pixels).
+- **O kit em `src/ui/`**, desenhado como no canvas aprovado (D2), em componentes de servidor com ilhas só onde há
+  interação: `Button` e `ButtonLink`, `IconButton`, `Badge`, `Chip`, `Avatar`, `Field`, `Card`, `CardTitle`,
+  `SectionTitle`, `NumberCard`, `CardFailed` (com `RetryButton`, que lê a página de novo), `EmptyState`, `Notice`,
+  `StateLine` ("o OneJur está fazendo", que não segura a tela), `PageHeader` com `InfoHint` (a dica de até 200
+  caracteres atrás de um botão de verdade), `AttentionList`, `Skeleton`, `CardSkeleton`, `PageSkeleton`, `LiveLine`
+  ("Conferido às" e "Não foi possível conferir desde", com "Tentar de novo"), `Drawer` (o diálogo modal do navegador),
+  `NavLink`, `Shell` e `Logo`. As palavras do kit estão no seu catálogo (`src/ui/messages.pt-BR.json`); uma ilha recebe
+  do servidor só o texto que mostra. Os ícones são do Phosphor pela entrada de servidor, e os nomes que são dado (o
+  ícone de um tipo de atenção) passam por `src/ui/icons-by-name.tsx`, que nenhuma ilha importa. Os outros componentes
+  da lista de 4.6 (as tabelas, os gráficos, o mapa, o calendário, o assistente de configuração, as abas) entram com a
+  primeira tela que precisar de cada um.
+- **A vida da tela numa ilha só.** `LiveMarks` virou `LiveRoot` (`src/infra/live/live-root.tsx`), que segura a área
+  logada inteira: segue os tópicos que a moldura mostra (a contagem do sino, os nomes) mais os que cada parte da página
+  declara com `LiveTopics`, relê a página quando um deles anda ou quando o atraso do trabalhador muda, e diz à
+  `LiveLine` quando a tela foi conferida e, se a conferência falha, desde quando.
+- **A moldura** é o layout de `(app)/(casca)`: o menu (só o Início por enquanto: um item entra com a sua página,
+  registrado em `docs/temporario.json`), o cabeçalho com o nome do escritório, o sino com quantas coisas esperam a
+  pessoa e as iniciais dela, e a linha "o OneJur está atrasado". O nome do escritório e o da pessoa vêm de
+  `api.my_frame()`, lida com `my_viewer` e as marcas numa transação (`readFrame`), com o seu teste de dois escritórios.
+  Quem não entrou, ou cuja sessão acabou, é mandado para entrar no próprio layout, acima de toda fronteira de
+  carregamento, para a resposta ser um redirecionamento de verdade; cada rota tem o seu `loading.tsx` com
+  `PageSkeleton`.
+- **A gaveta do que espera.** O sino leva a `/espera`; de uma página da área logada, a rota interceptada
+  `@gaveta/(.)espera` abre a lista na gaveta por cima da página, lida só nesse momento; o endereço aberto por si mostra
+  a página inteira. A lista junta as linhas de atenção (`api.my_attention`) e os avisos do sino (`api.my_bell`), com as
+  palavras do catálogo de cada domínio pela `message_key` (`src/infra/messages.ts`, o único arquivo que o lint deixa ler
+  o catálogo de um domínio); uma linha sem palavras ainda é listada, em palavras gerais, para a lista nunca discordar
+  da contagem. Abrir a lista marca os avisos como vistos (`bellSeen`).
+- **A página do kit** (`/kit`, só com `KIT_PAGE=on`) desenha cada parte nos estados do canvas, dentro da moldura, com
+  dados inventados e sem sessão. A CI a serve com `KIT_PAGE=on` e mede nela o JavaScript da casca: 201,9 kB, abaixo dos
+  230 kB de `budgets.json`; a entrada passou a 178,7 kB com o campo e o botão do kit. O início, a entrada, a página da
+  sessão e a página do site foram refeitos com o kit.
+- **Os testes:** a regra de texto passou a ler também o kit e as telas dos domínios, e o seu catálogo; o leitor de
+  catálogos conhece todo domínio que tem um; as horas e os dias contam no fuso de São Paulo; a lista do que espera diz o
+  que venceu, o que vence hoje e amanhã, e só segue o link de um aviso dentro do app; o contador de viagens conta
+  `readFrame`, `readWaiting` e `bellSeen`, e deixa de fora as telas de um domínio, que leem o que um leitor lhes deu.

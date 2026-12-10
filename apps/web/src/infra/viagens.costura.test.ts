@@ -39,7 +39,15 @@ const reservation = { purpose: "upload", name: "Viagens.pdf", mime: "application
 /** Every function of every door, with how it is called; a refusal still counts its transaction. */
 const CALLS: Record<string, Call> = {
   "plataforma.readMarks": { kind: "loader", run: (d, who) => fn(d, "plataforma.readMarks")(who, randomUUID()) },
-  "plataforma.readKit": { kind: "loader", run: (d, who) => fn(d, "plataforma.readKit")(who) },
+  "plataforma.readFrame": { kind: "loader", run: (d, who) => fn(d, "plataforma.readFrame")(who) },
+  "plataforma.readWaiting": { kind: "loader", run: (d, who) => fn(d, "plataforma.readWaiting")(who) },
+  "plataforma.bellSeen": {
+    kind: "action",
+    run: async (d) => {
+      const seen = (await fn(d, "plataforma.bellSeen")({})) as { ok: boolean };
+      expect(seen.ok).toBe(true);
+    },
+  },
   "documentos.readFileToOpen": {
     kind: "loader",
     run: (d, who) => fn(d, "documentos.readFileToOpen")(who, randomUUID()),
@@ -132,7 +140,8 @@ describe.skipIf(!url)("the trips of each loader and action", () => {
   it("calls every function each domain's door exports, and nothing the doors do not have", () => {
     const exported = Object.entries(doors).flatMap(([domain, door]) =>
       Object.entries(door)
-        .filter(([, value]) => typeof value === "function")
+        // A view (a component, named in PascalCase) reads only what a loader gave it: the loaders are counted.
+        .filter(([name, value]) => typeof value === "function" && /^[a-z]/u.test(name))
         .map(([name]) => `${domain}.${name}`),
     );
     expect(exported.length).toBeGreaterThan(0);
@@ -159,7 +168,7 @@ describe.skipIf(!url)("the trips of each loader and action", () => {
 
   it("counts every transaction of the work it wraps, and none outside it", async () => {
     const { transactions } = await db.counted(async () => {
-      await fn(doors, "plataforma.readKit")(who);
+      await fn(doors, "plataforma.readFrame")(who);
       await fn(doors, "plataforma.readMarks")(who);
     });
     expect(transactions).toBe(2);

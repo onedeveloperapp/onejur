@@ -1,16 +1,18 @@
 {
   "javascript": {
-    "about": "Gzipped JavaScript a route downloads on a first visit (docs/PLANO.md 4.8, measure 7). Next 16 with React 19 starts every App Router page near 177 kB (React DOM 70, the Next client 45, the rest about 60), so the plan's 115/150/170 kB were rebased on 2026-12-09: the public site 185 kB, the light pages 190 kB, the logged shell 230 kB. A route that grows more than ratchetKb over its recorded size fails.",
+    "about": "Gzipped JavaScript a route downloads on a first visit (docs/PLANO.md 4.8, measure 7). Next 16 with React 19 starts every App Router page near 177 kB (React DOM 70, the Next client 45, the rest about 60), so the plan's 115/150/170 kB were rebased on 2026-12-09: the public site 185 kB, the light pages 190 kB, the logged shell 230 kB, measured on the kit's page (/kit, served with KIT_PAGE=on), which draws the frame and its islands with invented data and no session. A route that grows more than ratchetKb over its recorded size fails.",
     "ratchetKb": 5,
     "routes": {
       "/": 185,
       "/entrar": 190,
-      "/sessao": 190
+      "/sessao": 190,
+      "/kit": 230
     },
     "recorded": {
-      "/": 177.4,
-      "/entrar": 174.9,
-      "/sessao": 177.5
+      "/": 177.5,
+      "/entrar": 178.7,
+      "/sessao": 177.5,
+      "/kit": 201.9
     }
   },
   "idle": {

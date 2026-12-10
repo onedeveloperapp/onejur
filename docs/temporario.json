@@ -3,38 +3,25 @@
   "entries": [
     {
       "id": "inicio-prova-do-caminho",
-      "what": "O /inicio mostra só a prova do caminho de uma requisição (as reivindicações conferidas, uma transação, my_viewer e uma leitura), sem o início de verdade.",
-      "owner": "dono",
+      "what": "O /inicio, já na moldura e feito com o kit, mostra só o \"Conferido às\" e o que espera a pessoa, sem o início de verdade (a saudação, os números, os casos que andaram).",
+      "owner": "sessao",
       "decision": "D2",
-      "ends_when": "O dono aprova o canvas da D2 e a fase que constrói o início (F7) o entrega.",
-      "review_on": "2026-12-16",
+      "ends_when": "F7 constrói o início sobre o canvas aprovado da D2.",
+      "review_on": "2027-02-01",
       "leaves_with": {
-        "paths": ["apps/web/src/app/(app)/inicio/page.tsx"],
-        "notes": "O texto de NOTES e a lista crua das marcas saem; a leitura readMarks continua no domínio plataforma."
+        "paths": ["apps/web/src/app/(app)/(casca)/inicio/page.tsx"],
+        "notes": "A página é trocada pela de F7; a moldura, o kit e a leitura do que espera ficam."
       }
     },
     {
-      "id": "casca-logada-sem-moldura",
-      "what": "A área logada não tem moldura: sem menu, sem o cabeçalho com o sino e a gaveta do que espera, sem a linha \"o OneJur está atrasado\".",
-      "owner": "dono",
-      "decision": "D2",
-      "ends_when": "O dono aprova o canvas da D2 e F0 constrói o kit e a moldura com ele.",
-      "review_on": "2026-12-16",
+      "id": "menu-so-com-o-inicio",
+      "what": "O menu da área logada tem só o Início: um item entra com a sua página, para nenhum link dar numa página que não existe.",
+      "owner": "sessao",
+      "ends_when": "As fases que constroem Hoje, Casos, Atendimento, Prazos e audiências, Agenda e Configurações põem cada uma o seu item, na ordem do canvas aprovado da D2.",
+      "review_on": "2027-01-15",
       "leaves_with": {
-        "paths": ["apps/web/src/app/(app)/layout.tsx"],
-        "notes": "O layout raiz ganha a moldura; o comentário que diz que ela falta sai."
-      }
-    },
-    {
-      "id": "pagina-do-kit-so-com-marcas",
-      "what": "A página do kit (só em desenvolvimento, com KIT_PAGE=on) mostra só a vida de uma tela, as marcas do escritório e a releitura, sem os componentes do kit.",
-      "owner": "dono",
-      "decision": "D2",
-      "ends_when": "Os componentes do kit chegam depois do canvas da D2 e a página passa a mostrá-los.",
-      "review_on": "2026-12-16",
-      "leaves_with": {
-        "paths": ["apps/web/src/app/(app)/kit/page.tsx"],
-        "notes": "A página fica, nunca publicada; sai só o conteúdo de demonstração das marcas."
+        "paths": ["apps/web/src/app/(app)/(casca)/menu.tsx"],
+        "notes": "O menu passa a ser feito dos itens das páginas; o comentário que diz que eles faltam sai."
       }
     },
     {

@@ -1,5 +1,5 @@
-// Every read of the platform's domain (docs/PLANO.md 5.1): the marks that make a screen live and what waits on the
-// person, each in the one transaction of read(), with my_viewer.
+// Every read of the platform's domain (docs/PLANO.md 5.1): the frame of the logged area, the marks that make a screen
+// live and what waits on the person, each in the one transaction of read(), with my_viewer.
 import { read, type Claims, type Viewer } from "../../infra/db.ts";
 
 export interface Marks {
@@ -9,6 +9,11 @@ export interface Marks {
   platform: number;
   /** True when the worker has not beaten for a while: OneJur's own work may take longer. */
   worker_late: boolean;
+}
+
+export interface Frame {
+  firmName: string | null;
+  personName: string | null;
 }
 
 /** The marks of the firm, and of one case when it is asked (a UUID; anything else reads none). */
@@ -23,17 +28,63 @@ export async function readMarks(
   return { viewer, marks: results[0][0]?.marks ?? null };
 }
 
-/** The kit's page: the marks and the open lines of attention, in one transaction. */
-export async function readKit(
-  claims: Claims,
-): Promise<{ viewer: Viewer; marks: Marks | null; attention: { kind: string; subject_id: string }[] }> {
+/** The frame of the logged area: who reads, the names it shows and the marks it renders with, in one transaction. */
+export async function readFrame(claims: Claims): Promise<{ viewer: Viewer; frame: Frame; marks: Marks | null }> {
   const { viewer, results } = await read(
     claims,
     (tx) =>
       [
+        tx<{ firm_name: string | null; person_name: string | null }[]>`select * from api.my_frame()`,
         tx<{ marks: Marks }[]>`select live.my_marks() as marks`,
-        tx<{ kind: string; subject_id: string }[]>`select kind, subject_id from api.my_attention()`,
       ] as const,
   );
-  return { viewer, marks: results[0][0]?.marks ?? null, attention: [...results[1]] };
+  const names = results[0][0];
+  return {
+    viewer,
+    frame: { firmName: names?.firm_name ?? null, personName: names?.person_name ?? null },
+    marks: results[1][0]?.marks ?? null,
+  };
+}
+
+/** One line of what waits for the person, as the database keeps it: the words come from the catalog by message_key. */
+export interface AttentionRow {
+  id: number;
+  kind: string;
+  grp: string;
+  icon: string;
+  message_key: string;
+  subject_type: string;
+  subject_id: string;
+  case_id: string | null;
+  since: Date;
+  due_at: Date | null;
+  late_at: Date | null;
+  detail: Record<string, unknown>;
+}
+
+/** One notice of the person's bell. */
+export interface BellRow {
+  id: number;
+  kind: string;
+  message_key: string;
+  params: Record<string, unknown>;
+  link: string | null;
+  created_at: Date;
+  is_new: boolean;
+}
+
+/** What waits for the person and the latest notices of their bell, in one transaction (the drawer, the page). */
+export async function readWaiting(
+  claims: Claims,
+  notices = 20,
+): Promise<{ viewer: Viewer; attention: AttentionRow[]; bell: BellRow[] }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) =>
+      [
+        tx<AttentionRow[]>`select * from api.my_attention()`,
+        tx<BellRow[]>`select * from api.my_bell(${notices})`,
+      ] as const,
+  );
+  return { viewer, attention: [...results[0]], bell: [...results[1]] };
 }

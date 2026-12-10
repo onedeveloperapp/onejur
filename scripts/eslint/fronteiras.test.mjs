@@ -35,6 +35,10 @@ tester.run("fronteiras", onejur.rules.fronteiras, {
     { filename: at("infra/email.ts"), code: `import { ResendEmailSender } from "@onejur/email/providers/resend";` },
     { filename: WORKER_ENTRY, code: `import { ResendEmailSender } from "@onejur/email/providers/resend";` },
     { filename: at("domains/casos/work/handlers.ts"), code: `import type { ReactNode } from "react";` },
+    {
+      filename: at("infra/messages.ts"),
+      code: `import casos from "../domains/casos/messages.pt-BR.json" with { type: "json" };`,
+    },
   ],
   invalid: [
     {
@@ -55,6 +59,11 @@ tester.run("fronteiras", onejur.rules.fronteiras, {
     {
       filename: at("app/api/marcas/route.ts"),
       code: `const q = await import("../../../domains/plataforma/queries.ts");`,
+      errors: [{ messageId: "throughIndex" }],
+    },
+    {
+      filename: at("app/(app)/inicio/page.tsx"),
+      code: `import casos from "../../../domains/casos/messages.pt-BR.json" with { type: "json" };`,
       errors: [{ messageId: "throughIndex" }],
     },
     {

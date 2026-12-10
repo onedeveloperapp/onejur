@@ -1,12 +1,13 @@
 // The root layout of the public site (docs/PLANO.md 4.6): static, with no client's theme, no toast or menu provider and
 // no catalog in the HTML. F8 builds the site on it.
 import type { ReactNode } from "react";
+import { rootClass } from "../../ui/font.ts";
 import "../globals.css";
 
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
-      <body className="min-h-dvh bg-white text-neutral-900 antialiased">{children}</body>
+    <html lang="pt-BR" className={rootClass}>
+      <body className="bg-background-paper min-h-dvh">{children}</body>
     </html>
   );
 }

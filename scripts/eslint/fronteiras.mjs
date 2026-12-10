@@ -3,7 +3,8 @@
  * cannot lean on another's insides and the worker never carries the app:
  *
  * - a domain, a page or a route imports another domain only through its `index.ts`; the worker's registry
- *   (`src/infra/worker/`) alone reaches a domain's `work/`;
+ *   (`src/infra/worker/`) alone reaches a domain's `work/`, and the resolver of the catalogs
+ *   (`src/infra/messages.ts`) alone reads a domain's `messages.pt-BR.json`;
  * - a module of a product area (`pax`) is reached only through the modules' registry, never by the core;
  * - the `db` module enters only a domain's `queries.ts` and `commands.ts` and `src/infra/` (a type may be named anywhere);
  * - a provider of an adapter (`@onejur/<x>/providers/*`) is built only in `src/infra/` and the worker's entries;
@@ -79,6 +80,7 @@ const rule = {
         return report("moduleThroughRegistry", { module: toDomain, registry: MODULES_REGISTRY });
       }
       if (/^infra\/worker\//u.test(fromSrc ?? "") && /^domains\/[^/]+\/work\//u.test(target)) return;
+      if (fromSrc === "infra/messages.ts" && /^domains\/[^/]+\/messages\.pt-BR\.json$/u.test(target)) return;
       if (!/^domains\/[^/]+\/index\.tsx?$/u.test(target)) report("throughIndex", { target });
     }
 

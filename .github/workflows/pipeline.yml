@@ -87,7 +87,8 @@ jobs:
         run: npm run -s build -w @onejur/web
       - name: The JavaScript each route downloads, against budgets.json
         run: |
-          (cd apps/web && npx next start --port 3200 > /tmp/next.log 2>&1 &)
+          # The kit's page answers only where KIT_PAGE=on: it draws the frame with invented data, so it measures the shell.
+          (cd apps/web && KIT_PAGE=on npx next start --port 3200 > /tmp/next.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3200/ && break; sleep 1; done
           node scripts/orcamento-js.mjs http://localhost:3200
 

@@ -6,8 +6,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** The logged area: everything under (app). The site and the pages of (link) pass. */
-const LOGGED = /^\/(inicio|casos|configuracoes|kit)(\/|$)/u;
+/**
+ * The logged area: the pages of (casca). The site and the pages of (link) pass, and so does the kit's page, which
+ * answers only where KIT_PAGE=on and draws invented data.
+ */
+const LOGGED = /^\/(inicio|espera|casos|configuracoes)(\/|$)/u;
 
 export async function proxy(request: NextRequest) {
   const url = process.env.SUPABASE_URL;
