@@ -20,8 +20,10 @@ examples). Run with `npm run test:adapters`, on `node --experimental-strip-types
   project's secret key in the `apikey` header alone. `ObjectReader` only reads and removes and is the worker's, over the
   S3 protocol with Storage's S3 access key, which reaches the files and nothing else: the worker never holds the
   secret key. A HEAD answers 404 with no body for a missing bucket as for a missing file, so the S3 reader asks a GET
-  of one byte for the code before it says a file is missing.
+  of one byte for the code; Supabase answers that GET NoSuchKey in a missing bucket too, so a missing file is
+  believed only after HeadBucket found the bucket (once per reader).
 - **No SDK.** The REST calls and SigV4 by hand, the network given in, so the contract runs offline and the worker
   carries no library. Only `apps/web/src/infra/storage.ts` builds the providers and reads their keys.
-- **Later:** Supabase's own S3 answers join the contract once its S3 key exists (created only in the project's
-  dashboard); the bucket outside the vendor (F9) uses the same S3 provider, with writes added then.
+- **Recorded:** Supabase's own S3 answers to what is not there, recorded on 2026-12-10 by
+  `scripts/medidas/s3-respostas.mjs`, are in the contract. **Later:** the bucket outside the vendor (F9) uses the same
+  S3 provider, with writes added then.

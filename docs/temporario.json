@@ -74,17 +74,6 @@
       }
     },
     {
-      "id": "trabalhador-sem-chave-s3",
-      "what": "O trabalhador do VPS não tem a chave S3 do Storage, então recusa medir e remover arquivos (storage_refused), e a caminhada dos arquivos para nesse ponto.",
-      "owner": "usuario",
-      "ends_when": "O usuário cria a chave de acesso S3 no painel do Storage do projeto de desenvolvimento; ela vai para STORAGE_S3_KEY_ID e STORAGE_S3_SECRET no .env.local e em /opt/onejuri/dev/worker.env, e scripts/medidas/arquivos.mjs passa de ponta a ponta.",
-      "review_on": "2026-12-12",
-      "leaves_with": {
-        "paths": ["scripts/medidas/arquivos.mjs"],
-        "notes": "A caminhada fica; sai a nota de docs/medidas-f0.md que diz que ela para no storage_refused, e as respostas reais do S3 entram no teste de contrato de @onejuri/storage."
-      }
-    },
-    {
       "id": "entrega-do-trabalhador-a-mao",
       "what": "O job dev da CI existe, mas espera os seus segredos: até lá, o trabalhador de desenvolvimento chega ao VPS a mão, desta máquina, por receber.sh, e as migrações do main vão ao banco de desenvolvimento por npm run db:migrate:dev a mão.",
       "owner": "usuario",

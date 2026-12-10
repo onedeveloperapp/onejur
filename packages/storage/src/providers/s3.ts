@@ -89,7 +89,8 @@ export class S3ObjectReader implements ObjectReader {
     signal: AbortSignal | undefined,
     timeoutMs = this.timeoutMs,
   ): Promise<Response | null> {
-    const url = new URL(`${this.endpoint}/${encodeRfc3986(this.bucket)}/${encodePath(path)}`);
+    // An empty path is the bucket itself (HeadBucket).
+    const url = new URL(`${this.endpoint}/${encodeRfc3986(this.bucket)}${path ? `/${encodePath(path)}` : ""}`);
     const headers: Record<string, string> = {
       host: url.host,
       "x-amz-content-sha256": EMPTY_SHA256,
@@ -118,7 +119,8 @@ export class S3ObjectReader implements ObjectReader {
 
   /**
    * A HEAD answers a missing object and a missing bucket alike, 404 with no body: the error's code is asked of a GET
-   * of one byte, so a wrong bucket is never taken for a missing file.
+   * of one byte. Supabase answers that GET NoSuchKey in a missing bucket too (recorded on 2026-12-10), so a missing
+   * object is believed only once HeadBucket found the bucket: a wrong bucket is never taken for a missing file.
    */
   private async whyMissing(path: string, signal?: AbortSignal): Promise<{ ok: false; code: StoreCode }> {
     const probe = await this.call("GET", path, { range: "bytes=0-0" }, signal);
@@ -126,7 +128,24 @@ export class S3ObjectReader implements ObjectReader {
       await probe.body?.cancel().catch(() => {});
       return { ok: false, code: NO_ANSWER };
     }
-    return this.failure(probe);
+    const why = await this.failure(probe);
+    if (why.code !== "not_found") return why;
+    const bucket = await this.bucketThere(signal);
+    return bucket === true ? why : { ok: false, code: bucket === false ? "refused" : bucket };
+  }
+
+  private bucketSeen = false;
+
+  /** HeadBucket: true when the bucket answers 200 (remembered by this reader), false when 404, else the failure. */
+  private async bucketThere(signal?: AbortSignal): Promise<boolean | StoreCode> {
+    if (this.bucketSeen) return true;
+    const response = await this.call("HEAD", "", {}, signal);
+    if (response?.ok) {
+      this.bucketSeen = true;
+      return true;
+    }
+    if (response?.status === 404) return false;
+    return (await this.failure(response)).code;
   }
 
   async info(path: string, signal?: AbortSignal): Promise<StoreResult<ObjectInfo>> {

@@ -433,7 +433,10 @@ const xmlError = (status: number, code: string) =>
     headers: { "content-type": "application/xml" },
   });
 
-/** Checks each request's signature with the test's key, path-style, and answers as S3 does (a HEAD with no body). */
+/**
+ * Checks each request's signature with the test's key, path-style, and answers as Supabase's S3 did on 2026-12-10 (a
+ * HEAD with no body; a GET in a missing bucket answers NoSuchKey, as for a missing object; HeadBucket 200 or 404).
+ */
 function s3Server(bucket = "firm-files") {
   const objects = new Map<string, { bytes: Uint8Array; type: string }>();
   const queue: Scripted[] = [];
@@ -462,7 +465,8 @@ function s3Server(bucket = "firm-files") {
     const prefix = "/storage/v1/s3/";
     const [b, ...rest] = url.pathname.slice(prefix.length).split("/");
     const key = rest.map(decodeURIComponent).join("/");
-    if (b !== bucket) return method === "HEAD" ? empty(404) : xmlError(404, "NoSuchBucket");
+    if (!key) return method === "HEAD" ? empty(b === bucket ? 200 : 404) : xmlError(404, "NoSuchBucket");
+    if (b !== bucket) return method === "HEAD" ? empty(404) : xmlError(404, "NoSuchKey");
     const stored = objects.get(key);
     if (method === "DELETE") {
       objects.delete(key);
@@ -576,6 +580,52 @@ describe("the S3 reader", () => {
     assert.deepEqual(await elsewhere.info(PATH), { ok: false, code: "refused" });
     assert.deepEqual(await elsewhere.remove([PATH]), { ok: false, code: "refused" });
     assert.ok(server.objects.has(PATH));
+  });
+
+  it("reads Supabase's own S3 answers, recorded on 2026-12-10 (scripts/medidas/s3-respostas.mjs)", async () => {
+    const noSuchKey =
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Error><Resource>firm-files/org/x/upload/y</Resource>' +
+      "<Code>NoSuchKey</Code><Message>Object not found</Message></Error>";
+    assert.equal(codeOfS3(404, noSuchKey), "not_found");
+    assert.equal(codeOfS3(403, ""), "refused");
+    // The same NoSuchKey came from a missing bucket: the reader asks HeadBucket before it believes a missing object.
+    const answers: Array<{ status: number; body: string }> = [];
+    const replay = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      const url = new URL(String(input));
+      const method = (init?.method ?? "GET").toUpperCase();
+      const isBucket = url.pathname.endsWith("/balde-que-nao-existe") || url.pathname.endsWith("/firm-files");
+      const missingBucket = url.pathname.includes("/balde-que-nao-existe");
+      const answer = isBucket
+        ? { status: missingBucket ? 404 : 200, body: "" }
+        : {
+            status: 404,
+            body:
+              method === "HEAD"
+                ? ""
+                : noSuchKey.replace("firm-files", missingBucket ? "balde-que-nao-existe" : "firm-files"),
+          };
+      answers.push(answer);
+      return new Response(answer.body || null, {
+        status: answer.status,
+        headers: { "content-type": "application/xml; charset=utf-8" },
+      });
+    }) as typeof fetch;
+    const reader = (bucket: string) =>
+      new S3ObjectReader({
+        endpoint: S3_ENDPOINT,
+        region: "sa-east-1",
+        accessKeyId: "k",
+        secretAccessKey: "s",
+        bucket,
+        fetch: replay,
+      });
+    assert.deepEqual(await reader("firm-files").info(PATH), { ok: false, code: "not_found" });
+    assert.deepEqual(await reader("balde-que-nao-existe").info(PATH), { ok: false, code: "refused" });
+    const once = reader("firm-files");
+    await once.info(PATH);
+    const before = answers.length;
+    await once.info(PATH);
+    assert.equal(answers.length - before, 2, "HeadBucket is asked once per reader");
   });
 
   it("reads each answer's code: the XML first, Supabase's JSON when it came, the status last", () => {

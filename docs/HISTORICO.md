@@ -368,3 +368,14 @@ partições.
   conferência do pooler e sem imprimir o valor; nesta máquina continua lendo o `.env.local`.
 - **Do usuário:** a chave de entrega e os três segredos. A tentativa de criar a chave daqui foi recusada pelo modo
   automático, e a seção 3 do plano já dá esse passo ao usuário.
+
+## 2026-12-10 · Os arquivos de ponta a ponta, com a chave S3 no trabalhador
+
+- **A caminhada** (`scripts/medidas/arquivos.mjs`) passou inteira contra o projeto Free, com o trabalhador do VPS:
+  reserva, envio, medida em 744 ms com o hash certo, o outro escritório sem a linha, o download com os mesmos bytes, a
+  página renomeada para `.pdf` rejeitada e os bytes dela fora do balde em 143 ms.
+- **As respostas do S3 do Supabase** ao que falta (`scripts/medidas/s3-respostas.mjs`, que não escreve nada): um `GET`
+  num balde que não existe responde `NoSuchKey`, como um arquivo que falta. O leitor S3 de `@onejuri/storage` passou a
+  confirmar o balde por `HeadBucket` (uma vez por leitor) antes de dizer que um arquivo falta, e as respostas gravadas
+  entraram no teste de contrato (37 testes).
+- Saiu de `docs/temporario.json` a entrada do trabalhador sem a chave S3.
