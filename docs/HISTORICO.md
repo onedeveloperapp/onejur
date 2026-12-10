@@ -698,3 +698,28 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   dar (a visita, a sessão, o escritório, o dado inválido) passaram a vir de uma lista de cada domínio
   (`identityRefusals`, `operatorRefusals`), e a lição foi para o `product-screen`. O CI aplicou a 0018 no projeto de
   desenvolvimento (0ef7cab).
+
+## 2026-12-10 · F1, o pedido de acesso do suporte
+
+- **O banco (0020).** `ops.support_requests` (um aberto por escritório, motivo de 8 a 300, fechado como `granted`,
+  `declined` ou `replaced`). `admin.request_support_access(escritório, motivo)`: o operador em AAL2, recusado enquanto
+  o escritório já deixa o suporte entrar; um pedido novo substitui o aberto. O trabalho `core.support_request` abre a
+  linha de atenção para quem decide pelo escritório e reserva um e-mail para cada um, uma vez por pedido e pessoa, com
+  a sua rede e o predicado da conferência de hora em hora. Um tipo de atenção ganhou a página que o responde
+  (`ref.attention_kinds.place`), e a necessidade `decides` (titular, admin ou sócio). `api.decline_support_request()`
+  responde "agora não"; deixar o suporte entrar responde ao pedido; as duas tiram a linha. `api.support_access()` traz
+  o pedido aberto com o motivo, nunca o nome do operador; `admin.firm_account` traz o último e como fechou.
+  `ops/pedido_de_acesso.sql`, 44 asserções.
+- **As telas.** No dossiê, "Pedir acesso" (ou "Pedir de novo") com o motivo, e o fato "Suporte" diz o pedido esperando
+  ou o "agora não" do escritório. Em "O que espera você", a linha "O suporte do OneJur pede para entrar no escritório"
+  abre o Acesso do suporte, que diz quando e por quê, com "Agora não" para quem decide; quem não decide lê o pedido e
+  quem responde.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com um operador, um escritório, uma titular e um membro
+  inventados, apagados no fim, 32 conferências: um motivo de cinco letras não sai do diálogo; o pedido chega ao banco
+  e o dossiê diz que espera o escritório; o trabalhador no VPS abriu a linha e reservou um e-mail, só para a titular;
+  ela acha o pedido no que espera por ela, a linha abre a página, que diz quando, por quê e o que fazer, sem o nome
+  do operador; o membro, num celular, lê o pedido, não responde e não acha nada esperando por ele; "Agora não" fecha o
+  pedido, tira a linha e o dossiê diz a resposta; o operador pede de novo e deixar o suporte entrar responde ao
+  pedido; a trilha tem os dois pedidos, o "agora não" e a autorização. Nenhum erro de página. Ela achou o membro
+  lendo duas vezes que só quem gerencia ou é sócio decide: ficou uma frase. O e-mail ficou reservado e não saiu,
+  porque o trabalhador ainda não tem o endereço do app (`APP_ORIGIN`), como o do convite.

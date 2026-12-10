@@ -110,9 +110,7 @@ export default async function SupportPage() {
               <br />
               {t("support.request_reason", { reason: access.request.reason })}
             </Notice>
-            <p className="text-text-secondary-dark text-sm">
-              {access.manages ? t("support.request_how") : t("support.request_wait")}
-            </p>
+            {access.manages ? <p className="text-text-secondary-dark text-sm">{t("support.request_how")}</p> : null}
           </>
         ) : (
           <>
@@ -164,7 +162,7 @@ export default async function SupportPage() {
             ) : null}
           </>
         ) : (
-          <p className="text-text-muted text-sm">{t("support.only_managers")}</p>
+          <p className="text-text-muted text-sm">{asked ? t("support.request_wait") : t("support.only_managers")}</p>
         )}
       </Card>
       <Card>
