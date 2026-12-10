@@ -723,3 +723,27 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   pedido; a trilha tem os dois pedidos, o "agora não" e a autorização. Nenhum erro de página. Ela achou o membro
   lendo duas vezes que só quem gerencia ou é sócio decide: ficou uma frase. O e-mail ficou reservado e não saiu,
   porque o trabalhador ainda não tem o endereço do app (`APP_ORIGIN`), como o do convite.
+
+## 2026-12-10 · F1, os atos do operador sobre uma pessoa: zerar o segundo fator e bloquear a conta
+
+- **O banco.** `admin.reset_factors(pessoa, motivo)` tira todos os fatores e encerra as sessões da pessoa, então a
+  próxima entrada pede um fator novo antes de qualquer página (D3); fica na trilha com os fatores achados e os
+  tirados, e no sino da pessoa. `admin.set_blocked(pessoa, sim ou não, motivo)` marca a conta banida no serviço de
+  login (cem anos, como o serviço escreve um banimento sem fim) e encerra as sessões na mesma transação, então a
+  próxima requisição da pessoa é recusada por `private.session_alive()` e o serviço recusa uma entrada nova;
+  desbloquear tira a marca. Os dois em AAL2, com motivo de 8 a 500, nunca na própria conta nem na de outro operador
+  (o fator de um operador é o roteiro de emergência, OP-054). Sem migração: o que muda são funções. O projeto
+  hospedado aceita que as funções do banco escrevam as tabelas do serviço de login. `ops/atos_sobre_pessoa.sql`, 25
+  asserções.
+- **A tela.** No dossiê, o "⋯" de cada pessoa que não é operador traz "Entrar como" (quando o escritório deixou),
+  "Zerar o segundo fator" (quando ela tem um) e "Bloquear a conta" ou "Desbloquear a conta", cada um com o motivo; a
+  conta bloqueada se lê "Conta bloqueada", nunca uma data cem anos à frente.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com um operador, um escritório, uma titular e um membro
+  inventados, apagados no fim, 20 conferências, rodada duas vezes: o menu do membro oferece zerar e bloquear e,
+  sem a autorização do escritório, nenhuma visita; bloquear marca o banimento no serviço, encerra as sessões, a
+  próxima página do membro vai à entrada e uma entrada nova é recusada em palavras; desbloqueado, ele entra com a
+  senha e o fator; zerar o fator encerra a sessão, a entrada seguinte pede o fator novo antes do início, e o sino
+  diz por quê; a trilha do escritório tem o bloqueio, o desbloqueio e o fator zerado, pelo operador. Nenhum erro de
+  página. Quem está bloqueado lê "Não foi possível entrar agora. Tente de novo.", as palavras de uma falha qualquer:
+  o serviço de login confere o banimento antes da senha, e dizer "conta bloqueada" contaria a quem digita um
+  endereço que ele tem conta (ID-004).
