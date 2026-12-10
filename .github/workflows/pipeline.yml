@@ -149,5 +149,5 @@ jobs:
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           tar -C apps/web/dist/worker -cf - main.mjs main.mjs.map manifest.json \
-            | ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes one@187.53.106.93 dev
+            | ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes onejur@187.53.106.93 dev
           rm -f ~/.ssh/deploy

@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+/**
+ * Prepares the shared VPS from this machine (docs/PLANO.md 3.1 and 4.5), as root by SSH key, with the files of one
+ * commit of the repository (origin/main unless --ref says otherwise) and never a file of the working tree:
+ *
+ *   node scripts/vps/preparar.mjs --host 187.53.106.93 [--key ~/.ssh/one_vps] [--ref origin/main] [--env dev]
+ *     [--steps base,projeto,onejur,segredos,chave-ci,entrega]
+ *
+ * base      the shared base (infra/vps/preparar.sh base): updates, SSH by key only, the firewall, Docker without root
+ * projeto   the user onejur with its own Docker without root (preparar.sh projeto onejur)
+ * onejur    /opt/onejur/<env> with receber.sh and the compose file, installed only when their hashes match the commit's
+ * segredos  the worker's database login made or rotated (scripts/db/papel-login.mjs), then SUPABASE_URL and the S3 key
+ *           of apps/web/.env.local added to worker.env (mode 600, the user onejur's), through ssh's input
+ * chave-ci  a new deploy key for the CI's dev job, its public half bound to `receber.sh <env>` for onejur, its private
+ *           half and the server's host key written to the repository's secrets, then the private half deleted here
+ * entrega   the worker of the commit built here and delivered through receber.sh, as the dev job does after a push
+ *
+ * Nothing it prints holds a credential: values go to the server and to GitHub through standard input only.
+ */
+import { spawn, spawnSync } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { ROOT } from "../db/lib.mjs";
+import { readEnv } from "../medidas/env.mjs";
+
+const args = process.argv.slice(2);
+const value = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
+const host = value("--host");
+const key = value("--key", "~/.ssh/one_vps").replace(/^~/u, os.homedir());
+const ref = value("--ref", "origin/main");
+const env = value("--env", "dev");
+const REPO = "onedeveloperapp/onejur";
+const ALL = ["base", "projeto", "onejur", "segredos", "chave-ci", "entrega"];
+const steps = value("--steps", ALL.join(",")).split(",");
+
+if (!host || !/^[\w.-]+$/u.test(host)) fail("--host is the server's address.");
+if (!["dev", "staging", "prod"].includes(env)) fail("--env is dev, staging or prod.");
+if (steps.some((s) => !ALL.includes(s))) fail(`--steps takes ${ALL.join(", ")}.`);
+if (env !== "dev" && steps.some((s) => s === "chave-ci" || s === "entrega"))
+  fail("Only dev has a CI job that delivers; staging and production are delivered by the flow (F9).");
+
+function fail(message) {
+  console.error(message);
+  process.exit(1);
+}
+
+/** Runs a command, feeding it `input`; resolves with its output, or fails with its own words (no input echoed). */
+function run(command, argv, { input, quiet = false } = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, argv, { stdio: ["pipe", "pipe", "pipe"] });
+    let out = "";
+    let err = "";
+    child.stdout.on("data", (chunk) => {
+      out += chunk;
+      if (!quiet) process.stdout.write(chunk);
+    });
+    child.stderr.on("data", (chunk) => {
+      err += chunk;
+      if (!quiet) process.stderr.write(chunk);
+    });
+    child.on("error", reject);
+    child.on("exit", (code) =>
+      code === 0 ? resolve(out) : reject(new Error(`${command} exited with ${code}${quiet ? `: ${err.trim()}` : ""}`)),
+    );
+    child.stdin.end(input ?? "");
+  });
+}
+
+const ssh = (remote, input, options) =>
+  run("ssh", ["-i", key, "-o", "BatchMode=yes", `root@${host}`, remote], { input, ...options });
+
+/** The bytes of a file at the commit, never the working tree's. */
+function atRef(file) {
+  const shown = spawnSync("git", ["show", `${ref}:${file}`], { cwd: ROOT, maxBuffer: 1 << 24 });
+  if (shown.status !== 0) fail(`${file} is not in ${ref}: commit it first.`);
+  return shown.stdout;
+}
+const sha256 = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
+
+const commit = spawnSync("git", ["rev-parse", ref], { cwd: ROOT, encoding: "utf8" }).stdout.trim();
+console.log(`Preparing ${host} (${env}) from ${ref} ${commit.slice(0, 8)}: ${steps.join(", ")}.`);
+
+const files = {
+  "preparar.sh": atRef("infra/vps/preparar.sh"),
+  "receber.sh": atRef("infra/receber.sh"),
+  "compose.yml": atRef(`infra/${env}/compose.yml`),
+};
+
+// The files go to a folder of root's, whole, before anything runs: a script read from ssh's input would lose its
+// own text to the first command that reads standard input.
+const staging = fs.mkdtempSync(path.join(os.tmpdir(), "preparar-"));
+for (const [name, bytes] of Object.entries(files)) fs.writeFileSync(path.join(staging, name), bytes);
+const tar = spawnSync("tar", ["-C", staging, "-cf", "-", ...Object.keys(files)], { maxBuffer: 1 << 24 });
+fs.rmSync(staging, { recursive: true, force: true });
+if (tar.status !== 0) fail("tar failed.");
+await ssh("rm -rf /root/preparar && install -d -m 700 /root/preparar && tar -C /root/preparar -xf -", tar.stdout);
+const remote = (step) => ssh(`bash /root/preparar/preparar.sh ${step} </dev/null`);
+
+if (steps.includes("base")) await remote("base");
+if (steps.includes("projeto")) await remote("projeto onejur");
+if (steps.includes("onejur"))
+  await remote(`onejur ${env} /root/preparar ${sha256(files["receber.sh"])} ${sha256(files["compose.yml"])}`);
+
+const envFile = `/opt/onejur/${env}/worker.env`;
+if (steps.includes("segredos")) {
+  if (env !== "dev") fail("The keys of staging and production are not in apps/web/.env.local: F9 brings them.");
+  await run(process.execPath, [
+    path.join(ROOT, "scripts", "db", "papel-login.mjs"),
+    "--role",
+    "worker_login",
+    "--member",
+    "app_worker",
+    "--ssh",
+    `root@${host}`,
+    "--ssh-key",
+    key,
+    "--remote-file",
+    envFile,
+  ]);
+  const more = ["SUPABASE_URL", "STORAGE_S3_KEY_ID", "STORAGE_S3_SECRET"].map((name) => `${name}=${readEnv(name)}`);
+  await ssh(
+    `umask 077 && cat >> ${envFile} && chown onejur:onejur ${envFile} && chmod 600 ${envFile} && cut -d= -f1 ${envFile} | tr '\\n' ' '`,
+    more.join("\n") + "\n",
+    { quiet: true },
+  ).then((names) => console.log(`worker.env holds ${names.trim()}.`));
+}
+
+if (steps.includes("chave-ci")) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "chave-ci-"));
+  const file = path.join(folder, "deploy");
+  try {
+    await run("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-C", `onejur-ci-${env}`, "-f", file], { quiet: true });
+    const line = `restrict,command="/opt/onejur/receber.sh ${env}" ${fs.readFileSync(`${file}.pub`, "utf8").trim()}`;
+    // Only this environment's CI line is replaced; any other key of onejur stays.
+    await ssh(
+      `f=/home/onejur/.ssh/authorized_keys; grep -v 'onejur-ci-${env}$' "$f" > "$f.next" || true; cat >> "$f.next"; ` +
+        `chown onejur:onejur "$f.next"; chmod 600 "$f.next"; mv "$f.next" "$f"`,
+      line + "\n",
+      { quiet: true },
+    );
+    await run("gh", ["secret", "set", "VPS_DEV_DEPLOY_KEY", "-R", REPO], { input: fs.readFileSync(file), quiet: true });
+    const known = spawnSync("ssh-keygen", ["-F", host], { encoding: "utf8" })
+      .stdout.split("\n")
+      .filter((l) => l && !l.startsWith("#"));
+    if (!known.length) fail(`${host} is not in this machine's known_hosts: connect to it once first.`);
+    await run("gh", ["secret", "set", "VPS_KNOWN_HOSTS", "-R", REPO], { input: known.join("\n") + "\n", quiet: true });
+    console.log(`chave-ci: a new deploy key for onejur-ci-${env}, VPS_DEV_DEPLOY_KEY and VPS_KNOWN_HOSTS set.`);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+if (steps.includes("entrega")) {
+  const head = spawnSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).stdout.trim();
+  if (head !== commit)
+    fail(`entrega builds the working tree's HEAD (${head.slice(0, 8)}): pass --ref HEAD or check out ${ref}.`);
+  await run(process.execPath, [path.join(ROOT, "apps", "web", "worker", "build.mjs")]);
+  const dist = path.join(ROOT, "apps", "web", "dist", "worker");
+  const pack = spawnSync("tar", ["-C", dist, "-cf", "-", "main.mjs", "main.mjs.map", "manifest.json"], {
+    maxBuffer: 1 << 26,
+  });
+  if (pack.status !== 0) fail("the worker's package could not be made.");
+  await ssh(`runuser -u onejur -- /opt/onejur/receber.sh ${env}`, pack.stdout);
+}
+
+await ssh("rm -rf /root/preparar", "", { quiet: true });
+console.log("Done.");

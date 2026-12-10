@@ -70,8 +70,13 @@ PY
 )"
 
 if [ -d "$root/releases/$commit" ]; then
+  rm -rf "$incoming"
   echo "release $commit is already installed"
 else
+  # The daemon runs without root: the container's user 1001 is a subordinate id of the project's user, so it reads
+  # the release as any other user would. The environment's folder (mode 750) keeps the server's other users out.
+  chmod 755 "$root/releases" "$incoming"
+  chmod 644 "$incoming/main.mjs" "$incoming/main.mjs.map" "$incoming/manifest.json"
   mv "$incoming" "$root/releases/$commit"
 fi
 printf 'COMMIT=%s\n' "$commit" >"$root/.env.next"
