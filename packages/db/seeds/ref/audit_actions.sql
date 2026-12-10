@@ -33,6 +33,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('admin.person_unblocked', array['operator'], 'Desbloqueou a conta de uma pessoa.'),
   ('admin.operator_given', array['operator'], 'Deu o papel de operador a uma conta.'),
   ('admin.operator_taken', array['operator'], 'Tirou o papel de operador de uma conta.'),
+  ('ops.emergency_factors_reset', array['system'], 'Tirou os fatores de um operador trancado fora, pelo roteiro de emergência.'),
+  ('ops.emergency_operator_given', array['system'], 'Deu o papel de operador sem outro operador, pelo roteiro de emergência.'),
   ('docs.file_reserved', array['person', 'system'], 'Reservou o envio de um arquivo.'),
   ('docs.file_stored', array['system'], 'Mediu um arquivo e o guardou.'),
   ('docs.file_rejected', array['system'], 'Mediu um arquivo e o recusou.'),
