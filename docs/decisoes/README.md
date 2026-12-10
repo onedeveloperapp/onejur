@@ -56,3 +56,14 @@ arquivo nunca muda. Depois, `npm run decisoes` refaz este índice; `npm run harn
 | 2026-12-03 | [O OneJur envia transmissões](2026-12-03-transmissoes.md) | em vigor |
 | 2026-12-05 | [O escritório começa sem módulo](2026-12-05-escritorio-sem-modulo.md) | em vigor |
 | 2026-12-05 | [Gestão geral primeiro](2026-12-05-gestao-geral-primeiro.md) | em vigor |
+| 2026-12-10 | [O cadastro só por convite até haver preço](2026-12-10-cadastro-por-convite.md) | em vigor |
+| 2026-12-10 | [Dados de teste só se apagam num escritório de teste](2026-12-10-dados-de-teste.md) | em vigor |
+| 2026-12-10 | [Os direitos do titular e a guarda dos dados](2026-12-10-direitos-do-titular-e-guarda.md) | em vigor |
+| 2026-12-10 | [O módulo é dado pelo operador até depois do lançamento](2026-12-10-modulo-dado-pelo-operador.md) | em vigor |
+| 2026-12-10 | [O canvas do kit aprovado, e o aviso do OneJur não segura a tela](2026-12-10-o-aviso-nao-segura-a-tela.md) | em vigor |
+| 2026-12-10 | [O que fica da cobrança herdada](2026-12-10-o-que-fica-da-cobranca.md) | em vigor |
+| 2026-12-10 | [O operador só lê o conteúdo de um escritório numa visita autorizada](2026-12-10-operador-so-le-em-visita.md) | em vigor |
+| 2026-12-10 | [A recuperação do acesso](2026-12-10-recuperacao-do-acesso.md) | em vigor |
+| 2026-12-10 | [As regras de engenharia da reconstrução](2026-12-10-regras-de-engenharia-da-reconstrucao.md) | em vigor |
+| 2026-12-10 | [O segundo fator é obrigatório para todas as pessoas de um escritório](2026-12-10-segundo-fator-obrigatorio.md) | em vigor |
+| 2026-12-10 | [A visita de suporte a uma agência pede a autorização dela](2026-12-10-visita-a-agencia.md) | em vigor |

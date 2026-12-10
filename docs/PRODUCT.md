@@ -91,6 +91,17 @@ As decisões valem como o dono as tomou, e a reconstrução as leva com o nome t
 | 2026-12-03 | [Os lembretes de cobrança saem em nome do escritório](decisoes/2026-12-03-lembretes-de-cobranca.md) |
 | 2026-12-05 | [Gestão geral primeiro](decisoes/2026-12-05-gestao-geral-primeiro.md) |
 | 2026-12-05 | [O escritório começa sem módulo](decisoes/2026-12-05-escritorio-sem-modulo.md) |
+| 2026-12-10 | [As regras de engenharia da reconstrução](decisoes/2026-12-10-regras-de-engenharia-da-reconstrucao.md) |
+| 2026-12-10 | [O canvas do kit aprovado, e o aviso do OneJur não segura a tela](decisoes/2026-12-10-o-aviso-nao-segura-a-tela.md) |
+| 2026-12-10 | [O segundo fator é obrigatório para todas as pessoas de um escritório](decisoes/2026-12-10-segundo-fator-obrigatorio.md) |
+| 2026-12-10 | [A recuperação do acesso](decisoes/2026-12-10-recuperacao-do-acesso.md) |
+| 2026-12-10 | [O cadastro só por convite até haver preço](decisoes/2026-12-10-cadastro-por-convite.md) |
+| 2026-12-10 | [O que fica da cobrança herdada](decisoes/2026-12-10-o-que-fica-da-cobranca.md) |
+| 2026-12-10 | [O módulo é dado pelo operador até depois do lançamento](decisoes/2026-12-10-modulo-dado-pelo-operador.md) |
+| 2026-12-10 | [Os direitos do titular e a guarda dos dados](decisoes/2026-12-10-direitos-do-titular-e-guarda.md) |
+| 2026-12-10 | [A visita de suporte a uma agência pede a autorização dela](decisoes/2026-12-10-visita-a-agencia.md) |
+| 2026-12-10 | [O operador só lê o conteúdo de um escritório numa visita autorizada](decisoes/2026-12-10-operador-so-le-em-visita.md) |
+| 2026-12-10 | [Dados de teste só se apagam num escritório de teste](decisoes/2026-12-10-dados-de-teste.md) |
 
 **Regras de produto que valem em tudo**
 
@@ -353,9 +364,9 @@ As decisões abertas, com a recomendação do plano, estão na seção 11. Fora 
 - O app do OneJur na Meta começado já, se o dono aceitar a recomendação da D55: a verificação da empresa, a revisão do app e a aprovação dos modelos levam semanas.
 - Os textos legais (D9) encomendados já, junto com as obrigações de operador de dados (D56), ao mesmo advogado.
 
-**Antes de qualquer tela de F1**
+**Antes de F1**
 
-- Responder ao canvas do kit de componentes, das duas telas de referência (o início e o caso) e do início do site público (D2).
+- Dizer quem são as duas pessoas operadoras da plataforma (D4), cada uma com o autenticador num aparelho seu.
 
 **Antes de F2**
 
@@ -439,20 +450,12 @@ As decisões abertas, com a recomendação do plano, estão na seção 11. Fora 
 - **Um trabalhador só, num servidor dividido com outro produto:** a batida, os alertas de dois lugares, a espera crescente quando o banco não responde e um servidor próprio antes de 50 escritórios, ou antes de ir ao ar se a memória da produção, da homologação e do desenvolvimento não couber no servidor dividido (D48).
 - **A estimativa:** nenhuma reconstrução deste tamanho foi medida antes; ela é refeita depois de F0 e de F1.
 
-**Decisões abertas do dono.** A recomendação é a do plano (seção 14), não uma decisão: cada uma só vale depois do sim do dono.
+**Decisões abertas do dono.** A recomendação é a do plano (seção 14), não uma decisão: cada uma só vale depois do sim do dono. D1 a D6, D8, D10, D41, D43 e D44 foram aceitas em 2026-12-10 e estão na seção 3.
 
 | # | O que decidir | Recomendação do plano | Antes de |
 | --- | --- | --- | --- |
-| D1 | A nova letra das regras de engenharia do `CLAUDE.md` (o escritório e a agência vindos da sessão verificada nas funções de uma pessoa; a fila única, com a exceção da transmissão de uma resposta curta de IA e sem a rodada enquanto o produto é usado: com o trabalhador parado, a resposta ao cliente no WhatsApp, a conferência de documentos e os avisos esperam na fila até ele voltar, com alerta em até 15 minutos; as funções como arquivos que se reaplicam; a entrega que espera a CI, sem prévia por pull request até F9 ou até a U8; sem Drizzle nem Inngest; a regra dos ícones; o autor dos commits, depois de medido; o Node 24; e as linhas de pilha do app: o kit sobre Tailwind e primitivas MIT no lugar do MUI, zod no lugar de Formik e Yup, o catálogo por domínio) | aceitar | F0 |
-| D2 | O canvas do kit, das duas telas de referência (o início e o caso) e do início do site público | aprovar; o aviso "o OneJur está fazendo" não segura a tela | as telas de F1 |
-| D3 | O segundo fator obrigatório para todas as pessoas de um escritório, antes de fundar ou de aceitar o convite | sim; o banco passa a exigi-lo em toda leitura de dado do escritório | F1 |
-| D4 | A recuperação do acesso | dois fatores por conta; duas contas de operador desde o primeiro dia, em aparelhos diferentes; um roteiro de emergência escrito | F1 |
-| D5 | O cadastro só por convite do operador até haver preço, e "Falar com a equipe" como a ação principal do site | sim; o cadastro aberto volta com o preço | F1 e F8 |
-| D6 | O que fica da escada de cobrança herdada | a assinatura recorrente em reais no Asaas, faixas como dado, cupons, Pix e cartão, carência e cortesia do operador; o resto sai, os adicionais inclusive; o monitor de voo fica só como recurso de faixa, e, se o dono o quiser à parte, um adicional só, que soma limites à assinatura (cerca de 1 dia em F1) | F1 |
 | D7 | Os termos comerciais: faixas, preços, limites, a conta do Asaas, a cota de IA, o que conta nela e o que acontece no limite, o financeiro nas faixas, o monitor de voo como recurso de faixa ou adicional e o plano da FlightAware, o WhatsApp Web no preço | definir antes do primeiro escritório real, ou dar cortesia a ele; tudo conta na cota; aviso aos 80%; no limite, o que ninguém espera aguarda e o que uma pessoa espera passa a uma pessoa (configuração da faixa, com isso como padrão até a resposta) | F9 |
-| D8 | O módulo dado pelo operador, não vendido no checkout, até depois do lançamento | sim | F1 |
 | D9 | Os textos legais com o nome OneJur e a empresa que opera; os textos que o cliente aceita no link; as palavras antes da cláusula da agência; um novo aceite a cada versão | encomendar já, junto com a D56, ao mesmo advogado; publicar como versão 1 antes de qualquer escritório | F9 (segura a ida ao ar) |
-| D10 | Os direitos do titular e a guarda dos dados | a pessoa exporta os próprios dados; a exclusão por pedido, respondida em até 15 dias; os acessos guardados por 12 meses; a auditoria enquanto cliente e 5 anos depois; a saída da IA por 30 dias; as conversas de quem nunca virou cliente apagadas 24 meses depois da última mensagem; os livros por 6 anos; tudo conferido com o jurídico e o curador | F1 (o mecanismo); os valores antes de F9 |
 | D11 | O domínio e os endereços | a busca no INPI, que só confirma que o nome pode ser registrado (o nome OneJur é decisão do usuário e não se reabre; um conflito achado volta ao dono); `onejur.com.br`, com o app em `app.onejur.com.br`; os e-mails de um subdomínio verificado no Resend, que pode esperar F9; um domínio próprio para os sites dos escritórios | agora, antes de o script do nome rodar em F0 |
 | D12 | O logo provisório e a frase da marca | a marca de hoje mais a palavra "OneJur" em Urbanist ExtraBold; "A automação com IA do escritório de contencioso de massa." | F8 |
 | D13 | O que o site diz, e o funil herdado do site | nenhum rastreador no lançamento; ajuda e blog como artigos do operador; sem comentários, newsletter nem atribuição; as frases do item "O que o site promete", acima; o início sem o piloto e com as três formas de protocolar | F8 |
@@ -483,10 +486,7 @@ As decisões abertas, com a recomendação do plano, estão na seção 11. Fora 
 | D38 | A conta do DataForSEO | esperar a ida ao ar e o primeiro escritório usando o Conteúdo | depois de ir ao ar |
 | D39 | Fontes pagas de jurimetria e o DataJud | chaves de teste só depois do lançamento; a autorização do CNJ junto com o parecer | depois de ir ao ar |
 | D40 | A área da agência e a API no primeiro lançamento do módulo | o esquema desde o primeiro dia e a área no fim da ordem do módulo; com o primeiro escritório, a agência logo depois | F13 |
-| D41 | A visita de suporte a pessoas de uma agência pede a autorização da agência, e o pedido do operador chega também por e-mail | sim | F1 e F13 |
 | D42 | O conjunto que vai ao ar e o primeiro escritório | F0 a F9; o núcleo do módulo antes de F9 só se o primeiro escritório litiga passageiros | antes de F3 terminar, com a D54 |
-| D43 | O operador não lê conteúdo de escritório fora de uma visita autorizada, só a conta e as contagens | confirmar (é a decisão de 2026-11-11 sobre leitura sob sigilo) | F1 |
-| D44 | Apagar dados de teste só num escritório marcado como de teste | sim | F1 |
 | D45 | Quem vê a agenda de cada pessoa | manter: todos do escritório veem todos | F7 |
 | D46 | A cópia fora do fornecedor: o fornecedor, a chave de desastre, as noites, o cofre | um armazenamento em São Paulo que não seja da Cloudflare; a chave com o dono, fora de qualquer máquina; 30 noites; o cofre fora da cópia noturna, com a cópia gerenciada do Supabase, que o leva selado, como o caminho dele num desastre; dos logins, a cópia noturna leva só as contas, nunca as sementes de segundo fator, as sessões e os tokens de renovação, e depois de uma restauração por ela cada pessoa cadastra o fator de novo | F9 |
 | D47 | A recuperação a um ponto no tempo | ligar quando o primeiro escritório contar os prazos no OneJur | F9 |

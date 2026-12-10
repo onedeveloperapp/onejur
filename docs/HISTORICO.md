@@ -396,3 +396,12 @@ partições.
   `authorized_keys` do usuário `one`, sem cópia nesta máquina) e os segredos `DEV_DATABASE_URL`, `VPS_DEV_DEPLOY_KEY` e
   `VPS_KNOWN_HOSTS` do repositório. O push de `bc58764` foi a primeira entrega da CI: o migrador aplicou 0 migrações e 0
   objetos repetíveis e o trabalhador subiu no commit do push. Saiu de `docs/temporario.json` a entrega a mão.
+
+## 2026-12-10 · As decisões de antes de F1
+
+- O usuário aceitou em 2026-12-10 as recomendações do plano para D1, D2, D3, D4, D5, D6 (o monitor de voo só como
+  recurso de faixa), D8, D10 (o mecanismo; os prazos de guarda com o jurídico antes de F9), D41, D43 e D44. Cada uma
+  ganhou o seu arquivo em `docs/decisoes/`, a linha na seção 3 do `docs/PRODUCT.md` e a resposta na tabela 14.1 do
+  plano; saíram da lista de decisões abertas do produto. Da D4 falta dizer quem são as duas pessoas operadoras.
+- Com a D2, o canvas do kit e das telas de referência está aprovado, com o aviso "o OneJur está fazendo" que não segura
+  a tela: o kit, a moldura da área logada e a página do kit, o resto de F0, deixam de esperar.
