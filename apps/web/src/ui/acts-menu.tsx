@@ -3,13 +3,14 @@
 // The acts on a record, each confirmed in front of the person with what follows from it (docs/PLANO.md 4.6; the
 // product rule "confirm a binding act in front of the person"), the refusal said in the dialog in words. ActsMenu is
 // the "⋯" of a row, with only the acts the person may take on it; ConfirmButton is one act on a button of its own (a
-// card's "Sair do escritório"). A choice made in the dialog (a function) is sent to run; the others are a yes. The
-// server binds each act to its record.
+// card's "Sair do escritório"). A choice made in the dialog (a function) and a note the act asks for (the operator's
+// reason) are sent to run; the others are a yes. The server binds each act to its record.
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { Button, type ButtonVariant } from "./button.tsx";
 import { Dialog } from "./dialog.tsx";
 import { Notice } from "./notice.tsx";
 import { SelectField } from "./select-field.tsx";
+import { TextAreaField } from "./text-area-field.tsx";
 
 export interface MenuAct {
   key: string;
@@ -21,7 +22,9 @@ export interface MenuAct {
   line?: string;
   /** A choice to make in the dialog, sent to run. */
   choose?: { label: string; options: { value: string; label: string }[]; value: string };
-  run: (value?: string) => Promise<{ code: string | null }>;
+  /** A note the act asks for, written in the dialog and sent to run. */
+  note?: { label: string; hint?: string; minLength: number; maxLength: number };
+  run: (value?: string, note?: string) => Promise<{ code: string | null }>;
 }
 
 export interface ActsWords {
@@ -42,9 +45,9 @@ function useAct(words: ActsWords) {
     setOpen(null);
     setError(null);
   };
-  const run = (act: MenuAct, value?: string) =>
+  const run = (act: MenuAct, value?: string, note?: string) =>
     start(async () => {
-      const { code } = await act.run(value);
+      const { code } = await act.run(value, note);
       if (code) setError(words.errors[code] ?? words.failed);
       else setOpen(null);
     });
@@ -57,6 +60,7 @@ function useAct(words: ActsWords) {
 
 function ActDialog({ state, words }: { state: ReturnType<typeof useAct>; words: ActsWords }) {
   const { open, error, pending, close, run } = state;
+  const asks = open ? Boolean(open.choose || open.note) : false;
   return (
     <Dialog
       open={open !== null}
@@ -70,9 +74,9 @@ function ActDialog({ state, words }: { state: ReturnType<typeof useAct>; words: 
             </Button>
             <Button
               variant="primary"
-              type={open.choose ? "submit" : "button"}
-              form={open.choose ? `act-${open.key}` : undefined}
-              onClick={open.choose ? undefined : () => run(open)}
+              type={asks ? "submit" : "button"}
+              form={asks ? `act-${open.key}` : undefined}
+              onClick={asks ? undefined : () => run(open)}
               disabled={pending}
             >
               {pending ? words.working : open.choose ? words.save : words.confirm}
@@ -82,23 +86,39 @@ function ActDialog({ state, words }: { state: ReturnType<typeof useAct>; words: 
       }
     >
       {open?.line ? <p className="text-text-secondary-dark text-sm">{open.line}</p> : null}
-      {open?.choose ? (
+      {open && asks ? (
         <form
           id={`act-${open.key}`}
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            const value = new FormData(event.currentTarget).get("value");
-            run(open, typeof value === "string" ? value : undefined);
+            const data = new FormData(event.currentTarget);
+            const value = data.get("value");
+            const note = data.get("note");
+            run(open, typeof value === "string" ? value : undefined, typeof note === "string" ? note : undefined);
           }}
         >
-          <SelectField
-            id={`act-${open.key}-valor`}
-            name="value"
-            label={open.choose.label}
-            options={open.choose.options}
-            defaultValue={open.choose.value}
-            required
-          />
+          {open.choose ? (
+            <SelectField
+              id={`act-${open.key}-valor`}
+              name="value"
+              label={open.choose.label}
+              options={open.choose.options}
+              defaultValue={open.choose.value}
+              required
+            />
+          ) : null}
+          {open.note ? (
+            <TextAreaField
+              id={`act-${open.key}-nota`}
+              name="note"
+              label={open.note.label}
+              hint={open.note.hint}
+              minLength={open.note.minLength}
+              maxLength={open.note.maxLength}
+              required
+            />
+          ) : null}
         </form>
       ) : null}
       {error ? <Notice tone="error">{error}</Notice> : null}

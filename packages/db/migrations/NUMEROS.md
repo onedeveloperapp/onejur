@@ -2,21 +2,22 @@
 
 Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua migração. O arquivo é juntado por união (`.gitattributes`), e nunca é a fonte do próximo número: a fonte é o estado do alocador, fora da árvore.
 
-| Número | Sessão | Assunto | Data |
-|---|---|---|---|
-| 0001 | principal | fundação: os esquemas e os papéis | 2026-12-08 |
-| 0002 | principal | o escritório em tudo: perfis, escritórios e filiações | 2026-12-09 |
-| 0003 | principal | a trilha de auditoria e a configuração como dado | 2026-12-09 |
-| 0004 | principal | a fila única e o trabalhador | 2026-12-09 |
-| 0005 | principal | as marcas que fazem as telas viverem | 2026-12-09 |
-| 0006 | principal | a atenção e o registro do que o Onejuri fez | 2026-12-09 |
-| 0007 | principal | as famílias comuns: avisos, linhas do tempo, links, sino, alertas, importações e arquivos | 2026-12-09 |
-| 0008 | principal | os alertas ao operador | 2026-12-09 |
-| 0009 | principal | os arquivos do escritório: a reserva e o envio assinado | 2026-12-09 |
-| 0010 | principal | os conciliadores: o que a fila perdeu volta a ela | 2026-12-09 |
-| 0011 | principal | o conferente da atenção | 2026-12-09 |
-| 0012 | principal | as tabelas de acréscimo particionadas por mês | 2026-12-09 |
-| 0013 | onejur | a porta: convites, operadores e o segundo fator de todos | 2026-12-10 |
-| 0014 | onejur | a trilha guarda quem saiu | 2026-12-10 |
-| 0015 | onejur | a equipe e o que o escritorio pode | 2026-12-10 |
-| 0016 | onejur | a conta de cada pessoa e os dados do escritorio | 2026-12-10 |
+| Número | Sessão    | Assunto                                                                                   | Data       |
+| ------ | --------- | ----------------------------------------------------------------------------------------- | ---------- |
+| 0001   | principal | fundação: os esquemas e os papéis                                                         | 2026-12-08 |
+| 0002   | principal | o escritório em tudo: perfis, escritórios e filiações                                     | 2026-12-09 |
+| 0003   | principal | a trilha de auditoria e a configuração como dado                                          | 2026-12-09 |
+| 0004   | principal | a fila única e o trabalhador                                                              | 2026-12-09 |
+| 0005   | principal | as marcas que fazem as telas viverem                                                      | 2026-12-09 |
+| 0006   | principal | a atenção e o registro do que o Onejuri fez                                               | 2026-12-09 |
+| 0007   | principal | as famílias comuns: avisos, linhas do tempo, links, sino, alertas, importações e arquivos | 2026-12-09 |
+| 0008   | principal | os alertas ao operador                                                                    | 2026-12-09 |
+| 0009   | principal | os arquivos do escritório: a reserva e o envio assinado                                   | 2026-12-09 |
+| 0010   | principal | os conciliadores: o que a fila perdeu volta a ela                                         | 2026-12-09 |
+| 0011   | principal | o conferente da atenção                                                                   | 2026-12-09 |
+| 0012   | principal | as tabelas de acréscimo particionadas por mês                                             | 2026-12-09 |
+| 0013   | onejur    | a porta: convites, operadores e o segundo fator de todos                                  | 2026-12-10 |
+| 0014   | onejur    | a trilha guarda quem saiu                                                                 | 2026-12-10 |
+| 0015   | onejur    | a equipe e o que o escritorio pode                                                        | 2026-12-10 |
+| 0016   | onejur    | a conta de cada pessoa e os dados do escritorio                                           | 2026-12-10 |
+| 0017   | onejur    | o console dos escritorios os modulos e o escritorio de teste                              | 2026-12-10 |

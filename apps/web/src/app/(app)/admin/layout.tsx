@@ -10,6 +10,7 @@ import { operatorWords as t } from "../../../domains/operador/index.ts";
 import { currentClaims } from "../../../infra/session.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Logo } from "../../../ui/logo.tsx";
+import { NavLink } from "../../../ui/nav-link.tsx";
 import { say } from "../../../ui/words.ts";
 import { signOutAction } from "../../actions/sign-out.ts";
 
@@ -36,6 +37,16 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           </Button>
         </form>
       </header>
+      <nav aria-label={t("console.menu")} className="border-grey-100 bg-background-paper border-b px-4 py-2 md:px-8">
+        <ul className="mx-auto flex max-w-5xl flex-wrap gap-1">
+          <li>
+            <NavLink href="/admin/escritorios">{t("console.firms")}</NavLink>
+          </li>
+          <li>
+            <NavLink href="/admin/convites">{t("console.invitations")}</NavLink>
+          </li>
+        </ul>
+      </nav>
       <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 md:px-8">{children}</main>
     </div>
   );

@@ -1,0 +1,32 @@
+"use server";
+
+// The operator's acts in a firm's dossier (parity OP-010, OP-011): each with the note the dialog asked for, refused
+// by admin for anyone who is not an operator at aal2, and the dossier and the list read again.
+import { revalidatePath } from "next/cache";
+import { setFirmModule, setTestFirm } from "../../../../../domains/operador/index.ts";
+
+function settled(firm: string, result: { ok: boolean; code?: string }): { code: string | null } {
+  if (!result.ok) return { code: result.code ?? "failed" };
+  revalidatePath(`/admin/escritorios/${firm}`);
+  revalidatePath("/admin/escritorios");
+  return { code: null };
+}
+
+export async function setModuleAction(
+  firm: string,
+  module: string,
+  on: boolean,
+  _value?: string,
+  note?: string,
+): Promise<{ code: string | null }> {
+  return settled(firm, await setFirmModule({ firm, module, on, note: note ?? "" }));
+}
+
+export async function setTestAction(
+  firm: string,
+  on: boolean,
+  _value?: string,
+  note?: string,
+): Promise<{ code: string | null }> {
+  return settled(firm, await setTestFirm({ firm, on, note: note ?? "" }));
+}

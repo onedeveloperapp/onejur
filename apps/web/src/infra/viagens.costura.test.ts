@@ -337,6 +337,47 @@ const CALLS: Record<string, Call> = {
       expect(revoked.ok).toBe(false);
     },
   },
+  "operador.readFirms": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readFirms")(who, { filter: "all", search: "", page: 1 })),
+  },
+  "operador.readFirmAccount": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readFirmAccount")(who, randomUUID())),
+  },
+  "operador.readFirmModules": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readFirmModules")(who, randomUUID())),
+  },
+  "operador.setFirmModule": {
+    kind: "action",
+    run: async (d) => {
+      const given = (await fn(
+        d,
+        "operador.setFirmModule",
+      )({
+        firm: randomUUID(),
+        module: "passageiro",
+        on: true,
+        note: "Contratou o módulo",
+      })) as { ok: boolean; code?: string };
+      expect(given).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.setTestFirm": {
+    kind: "action",
+    run: async (d) => {
+      const marked = (await fn(
+        d,
+        "operador.setTestFirm",
+      )({
+        firm: randomUUID(),
+        on: true,
+        note: "Escritório de ensaio",
+      })) as { ok: boolean; code?: string };
+      expect(marked).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
   "operador.operatorRefusal": none("operador.operatorRefusal", "failed"),
   "operador.operatorWords": none("operador.operatorWords", "console.title"),
 };

@@ -1,0 +1,293 @@
+// The dossier of one firm (parity OP-008, OP-010, OP-011): its account (the plan, where it comes from, until when, the
+// seats, the test mark), its team with each person's account facts, its open invitations and its modules, each module
+// given or taken and the test mark set with a note that goes to the trail. The account, never what the firm keeps
+// (D43). The modules are a read of their own, which fails alone.
+import {
+  DotsThreeIcon,
+  PuzzlePieceIcon,
+  UserListIcon,
+  WalletIcon,
+  EnvelopeSimpleIcon,
+} from "@phosphor-icons/react/ssr";
+import { formatOab } from "@onejur/fields";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
+import {
+  operatorRefusal,
+  operatorWords as t,
+  readFirmAccount,
+  readFirmModules,
+  type FirmAccount,
+  type FirmPerson,
+} from "../../../../../domains/operador/index.ts";
+import { currentClaims } from "../../../../../infra/session.ts";
+import { ActsMenu, ConfirmButton, type ActsWords } from "../../../../../ui/acts-menu.tsx";
+import { Card, CardTitle } from "../../../../../ui/card.tsx";
+import { CardFailed } from "../../../../../ui/card-failed.tsx";
+import { Chip } from "../../../../../ui/chip.tsx";
+import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { Skeleton } from "../../../../../ui/skeleton.tsx";
+import { setModuleAction, setTestAction } from "./actions.ts";
+
+const DAY = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+const day = (value: string | Date) => DAY.format(new Date(value));
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+const MENU_ICON = <DotsThreeIcon size={22} weight="bold" aria-hidden />;
+const NOTE = { label: t("dossier.note"), hint: t("dossier.note_hint"), minLength: 8, maxLength: 500 };
+const CODES = ["note_invalid", "module_coming_soon", "module_not_found", "firm_not_found", "not_operator", "invalid"];
+
+function actsWords(): ActsWords {
+  return {
+    back: t("dossier.back_dialog"),
+    confirm: t("dossier.confirm"),
+    save: t("dossier.save"),
+    working: t("dossier.working"),
+    failed: t("error.failed"),
+    errors: Object.fromEntries(CODES.map((code) => [code, operatorRefusal(code)])),
+  };
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const claims = UUID.test(id) ? await currentClaims() : null;
+  const read = claims ? await readFirmAccount(claims, id).catch(() => null) : null;
+  return { title: read?.account?.name ?? t("console.firms") };
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-text-muted text-sm">{label}</dt>
+      <dd className="text-text-primary">{children}</dd>
+    </div>
+  );
+}
+
+function AccountCard({ account }: { account: FirmAccount }) {
+  const e = account.entitlement;
+  const seatsMax = typeof e?.limits.assentos_max === "number" ? e.limits.assentos_max : null;
+  const test = e?.test_since ?? null;
+  return (
+    <Card>
+      <CardTitle icon={<WalletIcon size={22} aria-hidden />}>{t("dossier.account")}</CardTitle>
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <Fact label={t("dossier.plan")}>{e?.plan_name ?? t("dossier.no_plan")}</Fact>
+        {e ? <Fact label={t("dossier.source")}>{t(`source.${e.source}`)}</Fact> : null}
+        <Fact label={t("dossier.until")}>{e?.valid_until ? day(e.valid_until) : t("dossier.no_end")}</Fact>
+        {seatsMax !== null ? (
+          <Fact label={t("dossier.seats")}>
+            {t("dossier.seats_value", { used: account.people.length + account.invitations.length, max: seatsMax })}
+          </Fact>
+        ) : null}
+        <Fact label={t("dossier.test")}>{test ? t("dossier.test_on", { day: day(test) }) : t("dossier.test_off")}</Fact>
+      </dl>
+      <ConfirmButton
+        className="self-start"
+        act={{
+          key: test ? "unmark-test" : "mark-test",
+          label: test ? t("dossier.unmark_test") : t("dossier.mark_test"),
+          title: test
+            ? t("dossier.unmark_test_title", { name: account.name })
+            : t("dossier.mark_test_title", { name: account.name }),
+          line: test ? t("dossier.unmark_test_line") : t("dossier.mark_test_line"),
+          note: NOTE,
+          run: setTestAction.bind(null, account.id, !test),
+        }}
+        words={actsWords()}
+      />
+    </Card>
+  );
+}
+
+function personFacts(person: FirmPerson): string[] {
+  const facts = [
+    person.factors === 0
+      ? t("dossier.no_factor")
+      : person.factors === 1
+        ? t("dossier.factor_one")
+        : t("dossier.factors", { count: person.factors }),
+    person.registrations.length > 0
+      ? person.registrations.map((registration) => formatOab(registration)).join(", ")
+      : t("dossier.no_oab"),
+    person.last_sign_in_at ? t("dossier.last", { day: day(person.last_sign_in_at) }) : t("dossier.never"),
+  ];
+  if (!person.confirmed) facts.push(t("dossier.unconfirmed"));
+  if (person.banned_until) facts.push(t("dossier.banned", { day: day(person.banned_until) }));
+  return facts;
+}
+
+function TeamCard({ account }: { account: FirmAccount }) {
+  return (
+    <Card>
+      <CardTitle icon={<UserListIcon size={22} aria-hidden />} aside={String(account.people.length)}>
+        {t("dossier.team")}
+      </CardTitle>
+      <ul className="flex flex-col">
+        {account.people.map((person) => (
+          <li
+            key={person.user_id}
+            className="border-grey-100 flex flex-col gap-0.5 border-t py-3 first:border-t-0 first:pt-0"
+          >
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="text-text-primary font-semibold">{person.name ?? person.email}</span>
+              <Chip>{`${t(`role.${person.role}`)} · ${t(`function.${person.function}`)}`}</Chip>
+              {person.operator ? <Chip tone="info">{t("dossier.operator")}</Chip> : null}
+            </span>
+            {person.name && person.email ? (
+              <span className="text-text-secondary-dark text-sm">{person.email}</span>
+            ) : null}
+            <span className="text-text-muted text-sm">{personFacts(person).join(" · ")}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function InvitationsCard({ account }: { account: FirmAccount }) {
+  return (
+    <Card>
+      <CardTitle icon={<EnvelopeSimpleIcon size={22} aria-hidden />} aside={String(account.invitations.length)}>
+        {t("dossier.invitations")}
+      </CardTitle>
+      {account.invitations.length === 0 ? (
+        <p className="text-text-muted text-sm">{t("dossier.no_invitations")}</p>
+      ) : (
+        <ul className="flex flex-col">
+          {account.invitations.map((invitation) => (
+            <li
+              key={invitation.email}
+              className="border-grey-100 flex flex-col gap-0.5 border-t py-3 first:border-t-0 first:pt-0"
+            >
+              <span className="text-text-primary font-semibold">{invitation.email}</span>
+              <span className="text-text-muted text-sm">
+                {t("dossier.invitation_line", {
+                  role: t(`role.${invitation.role}`),
+                  function: t(`function.${invitation.function}`),
+                  day: day(invitation.expires_at),
+                })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+async function ModulesCard({ firm, name }: { firm: string; name: string }) {
+  const claims = await currentClaims();
+  const read = claims ? await readFirmModules(claims, firm).catch(() => null) : null;
+  if (!read) return <CardFailed title={t("dossier.modules")} what={t("dossier.modules_what")} />;
+  return (
+    <Card>
+      <CardTitle icon={<PuzzlePieceIcon size={22} aria-hidden />}>{t("dossier.modules")}</CardTitle>
+      <ul className="flex flex-col">
+        {read.modules.map((module) => (
+          <li
+            key={module.key}
+            className="border-grey-100 flex items-center gap-3 border-t py-3 first:border-t-0 first:pt-0"
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-text-primary font-semibold">{module.name}</span>
+              <span className="text-text-muted text-sm">
+                {module.has && module.since
+                  ? t("dossier.module_since", { day: day(module.since) })
+                  : t("dossier.module_not")}
+              </span>
+            </span>
+            {module.state === "coming_soon" && !module.has ? <Chip>{t("dossier.coming_soon")}</Chip> : null}
+            <ActsMenu
+              label={module.name}
+              icon={MENU_ICON}
+              acts={
+                module.has
+                  ? [
+                      {
+                        key: `take-${module.key}`,
+                        label: t("dossier.take"),
+                        title: t("dossier.take_title", { module: module.name, name }),
+                        line: t("dossier.take_line"),
+                        note: NOTE,
+                        run: setModuleAction.bind(null, firm, module.key, false),
+                      },
+                    ]
+                  : module.state === "available"
+                    ? [
+                        {
+                          key: `give-${module.key}`,
+                          label: t("dossier.give"),
+                          title: t("dossier.give_title", { module: module.name, name }),
+                          line: t("dossier.give_line"),
+                          note: NOTE,
+                          run: setModuleAction.bind(null, firm, module.key, true),
+                        },
+                      ]
+                    : []
+              }
+              words={actsWords()}
+            />
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function ModulesSkeleton() {
+  return (
+    <Card aria-busy="true">
+      <Skeleton className="h-6 w-32 rounded-md" />
+      <Skeleton className="h-12 rounded-md" />
+      <Skeleton className="h-12 rounded-md" />
+    </Card>
+  );
+}
+
+export default async function FirmDossier({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const read = await readFirmAccount(claims, id).catch(() => undefined);
+  if (read && !read.account) notFound();
+  const account = read?.account;
+  return (
+    <>
+      <Link href="/admin/escritorios" className="text-text-secondary-dark text-sm font-semibold">
+        {`← ${t("dossier.back")}`}
+      </Link>
+      {account ? (
+        <>
+          <PageHeader
+            title={account.name}
+            aside={
+              <span className="text-text-muted text-sm">{t("dossier.created", { day: day(account.created_at) })}</span>
+            }
+          />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="flex flex-col gap-6">
+              <AccountCard account={account} />
+              <Suspense fallback={<ModulesSkeleton />}>
+                <ModulesCard firm={account.id} name={account.name} />
+              </Suspense>
+            </div>
+            <div className="flex flex-col gap-6">
+              <TeamCard account={account} />
+              <InvitationsCard account={account} />
+            </div>
+          </div>
+        </>
+      ) : (
+        <CardFailed title={t("dossier.account")} what={t("dossier.account_what")} />
+      )}
+    </>
+  );
+}

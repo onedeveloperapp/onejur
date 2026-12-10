@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "../../../ui/button.tsx";
-import { Field } from "../../../ui/field.tsx";
-import { Notice } from "../../../ui/notice.tsx";
+import { Button } from "../../../../ui/button.tsx";
+import { Field } from "../../../../ui/field.tsx";
+import { Notice } from "../../../../ui/notice.tsx";
 import { inviteFounderAction, type InviteState } from "./actions.ts";
-import { useKeptForm } from "../../../ui/kept-form.ts";
+import { useKeptForm } from "../../../../ui/kept-form.ts";
 
 export interface InviteWords {
   email: string;

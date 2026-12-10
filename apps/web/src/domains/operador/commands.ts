@@ -17,3 +17,25 @@ export const revokeFounding = operatorAction(z.object({ invitation: z.uuid() }),
   await tx`select admin.revoke_founding(${input.invitation})`;
   return null;
 });
+
+const note = z.string().max(600);
+
+/** Gives a firm the module it contracted, or takes it away, with a note (parity OP-010; D8). */
+export const setFirmModule = operatorAction(
+  z.object({ firm: z.uuid(), module: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/u), on: z.boolean(), note }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`
+      select admin.set_firm_module(${input.firm}, ${input.module}, ${input.on}, ${input.note}) as outcome`;
+    return { changed: row?.outcome === "changed" };
+  },
+);
+
+/** Marks a firm as a test firm, or takes the mark away, with a note (parity OP-011; D44). */
+export const setTestFirm = operatorAction(
+  z.object({ firm: z.uuid(), on: z.boolean(), note }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`
+      select admin.set_test_firm(${input.firm}, ${input.on}, ${input.note}) as outcome`;
+    return { changed: row?.outcome === "changed" };
+  },
+);

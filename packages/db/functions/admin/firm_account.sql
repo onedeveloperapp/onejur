@@ -1,0 +1,71 @@
+-- The account of one firm, for the operator's dossier (parity OP-008): the firm, what it may (the plan, the limits,
+-- the modules, until when, the test mark), its people with their account facts (role, function, verified factors,
+-- registrations at the bar, confirmation, last sign-in, block, time zone, the news) and its open invitations. The
+-- account, never what the firm keeps (D43); no token, hash or text of a term.
+create or replace function admin.firm_account(p_firm uuid)
+returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  answer jsonb;
+begin
+  if not private.operator_ok() then
+    raise exception 'not_operator' using errcode = '42501';
+  end if;
+  if not exists (select 1 from core.firms f where f.id = p_firm) then
+    raise exception 'firm_not_found' using errcode = 'P0002';
+  end if;
+  select jsonb_build_object(
+    'id', f.id,
+    'name', f.name,
+    'created_at', f.created_at,
+    'entitlement', (
+      select jsonb_build_object(
+        'plan_key', e.plan_key, 'plan_name', p.name, 'source', e.source, 'limits', e.limits,
+        'modules', to_jsonb(e.modules), 'valid_until', e.valid_until, 'grace_until', e.grace_until,
+        'test_since', e.test_since
+      )
+      from core.firm_entitlements e join billing.plans p on p.key = e.plan_key
+      where e.org_id = f.id
+    ),
+    'people', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'user_id', m.user_id,
+        'name', pr.display_name,
+        'email', u.email,
+        'role', m.role,
+        'function', m.firm_function,
+        'joined_at', m.created_at,
+        'factors', (select count(*) from auth.mfa_factors fa where fa.user_id = m.user_id and fa.status = 'verified'),
+        'registrations', coalesce((
+          select jsonb_agg(jsonb_build_object('uf', b.uf, 'number', b.number, 'kind', b.kind)
+                           order by b.kind = 'principal' desc, b.uf)
+          from core.bar_registrations b where b.user_id = m.user_id
+        ), '[]'::jsonb),
+        'confirmed', u.email_confirmed_at is not null,
+        'last_sign_in_at', u.last_sign_in_at,
+        'banned_until', case when u.banned_until > now() then u.banned_until end,
+        'time_zone', coalesce(s.time_zone, 'America/Sao_Paulo'),
+        'news_by_email', coalesce(s.news_by_email, true),
+        'operator', exists (select 1 from ops.operators o where o.user_id = m.user_id and o.removed_at is null)
+      ) order by case m.role when 'owner' then 0 when 'admin' then 1 else 2 end, pr.display_name, m.user_id)
+      from core.memberships m
+      join core.profiles pr on pr.id = m.user_id
+      join auth.users u on u.id = m.user_id
+      left join core.person_settings s on s.user_id = m.user_id
+      where m.org_id = f.id
+    ), '[]'::jsonb),
+    'invitations', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'email', i.email, 'role', i.role, 'function', i.firm_function, 'expires_at', i.expires_at
+      ) order by i.created_at desc)
+      from core.invitations i
+      where i.org_id = f.id and i.kind = 'join' and i.accepted_at is null and i.revoked_at is null
+        and i.expires_at > now()
+    ), '[]'::jsonb)
+  ) into answer
+  from core.firms f
+  where f.id = p_firm;
+  return answer;
+end
+$$;
