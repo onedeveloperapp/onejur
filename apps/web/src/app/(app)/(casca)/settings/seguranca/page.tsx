@@ -2,6 +2,7 @@
 // place; and the recent activity (ID-014, OP-022): each sign-in with the device and the address it came from, whether
 // it passed the second factor, the session reading now, and each visit of the support to the account, twenty a page.
 import { CheckCircleIcon, ClockCounterClockwiseIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
+import Link from "next/link";
 import {
   deviceName,
   identityWords as t,
@@ -94,12 +95,12 @@ function Activity({ trail }: { trail: AccessTrail }) {
           ) : null}
         </div>
       ) : null}
-      <div className="border-grey-100 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-        <p className="text-text-secondary-dark text-sm">{t("security.not_you")}</p>
-        <ButtonLink href="/senha" variant="text" size="sm">
+      <p className="border-grey-100 text-text-secondary-dark border-t pt-3 text-sm">
+        {t("security.not_you")}{" "}
+        <Link href="/senha" className="text-primary hover:text-primary-dark font-semibold">
           {t("security.new_password")}
-        </ButtonLink>
-      </div>
+        </Link>
+      </p>
     </Card>
   );
 }

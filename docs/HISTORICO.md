@@ -769,3 +769,36 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   a uma conta grava quem deu e a nota, e ela, num celular, entra no console com o fator novo, sem a lista passar da
   largura; tirado o papel, a próxima página do console dela é um 404; bloquear pela lista diz "Conta bloqueada"; a
   trilha tem o papel dado, o tirado e o bloqueio, pelo operador. Nenhum erro de página.
+
+## 2026-12-10 · F1, a trilha de entradas e o console das trilhas
+
+- **O banco (0022).** `ops.access_events`, só de acréscimo e particionada por mês desde o primeiro dia, guarda cada
+  sessão que o serviço de login abre (a pessoa, a sessão, o endereço, o agente do navegador) e, numa linha própria, o
+  momento em que essa sessão passou do segundo fator: o serviço abre a sessão em aal1 e só a sobe depois do código, então
+  a linha da entrada sozinha diria sempre aal1 (o ONE antigo dizia). Dois gatilhos em `auth.sessions` (ao abrir e ao
+  subir o nível), que o projeto hospedado aceitou como o de `auth.users`; uma falha da gravação nunca derruba uma
+  entrada, só conta um alerta do banco, sem dado pessoal. A pessoa fica num id sem chave que apague em cascata: o
+  registro de um acesso sobrevive à conta até o mês sair (Marco Civil, art. 15; LGPD, art. 16, I). O mês sai inteiro
+  depois de 12 meses (`ref.partitions`), o recomendado em D10 enquanto o jurídico não confirma, antes de F9. Ninguém de
+  um escritório lê a tabela: a pessoa lê as suas por `api.my_access_trail(página)`, com as visitas do suporte à própria
+  conta e sem o nome do operador (D43); o operador lê todas por `admin.access_events(busca, página)` e a trilha do que
+  foi feito por `admin.audit_events(busca, página, escritório)`, cinquenta por página no banco, cada palavra da busca
+  precisando aparecer. `ops/trilha_de_entradas.sql`, 24 asserções; `ops/console_de_trilhas.sql`, 18.
+- **O endereço e o aparelho de quem entra.** A entrada, o segundo fator e a volta de um link rodam no servidor, numa
+  ação, então o serviço de login veria o endereço e o agente deste servidor em toda entrada. O cliente do serviço
+  (`infra/session.ts`) passa adiante o endereço que a borda do Vercel escreve (`x-real-ip`, ou o primeiro de
+  `x-forwarded-for`) e o agente do navegador; o serviço grava o primeiro endereço de `x-forwarded-for`, o que a
+  caminhada confirmou no projeto hospedado.
+- **As telas.** Em Segurança, "Atividade recente": cada entrada com o aparelho ("Chrome no Windows", lido do agente por
+  uma regra pura com teste), a data, o IP, se passou do código do segundo fator e qual é esta sessão, e cada visita do
+  suporte, vinte por página, com o que fazer se uma entrada não é sua. No console, "Trilhas", com duas abas pelo
+  endereço: "O que foi feito", com o que cada ação significa, o autor, o escritório e o que o evento guardou, e
+  "Entradas"; o dossiê abre a trilha só do seu escritório.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com um operador, um escritório e uma titular inventados,
+  apagados no fim com as suas entradas, 19 conferências: a titular entra num computador e cadastra o fator, e num
+  celular para no código; o banco tem a entrada, o fator e a entrada do celular, com o agente e o endereço de cada
+  navegador, nunca os do servidor; Segurança lista as duas, a mais nova primeiro, com "Esta sessão" no computador e
+  "Parou no código do segundo fator" no celular, e cabe num celular; o operador abre pelo dossiê a trilha do escritório,
+  com o ato do escritório, depois a de todos, e acha pela busca as duas entradas dela. Nenhum erro de página. Ela achou
+  as palavras cortadas no meio num celular ("iPho ne"), porque a linha do e-mail, do aparelho e do IP quebrava em
+  qualquer letra: quebra só o que não cabe, e a lição foi para o `product-screen`.

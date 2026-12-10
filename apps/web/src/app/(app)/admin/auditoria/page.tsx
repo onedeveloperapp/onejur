@@ -67,7 +67,7 @@ function DoneRow({ row }: { row: AuditEventRow }) {
       <span className="text-text-secondary-dark text-sm">
         {[when(row.at), author, row.firm_name ?? t("trails.no_firm")].join(" · ")}
       </span>
-      <span className="text-text-muted text-sm break-all">{[row.action, ...detail].join(" · ")}</span>
+      <span className="text-text-muted text-sm break-words">{[row.action, ...detail].join(" · ")}</span>
     </li>
   );
 }
@@ -101,7 +101,7 @@ function EntryRow({ row }: { row: AccessEventRow }) {
   return (
     <li className="border-grey-100 flex flex-col gap-0.5 border-t py-3 first:border-t-0 first:pt-0">
       <span className="text-text-primary font-semibold">{who}</span>
-      <span className="text-text-secondary-dark text-sm break-all">
+      <span className="text-text-secondary-dark text-sm break-words">
         {[row.name ? row.email : null, deviceName(row.agent), row.ip ? t("trails.ip", { ip: row.ip }) : null]
           .filter(Boolean)
           .join(" · ")}

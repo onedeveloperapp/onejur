@@ -3,7 +3,7 @@
 // when the token has expired. The browser's configuration (the address and the publishable key) is written by the
 // server at run time, never in NEXT_PUBLIC_, so one build serves every environment.
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { Claims } from "./db.ts";
 
 export interface BrowserConfig {
@@ -17,12 +17,31 @@ export function browserConfig(): BrowserConfig | null {
   return url && publishableKey ? { url, publishableKey } : null;
 }
 
-/** The server's client of the sign-in service, over the request's cookies. */
+const ADDRESS = /^[0-9a-f.:]{2,45}$/iu;
+
+/**
+ * The browser's own address and agent, sent on to the sign-in service with every call the server makes for the
+ * person, so the trail of entries (parity ID-014, OP-022) records theirs and never this server's: the sign-in, the
+ * second factor and the return of a link all run here, in an action. The address is the one Vercel's edge writes
+ * (x-real-ip, or the first of x-forwarded-for), which the edge sets itself; the service records the first address of
+ * x-forwarded-for. What does not look like an address is left out, and the service records the caller's.
+ */
+export function forwardedFrom(get: (name: string) => string | null): Record<string, string> {
+  const address = (get("x-real-ip") ?? get("x-forwarded-for")?.split(",")[0] ?? "").trim();
+  const agent = (get("user-agent") ?? "").trim();
+  return {
+    ...(ADDRESS.test(address) ? { "x-forwarded-for": address } : {}),
+    ...(agent ? { "user-agent": agent.slice(0, 512) } : {}),
+  };
+}
+
+/** The server's client of the sign-in service, over the request's cookies, in the browser's name. */
 export async function authClient() {
   const config = browserConfig();
   if (!config) return null;
-  const store = await cookies();
+  const [store, request] = await Promise.all([cookies(), headers()]);
   return createServerClient(config.url, config.publishableKey, {
+    global: { headers: forwardedFrom((name) => request.get(name)) },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
