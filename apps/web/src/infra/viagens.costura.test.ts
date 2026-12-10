@@ -376,6 +376,10 @@ const CALLS: Record<string, Call> = {
     kind: "loader",
     run: (d, who) => settle(fn(d, "operador.readFirms")(who, { filter: "all", search: "", page: 1 })),
   },
+  "operador.readAccounts": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readAccounts")(who, { filter: "all", search: "", page: 1 })),
+  },
   "operador.readFirmAccount": {
     kind: "loader",
     run: (d, who) => settle(fn(d, "operador.readFirmAccount")(who, randomUUID())),
@@ -421,6 +425,20 @@ const CALLS: Record<string, Call> = {
         code?: string;
       };
       expect(opened).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.setOperator": {
+    kind: "action",
+    run: async (d) => {
+      const given = (await fn(
+        d,
+        "operador.setOperator",
+      )({
+        user: randomUUID(),
+        on: true,
+        note: "Segunda operadora (D4)",
+      })) as { ok: boolean; code?: string };
+      expect(given).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
   "operador.resetFactors": {

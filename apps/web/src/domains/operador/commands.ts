@@ -56,6 +56,16 @@ export const resetFactors = operatorAction(
   },
 );
 
+/** Gives the operator role to an account with no firm, or takes it away (parity OP-001; D4), with the note. */
+export const setOperator = operatorAction(
+  z.object({ user: z.uuid(), on: z.boolean(), note }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`
+      select admin.set_operator(${input.user}, ${input.on}, ${input.note}) as outcome`;
+    return { changed: row?.outcome === "changed" };
+  },
+);
+
 /** Blocks a person's account and ends its sessions, or unblocks it (parity OP-014), with the reason. */
 export const setBlocked = operatorAction(
   z.object({ user: z.uuid(), blocked: z.boolean(), reason: z.string().max(600) }),

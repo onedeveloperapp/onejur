@@ -54,6 +54,49 @@ export interface FirmsPage {
   rows: FirmRow[];
 }
 
+export const ACCOUNT_FILTERS = ["all", "waiting", "never", "operators"] as const;
+export type AccountFilter = (typeof ACCOUNT_FILTERS)[number];
+
+export interface AccountRow {
+  user_id: string;
+  name: string | null;
+  email: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+  confirmed: boolean;
+  banned_until: string | null;
+  provider: string;
+  factors: number;
+  operator: boolean;
+  invitations: number;
+  /** The operator who reads. */
+  me: boolean;
+}
+
+export interface AccountsPage {
+  totals: Record<AccountFilter, number>;
+  matching: number;
+  page: number;
+  size: number;
+  rows: AccountRow[];
+}
+
+/** A page of the accounts with no firm (parity OP-006), with the tiles that count what each filter lists. */
+export async function readAccounts(
+  claims: Claims,
+  query: { filter: AccountFilter; search: string; page: number },
+): Promise<{ viewer: Viewer; accounts: AccountsPage }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) =>
+      [
+        tx<{ accounts: AccountsPage }[]>`
+          select admin.accounts(${query.filter}, ${query.search}, ${query.page}) as accounts`,
+      ] as const,
+  );
+  return { viewer, accounts: results[0][0]!.accounts };
+}
+
 /** A page of the list of firms, with the tiles that count what each filter lists (parity OP-005). */
 export async function readFirms(
   claims: Claims,

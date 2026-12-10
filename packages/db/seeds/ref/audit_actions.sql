@@ -31,6 +31,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('admin.factors_reset', array['operator'], 'Zerou o segundo fator de uma pessoa que perdeu o aparelho.'),
   ('admin.person_blocked', array['operator'], 'Bloqueou a conta de uma pessoa.'),
   ('admin.person_unblocked', array['operator'], 'Desbloqueou a conta de uma pessoa.'),
+  ('admin.operator_given', array['operator'], 'Deu o papel de operador a uma conta.'),
+  ('admin.operator_taken', array['operator'], 'Tirou o papel de operador de uma conta.'),
   ('docs.file_reserved', array['person', 'system'], 'Reservou o envio de um arquivo.'),
   ('docs.file_stored', array['system'], 'Mediu um arquivo e o guardou.'),
   ('docs.file_rejected', array['system'], 'Mediu um arquivo e o recusou.'),

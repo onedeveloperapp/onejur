@@ -8,3 +8,5 @@ grant execute on function admin.open_visit(uuid, text) to operator;
 grant execute on function admin.end_visit() to operator;
 -- The operator's acts on a person of a firm (parity OP-014, OP-015).
 grant execute on function admin.reset_factors(uuid, text), admin.set_blocked(uuid, boolean, text) to operator;
+-- The accounts with no firm and the operator role (parity OP-006, OP-001).
+grant execute on function admin.accounts(text, text, integer), admin.set_operator(uuid, boolean, text) to operator;

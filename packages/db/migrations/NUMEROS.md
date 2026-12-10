@@ -24,3 +24,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0018 | onejur | a visita de suporte e a autorizacao do escritorio | 2026-12-10 |
 | 0019 | onejur | o fim do acesso e da visita pela hora guardada | 2026-12-10 |
 | 0020 | onejur | o pedido de acesso do suporte | 2026-12-10 |
+| 0021 | onejur | as contas sem escritorio e o papel de operador | 2026-12-10 |
