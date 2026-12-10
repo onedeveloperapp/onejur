@@ -77,3 +77,4 @@ export {
   t as identityWords,
   type IdentidadeKey,
 } from "./views/words.ts";
+export { deviceName } from "./views/device.ts";

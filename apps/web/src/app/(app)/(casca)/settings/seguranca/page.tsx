@@ -3,7 +3,7 @@
 // it passed the second factor, the session reading now, and each visit of the support to the account, twenty a page.
 import { CheckCircleIcon, ClockCounterClockwiseIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
 import {
-  deviceOf,
+  deviceName,
   identityWords as t,
   myFactor,
   readAccessTrail,
@@ -23,17 +23,6 @@ export const metadata = { title: t("settings.security") };
 const ZONE = "America/Sao_Paulo";
 const DAY = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: ZONE });
 const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: ZONE });
-
-/** "Chrome no Windows", or what of it is known. */
-function deviceName(agent: string | null): string {
-  const { browser, system } = deviceOf(agent);
-  if (browser && system) {
-    return t("security.device", { browser: t(`device.browser.${browser}`), system: t(`device.system.${system}`) });
-  }
-  if (browser) return t(`device.browser.${browser}`);
-  if (system) return t("security.device_system", { system: t(`device.system.${system}`) });
-  return t("security.device_unknown");
-}
 
 function Entry({ entry }: { entry: AccessTrail["rows"][number] }) {
   const at = new Date(entry.at);

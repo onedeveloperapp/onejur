@@ -346,6 +346,7 @@ const CALLS: Record<string, Call> = {
   "identidade.gateFor": none("identidade.gateFor", { code: "ok", operator: false }, "/inicio"),
   "identidade.maskEmail": none("identidade.maskEmail", "viagens@exemplo.test"),
   "identidade.deviceOf": none("identidade.deviceOf", "Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36"),
+  "identidade.deviceName": none("identidade.deviceName", "Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36"),
   "identidade.nameOk": none("identidade.nameOk", "Viagens"),
   "identidade.passwordMissing": none("identidade.passwordMissing", "Senha-Forte1"),
   "identidade.safeNext": none("identidade.safeNext", "/inicio"),
@@ -377,6 +378,14 @@ const CALLS: Record<string, Call> = {
   "operador.readFirms": {
     kind: "loader",
     run: (d, who) => settle(fn(d, "operador.readFirms")(who, { filter: "all", search: "", page: 1 })),
+  },
+  "operador.readAuditEvents": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readAuditEvents")(who, { search: "", page: 1, firm: null })),
+  },
+  "operador.readAccessEvents": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readAccessEvents")(who, { search: "", page: 1 })),
   },
   "operador.readAccounts": {
     kind: "loader",

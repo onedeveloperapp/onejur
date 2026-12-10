@@ -398,7 +398,17 @@ export default async function FirmDossier({ params }: { params: Promise<{ id: st
           <PageHeader
             title={account.name}
             aside={
-              <span className="text-text-muted text-sm">{t("dossier.created", { day: day(account.created_at) })}</span>
+              <span className="flex flex-wrap items-center gap-3">
+                <span className="text-text-muted text-sm">
+                  {t("dossier.created", { day: day(account.created_at) })}
+                </span>
+                <Link
+                  href={`/admin/auditoria?escritorio=${account.id}`}
+                  className="text-primary hover:text-primary-dark text-sm font-semibold"
+                >
+                  {t("dossier.trail")}
+                </Link>
+              </span>
             }
           />
           <div className="grid gap-6 lg:grid-cols-2">

@@ -191,3 +191,92 @@ export async function readFirmModules(
   );
   return { viewer, modules: results[0] };
 }
+
+export interface AuditEventRow {
+  id: number;
+  at: string;
+  action: string;
+  /** What the action means, from ref.audit_actions. */
+  description: string;
+  actor_type: "person" | "operator" | "support" | "system" | "ai" | "client";
+  actor_name: string | null;
+  actor_email: string | null;
+  org_id: string | null;
+  firm_name: string | null;
+  entity_type: string | null;
+  entity_id: string | null;
+  metadata: Record<string, unknown>;
+}
+
+export interface AuditEventsPage {
+  page: number;
+  size: number;
+  more: boolean;
+  /** The firm's name when the page reads one firm's trail. */
+  firm: string | null;
+  rows: AuditEventRow[];
+}
+
+/** A page of the trail of what was done (parity OP-021), all firms' or one firm's, with the search. */
+export async function readAuditEvents(
+  claims: Claims,
+  query: { search: string; page: number; firm: string | null },
+): Promise<{ viewer: Viewer; trail: AuditEventsPage }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) =>
+      [
+        tx<{ trail: AuditEventsPage }[]>`
+          select admin.audit_events(${query.search}, ${query.page}, ${query.firm}::uuid) as trail`,
+      ] as const,
+  );
+  return { viewer, trail: results[0][0]!.trail };
+}
+
+export type AccessEventRow =
+  | {
+      kind: "signin";
+      at: string;
+      user_id: string;
+      /** Null when the account was deleted: the entry outlives it until its month leaves. */
+      name: string | null;
+      email: string | null;
+      ip: string | null;
+      agent: string | null;
+      factor_at: string | null;
+    }
+  | {
+      kind: "visit";
+      at: string;
+      user_id: string;
+      name: string | null;
+      email: string | null;
+      operator_name: string | null;
+      firm_name: string | null;
+      reason: string;
+      ended_at: string | null;
+      live: boolean;
+    };
+
+export interface AccessEventsPage {
+  page: number;
+  size: number;
+  more: boolean;
+  rows: AccessEventRow[];
+}
+
+/** A page of the trail of entries (parity OP-021, OP-022): every sign-in and every support visit, with the search. */
+export async function readAccessEvents(
+  claims: Claims,
+  query: { search: string; page: number },
+): Promise<{ viewer: Viewer; entries: AccessEventsPage }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) =>
+      [
+        tx<{ entries: AccessEventsPage }[]>`
+          select admin.access_events(${query.search}, ${query.page}) as entries`,
+      ] as const,
+  );
+  return { viewer, entries: results[0][0]!.entries };
+}
