@@ -747,3 +747,25 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   página. Quem está bloqueado lê "Não foi possível entrar agora. Tente de novo.", as palavras de uma falha qualquer:
   o serviço de login confere o banimento antes da senha, e dizer "conta bloqueada" contaria a quem digita um
   endereço que ele tem conta (ID-004).
+
+## 2026-12-10 · F1, as contas sem escritório e o papel de operador
+
+- **O banco (0021).** `admin.accounts(filtro, busca, página)` lê, só para o operador em AAL2, as contas que não
+  fundaram nem entraram num escritório, paginadas no servidor: criada em, última entrada, confirmada, bloqueada,
+  provedor de login, quantos fatores, se é operador, os convites esperando no e-mail dela e se é a própria conta;
+  os filtros "Todas", "Com convite esperando", "Nunca entraram" e "Operadores", contados de uma vez sobre a mesma
+  busca. Só a conta, nunca conteúdo. `admin.set_operator(pessoa, sim ou não, nota)` dá ou tira o papel: dar grava
+  quem deu, quando e a nota em `ops.operators`; tirar marca quem tirou e quando e encerra as visitas abertas daquele
+  operador. Recusa a própria conta, quem não existe e quem é de um escritório (o operador não pertence a escritório);
+  dentro de uma visita nada se escreve. O primeiro operador segue nascendo por SQL rodado como `postgres`, que é
+  também a volta se o conjunto ficasse vazio. `ops/contas_sem_escritorio.sql`, 21 asserções.
+- **A tela.** `/admin/contas`, "Contas sem escritório" no menu do console: os quatro filtros como quadros que contam
+  e abrem a lista que contam, a busca guardada entre eles, e cada conta numa linha com os fatos dela; o "⋯" de cada
+  uma traz tornar operador ou tirar o papel, zerar o segundo fator e bloquear ou desbloquear, cada um com o motivo;
+  a do próprio operador diz "Você" e não tem menu, e a de outro operador só tem tirar o papel.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com um operador e três contas inventadas (uma com um
+  convite para fundar esperando), apagados no fim, 18 conferências: a busca acha as quatro, os quadros contam um
+  convite esperando e um operador e abrem a lista que contam; a linha do operador diz "Você" sem menu; dar o papel
+  a uma conta grava quem deu e a nota, e ela, num celular, entra no console com o fator novo, sem a lista passar da
+  largura; tirado o papel, a próxima página do console dela é um 404; bloquear pela lista diz "Conta bloqueada"; a
+  trilha tem o papel dado, o tirado e o bloqueio, pelo operador. Nenhum erro de página.
