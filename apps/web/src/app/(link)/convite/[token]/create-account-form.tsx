@@ -2,11 +2,12 @@
 
 // Creating the account of an invitation (parity ID-002, ID-003): the name and a password, the address never typed.
 // Once the confirmation went, the form becomes the wait for it, with a resend after 60 seconds.
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { Field } from "../../../../ui/field.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { createAccount, resendConfirmation, type CreateState } from "./actions.ts";
+import { useKeptForm } from "../../../../ui/kept-form.ts";
 
 export interface CreateWords {
   name: string;
@@ -27,7 +28,7 @@ export interface CreateWords {
 const WAIT = 60;
 
 export function CreateAccountForm({ token, words }: { token: string; words: CreateWords }) {
-  const [state, submit, pending] = useActionState(createAccount.bind(null, token), {
+  const { state, pending, form } = useKeptForm(createAccount.bind(null, token), {
     code: null,
     sent: false,
   } satisfies CreateState);
@@ -67,7 +68,7 @@ export function CreateAccountForm({ token, words }: { token: string; words: Crea
 
   const error = state.code ? (words.errors[state.code] ?? words.failed) : null;
   return (
-    <form action={submit} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <Field name="name" label={words.name} autoComplete="name" required minLength={3} maxLength={120} />
       <Field
         name="password"

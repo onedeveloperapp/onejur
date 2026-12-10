@@ -4,12 +4,13 @@
 // it and whether it is the principal; once the database takes it, the panel closes onto the list, which shows it.
 // Opened by its own address, the page goes to the list instead.
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useEffect } from "react";
 import { Button } from "../../../../../ui/button.tsx";
 import { Field } from "../../../../../ui/field.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { SelectField } from "../../../../../ui/select-field.tsx";
 import { addRegistrationAction } from "./actions.ts";
+import { useKeptForm } from "../../../../../ui/kept-form.ts";
 
 export interface AddWords {
   uf: string;
@@ -42,7 +43,7 @@ export function AddRegistrationForm({
   words: AddWords;
 }) {
   const router = useRouter();
-  const [state, submit, pending] = useActionState(addRegistrationAction, { code: null, done: false });
+  const { state, pending, form } = useKeptForm(addRegistrationAction, { code: null, done: false });
   useEffect(() => {
     if (!state.done) return;
     if (inPanel) router.back();
@@ -51,7 +52,7 @@ export function AddRegistrationForm({
   const error = state.code ? (words.errors[state.code] ?? words.failed) : null;
   const at = state.code ? FIELD_OF[state.code] : undefined;
   return (
-    <form action={submit} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <SelectField
         name="uf"
         label={words.uf}

@@ -2,12 +2,13 @@
 
 // Inviting to the team (parity ID-017): the address, the role (only the titular invites an administrator) and the
 // function. The link comes back at once, to copy, beside the e-mail the queue sends; the form clears for the next one.
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { Field } from "../../../../ui/field.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { SelectField } from "../../../../ui/select-field.tsx";
 import { inviteAction, type InviteState } from "./actions.ts";
+import { useKeptForm } from "../../../../ui/kept-form.ts";
 
 export interface InviteWords {
   email: string;
@@ -33,16 +34,21 @@ export function InviteForm({
   functions: { value: string; label: string }[];
   words: InviteWords;
 }) {
-  const [state, submit, pending] = useActionState(inviteAction, {
-    code: null,
-    link: null,
-    email: null,
-  } satisfies InviteState);
+  const { state, pending, form } = useKeptForm(
+    inviteAction,
+    {
+      code: null,
+      link: null,
+      email: null,
+    } satisfies InviteState,
+    // Once the link came back, the form is ready for the next person.
+    (done) => done.link !== null,
+  );
   const [copied, setCopied] = useState<string | null>(null);
   const error = state.code ? (words.errors[state.code] ?? words.failed) : null;
   return (
     <div className="flex flex-col gap-4">
-      <form action={submit} className="flex flex-col gap-4">
+      <form {...form} className="flex flex-col gap-4">
         <Field name="email" label={words.email} type="email" required autoComplete="off" maxLength={254} />
         {roles.length > 1 ? (
           <SelectField name="role" label={words.role} options={roles} defaultValue="member" required />

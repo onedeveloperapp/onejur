@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { Notice } from "../../../ui/notice.tsx";
 import { signIn, type SignInState } from "./actions.ts";
+import { useKeptForm } from "../../../ui/kept-form.ts";
 
 const WORDS: Record<NonNullable<SignInState["code"]>, string> = {
   invalid_credentials: "O e-mail ou a senha não conferem.",
@@ -15,9 +15,9 @@ const WORDS: Record<NonNullable<SignInState["code"]>, string> = {
 };
 
 export function SignInForm({ next, forgot }: { next: string; forgot: string }) {
-  const [state, submit, pending] = useActionState(signIn, { code: null });
+  const { state, pending, form } = useKeptForm(signIn, { code: null });
   return (
-    <form action={submit} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
       <Field name="email" label="E-mail" type="email" autoComplete="email" required />
       <Field name="password" label="Senha" type="password" autoComplete="current-password" required />

@@ -5,13 +5,14 @@
 // Each refusal is said at its field. Once saved, the panel closes onto the page, which shows the new data; opened by
 // its own address, the page goes there instead.
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Button } from "../../../../../ui/button.tsx";
 import { CepField } from "../../../../../ui/cep-field.tsx";
 import { Field } from "../../../../../ui/field.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { SelectField } from "../../../../../ui/select-field.tsx";
 import { lookupCepAction, saveOfficeAction } from "./actions.ts";
+import { useKeptForm } from "../../../../../ui/kept-form.ts";
 
 export interface OfficeValues {
   name: string;
@@ -62,7 +63,7 @@ export function OfficeForm({
   words: OfficeWords;
 }) {
   const router = useRouter();
-  const [state, submit, pending] = useActionState(saveOfficeAction, { code: null, done: false });
+  const { state, pending, form } = useKeptForm(saveOfficeAction, { code: null, done: false });
   const [address, setAddress] = useState({
     street: values.street,
     district: values.district,
@@ -98,7 +99,7 @@ export function OfficeForm({
   const errorAt = (field: keyof OfficeValues) => (at === field ? error : null);
   const f = words.fields;
   return (
-    <form action={submit} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <Field name="name" label={f.name} defaultValue={values.name} required maxLength={120} error={errorAt("name")} />
       <Field
         name="email"
@@ -167,8 +168,8 @@ export function OfficeForm({
         </div>
       </fieldset>
       <fieldset className="flex flex-col gap-4">
-        <legend className="text-text-primary text-base font-bold">{words.sectionSociety}</legend>
-        <p className="text-text-secondary-dark -mt-2 text-sm">{words.societyLead}</p>
+        <legend className="text-text-primary mb-1 text-base font-bold">{words.sectionSociety}</legend>
+        <p className="text-text-secondary-dark text-sm">{words.societyLead}</p>
         <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
           <SelectField
             name="societyUf"

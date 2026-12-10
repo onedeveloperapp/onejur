@@ -2,13 +2,14 @@
 
 // The forms of "Perfil" (parity ID-039): each saves its own card and says what came of it beside its button ("Salvo.",
 // "Nada mudou."), the refusal beside the field it names. What was typed stays in the field after a refusal.
-import { useActionState, useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { Field } from "../../../../ui/field.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PhoneField } from "../../../../ui/phone-field.tsx";
 import { SelectField } from "../../../../ui/select-field.tsx";
 import { saveProfileAction, saveWhatsappAction, setNewsAction, type SaveState } from "./actions.ts";
+import { useKeptForm } from "../../../../ui/kept-form.ts";
 
 export interface SaveWords {
   save: string;
@@ -41,10 +42,10 @@ export function ProfileForm({
   labels: { name: string; zone: string };
   words: SaveWords;
 }) {
-  const [state, submit, pending] = useActionState(saveProfileAction, START);
+  const { state, pending, form } = useKeptForm(saveProfileAction, START);
   const error = state.code ? (words.errors[state.code] ?? words.failed) : null;
   return (
-    <form action={submit} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <Field
         name="name"
         label={labels.name}
@@ -84,10 +85,10 @@ export function WhatsappForm({
   label: string;
   words: SaveWords & { savedWhatsapp: string };
 }) {
-  const [state, submit, pending] = useActionState(saveWhatsappAction, START);
+  const { state, pending, form } = useKeptForm(saveWhatsappAction, START);
   const error = state.code ? (words.errors[state.code] ?? words.failed) : null;
   return (
-    <form action={submit} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <PhoneField name="whatsapp" label={label} defaultValue={whatsapp} required error={error} />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending}>

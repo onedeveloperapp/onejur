@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { Notice } from "../../../ui/notice.tsx";
 import { newPasswordAction, sendLinkAction } from "./actions.ts";
+import { useKeptForm } from "../../../ui/kept-form.ts";
 
 interface Words {
   errors: Record<string, string>;
@@ -16,11 +16,11 @@ export function SendLinkForm({
 }: {
   words: Words & { email: string; send: string; sending: string; sent: string };
 }) {
-  const [state, submit, pending] = useActionState(sendLinkAction, { code: null, sent: false });
+  const { state, pending, form } = useKeptForm(sendLinkAction, { code: null, sent: false });
   if (state.sent) return <Notice tone="success">{words.sent}</Notice>;
   const error = state.code ? (words.errors[state.code] ?? words.failed) : null;
   return (
-    <form action={submit} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <Field name="email" label={words.email} type="email" autoComplete="email" required />
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Button type="submit" disabled={pending}>
@@ -38,10 +38,10 @@ export function NewPasswordForm({
   from?: "perfil";
   words: Words & { password: string; hint: string; save: string; saving: string };
 }) {
-  const [state, submit, pending] = useActionState(newPasswordAction, { code: null });
+  const { state, pending, form } = useKeptForm(newPasswordAction, { code: null });
   const error = state?.code ? (words.errors[state.code] ?? words.failed) : null;
   return (
-    <form action={submit} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       {from ? <input type="hidden" name="de" value={from} /> : null}
       <Field
         name="password"

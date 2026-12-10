@@ -591,3 +591,45 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   `/comecar`; o sino da titular diz "Uma pessoa saiu da equipe.", sem nome, e a equipe volta a um lugar em uso. Nenhum
   erro de página. Uma vez, na primeira volta, a foto da página do membro saiu com o esqueleto de carregamento depois de
   a página já ter desenhado as linhas; nas três voltas seguintes, olhando a página por três segundos, não se repetiu.
+
+## 2026-12-10 · F1, as configurações: a conta de cada pessoa e os dados do escritório
+
+- **O banco (0016).** `core.person_settings` (o WhatsApp de cada pessoa, `55` com DDD e celular, o fuso e as novidades
+  por e-mail), `core.bar_registrations` (as inscrições na OAB, da pessoa: uma principal, uma por estado, cada número
+  de uma pessoa só) e `core.firm_profile` (onde o escritório está, o e-mail profissional e a inscrição da sociedade, o
+  endereço inteiro ou nenhum). Os comandos: `api.set_my_profile`, `api.set_my_whatsapp` (nunca o número de um colega,
+  conferido sob a trava da equipe), `api.set_my_news`, `api.add_bar_registration` e `api.remove_bar_registration`,
+  `api.rename_firm` e `api.set_firm_office` (quem gerencia), cada recusa com o seu código e cada ato na trilha com os
+  campos, nunca os valores; as leituras `my_profile()`, `my_bar_registrations()` e `firm_profile_view()`.
+  `private.mark_firm` move a marca do escritório: `firm_profile` marca `configuracao`, um nome novo e as inscrições
+  marcam `equipe`. `core/configuracoes.sql`, 50 asserções com dois escritórios.
+- **`@onejur/fields`**, os campos do Brasil como regras puras (CPF, CNPJ, telefone, celular, CEP, OAB, os 27 estados)
+  e o endereço de um CEP atrás de um adaptador (ViaCEP, perguntado pelo servidor do OneJur; o falso; o teste de
+  contrato com respostas gravadas). `ADDRESS_LOOKUP=off` põe o falso no lugar.
+- **As telas.** `/settings` com o menu "Sua conta" e "Escritório" (no celular, cada grupo numa linha, os links
+  quebrando, a página da pessoa sempre à vista) e "Configurações" no menu principal. Perfil: nome e fuso, e-mail,
+  "Mudar a senha" (a senha nova volta ao perfil, que diz que foi salva), o WhatsApp com máscara (o aviso enquanto
+  falta), as novidades num interruptor e "Sair do escritório", que saiu do "⋯" da equipe; o titular lê que passa a
+  titularidade antes. Segurança: o fator com o dia do cadastro e "Trocar o aparelho", em que o código de hoje vale
+  até o novo responder e só então o antigo sai. Atuação profissional: as inscrições, a principal primeiro, incluídas
+  no painel lateral (a primeira já como principal) e tiradas no "⋯". Dados do escritório: o nome, o endereço como a
+  procuração o escreve, o e-mail e a inscrição da sociedade, com o aviso enquanto não há endereço; "Mudar" abre o
+  painel, em que o CEP preenche rua, bairro, cidade e estado, que continuam editáveis; quem não gerencia lê, sem
+  "Mudar", e o painel aberto pelo endereço não lhe oferece o formulário.
+- **O que a caminhada achou: o formulário apagava o que a pessoa digitou.** Com o React 19, um `<form action>`
+  devolve os campos não controlados ao valor de abertura assim que a ação volta, também quando ela volta com uma
+  recusa, e um select volta à opção com que abriu: o perfil mostrava "Horário de Brasília" ao lado de "Salvo." com
+  Manaus salvo no banco, e todo e-mail recusado (a entrada, o convite) voltava em branco. O kit ganhou `useKeptForm`
+  (`ui/kept-form.ts`): envia pelo `onSubmit` dentro de uma transição, que não limpa nada, e mantém o `action` para a
+  página cujo script ainda não carregou; o convite se limpa quando o link volta, pronto para o próximo; só o código
+  do segundo fator continua limpando para uma nova tentativa. Todos os formulários que levam texto passaram a usá-lo.
+  A lição foi para o `product-screen` e o exemplo para `.claude/rules/app-ux.md`.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com um escritório, uma titular e um membro inventados,
+  apagados no fim, 34 conferências: o menu leva ao Perfil; nome e fuso salvos e mostrados, e salvar de novo diz "Nada
+  mudou."; um WhatsApp curto recusado no campo, o bom guardado com o 55; o interruptor desligado fica desligado depois
+  de ler de novo; a senha nova volta ao perfil; um código errado não troca o aparelho, o certo deixa um fator só; a
+  primeira inscrição entra como principal e a lista mostra "OAB/GO 12.345", uma segunda em GO é recusada no estado,
+  "OAB/SP 99.001-A" entra como suplementar e sai pelo "⋯"; o CEP 01001-000 preenche o endereço, e a página mostra o
+  endereço, a inscrição da sociedade e o nome novo; o membro, num celular, lê os dados sem "Mudar" e sai do
+  escritório pelo perfil; a titular entra de novo com a senha e o aparelho novos. Nenhum erro de página. O CI aplicou
+  a 0016 no projeto de desenvolvimento (18a4f13).
