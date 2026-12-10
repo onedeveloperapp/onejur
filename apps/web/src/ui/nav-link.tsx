@@ -1,15 +1,30 @@
 "use client";
 
 // A link of the menu (docs/PLANO.md 4.6; the canvas): the page the person is on is marked, for the eye and for a
-// reader (aria-current), and so is any page under it.
+// reader (aria-current), and so is any page under it. An address that opens over the page (`over`, the drawer's) keeps
+// the mark on the page under it, which is still the page the person is on.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { cn } from "./cn.ts";
 
-export function NavLink({ href, children }: { href: string; children: ReactNode }) {
+const within = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
+
+export function NavLink({
+  href,
+  over = [],
+  children,
+}: {
+  href: string;
+  over?: readonly string[];
+  children: ReactNode;
+}) {
   const path = usePathname();
-  const active = path === href || path.startsWith(`${href}/`);
+  const overlay = over.some((prefix) => within(path, prefix));
+  // The page under an overlay is the last address that was not one (React's "adjusting state when a prop changes").
+  const [page, setPage] = useState(overlay ? null : path);
+  if (!overlay && page !== path) setPage(path);
+  const active = page !== null && within(page, href);
   return (
     <Link
       href={href}

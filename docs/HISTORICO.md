@@ -480,3 +480,10 @@ partições.
   catálogos conhece todo domínio que tem um; as horas e os dias contam no fuso de São Paulo; a lista do que espera diz o
   que venceu, o que vence hoje e amanhã, e só segue o link de um aviso dentro do app; o contador de viagens conta
   `readFrame`, `readWaiting` e `bellSeen`, e deixa de fora as telas de um domínio, que leem o que um leitor lhes deu.
+- **A tela viva, provada no projeto de desenvolvimento** depois do push (o job `dev` aplicou `api.my_frame()`), com
+  uma pessoa e um escritório inventados, apagados no fim: o `/inicio` sem sessão leva à entrada; depois de entrar, a
+  moldura mostra o escritório, as iniciais, o sino ("nada agora") e o "Conferido às"; o sino abre a gaveta por cima do
+  início, que a lê só então, e o Escape a fecha de volta ao início; o escritório renomeado por fora da aba apareceu no
+  cabeçalho 1 segundo depois, sem recarregar e sem nenhuma consulta de reserva, pelo canal do Realtime depois da dobra
+  do trabalhador no VPS. O teste achou um defeito, corrigido: com a gaveta aberta o endereço é `/espera`, e o menu
+  perdia a marca da página de baixo; `NavLink` guarda a página sob um endereço que se abre por cima (`over`).

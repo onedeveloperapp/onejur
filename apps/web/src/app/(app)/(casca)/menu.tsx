@@ -1,14 +1,17 @@
 // The menu of the logged area (docs/PLANO.md 4.6). An item enters with its page: a link to a page that does not exist
 // yet would be a dead end. F1 and the domains after it add theirs (Hoje, Casos, Atendimento, Prazos e audiências,
-// Agenda, Configurações, as the approved canvas draws them).
+// Agenda, Configurações, as the approved canvas draws them). The drawer of what waits opens over a page at /espera,
+// and the mark stays on the page under it.
 import { HouseIcon } from "@phosphor-icons/react/ssr";
 import { NavLink } from "../../../ui/nav-link.tsx";
 import { say } from "../../../ui/words.ts";
 
+const OVER = ["/espera"] as const;
+
 export function Menu() {
   return (
     <li>
-      <NavLink href="/inicio">
+      <NavLink href="/inicio" over={OVER}>
         <HouseIcon size={20} aria-hidden />
         {say("frame.menu.inicio")}
       </NavLink>
