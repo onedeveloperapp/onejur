@@ -15,6 +15,7 @@ import { ButtonLink, buttonClass } from "../../../../ui/button.tsx";
 import { Card } from "../../../../ui/card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
+import { cn } from "../../../../ui/cn.ts";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { NumberCard } from "../../../../ui/number-card.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
@@ -58,11 +59,16 @@ function Row({ firm }: { firm: FirmRow }) {
             : t("firms.no_owner")}
         </span>
         <span className="text-text-muted text-sm">
-          {t("firms.counts", { people: firm.people, lawyers: firm.lawyers, invitations: firm.open_invitations })}
-          {" · "}
-          {firm.last_sign_in_at
-            ? t("firms.last", { day: DAY.format(new Date(firm.last_sign_in_at)) })
-            : t("firms.never")}
+          {[
+            firm.people === 1 ? t("firms.people_one") : t("firms.people", { count: firm.people }),
+            t("firms.lawyers", { count: firm.lawyers }),
+            firm.open_invitations === 1
+              ? t("firms.invitations_one")
+              : t("firms.invitations", { count: firm.open_invitations }),
+            firm.last_sign_in_at
+              ? t("firms.last", { day: DAY.format(new Date(firm.last_sign_in_at)) })
+              : t("firms.never"),
+          ].join(" · ")}
         </span>
       </Link>
     </li>
@@ -99,7 +105,7 @@ export default async function AdminFirms({ searchParams }: { searchParams: Promi
             title={t(`firms.filter.${key}`)}
             value={firms.totals[key]}
             href={address(key, search)}
-            className={key === filter ? "border-primary" : undefined}
+            className={cn(key === "all" && "col-span-2 md:col-span-1", key === filter && "border-primary")}
           />
         ))}
       </div>

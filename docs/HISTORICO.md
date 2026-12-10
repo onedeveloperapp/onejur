@@ -633,3 +633,31 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   endereço, a inscrição da sociedade e o nome novo; o membro, num celular, lê os dados sem "Mudar" e sai do
   escritório pelo perfil; a titular entra de novo com a senha e o aparelho novos. Nenhum erro de página. O CI aplicou
   a 0016 no projeto de desenvolvimento (18a4f13).
+
+## 2026-12-10 · F1, o console dos escritórios: o dossiê, os módulos e o escritório de teste
+
+- **O banco (0017).** `ref.modules` (Direito do Passageiro, Direito Previdenciário e Direito Trabalhista, os três "em
+  breve" até o código de cada um existir), `core.firm_modules` (o módulo que o operador deu a um escritório, quem deu e
+  quando) e `core.firm_entitlements.test_since`. As leituras do operador: `admin.firms(filtro, busca, página)`, com os
+  totais de cada ladrilho e a página de 50 numa leitura, cada palavra da busca no nome, no titular ou no e-mail;
+  `admin.firm_account(id)`, a conta, a equipe e os convites abertos; `admin.firm_modules(id)`. Os comandos
+  `admin.set_firm_module` e `admin.set_test_firm`, cada um com nota de 8 a 500 caracteres na trilha, um módulo "em
+  breve" recusado. `ops/console_escritorios.sql`, 31 asserções.
+- **As telas.** O console ganhou o seu menu: Escritórios e Convites para fundar (que saiu de `/admin` para
+  `/admin/convites`); `/admin` leva aos escritórios. A lista: cinco ladrilhos que filtram e contam pelas mesmas marcas
+  das linhas, a busca e as páginas no endereço, cada linha com a origem, "Teste" e "Parado", o titular, as contagens e
+  a última entrada da equipe. O dossiê: a conta com "Marcar como de teste", a equipe, os convites abertos e os módulos
+  numa leitura própria, cada módulo dado ou tirado pelo "⋯". O diálogo de confirmação do kit pede a nota quando o ato
+  a pede (`MenuAct.note`), e o kit ganhou `TextAreaField`.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com um operador, dois escritórios e as suas pessoas
+  inventados, apagados no fim, e o Direito do Passageiro aberto só durante a caminhada, 29 conferências: a titular
+  que abre o console recebe 404 e não vê escritório; o operador entra nos escritórios, a busca pelo marcador acha os
+  dois, o escritório sem entrada há 40 dias aparece parado, o nome da titular com o marcador acha só o dela; o dossiê
+  mostra a cortesia de fundação, a titular primeiro, o convite aberto e os três módulos em breve; uma nota de cinco
+  letras não passa do diálogo, a boa marca o teste no banco e na trilha, com a nota; o módulo dado e tirado chega ao
+  banco e à trilha; o ladrilho "De teste" lista só o marcado; um endereço que não é escritório e um escritório que não
+  existe dão 404; as duas páginas cabem num celular, sem erro de página. Ela achou "1 pessoas" e "1 convites abertos"
+  (cada contagem passou a ter o seu singular) e, no celular, o quinto ladrilho sozinho na sua linha ("Todos" ocupa a
+  linha inteira, os outros quatro ficam dois a dois). Achou também o escritório inventado da caminhada das
+  configurações, que a limpeza daquela vez não apagou: apagado. O CI aplicou a 0017 no projeto de desenvolvimento
+  (6decd4f).
