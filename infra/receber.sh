@@ -21,6 +21,8 @@ root="/opt/onejur/$env_name"
   echo "refused: $root has no compose.yml; run the preparation step first" >&2
   exit 1
 }
+# Wherever it was called from (the deploy key's home, or root's folder through runuser), it works from its own.
+cd "$root"
 
 exec 9>"$root/.receber.lock"
 flock -n 9 || {
