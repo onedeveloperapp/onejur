@@ -64,7 +64,7 @@ export default async function StartPage() {
                 failed,
                 name: t("start.firm_name"),
                 fn: t("start.your_function"),
-                choose: t("start.your_function"),
+                choose: t("start.choose_function"),
                 found: t("start.found"),
                 founding: t("start.founding"),
               }}

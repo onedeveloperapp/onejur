@@ -17,3 +17,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0011 | principal | o conferente da atenção | 2026-12-09 |
 | 0012 | principal | as tabelas de acréscimo particionadas por mês | 2026-12-09 |
 | 0013 | onejur | a porta: convites, operadores e o segundo fator de todos | 2026-12-10 |
+| 0014 | onejur | a trilha guarda quem saiu | 2026-12-10 |

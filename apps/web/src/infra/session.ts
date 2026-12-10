@@ -48,6 +48,9 @@ export async function currentClaims(): Promise<Claims | null> {
     role: String(c.role ?? "authenticated"),
     aal: c.aal === "aal2" ? "aal2" : "aal1",
     session_id: String(c.session_id ?? ""),
+    // The address the token was issued for, so a page can tell whether the signed in account is the one a link
+    // names. The database never trusts it: private.my_email() reads the confirmed address from the account.
+    ...(typeof c.email === "string" && c.email ? { email: c.email.toLowerCase() } : {}),
   };
 }
 

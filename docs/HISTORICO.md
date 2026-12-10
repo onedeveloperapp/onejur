@@ -527,3 +527,20 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   a passo, as configurações, a assinatura, o cofre, a visita, as trilhas e a privacidade. A conta de operador do
   usuário nasce quando houver um endereço hospedado para usá-la (a U8 ou F9); até lá o console é provado com um
   operador inventado.
+- **A caminhada viva da porta** (2026-12-10, no projeto de desenvolvimento, com pessoas inventadas e apagadas no fim):
+  a operadora inventada entra, cadastra o fator e chega ao console; convida um endereço, o link volta para copiar e a
+  lista diz "Aberto"; o link aberto na conta dela diz que é de outro e-mail; no celular, a convidada vê o convite com o
+  endereço mascarado, cria a conta e, como o projeto não pede confirmação, o servidor a leva direto ao fator; de volta
+  ao convite, ele reconhece a conta; depois do fator, `/comecar` traz o nome do escritório, ela funda como titular e a
+  moldura nomeia o escritório; `/admin` responde 404 para ela; a lista da operadora diz "Usado"; sair e entrar de novo
+  pede o desafio, um código errado é dito em palavras e o certo leva ao início. Nenhum erro de página. O aviso por
+  e-mail do convite ficou "skipped", porque o trabalhador ainda não tem o endereço do app (`APP_ORIGIN`).
+- **O que a caminhada achou e foi corrigido.** As declarações da sessão não traziam o e-mail, e o convite dizia "conta
+  de outro e-mail" à própria convidada logo depois de criar a conta: `currentClaims()` passou a trazer o endereço (o
+  banco nunca confia nele; `private.my_email()` lê o confirmado da conta). A ida ao fator depois de criar a conta
+  dependia de um efeito no navegador que a página, redesenhada com a sessão nova, desmontava antes: agora o servidor
+  redireciona. O seletor de função repetia o rótulo como texto de escolha; agora diz "Escolha". E apagar a conta de
+  quem já agiu falhava: `ops.audit_events.actor_id` apontava para o perfil com `on delete set null`, que é uma
+  alteração da trilha, e a trilha recusa toda alteração. A migração 0014 tira essa chave (como já era em
+  `ops.entity_events`): a linha fica como foi escrita e o id deixa de nomear alguém, porque a D10 guarda a auditoria
+  enquanto o escritório é cliente e 5 anos depois. `ops/auditoria.sql` prova que a conta sai e o evento fica.

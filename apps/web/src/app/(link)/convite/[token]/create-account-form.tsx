@@ -2,7 +2,6 @@
 
 // Creating the account of an invitation (parity ID-002, ID-003): the name and a password, the address never typed.
 // Once the confirmation went, the form becomes the wait for it, with a resend after 60 seconds.
-import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { Field } from "../../../../ui/field.tsx";
@@ -28,19 +27,13 @@ export interface CreateWords {
 const WAIT = 60;
 
 export function CreateAccountForm({ token, words }: { token: string; words: CreateWords }) {
-  const router = useRouter();
   const [state, submit, pending] = useActionState(createAccount.bind(null, token), {
     code: null,
     sent: false,
-    signedIn: false,
   } satisfies CreateState);
   const [left, setLeft] = useState(WAIT);
   const [resent, setResent] = useState<string | null>(null);
   const [resending, startResend] = useTransition();
-
-  useEffect(() => {
-    if (state.signedIn) router.replace("/fator");
-  }, [state.signedIn, router]);
 
   useEffect(() => {
     if (!state.sent || left <= 0) return;

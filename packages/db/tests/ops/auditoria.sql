@@ -1,5 +1,5 @@
 -- The trail (rule 8; docs/PLANO.md 4.2; parity OP-020, OP-A15) and the configuration as data (rule 4), with two firms.
-select plan(17);
+select plan(19);
 
 select tests.two_firms();
 select tests.keep('colleague_a', tests.person('colega.a'));
@@ -58,6 +58,20 @@ select set_config('app.erasure', 'on', true);
 select lives_ok($$ delete from ops.audit_events where action = 'tests.system_only' $$, 'an erasure may delete');
 select set_config('app.erasure', '', true);
 
+-- Who acted and then left stays in the trail (D10): their account goes, the event and its id stay.
+select tests.sign_in(tests.id('colleague_a'));
+select private.record_audit('tests.probe', tests.id('firm_a'), 'teste', '5');
+select tests.sign_out();
+select lives_ok(
+  format('delete from auth.users where id = %L', tests.id('colleague_a')),
+  'the account of a person who acted can be deleted'
+);
+select is(
+  (select actor_id from ops.audit_events where entity_id = '5'),
+  tests.id('colleague_a'),
+  'their event stays, with the id that now names nobody'
+);
+
 -- The configuration: one value per statement, readable by a signed-in person, never written by one.
 insert into ref.settings (key, value) values ('visita', '{"minutos": 30}');
 select tests.sign_in(tests.id('person_a'));
@@ -68,8 +82,8 @@ select throws_ok(
 );
 select is(
   (select count(*)::int from ops.audit_events where org_id = tests.id('firm_a')),
-  1,
-  'the owner of A still reads the one event of A'
+  2,
+  'the owner of A still reads the two events of A'
 );
 
 select * from finish();

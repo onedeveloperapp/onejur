@@ -1,20 +1,22 @@
 "use server";
 
 // The account of an invitation, created on the server with the invited address (parity ID-002, ID-003).
+import { redirect } from "next/navigation";
 import { resendFromInvitation, signUpFromInvitation } from "../../../../domains/identidade/index.ts";
 
 export interface CreateState {
   code: string | null;
   /** The account exists and its confirmation went by e-mail. */
   sent: boolean;
-  /** The account exists and is already signed in: on to the second factor. */
-  signedIn: boolean;
 }
 
 export async function createAccount(token: string, _previous: CreateState, form: FormData): Promise<CreateState> {
   const result = await signUpFromInvitation(token, String(form.get("name") ?? ""), String(form.get("password") ?? ""));
-  if (result.code) return { code: result.code, sent: false, signedIn: false };
-  return { code: null, sent: result.confirm, signedIn: !result.confirm };
+  if (result.code) return { code: result.code, sent: false };
+  // Signed in already (the service asks no confirmation): the second factor comes next, on the server, so the page
+  // that re-renders with the new session never shows in between.
+  if (!result.confirm) redirect("/fator");
+  return { code: null, sent: true };
 }
 
 export async function resendConfirmation(token: string): Promise<{ code: string | null }> {
