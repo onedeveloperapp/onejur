@@ -181,6 +181,12 @@ export const grantSupportAccess = action(
   },
 );
 
+/** Answers the support's request "not now" (parity OP-019): the request closes and leaves what waits for the firm. */
+export const declineSupportRequest = action(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.decline_support_request() as outcome`;
+  return { declined: row?.outcome === "declined" };
+});
+
 /** Ends the support's access at once (parity OP-018); a visit going on keeps its minutes and writes nothing. */
 export const endSupportAccess = action(z.object({}), async (_input, { tx }) => {
   const [row] = await tx<{ outcome: string }[]>`select api.end_support_access() as outcome`;

@@ -1,6 +1,8 @@
 -- What waits for the person who reads (docs/PLANO.md 4.2): their firm's rows that are for them, for their function,
--- or for everyone, already showing, with what the kind needs (manages: the owner or an admin). The words come from the
--- domain's catalog by message_key; detail carries only ids and numbers.
+-- or for everyone, already showing, with what the kind needs (manages: the owner or an admin; decides: those or a
+-- sócio) and the page that answers it (place). The words come from the domain's catalog by message_key; detail
+-- carries only ids and numbers.
+drop function if exists api.my_attention();
 create or replace function api.my_attention()
 returns table (
   id bigint,
@@ -8,6 +10,7 @@ returns table (
   grp text,
   icon text,
   message_key text,
+  place text,
   subject_type text,
   subject_id text,
   case_id uuid,
@@ -18,7 +21,7 @@ returns table (
 )
 language sql stable
 as $$
-  select a.id, a.kind, k.grp, k.icon, k.message_key, a.subject_type, a.subject_id, a.case_id, a.since, a.due_at,
+  select a.id, a.kind, k.grp, k.icon, k.message_key, k.place, a.subject_type, a.subject_id, a.case_id, a.since, a.due_at,
          a.late_at, a.detail
   from ops.attention a
   join ref.attention_kinds k on k.kind = a.kind
@@ -27,5 +30,7 @@ as $$
          or (a.for_user is null
              and (a.for_functions is null or (select private.firm_function()) = any (a.for_functions))))
     and (not 'manages' = any (k.needs) or (select private.firm_role()) in ('owner', 'admin'))
+    and (not 'decides' = any (k.needs) or (select private.firm_role()) in ('owner', 'admin')
+         or (select private.firm_function()) = 'socio')
   order by coalesce(a.due_at, a.since), a.id
 $$;

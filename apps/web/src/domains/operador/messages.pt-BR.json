@@ -124,6 +124,14 @@
   "dossier.support": "Suporte",
   "dossier.support_on": "Pode entrar até {day} às {time}",
   "dossier.support_off": "O escritório não deixou o suporte entrar",
+  "dossier.request": "Pedir acesso",
+  "dossier.request_again": "Pedir de novo",
+  "dossier.request_title": "Pedir ao escritório {name} que deixe o suporte entrar?",
+  "dossier.request_line": "Quem gerencia a conta do escritório, ou um sócio, lê o pedido com o motivo no {brand} e por e-mail, e deixa o suporte entrar pelo tempo que escolher.",
+  "dossier.request_reason": "Motivo do pedido",
+  "dossier.request_reason_hint": "De 8 a 300 caracteres. O escritório lê no pedido e no e-mail.",
+  "dossier.request_open": "Acesso pedido em {day} às {time}, esperando o escritório",
+  "dossier.request_declined": "O escritório respondeu agora não em {day} às {time}",
   "dossier.visit": "Entrar como",
   "dossier.visit_title": "Entrar na conta de {name}?",
   "dossier.visit_line": "Você passa a ver o {brand} como essa pessoa, sem gravar nada, até encerrar a visita ou o prazo dela acabar. Ela lê o motivo no sino.",
@@ -137,5 +145,7 @@
   "error.visit_self": "Você não visita a própria conta.",
   "error.visit_operator": "A conta de outro operador não recebe visita.",
   "error.visit_no_firm": "Esta pessoa não está mais num escritório.",
+  "error.request_reason_invalid": "O motivo do pedido tem de 8 a 300 caracteres.",
+  "error.support_already_allowed": "O escritório já deixa o suporte entrar.",
   "error.support_not_authorized": "O escritório não deixou o suporte entrar agora. Peça a quem gerencia a conta."
 }

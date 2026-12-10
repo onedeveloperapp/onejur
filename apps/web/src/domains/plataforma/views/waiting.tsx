@@ -26,8 +26,9 @@ function due(row: AttentionRow, now: Date): { due?: AttentionItem["due"]; tone: 
   return { due: { label: shortDay(row.due_at) }, tone: "primary" };
 }
 
-/** The address a line opens: its case, while a domain does not name a better place. */
+/** The address a line opens: the page its kind names, else its case. */
 function placeOf(row: AttentionRow): string | undefined {
+  if (row.place && /^\/(?!\/)/u.test(row.place)) return row.place;
   return row.case_id ? `/casos/${row.case_id}` : undefined;
 }
 

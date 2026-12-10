@@ -43,6 +43,19 @@ export const setTestFirm = operatorAction(
 );
 
 /**
+ * Asks a firm to let the support in (parity OP-019; D41), with the reason the firm reads: who manages it, or a sócio,
+ * finds it waiting for them and by e-mail. Refused while the firm already lets the support in.
+ */
+export const requestSupportAccess = operatorAction(
+  z.object({ firm: z.uuid(), reason: z.string().max(400) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ request: string }[]>`
+      select admin.request_support_access(${input.firm}, ${input.reason}) as request`;
+    return { request: row?.request ?? null };
+  },
+);
+
+/**
  * Opens a support visit to one person of a firm that lets the support in (parity OP-017, OP-013 "Entrar como"), with
  * the reason the person reads on the bell. The next request of this session reads as the person, and writes nothing.
  */

@@ -13,6 +13,7 @@ function row(over: Partial<AttentionRow>): AttentionRow {
     grp: "casos",
     icon: "peca",
     message_key: "casos.nao_existe",
+    place: null,
     subject_type: "case",
     subject_id: "x",
     case_id: null,
@@ -50,6 +51,18 @@ describe("the lines of what waits", () => {
       ["15/12", false, "primary"],
       ["Atrasado", true, "error"],
     ]);
+  });
+
+  it("opens the page its kind names before the case, and never a page outside the app", () => {
+    const items = attentionItems(
+      [
+        row({ id: 1, place: "/settings/suporte", case_id: "x" }),
+        row({ id: 2, place: "//fora.example/x" }),
+        row({ id: 3, place: "https://fora.example/x", case_id: "y" }),
+      ],
+      now,
+    );
+    expect(items.map((i) => i.href)).toEqual(["/settings/suporte", undefined, "/casos/y"]);
   });
 
   it("opens the line's case", () => {

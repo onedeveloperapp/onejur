@@ -151,6 +151,8 @@ export async function readFirmProfile(claims: Claims): Promise<{ viewer: Viewer;
 
 export interface SupportAccess {
   live: { until: string; granted_at: string; note: string; granted_by: string | null } | null;
+  /** The support's open request (parity OP-019), with its reason; never the operator's name. */
+  request: { requested_at: string; reason: string } | null;
   manages: boolean;
   max_hours: number;
   visits: {

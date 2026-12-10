@@ -1,6 +1,7 @@
 -- The support's access as everyone of the firm reads it (parity OP-018): whether the support may come in now, until
 -- when, who let it and with what note, whether whoever reads may change it, and the last ten visits with their reason,
--- the person visited and when they began and ended, never the operator's name (D43).
+-- the person visited and when they began and ended, never the operator's name (D43); and the support's open request
+-- with its reason (OP-019).
 create or replace function api.support_access() returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -19,6 +20,12 @@ begin
       from core.support_authorizations a
       left join core.profiles p on p.id = a.granted_by
       where a.org_id = firm and a.ended_at is null and a.ends_at > now()
+    ),
+    -- The support's open request (OP-019), with its reason, never the operator's name.
+    'request', (
+      select jsonb_build_object('requested_at', r.requested_at, 'reason', r.reason)
+      from ops.support_requests r
+      where r.org_id = firm and r.closed_at is null
     ),
     'manages', coalesce(mine in ('owner', 'admin') or duty = 'socio', false),
     'max_hours', coalesce(((select private.knobs()) ->> 'support_access_max_hours')::integer, 168),

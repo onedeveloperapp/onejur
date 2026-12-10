@@ -2,6 +2,7 @@
 -- declarations, never this file. A kind no longer declared stays in the table; the worker never reserves it.
 insert into ops.job_kinds (kind, lane, trigger, reconciler, source, module_key, lease_seconds, max_attempts, backoff_seconds, per_firm_cap) values
   ('core.support_access_lapse', 'maintenance', 'I', 'worker.reconcile_support_access_lapse()'::regprocedure, null, null, 30, 5, '{60,300,900}', null),
+  ('core.support_request', 'core', 'E', 'worker.reconcile_support_request()'::regprocedure, null, null, 30, 5, '{30,120,600}', null),
   ('docs.expire_reservation', 'maintenance', 'I', 'worker.reconcile_expire_reservation()'::regprocedure, null, null, 30, 5, '{60,300,900}', null),
   ('docs.file_measure', 'core', 'E', 'worker.reconcile_file_measure()'::regprocedure, null, null, 120, 5, '{10,60,300}', null),
   ('docs.take_back_upload', 'maintenance', 'I', 'worker.reconcile_take_back_upload()'::regprocedure, null, null, 30, 5, '{60,300,900}', null),

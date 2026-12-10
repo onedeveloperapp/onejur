@@ -104,6 +104,12 @@ export interface FirmAccount {
   invitations: { email: string; role: "admin" | "member"; function: FirmPerson["function"]; expires_at: string }[];
   /** The firm lets the support in until then (parity OP-018), or null. */
   support: { until: string; granted_at: string } | null;
+  /** The support's last request to the firm (parity OP-019): open (closed_at null) or how it closed. */
+  support_request: {
+    requested_at: string;
+    closed_at: string | null;
+    outcome: "granted" | "declined" | "replaced" | null;
+  } | null;
 }
 
 /** The account of one firm (parity OP-008), or null when there is no such firm. */

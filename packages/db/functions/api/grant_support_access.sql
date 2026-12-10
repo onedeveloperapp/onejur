@@ -1,7 +1,8 @@
 -- Who manages the firm account, or decides for it (a sócio), lets OneJur's support in (parity OP-018): for 1 hour up
 -- to the most the platform allows (support_access_max_hours, 168), with a note of up to 300 characters, at aal2. A new
 -- authorization closes the open one. Its end is a kept instant: core.support_access_lapse closes the row then. The
--- support's card moves by the table's own mark (suporte). Returns its end.
+-- support's card moves by the table's own mark (suporte). It answers the support's open request (OP-019). Returns its
+-- end.
 create or replace function api.grant_support_access(p_hours integer, p_note text) returns timestamptz
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -36,6 +37,11 @@ begin
   perform private.record_audit('support.access_granted', firm, 'support_authorization', made::text,
     jsonb_build_object('hours', p_hours));
   perform private.enqueue('core.support_access_lapse', made::text, firm, '{}'::jsonb, until);
+  -- The support's request, if one was open, is answered: it closes, and its line of attention goes.
+  update ops.support_requests r
+  set closed_at = now(), outcome = 'granted', closed_by = auth.uid()
+  where r.org_id = firm and r.closed_at is null;
+  perform private.attention_close('core.support_request', firm, 'firm', firm::text);
   return until;
 end
 $$;

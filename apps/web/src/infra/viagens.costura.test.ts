@@ -231,6 +231,13 @@ const CALLS: Record<string, Call> = {
       expect(granted.ok).toBe(true);
     },
   },
+  "identidade.declineSupportRequest": {
+    kind: "action",
+    run: async (d) => {
+      const declined = (await fn(d, "identidade.declineSupportRequest")({})) as { ok: boolean };
+      expect(declined.ok).toBe(true);
+    },
+  },
   "identidade.endSupportAccess": {
     kind: "action",
     run: async (d) => {
@@ -414,6 +421,19 @@ const CALLS: Record<string, Call> = {
         code?: string;
       };
       expect(opened).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.requestSupportAccess": {
+    kind: "action",
+    run: async (d) => {
+      const asked = (await fn(
+        d,
+        "operador.requestSupportAccess",
+      )({
+        firm: randomUUID(),
+        reason: "Ver o erro da agenda",
+      })) as { ok: boolean; code?: string };
+      expect(asked).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
   "operador.endVisit": {

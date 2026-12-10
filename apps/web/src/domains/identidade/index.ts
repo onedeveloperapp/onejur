@@ -17,6 +17,7 @@ export {
 export {
   acceptInvitation,
   addBarRegistration,
+  declineSupportRequest,
   endSupportAccess,
   foundFirm,
   grantSupportAccess,

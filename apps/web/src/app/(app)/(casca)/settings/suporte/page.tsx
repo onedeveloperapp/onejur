@@ -1,7 +1,9 @@
 // Acesso do suporte (parity OP-018; D43): whether OneJur's support may come into the firm now, until when, who let it
 // and with what note, and the last ten visits with the person visited and the reason, never the operator's name.
 // Everyone of the firm reads it; who manages the firm account, or a sócio, lets the support in for some hours and ends
-// it at any moment. The page follows the database (the mark suporte), so a visit that starts or ends shows at once.
+// it at any moment. When the support asked to come in (OP-019), the page says when and why, and who decides answers
+// by letting it in or with "Agora não". The page follows the database (the mark suporte), so a visit that starts or
+// ends, or a request that arrives, shows at once.
 import { CheckCircleIcon, ClockCounterClockwiseIcon, LifebuoyIcon } from "@phosphor-icons/react/ssr";
 import {
   identityRefusals,
@@ -17,7 +19,7 @@ import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
-import { endSupportAction } from "./actions.ts";
+import { declineSupportAction, endSupportAction } from "./actions.ts";
 import { SupportForm } from "./support-form.tsx";
 
 export const metadata = { title: t("settings.support") };
@@ -72,6 +74,15 @@ export default async function SupportPage() {
     label: t(`support.hours_${hours}`),
   }));
   const errors = identityRefusals(CODES);
+  const confirmWords = {
+    back: t("settings.back"),
+    confirm: t("settings.confirm"),
+    save: t("settings.save"),
+    working: t("settings.working"),
+    failed: t("error.failed"),
+    errors,
+  };
+  const asked = !live && access.request ? new Date(access.request.requested_at) : null;
   return (
     <>
       {header}
@@ -90,6 +101,17 @@ export default async function SupportPage() {
                   {t("support.note", { note: live.note })}
                 </>
               ) : null}
+            </p>
+          </>
+        ) : asked && access.request ? (
+          <>
+            <Notice tone="primary" icon={<LifebuoyIcon size={20} />}>
+              {t("support.request", { day: DAY.format(asked), time: TIME.format(asked) })}
+              <br />
+              {t("support.request_reason", { reason: access.request.reason })}
+            </Notice>
+            <p className="text-text-secondary-dark text-sm">
+              {access.manages ? t("support.request_how") : t("support.request_wait")}
             </p>
           </>
         ) : (
@@ -124,14 +146,20 @@ export default async function SupportPage() {
                   line: t("support.end_line"),
                   run: endSupportAction,
                 }}
-                words={{
-                  back: t("settings.back"),
-                  confirm: t("settings.confirm"),
-                  save: t("settings.save"),
-                  working: t("settings.working"),
-                  failed: t("error.failed"),
-                  errors,
+                words={confirmWords}
+              />
+            ) : null}
+            {asked ? (
+              <ConfirmButton
+                className="self-start"
+                act={{
+                  key: "decline-support",
+                  label: t("support.decline"),
+                  title: t("support.decline_title"),
+                  line: t("support.decline_line"),
+                  run: declineSupportAction,
                 }}
+                words={confirmWords}
               />
             ) : null}
           </>

@@ -1,7 +1,8 @@
 // The dossier of one firm (parity OP-008, OP-010, OP-011): its account (the plan, where it comes from, until when, the
 // seats, the test mark), its team with each person's account facts, its open invitations and its modules, each module
-// given or taken and the test mark set with a note that goes to the trail. The account, never what the firm keeps
-// (D43). The modules are a read of their own, which fails alone.
+// given or taken and the test mark set with a note that goes to the trail. Whether the firm lets the support in, and
+// the support's last request (OP-019), asked here with its reason when it does not. The account, never what the firm
+// keeps (D43). The modules are a read of their own, which fails alone.
 import {
   DotsThreeIcon,
   PuzzlePieceIcon,
@@ -28,7 +29,7 @@ import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { Skeleton } from "../../../../../ui/skeleton.tsx";
-import { openVisitAction, setModuleAction, setTestAction } from "./actions.ts";
+import { openVisitAction, requestAccessAction, setModuleAction, setTestAction } from "./actions.ts";
 
 const DAY = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -52,7 +53,15 @@ const CODES = [
   "visit_operator",
   "visit_no_firm",
   "support_not_authorized",
+  "request_reason_invalid",
+  "support_already_allowed",
 ];
+const ASK = {
+  label: t("dossier.request_reason"),
+  hint: t("dossier.request_reason_hint"),
+  minLength: 8,
+  maxLength: 300,
+};
 const REASON = {
   label: t("dossier.visit_reason"),
   hint: t("dossier.visit_reason_hint"),
@@ -87,8 +96,25 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** Where the support's last request stands, while the firm does not let the support in. */
+function requestLine(account: FirmAccount): string | null {
+  const asked = account.support_request;
+  if (account.support || !asked) return null;
+  if (!asked.closed_at) {
+    const at = new Date(asked.requested_at);
+    return t("dossier.request_open", { day: day(at), time: TIME.format(at) });
+  }
+  if (asked.outcome === "declined") {
+    const at = new Date(asked.closed_at);
+    return t("dossier.request_declined", { day: day(at), time: TIME.format(at) });
+  }
+  return null;
+}
+
 function AccountCard({ account }: { account: FirmAccount }) {
   const e = account.entitlement;
+  const asked = requestLine(account);
+  const waiting = Boolean(account.support_request && !account.support_request.closed_at);
   const seatsMax = typeof e?.limits.assentos_max === "number" ? e.limits.assentos_max : null;
   const test = e?.test_since ?? null;
   return (
@@ -111,22 +137,37 @@ function AccountCard({ account }: { account: FirmAccount }) {
                 time: TIME.format(new Date(account.support.until)),
               })
             : t("dossier.support_off")}
+          {asked ? <span className="text-text-muted block text-sm">{asked}</span> : null}
         </Fact>
       </dl>
-      <ConfirmButton
-        className="self-start"
-        act={{
-          key: test ? "unmark-test" : "mark-test",
-          label: test ? t("dossier.unmark_test") : t("dossier.mark_test"),
-          title: test
-            ? t("dossier.unmark_test_title", { name: account.name })
-            : t("dossier.mark_test_title", { name: account.name }),
-          line: test ? t("dossier.unmark_test_line") : t("dossier.mark_test_line"),
-          note: NOTE,
-          run: setTestAction.bind(null, account.id, !test),
-        }}
-        words={actsWords()}
-      />
+      <div className="flex flex-wrap gap-3">
+        <ConfirmButton
+          act={{
+            key: test ? "unmark-test" : "mark-test",
+            label: test ? t("dossier.unmark_test") : t("dossier.mark_test"),
+            title: test
+              ? t("dossier.unmark_test_title", { name: account.name })
+              : t("dossier.mark_test_title", { name: account.name }),
+            line: test ? t("dossier.unmark_test_line") : t("dossier.mark_test_line"),
+            note: NOTE,
+            run: setTestAction.bind(null, account.id, !test),
+          }}
+          words={actsWords()}
+        />
+        {account.support ? null : (
+          <ConfirmButton
+            act={{
+              key: "request-support",
+              label: waiting ? t("dossier.request_again") : t("dossier.request"),
+              title: t("dossier.request_title", { name: account.name }),
+              line: t("dossier.request_line"),
+              note: ASK,
+              run: requestAccessAction.bind(null, account.id),
+            }}
+            words={actsWords()}
+          />
+        )}
+      </div>
     </Card>
   );
 }

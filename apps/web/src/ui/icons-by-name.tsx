@@ -14,6 +14,7 @@ import {
   FileTextIcon,
   GavelIcon,
   GearIcon,
+  LifebuoyIcon,
   UserIcon,
   UsersIcon,
 } from "@phosphor-icons/react/ssr";
@@ -33,6 +34,7 @@ const BY_NAME: Readonly<Record<string, IconComponent>> = {
   peca: ArticleIcon,
   pessoa: UserIcon,
   prazo: ClockIcon,
+  suporte: LifebuoyIcon,
   tarefa: CheckSquareIcon,
 };
 

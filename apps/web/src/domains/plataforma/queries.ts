@@ -53,6 +53,8 @@ export interface AttentionRow {
   grp: string;
   icon: string;
   message_key: string;
+  /** The page that answers the line (a path of the app), when its kind names one. */
+  place: string | null;
   subject_type: string;
   subject_id: string;
   case_id: string | null;

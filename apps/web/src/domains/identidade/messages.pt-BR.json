@@ -326,5 +326,20 @@
   "support.visit_live": "Em curso desde {start}",
   "support.visit_reason": "Motivo: {reason}",
   "support_visit_started": "O suporte do {brand} entrou na sua conta para ver um problema: {reason}",
-  "support.visit_live_chip": "Em curso"
+  "support.visit_live_chip": "Em curso",
+  "support.request": "O suporte do {brand} pediu para entrar em {day} às {time}.",
+  "support.request_reason": "Motivo: {reason}",
+  "support.request_how": "Para deixar, escolha por quanto tempo abaixo. Se não for a hora, responda agora não.",
+  "support.request_wait": "Quem gerencia a conta do escritório, ou um sócio, responde ao pedido.",
+  "support.decline": "Agora não",
+  "support.decline_title": "Responder agora não ao suporte?",
+  "support.decline_line": "O pedido sai da lista do que espera vocês. O suporte vê que o escritório não deixou por agora e pode pedir de novo.",
+  "attention_support_request": "O suporte do {brand} pede para entrar no escritório",
+  "email.support_request.subject": "O suporte do {brand} pede acesso ao escritório {firm}",
+  "email.support_request.preview": "O suporte do {brand} pede para entrar na conta do escritório e ver um problema.",
+  "email.support_request.heading": "O suporte do {brand} pede para entrar no escritório {firm}",
+  "email.support_request.body": "O motivo: {reason}",
+  "email.support_request.how": "O suporte só entra quando o escritório deixa, por quantas horas vocês escolherem. Ele vê o que a pessoa vê e não grava nada. Nada muda até alguém deixar.",
+  "email.support_request.action": "Ver o pedido",
+  "email.support_request.note": "Você recebe este e-mail porque gerencia a conta do escritório ou é sócio dele no {brand}."
 }

@@ -68,6 +68,14 @@ begin
       select jsonb_build_object('until', a.ends_at, 'granted_at', a.granted_at)
       from core.support_authorizations a
       where a.org_id = f.id and a.ended_at is null and a.ends_at > now()
+    ),
+    -- The support's last request to the firm (OP-019): when, and how it closed (granted, declined, replaced), or open.
+    'support_request', (
+      select jsonb_build_object('requested_at', r.requested_at, 'closed_at', r.closed_at, 'outcome', r.outcome)
+      from ops.support_requests r
+      where r.org_id = f.id
+      order by r.requested_at desc
+      limit 1
     )
   ) into answer
   from core.firms f

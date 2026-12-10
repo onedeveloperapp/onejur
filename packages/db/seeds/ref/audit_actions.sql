@@ -26,6 +26,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('support.visit_ended', array['operator'], 'Encerrou uma visita de suporte.'),
   ('support.access_lapsed', array['system'], 'O acesso do suporte terminou no prazo dado.'),
   ('support.visit_lapsed', array['system'], 'Uma visita de suporte terminou no seu tempo.'),
+  ('support.access_requested', array['operator'], 'Pediu ao escritório que deixe o suporte do OneJur entrar.'),
+  ('support.request_declined', array['person'], 'Respondeu agora não ao pedido de acesso do suporte.'),
   ('docs.file_reserved', array['person', 'system'], 'Reservou o envio de um arquivo.'),
   ('docs.file_stored', array['system'], 'Mediu um arquivo e o guardou.'),
   ('docs.file_rejected', array['system'], 'Mediu um arquivo e o recusou.'),

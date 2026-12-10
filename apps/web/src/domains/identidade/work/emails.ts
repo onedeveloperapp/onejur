@@ -1,6 +1,7 @@
-// The identity domain's e-mails (docs/PLANO.md 4.5): the invitation, to found a firm or to join one. The renderer reads
-// the invitation by the notice's subject and makes a link of its own while the invitation is open; with the invitation
-// closed, or with no address of the app to link to (APP_ORIGIN), there is nothing to send.
+// The identity domain's e-mails (docs/PLANO.md 4.5): the invitation, to found a firm or to join one, and the support's
+// request for access. The invitation's renderer reads the invitation by the notice's subject and makes a link of its
+// own while the invitation is open; the request's reads the request and the person it goes to while it is open and
+// they still decide for the firm. Closed, or with no address of the app to link to (APP_ORIGIN), nothing is sent.
 import { fill } from "../../../infra/catalog.ts";
 import type { EmailRenderer } from "../../../infra/notices.ts";
 import messages from "../messages.pt-BR.json" with { type: "json" };
@@ -28,7 +29,33 @@ interface InvitationLink {
   expires_at: Date;
 }
 
+interface SupportRequestEmail {
+  email: string;
+  firm_name: string;
+  reason: string;
+}
+
 export const emails: Record<string, EmailRenderer> = {
+  "core.support_request": async ({ sql, notice }) => {
+    const origin = process.env.APP_ORIGIN?.replace(/\/+$/u, "");
+    if (!origin) return null;
+    const [row] = await sql<SupportRequestEmail[]>`
+      select * from worker.support_request_email(${notice.subject_id}::uuid, ${notice.recipient}::uuid)`;
+    if (!row) return null;
+    const firm = row.firm_name;
+    return {
+      to: [row.email],
+      subject: text("email.support_request.subject", { firm }),
+      content: {
+        preview: text("email.support_request.preview"),
+        heading: text("email.support_request.heading", { firm }),
+        paragraphs: [text("email.support_request.body", { reason: row.reason }), text("email.support_request.how")],
+        action: { label: text("email.support_request.action"), href: `${origin}/settings/suporte` },
+        notes: [text("email.support_request.note")],
+      },
+    };
+  },
+
   "core.invitation": async ({ sql, notice }) => {
     const origin = process.env.APP_ORIGIN?.replace(/\/+$/u, "");
     if (!origin) return null;
