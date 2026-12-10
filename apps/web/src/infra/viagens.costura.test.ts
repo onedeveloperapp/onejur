@@ -169,6 +169,55 @@ const CALLS: Record<string, Call> = {
       expect(revoked).toMatchObject({ ok: false, code: "invitation_not_open" });
     },
   },
+  "identidade.readTeam": { kind: "loader", run: (d, who) => fn(d, "identidade.readTeam")(who) },
+  "identidade.setMemberFunction": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.setMemberFunction")({ person: randomUUID(), function: "advogado" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "not_a_member" });
+    },
+  },
+  "identidade.setMemberRole": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.setMemberRole")({ person: randomUUID(), role: "admin" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "not_a_member" });
+    },
+  },
+  "identidade.removeMember": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.removeMember")({ person: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "not_a_member" });
+    },
+  },
+  "identidade.leaveFirm": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.leaveFirm")({})) as { ok: boolean; code?: string };
+      expect(answer).toMatchObject({ ok: false, code: "owner_transfers_first" });
+    },
+  },
+  "identidade.transferOwnership": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.transferOwnership")({ person: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "not_a_member" });
+    },
+  },
+  "identidade.teamActions": none("identidade.teamActions", "owner", { role: "member", is_me: false }),
   "identidade.answerChallenge": none("identidade.answerChallenge", "123456"),
   "identidade.confirmFactor": none("identidade.confirmFactor", randomUUID(), "123456"),
   "identidade.openLink": none("identidade.openLink", { code: "x", tokenHash: null, type: null }),

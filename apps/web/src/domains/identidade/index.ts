@@ -11,15 +11,38 @@ export {
   startFactor,
   type FactorStart,
 } from "./auth.ts";
-export { acceptInvitation, foundFirm, invite, revokeInvitation } from "./commands.ts";
+export {
+  acceptInvitation,
+  foundFirm,
+  invite,
+  leaveFirm,
+  removeMember,
+  revokeInvitation,
+  setMemberFunction,
+  setMemberRole,
+  transferOwnership,
+} from "./commands.ts";
 export {
   readInvitation,
   readMyInvitations,
+  readTeam,
   readViewer,
   type FirmFunction,
   type FirmRole,
   type InvitationPreview,
   type MyInvitation,
+  type Seats,
+  type TeamInvitation,
+  type TeamPerson,
 } from "./queries.ts";
-export { gateFor, maskEmail, nameOk, passwordMissing, safeNext, type PasswordRule } from "./rules.ts";
+export {
+  gateFor,
+  maskEmail,
+  nameOk,
+  passwordMissing,
+  safeNext,
+  teamActions,
+  type PasswordRule,
+  type TeamActions,
+} from "./rules.ts";
 export { refusal as identityRefusal, t as identityWords, type IdentidadeKey } from "./views/words.ts";

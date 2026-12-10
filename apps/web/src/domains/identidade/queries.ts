@@ -49,3 +49,48 @@ export async function readViewer(claims: Claims): Promise<Viewer> {
   const { viewer } = await read(claims, () => [] as const);
   return viewer;
 }
+
+export interface TeamPerson {
+  user_id: string;
+  display_name: string | null;
+  email: string | null;
+  role: FirmRole;
+  firm_function: FirmFunction;
+  joined_at: Date;
+  is_me: boolean;
+}
+
+export interface TeamInvitation {
+  invitation_id: string;
+  email: string;
+  role: FirmRole;
+  firm_function: FirmFunction | null;
+  inviter_name: string | null;
+  created_at: Date;
+  expires_at: Date;
+}
+
+export interface Seats {
+  members: number;
+  invitations: number;
+  /** The most people and open invitations the plan allows, or null when it sets none. */
+  seats_max: number | null;
+  plan_name: string;
+}
+
+/** The firm's people, its open invitations (empty but for who manages it) and its seats, in one transaction. */
+export async function readTeam(
+  claims: Claims,
+): Promise<{ viewer: Viewer; people: TeamPerson[]; invitations: TeamInvitation[]; seats: Seats | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) =>
+      [
+        tx<TeamPerson[]>`select * from api.my_team()`,
+        tx<TeamInvitation[]>`select * from api.team_invitations()`,
+        tx<Seats[]>`select * from api.my_seats()`,
+      ] as const,
+  );
+  const [people, invitations, seats] = results;
+  return { viewer, people, invitations, seats: seats[0] ?? null };
+}

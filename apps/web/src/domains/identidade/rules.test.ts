@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gateFor, maskEmail, nameOk, passwordMissing, safeNext } from "./rules.ts";
+import { gateFor, maskEmail, nameOk, passwordMissing, safeNext, teamActions } from "./rules.ts";
 
 describe("the door's rules", () => {
   it("asks a name of three letters", () => {
@@ -35,5 +35,63 @@ describe("the door's rules", () => {
     expect(gateFor({ code: "factor_missing", operator: null }, "/inicio")).toBe("/fator");
     expect(gateFor({ code: "no_firm", operator: false }, "/inicio")).toBe("/comecar");
     expect(gateFor({ code: "no_firm", operator: true }, "/inicio")).toBe("/admin");
+  });
+});
+
+describe("what a row of the team offers", () => {
+  const owner = { role: "owner" as const, is_me: false };
+  const admin = { role: "admin" as const, is_me: false };
+  const member = { role: "member" as const, is_me: false };
+
+  it("gives the titular every act over others and none that would leave the firm without one", () => {
+    expect(teamActions("owner", member)).toEqual({
+      function: true,
+      role: true,
+      remove: true,
+      transfer: true,
+      leave: false,
+    });
+    expect(teamActions("owner", admin)).toEqual({
+      function: true,
+      role: true,
+      remove: true,
+      transfer: true,
+      leave: false,
+    });
+    expect(teamActions("owner", { role: "owner", is_me: true })).toEqual({
+      function: true,
+      role: false,
+      remove: false,
+      transfer: false,
+      leave: false,
+    });
+  });
+
+  it("lets an admin change plain members and their own function, never the titular or another admin", () => {
+    expect(teamActions("admin", member)).toMatchObject({ function: true, role: false, remove: true, transfer: false });
+    expect(teamActions("admin", admin)).toMatchObject({ function: false, remove: false });
+    expect(teamActions("admin", owner)).toMatchObject({ function: false, remove: false });
+    expect(teamActions("admin", { role: "admin", is_me: true })).toMatchObject({
+      function: true,
+      remove: false,
+      leave: true,
+    });
+  });
+
+  it("gives a member only the way out", () => {
+    expect(teamActions("member", admin)).toEqual({
+      function: false,
+      role: false,
+      remove: false,
+      transfer: false,
+      leave: false,
+    });
+    expect(teamActions("member", { role: "member", is_me: true })).toEqual({
+      function: false,
+      role: false,
+      remove: false,
+      transfer: false,
+      leave: true,
+    });
   });
 });

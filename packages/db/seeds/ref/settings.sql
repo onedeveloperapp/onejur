@@ -21,3 +21,7 @@ insert into ref.settings (key, value) values
   ('founding_invitation_days', '30'::jsonb),
   ('invitations_per_day', '30'::jsonb)
 on conflict (key) do nothing;
+-- founding_plan: the plan a firm founded by the operator's invitation gets (D5), until a subscription or the operator
+-- writes what it may again.
+insert into ref.settings (key, value) values ('founding_plan', '"cortesia"'::jsonb)
+on conflict (key) do nothing;

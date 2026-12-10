@@ -544,3 +544,34 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   alteração da trilha, e a trilha recusa toda alteração. A migração 0014 tira essa chave (como já era em
   `ops.entity_events`): a linha fica como foi escrita e o id deixa de nomear alguém, porque a D10 guarda a auditoria
   enquanto o escritório é cliente e 5 anos depois. `ops/auditoria.sql` prova que a conta sai e o evento fica.
+
+## 2026-12-10 · F1, a equipe: as pessoas, os papéis, os convites com os assentos e o que o escritório pode
+
+- **O banco (0015).** O esquema `billing` nasce com `billing.plans`, os planos como dado (regra 4), e
+  `core.firm_entitlements`, o que cada escritório pode, guardado quando muda (E6): o plano, os limites copiados dele, os
+  módulos, até quando e de onde (`founding`, `courtesy`, `subscription`). O único plano por ora é a Cortesia, que todo
+  escritório fundado pelo convite do operador recebe (D5; a configuração `founding_plan`), com 10 assentos provisórios
+  até os termos comerciais (D7, no registro do provisório). `api.found_firm` grava o que o escritório pode;
+  `api.invite` e `api.accept_invitation` contam as pessoas e os convites abertos sob a trava da equipe
+  (`private.team_lock`) e recusam `seats_full` acima do teto (`private.seats_max`), no convite e de novo no aceite,
+  com a pessoa já dentro. Os atos da equipe: `api.set_member_function` (quem gerencia; um administrador só a própria e
+  a dos membros), `api.set_member_role` (só o titular), `api.remove_member` (nunca o titular, nunca a si mesmo; um
+  administrador só membros), `api.leave_firm` (o titular passa a titularidade antes) e `api.transfer_ownership` (o
+  titular; o anterior fica administrador). Cada um com a trilha, e quem gerencia avisado no sino quando alguém sai ou
+  é tirado, sem nome no aviso; o novo titular avisado também. As leituras `api.my_team`, `api.team_invitations` (só
+  quem gerencia) e `api.my_seats`.
+- **Os testes do banco.** `core/equipe.sql` (42 asserções, dois escritórios): a equipe lida por todo membro e por
+  ninguém de B, nada em AAL1, os convites só para quem gerencia, os assentos no convite (o mesmo endereço substitui sem
+  contar duas vezes) e no aceite, cada regra de quem pode mudar o quê, quem é avisado e quem não, a transferência com
+  um titular só, e a trilha de cada ato. `core/porta.sql` prova que o escritório fundado recebe a Cortesia.
+- **A tela `/equipe`**, no menu, para toda pessoa do escritório: as pessoas com o papel e a função, "Você" na própria
+  linha, e o "⋯" de cada linha só com os atos que a pessoa pode (`teamActions`, regra pura testada que espelha o
+  banco, que continua decidindo); cada ato confirmado num diálogo que diz o que muda, a recusa dita no diálogo. Quem
+  gerencia vê os assentos ("4 de 10 lugares em uso, contando os convites abertos · Cortesia"), "Convidar", que abre o
+  painel lateral (`/equipe/convidar`, interceptado pela gaveta; o endereço sozinho mostra a página), com o link para
+  copiar, e os convites abertos com "Cancelar o convite" no "⋯". Com os assentos cheios, o botão sai e uma linha diz
+  como liberar um. O kit ganhou `Dialog`, a pergunta na frente da pessoa.
+- A lista não mostra quem tem segundo fator, como a do ONE: com a D3, ninguém entra num escritório sem ele. Ficam para
+  depois da ID-019 o fim das custódias, da extensão e da leitura do DJEN de quem sai (o cofre de F1 e F6) e, da
+  ID-016, quem decide pelo escritório (um sócio ou, sem sócio, quem gerencia), que entra com a primeira decisão que o
+  pede.

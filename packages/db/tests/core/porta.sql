@@ -2,7 +2,7 @@
 -- address to found a firm, and only the account whose confirmed address is the one invited, at aal2 and in no firm,
 -- founds it; who manages a firm invites, and only the invited account joins; the link alone gives nothing; firm B never
 -- sees what firm A sends; a session at aal1 reads nothing of a firm, with factor_due or factor_missing.
-select plan(31);
+select plan(32);
 
 select tests.two_firms();
 select tests.operator();
@@ -72,6 +72,11 @@ select results_eq(
   'the founder is the titular, with the function chosen'
 );
 select is((select code from api.my_viewer()), 'ok', 'the founder reads their firm');
+select results_eq(
+  $$ select members, seats_max, plan_name from api.my_seats() $$,
+  $$ values (1, 10, 'Cortesia'::text) $$,
+  'the founded firm may what the founding plan gives (D5)'
+);
 select throws_ok($$ select api.found_firm((select invitation_id from founding), 'Outro', 'socio') $$,
   '23505', 'already_in_firm', 'founding twice is refused');
 select tests.sign_out();

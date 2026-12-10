@@ -52,3 +52,41 @@ export const revokeInvitation = action(z.object({ invitation: z.uuid() }), async
   await tx`select api.revoke_invitation(${input.invitation})`;
   return null;
 });
+
+/** Changes what a person does in the firm. */
+export const setMemberFunction = action(
+  z.object({ person: z.uuid(), function: z.enum(FUNCTIONS) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`
+      select api.set_member_function(${input.person}, ${input.function}::core.firm_function) as outcome`;
+    return { changed: row?.outcome === "changed" };
+  },
+);
+
+/** Makes a member an admin, or an admin a member: the titular only. */
+export const setMemberRole = action(
+  z.object({ person: z.uuid(), role: z.enum(["admin", "member"]) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`
+      select api.set_member_role(${input.person}, ${input.role}::core.firm_role) as outcome`;
+    return { changed: row?.outcome === "changed" };
+  },
+);
+
+/** Takes a person out of the firm. */
+export const removeMember = action(z.object({ person: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.remove_member(${input.person})`;
+  return null;
+});
+
+/** The person leaves the firm. */
+export const leaveFirm = action(z.object({}), async (_input, { tx }) => {
+  await tx`select api.leave_firm()`;
+  return null;
+});
+
+/** Hands the firm to another of its people; the titular stays as an admin. */
+export const transferOwnership = action(z.object({ person: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.transfer_ownership(${input.person})`;
+  return null;
+});

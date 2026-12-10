@@ -59,3 +59,32 @@ export function gateFor(viewer: Pick<Viewer, "code" | "operator"> | null, path: 
       return viewer.operator ? "/admin" : "/comecar";
   }
 }
+
+/** What a person may do to a row of the team (parity ID-019), so the screen offers only that; the database decides. */
+export interface TeamActions {
+  /** Change the row's function. */
+  function: boolean;
+  /** Make the row an admin or a member. */
+  role: boolean;
+  /** Take the row out of the firm. */
+  remove: boolean;
+  /** Hand the firm to the row. */
+  transfer: boolean;
+  /** Leave the firm (the reader's own row). */
+  leave: boolean;
+}
+
+export function teamActions(
+  mine: "owner" | "admin" | "member",
+  row: { role: "owner" | "admin" | "member"; is_me: boolean },
+): TeamActions {
+  const manages = mine === "owner" || mine === "admin";
+  const overRow = mine === "owner" || (mine === "admin" && (row.is_me || row.role === "member"));
+  return {
+    function: manages && overRow,
+    role: mine === "owner" && row.role !== "owner",
+    remove: manages && !row.is_me && row.role !== "owner" && (mine === "owner" || row.role === "member"),
+    transfer: mine === "owner" && !row.is_me,
+    leave: row.is_me && row.role !== "owner",
+  };
+}

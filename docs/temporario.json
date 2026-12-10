@@ -15,7 +15,7 @@
     },
     {
       "id": "menu-so-com-o-inicio",
-      "what": "O menu da área logada tem só o Início: um item entra com a sua página, para nenhum link dar numa página que não existe.",
+      "what": "O menu da área logada tem só os itens das páginas que já existem (Início e Equipe): um item entra com a sua página, para nenhum link dar numa página que não existe.",
       "owner": "sessao",
       "ends_when": "As fases que constroem Hoje, Casos, Atendimento, Prazos e audiências, Agenda e Configurações põem cada uma o seu item, na ordem do canvas aprovado da D2.",
       "review_on": "2027-01-15",
@@ -57,6 +57,18 @@
       "leaves_with": {
         "paths": ["apps/web/src/infra/email.ts"],
         "notes": "O dublê continua nos testes; fora deles, a falta da chave passa a ser um erro de configuração, não um envio simulado."
+      }
+    },
+    {
+      "id": "limites-provisorios-da-cortesia",
+      "what": "O único plano é a Cortesia, que todo escritório fundado pelo convite do operador recebe, com 10 assentos: um valor provisório, para o teto de assentos existir e ser testado antes dos termos comerciais.",
+      "owner": "dono",
+      "decision": "D7",
+      "ends_when": "O dono dá as faixas, os preços e os limites (D7), que entram como planos nas sementes; os escritórios já fundados têm o que podem regravado pelo operador ou pela assinatura.",
+      "review_on": "2027-02-15",
+      "leaves_with": {
+        "paths": ["packages/db/seeds/billing/plans.sql"],
+        "notes": "A linha da Cortesia muda de limites ou passa a ser só a cortesia do operador; o teto de assentos e a leitura deles ficam."
       }
     }
   ]

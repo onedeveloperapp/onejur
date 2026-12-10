@@ -1,7 +1,8 @@
 -- Invites an address to the firm (parity ID-017): who manages it (titular or admin) invites with a role and a
 -- function; an admin only by the titular. Inviting an address again replaces its open invitation. The link comes back
 -- at once, to copy, and the e-mail goes through the queue. At most invitations_per_day a day per firm; valid for
--- invitation_days (1 to 30). Returns the invitation and its token, this once.
+-- invitation_days (1 to 30). People and open invitations never pass the plan's seats (private.seats_max), counted under
+-- the team's lock. Returns the invitation and its token, this once.
 create or replace function api.invite(p_email text, p_role core.firm_role, p_function core.firm_function)
 returns table (invitation_id uuid, token text)
 language plpgsql volatile security definer set search_path = ''
@@ -15,6 +16,7 @@ declare
   per_day int := coalesce((knobs ->> 'invitations_per_day')::int, 30);
   previous uuid;
   inv uuid;
+  seats int;
 begin
   if auth.uid() is null or firm is null or not private.aal_ok() then
     raise exception 'no_firm' using errcode = '42501';
@@ -31,6 +33,7 @@ begin
   if address !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$' then
     raise exception 'email_invalid' using errcode = '22023';
   end if;
+  perform private.team_lock(firm);
   if exists (
     select 1 from core.memberships m join auth.users u on u.id = m.user_id
     where m.org_id = firm and lower(u.email) = address
@@ -39,6 +42,15 @@ begin
   end if;
   if (select count(*) from core.invitations i where i.org_id = firm and i.created_at > now() - interval '1 day') >= per_day then
     raise exception 'invitations_limit' using errcode = '54000';
+  end if;
+  seats := private.seats_max(firm);
+  if seats is not null and (
+    (select count(*) from core.memberships m where m.org_id = firm)
+    + (select count(*) from core.invitations i
+       where i.org_id = firm and i.kind = 'join' and i.accepted_at is null and i.revoked_at is null
+         and i.expires_at > now() and i.email <> address)
+  ) >= seats then
+    raise exception 'seats_full' using errcode = '54000';
   end if;
   update core.invitations i set revoked_at = now(), revoked_by = auth.uid()
   where i.org_id = firm and i.kind = 'join' and i.email = address and i.accepted_at is null and i.revoked_at is null
