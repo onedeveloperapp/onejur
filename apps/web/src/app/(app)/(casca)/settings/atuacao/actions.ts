@@ -1,0 +1,29 @@
+"use server";
+
+// The acts of "Atuação profissional" (parity ID-020): each calls the identity domain's command, which the database
+// checks again, and reads the page again.
+import { revalidatePath } from "next/cache";
+import { addBarRegistration, removeBarRegistration } from "../../../../../domains/identidade/index.ts";
+
+export interface AddState {
+  code: string | null;
+  done: boolean;
+}
+
+export async function addRegistrationAction(_previous: AddState, form: FormData): Promise<AddState> {
+  const result = await addBarRegistration({
+    uf: form.get("uf"),
+    number: String(form.get("number") ?? ""),
+    kind: form.get("kind"),
+  });
+  if (!result.ok) return { code: result.code, done: false };
+  revalidatePath("/settings/atuacao");
+  return { code: null, done: true };
+}
+
+export async function removeRegistrationAction(registration: string): Promise<{ code: string | null }> {
+  const result = await removeBarRegistration({ registration });
+  if (!result.ok) return { code: result.code };
+  revalidatePath("/settings/atuacao");
+  return { code: null };
+}

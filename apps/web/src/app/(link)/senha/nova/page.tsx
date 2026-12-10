@@ -1,4 +1,5 @@
-// The new password (parity ID-006), with the session the e-mail's link opened; under the rules of the sign-up.
+// The new password (parity ID-006), with the session the e-mail's link opened, or from Perfil (ID-039), where it goes
+// back; under the rules of the sign-up.
 import type { Metadata } from "next";
 import { identityWords as t } from "../../../../domains/identidade/index.ts";
 import { currentClaims } from "../../../../infra/session.ts";
@@ -10,7 +11,8 @@ import { NewPasswordForm } from "../password-forms.tsx";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-export default async function NewPasswordPage() {
+export default async function NewPasswordPage({ searchParams }: { searchParams: Promise<{ de?: string }> }) {
+  const from = (await searchParams).de === "perfil" ? "perfil" : undefined;
   const claims = await currentClaims();
   return (
     <div className="flex flex-col gap-6 py-10">
@@ -18,6 +20,7 @@ export default async function NewPasswordPage() {
       <h1 className="text-text-primary-dark text-2xl font-extrabold">{t("password.new_title")}</h1>
       {claims ? (
         <NewPasswordForm
+          from={from}
           words={{
             password: t("field.password_new"),
             hint: t("field.password_hint"),

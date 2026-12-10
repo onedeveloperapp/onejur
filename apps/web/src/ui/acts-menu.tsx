@@ -1,0 +1,174 @@
+"use client";
+
+// The acts on a record, each confirmed in front of the person with what follows from it (docs/PLANO.md 4.6; the
+// product rule "confirm a binding act in front of the person"), the refusal said in the dialog in words. ActsMenu is
+// the "⋯" of a row, with only the acts the person may take on it; ConfirmButton is one act on a button of its own (a
+// card's "Sair do escritório"). A choice made in the dialog (a function) is sent to run; the others are a yes. The
+// server binds each act to its record.
+import { useRef, useState, useTransition, type ReactNode } from "react";
+import { Button, type ButtonVariant } from "./button.tsx";
+import { Dialog } from "./dialog.tsx";
+import { Notice } from "./notice.tsx";
+import { SelectField } from "./select-field.tsx";
+
+export interface MenuAct {
+  key: string;
+  /** The item of the menu, or the button's words. */
+  label: string;
+  /** The dialog's question, in the person's words. */
+  title: string;
+  /** What follows from the act, read before confirming. */
+  line?: string;
+  /** A choice to make in the dialog, sent to run. */
+  choose?: { label: string; options: { value: string; label: string }[]; value: string };
+  run: (value?: string) => Promise<{ code: string | null }>;
+}
+
+export interface ActsWords {
+  back: string;
+  confirm: string;
+  save: string;
+  working: string;
+  failed: string;
+  errors: Record<string, string>;
+}
+
+function useAct(words: ActsWords) {
+  const [open, setOpen] = useState<MenuAct | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const close = () => {
+    if (pending) return;
+    setOpen(null);
+    setError(null);
+  };
+  const run = (act: MenuAct, value?: string) =>
+    start(async () => {
+      const { code } = await act.run(value);
+      if (code) setError(words.errors[code] ?? words.failed);
+      else setOpen(null);
+    });
+  const show = (act: MenuAct) => {
+    setError(null);
+    setOpen(act);
+  };
+  return { open, error, pending, close, run, show };
+}
+
+function ActDialog({ state, words }: { state: ReturnType<typeof useAct>; words: ActsWords }) {
+  const { open, error, pending, close, run } = state;
+  return (
+    <Dialog
+      open={open !== null}
+      onClose={close}
+      title={open?.title ?? ""}
+      footer={
+        open ? (
+          <>
+            <Button variant="outline" onClick={close} disabled={pending}>
+              {words.back}
+            </Button>
+            <Button
+              variant="primary"
+              type={open.choose ? "submit" : "button"}
+              form={open.choose ? `act-${open.key}` : undefined}
+              onClick={open.choose ? undefined : () => run(open)}
+              disabled={pending}
+            >
+              {pending ? words.working : open.choose ? words.save : words.confirm}
+            </Button>
+          </>
+        ) : null
+      }
+    >
+      {open?.line ? <p className="text-text-secondary-dark text-sm">{open.line}</p> : null}
+      {open?.choose ? (
+        <form
+          id={`act-${open.key}`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = new FormData(event.currentTarget).get("value");
+            run(open, typeof value === "string" ? value : undefined);
+          }}
+        >
+          <SelectField
+            id={`act-${open.key}-valor`}
+            name="value"
+            label={open.choose.label}
+            options={open.choose.options}
+            defaultValue={open.choose.value}
+            required
+          />
+        </form>
+      ) : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
+    </Dialog>
+  );
+}
+
+export function ActsMenu({
+  label,
+  icon,
+  acts,
+  words,
+}: {
+  label: string;
+  /** The "⋯", drawn on the server so no icon code reaches the browser. */
+  icon: ReactNode;
+  acts: MenuAct[];
+  words: ActsWords;
+}) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const state = useAct(words);
+  if (acts.length === 0) return null;
+  return (
+    <>
+      <details ref={menu} className="relative">
+        <summary
+          aria-label={label}
+          className="text-text-muted hover:bg-grey-25 flex size-10 cursor-pointer list-none items-center justify-center rounded-md [&::-webkit-details-marker]:hidden"
+        >
+          {icon}
+        </summary>
+        <div className="border-grey-100 bg-background-paper absolute right-0 z-20 mt-1 flex w-60 flex-col rounded-md border p-1.5 shadow-lg">
+          {acts.map((act) => (
+            <button
+              key={act.key}
+              type="button"
+              onClick={() => {
+                if (menu.current) menu.current.open = false;
+                state.show(act);
+              }}
+              className="text-text-primary hover:bg-grey-25 flex h-10 w-full items-center rounded-md px-2.5 text-left text-sm font-semibold"
+            >
+              {act.label}
+            </button>
+          ))}
+        </div>
+      </details>
+      <ActDialog state={state} words={words} />
+    </>
+  );
+}
+
+export function ConfirmButton({
+  act,
+  words,
+  variant = "outline",
+  className,
+}: {
+  act: MenuAct;
+  words: ActsWords;
+  variant?: ButtonVariant;
+  className?: string;
+}) {
+  const state = useAct(words);
+  return (
+    <>
+      <Button variant={variant} className={className} onClick={() => state.show(act)}>
+        {act.label}
+      </Button>
+      <ActDialog state={state} words={words} />
+    </>
+  );
+}

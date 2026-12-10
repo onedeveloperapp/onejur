@@ -21,15 +21,8 @@ import { liveWords } from "../../../../ui/live-words.ts";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { say } from "../../../../ui/words.ts";
-import {
-  leaveAction,
-  removeAction,
-  revokeAction,
-  setFunctionAction,
-  setRoleAction,
-  transferAction,
-} from "./actions.ts";
-import { TeamMenu, type TeamAct, type TeamMenuWords } from "./team-menu.tsx";
+import { ActsMenu, type ActsWords, type MenuAct } from "../../../../ui/acts-menu.tsx";
+import { removeAction, revokeAction, setFunctionAction, setRoleAction, transferAction } from "./actions.ts";
 import { DAY, functionOptions, refusals, roleWord } from "./team-parts.tsx";
 
 export const metadata = { title: say("frame.menu.equipe") };
@@ -51,7 +44,7 @@ const ACT_CODES = [
   "no_session",
 ] as const;
 
-function menuWords(): TeamMenuWords {
+function menuWords(): ActsWords {
   return {
     back: t("team.back"),
     confirm: t("team.confirm"),
@@ -62,10 +55,11 @@ function menuWords(): TeamMenuWords {
   };
 }
 
-function personActs(mine: "owner" | "admin" | "member", person: TeamPerson): TeamAct[] {
+// Leaving the firm is the person's own setting, in Perfil (parity ID-039; "each setting has one home").
+function personActs(mine: "owner" | "admin" | "member", person: TeamPerson): MenuAct[] {
   const may = teamActions(mine, person);
   const name = person.display_name ?? t("team.no_name");
-  const acts: TeamAct[] = [];
+  const acts: MenuAct[] = [];
   if (may.function) {
     acts.push({
       key: "function",
@@ -111,15 +105,6 @@ function personActs(mine: "owner" | "admin" | "member", person: TeamPerson): Tea
       run: removeAction.bind(null, person.user_id),
     });
   }
-  if (may.leave) {
-    acts.push({
-      key: "leave",
-      label: t("team.leave"),
-      title: t("team.leave_title"),
-      line: t("team.leave_line"),
-      run: leaveAction,
-    });
-  }
   return acts;
 }
 
@@ -142,7 +127,7 @@ function PersonRow({ person, mine }: { person: TeamPerson; mine: "owner" | "admi
           {roleWord(person.role)} · {t(`function.${person.firm_function}`)}
         </span>
       </div>
-      <TeamMenu label={t("team.menu", { name })} icon={MENU_ICON} acts={personActs(mine, person)} words={menuWords()} />
+      <ActsMenu label={t("team.menu", { name })} icon={MENU_ICON} acts={personActs(mine, person)} words={menuWords()} />
     </li>
   );
 }
@@ -162,7 +147,7 @@ function InvitationRow({ invitation }: { invitation: TeamInvitation }) {
           {invitation.inviter_name ? ` · ${t("team.open_by", { name: invitation.inviter_name })}` : ""}
         </span>
       </div>
-      <TeamMenu
+      <ActsMenu
         label={t("team.menu", { name: invitation.email })}
         icon={MENU_ICON}
         acts={[

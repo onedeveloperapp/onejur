@@ -1,12 +1,10 @@
 "use server";
 
 // The acts of the team's page (parity ID-016, ID-017, ID-019): each calls the identity domain's command, which the
-// database refuses unless the person may, and reads the page again. Leaving takes the person to /comecar.
+// database refuses unless the person may, and reads the page again. Leaving is the person's own, in Perfil.
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import {
   invite,
-  leaveFirm,
   removeMember,
   revokeInvitation,
   setMemberFunction,
@@ -61,10 +59,4 @@ export async function removeAction(person: string): Promise<ActState> {
 
 export async function transferAction(person: string): Promise<ActState> {
   return settle(await transferOwnership({ person }));
-}
-
-export async function leaveAction(): Promise<ActState> {
-  const result = await leaveFirm({});
-  if (!result.ok) return { code: result.code };
-  redirect("/comecar");
 }

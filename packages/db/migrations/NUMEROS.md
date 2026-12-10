@@ -19,3 +19,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0013 | onejur | a porta: convites, operadores e o segundo fator de todos | 2026-12-10 |
 | 0014 | onejur | a trilha guarda quem saiu | 2026-12-10 |
 | 0015 | onejur | a equipe e o que o escritorio pode | 2026-12-10 |
+| 0016 | onejur | a conta de cada pessoa e os dados do escritorio | 2026-12-10 |

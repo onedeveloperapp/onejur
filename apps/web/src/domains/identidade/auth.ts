@@ -138,6 +138,59 @@ export async function confirmFactor(factorId: string, code: string): Promise<{ c
   return { code: serviceCode(error) };
 }
 
+/** The person's verified factor (parity ID-040): when it was registered, or null when the service cannot say. */
+export async function myFactor(): Promise<{ code: Code; since: Date | null }> {
+  const client = await authClient();
+  if (!client) return { code: "unavailable", since: null };
+  const listed = await client.auth.mfa.listFactors();
+  if (listed.error) return { code: serviceCode(listed.error), since: null };
+  const verified = listed.data.totp.filter((f) => f.status === "verified");
+  const newest = verified.map((f) => new Date(f.created_at)).sort((a, b) => b.getTime() - a.getTime())[0];
+  return { code: null, since: newest ?? null };
+}
+
+/**
+ * Starts the factor of a new device (parity ID-007, ID-040): the person's factor of today keeps working until the new
+ * one is confirmed, so the account is never without one (D3). A start never confirmed is removed first; the name is
+ * unique to the minute, as the service asks of two factors of one person.
+ */
+export async function startNewDevice(): Promise<{ code: Code; start: FactorStart | null }> {
+  const client = await authClient();
+  if (!client) return { code: "unavailable", start: null };
+  const listed = await client.auth.mfa.listFactors();
+  if (listed.error) return { code: serviceCode(listed.error), start: null };
+  for (const factor of listed.data.all) {
+    if (factor.status !== "verified") await client.auth.mfa.unenroll({ factorId: factor.id });
+  }
+  const { data, error } = await client.auth.mfa.enroll({
+    factorType: "totp",
+    issuer: ISSUER,
+    friendlyName: `${ISSUER} ${new Date().toISOString().slice(0, 16).replace("T", " ")}`,
+  });
+  if (error || !data) return { code: serviceCode(error) ?? "failed", start: null };
+  return { code: null, start: { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret } };
+}
+
+/**
+ * Confirms the new device with its first code, then removes every other factor of the person: from then on only the
+ * new device's codes open the account.
+ */
+export async function confirmNewDevice(factorId: string, code: string): Promise<{ code: Code }> {
+  if (!/^\d{6}$/u.test(code)) return { code: "wrong_code" };
+  const client = await authClient();
+  if (!client) return { code: "unavailable" };
+  const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code });
+  if (error) return { code: serviceCode(error) };
+  const listed = await client.auth.mfa.listFactors();
+  if (listed.error) return { code: serviceCode(listed.error) };
+  for (const factor of listed.data.all) {
+    if (factor.id === factorId) continue;
+    const gone = await client.auth.mfa.unenroll({ factorId: factor.id });
+    if (gone.error) return { code: "old_device_kept" };
+  }
+  return { code: null };
+}
+
 /** The challenge at sign in (parity ID-008): the code of the person's verified factor raises the session to aal2. */
 export async function answerChallenge(code: string): Promise<{ code: Code }> {
   if (!/^\d{6}$/u.test(code)) return { code: "wrong_code" };

@@ -1,6 +1,7 @@
 // The commands of the identity domain (docs/PLANO.md 4.3): founding a firm and joining one, for a person in no firm
 // (they allow no_firm, and the database answers already_in_firm to anyone else); inviting and revoking, for who
 // manages the firm. A page's "use server" file calls these.
+import { UFS } from "@onejur/fields";
 import { z } from "zod";
 import { action } from "../../infra/action.ts";
 
@@ -90,3 +91,80 @@ export const transferOwnership = action(z.object({ person: z.uuid() }), async (i
   await tx`select api.transfer_ownership(${input.person})`;
   return null;
 });
+
+/** The person's own name and time zone (parity ID-039). */
+export const setMyProfile = action(
+  z.object({ name: z.string().max(200), timeZone: z.string().max(64) }),
+  async (input, { tx }) => {
+    const [row] = await tx<
+      { outcome: string }[]
+    >`select api.set_my_profile(${input.name}, ${input.timeZone}) as outcome`;
+    return { changed: row?.outcome === "changed" };
+  },
+);
+
+/** The person's own WhatsApp (parity ID-039; the owner, 2026-11-14). */
+export const setMyWhatsapp = action(z.object({ phone: z.string().max(40) }), async (input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.set_my_whatsapp(${input.phone}) as outcome`;
+  return { changed: row?.outcome === "changed" };
+});
+
+/** Whether the platform's news reach the person by e-mail (parity ID-039). */
+export const setMyNews = action(z.object({ on: z.boolean() }), async (input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.set_my_news(${input.on}) as outcome`;
+  return { changed: row?.outcome === "changed" };
+});
+
+/** Adds a registration at the bar of the person (parity ID-020). */
+export const addBarRegistration = action(
+  z.object({
+    uf: z.enum(UFS),
+    number: z.string().trim().min(1).max(20),
+    kind: z.enum(["principal", "suplementar"]),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.add_bar_registration(${input.uf}, ${input.number}, ${input.kind}) as id`;
+    return { registration: row?.id ?? null };
+  },
+);
+
+/** Removes one of the person's registrations at the bar. */
+export const removeBarRegistration = action(z.object({ registration: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.remove_bar_registration(${input.registration})`;
+  return null;
+});
+
+/** Renames the firm: who manages the firm account (parity ID-021). */
+export const renameFirm = action(z.object({ name: z.string().max(200) }), async (input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.rename_firm(${input.name}) as outcome`;
+  return { changed: row?.outcome === "changed" };
+});
+
+const officeText = z.string().max(200);
+
+/** Where the firm is, for the power of attorney: who manages the firm account (parity ID-022). */
+export const setFirmOffice = action(
+  z.object({
+    postalCode: officeText,
+    street: officeText,
+    number: officeText,
+    complement: officeText,
+    district: officeText,
+    city: officeText,
+    uf: officeText,
+    email: officeText,
+    societyUf: officeText,
+    societyNumber: officeText,
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`
+      select api.set_firm_office(
+        p_postal_code => ${input.postalCode}, p_street => ${input.street}, p_number => ${input.number},
+        p_complement => ${input.complement}, p_district => ${input.district}, p_city => ${input.city},
+        p_uf => ${input.uf}, p_email => ${input.email}, p_society_uf => ${input.societyUf},
+        p_society_number => ${input.societyNumber}
+      ) as outcome`;
+    return { changed: row?.outcome === "changed" };
+  },
+);

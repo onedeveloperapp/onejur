@@ -16,5 +16,6 @@ export async function newPasswordAction(
   const { code } = await setNewPassword(String(form.get("password") ?? ""));
   if (code === "factor_due") redirect("/entrar/fator?next=%2Fsenha%2Fnova");
   if (code) return { code };
-  redirect("/inicio");
+  // From Perfil, back to it, where the new password is said saved; from the e-mail's link, to the work.
+  redirect(form.get("de") === "perfil" ? "/settings?senha=nova" : "/inicio");
 }

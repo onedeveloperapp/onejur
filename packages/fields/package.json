@@ -1,0 +1,19 @@
+{
+  "name": "@onejur/fields",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The rules of the fields the world writes in a form (a CPF, a CNPJ, a phone, a WhatsApp, a CEP, a registration at the bar): checks, formatters and what is stored, plus the address of a CEP behind an interface, with ViaCEP, the provider in memory that stands in for it and the contract both keep.",
+  "engines": {
+    "node": "24.x"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts",
+    "./fake": "./src/fake.ts",
+    "./providers/viacep": "./src/providers/viacep.ts"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test src/index.test.ts src/contract.test.ts"
+  }
+}

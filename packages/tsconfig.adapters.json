@@ -4,5 +4,5 @@
     "types": ["node"],
     "tsBuildInfoFile": "../.cache/tsbuildinfo/adapters.tsbuildinfo"
   },
-  "include": ["documents/src/**/*.ts", "email/src/**/*.ts", "storage/src/**/*.ts"]
+  "include": ["documents/src/**/*.ts", "email/src/**/*.ts", "fields/src/**/*.ts", "storage/src/**/*.ts"]
 }

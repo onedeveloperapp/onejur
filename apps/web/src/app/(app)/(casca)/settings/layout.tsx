@@ -1,0 +1,49 @@
+// The settings (parity ID-038; the product rule "each setting has one home", the owner, 2026-11-11): "Sua conta" is
+// the person's (Perfil, Segurança, Atuação profissional), "Escritório" the firm's (Dados do escritório; the team has
+// its own page in the main menu). The groups that come with their parts (O que o OneJur decide, Mensagens ao cliente,
+// Conexões, Plano e pagamentos, Módulos, a module's own) join this menu with their pages: a link to a page that does
+// not exist would be a dead end. On a phone the menu is a row over the page.
+import type { ReactNode } from "react";
+import { identityWords as t } from "../../../../domains/identidade/index.ts";
+import { NavLink } from "../../../../ui/nav-link.tsx";
+
+const GROUPS = [
+  {
+    title: t("settings.group_account"),
+    links: [
+      { href: "/settings", label: t("settings.profile"), exact: true },
+      { href: "/settings/seguranca", label: t("settings.security") },
+      { href: "/settings/atuacao", label: t("settings.practice") },
+    ],
+  },
+  {
+    title: t("settings.group_firm"),
+    links: [{ href: "/settings/escritorio", label: t("settings.firm") }],
+  },
+] as const;
+
+export default function SettingsLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
+      <nav aria-label={t("settings.title")} className="md:sticky md:top-6 md:w-56 md:shrink-0">
+        <div className="flex gap-6 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:pb-0">
+          {GROUPS.map((group) => (
+            <div key={group.title} className="flex shrink-0 flex-col gap-1">
+              <p className="text-text-muted px-3 text-xs font-bold tracking-wide uppercase">{group.title}</p>
+              <ul className="flex gap-1 md:flex-col">
+                {group.links.map((link) => (
+                  <li key={link.href}>
+                    <NavLink href={link.href} exact={"exact" in link ? link.exact : false} over={["/espera"]}>
+                      {link.label}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </nav>
+      <div className="flex min-w-0 flex-1 flex-col gap-6">{children}</div>
+    </div>
+  );
+}

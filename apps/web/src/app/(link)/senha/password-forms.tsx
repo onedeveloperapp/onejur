@@ -31,14 +31,18 @@ export function SendLinkForm({
 }
 
 export function NewPasswordForm({
+  from,
   words,
 }: {
+  /** "perfil" when the person came from Perfil, which the new password goes back to. */
+  from?: "perfil";
   words: Words & { password: string; hint: string; save: string; saving: string };
 }) {
   const [state, submit, pending] = useActionState(newPasswordAction, { code: null });
   const error = state?.code ? (words.errors[state.code] ?? words.failed) : null;
   return (
     <form action={submit} className="flex flex-col gap-4">
+      {from ? <input type="hidden" name="de" value={from} /> : null}
       <Field
         name="password"
         label={words.password}

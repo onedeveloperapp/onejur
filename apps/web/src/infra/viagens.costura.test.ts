@@ -217,6 +217,89 @@ const CALLS: Record<string, Call> = {
       expect(answer).toMatchObject({ ok: false, code: "not_a_member" });
     },
   },
+  // The settings: the person's own account, their registrations at the bar and, as titular, the firm's data.
+  "identidade.readProfile": { kind: "loader", run: (d, who) => fn(d, "identidade.readProfile")(who) },
+  "identidade.readPractice": { kind: "loader", run: (d, who) => fn(d, "identidade.readPractice")(who) },
+  "identidade.readFirmProfile": { kind: "loader", run: (d, who) => fn(d, "identidade.readFirmProfile")(who) },
+  "identidade.setMyProfile": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(
+        d,
+        "identidade.setMyProfile",
+      )({ name: "Pessoa Viagens", timeZone: "America/Manaus" })) as {
+        ok: boolean;
+      };
+      expect(answer.ok).toBe(true);
+    },
+  },
+  "identidade.setMyWhatsapp": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.setMyWhatsapp")({ phone: "(62) 99999-0001" })) as { ok: boolean };
+      expect(answer.ok).toBe(true);
+    },
+  },
+  "identidade.setMyNews": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.setMyNews")({ on: false })) as { ok: boolean };
+      expect(answer.ok).toBe(true);
+    },
+  },
+  "identidade.addBarRegistration": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(
+        d,
+        "identidade.addBarRegistration",
+      )({ uf: "GO", number: "99001", kind: "principal" })) as {
+        ok: boolean;
+      };
+      expect(answer.ok).toBe(true);
+    },
+  },
+  "identidade.removeBarRegistration": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.removeBarRegistration")({ registration: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "registration_not_found" });
+    },
+  },
+  "identidade.renameFirm": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.renameFirm")({ name: "Escritório Viagens" })) as { ok: boolean };
+      expect(answer.ok).toBe(true);
+    },
+  },
+  "identidade.setFirmOffice": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(
+        d,
+        "identidade.setFirmOffice",
+      )({
+        postalCode: "74000-000",
+        street: "Rua das Viagens",
+        number: "10",
+        complement: "",
+        district: "Centro",
+        city: "Goiânia",
+        uf: "GO",
+        email: "escritorio@exemplo.test",
+        societyUf: "",
+        societyNumber: "",
+      })) as { ok: boolean };
+      expect(answer.ok).toBe(true);
+    },
+  },
+  "identidade.myFactor": none("identidade.myFactor"),
+  "identidade.startNewDevice": none("identidade.startNewDevice"),
+  "identidade.confirmNewDevice": none("identidade.confirmNewDevice", randomUUID(), "123456"),
   "identidade.teamActions": none("identidade.teamActions", "owner", { role: "member", is_me: false }),
   "identidade.answerChallenge": none("identidade.answerChallenge", "123456"),
   "identidade.confirmFactor": none("identidade.confirmFactor", randomUUID(), "123456"),

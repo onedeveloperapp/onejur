@@ -94,3 +94,57 @@ export async function readTeam(
   const [people, invitations, seats] = results;
   return { viewer, people, invitations, seats: seats[0] ?? null };
 }
+
+export interface MyProfile {
+  display_name: string | null;
+  /** As the database keeps it: 55, the area code, the 9 and eight digits. */
+  whatsapp: string | null;
+  time_zone: string;
+  news_by_email: boolean;
+}
+
+/** What "Perfil" shows of the person (parity ID-039). */
+export async function readProfile(claims: Claims): Promise<{ viewer: Viewer; profile: MyProfile | null }> {
+  const { viewer, results } = await read(claims, (tx) => [tx<MyProfile[]>`select * from api.my_profile()`] as const);
+  return { viewer, profile: results[0][0] ?? null };
+}
+
+export interface BarRegistration {
+  id: string;
+  uf: string;
+  number: string;
+  kind: "principal" | "suplementar";
+}
+
+/** What "Atuação profissional" shows (parity ID-020, ID-041): the person's registrations at the bar. */
+export async function readPractice(claims: Claims): Promise<{ viewer: Viewer; registrations: BarRegistration[] }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<BarRegistration[]>`select * from api.my_bar_registrations()`] as const,
+  );
+  return { viewer, registrations: results[0] };
+}
+
+export interface FirmProfile {
+  name: string;
+  postal_code: string | null;
+  street: string | null;
+  number: string | null;
+  complement: string | null;
+  district: string | null;
+  city: string | null;
+  uf: string | null;
+  email: string | null;
+  society_uf: string | null;
+  society_number: string | null;
+  can_edit: boolean;
+}
+
+/** What "Dados do escritório" shows (parity ID-021, ID-022, ID-042). */
+export async function readFirmProfile(claims: Claims): Promise<{ viewer: Viewer; firm: FirmProfile | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<FirmProfile[]>`select * from api.firm_profile_view()`] as const,
+  );
+  return { viewer, firm: results[0][0] ?? null };
+}

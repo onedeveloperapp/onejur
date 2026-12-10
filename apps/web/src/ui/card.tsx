@@ -3,6 +3,9 @@
 // short word on the right (where it stands); SectionTitle names a group of cards.
 import type { ComponentPropsWithoutRef, ElementType, ReactNode } from "react";
 import { cn } from "./cn.ts";
+import { InfoHint } from "./info-hint.tsx";
+import { HINT_LIMIT } from "./page-header.tsx";
+import { say } from "./words.ts";
 
 type CardProps<T extends ElementType> = { as?: T; className?: string; children: ReactNode } & Omit<
   ComponentPropsWithoutRef<T>,
@@ -24,20 +27,25 @@ export function Card<T extends ElementType = "section">({ as, className, childre
 export function CardTitle({
   icon,
   aside,
+  hint,
   level = 2,
   children,
 }: {
   icon?: ReactNode;
   aside?: ReactNode;
+  /** What the card is for, behind the "i" beside its title (at most 200 characters, as a page's). */
+  hint?: string;
   level?: 2 | 3;
   children: ReactNode;
 }) {
+  if (hint && hint.length > HINT_LIMIT) throw new Error("hint_too_long");
   const Heading = level === 2 ? "h2" : "h3";
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-2.5">
         {icon ? <span className="text-primary flex shrink-0 items-center">{icon}</span> : null}
         <Heading className="text-text-primary text-lg font-bold">{children}</Heading>
+        {hint ? <InfoHint text={hint} openLabel={say("info.open")} closeLabel={say("info.close")} /> : null}
       </div>
       {aside ? <span className="text-text-muted shrink-0 text-xs">{aside}</span> : null}
     </div>

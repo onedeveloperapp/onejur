@@ -1,0 +1,85 @@
+// Dados do escritório (parity ID-021, ID-022): the firm's name, where it is, its professional e-mail and, for a society
+// of lawyers, its registration at the bar, which the power of attorney writes after the name. Who manages the firm
+// account changes them in the side panel ("Mudar"); everyone else reads them. The page follows the database.
+import { BuildingOfficeIcon } from "@phosphor-icons/react/ssr";
+import { formatCep } from "@onejur/fields";
+import type { ReactNode } from "react";
+import { identityWords as t, readFirmProfile, type FirmProfile } from "../../../../../domains/identidade/index.ts";
+import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
+import { currentClaims } from "../../../../../infra/session.ts";
+import { ButtonLink } from "../../../../../ui/button.tsx";
+import { Card, CardTitle } from "../../../../../ui/card.tsx";
+import { CardFailed } from "../../../../../ui/card-failed.tsx";
+import { Notice } from "../../../../../ui/notice.tsx";
+import { PageHeader } from "../../../../../ui/page-header.tsx";
+
+export const metadata = { title: t("settings.firm") };
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-text-muted text-sm">{label}</dt>
+      <dd className="text-text-primary">{children}</dd>
+    </div>
+  );
+}
+
+/** The address as the power of attorney writes it, in two lines; null when the firm gave none. */
+function addressLines(firm: FirmProfile): [string, string] | null {
+  if (!firm.postal_code || !firm.street || !firm.city || !firm.uf) return null;
+  const first = [firm.street, firm.number, firm.complement].filter(Boolean).join(", ");
+  const second = [firm.district, `${firm.city}/${firm.uf}`, `CEP ${formatCep(firm.postal_code)}`]
+    .filter(Boolean)
+    .join(" · ");
+  return [first, second];
+}
+
+export default async function FirmPage() {
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const read = await readFirmProfile(claims).catch(() => null);
+  const firm = read?.viewer.ok ? read.firm : null;
+  const header = (
+    <PageHeader
+      title={t("settings.firm")}
+      hint={t("firm.hint")}
+      aside={firm?.can_edit ? <ButtonLink href="/settings/escritorio/mudar">{t("firm.change")}</ButtonLink> : undefined}
+    />
+  );
+  if (!firm) {
+    return (
+      <>
+        {header}
+        <CardFailed title={t("firm.card")} what={t("firm.what")} />
+      </>
+    );
+  }
+  const address = addressLines(firm);
+  return (
+    <>
+      {header}
+      {address ? null : <Notice tone="warning">{t("firm.no_address")}</Notice>}
+      <Card>
+        <CardTitle icon={<BuildingOfficeIcon size={22} aria-hidden />}>{t("firm.card")}</CardTitle>
+        <dl className="grid gap-4 sm:grid-cols-2">
+          <Fact label={t("firm.name")}>{firm.name}</Fact>
+          {address ? (
+            <Fact label={t("firm.address")}>
+              {address[0]}
+              <br />
+              {address[1]}
+            </Fact>
+          ) : null}
+          {firm.email ? <Fact label={t("firm.email")}>{firm.email}</Fact> : null}
+          {firm.society_uf && firm.society_number ? (
+            <Fact label={t("firm.society")}>
+              {t("firm.society_value", { uf: firm.society_uf, number: firm.society_number })}
+            </Fact>
+          ) : null}
+        </dl>
+        {firm.can_edit ? null : <p className="text-text-muted text-sm">{t("firm.only_managers")}</p>}
+      </Card>
+      <LiveTopics topics={["configuracao"]} />
+    </>
+  );
+}
