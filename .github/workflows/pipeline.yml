@@ -104,23 +104,31 @@ jobs:
     concurrency:
       group: dev
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Whether the secrets exist and this push changes the database or the worker
+      # Compared with the last run of main that passed, never with the push before: a run that failed skipped this job,
+      # and the next push, if it changed no file of the database, left its migration out of the free project (0015, on
+      # 2026-12-10). A change to this flow runs the job too.
+      - name: Whether the secrets exist and main changed the database or the worker since the last run that passed
         id: need
         env:
           HAS_DB: ${{ secrets.DEV_DATABASE_URL != '' }}
           HAS_KEY: ${{ secrets.VPS_DEV_DEPLOY_KEY != '' && secrets.VPS_KNOWN_HOSTS != '' }}
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          PASSED=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pipeline.yml --branch main --event push \
+            --status success --limit 1 --json headSha --jq '.[0].headSha // empty' || true)
           if [ "$HAS_DB" != "true" ] || [ "$HAS_KEY" != "true" ]; then
             echo "::notice::The dev job waits for its secrets: DEV_DATABASE_URL, VPS_DEV_DEPLOY_KEY and VPS_KNOWN_HOSTS."
             echo "run=false" >> "$GITHUB_OUTPUT"
-          elif ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+          elif [ -z "$PASSED" ] || ! git cat-file -e "${PASSED}^{commit}" 2>/dev/null; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -qE '^(packages/|scripts/db/|infra/|apps/web/worker/|apps/web/src/(infra|domains)/|apps/web/package\.json|package-lock\.json)'; then
+          elif git diff --name-only "$PASSED" "$GITHUB_SHA" | grep -qE '^(packages/|scripts/db/|infra/|apps/web/worker/|apps/web/src/(infra|domains)/|apps/web/package\.json|package-lock\.json|\.github/workflows/pipeline\.yml)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::Nothing of the database or the worker changed: the free project and the worker stay as they are."
