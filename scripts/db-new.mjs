@@ -4,7 +4,7 @@
  *
  *   npm run db:new -- assunto da migração
  *
- * The allocator's state lives outside the versioned tree, in `<git common dir>/onejuri/migracoes.json`, which every
+ * The allocator's state lives outside the versioned tree, in `<git common dir>/onejur/migracoes.json`, which every
  * worktree of this machine shares, under an exclusive lock file beside it. With the lock it reads the state,
  * reserves the next number (never below one already in this tree or in NUMEROS.md), writes the state back, appends
  * "número · sessão · assunto · data" to packages/db/migrations/NUMEROS.md, creates the file and releases the lock.
@@ -37,7 +37,7 @@ if (!common) {
   console.error("Not inside a git repository: the allocator keeps its state in the repository's common folder.");
   process.exit(1);
 }
-const stateDir = path.join(common, "onejuri");
+const stateDir = path.join(common, "onejur");
 const stateFile = path.join(stateDir, "migracoes.json");
 const lockFile = path.join(stateDir, "migracoes.lock");
 fs.mkdirSync(stateDir, { recursive: true });

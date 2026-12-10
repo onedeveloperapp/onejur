@@ -1,4 +1,4 @@
--- Reserves "Onejuri writes to someone" before anything is sent (docs/PLANO.md 4.5): once per kind, subject, recipient
+-- Reserves "OneJur writes to someone" before anything is sent (docs/PLANO.md 4.5): once per kind, subject, recipient
 -- and occurrence. Returns the reservation's id, or null when it was already reserved (the notice goes once). What the
 -- message is written from goes in p_params, on the notice itself (ids and numbers, never a person's data), so a send
 -- whose job was lost is written again from the row alone (worker.reconcile_email_send).

@@ -7,7 +7,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
-import onejuri from "./scripts/eslint/fronteiras.mjs";
+import onejur from "./scripts/eslint/fronteiras.mjs";
 
 const RESTRICTED = {
   patterns: [
@@ -61,7 +61,7 @@ export default defineConfig([
   },
   {
     files: ["apps/web/src/**/*.{ts,tsx}", "apps/web/worker/**/*.ts"],
-    plugins: { onejuri },
-    rules: { "onejuri/fronteiras": "error" },
+    plugins: { onejur },
+    rules: { "onejur/fronteiras": "error" },
   },
 ]);

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default function SignIn() {
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Entrar no Onejuri</h1>
+      <h1 className="text-2xl font-semibold">Entrar no OneJur</h1>
       {browserConfig() ? (
         <SignInForm />
       ) : (

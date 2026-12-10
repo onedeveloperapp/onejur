@@ -25,7 +25,7 @@ export default async function Home() {
           : (NOTES[viewer.code] ?? "Algo impede a leitura agora.")}
       </p>
       {marks?.worker_late ? (
-        <p className="text-amber-800">O Onejuri está atrasado. O que ele faz sozinho pode demorar um pouco.</p>
+        <p className="text-amber-800">O OneJur está atrasado. O que ele faz sozinho pode demorar um pouco.</p>
       ) : null}
     </main>
   );

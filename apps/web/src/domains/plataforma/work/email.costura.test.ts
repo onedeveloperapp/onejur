@@ -2,7 +2,7 @@
 // the tick's alert, the worker woken by the queue, the provider in memory in Resend's place; and the send's rules one
 // by one through the handler itself: a retry sends once under the same key, a key seen with another message leaves
 // the notice unconfirmed, a refusal fails it. Other seam files leave alerts behind, so each test reads its own.
-import { FakeEmailSender } from "@onejuri/email";
+import { FakeEmailSender } from "@onejur/email";
 import postgres, { type Sql } from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { replaceEmailSender } from "../../../infra/email.ts";
@@ -92,7 +92,7 @@ describe.skipIf(!url)("the e-mail to the operators", () => {
     expect(mine).toHaveLength(1);
     const [{ message }] = mine as [(typeof mine)[number]];
     expect(message.to).toEqual(["operador@example.com", "plantao@example.com"]);
-    expect(message.subject).toBe("Onejuri: falhas em action:/teste/acordar");
+    expect(message.subject).toBe("OneJur: falhas em action:/teste/acordar");
     expect(message.text).toContain("action:/teste/acordar falhou 5 vezes na janela de 15 minutos");
     expect(message.text).toContain("com o código 23505");
     expect(message.html).toContain("O app falhou mais do que devia");

@@ -6,9 +6,9 @@
 //   secret key, which never sits beside the AI's tasks (docs/PLANO.md 4.5).
 // This module alone reads those keys and never hands them out. With no key, every call is refused: a job dies and
 // alerts the operator, a screen says it could not reach the files; nothing pretends to keep bytes.
-import type { ObjectReader, ObjectStore, StoreCode, StoreResult } from "@onejuri/storage";
-import { S3ObjectReader } from "@onejuri/storage/providers/s3";
-import { SupabaseObjectStore } from "@onejuri/storage/providers/supabase";
+import type { ObjectReader, ObjectStore, StoreCode, StoreResult } from "@onejur/storage";
+import { S3ObjectReader } from "@onejur/storage/providers/s3";
+import { SupabaseObjectStore } from "@onejur/storage/providers/supabase";
 import { PermanentError } from "./worker/types.ts";
 
 /** The bucket of every file of a firm (migration 0009). */
@@ -78,7 +78,7 @@ export function objectReader(bucket: string = FIRM_FILES): ObjectReader {
   return reader;
 }
 
-/** Only the seam tests replace the store (with @onejuri/storage's FakeObjectStore); null goes back to the environment's. */
+/** Only the seam tests replace the store (with @onejur/storage's FakeObjectStore); null goes back to the environment's. */
 export function replaceObjectStore(next: ((bucket: string) => ObjectStore) | null): void {
   replaced = next;
   stores.clear();

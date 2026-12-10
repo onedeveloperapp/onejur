@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 
 import { PDFDocument } from "pdf-lib";
 
-import { detectMime } from "@onejuri/documents/detect";
-import type { FileMeasure } from "@onejuri/documents/types";
+import { detectMime } from "@onejur/documents/detect";
+import type { FileMeasure } from "@onejur/documents/types";
 
 export const sha256Hex = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 

@@ -1,5 +1,5 @@
-import { codeOfAnswer, NO_ANSWER } from "@onejuri/storage/answers";
-import type { StoreResult } from "@onejuri/storage/types";
+import { codeOfAnswer, NO_ANSWER } from "@onejur/storage/answers";
+import type { StoreResult } from "@onejur/storage/types";
 
 /**
  * What the browser does with a signed upload address: one PUT of the bytes, with no key and no library of the

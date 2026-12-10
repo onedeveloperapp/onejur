@@ -6,7 +6,7 @@
  *   (`src/infra/worker/`) alone reaches a domain's `work/`;
  * - a module of a product area (`pax`) is reached only through the modules' registry, never by the core;
  * - the `db` module enters only a domain's `queries.ts` and `commands.ts` and `src/infra/` (a type may be named anywhere);
- * - a provider of an adapter (`@onejuri/<x>/providers/*`) is built only in `src/infra/` and the worker's entries;
+ * - a provider of an adapter (`@onejur/<x>/providers/*`) is built only in `src/infra/` and the worker's entries;
  * - the worker's code (`work/`, `src/infra/worker/`, `apps/web/worker/`) never imports `next` or React;
  * - a client component ("use client") never imports `postgres` nor a `node:` module.
  * Tests are exempt from the first four: they reach what they prove.
@@ -59,7 +59,7 @@ const rule = {
       if (isClient && !typeOnly && (spec === "postgres" || spec.startsWith("node:"))) return report("clientServerOnly");
       if (isTest) return;
       if (
-        /^@onejuri\/[^/]+\/providers\//u.test(spec) &&
+        /^@onejur\/[^/]+\/providers\//u.test(spec) &&
         !/^infra\//u.test(fromSrc ?? "") &&
         !/^worker\//u.test(fromWeb)
       ) {
@@ -91,4 +91,4 @@ const rule = {
   },
 };
 
-export default { meta: { name: "onejuri" }, rules: { fronteiras: rule } };
+export default { meta: { name: "onejur" }, rules: { fronteiras: rule } };

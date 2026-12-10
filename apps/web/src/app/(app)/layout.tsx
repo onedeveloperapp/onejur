@@ -1,5 +1,5 @@
 // The root layout of the logged area (docs/PLANO.md 4.6). The frame (menu, header with the bell and the drawer of what
-// waits, the line "o Onejuri está atrasado") comes with the kit and the owner's canvas (D2).
+// waits, the line "o OneJur está atrasado") comes with the kit and the owner's canvas (D2).
 import type { ReactNode } from "react";
 import "../globals.css";
 

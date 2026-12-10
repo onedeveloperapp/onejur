@@ -2,7 +2,7 @@
 // and the worker's registry gathers them. A renderer reads the notice alone (its params: ids and numbers, never a
 // person's data), so every try of one notice, and a send the hourly net asks again, writes the same message, and the
 // provider's key keeps it to one send.
-import type { EmailContent } from "@onejuri/email";
+import type { EmailContent } from "@onejur/email";
 import type { Sql } from "postgres";
 
 export interface NoticeRow {
@@ -28,5 +28,5 @@ export type EmailRenderer = (input: { sql: Sql; notice: NoticeRow }) => Promise<
 
 /** The key the provider keeps a send by: the notice and the instant it was reserved, unique across environments. */
 export function noticeKey(notice: Pick<NoticeRow, "id" | "reserved_at">): string {
-  return `onejuri-notice-${notice.id}-${notice.reserved_at.getTime()}`;
+  return `onejur-notice-${notice.id}-${notice.reserved_at.getTime()}`;
 }

@@ -49,7 +49,7 @@ for (const file of walk(DB_DIR).filter((f) => f.endsWith(".sql"))) {
     .replace(/\/\*[\s\S]*?\*\//gu, " ")
     .replace(/--[^\n]*/gu, " ")
     .replace(/'(?:[^']|'')*'/gu, "''");
-  if (/onejuri|\bone_/iu.test(code)) {
+  if (/onejur|\bone_/iu.test(code)) {
     problems.push(`${path.relative(ROOT, file)} names the product in an identifier: use a neutral name (E16).`);
   }
 }

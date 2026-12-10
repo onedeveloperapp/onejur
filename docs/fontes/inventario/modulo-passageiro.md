@@ -1,10 +1,10 @@
 # Módulo Direito do Passageiro: inventário para a reconstrução
 
-Lido em 2026-12-08, só leitura, da árvore `C:\AppsProjects\one` (migrações até 0399, `apps/web`, `packages/*`), da seção 5 da revisão de arquitetura e de `apoio/desenho/final-design.md` e `proposal-scratch.md`, das auditorias `residue.md`, `db-schema.md`, `background-work.md` (e dos achados `code-organization-9`, `db-schema-9`, `db-schema-14`, `request-fanout-11`, `frontend-weight-12`, `residue-3`), de `apps/web/ARCHITECTURE.md` (seções dos módulos, das configurações e da agência), de `docs/HISTORICO.md` por busca (linhas 12, 17, 26, 34 a 37, 40, 42, 47 a 49, 53 a 61, 69, 79, 144 a 151, 154, 161, 169, 189, 211 a 214, 219, 220, 256, 264, 296 a 302, 313, 321, 340 a 366), de `docs/PRODUCT.md` inteiro, de `docs/ONE-PLANO-DESENVOLVIMENTO.md` por busca, das contagens de linhas do despejo da revisão (`review/db/row_counts.json`) e das notas de memória `one-module-only-when-chosen.md`, `one-case-journey-plan-2026-11.md` e `onejuri-rebuild.md`. Onde o código e uma nota discordam, vale o código.
+Lido em 2026-12-08, só leitura, da árvore `C:\AppsProjects\one` (migrações até 0399, `apps/web`, `packages/*`), da seção 5 da revisão de arquitetura e de `apoio/desenho/final-design.md` e `proposal-scratch.md`, das auditorias `residue.md`, `db-schema.md`, `background-work.md` (e dos achados `code-organization-9`, `db-schema-9`, `db-schema-14`, `request-fanout-11`, `frontend-weight-12`, `residue-3`), de `apps/web/ARCHITECTURE.md` (seções dos módulos, das configurações e da agência), de `docs/HISTORICO.md` por busca (linhas 12, 17, 26, 34 a 37, 40, 42, 47 a 49, 53 a 61, 69, 79, 144 a 151, 154, 161, 169, 189, 211 a 214, 219, 220, 256, 264, 296 a 302, 313, 321, 340 a 366), de `docs/PRODUCT.md` inteiro, de `docs/ONE-PLANO-DESENVOLVIMENTO.md` por busca, das contagens de linhas do despejo da revisão (`review/db/row_counts.json`) e das notas de memória `one-module-only-when-chosen.md`, `one-case-journey-plan-2026-11.md` e `onejur-rebuild.md`. Onde o código e uma nota discordam, vale o código.
 
 Convenções:
 
-- "Hoje" é o sistema chamado ONE; "o Onejuri" é a versão nova.
+- "Hoje" é o sistema chamado ONE; "o OneJur" é a versão nova.
 - Estado: **pronto** (código, banco e tela construídos e testados), **pela metade**, **esperando o dono**, **esperando canvas**, **descartado**.
 - "Nota de domínio" marca um recurso que aparece aqui e em outro inventário (casos, atendimento, tribunais, marketing, IA, identidade). A síntese decide onde ele fica; aqui ele está para nada se perder.
 
@@ -155,10 +155,10 @@ Total de recursos listados nesta seção: 104.
 
 **Do módulo como fatia**
 
-1. Gestão geral primeiro (o dono, 2026-12-05): nenhuma tela, cartão, gráfico, contagem, filtro ou mensagem do núcleo mostra o que vem do módulo como recurso do Onejuri; quem não contratou nunca o vê nem vê lugar deixado para ele (só `/settings/modulos` e os módulos desabilitados das configurações o mostram); quem contratou o vê depois que uma pessoa escolhe (`?modulo=`, filtro "Área" que lista só o que o escritório tem, um caso do módulo já aberto). Um trabalho de fundo do módulo roda só para escritório que o tem, e os outros ouvem em palavras gerais o que o Onejuri não faz por eles.
+1. Gestão geral primeiro (o dono, 2026-12-05): nenhuma tela, cartão, gráfico, contagem, filtro ou mensagem do núcleo mostra o que vem do módulo como recurso do OneJur; quem não contratou nunca o vê nem vê lugar deixado para ele (só `/settings/modulos` e os módulos desabilitados das configurações o mostram); quem contratou o vê depois que uma pessoa escolhe (`?modulo=`, filtro "Área" que lista só o que o escritório tem, um caso do módulo já aberto). Um trabalho de fundo do módulo roda só para escritório que o tem, e os outros ouvem em palavras gerais o que o OneJur não faz por eles.
 2. O núcleo nunca importa o módulo: tudo pelo contrato tipado do registro; o lint fica sem lista de exceções; uma suíte inteira de testes roda com o módulo ausente.
 3. O escritório começa sem módulo; só o operador dá um módulo, com nota e segundo fator; um módulo "Em breve" nunca pode ser dado; tirar o módulo não apaga os casos dele.
-4. O módulo é versionado como dado (2026-11-11): só o operador publica, nada publicado é editado, cada caso guarda a versão em que abriu, caso novo pega a última publicada, versão retirada manda seus casos à última publicada; texto novo de instrução, lista de documentos ou modelo da plataforma só chega aos casos do módulo por uma versão publicada. Sem dados levados, o Onejuri começa com a versão 1 do módulo contendo os últimos textos publicados de hoje.
+4. O módulo é versionado como dado (2026-11-11): só o operador publica, nada publicado é editado, cada caso guarda a versão em que abriu, caso novo pega a última publicada, versão retirada manda seus casos à última publicada; texto novo de instrução, lista de documentos ou modelo da plataforma só chega aos casos do módulo por uma versão publicada. Sem dados levados, o OneJur começa com a versão 1 do módulo contendo os últimos textos publicados de hoje.
 5. A configuração do módulo é dele, na cor dele, depois do núcleo e antes do início, só para módulo contratado; os outros aparecem desabilitados; nada nela leva para fora dela.
 6. Tipos de problema são únicos entre módulos: um tipo nomeia o seu módulo.
 
@@ -170,7 +170,7 @@ Total de recursos listados nesta seção: 104.
 10. O Valor da Causa Pedido é do escritório dar ou não; sem ele, a ação vai sem valor e a peça diz "o valor que este Juízo arbitrar".
 11. A qualificação é do ONE, binária, sempre com o porquê; o caso que não qualifica segura as ações até um sócio ou advogado seguir com motivo; no sim ao aviso, o problema que não qualifica não abre caso.
 12. O Tema 1.417 é um risco, nunca uma decisão; protocolar ou segurar é do escritório pela autonomia (`file_or_hold`: o ONE segura no risco alto, protocola no médio, baixo ou fora, não decide quando não sabe). "Nada observado" no clima só com todos os aeroportos do trecho lidos nas horas do trecho; aeroporto no exterior deixa o clima sem avaliação.
-13. A reclamação prévia só onde o perfil da unidade a pede; o Onejuri não protocola nada no canal; o que a companhia pagou fica e não é pedido de novo.
+13. A reclamação prévia só onde o perfil da unidade a pede; o OneJur não protocola nada no canal; o que a companhia pagou fica e não é pedido de novo.
 14. O que o ONE marcou ou leu (o trecho do problema, a companhia dos trechos, a qualificação, o registro da ANAC) diz que o ONE pode errar, e uma marca de pessoa nunca é refeita pelo ONE.
 
 **Dos voos**
@@ -178,7 +178,7 @@ Total de recursos listados nesta seção: 104.
 15. O registro oficial (VRA) primeiro e de graça; a FlightAware só para o que ele não responde, a pedido, com teto por escritório e espera por trecho; "não encontrado" nunca é "não voou"; mês não lido não diz nada; horários comparados como instantes no fuso de cada aeroporto; o atraso conta na chegada ao destino.
 16. Cada leitura da FlightAware é cobrada: tetos diários da plataforma e de cada escritório, cada trecho lido só em volta do próprio voo, nada lido sem chave, chave recusada para a rodada.
 17. Uma viagem só é acompanhada com o acordo do passageiro nas palavras guardadas; nunca há lista de passageiros para acompanhar sem acordo.
-18. A primeira palavra do Onejuri a um passageiro real (aviso, boas-vindas, dia da viagem) espera a liberação do operador, com a nota do parecer, e pode ser tirada de volta; enquanto não liberada, o aviso fica guardado e o escritório vê o que seria dito; viagens de teste não esperam.
+18. A primeira palavra do OneJur a um passageiro real (aviso, boas-vindas, dia da viagem) espera a liberação do operador, com a nota do parecer, e pode ser tirada de volta; enquanto não liberada, o aviso fica guardado e o escritório vê o que seria dito; viagens de teste não esperam.
 19. Um aviso por jornada e tipo; cada mensagem uma vez (reservar e depois mandar); nunca a quem pediu para parar; SAIR para tudo; o caso aberto no sim toma só os trechos daquela jornada e a volta segue acompanhada.
 
 **Da agência**
@@ -186,7 +186,7 @@ Total de recursos listados nesta seção: 104.
 20. A agência é uma conta própria, nunca de escritório; uma pessoa é de um escritório ou de uma agência, nunca dos dois; uma agência tem uma parceria ativa por módulo; o escritório convida; toda escrita da agência pede segundo fator.
 21. Duas cercas: a agência não lê nada do escritório; o escritório não lê nada dos passageiros da agência até o acordo que diz que os dados vão a ele (desde 0171), e antes disso só números (cadastrados, sem acordo, leads, casos); uma viagem acompanhada de agência fica escondida do escritório até virar caso. As políticas do esquema `pax` são geradas com as duas cercas (escritório e parceiro), e o pgTAP de cada tabela roda com dois escritórios e duas agências.
 22. O acordo cobre quem o deu e as crianças por quem responde, no WhatsApp em que foi dado; adulto acompanhante dá o próprio; outro titular ou outro WhatsApp pede acordo de novo; tirar o acordo para as viagens; um sim depois de tirar o acordo ou do fim da parceria não leva nada da agência.
-23. As palavras antes da cláusula são da plataforma (para o curador) e dizem que os dados vão ao escritório; a cláusula é da agência (o Onejuri nunca a registra) e as palavras do escritório são do escritório; consentimento específico e destacado (LGPD art. 7, § 5, e art. 8), o dos pais pelos dados da criança (art. 14, § 1).
+23. As palavras antes da cláusula são da plataforma (para o curador) e dizem que os dados vão ao escritório; a cláusula é da agência (o OneJur nunca a registra) e as palavras do escritório são do escritório; consentimento específico e destacado (LGPD art. 7, § 5, e art. 8), o dos pais pelos dados da criança (art. 14, § 1).
 24. "Com o escritório" é da viagem que virou caso, nunca da pessoa; o que a agência muda depois nunca chega ao que o escritório recebeu; cada documento passa uma vez.
 25. Retenção: 30 dias depois de uma viagem sem problema e 180 depois de um problema que não virou caso (configuração), contados da última viagem; esquecer apaga cadastro, viagens (menos a de um caso), arquivos (os bytes depois dos registros) e o que a IA leu, mantendo o custo da execução; o passageiro baixa e apaga pelo link mesmo depois de passar ao escritório.
 26. As execuções de IA da leitura de documentos da agência são em sombra e nunca lidas pelo escritório; o arquivo da agência fica no armazenamento do escritório sob a parceria, sem ser lido pelo escritório nem aparecer na auditoria dele; a auditoria da agência fica no registro da plataforma.
@@ -208,7 +208,7 @@ Total de recursos listados nesta seção: 104.
 
 ## 3. Dados: das tabelas de hoje ao esquema novo
 
-Esquemas usados: `pax` (o módulo: tabelas e a extensão do caso, ausente de toda consulta do núcleo), `core` (catálogo de módulos e contas de parceiro), `analytics` (dados públicos do mercado e cubos), `ops` (fila, marcas, pendências, registro do que o Onejuri fez, registro único de "escreveu para alguém", contadores diários), `ref` (referência geral). Contagens de linhas de hoje entre parênteses.
+Esquemas usados: `pax` (o módulo: tabelas e a extensão do caso, ausente de toda consulta do núcleo), `core` (catálogo de módulos e contas de parceiro), `analytics` (dados públicos do mercado e cubos), `ops` (fila, marcas, pendências, registro do que o OneJur fez, registro único de "escreveu para alguém", contadores diários), `ref` (referência geral). Contagens de linhas de hoje entre parênteses.
 
 | Tabela de hoje | Migração | O que vira | Esquema | Por quê |
 |---|---|---|---|---|
@@ -257,7 +257,7 @@ Esquemas usados: `pax` (o módulo: tabelas e a extensão do caso, ausente de tod
 - O estágio de cada passageiro de agência (contato, lead, com o escritório), o motivo do acordo de novo e a próxima partida, regravados quando viagens e acordos mudam.
 - Os fatos guardados do caso do módulo: a qualificação, a triagem do Tema 1.417 e o plano das ações, cada um com a versão da regra, escritos pelo trabalhador quando as entradas mudam; o estado de cada conferência de trecho.
 - As linhas de `ops.attention` do módulo: ao escritório, "Decidir protocolar ou segurar" (quando a decisão é de uma pessoa), "Seguir mesmo assim" (não qualificado, de sócio ou advogado), o CPF dos clientes abertos pelo DJEN, "Abrir os casos" do DJEN quando a decisão é de uma pessoa, o trecho do problema que o ONE não soube marcar; à agência, "Voam em breve sem acordo", o passageiro a confirmar, o acordo de novo; ao operador, a liberação da primeira palavra. As esperas do cliente (aceite da vara cível, reclamação, "Terminei") entram no estado do caso, não na atenção do escritório.
-- O registro do que o Onejuri fez, tipos do módulo: voo conferido, clima lido, Tema 1.417 decidido, companhia lida dos trechos, trecho do problema marcado, aviso de voo enviado, caso aberto no sim, boas-vindas, mensagem do dia, documento da agência lido, lead criado no acordo, caso aberto pelo DJEN.
+- O registro do que o OneJur fez, tipos do módulo: voo conferido, clima lido, Tema 1.417 decidido, companhia lida dos trechos, trecho do problema marcado, aviso de voo enviado, caso aberto no sim, boas-vindas, mensagem do dia, documento da agência lido, lead criado no acordo, caso aberto pelo DJEN.
 - "O que o escritório pode": os módulos contratados, o `monitor_voo` e os tetos (leituras de documentos por parceria, leituras de voo por escritório, consultas à FlightAware por dia), reescrito nos eventos de cobrança e na mudança de módulo.
 - Contadores diários (`ops.daily_counters`): leituras de voo da plataforma e de cada escritório, consultas à FlightAware por escritório, leituras de documentos por parceria.
 - Os cubos das decisões e as previsões guardadas por ação; os números do Radar por tribunal.
@@ -277,7 +277,7 @@ Hoje: 8 varreduras do módulo em `modules/direito-do-passageiro/*/jobs.ts` (reun
 | `flight-watch` | 10 min, também durante o uso | `claim_trip_watch` (3.920, 158 s) | `pax.trip.watch` com hora = início da janela, regravado a cada 20 min dentro dela; raia fornecedor com os contadores diários; só para escritório com o módulo e com `monitor_voo`; a leitura escreve a marca da parceria e do caso |
 | `flight-checks` | 30 min e `queueFlightCheck` | `claim_flight_checks` | `pax.leg.check` enfileirado quando um trecho é gravado ou mudado; agrupado em `pax.vra.month` (chave: ano e mês), que baixa o mês uma vez e confere todos os trechos que o esperam; mês não publicado: hora mais 24 h; desiste em 3 meses; raia captura |
 | (a pedido) consulta à FlightAware | ato de uma pessoa | `begin_flight_lookup`, `record_flight_lookup` | `pax.leg.lookup`, raia fornecedor, teto diário por escritório |
-| (a pedido hoje) clima | botão "Ler o clima" | `begin_case_weather_read`, `record_case_weather` | `pax.case.weather`, enfileirado pelo Onejuri quando o trecho do problema fica conhecido e as horas dele passaram; raia fornecedor; o mesmo trabalho refaz a triagem do Tema 1.417 |
+| (a pedido hoje) clima | botão "Ler o clima" | `begin_case_weather_read`, `record_case_weather` | `pax.case.weather`, enfileirado pelo OneJur quando o trecho do problema fica conhecido e as horas dele passaram; raia fornecedor; o mesmo trabalho refaz a triagem do Tema 1.417 |
 | (a pedido hoje) triagem do Tema 1.417 | depois do ato da pessoa | `record_suspension_triage` | `pax.case.triage`, enfileirado por qualquer mudança das entradas (causa alegada, clima, problema, trecho) |
 | `market-reading` | 5 min, só no relógio, chave `JURIMETRICS_CAPTURE` | `market_plan_captures` (6.770), `market_days_due` (7.098), `record_market_day` (18.194, 79 ms, 1.439 s) | `analytics.market.day` (chave: tribunal, companhia, dia), linha periódica noturna, raia captura junto com o DJEN; só tribunais onde litigam escritórios com o módulo; depois `analytics.cubes.refresh` |
 | `case-forecasts` | 30 min | `refresh_case_forecasts` (1.092, 219 ms; um lote de 40 passou dos 8 s em 2026-12-03) | `pax.forecast.refresh` (chave: ação), enfileirado quando a ação muda (protocolo, distribuição, unidade, lugar) e quando o cubo do recorte muda; conferente diário; raia manutenção |
@@ -370,7 +370,7 @@ Orçamento da revisão: casca da área logada 170 kB, uma tela comum mais 30 a 6
 
 ## 7. Em aberto neste domínio
 
-Reescritos para a versão nova; o trabalho novo só depois de o Onejuri estar no ar.
+Reescritos para a versão nova; o trabalho novo só depois de o OneJur estar no ar.
 
 | Item | Ponteiro | O que falta |
 |---|---|---|
@@ -385,8 +385,8 @@ Reescritos para a versão nova; o trabalho novo só depois de o Onejuri estar no
 | A leitura do mercado por uma tarefa de IA | HISTORICO linha 161 | um jeito de cobrar as execuções da própria plataforma; hoje as teses são lidas por regra |
 | Lacunas da leitura do mercado | README de `packages/jurimetrics` | dois autores com valores diferentes, duas rés, valor por autor escrito como total, acórdãos não lidos (`mercado-v3`) |
 | O monitor de voo como adicional pago | `monitor_voo` (0202), `featuresForModules` (0362) | o preço e a faixa; nenhum caminho o aplica hoje: a versão nova o aplica no acompanhamento |
-| Lacunas de automação | `lib/cases/rule-actions.ts` (`readCaseWeather`, `recordTriage`); 0025 | o clima só é lido num clique, a causa alegada só é digitada e a triagem só é refeita depois de um ato; na versão nova o Onejuri lê o clima, lê a causa da resposta "motivo" da entrevista (a IA sugere e registra, a regra decide) e refaz a triagem sozinho; engenharia sob decisões já tomadas |
-| O cartão Viagens só para quem tem caso ou viagem | relato de 2026-12-08 (frente Automação Marketing; memória `onejuri-rebuild.md`); pela descrição, a seção de viagens (`person-trips.tsx`) | o sim do usuário |
+| Lacunas de automação | `lib/cases/rule-actions.ts` (`readCaseWeather`, `recordTriage`); 0025 | o clima só é lido num clique, a causa alegada só é digitada e a triagem só é refeita depois de um ato; na versão nova o OneJur lê o clima, lê a causa da resposta "motivo" da entrevista (a IA sugere e registra, a regra decide) e refaz a triagem sozinho; engenharia sob decisões já tomadas |
+| O cartão Viagens só para quem tem caso ou viagem | relato de 2026-12-08 (frente Automação Marketing; memória `onejur-rebuild.md`); pela descrição, a seção de viagens (`person-trips.tsx`) | o sim do usuário |
 | Os 52 aeroportos com o sinal dos voos | mesmo relato; HISTORICO linha 366 ("o cartão da ANAC dos aeroportos espera o concordo do operador"); plano M7 item M, linha 489 ("Radar de voos (`anac-vra`) só para planejar e para conteúdo") | o sim ao canvas; nada construído |
 | O radar dos voos (ANAC) | mesmo relato | o sim do usuário; construir depois do lançamento, como trabalho novo |
 | As notas dos tribunais sobre a família dividida | `court_notes` (2 linhas: TJMT, TJDFT) | o operador ler outros tribunais |
@@ -408,7 +408,7 @@ Dias de um desenvolvedor com Claude para levar este domínio à paridade na arqu
 | Moldura do módulo: contrato tipado do registro, catálogo, módulo dado pelo operador, escopo `?modulo=` e filtro Área, configuração e configurações do módulo, `/settings/modulos`, regra do geral primeiro nas leituras, suíte com o módulo ausente | 2,5 | 3,5 |
 | Versões do módulo como dado (pode ser contado na IA) | 1 | 2 |
 | Esquema `pax`: extensão do caso, trechos e viagens unificados, referência e sementes (aeroportos, companhias, salários, notas), políticas com duas cercas, pgTAP | 2 | 3 |
-| Fatos e regras do caso: qualificação, plano das ações, família e aceite da vara cível, foro, valor e piso, Tema 1.417 com clima pelo Onejuri, reclamação, entrevista e relato do módulo, esperas no estado do caso, cartões | 4,5 | 7 |
+| Fatos e regras do caso: qualificação, plano das ações, família e aceite da vara cível, foro, valor e piso, Tema 1.417 com clima pelo OneJur, reclamação, entrevista e relato do módulo, esperas no estado do caso, cartões | 4,5 | 7 |
 | Voos do caso: bilhete em trechos, VRA por mês, FlightAware a pedido, trecho do problema, companhia pelos trechos, kit de provas, dossiê | 3 | 4,5 |
 | Acompanhamento e mensagens: viagens, janela e tetos, regra por jornada, aviso e liberação, SIM, NÃO e SAIR com caso aberto, volta, dia da viagem, boas-vindas, passageiro do escritório, seção da pessoa | 4 | 6 |
 | Agência parceira: conta, convite, portão, configuração, equipe, início, Pessoas, cadastro pelos documentos, página do passageiro, viagens, link do acordo, cláusulas, acordo de novo, lead, passagem, avisos, retenção, planilha, API, lado do escritório, visão do operador | 8 | 12 |
@@ -445,9 +445,9 @@ Dependências de outros domínios:
 
 ## 9. Decisões que só o dono pode tomar
 
-1. **O parecer sobre captação de clientes.** Decide se um escritório pode receber passageiros de uma agência e se o Onejuri pode escrever primeiro a um passageiro real. Recomendo reconstruir tudo atrás da liberação do operador, como hoje: o código é o mesmo com qualquer resposta, e só a chave muda quando o parecer chegar.
-2. **A área da agência e a API no primeiro lançamento ou logo depois.** Estão prontas hoje, mas nenhuma agência existe (20 das 24 tabelas do módulo estão vazias), e o uso depende do parecer. Recomendo desenhar o esquema desde o primeiro dia e construir a área no fim da ordem do módulo, antes do lançamento, por ser paridade; se o dono quiser o Onejuri no ar 8 a 12 dias antes, adiar a agência e a API para logo depois, dizendo isso no plano.
-3. **O acompanhamento de voos como adicional pago e o plano da FlightAware.** Recomendo perguntar ao comercial da FlightAware antes de comprar (Standard ou Premium, que permite uso B2B), decidir o preço do adicional e aplicar o `monitor_voo` desde o primeiro dia: o Onejuri só lê voos de escritório cujo plano o inclui.
+1. **O parecer sobre captação de clientes.** Decide se um escritório pode receber passageiros de uma agência e se o OneJur pode escrever primeiro a um passageiro real. Recomendo reconstruir tudo atrás da liberação do operador, como hoje: o código é o mesmo com qualquer resposta, e só a chave muda quando o parecer chegar.
+2. **A área da agência e a API no primeiro lançamento ou logo depois.** Estão prontas hoje, mas nenhuma agência existe (20 das 24 tabelas do módulo estão vazias), e o uso depende do parecer. Recomendo desenhar o esquema desde o primeiro dia e construir a área no fim da ordem do módulo, antes do lançamento, por ser paridade; se o dono quiser o OneJur no ar 8 a 12 dias antes, adiar a agência e a API para logo depois, dizendo isso no plano.
+3. **O acompanhamento de voos como adicional pago e o plano da FlightAware.** Recomendo perguntar ao comercial da FlightAware antes de comprar (Standard ou Premium, que permite uso B2B), decidir o preço do adicional e aplicar o `monitor_voo` desde o primeiro dia: o OneJur só lê voos de escritório cujo plano o inclui.
 4. **O aviso de 72 horas antes da produção** (pendente desde 2026-11-05). Recomendo confirmar que o bloqueio é o da qualificação: o caso que não qualifica não abre pelo sim e, aberto à mão, espera um advogado liberar com motivo, que é o que o código faz desde 0147.
 5. **Quanto do mercado guardar.** Recomendo só os cubos no Postgres, o bruto comprimido por tribunal e mês no armazenamento e fora da cópia diária, ler só os tribunais onde litigam escritórios com o módulo e 12 meses para trás (hoje a captura lê 365 dias para trás e as contas olham 24 meses, `jurimetry.months`), com o tamanho aceito pelo dono escrito no plano.
 6. **O curador do conteúdo do módulo.** As palavras do acordo, do acompanhamento pelo escritório, das boas-vindas, do aceite da vara cível e os modelos da plataforma são provisórios. Recomendo contratar o curador antes da primeira mensagem a um passageiro real.

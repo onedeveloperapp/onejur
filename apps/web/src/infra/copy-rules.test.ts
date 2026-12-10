@@ -1,15 +1,16 @@
 // What a person reads (rule 18; docs/PLANO.md 2): Portuguese, plain, with no dash (— or –), no exclamation mark, no
 // emoji and none of the banned words, in every catalog of a domain and in the text the screens write; and the product
-// named Onejuri in this spelling, through {brand} in the catalogs. The operator's console is exempt from the copy rules.
+// named OneJur in this spelling, through {brand} in the catalogs. The operator's console is exempt from the copy rules.
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { BRAND, withBrand } from "@onejuri/content";
+import { BRAND, withBrand } from "@onejur/content";
 
 const src = path.resolve(__dirname, "..");
 const BANNED = ["desbloqueie", "potencialize", "sem esforço", "soluções inovadoras"];
 const EMOJI = /\p{Extended_Pictographic}/u;
-const WRONG_NAMES = /\b(?:ONE|OneJuri|ONEJURI|One Juri|One juri|onejuri)\b/u;
+// The name written before 2026-12-10 (Onejuri) is a wrong name too. A lowercase onejur stays: it is the domain.
+const WRONG_NAMES = /\b(?:ONE|Onejur|ONEJUR|One [Jj]ur|One[Jj]uri|Onej[uú]ri|ONEJURI|onejuri)\b/u;
 
 function files(dir: string, test: (name: string) => boolean): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -42,7 +43,7 @@ function problems(text: string): string[] {
   if (text.includes("!")) found.push("an exclamation mark");
   if (EMOJI.test(text)) found.push("an emoji");
   for (const word of BANNED) if (text.toLowerCase().includes(word)) found.push(`"${word}"`);
-  if (WRONG_NAMES.test(text)) found.push("the product's name misspelled (write {brand} in a catalog, Onejuri in code)");
+  if (WRONG_NAMES.test(text)) found.push("the product's name misspelled (write {brand} in a catalog, OneJur in code)");
   return found;
 }
 
@@ -78,7 +79,7 @@ describe("the copy a person reads", () => {
   });
 
   it("writes the name through {brand}", () => {
-    expect(withBrand("O {brand} leva cada caso.")).toBe("O Onejuri leva cada caso.");
+    expect(withBrand("O {brand} leva cada caso.")).toBe("O OneJur leva cada caso.");
     expect(problems(withBrand(BRAND.description))).toEqual([]);
   });
 });

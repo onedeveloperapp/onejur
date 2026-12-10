@@ -65,7 +65,7 @@ const COPY_FILE_PATTERNS = [/\/components\/marketing\/home-copy\//];
  * a PNG on the server, where there is no document, no stylesheet and no CSS
  * custom properties. `hsl(var(--token))` resolves to nothing there and
  * `next/image` cannot run at all — the token rule still holds, but the values
- * arrive CONCRETE through the `hsl()` helper of @onejuri/design-tokens, which is
+ * arrive CONCRETE through the `hsl()` helper of @onejur/design-tokens, which is
  * indistinguishable from a hardcoded colour to a line-by-line check.
  */
 const SATORI_IMAGE_PATTERN = /\/(opengraph|twitter)-image\.tsx$/;

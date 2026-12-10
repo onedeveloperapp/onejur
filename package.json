@@ -1,5 +1,5 @@
 {
-  "name": "onejuri",
+  "name": "onejur",
   "private": true,
   "engines": {
     "node": "24.x"
@@ -9,9 +9,9 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @onejuri/web",
-    "build": "npm run build -w @onejuri/web",
-    "start": "npm run start -w @onejuri/web",
+    "dev": "npm run dev -w @onejur/web",
+    "build": "npm run build -w @onejur/web",
+    "start": "npm run start -w @onejur/web",
     "conferir": "node scripts/conferir.mjs",
     "ci:verify": "node scripts/conferir.mjs --tudo",
     "harness:sync": "node scripts/sync-agent-harness.mjs",

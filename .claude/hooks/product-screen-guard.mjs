@@ -69,7 +69,7 @@ process.stdin.on("end", () => {
     "PRODUCT SCREEN — mandatory before this write/edit:",
     "1. Load the `product-screen` skill and obey it.",
     "2. GOAL, NOT TABLE: state who is on this screen, what job they came to do, and what success looks like. Do NOT default to a CRUD table of rows — a table is right only when the job really is scan/compare/manage many rows.",
-    "3. Activation: a brand-new user must find a path to value (aha moment), never a blank screen. Every zero-data view uses `EmptyState` (icon + why + the one next action). Long setups use `SetupWizard` (progressive disclosure); first-result steps use `OnboardingChecklist` + `@onejuri/onboarding`.",
+    "3. Activation: a brand-new user must find a path to value (aha moment), never a blank screen. Every zero-data view uses `EmptyState` (icon + why + the one next action). Long setups use `SetupWizard` (progressive disclosure); first-result steps use `OnboardingChecklist` + `@onejur/onboarding`.",
     "4. Engagement: use completion drive (`ActivationProgress`) and competence feedback. Do NOT add points, badges, leaderboards or streaks — they are documented failures and streaks carry regulatory risk.",
     catalogDigest(input?.cwd ?? process.cwd()),
   ]

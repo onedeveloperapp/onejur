@@ -1,4 +1,4 @@
-# Onejuri · Plano da reconstrução
+# OneJur · Plano da reconstrução
 
 Escrito em 2026-12-08, a partir da revisão de arquitetura de 2026-12-08 (seções 4, 5, 8 e 10), do desenho do zero (`proposal-scratch.md`) e do desenho final (`final-design.md`), dos fatos de plataforma conferidos (`platform-facts-supabase.md`, `platform-facts-runtime.md`), dos doze inventários de domínio (961 recursos, 218 itens em aberto, 97 decisões do dono) e dos itens em aberto que as frentes antigas relataram em 2026-12-08.
 
@@ -12,28 +12,28 @@ Onde cada fonte mora (seção 5.1): este plano em `docs/PLANO.md`; as doze lista
 
 ## 0. Resumo
 
-**O que se reconstrói.** O Onejuri, o produto que se chamava ONE: o SaaS para escritórios de contencioso de massa no Brasil, muitos escritórios num banco só, isolados por RLS, com o primeiro módulo de produto (Direito do Passageiro). Ele é refeito do zero num repositório privado novo, `onedeveloperapp/onejur` (o nome com que foi criado em 2026-12-08; a pasta local é `onejur`), com a paridade do que o ONE fazia em 2026-12-08 e os itens que as frentes deixaram em aberto, reescritos para a versão nova.
+**O que se reconstrói.** O OneJur, o produto que se chamava ONE: o SaaS para escritórios de contencioso de massa no Brasil, muitos escritórios num banco só, isolados por RLS, com o primeiro módulo de produto (Direito do Passageiro). Ele é refeito do zero num repositório privado novo, `onedeveloperapp/onejur` (o nome com que foi criado em 2026-12-08; a pasta local é `onejur`), com a paridade do que o ONE fazia em 2026-12-08 e os itens que as frentes deixaram em aberto, reescritos para a versão nova.
 
 **Por que do zero, agora.** A revisão de 2026-12-08 recomendou evoluir no lugar porque havia escritórios vivos, um piloto e sete a oito migrações entrando por dia; uma reconstrução congelaria recursos, manteria duas bases de código e mexeria em dados vivos de uma vez. Em 2026-12-08 o sistema antigo saiu do ar, não há piloto e nenhum dado passa. O que pesava contra a reconstrução deixou de existir, e o que só ela alcança vem junto: um banco que só o servidor alcança, esquemas por domínio, uma fila e um trabalhador, estado guardado quando muda, telas no servidor sem MUI e o TypeScript em fatias verticais. O que a revisão disse que ficaria igual fica igual: Supabase, Vercel e o servidor próprio; RLS com dois escritórios em todo teste; regras como código puro; todo fornecedor atrás de adaptador com simulador e teste de contrato; reservar antes de enviar; auditoria na transação; o cofre; a autonomia por escritório; o módulo versionado como dado.
 
-**O nome.** Onejuri, nesta grafia, em tudo que chega a uma pessoa (seção 2). Nunca num identificador de código ou de banco.
+**O nome.** OneJur, nesta grafia, em tudo que chega a uma pessoa (seção 2). Nunca num identificador de código ou de banco.
 
-**O que o usuário faz agora.** Primeiro, o ONE antigo (seção 12.2): desliga os workflows de CI e Deploy do repositório antigo; tira a chave de entrega antiga do VPS e os segredos do repositório e do projeto Vercel antigos; confere que as linhas da plataforma continuam na pasta das sementes, que o Claude já leu do projeto antigo em 2026-12-08 (`C:\AppsProjects\_sementes-one-2026-12-08`, com o manifesto conferido); com o sim do dono à D49, apaga o projeto antigo, a cópia local e o que resta do ONE no VPS, avisando a sessão do Orkestree antes; e revoga na origem as chaves antigas (a da Anthropic, o token da Vercel, os tokens de sandbox das assinaturas e as outras de fornecedor), sem esperar a D49. O repositório privado já existe (criado em 2026-12-08 como `onedeveloperapp/onejur`, com escrita para a conta do GitHub que trabalha nesta máquina). Depois, confere quantos projetos gratuitos ativos a conta tem (o limite é de dois, em todas as organizações) e cria o projeto Free do Supabase em São Paulo, numa organização Free só dele, com chaves de assinatura assimétricas; prepara no VPS de Campinas uma pasta e uma chave de entrega só do Onejuri, avisando a sessão do Orkestree antes de qualquer mudança na borda (seções 3 e 12).
+**O que o usuário faz agora.** Primeiro, o ONE antigo (seção 12.2): desliga os workflows de CI e Deploy do repositório antigo; tira a chave de entrega antiga do VPS e os segredos do repositório e do projeto Vercel antigos; confere que as linhas da plataforma continuam na pasta das sementes, que o Claude já leu do projeto antigo em 2026-12-08 (`C:\AppsProjects\_sementes-one-2026-12-08`, com o manifesto conferido); com o sim do dono à D49, apaga o projeto antigo, a cópia local e o que resta do ONE no VPS, avisando a sessão do Orkestree antes; e revoga na origem as chaves antigas (a da Anthropic, o token da Vercel, os tokens de sandbox das assinaturas e as outras de fornecedor), sem esperar a D49. O repositório privado já existe (criado em 2026-12-08 como `onedeveloperapp/onejur`, com escrita para a conta do GitHub que trabalha nesta máquina). Depois, confere quantos projetos gratuitos ativos a conta tem (o limite é de dois, em todas as organizações) e cria o projeto Free do Supabase em São Paulo, numa organização Free só dele, com chaves de assinatura assimétricas; prepara no VPS de Campinas uma pasta e uma chave de entrega só do OneJur, avisando a sessão do Orkestree antes de qualquer mudança na borda (seções 3 e 12).
 
-**O que o dono faz.** Agora: responde à D49 (apagar o que sobra do ONE antigo); faz a busca do nome no INPI e registra o domínio (D11), antes de o script do nome rodar em F0 (a busca só confirma que o nome pode ser registrado: o nome Onejuri é decisão do usuário e não se reabre, e um conflito achado volta ao dono); começa o app do Onejuri na Meta, se aceitar a recomendação da D55, porque a verificação da empresa, a revisão do app e a aprovação dos modelos levam semanas; e encomenda os textos legais (D9) junto com as obrigações de operador de dados (D56), ao mesmo advogado. Antes de qualquer tela de F1, responde ao canvas do kit de componentes, das duas telas de referência (o início e o caso) e do início do site público (D2). Antes de F2, dá uma chave da Anthropic só de desenvolvimento, com teto de gasto, se a U7 a aceitar. Antes de F3 terminar, diz quem é o primeiro escritório (a área, os estados, os tribunais e o caminho do WhatsApp: D54, com a D42), pede logo os cadastros de fornecedor que ele pede (o PSC, se o tribunal pede o arquivo assinado; a REDEMET e a FlightAware, se ele litiga passageiros) e dá as contas de sandbox do Asaas e da assinatura. Antes de F4, decide, com a D34 e a D54, como os avisos do processo chegam ao cliente fora da janela de 24 horas quando o escritório usa o WhatsApp Web (D55). Responde às outras decisões da seção 14 na fase que cada uma pede. Antes de ir ao ar: contrata o Supabase Pro (produção Small e homologação Micro em São Paulo) e o Vercel Pro (antes de qualquer versão hospedada, que a U8 pode trazer para F3), verifica o remetente de e-mail no domínio, entrega os textos legais com a empresa que opera e as obrigações de operador de dados prontas (D9 e D56), escolhe o caminho do WhatsApp do primeiro escritório (OpenWA com o risco aceito, ou o app na Meta), dá faixas, preços e a cota de IA, e escolhe o balde fora do fornecedor.
+**O que o dono faz.** Agora: responde à D49 (apagar o que sobra do ONE antigo); faz a busca do nome no INPI e registra o domínio (D11), antes de o script do nome rodar em F0 (a busca só confirma que o nome pode ser registrado: o nome OneJur é decisão do usuário e não se reabre, e um conflito achado volta ao dono); começa o app do OneJur na Meta, se aceitar a recomendação da D55, porque a verificação da empresa, a revisão do app e a aprovação dos modelos levam semanas; e encomenda os textos legais (D9) junto com as obrigações de operador de dados (D56), ao mesmo advogado. Antes de qualquer tela de F1, responde ao canvas do kit de componentes, das duas telas de referência (o início e o caso) e do início do site público (D2). Antes de F2, dá uma chave da Anthropic só de desenvolvimento, com teto de gasto, se a U7 a aceitar. Antes de F3 terminar, diz quem é o primeiro escritório (a área, os estados, os tribunais e o caminho do WhatsApp: D54, com a D42), pede logo os cadastros de fornecedor que ele pede (o PSC, se o tribunal pede o arquivo assinado; a REDEMET e a FlightAware, se ele litiga passageiros) e dá as contas de sandbox do Asaas e da assinatura. Antes de F4, decide, com a D34 e a D54, como os avisos do processo chegam ao cliente fora da janela de 24 horas quando o escritório usa o WhatsApp Web (D55). Responde às outras decisões da seção 14 na fase que cada uma pede. Antes de ir ao ar: contrata o Supabase Pro (produção Small e homologação Micro em São Paulo) e o Vercel Pro (antes de qualquer versão hospedada, que a U8 pode trazer para F3), verifica o remetente de e-mail no domínio, entrega os textos legais com a empresa que opera e as obrigações de operador de dados prontas (D9 e D56), escolhe o caminho do WhatsApp do primeiro escritório (OpenWA com o risco aceito, ou o app na Meta), dá faixas, preços e a cota de IA, e escolhe o balde fora do fornecedor.
 
 **As fases** (dias de frente, estimativa; seção 6):
 
 | Fase | O que entrega | Dias | No ar primeiro |
 |---|---|---:|:---:|
 | F0 | Fundação: banco, servidor, fila, marcas, mecanismos comuns, kit de telas, CI, harness, medidas | 55 a 86,5 | sim |
-| F1 | Identidade, escritório, operador e a assinatura do Onejuri | 39,5 a 64,5 | sim |
+| F1 | Identidade, escritório, operador e a assinatura do OneJur | 39,5 a 64,5 | sim |
 | F2 | O núcleo da IA, a autonomia e o módulo versionado | 19 a 29,5 | sim |
 | F3 | Casos, pessoas, documentos e a página do cliente | 33 a 53,5 | sim |
 | F4 | Atendimento e WhatsApp | 30 a 45 | sim |
 | F5 | Peças e biblioteca | 23 a 35 | sim |
 | F6 | Tribunais, publicações, prazos, audiências e protocolo | 29 a 53 | sim |
-| F7 | O trabalho do dia: Hoje, Agenda, Aprovações, Trabalho do Onejuri | 9 a 14,5 | sim |
+| F7 | O trabalho do dia: Hoje, Agenda, Aprovações, Trabalho do OneJur | 9 a 14,5 | sim |
 | F8 | O site público e a marca | 19,5 a 31 | sim |
 | F9 | Ir ao ar | 14 a 24 | sim |
 | F10 | Financeiro | 20,5 a 31 | depois |
@@ -54,20 +54,20 @@ Onde cada fonte mora (seção 5.1): este plano em `docs/PLANO.md`; as doze lista
 
 Dadas; o plano não as reabre.
 
-1. Reconstruir do zero num repositório privado novo, criado pelo usuário em 2026-12-08 como `onedeveloperapp/onejur`, com escrita para a conta que trabalha nesta máquina. O produto passa a se chamar **Onejuri**, nome definitivo, nesta grafia.
+1. Reconstruir do zero num repositório privado novo, criado pelo usuário em 2026-12-08 como `onedeveloperapp/onejur`, com escrita para a conta que trabalha nesta máquina. O produto passa a se chamar **OneJur**, nome definitivo, nesta grafia.
 2. Tempo não é restrição. Importam a eficiência (menos viagens ao banco, menos JavaScript, menos trabalho ocioso, um banco pequeno), a qualidade e a experiência de cada pessoa. O produto continua em desenvolvimento.
-3. Não há piloto. O sistema antigo saiu do ar em 2026-12-08 e nenhum dado passa para o Onejuri.
-4. O que está em aberto nas frentes antigas é reescrito para a versão nova; trabalho novo além da paridade e desses itens só depois de o Onejuri estar no ar.
-5. Nenhuma conta paga para construir: um projeto Free do Supabase em São Paulo para desenvolvimento (0,5 GB, banco de 500 MB, pausa depois de 7 dias ocioso, sem cópia baixável, SMTP próprio permitido; o e-mail embutido manda 2 por hora e só para os endereços da equipe). Supabase Pro (US$ 25 com US$ 10 de crédito; Micro de 1 GB coberto pelo crédito; Small de 2 GB por US$ 15) só antes do primeiro escritório real. Vercel Pro (US$ 20, uma cadeira) antes de o Onejuri ser hospedado, porque os Termos da Vercel limitam o Hobby ao uso pessoal ou não comercial, e o Onejuri é um produto comercial, também enquanto é construído (`platform-facts-runtime.md`, seção 1.1). O GitHub gratuito dá cerca de 2.000 minutos de Actions por mês em repositório privado.
+3. Não há piloto. O sistema antigo saiu do ar em 2026-12-08 e nenhum dado passa para o OneJur.
+4. O que está em aberto nas frentes antigas é reescrito para a versão nova; trabalho novo além da paridade e desses itens só depois de o OneJur estar no ar.
+5. Nenhuma conta paga para construir: um projeto Free do Supabase em São Paulo para desenvolvimento (0,5 GB, banco de 500 MB, pausa depois de 7 dias ocioso, sem cópia baixável, SMTP próprio permitido; o e-mail embutido manda 2 por hora e só para os endereços da equipe). Supabase Pro (US$ 25 com US$ 10 de crédito; Micro de 1 GB coberto pelo crédito; Small de 2 GB por US$ 15) só antes do primeiro escritório real. Vercel Pro (US$ 20, uma cadeira) antes de o OneJur ser hospedado, porque os Termos da Vercel limitam o Hobby ao uso pessoal ou não comercial, e o OneJur é um produto comercial, também enquanto é construído (`platform-facts-runtime.md`, seção 1.1). O GitHub gratuito dá cerca de 2.000 minutos de Actions por mês em repositório privado.
 6. O VPS compartilhado de Campinas (Hostinger KVM 4, 16 GB, usuário `one`, dividido com o Orkestree; a borda Caddy é do Orkestree e só muda com o Orkestree avisado antes) recebe o trabalhador e o navegador de tribunal.
 
 A decisão 5 trata do Supabase, da Vercel e do GitHub. Dois gastos da construção que ela não nomeia ficam para o usuário confirmar, com a recomendação na seção 14.2: a API de IA durante a construção, para os conjuntos de avaliação e as instruções em sombra (U7), e uma versão hospedada de prévia antes de F9, para os webhooks dos fornecedores em sandbox (U8).
 
 ### 1.2 As decisões de produto do dono, levadas como estão
 
-As decisões de produto valem como o dono as tomou e estão escritas em dois lugares do repositório antigo, que são a referência: a seção "Product decisions the code assumes" do `CLAUDE.md` e o `docs/PRODUCT.md` (reescrito para o ONE em 2026-10-22). No Onejuri elas moram num lugar só, `docs/decisoes/`, uma por arquivo, com o nome trocado, nenhuma mudança de sentido e um índice gerado; o `CLAUDE.md` e o `docs/PRODUCT.md` as resumem e apontam para o arquivo, e o harness falha se um resumo citar uma decisão que não existe ali. Este plano não as copia. As que mais desenham a arquitetura, para lembrar onde cada uma entra:
+As decisões de produto valem como o dono as tomou e estão escritas em dois lugares do repositório antigo, que são a referência: a seção "Product decisions the code assumes" do `CLAUDE.md` e o `docs/PRODUCT.md` (reescrito para o ONE em 2026-10-22). No OneJur elas moram num lugar só, `docs/decisoes/`, uma por arquivo, com o nome trocado, nenhuma mudança de sentido e um índice gerado; o `CLAUDE.md` e o `docs/PRODUCT.md` as resumem e apontam para o arquivo, e o harness falha se um resumo citar uma decisão que não existe ali. Este plano não as copia. As que mais desenham a arquitetura, para lembrar onde cada uma entra:
 
-- O que não precisa de pessoa, o Onejuri faz, e o trabalho do Onejuri nunca aparece como tarefa do escritório (2026-11-03): entra em `ops.attention`, que só guarda o que uma pessoa faz ou decide, e em `ops.work_ledger`, que guarda o que o Onejuri fez (seção 4.2).
+- O que não precisa de pessoa, o OneJur faz, e o trabalho do OneJur nunca aparece como tarefa do escritório (2026-11-03): entra em `ops.attention`, que só guarda o que uma pessoa faz ou decide, e em `ops.work_ledger`, que guarda o que o OneJur fez (seção 4.2).
 - Gestão geral primeiro; um módulo só aparece onde o escritório o tem e uma pessoa o escolhe (2026-12-05): o módulo é um esquema (`pax`) e uma fatia atrás de um contrato tipado, e um tipo de trabalho de módulo só roda para quem o tem (seções 4.2 e 4.5).
 - O módulo versionado como dado (2026-11-11), a autonomia por escritório (2026-10-14), as duas custódias (2026-10-14 e 2026-11-20), as três formas de protocolar (2026-11-20), a linha do dinheiro (2026-11-07, mudada em 2026-12-03), o WhatsApp do escritório e o OpenWA como escolha com risco aceito (2026-11-11 e 2026-11-14), indicação e transmissões (2026-12-03).
 
@@ -77,11 +77,11 @@ Três pontos que o `CLAUDE.md` antigo deixou "a decidir" ou que os inventários 
 
 Cada uma com o motivo. As que mudam palavras do `CLAUDE.md` antigo vão ao dono para concordar (decisão D1 da seção 14), mas o plano já se apoia nelas.
 
-**E1. Uma base nova com versões atuais.** npm workspaces com escopo `@onejuri/*`, Node 24 em todo lugar, Next 16.5.1, React 19.3.1, Tailwind 4.3.5 e dois compiladores de TypeScript, de propósito. O TypeScript 7 nativo (7.0.2), instalado por alias do npm, roda o `tsc -b` no job `checar` e nesta máquina. O `typescript` 6.0.x fica para o `typescript-eslint`, que precisa da API de programa que o 7.0 não traz (prevista para o 7.1). O `next build` não confere tipos (`typescript.ignoreBuildErrors: true`), porque o mesmo fluxo só entrega um commit com o `checar` verde; a alternativa é `experimental.useTypeScriptCli` com o `tsc` 7. O `CLAUDE.md` novo diz qual `tsc` roda onde. Motivo: o Next 15 perde as correções de segurança em 2027-01-31; o Next 16 não pede versão de TypeScript; a verificação de tipos levou 13 min 41 s na CI antiga e é o passo que mais pesa no ciclo de conferência.
+**E1. Uma base nova com versões atuais.** npm workspaces com escopo `@onejur/*`, Node 24 em todo lugar, Next 16.5.1, React 19.3.1, Tailwind 4.3.5 e dois compiladores de TypeScript, de propósito. O TypeScript 7 nativo (7.0.2), instalado por alias do npm, roda o `tsc -b` no job `checar` e nesta máquina. O `typescript` 6.0.x fica para o `typescript-eslint`, que precisa da API de programa que o 7.0 não traz (prevista para o 7.1). O `next build` não confere tipos (`typescript.ignoreBuildErrors: true`), porque o mesmo fluxo só entrega um commit com o `checar` verde; a alternativa é `experimental.useTypeScriptCli` com o `tsc` 7. O `CLAUDE.md` novo diz qual `tsc` roda onde. Motivo: o Next 15 perde as correções de segurança em 2027-01-31; o Next 16 não pede versão de TypeScript; a verificação de tipos levou 13 min 41 s na CI antiga e é o passo que mais pesa no ciclo de conferência.
 
 **E2. Um banco que só o servidor alcança.** O servidor web e o trabalhador falam SQL com o Postgres (postgres.js 4.2.0, pelo pooler em modo transação, `prepare: false`, de 3 a 5 conexões por instância, ajustadas pela medida, com `idle_timeout` de poucos segundos e `max_lifetime`; ou `pg` com o `attachDatabasePool` da Vercel). Na Vercel, o Fluid compute põe várias invocações na mesma instância, e o pooler dá 15 conexões por usuário, banco e modo: o tamanho do pool do papel do app no pooler vai para `budgets.json`, e nenhuma transação fica aberta durante uma parte em transmissão. Cada requisição é uma transação: o servidor diz nela o papel e as claims verificadas (`set local role`, `set_config('request.jwt.claims', ..., true)`) e lê tudo o que a página precisa. O PostgREST expõe um esquema só, `live`, com 6 a 10 funções (as marcas, o sino, a marca de um link). Motivo: o ONE tinha 1.967 pontos de chamada ao banco por HTTPS, cada um uma transação; 732 funções alcançáveis por uma sessão no navegador, das quais o navegador chamava 22; o cache de esquema do PostgREST levou 77,8 s para carregar [m]. A receita "papel e claims por transação" é praticável, não é documentada como recomendação pelo fornecedor: entra nas medidas de F0.
 
-**E3. Esquemas por domínio.** Dezenove esquemas de tabelas (a revisão falava em cerca de 15; os inventários separaram também o cofre, o site do próprio Onejuri e o de teste: `core`, `billing`, `custody`, `cases`, `docs`, `lawsuits`, `filing`, `msg`, `work`, `fin`, `mkt`, `site`, `pub`, `ai`, `ref`, `ops`, `pax`, `analytics`, `test`) e cinco de funções (`api`, `admin`, `worker`, `private`, `live`). Motivo: um módulo é um esquema e uma fatia; nenhuma consulta do núcleo cita coluna de módulo; uma cópia escolhe esquemas; as funções fora dos esquemas expostos deixam de pesar no cache do PostgREST. Meta da revisão: cerca de 265 tabelas e cerca de 650 funções, contra 313 e 2.057 [e].
+**E3. Esquemas por domínio.** Dezenove esquemas de tabelas (a revisão falava em cerca de 15; os inventários separaram também o cofre, o site do próprio OneJur e o de teste: `core`, `billing`, `custody`, `cases`, `docs`, `lawsuits`, `filing`, `msg`, `work`, `fin`, `mkt`, `site`, `pub`, `ai`, `ref`, `ops`, `pax`, `analytics`, `test`) e cinco de funções (`api`, `admin`, `worker`, `private`, `live`). Motivo: um módulo é um esquema e uma fatia; nenhuma consulta do núcleo cita coluna de módulo; uma cópia escolhe esquemas; as funções fora dos esquemas expostos deixam de pesar no cache do PostgREST. Meta da revisão: cerca de 265 tabelas e cerca de 650 funções, contra 313 e 2.057 [e].
 
 **E4. Nova letra da regra 5.** "O escritório está em tudo: RLS em toda tabela, numa política gerada que lê o escritório uma vez por consulta; grants explícitos em todo esquema; as funções que a sessão de uma pessoa chama não recebem o escritório nem a agência como argumento, porque os dois vêm da sessão verificada e uma pessoa pertence a um escritório só ou a uma agência só, o que o banco garante; as funções do trabalhador e do operador continuam recebendo o escritório; o cliente de serviço nunca vai a uma ferramenta de IA; todo teste do banco roda com dois escritórios, e os do `pax` também com duas agências." Motivo: com uma pessoa num escritório só, um argumento de escritório nas funções da sessão é superfície de ataque e fonte de defeito (437 reconferências de papel no backend antigo); quem age entre escritórios (o trabalhador, o operador) precisa dizer qual.
 
@@ -105,7 +105,7 @@ Cada uma com o motivo. As que mudam palavras do `CLAUDE.md` antigo vão ao dono 
 
 **E14. Cópias fora do fornecedor.** As cópias diárias do Supabase Pro como primeiro caminho; um `pg_dump` noturno cifrado, feito no VPS, num balde S3 de outro fornecedor (nunca Cloudflare); a sincronização dos arquivos, onde um apagamento chega à cópia; um ensaio de restauração por mês que falha alto. Motivo: a cópia do ONE morava dentro do projeto que protegia, sem logins nem arquivos, e nunca foi restaurada [m].
 
-**E15. O conteúdo da plataforma vai como dado.** As instruções em vigor das 51 tarefas de IA, a versão 1 de cada módulo com os textos publicados hoje, os modelos e fontes da plataforma, os tipos de peça, os preços, o catálogo das 25 decisões, os dados de referência dos tribunais. Vêm das migrações do repositório antigo e, para a versão de instrução que só existe no banco (114 no banco contra 113 nas migrações), das linhas da plataforma lidas do projeto antigo antes de apagá-lo, guardadas numa pasta durável com um manifesto conferido antes do apagamento da D49 (seção 12.2, passo 4), nunca de dado de escritório. Os textos que dizem "ONE" viram versões novas com "Onejuri".
+**E15. O conteúdo da plataforma vai como dado.** As instruções em vigor das 51 tarefas de IA, a versão 1 de cada módulo com os textos publicados hoje, os modelos e fontes da plataforma, os tipos de peça, os preços, o catálogo das 25 decisões, os dados de referência dos tribunais. Vêm das migrações do repositório antigo e, para a versão de instrução que só existe no banco (114 no banco contra 113 nas migrações), das linhas da plataforma lidas do projeto antigo antes de apagá-lo, guardadas numa pasta durável com um manifesto conferido antes do apagamento da D49 (seção 12.2, passo 4), nunca de dado de escritório. Os textos que dizem "ONE" viram versões novas com "OneJur".
 
 **E16. A marca fora dos identificadores.** O nome vive no `BRAND`, e os textos o leem por `{brand}`; tabelas, funções, chaves de mensagem, cookies, cabeçalhos, variáveis de ambiente e tipos de trabalho usam nomes neutros (`ops.work_ledger`, nunca `one_work_ledger`). Motivo: uma troca de nome nunca mais passa por 1.022 linhas em 320 migrações.
 
@@ -113,36 +113,36 @@ Cada uma com o motivo. As que mudam palavras do `CLAUDE.md` antigo vão ao dono 
 
 ---
 
-## 2. O nome Onejuri
+## 2. O nome OneJur
 
-**A grafia.** Onejuri, masculino: "o Onejuri", "do Onejuri", "pelo Onejuri", "no Onejuri". Nunca "ONE", "OneJuri", "ONEJURI", "Onejúri" ou "One Juri" num texto para pessoas. Um teste do catálogo, das cópias por canal, das literais do código e das sementes recusa a palavra "ONE" e as grafias erradas (F0). O console do operador segue o nome, embora seja isento das outras regras de texto.
+**A grafia.** OneJur, masculino: "o OneJur", "do OneJur", "pelo OneJur", "no OneJur". Nunca "ONE", "Onejur", "ONEJUR", "One Jur" nem "Onejuri", a grafia usada até 2026-12-10, num texto para pessoas. Um teste do catálogo, das cópias por canal, das literais do código e das sementes recusa a palavra "ONE" e as grafias erradas (F0). O console do operador segue o nome, embora seja isento das outras regras de texto.
 
 **Onde o nome aparece** (o levantamento é do inventário do site, seção 1.J):
 
 | Onde | Como fica |
 |---|---|
-| `BRAND` (`packages/content`) | `name: "Onejuri"`; título padrão, descrição, cartão social, `Organization` e `WebSite`, manifesto, rótulo do logo, © do rodapé, título do app no celular, `{brand}` de entrar e cadastrar. Todo texto montado em código lê `BRAND.name` |
-| Catálogo de mensagens | hoje 1.936 ocorrências em 1.760 textos [m]: a troca roda uma vez, por script, ao dividir o catálogo por domínio (F0), e escreve o nome do produto como `{brand}`, lido do `BRAND`, para que uma troca de nome seja uma troca de dado; "O que o Onejuri fez", "Trabalho do Onejuri", "O Onejuri precisa de você", "O Onejuri espera o primeiro caso", "Lido pelo Onejuri", "Preparado pelo Onejuri", "Acesso do suporte do Onejuri", "pode errar"; os 14 rótulos curtos do atendimento revistos à mão; nenhuma chave com a marca no nome |
-| E-mails | assuntos e corpo pelo `BRAND` ("Sua conta no Onejuri está criada", "Convite para a equipe de {firm} no Onejuri"); a assinatura usa a frase da marca (decisão D12) |
-| E-mails do login (Supabase Auth) | os seis modelos (confirmação, nova senha, troca de e-mail, convite, link mágico, nova autenticação) em pt-BR com Onejuri, no projeto novo; o remetente com esse nome (hoje dizem "FlyeeClub") |
+| `BRAND` (`packages/content`) | `name: "OneJur"`; título padrão, descrição, cartão social, `Organization` e `WebSite`, manifesto, rótulo do logo, © do rodapé, título do app no celular, `{brand}` de entrar e cadastrar. Todo texto montado em código lê `BRAND.name` |
+| Catálogo de mensagens | hoje 1.936 ocorrências em 1.760 textos [m]: a troca roda uma vez, por script, ao dividir o catálogo por domínio (F0), e escreve o nome do produto como `{brand}`, lido do `BRAND`, para que uma troca de nome seja uma troca de dado; "O que o OneJur fez", "Trabalho do OneJur", "O OneJur precisa de você", "O OneJur espera o primeiro caso", "Lido pelo OneJur", "Preparado pelo OneJur", "Acesso do suporte do OneJur", "pode errar"; os 14 rótulos curtos do atendimento revistos à mão; nenhuma chave com a marca no nome |
+| E-mails | assuntos e corpo pelo `BRAND` ("Sua conta no OneJur está criada", "Convite para a equipe de {firm} no OneJur"); a assinatura usa a frase da marca (decisão D12) |
+| E-mails do login (Supabase Auth) | os seis modelos (confirmação, nova senha, troca de e-mail, convite, link mágico, nova autenticação) em pt-BR com OneJur, no projeto novo; o remetente com esse nome (hoje dizem "FlyeeClub") |
 | WhatsApp | os textos do atendente ("o assistente virtual do escritório", nunca a plataforma ao cliente), os modelos de aviso com nomes neutros (hoje `one_*`), que voltam à aprovação da Meta pela conta de cada escritório |
 | Sino | os 24 textos do sino, do catálogo |
-| Papel timbrado e documentos emitidos | o selo de cada página diz "Documento emitido por {firm} pelo Onejuri." com o endereço de verificação no domínio definitivo; produtor e criador do PDF "Onejuri"; `/verificar` diz "emitido pelo escritório {firm} por meio do Onejuri". A peça em si é do escritório e não leva o nome da plataforma |
-| Instruções de IA | versões novas com "Onejuri": o texto geral das 51 tarefas (`module_key` nulo, em vigor para todo escritório) e, nas 14 que o módulo versiona, o texto do módulo na versão 1 dele |
-| Textos semeados | o acordo da agência que o passageiro lê, o aceite da lista, as notas de funções: escritos já com Onejuri nas sementes |
-| Emissor do TOTP | `issuer: "Onejuri"` explícito no cadastro do fator (hoje o autenticador mostra o host do projeto) |
-| Extensão de protocolo | "Onejuri · Protocolo nos tribunais", ícone de 128 px derivado pelo script, pacote `/extensao/onejuri-extensao.zip`; a página não listada na Chrome Web Store é do dono (decisão D33) |
-| Quem se apresenta a terceiros | `Onejuri-Radar/1.0`, `Onejuri-diagnostico-de-site/1.0`, `Onejuri` na ZapSign |
-| Endereços que a pessoa vê | `/trabalho-do-onejuri`; `/manifest.webmanifest`; o domínio novo |
-| Contas em fornecedores | app da Meta, tela de consentimento do Google, cadastro nos PSC (BirdID e SerproID), Chrome Web Store, domínio no Resend, conta e descrições de plano no Asaas ("Onejuri · {faixa}"), projetos do Supabase e da Vercel (`onejuri-dev`, `onejuri-homologacao`, `onejuri-producao`), pasta no VPS: todos criados com o nome Onejuri |
+| Papel timbrado e documentos emitidos | o selo de cada página diz "Documento emitido por {firm} pelo OneJur." com o endereço de verificação no domínio definitivo; produtor e criador do PDF "OneJur"; `/verificar` diz "emitido pelo escritório {firm} por meio do OneJur". A peça em si é do escritório e não leva o nome da plataforma |
+| Instruções de IA | versões novas com "OneJur": o texto geral das 51 tarefas (`module_key` nulo, em vigor para todo escritório) e, nas 14 que o módulo versiona, o texto do módulo na versão 1 dele |
+| Textos semeados | o acordo da agência que o passageiro lê, o aceite da lista, as notas de funções: escritos já com OneJur nas sementes |
+| Emissor do TOTP | `issuer: "OneJur"` explícito no cadastro do fator (hoje o autenticador mostra o host do projeto) |
+| Extensão de protocolo | "OneJur · Protocolo nos tribunais", ícone de 128 px derivado pelo script, pacote `/extensao/onejur-extensao.zip`; a página não listada na Chrome Web Store é do dono (decisão D33) |
+| Quem se apresenta a terceiros | `OneJur-Radar/1.0`, `OneJur-diagnostico-de-site/1.0`, `OneJur` na ZapSign |
+| Endereços que a pessoa vê | `/trabalho-do-onejur`; `/manifest.webmanifest`; o domínio novo |
+| Contas em fornecedores | app da Meta, tela de consentimento do Google, cadastro nos PSC (BirdID e SerproID), Chrome Web Store, domínio no Resend, conta e descrições de plano no Asaas ("OneJur · {faixa}"), projetos do Supabase e da Vercel (`onejur-dev`, `onejur-homologacao`, `onejur-producao`), pasta no VPS: todos criados com o nome OneJur |
 
-**O escopo npm.** `@onejuri/*` desde o primeiro commit (hoje `@flyee/*` em 1.588 linhas de import [m]).
+**O escopo npm.** `@onejur/*` desde o primeiro commit (hoje `@flyee/*` em 1.588 linhas de import [m]).
 
 **Nomes neutros onde não há pessoa.** Variáveis de ambiente sem a marca: `DATABASE_URL`, `DATABASE_POOLER_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (os tipos novos de chave; no app, que assina os envios e as leituras dos arquivos, e no `copias.env`, nunca no `worker`), `AUTH_JWKS` (as chaves públicas embutidas), `VAULT_KEYS` (os tokens de fornecedor e a custódia 1, no app e no `worker`), `COURT_LOGIN_PUBLIC_KEYS` (só sela a custódia 2, no app), `COURT_LOGIN_KEYS` (as chaves privadas que a abrem, com versão, só no `navegador.env`), `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `META_APP_SECRET`, `OPENWA_URL`, `OPENWA_API_KEY`, `OPENWA_WEBHOOK_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`, `CRON_SECRET`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_KEY_ID`, `BACKUP_S3_SECRET`, `BACKUP_PUBLIC_KEYS`, `STORAGE_S3_KEY_ID` e `STORAGE_S3_SECRET` (a chave S3 do Storage, que passa por cima do RLS e só alcança os arquivos: no `worker.env`, para medir e remover, e no `copias.env`; nunca no app), `STORAGE_S3_REGION` (a região que assina, `sa-east-1` quando não dita), `PAGESPEED_API_KEY`, `SITES_ROOT`; os segredos da CI `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `VPS_DEPLOY_KEY`, `VPS_KNOWN_HOSTS`, os do projeto Free para as jornadas noturnas (`DEV_SUPABASE_URL`, `DEV_SUPABASE_PUBLISHABLE_KEY`, `DEV_TEST_DATABASE_URL`, um papel de teste), os do job `dev` (`DEV_DATABASE_URL`, o login que migra o projeto Free, e `VPS_DEV_DEPLOY_KEY`, a chave que entrega o trabalhador de desenvolvimento), o desvio de proteção da Vercel para as jornadas e os webhooks da homologação e da prévia (`VERCEL_AUTOMATION_BYPASS_SECRET`, 3.2) e, só para o job manual `avaliar`, a `ANTHROPIC_API_KEY` de desenvolvimento (U7). Os dublês de desenvolvimento ficam com os nomes de hoje (`WHATSAPP_SIMULATOR`, `CALENDAR_FAKE`, `PSC_FAKE`, `INDICES_FAKE`, `RADAR_FAKE`, `AI_FAKE_PROVIDER`), honrados só fora da produção por uma função `standIn()` que recusa a produção. Os interruptores de captura (`DJEN_CAPTURE`, `COURT_TRACKING`, `JURIMETRICS_CAPTURE`, `COURT_AGGREGATOR`) deixam de ser variáveis e viram configuração em `ref.settings`. Cabeçalhos e cookies neutros (`x-path` no lugar de `x-one-path`; o cookie da visita deixa de existir). No banco, `msg.platform_messages` no lugar de `one_messages`, `ref.work_kinds` no lugar de `one_work_kinds`, o ator `platform` no lugar de `one`.
 
-**O logo provisório.** Até a identidade oficial: a marca de hoje (o quadrado `#1074C6`, o anel branco e o ponto `#00BFEB`, que se lê como o "O" de Onejuri) mais a palavra "Onejuri" em Urbanist ExtraBold (OFL, já a face dos títulos), convertida em traços, letras `#0A2540` no claro e brancas no escuro. Quatro arquivos mestres em SVG (horizontal e marca, claro e escuro) com `role="img"` e `aria-label="Onejuri"`; o horizontal vai de 180 por 64 para cerca de 300 por 64. Os derivados saem do script (marca de 512 e 192 px, ícone de 180 px, `.ico` claro e escuro, ícone da extensão em 128 px exatos, o PNG do topo dos e-mails, o cartão social de 1200 por 630). A identidade oficial depois troca só os quatro mestres e roda o script; a paleta `theme-blue` e os tipos ficam como estão (regra 9). Meio a um dia, dentro de F8; o desenho provisório precisa do sim do dono (decisão D12).
+**O logo provisório.** Até a identidade oficial: a marca de hoje (o quadrado `#1074C6`, o anel branco e o ponto `#00BFEB`, que se lê como o "O" de OneJur) mais a palavra "OneJur" em Urbanist ExtraBold (OFL, já a face dos títulos), convertida em traços, letras `#0A2540` no claro e brancas no escuro. Quatro arquivos mestres em SVG (horizontal e marca, claro e escuro) com `role="img"` e `aria-label="OneJur"`; o horizontal vai de 180 por 64 para cerca de 300 por 64. Os derivados saem do script (marca de 512 e 192 px, ícone de 180 px, `.ico` claro e escuro, ícone da extensão em 128 px exatos, o PNG do topo dos e-mails, o cartão social de 1200 por 630). A identidade oficial depois troca só os quatro mestres e roda o script; a paleta `theme-blue` e os tipos ficam como estão (regra 9). Meio a um dia, dentro de F8; o desenho provisório precisa do sim do dono (decisão D12).
 
-**O que espera o dono.** Agora, antes de o script do nome rodar em F0: a busca do nome no INPI e o registro do domínio (decisão D11), porque do domínio dependem o remetente dos e-mails de login, o endereço de verificação impresso em cada página de documento emitido (um PDF protocolado carrega esse endereço por anos), o cadastro nos PSC com o certificado SSL ICP-Brasil do domínio, o OAuth do Google, a loja do Chrome, o app da Meta e os sites dos escritórios. A busca só confirma que o nome pode ser registrado: o nome Onejuri é decisão do usuário de 2026-12-08 e não se reabre, e um conflito achado volta ao dono; como o catálogo escreve o nome por `{brand}`, uma troca custaria só uma troca de dado. Até F9: o remetente verificado no Resend. Quando vier: a identidade oficial (logo, paleta, tipos). Até o domínio existir, o desenvolvimento usa endereços locais e o simulador de e-mail; nada é emitido para alguém de fora.
+**O que espera o dono.** Agora, antes de o script do nome rodar em F0: a busca do nome no INPI e o registro do domínio (decisão D11), porque do domínio dependem o remetente dos e-mails de login, o endereço de verificação impresso em cada página de documento emitido (um PDF protocolado carrega esse endereço por anos), o cadastro nos PSC com o certificado SSL ICP-Brasil do domínio, o OAuth do Google, a loja do Chrome, o app da Meta e os sites dos escritórios. A busca só confirma que o nome pode ser registrado: o nome OneJur é decisão do usuário de 2026-12-08 e não se reabre, e um conflito achado volta ao dono; como o catálogo escreve o nome por `{brand}`, uma troca custaria só uma troca de dado. Até F9: o remetente verificado no Resend. Quando vier: a identidade oficial (logo, paleta, tipos). Até o domínio existir, o desenvolvimento usa endereços locais e o simulador de e-mail; nada é emitido para alguém de fora.
 
 ---
 
@@ -160,7 +160,7 @@ Cada uma com o motivo. As que mudam palavras do `CLAUDE.md` antigo vão ao dono 
 
 **Desenvolvimento no Windows sem Docker.** O Supabase hospedado é alcançado pelo pooler (as conexões diretas são só IPv6 e esta máquina não tem IPv6): o app local usa o modo transação, como na produção; só o `LISTEN`, as migrações e o `pg_dump` usam o modo sessão. O app roda local (`next dev` e, para as caminhadas, um build de produção local com `next start`) contra o projeto Free. Webhooks de fornecedores reais (Meta, OpenWA, Asaas, ZapSign, D4Sign) só chegam a um app hospedado; até lá, os simuladores de cada adaptador. Com a U8, uma prévia hospedada desde F3 recebe os de sandbox; sem ela, a primeira integração hospedada fica em F9. A memória desta máquina é apertada com muitas sessões abertas: o TypeScript nativo e a CI curta ajudam, e o número de sessões em paralelo leva isso em conta (seção 7).
 
-**O VPS durante a construção.** Uma pasta só do Onejuri (`/opt/onejuri`), com usuário próprio se o usuário puder criá-lo, senão o usuário `one`, e o Docker sem root (rootless) para esse usuário, como recomendação; uma chave de entrega restrita a um comando (`receber.sh`, versionado e instalado por um passo de preparação com conferência do hash, nunca mais à mão), que aceita só o pacote do app (os bundles do esbuild e um manifesto com o hash de cada arquivo) e recusa qualquer compose, Dockerfile ou volume: o `infra/compose.yml` e os Dockerfiles chegam ao VPS só pelo passo de preparação do usuário, conferidos por hash, para que a chave de entrega nunca volte a valer root no servidor dividido (12.2, passo 2); um arquivo de segredos por serviço (`worker.env`, `navegador.env`, `render.env`, e `copias.env` a partir de F9). Rodam ali, apontando para o projeto Free e sempre no commit do `main`, que o job `dev` entrega: o `worker` (as raias), o `navegador` (a raia de tribunal, que precisa de IP brasileiro fixo para o DJEN, o MNI e os tribunais) e o `render` (ligado sob demanda), os dois últimos menores e um por vez (4.5). **Um trabalhador só por banco:** cada processo toma, ao subir, uma trava consultiva do Postgres, que vale por banco, com a chave do tipo de processo, na conexão de sessão que já segura o `LISTEN`, e um segundo processo igual no mesmo banco não sobe e diz por quê; um trabalhador nesta máquina roda só contra o Postgres embutido, nunca contra o projeto Free. A costura de um ramo roda nesta máquina, contra o Postgres embutido. Os contêineres antigos do ONE estão parados desde 2026-12-08 e não voltam. A borda Caddy é do Orkestree: nenhum arquivo dela muda sem a sessão do Orkestree avisada antes; durante a construção o Onejuri não precisa de rota pública no VPS.
+**O VPS durante a construção.** Uma pasta só do OneJur (`/opt/onejur`), com usuário próprio se o usuário puder criá-lo, senão o usuário `one`, e o Docker sem root (rootless) para esse usuário, como recomendação; uma chave de entrega restrita a um comando (`receber.sh`, versionado e instalado por um passo de preparação com conferência do hash, nunca mais à mão), que aceita só o pacote do app (os bundles do esbuild e um manifesto com o hash de cada arquivo) e recusa qualquer compose, Dockerfile ou volume: o `infra/compose.yml` e os Dockerfiles chegam ao VPS só pelo passo de preparação do usuário, conferidos por hash, para que a chave de entrega nunca volte a valer root no servidor dividido (12.2, passo 2); um arquivo de segredos por serviço (`worker.env`, `navegador.env`, `render.env`, e `copias.env` a partir de F9). Rodam ali, apontando para o projeto Free e sempre no commit do `main`, que o job `dev` entrega: o `worker` (as raias), o `navegador` (a raia de tribunal, que precisa de IP brasileiro fixo para o DJEN, o MNI e os tribunais) e o `render` (ligado sob demanda), os dois últimos menores e um por vez (4.5). **Um trabalhador só por banco:** cada processo toma, ao subir, uma trava consultiva do Postgres, que vale por banco, com a chave do tipo de processo, na conexão de sessão que já segura o `LISTEN`, e um segundo processo igual no mesmo banco não sobe e diz por quê; um trabalhador nesta máquina roda só contra o Postgres embutido, nunca contra o projeto Free. A costura de um ramo roda nesta máquina, contra o Postgres embutido. Os contêineres antigos do ONE estão parados desde 2026-12-08 e não voltam. A borda Caddy é do Orkestree: nenhum arquivo dela muda sem a sessão do Orkestree avisada antes; durante a construção o OneJur não precisa de rota pública no VPS.
 
 **O repositório privado e uma CI que cabe em cerca de 2.000 minutos por mês.** O runner de repositório privado tem 2 núcleos e 8 GB; cada job é arredondado para cima ao minuto; a cache tem 10 GB por repositório (fatos da plataforma). Um fluxo só, `.github/workflows/pipeline.yml`:
 
@@ -193,7 +193,7 @@ Cada uma com o motivo. As que mudam palavras do `CLAUDE.md` antigo vão ao dono 
 | Um balde S3 compatível noutro fornecedor (nunca Cloudflare) | o `pg_dump` noturno cifrado para duas chaves públicas (a do dono, fora de linha, e a do ensaio), 30 noites; a cópia dos arquivos dos escritórios | o dono escolhe o fornecedor e guarda a chave de desastre (decisão D46) |
 | Domínio, DNS e e-mail | o domínio do site e do app, o subdomínio de envio verificado no Resend, o MX no Registro.br, o curinga dos sites dos escritórios (F12) | o dono |
 
-**O custo por mês** (preços de tabela; a seção 8 da revisão, ajustada à decisão de manter o desenvolvimento no Free). Com 5 escritórios: Supabase US$ 40 (25 do plano, 15 da Small, 10 da Micro, menos 10 de crédito, conta feita sobre os fatos da plataforma), Vercel US$ 20 (mais US$ 20 se quem testa entrar pela proteção por senha, no lugar do link compartilhável), balde menos de US$ 1, CI zero dentro dos 2.000 minutos: **cerca de US$ 61, ou 81 com a proteção por senha, mais o VPS** (preço não está nos dados; dividido com o Orkestree; mais US$ 15 a 50 de um servidor próprio para a produção, se a D48 vier antes de F9), antes da IA. Com 50 escritórios (estimativa da revisão, sobre volumes supostos): **cerca de US$ 190 a 360** (banco Medium ou Large com disco e arquivos US$ 110 a 165, Vercel US$ 20 a 40, um servidor próprio para o trabalhador US$ 15 a 50 ou US$ 40 a 80 se a maioria escolher o WhatsApp Web, e-mail US$ 20, balde US$ 5, CI US$ 15 a 45). Com 200 escritórios: **cerca de US$ 430 a 900**, a linha menos confiável da revisão. A recuperação a um ponto no tempo custa cerca de US$ 100 por mês e entra quando o primeiro escritório contar os prazos no Onejuri (decisão D47).
+**O custo por mês** (preços de tabela; a seção 8 da revisão, ajustada à decisão de manter o desenvolvimento no Free). Com 5 escritórios: Supabase US$ 40 (25 do plano, 15 da Small, 10 da Micro, menos 10 de crédito, conta feita sobre os fatos da plataforma), Vercel US$ 20 (mais US$ 20 se quem testa entrar pela proteção por senha, no lugar do link compartilhável), balde menos de US$ 1, CI zero dentro dos 2.000 minutos: **cerca de US$ 61, ou 81 com a proteção por senha, mais o VPS** (preço não está nos dados; dividido com o Orkestree; mais US$ 15 a 50 de um servidor próprio para a produção, se a D48 vier antes de F9), antes da IA. Com 50 escritórios (estimativa da revisão, sobre volumes supostos): **cerca de US$ 190 a 360** (banco Medium ou Large com disco e arquivos US$ 110 a 165, Vercel US$ 20 a 40, um servidor próprio para o trabalhador US$ 15 a 50 ou US$ 40 a 80 se a maioria escolher o WhatsApp Web, e-mail US$ 20, balde US$ 5, CI US$ 15 a 45). Com 200 escritórios: **cerca de US$ 430 a 900**, a linha menos confiável da revisão. A recuperação a um ponto no tempo custa cerca de US$ 100 por mês e entra quando o primeiro escritório contar os prazos no OneJur (decisão D47).
 
 **A IA é uma linha à parte, e maior.** Por milhão de tokens, entrada e saída: Opus 5.5 US$ 4 e US$ 20; Sonnet 5.5 US$ 2 e US$ 10; Haiku 5.5 US$ 0,10 e US$ 0,50 até 100 mil tokens de entrada. Uma peça no Opus com a biblioteca de 60 mil caracteres custa cerca de US$ 0,15 a 0,42 [e]; um escritório que redige 500 peças por mês, com uma revisão cada (volume suposto), gasta US$ 150 a 420 por mês só nas peças. Por isso a cota por faixa existe no código desde F2, e os números são do dono (decisão D7).
 
@@ -205,11 +205,11 @@ Cada uma com o motivo. As que mudam palavras do `CLAUDE.md` antigo vão ao dono 
 
 **Do usuário, em F9 (ou em F3, para a prévia, se a U8 for sim):** criar a organização Pro, os projetos de homologação e produção, o projeto da Vercel, com o desvio de proteção para automação ligado e o seu segredo nas URLs dos webhooks de sandbox (3.2), os segredos em cada lugar (só os nomes são comparados pelo fluxo, nunca os valores), o balde.
 
-**Do dono, agora:** o sim à D49; a busca do nome no INPI e o registro do domínio (D11), antes de o script do nome rodar em F0 (a busca só confirma que o nome pode ser registrado: o nome Onejuri é decisão do usuário de 2026-12-08 e não se reabre, e um conflito achado volta ao dono; o remetente de e-mail pode esperar F9); se aceitar a recomendação da D55, começar já o app do Onejuri na Meta, porque a verificação da empresa, a revisão do app e a aprovação dos modelos levam semanas; e encomendar os textos legais (D9) junto com as obrigações de operador de dados (D56), ao mesmo advogado.
+**Do dono, agora:** o sim à D49; a busca do nome no INPI e o registro do domínio (D11), antes de o script do nome rodar em F0 (a busca só confirma que o nome pode ser registrado: o nome OneJur é decisão do usuário de 2026-12-08 e não se reabre, e um conflito achado volta ao dono; o remetente de e-mail pode esperar F9); se aceitar a recomendação da D55, começar já o app do OneJur na Meta, porque a verificação da empresa, a revisão do app e a aprovação dos modelos levam semanas; e encomendar os textos legais (D9) junto com as obrigações de operador de dados (D56), ao mesmo advogado.
 
 **Do dono, antes de F2:** se a U7 for sim, uma chave da Anthropic só de desenvolvimento (uma conta ou um workspace separado da produção), com teto de gasto mensal e quem paga; fica no `.env.local` de cada worktree e, para a CI, num segredo usado só pelo job manual `avaliar`. Até ela, as tarefas rodam no `AI_FAKE_PROVIDER` e nenhuma versão unida de instrução é publicada; se a U7 for não, F3, F4 e F6 publicam as instruções antigas adaptadas aos tipos novos, e F9 roda os conjuntos de avaliação com a chave de produção, sob teto, antes do primeiro escritório (4.7).
 
-**Do dono, antes de F3 terminar:** quem é o primeiro escritório (D54, com a D42), porque dele dependem as sementes de F6 e a lista de ir ou não ir; as contas de sandbox do Asaas e da ZapSign ou da D4Sign; e, se a U8 trouxer a prévia hospedada, o Vercel Pro antes dela. Logo que a D54 responder, os cadastros de fornecedor que ela pede, porque levam semanas: se o primeiro escritório litiga num tribunal que pede o arquivo assinado (o Projudi do TJGO), o cadastro do Onejuri como aplicação nos PSC, com o certificado SSL ICP-Brasil do domínio; se litiga passageiros (D42), a chave da REDEMET e a da FlightAware. Pedidos assim, eles passam a segurar a ida ao ar (8.1).
+**Do dono, antes de F3 terminar:** quem é o primeiro escritório (D54, com a D42), porque dele dependem as sementes de F6 e a lista de ir ou não ir; as contas de sandbox do Asaas e da ZapSign ou da D4Sign; e, se a U8 trouxer a prévia hospedada, o Vercel Pro antes dela. Logo que a D54 responder, os cadastros de fornecedor que ela pede, porque levam semanas: se o primeiro escritório litiga num tribunal que pede o arquivo assinado (o Projudi do TJGO), o cadastro do OneJur como aplicação nos PSC, com o certificado SSL ICP-Brasil do domínio; se litiga passageiros (D42), a chave da REDEMET e a da FlightAware. Pedidos assim, eles passam a segurar a ida ao ar (8.1).
 
 **Do dono, antes de F4:** a D55 (como os avisos do processo chegam ao cliente fora da janela de 24 horas quando o escritório usa o WhatsApp Web), com a D34 e a D54.
 
@@ -237,7 +237,7 @@ Sem fornecedor de filas, sem Inngest, sem Chatwoot, sem Redis, sem segundo Postg
 |---|---|---|
 | `core` | `profiles`, `firms` (só id, nome, quem criou, quando; as 36 colunas de `organizations` saem para a configuração tipada e outros domínios), `firm_profile`, `firm_operation`, `firm_brand`, `firm_settings`, `firm_personalities`, `area_scripts`, `firm_areas`, `firm_signers`, `firm_setup`, `firm_entitlements`, `firm_modules`, `firm_terms`, `firm_calendars`, `memberships`, `bar_registrations`, `invitations`, `access_links`, `consent_terms`, `consent_acceptances`, `connections`, `custody_uses`, `lawyer_cpfs`, `support_authorizations`, `people`, `person_data_requests`, `person_settings`, `push_devices`, `partners`, `partner_members` | F0, F1, F3, F13 |
 | `billing` | `plans`, `subscriptions`, `invoices`, `coupons`, `billing_profiles`, `webhook_inbox`, `usage_days` | F1 |
-| `custody` | `secrets`, `batch_codes` (o nome `vault` já é do Supabase, que traz esse esquema com `secrets` em todo projeto, conferido no projeto Free em 2026-12-09; não exposto; nenhum papel de login lê; só funções de definidor entram; fora do despejo noturno e de toda cópia que o Onejuri faz; as cópias físicas diárias do Supabase Pro o levam selado e são o caminho dele num desastre, D46) | F1 |
+| `custody` | `secrets`, `batch_codes` (o nome `vault` já é do Supabase, que traz esse esquema com `secrets` em todo projeto, conferido no projeto Free em 2026-12-09; não exposto; nenhum papel de login lê; só funções de definidor entram; fora do despejo noturno e de toda cópia que o OneJur faz; as cópias físicas diárias do Supabase Pro o levam selado e são o caminho dele num desastre, D46) | F1 |
 | `cases` | `cases` (só o núcleo; `module` sem valor padrão), `parties`, `case_state`, `needs`, `accounts`, `interviews`, `answers`, `residence_declarations`, `client_consents`, `client_link_state`, `case_tasks`, `case_pauses`, `closings` | F3 |
 | `docs` | `files`, `case_documents`, `signature_envelopes`, `case_papers`, `issued_documents`, `dossiers`, `legal_sources`, `models`, `model_imports` | F0, F3, F5 |
 | `lawsuits` | `lawsuits`, `claimants`, `lawyers`, `course_reads`, `movements`, `facts`, `amounts`, `judgment_paths`, `judgment_sessions`, `publications`, `publication_ai` (a resposta em sombra, nunca lida por membro), `djen_reads`, `publication_readings`, `deadlines`, `hearings`, `hearing_briefs`, `hearing_reports`, `hearing_attendees`, `pieces`, `piece_versions`, `piece_citations`, `piece_fact_checks` | F5, F6 |
@@ -265,7 +265,7 @@ Sem fornecedor de filas, sem Inngest, sem Chatwoot, sem Redis, sem segundo Postg
 
 Regras das funções:
 
-- Um comando é guarda, escrita, evento de auditoria, linha de atenção, registro do que o Onejuri fez e trabalho na fila, numa transação; responde `{ok, code}`; nenhuma frase para pessoa mora no SQL.
+- Um comando é guarda, escrita, evento de auditoria, linha de atenção, registro do que o OneJur fez e trabalho na fila, numa transação; responde `{ok, code}`; nenhuma frase para pessoa mora no SQL.
 - Uma leitura é `language sql stable`, `security invoker`, sob RLS, devolvendo um tipo de linha declarado.
 - `security definer` só nas portas de entrada que precisam (comandos que conferem além da política, páginas por token, o cofre), sempre com `search_path = ''`, e nunca num esquema exposto.
 - Uma função que trava ou escreve é `volatile`. A lição de 0381: uma função `stable` que travava falhava em silêncio pela API.
@@ -278,7 +278,7 @@ Regras das funções:
 **O que é guardado quando muda.**
 
 - `cases.case_state`, uma linha por caso:
-  - campos: `holder` (cliente, escritório, plataforma, tribunal, encerrado), `why` (o código da razão, `wait:<código>` incluído), `step`, `step_since`, `stagnant_after`, `next_change_at` (o próximo instante em que muda só com o tempo), `flags`, `lines` (as linhas do topo do caso: o que o Onejuri faz, o que fará, o que trava e de quem é cada uma), `tab_marks`, `rule_version`, `computed_rev`;
+  - campos: `holder` (cliente, escritório, plataforma, tribunal, encerrado), `why` (o código da razão, `wait:<código>` incluído), `step`, `step_since`, `stagnant_after`, `next_change_at` (o próximo instante em que muda só com o tempo), `flags`, `lines` (as linhas do topo do caso: o que o OneJur faz, o que fará, o que trava e de quem é cada uma), `tab_marks`, `rule_version`, `computed_rev`;
   - quem escreve: a regra única em TypeScript (`caso-v1` em `packages/rules`), sobre um `CaseFacts` carregado por uma função (`worker.case_facts`), sempre no trabalhador (`cases.state`, `cases.advance`). O comando da pessoa enfileira `cases.state` com `run_at` agora, e a resposta devolve as marcas; o topo do caso diz que está atualizando enquanto `computed_rev` estiver atrás da marca do caso. Assim a sessão de uma pessoa nunca chama uma função do esquema `worker` (E4), e a ação fica em um comando e uma releitura (4.3);
   - conferência: um conferente de hora em hora recalcula os casos com `computed_rev` atrás da marca do caso, e uma amostra completa por noite compara o guardado com o recalculado. A conta do que diferiu vai ao operador. Não há cópia da regra em SQL: `case_standing` não volta.
 - `cases.needs`: o que cada caso deve de documento, por pessoa e tipo, essencial ou dispensável, e onde está. É escrito quando o caso abre, uma parte entra, um documento chega ou é decidido.
@@ -287,7 +287,7 @@ Regras das funções:
   - a linha é aberta e fechada pelo comando do domínio dono do fato, na mesma transação. O número do cabeçalho e a lista do Hoje leem as mesmas linhas, então não podem discordar;
   - um conferente de hora em hora roda um predicado de conjunto por tipo, para todos os escritórios de uma vez, nunca um por escritório, e corrige.
 - As marcas: `ops.firm_marks(org_id, topic, rev)`, `ops.case_marks(case_id, org_id, topic, rev)`, `ops.platform_rev` (descritas abaixo).
-- `ops.work_ledger`: o que o Onejuri fez, gravado ao lado do evento de auditoria no comando onde o Onejuri age. Campos: tipo (`ref.work_kinds`), caso, assunto, instante, assistido, teste, módulo, `undone_at`. O comando que desfaz um ato marca `undone_at`, para a conta seguir "só atos que ficaram". O resumo mensal é `ops.work_months`.
+- `ops.work_ledger`: o que o OneJur fez, gravado ao lado do evento de auditoria no comando onde o OneJur age. Campos: tipo (`ref.work_kinds`), caso, assunto, instante, assistido, teste, módulo, `undone_at`. O comando que desfaz um ato marca `undone_at`, para a conta seguir "só atos que ficaram". O resumo mensal é `ops.work_months`.
 - `core.firm_entitlements`, o que o escritório pode: faixa, plano, limites, direitos (financeiro, monitor de voo), módulos dados, cota de IA, válido até, carência, fonte. É regravado pelos eventos de cobrança, pelos atos do operador e pela mudança de módulo, e lido onde um limite é aplicado.
 - `core.firm_setup`: quando cada passo do passo a passo ficou feito; tem conferente noturno.
 - `pax.decision_cubes`: tribunal, unidade, juiz, companhia, problema, tipo, lugar e mês, com contagens, êxito e histograma dos danos. A previsão e o Radar do módulo leem só os cubos, nunca as decisões brutas.
@@ -322,7 +322,7 @@ O que fica calculado na leitura, de propósito: o que é relativo a agora (atras
 
 **As famílias da mesma forma viram uma coisa só**, e cada uma guarda a chave única da sua função, para que o "reservado uma vez, enviado uma vez" continue igual:
 
-- `ops.outbound_notices`, "o Onejuri escreveu para alguém": os avisos ao cliente, as mensagens da audiência à equipe, a mensagem do dia da viagem, as boas-vindas ao passageiro, os lembretes de cobrança, os pedidos de acesso e de consulta do protocolo, os lembretes do pacote pronto, os avisos de lote, o e-mail da manhã, o resumo semanal, o pacote do contador, os envios das retomadas e os pedidos de indicação;
+- `ops.outbound_notices`, "o OneJur escreveu para alguém": os avisos ao cliente, as mensagens da audiência à equipe, a mensagem do dia da viagem, as boas-vindas ao passageiro, os lembretes de cobrança, os pedidos de acesso e de consulta do protocolo, os lembretes do pacote pronto, os avisos de lote, o e-mail da manhã, o resumo semanal, o pacote do contador, os envios das retomadas e os pedidos de indicação;
 - `ops.entity_events`: as linhas do tempo do caso, da tarefa, do candidato, da conversa e do cartão do funil;
 - `core.access_links`: os links por token (do cliente, convite do escritório, convite de parceiro, vínculo da extensão, acordo do passageiro, agenda ICS, página da vaga, descadastro, ferramentas do escritório de teste), guardados como hash, menos o da vaga, que é publicado;
 - `ops.import_batches` e `ops.import_rows`: a carteira, o DJEN, os prazos e as contas antigas;
@@ -382,9 +382,9 @@ O que fica calculado na leitura, de propósito: o que é relativo a agora (atras
 ### 4.4 A vida das telas
 
 - **Como uma tela fica sabendo.** O gatilho da marca avisa (`pg_notify`). O trabalhador, que já escuta o banco, dobra o registro e manda `{assunto, revisão, caso}` ao canal privado `firm:<org_id>` do Realtime (`realtime.send(..., private => true)`), só ids e contadores, nunca dado de cliente. O acesso ao canal é uma política em `realtime.messages` que confere a filiação na entrada. Um socket por navegador: uma aba líder repassa às outras por `BroadcastChannel`. A verdade é a linha da marca. O navegador lê `live.my_marks()` (uma leitura por chave primária, sob RLS, com o escritório tirado da filiação de quem chama, direto ao Supabase, nunca por uma função da Vercel) ao conectar, ao voltar à aba e, com a aba visível, a cada 60 s (uma leitura por minuto); se o socket não abrir, o mesmo gancho pergunta a marca a cada 20 s com a aba visível (três por minuto); com a aba escondida, não pergunta nada, com ou sem socket. Uma pessoa removida continua recebendo números até o token vencer, nunca conteúdo, e a próxima leitura dela é recusada por `my_viewer`.
-- **O que uma mudança relê.** Só a parte cujo assunto andou, por uma rota GET que roda o leitor daquela parte, uma por vez por parte e no máximo uma a cada 2 s por assunto. A rota nunca é relida inteira. O fio da conversa busca só as mensagens depois da última. "O Onejuri está trabalhando aqui" é desenhado a partir do estado empurrado, sem leitura. O que muda só com o tempo (uma espera que vira atraso) usa `next_change_at` e um temporizador no cliente, limitado a uma releitura a cada 5 minutos. As páginas por token perguntam um número (`live.link_mark(token)`) por tempo limitado depois de um ato e releem só a seção que mudou; a abertura de um link é registrada fora das marcas.
+- **O que uma mudança relê.** Só a parte cujo assunto andou, por uma rota GET que roda o leitor daquela parte, uma por vez por parte e no máximo uma a cada 2 s por assunto. A rota nunca é relida inteira. O fio da conversa busca só as mensagens depois da última. "O OneJur está trabalhando aqui" é desenhado a partir do estado empurrado, sem leitura. O que muda só com o tempo (uma espera que vira atraso) usa `next_change_at` e um temporizador no cliente, limitado a uma releitura a cada 5 minutos. As páginas por token perguntam um número (`live.link_mark(token)`) por tempo limitado depois de um ato e releem só a seção que mudou; a abertura de um link é registrada fora das marcas.
 - **Quando uma leitura falha.** O cartão guarda o último desenho e diz desde quando; uma primeira leitura que falha diz isso no próprio cartão, com tentar de novo no lugar; o início nunca depende de uma leitura só. Um número que não pôde ser lido diz que não pôde, nunca mostra um número menor. Na página do cliente cada seção responde o seu próprio ok, e a cabeça nunca diz "tudo feito" sobre uma seção que não foi lida. O texto que se digita mora fora da árvore de dados, por conversa e por painel, e nenhuma releitura o apaga.
-- **O trabalhador atrasado.** Sem batida há 2 minutos, a moldura diz que o Onejuri está atrasado (a informação vem de `live.my_marks`). O trabalho espera na fila; nada passa a rodar no servidor das telas.
+- **O trabalhador atrasado.** Sem batida há 2 minutos, a moldura diz que o OneJur está atrasado (a informação vem de `live.my_marks`). O trabalho espera na fila; nada passa a rodar no servidor das telas.
 
 ### 4.5 O trabalho de fundo
 
@@ -427,7 +427,7 @@ Um tipo de módulo só roda para escritório que tem o módulo, e a agenda de um
 | 10 | billing-term-end | `billing.term_notice` | send | I: fim do período menos 15 dias, com janela | F1 |
 | 11 | case-advance | `cases.advance`, `docs.papers_issue` | core; render | E: todo comando que muda um fato do caso (chave o caso, `run_at` mais 1 s para juntar); I: `next_change_at`; E: o papel que o avanço deixou devido (a procuração, o contrato, as declarações), emitido no papel timbrado | F3 |
 | 12 | case-documents | `docs.check_document` | ai-interactive; nova tentativa em ai-background | E: o fim do envio | F3 |
-| 13 | case-drafts | `lawsuits.piece_write`, `lawsuits.piece_check`, `lawsuits.piece_revise`, `lawsuits.piece_issue` | ai-background; core; ai-background; render | E: o pedido da peça; a conferência e a aprovação pelo Onejuri enfileiradas pelo fim da escrita; a devolução do advogado com nota (chave a peça e o pedido); a peça aprovada, emitida no papel do escritório | F5 |
+| 13 | case-drafts | `lawsuits.piece_write`, `lawsuits.piece_check`, `lawsuits.piece_revise`, `lawsuits.piece_issue` | ai-background; core; ai-background; render | E: o pedido da peça; a conferência e a aprovação pelo OneJur enfileiradas pelo fim da escrita; a devolução do advogado com nota (chave a peça e o pedido); a peça aprovada, emitida no papel do escritório | F5 |
 | 14 | case-forecasts | `pax.forecast_refresh` | maintenance | E: ação distribuída ou cubo novo; P diário de conferência; só módulo | F13 |
 | 15 | case-interviews | `cases.interview_step` | send | E: o caso que pede a entrevista; I: o lembrete | F3 |
 | 16 | case-statements | `cases.account_transcribe`, `cases.account_order`, `cases.account_ask` | ai-interactive; send | E: o áudio ou o texto do relato | F3 |
@@ -445,7 +445,7 @@ Um tipo de módulo só roda para escritório que tem o módulo, e a agenda de um
 | 28 | deadline-counts | `lawsuits.deadline_count` | core | E: o prazo escrito, a ação mudou, o calendário mudou | F6 |
 | 29 | djen-capture | `lawsuits.djen_capture` | external (djen, concorrência 1) | P diário por inscrição na OAB; E: inscrição nova, "Ler o DJEN agora" | F6 |
 | 30 | djen-cases | `pax.djen_open` | external (djen) | E: número visto no DJEN sem caso; só módulo | F13 |
-| 31 | djen-history | `lawsuits.djen_history` | external (djen); a leitura em ai-batch | E: ação anterior ao Onejuri, importação em curso, pedido do advogado | F6 |
+| 31 | djen-history | `lawsuits.djen_history` | external (djen); a leitura em ai-batch | E: ação anterior ao OneJur, importação em curso, pedido do advogado | F6 |
 | 32 | djen-watch | `lawsuits.djen_probe` | external (djen) | P de hora em hora | F6 |
 | 33 | document-reuse | `cases.reuse_documents` | core | E: caso novo de cliente que volta, parte que entra | F3 |
 | 34 | files-copy | sai; entra `ops.files_sync` | copias | P noturno, fora do fornecedor, levando os apagamentos | F9 |
@@ -458,7 +458,7 @@ Um tipo de módulo só roda para escritório que tem o módulo, e a agenda de um
 | 41 | finance-categorize | `fin.categorize_lines` | ai-background | E: as linhas que sobraram da decisão do extrato | F10 |
 | 42 | finance-closing | `fin.close_months` | maintenance | P mensal, dia 25 às 9h | F10 |
 | 43 | finance-documents | `docs.take_back_upload` (finalidade livros) | maintenance | I: a reserva mais 24 h | F10 |
-| 44 | finance-receipts | `fin.issue_client_paper` | render | E: o pagamento gravado quando o recibo é do Onejuri, ou "Emitir o recibo" | F10 |
+| 44 | finance-receipts | `fin.issue_client_paper` | render | E: o pagamento gravado quando o recibo é do OneJur, ou "Emitir o recibo" | F10 |
 | 45 | finance-retention | `ops.retention` (classe dos livros) | maintenance | P diário | F10 |
 | 46 | finance-series | `fin.series` | maintenance | P diário | F10 |
 | 47 | firm-personality | `core.personality` | ai-interactive | E: o pedido no passo a passo | F1 |
@@ -521,7 +521,7 @@ Um tipo de módulo só roda para escritório que tem o módulo, e a agenda de um
 | 104 | whatsapp-profile | `msg.sync_profile` | external (meta) | E: o número ligado, a marca ou os dados mudaram; conferente diário | F4 |
 | 105 | whatsapp-scheduled | `msg.send_scheduled` | send | I: a hora do "Enviar depois" | F4 |
 
-As 105 viram 117 tipos no mapa acima. O inventário de engenharia contava cerca de 110 (cerca de 60 por evento, 26 por instante guardado e 19 periódicos), sem os seis que as fases nomeavam dentro de uma varredura antiga e o mapa não trazia: `docs.papers_issue`, `lawsuits.piece_revise`, `lawsuits.piece_issue`, `lawsuits.piece_facts_remind`, `docs.model_import_save` e `pax.draft_forget`. Com os tipos novos abaixo (42 além dos do mapa, dois deles só depois do ar) e os 4 dos três laços do VPS, o Onejuri tem cerca de 163 tipos: cerca de 106 com gatilho de evento, que pedem um conciliador cada, 29 por instante guardado e 28 periódicos. O índice gerado, a regra "todo tipo de evento tem conciliador" e a conta do dia ocioso partem dessa contagem. Saem três (as duas do Chatwoot e a cópia dos arquivos no mesmo projeto), `ai-stale-runs` vira regra da fila e a newsletter depende do dono. Das 52 funções `claim_*`, 27 faziam limpeza escondida dentro da reserva: na fila nova a limpeza é um tipo de manutenção próprio ou uma regra da fila. Cinco reservas marcavam feito sem prazo: na fila nova toda reserva tem prazo.
+As 105 viram 117 tipos no mapa acima. O inventário de engenharia contava cerca de 110 (cerca de 60 por evento, 26 por instante guardado e 19 periódicos), sem os seis que as fases nomeavam dentro de uma varredura antiga e o mapa não trazia: `docs.papers_issue`, `lawsuits.piece_revise`, `lawsuits.piece_issue`, `lawsuits.piece_facts_remind`, `docs.model_import_save` e `pax.draft_forget`. Com os tipos novos abaixo (42 além dos do mapa, dois deles só depois do ar) e os 4 dos três laços do VPS, o OneJur tem cerca de 163 tipos: cerca de 106 com gatilho de evento, que pedem um conciliador cada, 29 por instante guardado e 28 periódicos. O índice gerado, a regra "todo tipo de evento tem conciliador" e a conta do dia ocioso partem dessa contagem. Saem três (as duas do Chatwoot e a cópia dos arquivos no mesmo projeto), `ai-stale-runs` vira regra da fila e a newsletter depende do dono. Das 52 funções `claim_*`, 27 faziam limpeza escondida dentro da reserva: na fila nova a limpeza é um tipo de manutenção próprio ou uma regra da fila. Cinco reservas marcavam feito sem prazo: na fila nova toda reserva tem prazo.
 
 **Os três laços do VPS.** O `conversor` (195.186 perguntas para 1 papel timbrado [m]) vira `core.letterhead_convert` na raia render (E: o Word do timbrado enviado; F1). As `artes` viram `mkt.art_draw` na raia render (E: a arte pedida; F12). O `navegador` (118.335 e 118.330 perguntas para 6 lotes [m]) vira `filing.browser_batch` e `filing.login_check` na raia browser (E: o advogado deu o login, aprovou o lote; F6). Nenhum pergunta: o banco os acorda.
 
@@ -558,7 +558,7 @@ Funcionamento:
 - **Prazos e falhas:** toda chamada externa com `AbortSignal` e um prazo menor que a reserva; um disjuntor por fonte; um disjuntor do banco, que espera mais a cada falha, avisa e não martela (o contrário do que a rodada enquanto se usava fez na parada de 2026-12-08); as diárias saem espalhadas depois de uma parada.
 - **A batida** vai junto com o `tick`: uma instrução por minuto grava a do `worker` e a dos outros processos vivos, cada um visto pela sua sessão de `LISTEN` em `pg_stat_activity`, pelo `application_name` (a conferir na medida 3; se o pooler não o mostrar, cada processo bate uma vez por minuto, e o dia ocioso soma 1.440 instruções por processo). O alerta sai depois de 15 minutos, de dois lugares, para nenhum relatar a própria morte: o próprio trabalhador (fila funda por raia, trabalhos mortos, agenda atrasada, e o swap e a espera no pool, que o `copias` lê das métricas do projeto) e a vigia agendada da Vercel a cada 10 minutos (a batida velha, o banco que não responde). Um e-mail ao operador pelo Resend, no máximo um por condição por hora.
 - **As falhas do app na Vercel.** O `onRequestError` do `instrumentation.ts` do Next 16 conta as falhas por rota e por ação de servidor, sem dado pessoal (a rota ou a ação, o código do erro, o instante), numa linha de `ops.alerts` por rota ou ação e janela de 15 minutos, escrita pelo papel do servidor numa transação própria; o trabalhador olha a taxa a cada `tick` e, passado o limite de `ref.settings`, manda o alerta ao operador pelo mesmo e-mail. Uma ação ou uma rota que responde 5xx deixa de aparecer só para a pessoa que agiu; com o banco fora, quem avisa é a vigia da Vercel.
-- **A entrega:** a chave de entrega roda só o `receber.sh` versionado, que aceita só o pacote do app: os bundles do esbuild e um manifesto com o hash de cada arquivo e o do `infra/compose.yml` com que o commit foi conferido. Ele recusa qualquer compose, Dockerfile ou volume no pacote, e recusa trocar se o compose instalado não for o do manifesto, pedindo o passo de preparação; o `infra/compose.yml` e os Dockerfiles chegam ao VPS só por esse passo, que o usuário roda conferindo o hash, com o Docker sem root para o usuário do Onejuri como recomendação, para que nenhuma chave de entrega (`VPS_DEPLOY_KEY`, `VPS_DEV_DEPLOY_KEY`) valha root no servidor dividido. Cada versão é carregada com as chaves do servidor antes de trocar; três versões ficam guardadas; só troca o serviço cujo pacote mudou; a troca espera o trabalho em curso, nunca no meio de um lote do navegador.
+- **A entrega:** a chave de entrega roda só o `receber.sh` versionado, que aceita só o pacote do app: os bundles do esbuild e um manifesto com o hash de cada arquivo e o do `infra/compose.yml` com que o commit foi conferido. Ele recusa qualquer compose, Dockerfile ou volume no pacote, e recusa trocar se o compose instalado não for o do manifesto, pedindo o passo de preparação; o `infra/compose.yml` e os Dockerfiles chegam ao VPS só por esse passo, que o usuário roda conferindo o hash, com o Docker sem root para o usuário do OneJur como recomendação, para que nenhuma chave de entrega (`VPS_DEPLOY_KEY`, `VPS_DEV_DEPLOY_KEY`) valha root no servidor dividido. Cada versão é carregada com as chaves do servidor antes de trocar; três versões ficam guardadas; só troca o serviço cujo pacote mudou; a troca espera o trabalho em curso, nunca no meio de um lote do navegador.
 - **Um dia ocioso** [e]: o `tick` com a batida, 1.440 instruções; os conciliadores, uma consulta de conjunto por tipo de evento de hora em hora (cerca de 106 tipos, contados acima; os de um módulo só enquanto algum escritório o tem), cerca de 2.550; o conferente da atenção, um predicado de conjunto por tipo de hora em hora (cerca de 75), 1.800; as agendas, cerca de 200; e as dobras só quando há marca. São cerca de 6 mil instruções em poucas conexões e nenhum pedido HTTP, qualquer que seja o número de escritórios, contra cerca de 70 mil pedidos no ONE; o número vai para `budgets.json`. A volta da medida 3, se o `LISTEN` falhar, tem orçamento próprio ali (uma pergunta a cada 2 s são 43.200 instruções por processo). Memória ociosa de 0,3 a 0,5 GB para os processos ligados, contra 712 MB em uso no ONE [m].
 
 ### 4.6 As telas
@@ -625,7 +625,7 @@ Fica como foi feito: tarefas e versões de instruções como dado imutável, o e
   - `next/*` dentro de `work/`;
   - `@mui/x-*-pro`, `@mui/x-*-premium` e `@mui/x-license`;
   - `@mui/*` fora do console;
-  - a fatia `financeiro` importando a cobrança do Onejuri, e o contrário: a linha do dinheiro fica simétrica, com um teste de catálogo que recusa uma função de `fin` que cite `billing` e o contrário.
+  - a fatia `financeiro` importando a cobrança do OneJur, e o contrário: a linha do dinheiro fica simétrica, com um teste de catálogo que recusa uma função de `fin` que cite `billing` e o contrário.
 - Um script gera o índice dos tipos de trabalho, as linhas de `ops.job_kinds` e `ops.schedules`, e um teste confere que todo tipo tem tratador, raia e gatilho e que todo tipo de evento tem conciliador. Nenhum arquivo central é editado por todos: o registro antigo de varreduras teve 26 commits, e o seu teste, 39 [m].
 
 **Tipos gerados.** Do Postgres embutido que a CI já sobe saem os tipos de cada esquema, os tipos de linha das leituras, as uniões das listas fechadas e as chaves de rótulo. Uma conversão de nomes na fronteira. Sem espelho de ORM: o Drizzle não volta.
@@ -705,7 +705,7 @@ Nenhum teste toca a produção: o migrador recusa rodar pgTAP num projeto marcad
 ### 5.1 A árvore
 
 ```
-onejuri/
+onejur/
   apps/web/                         o app Next 16 (raiz do projeto na Vercel)
     src/app/
       (site)/[locale]/              layout raiz do site público, estático
@@ -723,7 +723,7 @@ onejuri/
     src/ui/                         os cerca de 35 componentes do projeto e os ícones
     src/infra/                      db (postgres.js), sessão, action, useAction, live, cache, catálogo, orçamentos
     worker/                         as entradas do trabalhador (main.ts, navegador.ts, render.ts) e build.mjs (esbuild)
-    extension/                      a extensão "Onejuri · Protocolo nos tribunais"
+    extension/                      a extensão "OneJur · Protocolo nos tribunais"
     e2e/                            Playwright: o site, as páginas por token, as cinco jornadas
   packages/
     db/                             schema/<esquema>/, migrations/ (tabelas e dados), functions/, policies/,
@@ -755,7 +755,7 @@ Os domínios de `src/domains/`: `identidade`, `escritorio`, `operador`, `platafo
 
 ### 5.2 O que vem do repositório antigo
 
-Pelos inventários, seção 6 de cada um. "Como está" quer dizer só o escopo trocado para `@onejuri/*` e o nome Onejuri onde é o nome do produto.
+Pelos inventários, seção 6 de cada um. "Como está" quer dizer só o escopo trocado para `@onejur/*` e o nome OneJur onde é o nome do produto.
 
 | O quê | Destino | Por quê |
 |---|---|---|
@@ -765,7 +765,7 @@ Pelos inventários, seção 6 de cada um. "Como está" quer dizer só o escopo t
 | `packages/whatsapp` | como está, sem o provedor `test` | Meta, OpenWA, simulador, assinatura do webhook, regras da janela e dos modelos |
 | `packages/connectors` | com mudanças | o cofre (AES-256-GCM, `VAULT_KEYS` fora do banco, recusa de nomes de credencial); muda o armazém do app para SQL do servidor, e a custódia 2 passa a ser selada por chave pública, para que só o `navegador` a abra (4.5); a porta própria da credencial do MNI espera a D53 |
 | `packages/design-tokens` | como está | os valores não mudam (regra 9); o espelho TypeScript só com o que se usa |
-| `packages/content` | com mudanças | `BRAND` com o nome Onejuri; o catálogo sai daqui e vai para cada domínio |
+| `packages/content` | com mudanças | `BRAND` com o nome OneJur; o catálogo sai daqui e vai para cada domínio |
 | `packages/ai` | com mudanças | o registro de duas viagens, a chave de conteúdo, `cache_control`, transmissão; saem `openai.ts`, `openrouter.ts` e `strict-schema.ts` |
 | `packages/billing` | com mudanças | o cliente do Asaas, os tipos, o dublê, o contrato e as chaves de direito ficam; a escada herdada sai (decisão D6) |
 | `packages/email` | com mudanças | vira adaptador como os outros (Resend pela API REST, sem o SDK, desde 2026-12-09; o dublê em memória como simulador; contrato), rodando na raia `send`; os modelos com o nome novo |
@@ -777,12 +777,12 @@ Pelos inventários, seção 6 de cada um. "Como está" quer dizer só o escopo t
 | As telas, os carregadores e as ações (`*-view.tsx`, `load-*.ts`, `*-actions.ts`, `*-work.ts`) | reescritos | MUI de cliente para servidor com ilhas; uma leitura por parte; `action()`; tratadores de fila |
 | As funções SQL (2.057) | reescritas | cerca de 650, em arquivos que se reaplicam; o SQL de hoje é a especificação |
 | Os pgTAP (366 arquivos, 5.553 asserts) | a substância | testes por esquema com a fixture comum; `0003` e `0012` viram invariantes gerados |
-| As instruções de IA, as versões dos módulos, os modelos e fontes da plataforma, os dados de referência dos tribunais, aeroportos e companhias | como dado | sementes em `packages/db/seeds/`, com o nome Onejuri; a versão que só existe no banco sai das sementes lidas do projeto antigo antes de apagá-lo, guardadas em `C:\AppsProjects\_sementes-one-2026-12-08` com um manifesto (seção 12.2, passo 4), conferido antes do apagamento da D49 |
+| As instruções de IA, as versões dos módulos, os modelos e fontes da plataforma, os dados de referência dos tribunais, aeroportos e companhias | como dado | sementes em `packages/db/seeds/`, com o nome OneJur; a versão que só existe no banco sai das sementes lidas do projeto antigo antes de apagá-lo, guardadas em `C:\AppsProjects\_sementes-one-2026-12-08` com um manifesto (seção 12.2, passo 4), conferido antes do apagamento da D49 |
 | `apps/web/extension` | com mudanças | nome, ícone, endereço da API; o protocolo e o código de execução ficam |
 | `apps/web/clock/` | com mudanças | `navegador.ts` e `lib/court-browser/*` viram o processo da raia browser; `main.ts` vira a entrada do `worker`; `conversor.ts` e `artes.ts` viram tratadores da raia render; `receber.sh` versionado |
 | `.claude/` (skills `product-screen`, `product-verify`, `marketing-page`, `marketing-verify`; regras `app-ux.md`, `marketing.md`, `design-tokens.md`; ganchos `marketing-guard`, `product-screen-guard`, `marketing-lint`, `product-lint`, `harness-sync`) | com mudanças | sem nome de produto nas skills; as partes do MUI trocadas por Tailwind e primitivas; `icons.md` e `web-boundaries.md` reescritos para as fatias; o `product-lint` entra também no Codex |
 | `scripts/db-embedded/run.mjs`, `supabase-shim.sql`, `prune-messages.mjs`, `sync-agent-harness.mjs`, `test-agent-harness.mjs`, `brand-assets.mjs`, `generate-tokens.mjs`, `djen-systems.mjs`, `art-widths.mjs`, `brazil-map-shapes.mjs` | com mudanças ou como estão | ferramentas puras dos seus domínios; o runner ganha pasta e porta por worktree, banco modelo pelo hash e trabalhadores em paralelo |
-| `docs/HISTORICO.md` (921 KB), `apps/web/ARCHITECTURE.md` (348 KB), `packages/db/README.md` | não vêm como arquivos | são a especificação de paridade, só leitura; o Onejuri começa os seus |
+| `docs/HISTORICO.md` (921 KB), `apps/web/ARCHITECTURE.md` (348 KB), `packages/db/README.md` | não vêm como arquivos | são a especificação de paridade, só leitura; o OneJur começa os seus |
 | O resto de `scripts/` (`check-db-refs.mjs`, `check-mui-classes.mjs`, `pull-schema.mjs`, `prepare-supabase-local.mjs`, `generate-icon-stubs.mjs`), os 22 testes que leem SQL, o emulador `embedded-db.ts` | não vêm | os tipos gerados, o kit sem MUI e o módulo `db` real fazem o trabalho deles |
 
 ### 5.3 As versões
@@ -821,7 +821,7 @@ Os ids são estáveis: a lista de paridade é escrita a partir deles. Eles segue
 
 - o núcleo da IA sai de "IA, peças, biblioteca e autonomia" e vem logo depois da fundação, como F2, porque seis domínios dependem dele;
 - as peças e a biblioteca ficam em F5;
-- o mecanismo do que espera uma pessoa, o registro do que o Onejuri fez, os livros de envio, a linha do tempo, os links de acesso, o sino, o e-mail e os arquivos vão para F0, porque todo domínio escreve neles;
+- o mecanismo do que espera uma pessoa, o registro do que o OneJur fez, os livros de envio, a linha do tempo, os links de acesso, o sino, o e-mail e os arquivos vão para F0, porque todo domínio escreve neles;
 - o trabalho do dia (F7) se separa da gestão (F11);
 - o site e a marca vêm antes de ir ao ar;
 - o financeiro, a gestão, o marketing e o módulo ficam para depois do ar.
@@ -850,7 +850,7 @@ Os dias de cada fase saem dos blocos dos inventários (seção 8 de cada um), j�
 - a tela sem camada branca;
 - a página do cliente no celular, na marca do escritório;
 - o painel de uma aba carregado ao abrir;
-- se o aviso "o Onejuri está fazendo" segura ou não a tela;
+- se o aviso "o OneJur está fazendo" segura ou não a tela;
 - o início do site público refeito sobre o kit, em Tailwind e sem MUI, porque F8 refaz os 37 componentes do site e a referência visual do site antigo saiu do ar com ele.
 
 O canvas fica pronto em F0; a decisão é a D2. Sem o sim, F1 constrói os comandos, as leituras e os testes, e espera nas telas.
@@ -880,7 +880,7 @@ O canvas fica pronto em F0; a decisão é a D2. Sem o sim, F1 constrói os coman
 
 - Estado guardado: `ops.mark_sources`, `mark_log`, `dirty_firms`, `firm_marks`, `case_marks`, `platform_rev`, `time_sources`; `ops.read_cache`; `ops.attention` com o catálogo vazio, que cada domínio enche; `ops.work_ledger` e `work_months`; `ops.outbound_notices`, `entity_events`, `import_batches`, `import_rows`; `core.access_links`; `ops.audit_events` com `private.record_audit` e `ref.audit_actions`; `ref.settings` com `private.knobs()`; `msg.notifications` e `bell_state`; `docs.files`; a fila inteira.
 - Tipos: `ops.fold_marks`, a moldura de `ops.reconcile`, `ops.attention_reconcile`, `ops.partitions`, `ops.health_probe`, `ops.email_send`, `docs.expire_reservation`, `docs.take_back_upload`, `ops.storage_remove`.
-- Telas: a moldura da área logada (menu, cabeçalho com o sino e a gaveta do que espera, a linha "o Onejuri está atrasado"); uma página do kit, só em desenvolvimento, nunca publicada; o canvas para o dono.
+- Telas: a moldura da área logada (menu, cabeçalho com o sino e a gaveta do que espera, a linha "o OneJur está atrasado"); uma página do kit, só em desenvolvimento, nunca publicada; o canvas para o dono.
 
 **Testes e orçamentos que precisam passar.**
 
@@ -897,7 +897,7 @@ O canvas fica pronto em F0; a decisão é a D2. Sem o sim, F1 constrói os coman
 **Pronto quando.** Uma sessão consegue, sem perguntar a ninguém:
 
 - criar uma tabela por `npm run db:new`, com a sua política gerada e a declaração de marca;
-- escrever uma leitura em `queries.ts` e um comando por `action()` que audita, abre uma linha de atenção, grava no registro do Onejuri e enfileira um trabalho;
+- escrever uma leitura em `queries.ts` e um comando por `action()` que audita, abre uma linha de atenção, grava no registro do OneJur e enfileira um trabalho;
 - ver o trabalhador, no VPS de desenvolvimento, entregue pelo job `dev` depois de um push em `main`, com a migração aplicada antes, acordar pelo banco e rodar o tratador;
 - ver uma tela feita com o kit se redesenhar sozinha quando outra aba muda o dado.
 
@@ -909,13 +909,13 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 
 **Em paralelo:** por dentro, três frentes. A: repositório, ferramentas do banco, caminho do servidor, marcas. B: kit, layouts, catálogo, canvas. C: CI, harness, trabalhador, mecanismos. F1 e F8 começam quando o núcleo de F0 (repositório, ferramentas do banco, caminho do servidor, esqueleto do trabalhador e da CI, kit) estiver pronto, perto de 15 a 20 dias de frente, e F2 logo depois do núcleo de F1 (F1 e F2 são um par, com ordem por dentro); o resto de F0 corre ao lado deles.
 
-### F1 · Identidade, escritório, operador e a assinatura do Onejuri
+### F1 · Identidade, escritório, operador e a assinatura do OneJur
 
 **Objetivo.** Os papéis de cada um e o que o operador faz:
 
 - uma pessoa cria a conta, cadastra o segundo fator, funda o escritório ou aceita um convite;
 - quem gerencia faz o passo a passo do núcleo e convida a equipe, e cada pessoa faz o seu passo a passo;
-- o escritório assina o Onejuri;
+- o escritório assina o OneJur;
 - o operador cuida das contas, dá o módulo contratado, marca o escritório de teste e visita com autorização, sem poder escrever.
 
 **Domínios e grupos de paridade.**
@@ -951,7 +951,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
   - `/settings` (perfil, segurança, atuação, escritório, regras, módulos, conexões, plano e pagamentos, dados) e `/assinatura`;
   - `/equipe`, a parte da conta: pessoas, papéis, funções, convites, assentos;
   - `/admin`: visão geral, escritórios, dossiê em página, cobrança, trilhas, configurações, termos com a tela de publicar os textos legais, comunicados, uso, a fila de trabalhos.
-  - O início de um escritório sem caso diz que o Onejuri espera o primeiro caso; o Hoje completo é de F7.
+  - O início de um escritório sem caso diz que o OneJur espera o primeiro caso; o Hoje completo é de F7.
 
 **Testes e orçamentos.**
 
@@ -967,7 +967,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 **Pronto quando:**
 
 1. o operador libera um escritório;
-2. uma sócia cria a conta com o segundo fator e completa o passo a passo do núcleo: o papel timbrado copiado pelo Onejuri, as áreas, a operação, o perfil e os roteiros escritos pelo Onejuri e aprovados por ela, quem assina;
+2. uma sócia cria a conta com o segundo fator e completa o passo a passo do núcleo: o papel timbrado copiado pelo OneJur, as áreas, a operação, o perfil e os roteiros escritos pelo OneJur e aprovados por ela, quem assina;
 3. ela convida um advogado, que faz o seu próprio passo a passo;
 4. o escritório assina (no dublê do Asaas, ou no sandbox se a U8 trouxer a prévia hospedada, ou por cortesia do operador);
 5. o operador vê a conta, dá o módulo e abre uma visita autorizada que não consegue escrever nada.
@@ -980,9 +980,9 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 
 ### F2 · O núcleo da IA, a autonomia e o módulo versionado
 
-**Objetivo.** Toda chamada a um modelo passa por um executor só, com tarefas e versões como dado, execuções registradas e precificadas, cota por faixa, aprovações, a autonomia de cada escritório e o módulo versionado. O conteúdo da plataforma entra como dado, com o nome Onejuri.
+**Objetivo.** Toda chamada a um modelo passa por um executor só, com tarefas e versões como dado, execuções registradas e precificadas, cota por faixa, aprovações, a autonomia de cada escritório e o módulo versionado. O conteúdo da plataforma entra como dado, com o nome OneJur.
 
-**Domínios e grupos de paridade.** `ia-pecas-autonomia` 1.A a 1.D e 1.H a 1.L: o executor, as tarefas de todo o produto, as aprovações e o que o Onejuri decide sozinho, o módulo versionado, ler um documento para preencher, as tarefas de transcrição e cronologia, a conferência de toda mensagem, o uso e o custo por escritório, o console de IA.
+**Domínios e grupos de paridade.** `ia-pecas-autonomia` 1.A a 1.D e 1.H a 1.L: o executor, as tarefas de todo o produto, as aprovações e o que o OneJur decide sozinho, o módulo versionado, ler um documento para preencher, as tarefas de transcrição e cronologia, a conferência de toda mensagem, o uso e o custo por escritório, o console de IA.
 
 **Leva e reescreve.**
 
@@ -1014,7 +1014,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 
 **Pronto quando:**
 
-1. quem decide pelo escritório escolhe, decisão por decisão e com o segundo fator, o que o Onejuri decide sozinho;
+1. quem decide pelo escritório escolhe, decisão por decisão e com o segundo fator, o que o OneJur decide sozinho;
 2. uma resposta da IA que o escritório quer conferir abre uma linha para a função certa e é decidida uma vez;
 3. o operador publica uma versão de módulo, e um caso de teste criado pela fixture a carimba (o carimbo num caso de verdade é conferido em F3);
 4. o custo de IA de cada escritório aparece por dia, e o operador vê a saúde de cada provedor.
@@ -1031,7 +1031,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 
 - abrir um caso à mão (a exceção);
 - as pessoas e as partes;
-- os documentos lidos e conferidos pelo Onejuri;
+- os documentos lidos e conferidos pelo OneJur;
 - o relato e a entrevista;
 - as assinaturas e os documentos emitidos;
 - a regra única do estado do caso, guardada;
@@ -1058,7 +1058,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 - Estado guardado:
   - `cases.case_state`, `cases.needs`, as colunas do funil e do estado do cliente em `core.people` (escritas por F4, F10 e F12);
   - as marcas do caso;
-  - os tipos de atenção deste domínio: documento a decidir; assinatura gov.br ou e-Notariado a confirmar; papel com dado faltando; link que o Onejuri não pôde mandar; ordem dos fatos a aprovar; cronologia contestada; relato sem respostas; caso não qualificado a liberar; cidade da conta diferente; declaração de residência a dispensar; cliente que terminou; documento parado; o Onejuri esperando há dias; lote de importação pela metade; caso encerrado pelo Onejuri; parte contrária faltando;
+  - os tipos de atenção deste domínio: documento a decidir; assinatura gov.br ou e-Notariado a confirmar; papel com dado faltando; link que o OneJur não pôde mandar; ordem dos fatos a aprovar; cronologia contestada; relato sem respostas; caso não qualificado a liberar; cidade da conta diferente; declaração de residência a dispensar; cliente que terminou; documento parado; o OneJur esperando há dias; lote de importação pela metade; caso encerrado pelo OneJur; parte contrária faltando;
   - os tipos do registro.
 - Tipos de trabalho: `cases.advance`, `cases.state`, `cases.reconcile`, `docs.check_document`, `cases.account_transcribe`, `account_order`, `account_ask`, `cases.interview_step`, `cases.reuse_documents`, `cases.appeal_papers`, `docs.signature_open`, `poll`, `cancel`, `sync`, `docs.papers_issue`, `ops.import_expire`.
 - Telas: `/casos`, `/casos/[id]` (moldura, topo, abas e os cartões deste domínio), `/casos/importar`, `/pessoas`, `/pessoas/[id]`, a busca global, `/c/[token]`, `/assinar/[token]`, `/verificar`.
@@ -1077,7 +1077,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 **Pronto quando:**
 
 1. um escritório abre um caso à mão e manda o link;
-2. o cliente envia os documentos pelo celular, e o Onejuri os lê, confere e marca o que leu;
+2. o cliente envia os documentos pelo celular, e o OneJur os lê, confere e marca o que leu;
 3. a procuração sai no papel timbrado e o cliente assina;
 4. o topo do caso diz com quem está, por quê e desde quando, e a lista, as pessoas e a busca funcionam;
 5. uma carteira importada vira casos.
@@ -1109,7 +1109,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 - Leva: `packages/whatsapp`; o Web Push sem biblioteca (`web-push.ts`), o `sw.js` e o manifesto; os módulos puros do encaminhamento, do contexto do turno, das reuniões, dos papéis, das perguntas, das dúvidas, dos colegas, da resposta e do celular de teste; as instruções como dado; cerca de 1.100 chaves; os 39 pgTAP (751 asserts) e as idas e voltas como especificação.
 - Com mudanças: `attendant.ts` vira a regra única de como o escritório é chamado numa frase, aplicada a mensagens, modelos, instruções e telas, com teste; isso corrige "escritório Escritório X". As regras SQL que decidem (`reserve_wa_send`, `wa_ingest_inbound`, `wa_apply_status`, os gatilhos das esperas, `notice_candidates`, `meeting_free_slots`) viram arquivos em `msg`. Os arquivos do OpenWA vão para `infra/`.
 - Reescreve: `agent-work.ts` (2.862 linhas) vira uma tabela de passos com uma chamada de IA por turno, que devolve caminho, resposta, intenção de reunião e etapa do funil. As ações, os carregadores e as telas também.
-- Não leva: todo o Chatwoot, o kit de atendimento, o chat de teste antigo e o provedor `test`, `notice_optins`, o seguimento de 0207 (as Retomadas de F12 o substituem; até lá, o Onejuri não escreve de novo a quem parou de responder, seção 8.1), as colunas de fila.
+- Não leva: todo o Chatwoot, o kit de atendimento, o chat de teste antigo e o provedor `test`, `notice_optins`, o seguimento de 0207 (as Retomadas de F12 o substituem; até lá, o OneJur não escreve de novo a quem parou de responder, seção 8.1), as colunas de fila.
 
 **Estado guardado, tipos de trabalho e telas.**
 
@@ -1117,7 +1117,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
   - `msg.waits`, `msg.conversation_flow`, `msg.authorizations` (o registro das autorizações, com o envio de transmissão desligado até o parecer: D35);
   - as marcas `conversas`, uma por conversa e uma por sala;
   - as fontes de tempo (a janela fechando, a longa espera, a mensagem para depois, a reunião sem decisão, o próximo aviso);
-  - os tipos de atenção: conversa esperando a equipe, resposta do Onejuri esperando "Enviar", reunião sem decisão, mensagem para depois que não saiu, modelo recusado pela Meta, número desligado;
+  - os tipos de atenção: conversa esperando a equipe, resposta do OneJur esperando "Enviar", reunião sem decisão, mensagem para depois que não saiu, modelo recusado pela Meta, número desligado;
   - os tipos do registro.
 - Tipos de trabalho: `msg.send`, `fetch_media`, `send_scheduled`, `sync_profile`, `templates_sync`, `turn`, `data_check`, `question`, `signature_link`, `client_notice`, `meeting_reminder`, `push`, `staff_notice`, `suggest`, `attendant_test`.
 - Telas:
@@ -1142,7 +1142,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 **Pronto quando:**
 
 1. um cliente escreve para o número do escritório (simulado; um número de teste no OpenWA só com a prévia hospedada da U8, senão na homologação, em F9);
-2. o Onejuri responde como o assistente virtual do escritório, encaminha por área, pede os documentos e abre o caso;
+2. o OneJur responde como o assistente virtual do escritório, encaminha por área, pede os documentos e abre o caso;
 3. a equipe vê o que espera, assume a conversa, anota e conversa nas salas;
 4. o cliente recebe os avisos dos fatos de F3, também fora da janela de 24 horas pelo caminho da D55, e para com SAIR; os avisos de audiência e de protocolo entram no pronto de F6, que grava esses fatos.
 
@@ -1154,10 +1154,10 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 
 ### F5 · Peças e biblioteca
 
-**Objetivo.** A peça escrita pelo Onejuri a partir do que ele sabe, e a biblioteca do escritório:
+**Objetivo.** A peça escrita pelo OneJur a partir do que ele sabe, e a biblioteca do escritório:
 
 - o portão: citações cobertas, mascaramento, nada a completar;
-- a aprovação uma vez, pelo advogado ou pelo Onejuri, conforme a autonomia do escritório;
+- a aprovação uma vez, pelo advogado ou pelo OneJur, conforme a autonomia do escritório;
 - a peça emitida no papel timbrado;
 - a biblioteca, com as fontes e os modelos por uso, área e módulo, e os modelos feitos de um documento;
 - as peças do processo e os fatos da inicial que o cliente confere.
@@ -1175,7 +1175,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 
 - Estado guardado: a situação de cada peça, que entra no `case_state`; as marcas `pecas` (do caso) e `biblioteca`.
 - Os tipos de atenção: peça esperando advogado; algo a completar; fontes sem cobertura; peça desistida; peça do processo para decidir protocolar ou segurar; fatos corrigidos pelo cliente; pedido de modelo com perguntas, pronto ou recusado; citação de modelo sem fonte.
-- Os tipos do registro: peça escrita, aprovada pelo Onejuri, reescrita; modelo feito de um documento; procuração emitida; dossiê; fatos da inicial escritos para o cliente.
+- Os tipos do registro: peça escrita, aprovada pelo OneJur, reescrita; modelo feito de um documento; procuração emitida; dossiê; fatos da inicial escritos para o cliente.
 - Tipos de trabalho: `lawsuits.piece_write`, `piece_revise`, `piece_check`, `piece_issue`, `piece_facts_write`, `piece_facts_tell`, `piece_facts_remind`, `docs.model_import_transcribe`, `model_import_mark`, `model_import_save`, `model_import_expire`.
 - Telas: a aba de peças do caso (editor, prévia com o hash, diferenças, fontes, parecidas, o que falta, ajustes, seguir a escrita pelas marcas, com o texto parcial que o trabalhador grava, sem sondagem: a peça leva minutos e roda no trabalhador, fora da exceção da regra 6), `/biblioteca`, o painel do pedido de modelo (o mesmo do passo a passo de F1), `/admin/conteudo`.
 
@@ -1184,15 +1184,15 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 - O portão como regra pura, com testes adversários.
 - O mascaramento contra grafias variadas: uma marca inventada ou mudada impede a aprovação.
 - O leitor de citações falha fechado.
-- A aprovação acontece uma vez, sobre a versão e o hash que o advogado leu, ou pelo Onejuri pelo mesmo portão.
+- A aprovação acontece uma vez, sobre a versão e o hash que o advogado leu, ou pelo OneJur pelo mesmo portão.
 - O PDF escreve todos os caracteres.
-- Jornadas: da peça pedida ao PDF; a devolução com nota; a aprovação pelo Onejuri; o modelo com perguntas; uma versão de módulo publicada chegando a um caso.
+- Jornadas: da peça pedida ao PDF; a devolução com nota; a aprovação pelo OneJur; o modelo com perguntas; uma versão de módulo publicada chegando a um caso.
 
 **Pronto quando:**
 
-1. para um caso com os documentos aceitos e o relato aprovado, o Onejuri escreve a petição inicial;
-2. o advogado revisa e aprova, ou o Onejuri aprova, se o escritório deixou;
-3. o PDF sai no papel do escritório, sem marca nem código do Onejuri, porque a peça é do escritório (seção 2);
+1. para um caso com os documentos aceitos e o relato aprovado, o OneJur escreve a petição inicial;
+2. o advogado revisa e aprova, ou o OneJur aprova, se o escritório deixou;
+3. o PDF sai no papel do escritório, sem marca nem código do OneJur, porque a peça é do escritório (seção 2);
 4. a biblioteca guarda as fontes e os modelos do escritório.
 
 **Dias:** 23 a 35. Os blocos de peças e biblioteca, sem o que outros domínios contam, com o mecanismo que F5 constrói e os domínios só usam (os fatos do cliente no link e o painel de envio dos passos, 3,5 a 4,5, seção 7.2), mais o conteúdo padrão do console (0,5 a 1) e a fonte Unicode (0,5 a 1).
@@ -1211,9 +1211,9 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 - as audiências e sessões, com a agenda do Google;
 - o andamento e o resultado;
 - o pacote de protocolo montado por sistema e assinado onde o tribunal pede o arquivo assinado (custódia 1);
-- o envio pelo canal do tribunal (MNI com simulador, tribunal de teste) ou pela forma que o advogado escolheu: o navegador do Onejuri com a custódia 2 e o código pedido a cada lote, a extensão na sessão do próprio advogado, ou à mão com o guia. Sempre o lote que o advogado aprovou, e nunca duas vezes.
+- o envio pelo canal do tribunal (MNI com simulador, tribunal de teste) ou pela forma que o advogado escolheu: o navegador do OneJur com a custódia 2 e o código pedido a cada lote, a extensão na sessão do próprio advogado, ou à mão com o guia. Sempre o lote que o advogado aprovou, e nunca duas vezes.
 
-**Domínios e grupos de paridade.** `tribunais-prazos-protocolo` REF, PROC, PUB, PRZ, AUD, AND, PROT, FORMA, TESTE, CONF e OPER. A jurimetria (JUR) fica em F13. Os consoles de referência de `operador-plataforma` 1.M entram aqui, com os PSC e os limites de arquivo (as companhias vão a F13). De `identidade-escritorio`, o fim das custódias: autorizar o Onejuri no PSC e selar o login de tribunal depois da escolha da forma, sobre o cofre de F1.
+**Domínios e grupos de paridade.** `tribunais-prazos-protocolo` REF, PROC, PUB, PRZ, AUD, AND, PROT, FORMA, TESTE, CONF e OPER. A jurimetria (JUR) fica em F13. Os consoles de referência de `operador-plataforma` 1.M entram aqui, com os PSC e os limites de arquivo (as companhias vão a F13). De `identidade-escritorio`, o fim das custódias: autorizar o OneJur no PSC e selar o login de tribunal depois da escolha da forma, sobre o cofre de F1.
 
 **Leva e reescreve.**
 
@@ -1253,12 +1253,12 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 - A regra de prazos em testes de tabela.
 - O DJEN idempotente pelo hash: uma listagem inteira ou erro.
 - Revisão dupla das custódias, do banco e do app em separado, e de novo depois das correções (lição das revisões de S10).
-- Jornadas: publicação, prazo e confirmação; audiência, guia e resultado; pacote, protocolo no tribunal de teste e recibo; um lote do navegador contra páginas dublê; autorizar o Onejuri no PSC (simulador) e encerrar a custódia 1; dar, conferir e encerrar o login de tribunal (a custódia 2).
+- Jornadas: publicação, prazo e confirmação; audiência, guia e resultado; pacote, protocolo no tribunal de teste e recibo; um lote do navegador contra páginas dublê; autorizar o OneJur no PSC (simulador) e encerrar a custódia 1; dar, conferir e encerrar o login de tribunal (a custódia 2).
 
 **Pronto quando:**
 
-1. um advogado escolhe a sua forma de protocolar e, se escolheu o navegador do Onejuri, dá o seu login de tribunal, que fica selado;
-2. o Onejuri monta o pacote no sistema do tribunal do caso, com os assinantes que a regra das 5 causas por estado nomeia;
+1. um advogado escolhe a sua forma de protocolar e, se escolheu o navegador do OneJur, dá o seu login de tribunal, que fica selado;
+2. o OneJur monta o pacote no sistema do tribunal do caso, com os assinantes que a regra das 5 causas por estado nomeia;
 3. o advogado aprova o lote e o protocolo acontece pela forma escolhida (em desenvolvimento, contra páginas dublê e o tribunal de teste; nos tribunais reais, depois da sessão com um advogado, que espera o dono);
 4. as publicações do DJEN das inscrições do escritório chegam, cada uma lida uma vez (em desenvolvimento, pelo dublê ou por respostas gravadas com gente inventada; a primeira leitura real é na produção, item da lista de ir ou não ir);
 5. os prazos são contados pela regra e confirmados conforme a autonomia;
@@ -1277,14 +1277,14 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 - o Hoje e o centro do cabeçalho, que leem as mesmas linhas do que espera uma pessoa;
 - a Agenda composta;
 - as Aprovações;
-- o Trabalho do Onejuri.
+- o Trabalho do OneJur.
 
 **Domínios e grupos de paridade.** `trabalho-gestao-equipe` 1.1, 1.2 (as telas), 1.4, 1.5 e 1.6.
 
 **Leva e reescreve.**
 
 - Leva: `lib/home/today.ts`, `lib/agenda/{calendars,ics,agenda}.ts`, `lib/one-work/{work,estimates}.ts`, o `pending.test.ts` como especificação dos grupos e de quem vê, a instrução de `inicio.resumo_noite`.
-- Reescreve: `home-view.tsx` (1.046 linhas) vira partes do servidor com ilhas pequenas; a Agenda, as Aprovações, o Trabalho do Onejuri e o centro do cabeçalho também.
+- Reescreve: `home-view.tsx` (1.046 linhas) vira partes do servidor com ilhas pequenas; a Agenda, as Aprovações, o Trabalho do OneJur e o centro do cabeçalho também.
 - Não leva: `homeTiles`, `attentionGroups`, `somethingForMe`, `one-work-line.tsx`, a ação `readPendingCenter` com o seu relógio de 60 s, as leituras repetidas.
 
 **Estado guardado, tipos de trabalho e telas.**
@@ -1296,17 +1296,17 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
   - o centro do cabeçalho;
   - `/agenda`: os calendários de prazos, audiências, sessões, publicações e reuniões, e os de tarefas e conteúdo quando F11 e F12 chegarem; os modos, as pessoas, adicionar, o painel do dia, a lista de audiências, o link ICS, o e-mail da manhã;
   - `/aprovacoes`;
-  - `/trabalho-do-onejuri`.
+  - `/trabalho-do-onejur`.
 
 **Testes e orçamentos.**
 
 - O número do cabeçalho é igual à lista, e "Para conferir" aparece mas não conta.
 - Cada parte falha sozinha: o Hoje nunca cai inteiro.
-- O estado vazio diz que o Onejuri espera o primeiro caso.
+- O estado vazio diz que o OneJur espera o primeiro caso.
 - Uma aba parada e visível lê a marca uma vez por minuto com o socket e três vezes sem ele; escondida, não lê nada; nenhum outro pedido.
 - O início com a casca mais 60 kB; o tempo de servidor do início no 95º percentil abaixo de 300 ms na homologação [a: meta da revisão, a medir em F9].
 
-**Pronto quando:** uma pessoa abre o Hoje e vê só o que ela faz ou decide, o que o Onejuri fez, a agenda de prazos, audiências e reuniões, e decide o que o escritório pediu para conferir.
+**Pronto quando:** uma pessoa abre o Hoje e vê só o que ela faz ou decide, o que o OneJur fez, a agenda de prazos, audiências e reuniões, e decide o que o escritório pediu para conferir.
 
 **Dias:** 9 a 14,5.
 
@@ -1398,7 +1398,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 
 ### F10 · Financeiro
 
-**Objetivo.** Os livros do escritório, os honorários e custos do caso, o dinheiro do cliente, os relatórios e o fechamento, o contador, e os lembretes de cobrança em nome do escritório, com a linha do dinheiro intacta: o Onejuri lê, calcula, prepara e avisa, e nunca move dinheiro nem cria cobrança.
+**Objetivo.** Os livros do escritório, os honorários e custos do caso, o dinheiro do cliente, os relatórios e o fechamento, o contador, e os lembretes de cobrança em nome do escritório, com a linha do dinheiro intacta: o OneJur lê, calcula, prepara e avisa, e nunca move dinheiro nem cria cobrança.
 
 **Domínios e grupos de paridade.** `financeiro` FIN1 a FIN91, com os lembretes (FIN33 a FIN40) que o inventário de trabalho também listava.
 
@@ -1425,7 +1425,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 **Pronto quando:**
 
 1. quem decide pelo escritório abre os livros e dá os níveis de leitura;
-2. um extrato importado é conciliado pelo Onejuri;
+2. um extrato importado é conciliado pelo OneJur;
 3. a conta do cliente vira recibo;
 4. um alvará é dividido e prestado;
 5. o cliente recebe o lembrete do honorário combinado, no nome do escritório, com o Pix do escritório.
@@ -1469,7 +1469,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 - Nunca uma média de menos de cinco.
 - Jornadas.
 
-**Pronto quando:** o escritório organiza o trabalho em tarefas e POPs, com o Onejuri aplicando o POP de abertura; vê os números e as metas; fecha a folha; publica uma vaga e recebe currículos lidos pelo Onejuri.
+**Pronto quando:** o escritório organiza o trabalho em tarefas e POPs, com o OneJur aplicando o POP de abertura; vê os números e as metas; fecha a folha; publica uma vaga e recebe currículos lidos pelo OneJur.
 
 **Dias:** 18,5 a 29. Os blocos da gestão, menos a saída da carteira inteira, que vai a F9 (1 a 1,5), mais 2 a 3 de itens em aberto: a tarefa proposta pela IA a partir de uma conversa e o passo "avisar o cliente" num POP.
 
@@ -1481,7 +1481,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 
 **Objetivo.** O Funil, as Retomadas, os Segmentos, a origem do lead e o pedido de indicação, os Resultados por canal com o canal dos custos, o Conteúdo com as Artes, o site de cada escritório e o Radar geral.
 
-**Domínios e grupos de paridade.** `marketing-crm` 1.1 a 1.8 e 1.10. Pessoas está em F3; os leads do próprio Onejuri, em F8. Mais o que as frentes deixaram para a versão nova:
+**Domínios e grupos de paridade.** `marketing-crm` 1.1 a 1.8 e 1.10. Pessoas está em F3; os leads do próprio OneJur, em F8. Mais o que as frentes deixaram para a versão nova:
 
 - As regras das Artes dos commits 73787cca e 4ab3efcb:
   - um número citado nunca fica sozinho numa linha;
@@ -1508,7 +1508,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
   - as marcas `funil`, `conteudo`, `site`; cerca de 11 tipos de atenção e 16 do registro.
 - Tipos de trabalho: as linhas F12 da tabela da seção 4.5, mais `mkt.art_draw`.
 - Telas: Funil (desenhado como funil), Retomadas, Segmentos, Resultados, Conteúdo com as Artes, Site (domínio, membros, artigos, diagnóstico, prévia), Radar; os nomes dos grupos no menu de listas de Pessoas (U4).
-- Infraestrutura: a borda com TLS sob demanda (Caddy `on_demand_tls` com `ask` a um endereço do Onejuri que confirma o nome) e a pasta dos sites no VPS, quando o dono der o domínio dos sites e o DNS curinga. Fica combinada com o `borda.sh` do Orkestree; foi escrita nos commits df7c2079 e a28105e3 e nunca aplicada.
+- Infraestrutura: a borda com TLS sob demanda (Caddy `on_demand_tls` com `ask` a um endereço do OneJur que confirma o nome) e a pasta dos sites no VPS, quando o dono der o domínio dos sites e o DNS curinga. Fica combinada com o `borda.sh` do Orkestree; foi escrita nos commits df7c2079 e a28105e3 e nunca aplicada.
 
 **Testes e orçamentos.**
 
@@ -1523,7 +1523,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 
 **Pronto quando:**
 
-1. o Onejuri move os cartões do Funil pelo que a conversa registra, e as retomadas saem no horário;
+1. o OneJur move os cartões do Funil pelo que a conversa registra, e as retomadas saem no horário;
 2. a semana de conteúdo é planejada, escrita no tamanho certo e desenhada;
 3. o advogado aprova;
 4. o site do escritório é montado e publicado no subdomínio (no domínio do escritório pelo CNAME, quando houver).
@@ -1538,7 +1538,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 
 **Objetivo.** O primeiro módulo como fatia e esquema próprios, atrás do contrato do registro:
 
-- os fatos e as regras do caso do passageiro: qualificação, plano das ações, família na vara cível com o aceite, foro, valor, Tema 1.417 com o clima lido pelo Onejuri, reclamação prévia, entrevista;
+- os fatos e as regras do caso do passageiro: qualificação, plano das ações, família na vara cível com o aceite, foro, valor, Tema 1.417 com o clima lido pelo OneJur, reclamação prévia, entrevista;
 - os voos do caso pelo registro da ANAC (VRA) e pela FlightAware a pedido;
 - a parte do passageiro no roteiro do chat (a entrada, quem viajou junto, o aviso do voo; o resto do roteiro vale para qualquer caso e fica em F3 e F4);
 - a abertura de casos pelo DJEN;
@@ -1584,7 +1584,7 @@ A CI fica verde dentro do orçamento, e o canvas está com o dono.
 **Pronto quando:**
 
 1. um escritório com o módulo recebe um passageiro pela conversa;
-2. o Onejuri confere o voo no registro oficial, qualifica, decide o foro e o tipo de ação pelas regras, e escreve a peça com os fatos da viagem;
+2. o OneJur confere o voo no registro oficial, qualifica, decide o foro e o tipo de ação pelas regras, e escreve a peça com os fatos da viagem;
 3. a agência parceira cadastra os seus passageiros e passa ao escritório os que deram o acordo;
 4. a previsão do caso lê os cubos;
 5. um escritório sem o módulo não vê nada disso, nem um lugar vazio para ele.
@@ -1644,7 +1644,7 @@ Fora do total: se o dono mantiver a lista de espera e a newsletter (D5 e D13), m
 
 Além disso, partes foram **movidas sem sair da conta**:
 
-- para F0: a reserva de arquivos, de casos; o mecanismo do que espera e o registro do Onejuri, de trabalho; o sino, o e-mail, a função de auditoria e a configuração, do operador; o catálogo por domínio, do site;
+- para F0: a reserva de arquivos, de casos; o mecanismo do que espera e o registro do OneJur, de trabalho; o sino, o e-mail, a função de auditoria e a configuração, do operador; o catálogo por domínio, do site;
 - para F13: do roteiro do chat do atendimento, só a entrada do passageiro, quem viajou junto e o aviso do voo (0,5 a 1; o resto fica em F4); a abertura pelo DJEN, de casos;
 - para F2 e F5: o mecanismo da linha de 6 a 9 dias acima, dos domínios que só o usam;
 - para F5: o conteúdo padrão, do operador;
@@ -1756,20 +1756,20 @@ A revisão chamou de piso o seu número de reconstrução, 120 a 130 dias, e o d
 
 | Passo do caso | Fase |
 |---|---|
-| O cliente escreve no WhatsApp do escritório; o Onejuri atende como o assistente virtual do escritório, encaminha pela área e abre o caso | F4, F3 |
-| Os documentos são lidos e conferidos pelo Onejuri; a procuração sai no papel timbrado e o cliente assina | F3, F2 |
-| O relato vem antes da peça; a peça é escrita pelo Onejuri, revisada pelo advogado ou aprovada pelo Onejuri conforme a autonomia que o escritório escolheu, e emitida no papel do escritório | F5 |
-| O pacote de protocolo é montado para o sistema do tribunal, e o advogado protocola pela forma que escolheu: à mão com o guia, desde o primeiro dia; ou com o navegador do Onejuri ou a extensão, depois de a primeira tela de cada sistema ser aprendida com o advogado confirmando antes de qualquer botão que possa enviar | F6 |
+| O cliente escreve no WhatsApp do escritório; o OneJur atende como o assistente virtual do escritório, encaminha pela área e abre o caso | F4, F3 |
+| Os documentos são lidos e conferidos pelo OneJur; a procuração sai no papel timbrado e o cliente assina | F3, F2 |
+| O relato vem antes da peça; a peça é escrita pelo OneJur, revisada pelo advogado ou aprovada pelo OneJur conforme a autonomia que o escritório escolheu, e emitida no papel do escritório | F5 |
+| O pacote de protocolo é montado para o sistema do tribunal, e o advogado protocola pela forma que escolheu: à mão com o guia, desde o primeiro dia; ou com o navegador do OneJur ou a extensão, depois de a primeira tela de cada sistema ser aprendida com o advogado confirmando antes de qualquer botão que possa enviar | F6 |
 | As publicações chegam pelo DJEN; os prazos são contados pela regra e confirmados; as audiências vão para a agenda; o cliente é avisado, também fora da janela de 24 horas, pelo caminho da D55 | F6, F4, F7 |
-| A equipe trabalha pelo Hoje, pela Agenda e pelas Aprovações; o escritório assina o Onejuri; o site e os textos legais existem; a produção tem cópias e alertas | F7, F1, F8, F9 |
+| A equipe trabalha pelo Hoje, pela Agenda e pelas Aprovações; o escritório assina o OneJur; o site e os textos legais existem; a produção tem cópias e alertas | F7, F1, F8, F9 |
 
 **O que esse primeiro escritório ainda não tem:**
 
 - os livros (F10): as seções de dinheiro da página do cliente e o estado do cliente pelos livros ficam escondidos enquanto os livros não forem abertos, como já era no ONE, onde abrir os livros era escolha do escritório; o cartão "Valores em atraso" do Hoje;
 - a gestão e a equipe (F11): as tarefas e os POPs, os números, a controladoria e as Metas, o Time (vínculos, admissão pelo documento, saída marcada com o fim do acesso), a folha, as vagas e o resumo semanal de segunda;
-- o marketing (F12): o Funil, as Retomadas, os Segmentos, os Resultados por canal, o Conteúdo, o site do escritório, o Radar geral e o pedido de indicação no encerramento. Sem as Retomadas, o Onejuri não escreve de novo a quem parou de responder no meio do atendimento ou da entrevista: a retomada de 0207 não volta, e as regras por etapa (3 h, 20 h, perdido em 72 h) chegam com F12;
+- o marketing (F12): o Funil, as Retomadas, os Segmentos, os Resultados por canal, o Conteúdo, o site do escritório, o Radar geral e o pedido de indicação no encerramento. Sem as Retomadas, o OneJur não escreve de novo a quem parou de responder no meio do atendimento ou da entrevista: a retomada de 0207 não volta, e as regras por etapa (3 h, 20 h, perdido em 72 h) chegam com F12;
 - o módulo de passageiros, salvo a decisão D42; e, mesmo com ela, a previsão no topo do caso, que espera a recaptura do mercado na produção (D30);
-- o que cada fornecedor ainda não deu (seção 9): sem o contrato do Serpro, a conferência do CPF de um adulto no Serpro (o nome, o nascimento e a maioridade), e o caso segue com o CPF lido do documento; sem o projeto Google publicado fora do modo de teste, a agenda Google pede uma nova permissão a cada sete dias; sem o cadastro nos PSC, a assinatura em nuvem dos arquivos do pacote, e onde o tribunal pede o arquivo assinado (o Projudi do TJGO) o advogado assina cada arquivo no próprio assinador e protocola à mão, com o guia; com a D42, sem a REDEMET e a FlightAware, o clima lido pelo Onejuri e o voo recente ou no exterior; sem o agregador, o andamento fora de Goiás; sem o acesso ao MNI, o protocolo pelo canal do próprio tribunal;
+- o que cada fornecedor ainda não deu (seção 9): sem o contrato do Serpro, a conferência do CPF de um adulto no Serpro (o nome, o nascimento e a maioridade), e o caso segue com o CPF lido do documento; sem o projeto Google publicado fora do modo de teste, a agenda Google pede uma nova permissão a cada sete dias; sem o cadastro nos PSC, a assinatura em nuvem dos arquivos do pacote, e onde o tribunal pede o arquivo assinado (o Projudi do TJGO) o advogado assina cada arquivo no próprio assinador e protocola à mão, com o guia; com a D42, sem a REDEMET e a FlightAware, o clima lido pelo OneJur e o voo recente ou no exterior; sem o agregador, o andamento fora de Goiás; sem o acesso ao MNI, o protocolo pelo canal do próprio tribunal;
 - o que a resposta da D55 deixa de fora: com (a), nada dos avisos falta, mas a ida ao ar espera o app da Meta e os modelos aprovados pela conta do escritório; com (b), os avisos do processo saem pelo OpenWA também fora da janela, com o risco aceito, e só eles: as transmissões, o marketing e os lembretes de cobrança esperam a API oficial (TR-075), e os modelos da equipe e o relato da audiência pelo WhatsApp esperam o app (item 4.14); com (c), o que não cabe na janela vai por e-mail com o link do cliente, e quem não tem e-mail no caso só recebe o aviso quando escreve.
 
 A saída da carteira inteira (TR-057), que o ONE criou porque sair do produto é um direito, entra em F9, com as folhas que existem no ar (clientes, casos, processos, prazos, audiências e o índice dos documentos); as dos livros e do módulo chegam com F10 e F13.
@@ -1793,7 +1793,7 @@ A saída da carteira inteira (TR-057), que o ONE criou porque sair do produto é
 - a extensão publicada na Chrome Web Store (D33), se algum advogado do primeiro escritório escolher a forma 2;
 - o PSC real, se o tribunal do primeiro escritório pede o arquivo assinado (o Projudi do TJGO), com o cadastro pedido logo que a D54 respondeu (3.3);
 - a REDEMET e a FlightAware, se a D42 trouxer o módulo, pedidas logo que a D54 respondeu;
-- antes do primeiro protocolo pelo navegador do Onejuri ou pela extensão num tribunal real, uma sessão com um advogado naquele sistema (o teste do posto, espera antiga do dono).
+- antes do primeiro protocolo pelo navegador do OneJur ou pela extensão num tribunal real, uma sessão com um advogado naquele sistema (o teste do posto, espera antiga do dono).
 
 ### 8.2 O que vem depois, e em que ordem
 
@@ -1824,7 +1824,7 @@ Somam 94,75 a 145,75 dias de frente, mais cerca de 10% por correrem com um escri
 
 **Ir ao ar com F0 a F9 e seguir com F10, F11, F12 e F13 depois.** Quatro razões:
 
-1. O primeiro escritório real valida, meses antes, o que o Onejuri vende: o cliente atendido no WhatsApp, os papéis conferidos, a peça escrita, os prazos contados, o pacote montado. E as medidas que só ele dá fixam a cota de IA e o tamanho do banco antes de vir o segundo.
+1. O primeiro escritório real valida, meses antes, o que o OneJur vende: o cliente atendido no WhatsApp, os papéis conferidos, a peça escrita, os prazos contados, o pacote montado. E as medidas que só ele dá fixam a cota de IA e o tamanho do banco antes de vir o segundo.
 2. As fases de depois são fatias com esquema próprio (`fin`, `work`, `mkt`, `site`, `pax`). Com funções em arquivos que se reaplicam, migrações que só acrescentam e a homologação alimentada pelo fluxo, construí-las ao lado de um escritório vivo é seguro; custa os cerca de 10% ditos acima.
 3. Tempo não é restrição, mas qualidade e experiência são: uma superfície menor no lançamento é mais fácil de caminhar e de corrigir com quem a usa de verdade.
 4. Muito do que vem depois espera o dono de qualquer forma.
@@ -1859,7 +1859,7 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 | # | Item | Destino |
 |---|---|---|
 | 1.1 | O aceite dos termos no cadastro não é gravado | F1 grava o aceite na criação da conta; os textos esperam o dono (D9) |
-| 1.2 | E-mails de login do produto anterior, sem SMTP próprio | F9: os seis modelos em pt-BR com Onejuri e o Resend como SMTP; espera o domínio (D11) |
+| 1.2 | E-mails de login do produto anterior, sem SMTP próprio | F9: os seis modelos em pt-BR com OneJur e o Resend como SMTP; espera o domínio (D11) |
 | 1.3 | A cobrança nunca rodou no Asaas; faixas, preços, `areas_max` e cota sem valor | F1 constrói no sandbox ou no dublê; os valores e a conta do Asaas esperam o dono (D7) |
 | 1.4 | Resíduo da escada de cobrança herdada | espera o dono (D6); F1 constrói só o que a D6 mantém |
 | 1.5 | Lacunas de segurança lidas no código | resolvido pelo desenho (F0 e F1: AAL2 no banco, papel de operador, visita só leitura, `record_audit` fechado, banir encerra sessões) |
@@ -1872,7 +1872,7 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 | 1.12 | Custódia 1 sem PSC real | espera o dono (cadastro na BirdID e no SerproID, certificado SSL ICP-Brasil do domínio, um advogado com certificado em nuvem); F1 e F6 com o simulador; se a D54 nomear um tribunal que pede o arquivo assinado, o cadastro é pedido logo que ela responde e passa a segurar a ida ao ar (3.3, 8.1) |
 | 1.13 | Privacidade da conta pela metade | D10; F1 constrói o exportar e o pedido de exclusão |
 | 1.14 | Cadastro aberto com o site em lista de espera | D5 |
-| 1.15 | `PRODUCT.md` desatualizado sobre a cobrança | F1 escreve o estado certo no `docs/PRODUCT.md` do Onejuri |
+| 1.15 | `PRODUCT.md` desatualizado sobre a cobrança | F1 escreve o estado certo no `docs/PRODUCT.md` do OneJur |
 | 1.16 | Leituras repetidas por tela | resolvido pelo desenho (uma leitura por parte) |
 | 1.17 | A troca do nome | F0 (script e teste do nome, com o nome no catálogo por `{brand}`) e cada fase nos seus textos; o domínio e a busca no INPI são D11, agora |
 | 1.18 | A identidade visual oficial | espera o dono; até lá o provisório (D12) |
@@ -1910,7 +1910,7 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 | 3.9 | Erros mostrados como vazios | resolvido pelo desenho (F3) |
 | 3.10 | A abertura do link move a marca do caso | resolvido pelo desenho (a abertura fora das marcas) |
 | 3.11 | Empurrar pelo Realtime ou perguntar a marca | resolvido como engenharia (E8): marcas empurradas, com a pergunta como volta; medido em F0 |
-| 3.12 | Se o aviso "o Onejuri está fazendo" segura a tela | D2 (recomendação: não segura) |
+| 3.12 | Se o aviso "o OneJur está fazendo" segura a tela | D2 (recomendação: não segura) |
 | 3.13 | O aviso de 72 horas | D14 |
 | 3.14 | Uma exportação real de um sistema de gestão | depois do ar, com o primeiro escritório, nunca em fixture |
 | 3.15 | Os pontos que a defesa ataca primeiro | depois do ar (recurso novo) |
@@ -1930,7 +1930,7 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 | 4.7 | A assinatura em nuvem nunca rodou contra um PSC | espera o dono (cadastro e certificado); F6 com o simulador |
 | 4.8 | Agenda Google com permissão de sete dias | espera o projeto Google publicado fora de teste (dono) |
 | 4.9 | A extensão por zip com o nome ONE; a consulta real nunca viu a tela | F6 (nome e ícone); a loja é D33; a primeira consulta real depois do ar |
-| 4.10 | O navegador do Onejuri não protocola no PJe | sai como está: o PJe assina só com certificado no PJeOffice do advogado (Res. CNJ 185/2013); a tabela recusa a forma 1 num sistema com login por certificado |
+| 4.10 | O navegador do OneJur não protocola no PJe | sai como está: o PJe assina só com certificado no PJeOffice do advogado (Res. CNJ 185/2013); a tabela recusa a forma 1 num sistema com login por certificado |
 | 4.11 | A meta para uma categoria da triagem sair da sombra | D28 (retirar a amostra por categoria) |
 | 4.12 | O DJEN nunca lido do app publicado; a busca por parte nunca rodou | F6 com o dublê e respostas gravadas com gente inventada, porque o projeto Free não recebe dado de pessoa real (só a vigia, que guarda contagens e endereços, lê a API de verdade); a primeira leitura real é na produção, pelo VPS, com IP brasileiro, na lista de ir ou não ir (8.1); F13 (a busca por parte) |
 | 4.13 | As decisões do mercado precisam ser lidas de novo | D30; a recaptura roda na produção, a partir de F9, e a previsão chega semanas depois de ir ao ar |
@@ -1946,7 +1946,7 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 
 | # | Item | Destino |
 |---|---|---|
-| 5.1 | O app do Onejuri na Meta | espera o dono; depois, 1 a 2 dias (respostas reais nos contratos, o Signup, os modelos, a foto do perfil) |
+| 5.1 | O app do OneJur na Meta | espera o dono; depois, 1 a 2 dias (respostas reais nos contratos, o Signup, os modelos, a foto do perfil) |
 | 5.2 | Modelos aprovados pela Meta | espera o app e a submissão pela conta de cada escritório |
 | 5.3 | As chaves VAPID de produção | F9 |
 | 5.4 | As chaves do OpenWA no ambiente novo | F4 (o contêiner em `infra/`, sem Chatwoot) e F9; D34 |
@@ -2014,7 +2014,7 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 |---|---|---|
 | 8.1 | FIN-A1 termos de honorários por área e tipo de caso | F10, depois do canvas (dono) |
 | 8.2 | FIN-A2 centros de custo por área | F10, no mesmo canvas |
-| 8.3 | FIN-A3 o trabalho do Onejuri aparecendo como tarefa em "Para cobrar ou informar" | resolvido pelo desenho em F10 (a linha só quando a régua está desligada ou terminou) |
+| 8.3 | FIN-A3 o trabalho do OneJur aparecendo como tarefa em "Para cobrar ou informar" | resolvido pelo desenho em F10 (a linha só quando a régua está desligada ou terminou) |
 | 8.4 | FIN-A4 console do operador para o plano de contas, os caminhos e os números | depois do ar; até lá, por migração |
 | 8.5 | FIN-A5 extrato CSV de colunas desconhecidas | depois do ar |
 | 8.6 | FIN-A6 contas antigas de colunas desconhecidas | depois do ar, com um cabeçalho real |
@@ -2034,8 +2034,8 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 | 8.20 | FIN-A20 a guarda contada do movimento | D10 (o curador confirma) |
 | 8.21 | FIN-A21 o CNPJ do recibo vindo da cobrança do ONE | resolvido pelo desenho (o documento do escritório em `core.firm_profile`) |
 | 8.22 | FIN-A22 a regra do lint não cobre tudo | resolvido pelo desenho (a fatia inteira, simétrica, mais o teste de catálogo) |
-| 8.23 | FIN-A23 documentos desatualizados | F10 (o `PRODUCT.md` do Onejuri diz o que os livros fazem e a linha do dinheiro desde 2026-12-03) |
-| 8.24 | FIN-A24 o trabalho do Onejuri nos livros contado pela metade | D22 |
+| 8.23 | FIN-A23 documentos desatualizados | F10 (o `PRODUCT.md` do OneJur diz o que os livros fazem e a linha do dinheiro desde 2026-12-03) |
+| 8.24 | FIN-A24 o trabalho do OneJur nos livros contado pela metade | D22 |
 
 ### 9.9 Módulo Direito do Passageiro
 
@@ -2103,7 +2103,7 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 | 11.5 | Textos do início vencidos (piloto e protocolo) | F8, aprovados pelo dono (D13) |
 | 11.6 | A frase da marca desencontrada | D12; o `BRAND` lido em todo lugar (F0) |
 | 11.7 | A empresa que opera ausente do rodapé | D9; F8 |
-| 11.8 | Canais de suporte vazios | espera o dono (o WhatsApp ou o e-mail de suporte do Onejuri) |
+| 11.8 | Canais de suporte vazios | espera o dono (o WhatsApp ou o e-mail de suporte do OneJur) |
 | 11.9 | Rastreadores e conversões | D13 |
 | 11.10 | Domínio e remetente | D11 |
 | 11.11 | E-mails do login do produto anterior | F9 (D11) |
@@ -2188,7 +2188,7 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 
 | O quê | Tamanho no ONE [m] | Por quê |
 |---|---|---|
-| O Chatwoot inteiro: pacote, rotas, painel, tabelas e colunas `chatwoot_*`, a seção do painel antigo, a pilha no VPS | cerca de 12.200 linhas, 6 tabelas, 29 funções, 4 contêineres, 725 MB | o dono decidiu em 2026-12-03 que a tela própria do atendimento substitui o painel; o Onejuri nasce com ela |
+| O Chatwoot inteiro: pacote, rotas, painel, tabelas e colunas `chatwoot_*`, a seção do painel antigo, a pilha no VPS | cerca de 12.200 linhas, 6 tabelas, 29 funções, 4 contêineres, 725 MB | o dono decidiu em 2026-12-03 que a tela própria do atendimento substitui o painel; o OneJur nasce com ela |
 | O kit `packages/atendimento` (robô, modelos, `gerado/`, `escolhas.json`) | o robô de 2.566 linhas nunca ligado | nunca rodou; só os arquivos do OpenWA vão para `infra/` |
 | O chat de teste antigo (`test_chats`, `lib/test-chat`, `app/t/[token]/test-chat.tsx`, o provedor `test`) | 12 funções | decisão do dono de 2026-11-11; o celular de teste do atendente o substitui; as ferramentas do escritório de teste e o tribunal de teste ficam |
 | O Inngest (pacote, rota, passo do deploy, chave) | 30 simulações em testes, cerca de 157 pacotes no lockfile | não guarda nada desde 2026-11-14 |
@@ -2204,9 +2204,9 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 | Os provedores OpenAI e OpenRouter e `strict-schema` | 598 linhas e 366 de testes | nenhuma versão de instrução os nomeia |
 | O MUI e o Emotion na área logada, no site e nas páginas por token; `@mui/lab` em beta; os 686 ícones sem uso; 6 dependências sem import; o CSS de componentes que nunca aparecem; a camada branca e o portão de montagem | primeira carga de 469 a 772 kB | o kit sobre Tailwind e primitivas MIT (E11) |
 | Os 15 arquétipos de site sem uso, `green.css`, `orange.css`, `purple.css`, o espelho `native`, o GSAP e as cinco skills do GSAP, `formik` e `yup` | 1.345 linhas de arquétipos | o site estático com o kit; o movimento em CSS |
-| Os documentos e textos do produto anterior: `docs/BILLING*.md`, `SEO.md`, `TRACKING.md`, `HOME-COPY.md`, o `DEPLOY.md` do flyee.club, os modelos de e-mail com "FlyeeClub", as linhas de Stripe e flyee.club no `.env.example` e no `.vercelignore` | 7 documentos, cerca de 2.040 linhas | o Onejuri escreve os seus |
+| Os documentos e textos do produto anterior: `docs/BILLING*.md`, `SEO.md`, `TRACKING.md`, `HOME-COPY.md`, o `DEPLOY.md` do flyee.club, os modelos de e-mail com "FlyeeClub", as linhas de Stripe e flyee.club no `.env.example` e no `.vercelignore` | 7 documentos, cerca de 2.040 linhas | o OneJur escreve os seus |
 | `stash@{0}`, a reforma da casca pública do produto anterior | | fora do plano desde o M0 |
-| A escada de cobrança herdada fora do que a D6 mantém: acesso avulso, concessões, adicionais (`modules`, `subscription_modules`), camada de moeda, garantia, atribuição, eventos de conversão, prévia da oferta | cerca de 10.400 linhas, 12 tabelas (9 vazias) | o Onejuri cobra uma assinatura; o resto só faria falta se uma venda pedisse (D6) |
+| A escada de cobrança herdada fora do que a D6 mantém: acesso avulso, concessões, adicionais (`modules`, `subscription_modules`), camada de moeda, garantia, atribuição, eventos de conversão, prévia da oferta | cerca de 10.400 linhas, 12 tabelas (9 vazias) | o OneJur cobra uma assinatura; o resto só faria falta se uma venda pedisse (D6) |
 | A newsletter, os comentários do blog, `news` e `members`, o grupo de tradução da ajuda | 0 linhas em produção, o que não decide nada num produto que não foi lançado | D13, recomendação ainda sem resposta (seção 10.2) |
 | As cerca de 21 funções sem chamador e as correções de dado que rodaram uma vez | | nada as chama |
 | O tribunal de reprise do piloto | nunca construído | o piloto acabou (decisão 3 do usuário) |
@@ -2240,7 +2240,7 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 
 **Um alocador de números de migração.**
 
-- `npm run db:new <assunto>` roda `scripts/db-new.mjs`. O estado do alocador mora fora da árvore versionada, em `$(git rev-parse --git-common-dir)/onejuri/migracoes.json`, que todas as worktrees desta máquina partilham; o script toma uma trava exclusiva (um arquivo criado em modo exclusivo) ao lado dele.
+- `npm run db:new <assunto>` roda `scripts/db-new.mjs`. O estado do alocador mora fora da árvore versionada, em `$(git rev-parse --git-common-dir)/onejur/migracoes.json`, que todas as worktrees desta máquina partilham; o script toma uma trava exclusiva (um arquivo criado em modo exclusivo) ao lado dele.
 - Com a trava, ele lê esse arquivo, reserva o próximo número, grava nele, acrescenta a linha "número · sessão · assunto · data" ao `NUMEROS.md` da própria worktree, cria o arquivo da migração e solta a trava. Um `NUMEROS.md` versionado, que fica velho em cada ramo, nunca é a fonte do próximo número.
 - O `NUMEROS.md` tem `merge=union` no `.gitattributes`, e a sessão faz o commit da sua linha junto com a sua migração. Nenhuma sessão trabalha no checkout principal, e ninguém faz commit nele.
 - Uma sessão fora desta máquina (o Codex noutro lugar, uma sessão na nuvem) não cria migração numerada.
@@ -2305,10 +2305,10 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 
 ### 12.2 Do usuário, agora, antes de F1 e nesta ordem
 
-Nada do plano novo precisa dos dados ou dos segredos do ONE antigo, e guardá-los até o Onejuri ir ao ar (de 6 a 21 meses, pelo calendário da seção 7.5) deixaria viva uma superfície com dados pessoais e chaves num servidor dividido. Por isso tudo sai agora, depois de lidas as linhas da plataforma.
+Nada do plano novo precisa dos dados ou dos segredos do ONE antigo, e guardá-los até o OneJur ir ao ar (de 6 a 21 meses, pelo calendário da seção 7.5) deixaria viva uma superfície com dados pessoais e chaves num servidor dividido. Por isso tudo sai agora, depois de lidas as linhas da plataforma.
 
 1. Desligar os workflows de CI e de Deploy do repositório antigo (`onedeveloperapp/one-platform`): um push publicaria de novo na Vercel e no relógio do VPS.
-2. Tirar a chave de entrega antiga do `authorized_keys` do usuário `one` no VPS (o comando forçado dela aceita um pacote com o próprio `compose.yml` e o sobe com Docker, o que equivale a root num servidor dividido com o Orkestree; a chave nova do Onejuri não reabre esse acesso, porque o `receber.sh` aceita só o pacote do app e recusa compose, Dockerfile e volume, 3.1) e apagar do repositório antigo os segredos e as variáveis `ONE_VPS_CLOCK_KEY`, `ONE_VPS_SSH`, `ONE_VPS_KNOWN_HOSTS`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` e `PRODUCTION_URL`.
+2. Tirar a chave de entrega antiga do `authorized_keys` do usuário `one` no VPS (o comando forçado dela aceita um pacote com o próprio `compose.yml` e o sobe com Docker, o que equivale a root num servidor dividido com o Orkestree; a chave nova do OneJur não reabre esse acesso, porque o `receber.sh` aceita só o pacote do app e recusa compose, Dockerfile e volume, 3.1) e apagar do repositório antigo os segredos e as variáveis `ONE_VPS_CLOCK_KEY`, `ONE_VPS_SSH`, `ONE_VPS_KNOWN_HOSTS`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` e `PRODUCTION_URL`.
 3. Tirar das variáveis do projeto Vercel antigo (`one-platform`) `VAULT_KEYS`, a chave de serviço do Supabase e `ANTHROPIC_API_KEY`, e apagar o projeto.
 4. **Feito pelo Claude em 2026-12-08.** As linhas da plataforma foram lidas do projeto Supabase antigo, numa transação só de leitura e sem tocar nenhuma tabela de escritório, para `C:\AppsProjects\_sementes-one-2026-12-08`, fora da pasta temporária e fora dos dois repositórios (o `LEIAME.md` diz o que tem): 33 tabelas e 11.264 linhas, entre elas `prompt_versions` (115 versões, 2 delas gravadas depois da cópia das 03:00 UTC), `module_versions`, `piece_kinds`, os modelos e as fontes sem escritório (`draft_templates` e `legal_sources` com o escritório vazio), os dados de referência dos tribunais, os calendários forenses, os aeroportos e as companhias, e `platform_settings`, onde ficam os preços de IA (`ai_prices` é uma chave dela, não uma tabela). As colunas que apontam para uma conta de pessoa (`created_by`, `updated_by`) saíram. O `manifesto.json` tem a contagem e o sha256 de cada tabela; uma segunda leitura do projeto deu os mesmos 33 hashes; nenhuma linha leva escritório; a busca por CPF, número de processo, e-mail, telefone e inscrição na OAB achou só exemplos sequenciais. Contra a cópia local `C:\AppsProjects\_backup-one-2026-12-08`, depois de igualar o formato das datas e dos números, sobram só as linhas gravadas depois das 03:00 UTC: 2 versões de instrução e 1 troca de ativa, 3 migrações, 2 comarcas, 11 áreas do foro, a amostragem diária dos sistemas de tribunal, os números do radar e as duas batidas. Antes do passo 5, basta conferir que a pasta continua com os 33 arquivos e o manifesto.
 5. Com o sim do dono à D49: apagar o projeto Supabase antigo (ou, se o dono quiser guardá-lo um tempo, girar as chaves e a senha e pausá-lo: um projeto pausado do plano gratuito pode ser restaurado por até um ano) e apagar a cópia local `C:\AppsProjects\_backup-one-2026-12-08`, que tem dados pessoais.
@@ -2318,10 +2318,10 @@ Nada do plano novo precisa dos dados ou dos segredos do ONE antigo, e guardá-lo
    3. rodar `docker compose down -v` em `one-relogio` e em `atendimento-one` (o Postgres do Chatwoot guarda cópias de conversas de clientes);
    4. rodar `docker network rm borda-one`;
    5. apagar `/opt/atendimento/one`, com `segredos/relogio.env`, que tem a chave de serviço e `VAULT_KEYS`;
-   6. conferir que nenhum projeto compose do Onejuri vai usar os nomes `one-relogio` ou `atendimento-*`.
+   6. conferir que nenhum projeto compose do OneJur vai usar os nomes `one-relogio` ou `atendimento-*`.
 7. Apagar o app do ONE no Inngest.
 8. Apagar as pastas de bancos de teste do repositório antigo nesta máquina (cerca de 9,7 GB em `.cache/db-embedded`), só as que nenhuma sessão usa.
-9. Só então, conferir quantos projetos gratuitos ativos a conta tem em todas as organizações em que é dona ou administradora (o limite é de dois, e os pausados não contam) e criar o projeto Free do Onejuri (seção 3.3).
+9. Só então, conferir quantos projetos gratuitos ativos a conta tem em todas as organizações em que é dona ou administradora (o limite é de dois, e os pausados não contam) e criar o projeto Free do OneJur (seção 3.3).
 10. Revogar na origem, sem esperar o sim da D49 (pode vir logo depois do passo 4, porque nenhum passo seguinte precisa das chaves antigas): a `ANTHROPIC_API_KEY` de produção, no console da Anthropic; o `VERCEL_TOKEN`, nas configurações da conta da Vercel, provavelmente a mesma em que o projeto novo vai nascer; os tokens de sandbox da D4Sign e da ZapSign que o cofre antigo selou, nos dois fornecedores; e qualquer outra chave de fornecedor que o ONE usou, pelos nomes do `CLAUDE.md` antigo e do `apps/web/.env.example` (nunca um valor), onde existirem: `GEMINI_API_KEY`, `RESEND_API_KEY`, `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN`, `META_APP_SECRET` e `META_CAPI_TOKEN`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GA4_API_SECRET`, `JUDIT_API_KEY`, `ESCAVADOR_API_TOKEN`, `SERPRO_CONSUMER_SECRET`, `PSC_BIRDID_CLIENT_SECRET`, `PSC_SERPROID_CLIENT_SECRET`, `FLIGHTAWARE_API_KEY`, `REDEMET_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `STRIPE_SECRET_KEY` e as do Inngest. Depois que o passo 4 não precisar mais dele, apagar o `apps/web/.env.local` do repositório antigo. Uma chave revogada na origem não volta a valer, mesmo que uma cópia dela sobre num disco.
 
 ### 12.3 O que fica
@@ -2394,30 +2394,30 @@ Só decisões verdadeiras. As 97 dos inventários foram juntadas quando repetiam
 | # | Decisão | Recomendação | Responder antes de |
 |---|---|---|---|
 | D1 | A nova letra das regras de engenharia do `CLAUDE.md`: a 5, com o escritório e a agência vindos da sessão, e a 6 (seção 1.3), com a exceção da transmissão de uma resposta curta de IA e sem a rodada enquanto o produto é usado: com o trabalhador parado, a resposta ao cliente no WhatsApp, a conferência de documentos e os avisos esperam na fila até ele voltar, com alerta em até 15 minutos; a 2, se D10 aceitar a guarda; a 12 (ícones importados pelo nome, um registro só para o menu); funções, políticas e gatilhos como arquivos que se reaplicam; a entrega que espera a CI, sem prévia por pull request até F9 (ou desde F3, com a U8); produção e homologação só pelo fluxo; sem Drizzle nem Inngest; o autor dos commits, depois da medida 15 da seção 13.1; o Node 24 no lugar do 22; e as linhas de pilha do `apps/web/CLAUDE.md` (o kit sobre Tailwind e primitivas MIT no lugar do MUI, zod no lugar de Formik e Yup, o catálogo por domínio) | aceitar | F0 (o `CLAUDE.md` novo) |
-| D2 | O canvas do kit, das duas telas de referência (o início e o caso) e do início do site público, que F8 refaz sem MUI: como uma parte carrega e falha, o "conferido às", sem camada branca, a página do cliente no celular na marca do escritório, o painel da aba carregado ao abrir, se "o Onejuri está fazendo" segura a tela | aprovar; o aviso não segura a tela: o topo diz o andamento e as ações que não mexem na mesma coisa ficam livres | as telas de F1 |
+| D2 | O canvas do kit, das duas telas de referência (o início e o caso) e do início do site público, que F8 refaz sem MUI: como uma parte carrega e falha, o "conferido às", sem camada branca, a página do cliente no celular na marca do escritório, o painel da aba carregado ao abrir, se "o OneJur está fazendo" segura a tela | aprovar; o aviso não segura a tela: o topo diz o andamento e as ações que não mexem na mesma coisa ficam livres | as telas de F1 |
 | D3 | O segundo fator obrigatório para todas as pessoas de um escritório, cadastrado antes de fundar ou aceitar o convite | sim: o banco passa a exigir AAL2 em toda leitura de dado de escritório | F1 |
 | D4 | A recuperação: dois fatores por conta; duas contas de operador desde o primeiro dia, com autenticadores em aparelhos diferentes; um roteiro de emergência escrito (SQL como `postgres`, auditado) | sim; zerar o fator de alguém continua ato do operador com fator e motivo | F1 |
 | D5 | O cadastro só por convite do operador até haver preço no Asaas, e a ação principal do site "Falar com a equipe" (o contato gravado e avisado ao operador; "Entrar" no cabeçalho) | sim; o cadastro aberto volta com o preço | F1 e F8 |
 | D6 | O que fica da escada de cobrança herdada | a assinatura recorrente em reais no Asaas, faixas como dado, cupons, Pix e cartão, carência, cortesia do operador; saem acesso avulso, concessões, adicionais (`modules`, `subscription_modules`), moeda, garantia, atribuição, eventos de conversão; parcelas só se houver plano anual. O monitor de voo, que o ONE vendia como adicional, fica só como recurso de faixa (`monitor_voo` nos limites do plano); se o dono o quiser à parte, fica um adicional só, `billing.addons`, com uma linha por assinatura que soma limites (cerca de 1 dia em F1) | F1 |
 | D7 | Os termos comerciais: faixas, preços, limites (com `areas_max`), a conta do Asaas; a cota de IA por faixa, o que conta nela e o que acontece no limite; o financeiro em todas as faixas, com uma chave nos direitos; o monitor de voo como recurso de faixa ou como o adicional da D6, e o plano da FlightAware; o WhatsApp Web no preço da faixa que o permite (300 a 500 MB por número) | definir antes do primeiro escritório real, ou dar cortesia a ele; tudo conta na cota, inclusive o resumo da noite; aviso aos 80%; no limite, o que ninguém espera aguarda e o que uma pessoa espera passa a uma pessoa (configuração da faixa em `billing.plans`, com essa recomendação como padrão até a resposta); a parte usada em porcentagem; perguntar à FlightAware sobre o uso B2B (Standard ou Premium) | F9 (os mecanismos existem desde F1 e F2 com valores provisórios) |
 | D8 | O módulo dado pelo operador, não vendido no checkout, até depois do lançamento | sim | F1 |
-| D9 | Os textos legais (termos, privacidade, cookies) com o nome Onejuri e a empresa que opera (nome, CNPJ, cidade, também no rodapé); os textos que o cliente aceita no link; as palavras antes da cláusula da agência; o aceite gravado no cadastro e um novo aceite a cada versão | encomendar já, junto com as obrigações de operador de dados (D56), ao mesmo advogado; publicar como versão 1 antes de qualquer escritório | F9 (segura a ida ao ar) |
+| D9 | Os textos legais (termos, privacidade, cookies) com o nome OneJur e a empresa que opera (nome, CNPJ, cidade, também no rodapé); os textos que o cliente aceita no link; as palavras antes da cláusula da agência; o aceite gravado no cadastro e um novo aceite a cada versão | encomendar já, junto com as obrigações de operador de dados (D56), ao mesmo advogado; publicar como versão 1 antes de qualquer escritório | F9 (segura a ida ao ar) |
 | D10 | Os direitos do titular e a guarda | a própria pessoa exporta os seus dados; a exclusão por pedido, executada pelo operador, respondida em até 15 dias (a conferir com o jurídico); entradas por 12 meses (o mínimo do Marco Civil é 6); auditoria enquanto cliente e 5 anos depois; a saída das execuções de IA por 30 dias ou enquanto uma aprovação espera (muda a regra 2); ao apagar uma pessoa, limpar corpos, mídias, nomes e saídas de IA das conversas, guardando datas e contagens; conversas de quem nunca virou cliente apagadas 24 meses depois da última mensagem; os livros guardados 6 anos contados do movimento, alongados para menor, e o repasse em 5 dias úteis, conferidos pelo curador | F1 (o mecanismo); os valores antes de F9 |
-| D11 | O domínio e os endereços | a busca do nome no INPI (classes 9, 42 e 45), que só confirma que o nome pode ser registrado: o nome Onejuri é decisão do usuário de 2026-12-08 e não se reabre, e um conflito achado volta ao dono; `onejuri.com.br`; o site na raiz e o app em `app.onejuri.com.br`, fora do índice; os e-mails de um subdomínio verificado no Resend, que também é o SMTP do login (o plano gratuito até passar de 100 e-mails por dia, então o de US$ 20, pelo inventário do operador); o certificado SSL ICP-Brasil para os PSC; para os sites dos escritórios, um domínio registrável só para eles, com DNS por API para o curinga, servidos pelo VPS com TLS sob demanda, e o domínio próprio do escritório por CNAME do `www` | agora, antes de o script do nome rodar em F0: a busca no INPI e o registro do domínio, porque dele dependem os e-mails de login, o endereço impresso em cada página de documento emitido, o cadastro nos PSC, a verificação do Google, a loja do Chrome e o app da Meta; o remetente no Resend pode esperar F9 |
-| D12 | O logo provisório e a frase da marca | a marca de hoje mais "Onejuri" em Urbanist ExtraBold, em traços; a frase "A automação com IA do escritório de contencioso de massa."; a identidade oficial depois troca só os quatro SVG | F8 |
-| D13 | O que o site diz e o funil herdado | nenhum rastreador no lançamento (com campanha, o consentimento antes de carregar, e nenhuma conversão para a Meta antes do parecer); ajuda e blog como artigos do operador, os links escondidos até o primeiro; sem comentários, newsletter nem atribuição; os comunicados aos escritórios ficam, simples (a identidade sugeria tirar, o operador manter); a frase sobre protocolo: "O Onejuri monta o pacote de protocolo. O advogado protocola com o próprio login, ou aprova o lote que o Onejuri envia na tela do tribunal; onde o tribunal abre o canal oficial, o Onejuri protocola por ele, como o escritório escolheu" (a frase anterior, "protocola só o lote que um advogado aprovou", contrariava a decisão `file_lawsuit` de 2026-11-05: pelo canal oficial, o Onejuri protocola sozinho por padrão); a medição, se houver, com consentimento antes (os 0 a 1,5 dias ficam em F8 até a resposta); manter "o escritório escolhe o que uma pessoa revisa"; tirar "faz o resto" e "advogado no controle de cada decisão" (CFOAB, Recomendação 001/2024, item 3.1); o início sem o piloto e com as três formas de protocolar | F8 |
+| D11 | O domínio e os endereços | a busca do nome no INPI (classes 9, 42 e 45), que só confirma que o nome pode ser registrado: o nome OneJur é decisão do usuário de 2026-12-08 e não se reabre, e um conflito achado volta ao dono; `onejur.com.br`; o site na raiz e o app em `app.onejur.com.br`, fora do índice; os e-mails de um subdomínio verificado no Resend, que também é o SMTP do login (o plano gratuito até passar de 100 e-mails por dia, então o de US$ 20, pelo inventário do operador); o certificado SSL ICP-Brasil para os PSC; para os sites dos escritórios, um domínio registrável só para eles, com DNS por API para o curinga, servidos pelo VPS com TLS sob demanda, e o domínio próprio do escritório por CNAME do `www` | agora, antes de o script do nome rodar em F0: a busca no INPI e o registro do domínio, porque dele dependem os e-mails de login, o endereço impresso em cada página de documento emitido, o cadastro nos PSC, a verificação do Google, a loja do Chrome e o app da Meta; o remetente no Resend pode esperar F9 |
+| D12 | O logo provisório e a frase da marca | a marca de hoje mais "OneJur" em Urbanist ExtraBold, em traços; a frase "A automação com IA do escritório de contencioso de massa."; a identidade oficial depois troca só os quatro SVG | F8 |
+| D13 | O que o site diz e o funil herdado | nenhum rastreador no lançamento (com campanha, o consentimento antes de carregar, e nenhuma conversão para a Meta antes do parecer); ajuda e blog como artigos do operador, os links escondidos até o primeiro; sem comentários, newsletter nem atribuição; os comunicados aos escritórios ficam, simples (a identidade sugeria tirar, o operador manter); a frase sobre protocolo: "O OneJur monta o pacote de protocolo. O advogado protocola com o próprio login, ou aprova o lote que o OneJur envia na tela do tribunal; onde o tribunal abre o canal oficial, o OneJur protocola por ele, como o escritório escolheu" (a frase anterior, "protocola só o lote que um advogado aprovou", contrariava a decisão `file_lawsuit` de 2026-11-05: pelo canal oficial, o OneJur protocola sozinho por padrão); a medição, se houver, com consentimento antes (os 0 a 1,5 dias ficam em F8 até a resposta); manter "o escritório escolhe o que uma pessoa revisa"; tirar "faz o resto" e "advogado no controle de cada decisão" (CFOAB, Recomendação 001/2024, item 3.1); o início sem o piloto e com as três formas de protocolar | F8 |
 | D14 | O aviso de 72 horas antes da produção | confirmar a 0147 como regra: no sim ao alerta não abre caso; num caso aberto à mão, as ações esperam um sócio ou advogado liberar com motivo; atualizar o texto da decisão | F3 |
 | D15 | A reclamação prévia em caso de área | regra do módulo de passageiros; o roteiro da área diz o seu próprio passo anterior | F3 |
-| D16 | O tempo de resposta da equipe | no horário do escritório (dias úteis de Brasília, a faixa da operação, 8h às 20h por padrão), com o tempo corrido na nota do cartão; o do Onejuri, corrido | F4 |
+| D16 | O tempo de resposta da equipe | no horário do escritório (dias úteis de Brasília, a faixa da operação, 8h às 20h por padrão), com o tempo corrido na nota do cartão; o do OneJur, corrido | F4 |
 | D17 | Ponto e férias na paridade da Equipe | não (segunda versão) | F11 |
 | D18 | Os lembretes de cobrança e o alerta contra golpe | lembrar por padrão só honorários contratuais e reembolsos; êxito só se o escritório ligar; o lembrete nomeia o contrato e a parcela, nunca um valor liberado; o alerta: "O escritório nunca pede pagamento para liberar um valor da sua ação. O lembrete de pagamento só fala de honorários combinados com você, com o Pix em nome do escritório."; o dono relê os dois textos juntos antes de submeter no app da Meta | F10 |
-| D19 | Um meio de pagamento para o escritório cobrar (o Asaas da conta do escritório ou outro) | não: seria o Onejuri cobrar em nome do escritório, contra a linha do dinheiro; fica o Pix ou o link do escritório e o pagamento lido no extrato | F10 |
+| D19 | Um meio de pagamento para o escritório cobrar (o Asaas da conta do escritório ou outro) | não: seria o OneJur cobrar em nome do escritório, contra a linha do dinheiro; fica o Pix ou o link do escritório e o pagamento lido no extrato | F10 |
 | D20 | Os livros antes de ir ao ar ou logo depois | logo depois, primeiro na fila (seção 8.4); antes, se o primeiro escritório pedir (o inventário do financeiro recomendava antes) | F9 |
 | D21 | A revisão do plano de contas (27 linhas) por um contador e dos textos do recibo e da prestação pelo curador | antes de o primeiro escritório real abrir os livros; até lá a tela diz que o plano é provisório | F10 |
-| D22 | Quanto do trabalho do Onejuri nos livros aparece no Trabalho do Onejuri | registrar todos os atos e contar os que poupam uma pessoa (liquidar pelo extrato, série, fechamento, alvará e repasse, honorários escritos, lembrete), com minutos como dado do operador, só a quem lê os livros | F10 |
+| D22 | Quanto do trabalho do OneJur nos livros aparece no Trabalho do OneJur | registrar todos os atos e contar os que poupam uma pessoa (liquidar pelo extrato, série, fechamento, alvará e repasse, honorários escritos, lembrete), com minutos como dado do operador, só a quem lê os livros | F10 |
 | D23 | O curador do conteúdo da plataforma e do módulo | contratar antes do lançamento; revisar primeiro iniciais, procuração, declarações, os 9 modelos de peça do processo e as fontes; os textos do passageiro antes da primeira mensagem a um passageiro real; até lá a marca "Versão provisória" | F9 |
 | D24 | A peça em Word no papel do escritório (`writeDocxOnLetterhead`) | fora da paridade por agora; o PDF continua; depois do ar se um escritório pedir | F5 |
-| D25 | Fontes sugeridas a partir do modelo enviado | sim, como sugestão "Sugerida pelo Onejuri" conferida por um advogado com um clique; o Onejuri nunca as dá por conferidas | F5 |
+| D25 | Fontes sugeridas a partir do modelo enviado | sim, como sugestão "Sugerida pelo OneJur" conferida por um advogado com um clique; o OneJur nunca as dá por conferidas | F5 |
 | D26 | O provedor da transcrição de áudio | manter o Gemini e pôr a chave no projeto novo; o console recusa versão de provedor sem chave | F2 |
 | D27 | O alcance do mascaramento antes da IA | mascarar também os nomes de terceiros e os endereços que o caso registra, além das pessoas do caso, do CPF, do CEP, do telefone e do e-mail | F5 |
 | D28 | A triagem da IA por amostra por categoria (0035) | retirar: a resposta sem certeza vai a uma pessoa, e a meta para sair da sombra deixa de ser necessária | F6 |
@@ -2425,7 +2425,7 @@ Só decisões verdadeiras. As 97 dos inventários foram juntadas quando repetiam
 | D30 | O escopo da recaptura do mercado | só os tribunais onde litigam escritórios com o módulo (TJGO, TJSP e TJRJ primeiro), 12 meses, cubos no banco (`pax`), o bruto comprimido fora do banco transacional e da cópia. A recaptura roda na produção, a partir de F9, e a previsão chega semanas depois de ir ao ar, mesmo com a D42; se o dono der o balde antes, o trabalhador de desenvolvimento grava o bruto comprimido direto nele, nunca no projeto Free, e F9 monta os cubos na produção por um trabalho de importação declarado, nunca uma cópia do projeto Free | F9, para a recaptura começar com a produção |
 | D31 | O histórico do DJEN de uma carteira importada e o custo da IA nele | sob pedido do advogado, na raia de lote, com teto mensal por escritório e só os últimos 12 meses de cada ação | F6 |
 | D32 | O agregador de andamento | pedir já as chaves de teste (Judit, Escavador) e uma amostra de ações fora de GO; escolher pelo comparativo um que sirva muitos escritórios, com a ciência automática desligada | antes de acompanhar ações fora de GO |
-| D33 | A extensão publicada não listada na Chrome Web Store, em nome do Onejuri | sim, no lançamento, mantendo a versão mínima | F9 |
+| D33 | A extensão publicada não listada na Chrome Web Store, em nome do OneJur | sim, no lançamento, mantendo a versão mínima | F9 |
 | D34 | O WhatsApp Web (OpenWA) desde o primeiro dia | sim, com o risco aceito registrado e um teto de números por servidor; a API oficial vira o padrão quando o app da Meta existir; os avisos do processo fora da janela de 24 horas são a D55 | F4 |
 | D35 | Transmissões antes do parecer | construir já o registro de autorização (a pergunta do atendente com o texto congelado e a resposta guardada; o mesmo para o aceite dos formulários) e manter o envio desligado até o parecer e o app da Meta | F4 |
 | D36 | O vídeo da arte (canvas W63iFtB3Pp6itELWnzqjhF) | a opção 2 (a letra do reel é a do carrossel vezes 828/936, piso de 44 px), construída depois do ar | F12 |
@@ -2439,7 +2439,7 @@ Só decisões verdadeiras. As 97 dos inventários foram juntadas quando repetiam
 | D44 | Apagar dados de teste só num escritório marcado como de teste | sim | F1 |
 | D45 | Quem vê a agenda de cada pessoa | manter como foi construído: todos do escritório veem todos | F7 |
 | D46 | A cópia fora do fornecedor: o fornecedor, a chave de desastre, as noites e o cofre | um balde S3 compatível em São Paulo que não seja da Cloudflare (o inventário do operador cita AWS sa-east-1 ou Backblaze B2); a chave de desastre com o dono, fora de qualquer máquina; 30 noites; o cofre fora do despejo, como a regra do `CLAUDE.md` manda, com a cópia gerenciada do Supabase Pro, que o leva selado, como o caminho do cofre num desastre (o inventário de engenharia recomendava as linhas seladas dentro do despejo cifrado, nunca as chaves); do esquema `auth`, o despejo leva só `users` e `identities`, sem as sementes de segundo fator, as sessões e os tokens de renovação, de modo que nenhuma semente de fator de advogado sai do Supabase e cada pessoa cadastra o fator de novo depois de uma restauração por ele; a chave privada do ensaio só no `copias.env`; cada apagamento registrado na hora no balde, para a restauração refazê-lo | F9 |
-| D47 | A recuperação a um ponto no tempo (cerca de US$ 100 por mês) | ligar quando o primeiro escritório contar os prazos no Onejuri | F9 |
+| D47 | A recuperação a um ponto no tempo (cerca de US$ 100 por mês) | ligar quando o primeiro escritório contar os prazos no OneJur | F9 |
 | D48 | Um servidor próprio para o trabalhador | o VPS compartilhado durante a construção e nos primeiros escritórios; um servidor próprio antes de 50 escritórios ou de muitos números no WhatsApp Web; e, para a produção, antes de F9, se a soma de memória dos três ambientes no VPS dividido não couber na parte combinada com o Orkestree (4.5: a conta estimada dá cerca de 10 GB com um número no OpenWA, perto dos cerca de 10 GB livres medidos) | depois do ar; antes de F9, se a memória não couber |
 | D49 | O que sobra do ONE antigo com dados pessoais | apagar logo depois da leitura das linhas da plataforma, antes de F1, na ordem da seção 12.2 (os segredos saem já, sem esperar a resposta) | agora |
 | D50 | O valor da causa quando o escritório não dá o Valor da Causa Pedido: manter "o valor que este Juízo arbitrar" (decisão de 2026-10-27) ou escrever um valor, diante do CPC, arts. 291, 292, V, e 319, V, e da Lei 9.099, art. 14, § 1º, III | reabrir com o Claude Doc "ONE · Três decisões sobre as petições e o aviso de audiência" de 2026-11-12, que traz a lei, o risco, a recomendação e a alternativa | F5 (as marcas da peça) e F13 |
@@ -2448,7 +2448,7 @@ Só decisões verdadeiras. As 97 dos inventários foram juntadas quando repetiam
 | D53 | A credencial do MNI no cofre: o que entra e por qual porta | só a credencial que o tribunal concede ao escritório como entidade (procuradoria), selada como conexão do escritório do tipo `mni.<tribunal>` por uma porta própria do cofre, a única que aceita o campo da senha do manifestante; nunca o login pessoal de um advogado (um tribunal cujo MNI pede o CPF e a senha do advogado fica fora até o dono decidir); nunca um arquivo de certificado (a autenticação por certificado cliente do TLS espera o dono) | F6 |
 | D54 | O primeiro escritório: a área, os estados, os tribunais e os sistemas em que litiga, e o caminho do WhatsApp | dizer cedo: dele dependem as sementes de F6 (comarcas, unidades, os calendários do ano corrente e do seguinte, a leitura dos atos escritos, cerca de 1,5 a 3 dias por estado novo), a lista de ir ou não ir, a D42 e a D55; logo que responder, pedir os cadastros que ela pede, porque levam semanas: o PSC, se o tribunal pede o arquivo assinado (o Projudi do TJGO), e a REDEMET e a FlightAware, se ele litiga passageiros (3.3) | antes de F3 terminar |
 | D55 | Os avisos do processo ao cliente fora da janela de 24 horas quando o escritório usa o WhatsApp Web. O OpenWA não tem modelos, e pela regra do banco, a mesma da API oficial para o texto livre, nada sai por ele fora das 24 horas que a mensagem da pessoa abre (`packages/whatsapp/src/providers/openwa.ts` recusa modelos e diz isso no cabeçalho). Assim, o cliente do primeiro escritório só recebe o lembrete de audiência de 30, 7, 1 e 0 dias, o andamento a cada 15 dias, a ação protocolada ou o documento pedido de novo se tiver escrito nas últimas 24 horas. As saídas: (a) o app da Meta vira condição de ir ao ar, com a verificação da empresa, a revisão do app e a aprovação dos modelos começadas já, porque levam semanas; (b) no OpenWA, os avisos do processo (só os tipos de AT-058; nunca transmissões, marketing ou lembretes de cobrança, que seguem só pela API oficial, TR-075) saem também fora da janela, no horário dos avisos e dentro da cota do dia, com o risco aceito pelo dono e registrado por escritório; (c) um canal de reserva, o e-mail com o link do cliente, para o que não cabe na janela | começar (a) já, porque o app da Meta é preciso de qualquer forma (os modelos, as transmissões, os lembretes de cobrança, a API oficial como padrão pela D34); até ele existir, (b) para os avisos do processo, porque o lembrete de audiência é o que evita o arquivamento no juizado (Lei 9.099, art. 51, I); (c) só se o dono recusar (b). A 8.1 diz o que o primeiro escritório não tem com cada resposta | antes de F4, com a D34 e a D54 |
-| D56 | As obrigações de operador de dados. O Onejuri trata dados pessoais por conta dos escritórios, e a D9 cobre só os termos, a privacidade e os cookies. Faltam: o contrato de operador com cada escritório; a lista de suboperadores (Supabase, Vercel, Anthropic, Google, Resend, Asaas, ZapSign ou D4Sign, Meta, o fornecedor do VPS e o balde da D46); a base da transferência internacional dos documentos e textos enviados à Anthropic e ao Google (LGPD, art. 33, e o regulamento de transferência internacional da ANPD, com as cláusulas-padrão, Resolução CD/ANPD nº 19/2024); o roteiro de comunicação de incidente (LGPD, art. 48, e Resolução CD/ANPD nº 15/2024); o encarregado ou o canal do titular (LGPD, art. 41, e Resolução CD/ANPD nº 18/2024) | encomendar junto com a D9, ao mesmo advogado; pronto antes do primeiro escritório, na lista de ir ou não ir (8.1) | F9 (segura a ida ao ar) |
+| D56 | As obrigações de operador de dados. O OneJur trata dados pessoais por conta dos escritórios, e a D9 cobre só os termos, a privacidade e os cookies. Faltam: o contrato de operador com cada escritório; a lista de suboperadores (Supabase, Vercel, Anthropic, Google, Resend, Asaas, ZapSign ou D4Sign, Meta, o fornecedor do VPS e o balde da D46); a base da transferência internacional dos documentos e textos enviados à Anthropic e ao Google (LGPD, art. 33, e o regulamento de transferência internacional da ANPD, com as cláusulas-padrão, Resolução CD/ANPD nº 19/2024); o roteiro de comunicação de incidente (LGPD, art. 48, e Resolução CD/ANPD nº 15/2024); o encarregado ou o canal do titular (LGPD, art. 41, e Resolução CD/ANPD nº 18/2024) | encomendar junto com a D9, ao mesmo advogado; pronto antes do primeiro escritório, na lista de ir ou não ir (8.1) | F9 (segura a ida ao ar) |
 
 ### 14.2 Do usuário
 

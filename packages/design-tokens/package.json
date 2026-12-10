@@ -1,9 +1,9 @@
 {
-  "name": "@onejuri/design-tokens",
+  "name": "@onejur/design-tokens",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The source of truth of Onejuri's visual identity: CSS tokens and a generated TypeScript mirror.",
+  "description": "The source of truth of OneJur's visual identity: CSS tokens and a generated TypeScript mirror.",
   "exports": {
     ".": "./src/index.ts",
     "./css/*": "./css/*"

@@ -7,7 +7,7 @@ export interface Marks {
   firm: Record<string, number>;
   /** The platform's revision of its reference data. */
   platform: number;
-  /** True when the worker has not beaten for a while: Onejuri's own work may take longer. */
+  /** True when the worker has not beaten for a while: OneJur's own work may take longer. */
   worker_late: boolean;
 }
 

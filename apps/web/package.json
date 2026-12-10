@@ -1,5 +1,5 @@
 {
-  "name": "@onejuri/web",
+  "name": "@onejur/web",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,11 +12,11 @@
     "start": "next start --port 3200"
   },
   "dependencies": {
-    "@onejuri/content": "0.1.0",
-    "@onejuri/design-tokens": "0.1.0",
-    "@onejuri/documents": "0.1.0",
-    "@onejuri/email": "0.1.0",
-    "@onejuri/storage": "0.1.0",
+    "@onejur/content": "0.1.0",
+    "@onejur/design-tokens": "0.1.0",
+    "@onejur/documents": "0.1.0",
+    "@onejur/email": "0.1.0",
+    "@onejur/storage": "0.1.0",
     "@supabase/realtime-js": "2.120.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",

@@ -1,7 +1,7 @@
 // Which credential each side uses (measure 18): the worker reads with Storage's S3 key whenever it has one, and never
 // needs the project's secret key; with no key at all, every call is refused.
-import { S3ObjectReader } from "@onejuri/storage/providers/s3";
-import { SupabaseObjectStore } from "@onejuri/storage/providers/supabase";
+import { S3ObjectReader } from "@onejur/storage/providers/s3";
+import { SupabaseObjectStore } from "@onejur/storage/providers/supabase";
 import { afterEach, describe, expect, it } from "vitest";
 import { objectReader, objectStore, replaceObjectStore, s3Endpoint } from "./storage.ts";
 

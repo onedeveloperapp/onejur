@@ -1,7 +1,7 @@
 // Resend over its REST API (POST https://api.resend.com/emails, read in its reference on 2026-12-09): one request per
 // message, the key in the Idempotency-Key header, kept by Resend for 24 hours. No SDK: one call, the network given
 // in, so the contract test runs on recorded answers.
-import { checkMessage, type EmailMessage, type EmailSender, type SendOutcome } from "@onejuri/email/types";
+import { checkMessage, type EmailMessage, type EmailSender, type SendOutcome } from "@onejur/email/types";
 
 export interface ResendOptions {
   apiKey: string;
@@ -50,7 +50,7 @@ export class ResendEmailSender implements EmailSender {
         headers: {
           Authorization: `Bearer ${this.options.apiKey}`,
           "Content-Type": "application/json",
-          "User-Agent": "onejuri-worker",
+          "User-Agent": "onejur-worker",
           "Idempotency-Key": message.idempotencyKey,
         },
         body: JSON.stringify({

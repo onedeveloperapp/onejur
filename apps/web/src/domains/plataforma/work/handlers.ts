@@ -1,4 +1,4 @@
-import { layout } from "@onejuri/email";
+import { layout } from "@onejur/email";
 import type { TransactionSql } from "postgres";
 import { emailSender, emailSimulated } from "../../../infra/email.ts";
 import { noticeKey, type NoticeRow } from "../../../infra/notices.ts";

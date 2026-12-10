@@ -1,5 +1,5 @@
--- Records an act Onejuri did by itself, beside its audit event, in the command where it acted (docs/PLANO.md 4.2).
--- assisted: a person confirmed what Onejuri prepared. Returns the record's id.
+-- Records an act OneJur did by itself, beside its audit event, in the command where it acted (docs/PLANO.md 4.2).
+-- assisted: a person confirmed what OneJur prepared. Returns the record's id.
 create or replace function private.record_work(
   p_kind text,
   p_org uuid,

@@ -1,12 +1,6 @@
-import { codeOfAnswer, NO_ANSWER } from "@onejuri/storage/answers";
-import { amzDate, authorization, EMPTY_SHA256, encodeRfc3986 } from "@onejuri/storage/sigv4";
-import {
-  validPath,
-  type ObjectInfo,
-  type ObjectReader,
-  type StoreCode,
-  type StoreResult,
-} from "@onejuri/storage/types";
+import { codeOfAnswer, NO_ANSWER } from "@onejur/storage/answers";
+import { amzDate, authorization, EMPTY_SHA256, encodeRfc3986 } from "@onejur/storage/sigv4";
+import { validPath, type ObjectInfo, type ObjectReader, type StoreCode, type StoreResult } from "@onejur/storage/types";
 
 export interface S3ReaderOptions {
   /** The S3 endpoint, path-style: for Supabase, `https://<ref>.storage.supabase.co/storage/v1/s3`. */

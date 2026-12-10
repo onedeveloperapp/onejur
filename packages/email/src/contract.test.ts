@@ -12,7 +12,7 @@ const MESSAGE: EmailMessage = {
   subject: "Falhas em action:/casos/abrir",
   html: "<p>Cinco falhas.</p>",
   text: "Cinco falhas.",
-  idempotencyKey: "onejuri-notice-1-1765238400000000",
+  idempotencyKey: "onejur-notice-1-1765238400000000",
 };
 
 // ---------- Resend as its reference describes it (read on 2026-12-09) ----------
@@ -64,7 +64,7 @@ function resendServer() {
 }
 
 const resendWith = (server: ReturnType<typeof resendServer>, apiKey = "re_teste") =>
-  new ResendEmailSender({ apiKey, from: "Onejuri <alertas@example.com>", fetch: server.fetchImpl });
+  new ResendEmailSender({ apiKey, from: "OneJur <alertas@example.com>", fetch: server.fetchImpl });
 
 // ---------- The contract any provider keeps ----------
 
@@ -170,7 +170,7 @@ describe("Resend", () => {
     assert.equal(request.headers["Content-Type"], "application/json");
     assert.ok(request.headers["User-Agent"], "Resend refuses a request with no User-Agent");
     assert.deepEqual(request.body, {
-      from: "Onejuri <alertas@example.com>",
+      from: "OneJur <alertas@example.com>",
       to: ["operador@example.com"],
       subject: MESSAGE.subject,
       html: MESSAGE.html,
@@ -235,7 +235,7 @@ describe("Resend", () => {
     const controller = new AbortController();
     const sender = new ResendEmailSender({
       apiKey: "re_teste",
-      from: "Onejuri <alertas@example.com>",
+      from: "OneJur <alertas@example.com>",
       fetch: ((_input: unknown, init?: RequestInit) =>
         new Promise((_resolve, reject) => {
           init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));

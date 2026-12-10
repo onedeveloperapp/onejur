@@ -6,7 +6,7 @@ export {
   type ObjectStore,
   type StoreCode,
   type StoreResult,
-} from "@onejuri/storage/types";
-export { codeOfAnswer } from "@onejuri/storage/answers";
-export { FakeObjectStore, type FakeStoreOptions } from "@onejuri/storage/fake";
-export { putSigned } from "@onejuri/storage/put";
+} from "@onejur/storage/types";
+export { codeOfAnswer } from "@onejur/storage/answers";
+export { FakeObjectStore, type FakeStoreOptions } from "@onejur/storage/fake";
+export { putSigned } from "@onejur/storage/put";

@@ -1,6 +1,6 @@
 // The commands of the firm's files (parity CA-055; docs/PLANO.md 4.3). The bytes never pass through the app: a person
 // reserves the upload, the app signs an address for the reserved path, the browser PUTs the bytes there (putSigned,
-// @onejuri/storage/put) and says so, and the worker measures what arrived. A page's "use server" file calls these.
+// @onejur/storage/put) and says so, and the worker measures what arrived. A page's "use server" file calls these.
 import type { TransactionSql } from "postgres";
 import { z } from "zod";
 import { action, type ActionContext, type Envelope } from "../../infra/action.ts";

@@ -67,7 +67,7 @@ try {
   }
   const said = /Esperando por você: \d+\./u.exec(text)?.[0] ?? "(the expected line is missing)";
   console.log(
-    `the page says: "${said}"; ${text.includes("O Onejuri está atrasado") ? "the worker is late" : "the worker is on time"}`,
+    `the page says: "${said}"; ${text.includes("O OneJur está atrasado") ? "the worker is late" : "the worker is on time"}`,
   );
   console.log(
     `/inicio, six requests from here: p50 ${pct(times, 50).toFixed(0)} ms, max ${Math.max(...times).toFixed(0)} ms`,

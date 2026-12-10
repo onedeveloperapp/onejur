@@ -30,7 +30,7 @@ export default async function Kit() {
         </ul>
         <p className="text-sm text-neutral-600">
           Esperando: {viewer.waiting ?? 0}. Revisão da plataforma: {marks?.platform ?? 0}.
-          {marks?.worker_late ? " O Onejuri está atrasado." : ""}
+          {marks?.worker_late ? " O OneJur está atrasado." : ""}
         </p>
         <p className="text-sm text-neutral-600">Avisos abertos: {attention.length}.</p>
       </section>

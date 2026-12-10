@@ -1,6 +1,6 @@
 # Paridade · o índice
 
-O que o ONE fazia em 2026-12-08 e o que as frentes deixaram em aberto, linha por linha, com o destino de cada uma no Onejuri. As listas são a especificação de paridade do plano (`docs/PLANO.md`): cada fase diz no seu "pronto quando" o critério de aceite das linhas que vão para ela.
+O que o ONE fazia em 2026-12-08 e o que as frentes deixaram em aberto, linha por linha, com o destino de cada uma no OneJur. As listas são a especificação de paridade do plano (`docs/PLANO.md`): cada fase diz no seu "pronto quando" o critério de aceite das linhas que vão para ela.
 
 ## Como usar
 

@@ -1,4 +1,4 @@
-import { measureFile } from "@onejuri/documents/measure";
+import { measureFile } from "@onejur/documents/measure";
 import type { TransactionSql } from "postgres";
 import { objectReader, storeFailure } from "../../../infra/storage.ts";
 import type { Handler } from "../../../infra/worker/types.ts";

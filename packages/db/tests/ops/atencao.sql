@@ -1,4 +1,4 @@
--- What waits for a person and what Onejuri did (docs/PLANO.md 4.2), with two firms: opened and closed by commands, read
+-- What waits for a person and what OneJur did (docs/PLANO.md 4.2), with two firms: opened and closed by commands, read
 -- by whom it is for, counted by my_viewer from the same rows, and never across firms.
 select plan(15);
 
@@ -49,12 +49,12 @@ select is(private.attention_close('tests.aviso', tests.id('firm_a'), 'caso', '1'
 select is(private.attention_close('tests.aviso', tests.id('firm_a'), 'caso', '1'), false, 'closing again finds nothing');
 select is((select waiting from api.my_viewer()), 1, 'the count follows');
 
--- What Onejuri did, and undone.
+-- What OneJur did, and undone.
 select tests.sign_out();
 select tests.as_worker();
 select set_config('tests.work_id', private.record_work('tests.feito', tests.id('firm_a'), null, 'caso', '7')::text, true);
 select tests.sign_out();
-select is((select count(*)::int from ops.work_ledger where org_id = tests.id('firm_a') and undone_at is null), 1, 'the worker records what Onejuri did');
+select is((select count(*)::int from ops.work_ledger where org_id = tests.id('firm_a') and undone_at is null), 1, 'the worker records what OneJur did');
 select ok(private.undo_work(current_setting('tests.work_id')::bigint), 'undoing marks it');
 select tests.sign_in(tests.id('person_b'));
 select is((select count(*)::int from ops.work_ledger), 0, 'B reads nothing of A''s record');

@@ -9,7 +9,7 @@ describe("the worker's registry", () => {
     expect(kinds.length).toBeGreaterThan(0);
     for (const kind of kinds) {
       expect(kind.kind).toMatch(/^[a-z]+\.[a-z_]+$/);
-      expect(kind.kind).not.toMatch(/one|onejuri/i);
+      expect(kind.kind).not.toMatch(/one|onejur/i);
       expect(kind.leaseSeconds).toBeGreaterThanOrEqual(5);
       expect(typeof kind.handler).toBe("function");
       if (kind.trigger === "P") expect(kind.every).toBeTruthy();

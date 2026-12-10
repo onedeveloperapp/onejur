@@ -1,5 +1,5 @@
 {
-  "about": "O que é provisório no Onejuri (docs/PLANO.md 4.8, item 12.15): cada dublê, espera ou tela de agora, com quem decide o fim, a condição que o encerra, a data de rever e o que sai junto. Quem acrescenta algo provisório acrescenta a entrada no mesmo commit; quem encerra apaga a entrada e o que sai junto no mesmo commit. Uma data vencida é um aviso de npm run harness:check e, desde F1, uma linha no console do operador; nunca uma falha de commit ou de CI. Falha só uma entrada malformada ou que cita um caminho que não existe mais. owner: dono (uma decisão do dono do produto), usuario (um passo do usuário numa conta ou num painel), sessao (trabalho de uma fase do plano).",
+  "about": "O que é provisório no OneJur (docs/PLANO.md 4.8, item 12.15): cada dublê, espera ou tela de agora, com quem decide o fim, a condição que o encerra, a data de rever e o que sai junto. Quem acrescenta algo provisório acrescenta a entrada no mesmo commit; quem encerra apaga a entrada e o que sai junto no mesmo commit. Uma data vencida é um aviso de npm run harness:check e, desde F1, uma linha no console do operador; nunca uma falha de commit ou de CI. Falha só uma entrada malformada ou que cita um caminho que não existe mais. owner: dono (uma decisão do dono do produto), usuario (um passo do usuário numa conta ou num painel), sessao (trabalho de uma fase do plano).",
   "entries": [
     {
       "id": "inicio-prova-do-caminho",
@@ -15,7 +15,7 @@
     },
     {
       "id": "casca-logada-sem-moldura",
-      "what": "A área logada não tem moldura: sem menu, sem o cabeçalho com o sino e a gaveta do que espera, sem a linha \"o Onejuri está atrasado\".",
+      "what": "A área logada não tem moldura: sem menu, sem o cabeçalho com o sino e a gaveta do que espera, sem a linha \"o OneJur está atrasado\".",
       "owner": "dono",
       "decision": "D2",
       "ends_when": "O dono aprova o canvas da D2 e F0 constrói o kit e a moldura com ele.",
@@ -54,7 +54,7 @@
       "what": "A paleta, levada sem mudança do ONE antigo, é provisória; ainda não há logo.",
       "owner": "dono",
       "decision": "D12",
-      "ends_when": "A identidade oficial chega, ou o dono aprova a marca provisória da D12 (o símbolo de hoje e Onejuri em Urbanist ExtraBold).",
+      "ends_when": "A identidade oficial chega, ou o dono aprova a marca provisória da D12 (o símbolo de hoje e OneJur em Urbanist ExtraBold).",
       "review_on": "2027-02-01",
       "leaves_with": {
         "paths": ["packages/design-tokens/css/blue.css", "packages/design-tokens/README.md"],
@@ -71,17 +71,6 @@
       "leaves_with": {
         "paths": ["apps/web/src/infra/email.ts"],
         "notes": "O dublê continua nos testes; fora deles, a falta da chave passa a ser um erro de configuração, não um envio simulado."
-      }
-    },
-    {
-      "id": "entrega-do-trabalhador-a-mao",
-      "what": "O job dev da CI existe, mas espera os seus segredos: até lá, o trabalhador de desenvolvimento chega ao VPS a mão, desta máquina, por receber.sh, e as migrações do main vão ao banco de desenvolvimento por npm run db:migrate:dev a mão.",
-      "owner": "usuario",
-      "ends_when": "O usuário cria a chave de entrega restrita a receber.sh dev no authorized_keys do usuário one do VPS e os segredos DEV_DATABASE_URL, VPS_DEV_DEPLOY_KEY e VPS_KNOWN_HOSTS no GitHub, e o job dev entrega o trabalhador depois de um push no main.",
-      "review_on": "2026-12-12",
-      "leaves_with": {
-        "paths": ["CLAUDE.md", ".github/workflows/pipeline.yml"],
-        "notes": "A linha do CLAUDE.md com o comando de entrega a mão fica só como o caminho manual; o aviso do job dev de que espera os segredos deixa de aparecer."
       }
     }
   ]

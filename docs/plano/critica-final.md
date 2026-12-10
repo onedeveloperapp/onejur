@@ -70,11 +70,11 @@ O plano está bom para começar F0, desde que se corrijam antes alguns pontos. A
 
 **Onde.** PLANO.md 5.1 (pasta `docs/`), seção 0; PRODUCT.md 'Fontes' (linha 536)
 
-**Sugestão.** Pôr como primeiro passo do usuário: guardar já esses arquivos num lugar durável e, no primeiro commit do onejuri, em `docs/plano/` (PLANO.md, verificacao.md, paridade/*.md, com os fatos citados), ou publicá-los como documentos apontados pelo `CLAUDE.md`. Acrescentar essa pasta à árvore da 5.1.
+**Sugestão.** Pôr como primeiro passo do usuário: guardar já esses arquivos num lugar durável e, no primeiro commit do onejur, em `docs/plano/` (PLANO.md, verificacao.md, paridade/*.md, com os fatos citados), ou publicá-los como documentos apontados pelo `CLAUDE.md`. Acrescentar essa pasta à árvore da 5.1.
 
 ### C09 · importante
 
-**Lacuna.** A D11 diz 'decidir agora', mas a seção 0 (linha 21) e a 3.3 (linha 206) põem o domínio e o remetente 'antes de ir ao ar'. O `PRODUCT.md` repete as duas versões: a D11 'agora' e a seção 10 (linha 367) 'antes de ir ao ar'. Do domínio dependem esperas longas: o cadastro nos PSC com o certificado SSL ICP-Brasil, a verificação do Google, o Resend, a loja do Chrome, o app da Meta e o endereço impresso nos documentos emitidos. E a busca no INPI decide se o nome 'definitivo' fica, mas vem depois de F0 já ter escrito 'Onejuri' em cerca de 1.760 textos do catálogo.
+**Lacuna.** A D11 diz 'decidir agora', mas a seção 0 (linha 21) e a 3.3 (linha 206) põem o domínio e o remetente 'antes de ir ao ar'. O `PRODUCT.md` repete as duas versões: a D11 'agora' e a seção 10 (linha 367) 'antes de ir ao ar'. Do domínio dependem esperas longas: o cadastro nos PSC com o certificado SSL ICP-Brasil, a verificação do Google, o Resend, a loja do Chrome, o app da Meta e o endereço impresso nos documentos emitidos. E a busca no INPI decide se o nome 'definitivo' fica, mas vem depois de F0 já ter escrito 'OneJur' em cerca de 1.760 textos do catálogo.
 
 **Onde.** PLANO.md seção 0 (linha 21), 3.3 (linha 206), seção 2 ('O que espera o dono'), D11 (linha 2368); PRODUCT.md seção 10 (linha 367) e D11
 
@@ -82,7 +82,7 @@ O plano está bom para começar F0, desde que se corrijam antes alguns pontos. A
 
 ### C10 · importante
 
-**Lacuna.** A 3.3 (linha 206) e a seção 10 do `PRODUCT.md` dizem que PSC, Google, Serpro, FlightAware e REDEMET não seguram a ida ao ar. Já a 8.1 (linhas 1760 e 1761) põe na lista de ir ou não ir o PSC real, quando o tribunal pede o arquivo assinado (o Projudi do TJGO, onde estava o escritório de referência), e a REDEMET e a FlightAware, quando a D42 traz o módulo. F9 conta 'o PSC' na primeira integração hospedada (linha 1350), o que não acontece sem o cadastro do Onejuri como aplicação no PSC, e esse cadastro não tem data. A 8.1 também não diz o que o primeiro escritório não terá enquanto cada espera dura: a conferência do CPF no Serpro, a agenda Google além da permissão de sete dias, a assinatura em nuvem.
+**Lacuna.** A 3.3 (linha 206) e a seção 10 do `PRODUCT.md` dizem que PSC, Google, Serpro, FlightAware e REDEMET não seguram a ida ao ar. Já a 8.1 (linhas 1760 e 1761) põe na lista de ir ou não ir o PSC real, quando o tribunal pede o arquivo assinado (o Projudi do TJGO, onde estava o escritório de referência), e a REDEMET e a FlightAware, quando a D42 traz o módulo. F9 conta 'o PSC' na primeira integração hospedada (linha 1350), o que não acontece sem o cadastro do OneJur como aplicação no PSC, e esse cadastro não tem data. A 8.1 também não diz o que o primeiro escritório não terá enquanto cada espera dura: a conferência do CPF no Serpro, a agenda Google além da permissão de sete dias, a assinatura em nuvem.
 
 **Onde.** PLANO.md 3.3 (linha 206), 8.1 (linhas 1737, 1760 e 1761), F9 (linha 1350); PRODUCT.md seção 10
 
@@ -110,7 +110,7 @@ O plano está bom para começar F0, desde que se corrijam antes alguns pontos. A
 
 **Onde.** PLANO.md 3.1 ('O VPS durante a construção'), 4.5 ('O trabalhador no VPS' e 'A entrega', linhas 535 a 546), 12.2 passo 2
 
-**Sugestão.** Escrever que o `receber.sh` aceita só o pacote do app (os bundles do esbuild e um manifesto com hash) e recusa compose, Dockerfile e volumes. O `compose.yml` e os Dockerfiles entram no VPS só pelo passo de preparação do usuário, conferidos por hash. Considerar Docker sem root para o usuário do Onejuri.
+**Sugestão.** Escrever que o `receber.sh` aceita só o pacote do app (os bundles do esbuild e um manifesto com hash) e recusa compose, Dockerfile e volumes. O `compose.yml` e os Dockerfiles entram no VPS só pelo passo de preparação do usuário, conferidos por hash. Considerar Docker sem root para o usuário do OneJur.
 
 ### C14 · importante
 
@@ -178,7 +178,7 @@ O plano está bom para começar F0, desde que se corrijam antes alguns pontos. A
 
 ### C22 · menor
 
-**Lacuna.** A memória do Claude Code com as lições desta máquina está sob a chave do projeto antigo. Ali estão as junções que apagaram a árvore, a porta 3100, o vitest só com C: maiúsculo, as sessões em paralelo na mesma árvore, o canvas antes de mudança visual, o dono que prepara tudo para commit e as migrações rascunhadas fora da árvore. As sessões em `onejuri` e nas worktrees começam sem ela. A seção 11 copia parte dessas lições, mas o plano não pede para levar o resto.
+**Lacuna.** A memória do Claude Code com as lições desta máquina está sob a chave do projeto antigo. Ali estão as junções que apagaram a árvore, a porta 3100, o vitest só com C: maiúsculo, as sessões em paralelo na mesma árvore, o canvas antes de mudança visual, o dono que prepara tudo para commit e as migrações rascunhadas fora da árvore. As sessões em `onejur` e nas worktrees começam sem ela. A seção 11 copia parte dessas lições, mas o plano não pede para levar o resto.
 
 **Onde.** PLANO.md seção 11 e 12.2
 

@@ -6,7 +6,7 @@ Cerca de 28.800 linhas de TypeScript sem testes são deste domínio hoje (pacote
 
 Convenções deste texto:
 
-- "Onejuri" é o produto novo; "o ONE" e "hoje" descrevem o sistema antigo.
+- "OneJur" é o produto novo; "o ONE" e "hoje" descrevem o sistema antigo.
 - "Nota de domínio" marca o que toca este domínio mas tem dono em outro (casos e documentos, atendimento, tribunais e protocolo, identidade e escritório, financeiro, marketing, trabalho e gestão, módulo de passageiros `pax`). Fica listado para nada se perder; a síntese tira a duplicidade.
 - `[m]` é número medido pela revisão; o resto é contagem desta leitura.
 - Este domínio é dono do mecanismo de IA (executor, execuções, custo, instruções como dado, aprovações, autonomia, módulo versionado) que outros seis domínios usam, e dono das peças, da biblioteca e do uso do papel timbrado nas peças.
@@ -175,7 +175,7 @@ Convenções deste texto:
 35. Escritório em tudo: RLS por escritório, dois escritórios em todo teste; o operador vê contagens e custo, nunca uma resposta; o escritório não lê execução de tarefa em sombra.
 36. Uma visita de suporte só lê: não decide aprovação, não muda autonomia, não registra fonte nem modelo, não pede peça.
 37. Ao lado dos atos do advogado, a tela cita o item 3.1 da Recomendação 001/2024 da OAB; o padrão continua o ONE decidir (2026-10-14) e o protocolo diz quando nenhum advogado leu a petição.
-38. O Onejuri é software, nunca escritório: a peça é do escritório; nada promete resultado.
+38. O OneJur é software, nunca escritório: a peça é do escritório; nada promete resultado.
 
 ## 3. Dados: das tabelas de hoje ao esquema novo
 
@@ -184,7 +184,7 @@ Esquemas propostos para este domínio, dentro dos cerca de 15 da revisão: `ai` 
 | Tabela hoje | Migrações | O que vira | Esquema novo |
 |---|---|---|---|
 | `ai_tasks` | 0016 e uma inserção em cada recurso | Mantida, com a raia permitida (interativa, de fundo, lote), uma classe de visibilidade no lugar do segundo sentido de `shadow`, o contrato de saída (chaves que o código lê) e o conjunto de avaliação de cada tarefa | `ai.tasks` (referência) |
-| `prompt_versions` | 0016, 0359, 0372 | Mantida; esforço e teto obrigatórios; provedor anthropic ou gemini; instruções e esquema como prefixo que se guarda em cache; textos com o nome Onejuri | `ai.prompt_versions` (referência) |
+| `prompt_versions` | 0016, 0359, 0372 | Mantida; esforço e teto obrigatórios; provedor anthropic ou gemini; instruções e esquema como prefixo que se guarda em cache; textos com o nome OneJur | `ai.prompt_versions` (referência) |
 | `ai_runs` | 0016, 0043 | Mantida e mudada: particionada por mês; ganha `case_id`, `job_id`, raia, tokens de leitura e escrita de cache, a chave de conteúdo `(org, task, version, input_hash)` com índice; a saída vai à linha do domínio no fim e fica na execução só enquanto uma aprovação espera ou pelo prazo que o dono escolher | `ai.runs` |
 | `ai_spend` | 0014, 0043 | Substituída por um agregado diário gravado no mesmo passo que fecha a execução; `record_ai_spend` sai | `ai.spend_days` (escritório, tarefa, modelo, dia, chamadas, tokens, custo, chamadas sem preço) |
 | `platform_settings.ai_prices` | 0014, 0043 | Configuração tipada, com preço de leitura e escrita de cache; escrita só por comando do operador | `ref.settings` (ou `ai.prices`) |
@@ -217,7 +217,7 @@ Resíduo que não volta: a cópia 1 para 1 de `ai_spend` e `record_ai_spend`; as
 
 - **Marcas de versão.** Do escritório: `biblioteca` (fontes, modelos, pedidos de modelo), `autonomia` (escolhas e decisões seguradas). Do caso: `pecas` (peças, versões, citações, fatos para o cliente; substitui o `case_pulse` que hoje faz hash de textos de peça a cada 1,5 s enquanto o modelo escreve). Da plataforma (a revisão de referência): `ai.tasks`, `ai.prompt_versions`, `ai.autonomy_decisions`, `ref.module_versions`, `ref.models`, `ref.legal_sources`, `ref.piece_kinds`, preços.
 - **O que espera uma pessoa** (uma linha de `ops.attention` por pendência, aberta e fechada pelos comandos): resposta da IA esperando quem a tarefa nomeia (conferência de documento, cronologia, transcrição, resposta na conversa); peça proposta esperando advogado; peça com algo a completar; fontes sem cobertura para registrar ou assumir; trabalho de peça desistido (uma pessoa retoma); peça do processo para decidir protocolar ou segurar; fatos corrigidos pelo cliente esperando advogado; pedido de modelo com perguntas, pronto para conferir ou recusado; citação de modelo do escritório sem fonte. Do operador: provedor fora do ar; rascunho de versão de módulo parado; cota de IA de um escritório a 80% (quando houver cota).
-- **O que o Onejuri fez** (`ops.one_work_ledger`, gravado junto do evento de auditoria): texto da peça escrito, peça aprovada pelo Onejuri, peça reescrita, modelo feito de um documento, procuração emitida, dossiê, documento conferido, dados lidos, áudio transcrito, ordem dos fatos, fatos da inicial escritos para o cliente, fontes lidas de uma peça.
+- **O que o OneJur fez** (`ops.one_work_ledger`, gravado junto do evento de auditoria): texto da peça escrito, peça aprovada pelo OneJur, peça reescrita, modelo feito de um documento, procuração emitida, dossiê, documento conferido, dados lidos, áudio transcrito, ordem dos fatos, fatos da inicial escritos para o cliente, fontes lidas de uma peça.
 - **O que o escritório pode** (`core.firm_entitlements`): a cota de IA da faixa e o uso do mês (somado a partir de `ai.spend_days`), quando o dono decidir a cota.
 - **Agregado** `ai.spend_days` no lugar da cópia por chamada.
 - **Insumo do estado do caso** (`cases.case_state`, do domínio casos): a situação de cada peça por processo (em escrita, esperando advogado, esperando o cliente, aprovada, emitida), lida pelo `index.ts` deste domínio.
@@ -228,7 +228,7 @@ Resíduo que não volta: a cópia 1 para 1 de `ai_spend` e `record_ai_spend`; as
 |---|---|
 | `ai-stale-runs` (`lib/ai/jobs.ts`), 15 min, também enquanto usado: `expire_stale_ai_runs` | Sai. A execução nasce e termina com o trabalho; arrendamento vencido falha o trabalho e fecha a execução; um conferente diário de manutenção fecha o que escapar |
 | `ai-health` (`lib/ai/health.ts`), cada batida: `ai_providers_down` (15.907 [m]), `record_ai_provider_check`, `claim_ai_health_alerts` (4.998 [m]) | A recusa de conta marca o provedor fora no fim da execução; `ai.provider_probe` periódico (raia manutenção) só enquanto algum provedor está fora; o claim das raias de IA deixa de lado as tarefas do provedor fora; o aviso é uma linha de alerta enviada uma vez |
-| `case-drafts` (`lib/cases/jobs.ts`), 5 min, 2 por rodada para a plataforma toda, e `soonAi("case-draft")`: `claim_case_drafts` (13.791 [m]), `approve_case_drafts_unattended` (13.700 [m]) | `piece.write` e `piece.revise` (raia IA interativa quando uma pessoa pediu, de fundo quando o Onejuri pediu; chave a peça e o pedido); `piece.check` (sem IA; termina com a aprovação pelo Onejuri na mesma transação quando devida e enfileira a entrevista ou os fatos para o cliente); `piece.issue` (PDF no papel, raia de render ou de fundo). Enfileirados pelo comando que pede, devolve ou aprova |
+| `case-drafts` (`lib/cases/jobs.ts`), 5 min, 2 por rodada para a plataforma toda, e `soonAi("case-draft")`: `claim_case_drafts` (13.791 [m]), `approve_case_drafts_unattended` (13.700 [m]) | `piece.write` e `piece.revise` (raia IA interativa quando uma pessoa pediu, de fundo quando o OneJur pediu; chave a peça e o pedido); `piece.check` (sem IA; termina com a aprovação pelo OneJur na mesma transação quando devida e enfileira a entrevista ou os fatos para o cliente); `piece.issue` (PDF no papel, raia de render ou de fundo). Enfileirados pelo comando que pede, devolve ou aprova |
 | `piece-facts`, 5 min, e `soon("piece-facts")`: `claim_piece_fact_checks` (8.028 [m]), `piece_fact_messages_owed` (8.022 [m]) | `piece_facts.write` (IA de fundo, enfileirado pelo fim do `piece.check`); `piece_facts.tell` (raia de mensagens); `piece_facts.remind` (linha com `run_at` 24 h depois) |
 | `intermediate-pieces` (`lib/cases/pieces-work.ts`), 10 min: `intermediate_pieces_owed` (4.140 [m]) | `piece.request_by_one`, enfileirado pelo comando que grava a ação de uma publicação (0186) ou o passo do cálculo (0184) |
 | `piece-filings`, 10 min: `claim_piece_filings` | Do domínio tribunais (nota) |
@@ -247,13 +247,13 @@ A mecânica de IA que este domínio entrega às raias da fundação: três raias
 Componentes de servidor por padrão, ilhas de cliente só onde há interação, uma leitura por parte da tela, cada parte chega e falha sozinha. Peso de hoje pela tabela de rotas [m].
 
 1. **`/biblioteca`** (hoje 42,5 kB próprios, 373 kB no total; orçamento: casca mais 30 a 60 kB).
-   - Partes e leituras: "Esperam você" `api.library_waiting()` (pedidos com perguntas, prontos ou recusados; citações dos modelos sem fonte); "Com que modelo o Onejuri escreve" `api.library_uses(scope)`; a lista `api.library_list(view, search, sort, scope, page)`, paginada e filtrada no servidor (hoje a biblioteca inteira, até 20 mil fontes, vai ao navegador e é filtrada lá).
+   - Partes e leituras: "Esperam você" `api.library_waiting()` (pedidos com perguntas, prontos ou recusados; citações dos modelos sem fonte); "Com que modelo o OneJur escreve" `api.library_uses(scope)`; a lista `api.library_list(view, search, sort, scope, page)`, paginada e filtrada no servidor (hoje a biblioteca inteira, até 20 mil fontes, vai ao navegador e é filtrada lá).
    - Ilhas: barra de visões e busca; painel do modelo (editor com as marcas do tipo, padrão, área, problema, tipo de peça); diálogo da fonte (a citação lida pelo leitor no servidor); painel de envio de documento (o mesmo componente dos passos do escritório e do módulo); botão Word, gerado no servidor.
    - Ao vivo: a marca `biblioteca` do escritório (um pedido mudou de estado, outra pessoa registrou uma fonte), no lugar de ler o pedido a cada 3, 6 e 20 s.
 2. **Peças no caso** (aba Ação, cartão "Peças"; aba Processo, cartão "Peças do processo"; hoje parte dos 758 kB de `/casos/[id]`).
-   - Partes e leituras: `api.case_pieces(case)` (por processo: estado, versão, o que falta, fontes cobertas ou assumidas, as mais parecidas, se há resposta esperando, o próximo passo, se o Onejuri reescreve ou pergunta, o que espera o cliente); sob demanda, `api.piece_text(piece, version)` e `api.piece_preview(piece)` (texto preenchido e hash); `api.case_intermediate_pieces(case)`.
+   - Partes e leituras: `api.case_pieces(case)` (por processo: estado, versão, o que falta, fontes cobertas ou assumidas, as mais parecidas, se há resposta esperando, o próximo passo, se o OneJur reescreve ou pergunta, o que espera o cliente); sob demanda, `api.piece_text(piece, version)` e `api.piece_preview(piece)` (texto preenchido e hash); `api.case_intermediate_pieces(case)`.
    - Ilhas: editor (salvar com a versão lida, guardar o digitado); prévia com aprovar (segundo fator); aprovar sem revisar; devolver com anotação; o que mudou entre versões; o que falta (campos); assumir fontes (confirmação com a lista); pedir peça; decidir peça do processo; anexar a contestação.
-   - Ao vivo: a marca `pecas` do caso. Enquanto o Onejuri escreve, a tela segue a escrita (stream da raia interativa, ou progresso gravado e seguido pela marca), sem a sondagem de 1,5 a 2 s de hoje (120 a 160 leituras de 372 ms por peça [m]).
+   - Ao vivo: a marca `pecas` do caso. Enquanto o OneJur escreve, a tela segue a escrita (stream da raia interativa, ou progresso gravado e seguido pela marca), sem a sondagem de 1,5 a 2 s de hoje (120 a 160 leituras de 372 ms por peça [m]).
 3. **`/settings/autonomia`** (hoje 8 kB próprios, 642 kB no total; orçamento: casca mais 30 kB).
    - Leitura única: `api.firm_autonomy()` (catálogo com etapas e grupo do módulo, a escolha, quem e quando, segurada, se a pessoa decide pelo escritório, o segundo fator da sessão).
    - Ilha: seletor de modo e percentual por decisão. A seção da triagem das publicações vem do domínio tribunais.
@@ -265,7 +265,7 @@ Componentes de servidor por padrão, ilhas de cliente só onde há interação, 
    - Os cartões de outros domínios (DJEN, mercado, raio-x pela OAB, triagem, aviso de voo) vão para os consoles deles.
 6. **`/admin/modulos`** (hoje 222 kB): `api.op_module_versions()`; ilhas para preparar, publicar, retirar e descartar.
 7. **`/admin/conteudo`** (hoje 261 kB): `api.op_platform_content()`; ilhas para editar modelo e fonte da plataforma, com Word.
-8. **Peças partilhadas**: o painel de envio de documento (passo a passo do escritório e do módulo), o aviso "Onejuri trabalhando" (`AtWorkBody`), o botão Word, a linha "a IA do Onejuri está fora do ar desde", o rótulo "pode errar" ao lado do que o Onejuri gerou.
+8. **Peças partilhadas**: o painel de envio de documento (passo a passo do escritório e do módulo), o aviso "OneJur trabalhando" (`AtWorkBody`), o botão Word, a linha "a IA do OneJur está fora do ar desde", o rótulo "pode errar" ao lado do que o OneJur gerou.
 
 ## 6. O que se reaproveita
 
@@ -278,7 +278,7 @@ Componentes de servidor por padrão, ilhas de cliente só onde há interação, 
 - `lib/library/{docx,imports,firm-record,firm-paper,powers,scope}.ts` (puros, com testes).
 - `lib/admin/module-versions.ts` (`readManifest`, `manifestChanges`), `lib/ai/decisions.ts` e as partes puras de `lib/ai/approvals.ts`.
 - `packages/documents`: `letterhead.ts`, `office.ts`, `pdf-text.ts`, `measure.ts`, `files.ts` (`takeBackFile`).
-- Como dado: as instruções em vigor das 51 tarefas e os textos que a versão do módulo fixa, com os esquemas de resposta; o catálogo das 25 decisões; as 22 fontes e os modelos da plataforma; os 9 tipos de peça com instruções e modelos; os essenciais por problema; os preços dos 4 modelos. Onde um texto nomeia o produto ("ONE"), uma versão nova com "Onejuri".
+- Como dado: as instruções em vigor das 51 tarefas e os textos que a versão do módulo fixa, com os esquemas de resposta; o catálogo das 25 decisões; as 22 fontes e os modelos da plataforma; os 9 tipos de peça com instruções e modelos; os essenciais por problema; os preços dos 4 modelos. Onde um texto nomeia o produto ("ONE"), uma versão nova com "OneJur".
 
 **Levado com mudanças:**
 
@@ -316,7 +316,7 @@ Componentes de servidor por padrão, ilhas de cliente só onde há interação, 
 Nenhum canvas deste domínio espera um sim hoje: os da biblioteca por área e da peça de caso de área foram aceitos e construídos em 2026-12-06. O que está aberto, reescrito para a versão nova:
 
 1. **IA incluída numa faixa.** Onde: CLAUDE.md "Next"; plano, linha 83; HISTORICO linha 164 (`ia_incluida` não medido); ai-layer-9. Falta: as faixas e os preços do dono; a cota por faixa como dado, conferida no claim, com aviso a 80% e a passagem a uma pessoa no limite; a tela que mostra ao escritório a parte usada.
-2. **A chave do provedor da transcrição.** Onde: ai-layer-13; PRODUCT.md seção 8 ("Falta a chave" do Gemini). Falta: a chave na produção do Onejuri, ou mudar a tarefa de provedor; a saúde cobrindo todo provedor de versão em vigor; o console recusando versão sem chave.
+2. **A chave do provedor da transcrição.** Onde: ai-layer-13; PRODUCT.md seção 8 ("Falta a chave" do Gemini). Falta: a chave na produção do OneJur, ou mudar a tarefa de provedor; a saúde cobrindo todo provedor de versão em vigor; o console recusando versão sem chave.
 3. **O curador do conteúdo da plataforma.** Onde: PRODUCT.md, decisão de 2026-10-08; "Versão provisória" dos modelos; os 9 modelos de peça do processo. Falta: o curador contratado; a revisão dos modelos e das fontes.
 4. **Cache das instruções e o custo do cache.** Onde: plano 4.5; ai-layer-3; `run-store.ts` descarta os tokens de cache; `ai_spend_cost` sem preço de cache. Falta: a ordem estável primeiro, `cache_control`, o preço no razão.
 5. **Raia de lote.** Onde: plano 4.5 ("triagem não urgente pela API de lotes"); ai-layer-8. Falta: tudo.
@@ -327,12 +327,12 @@ Nenhum canvas deste domínio espera um sim hoje: os da biblioteca por área e da
 10. **Executor com ferramentas ("propor e parar").** Onde: plano 4.5. Nunca construído; nenhuma tarefa precisa dele. Recomendação: deixar de fora.
 11. **Busca nos textos da biblioteca.** Onde: `packages/knowledge/README.md` ("What joins", M3 a M5), plano linha 80 (pgvector e texto em português, com conjunto de avaliação). Falta: tudo; o Supabase tem pgvector.
 12. **Conferir um trecho transcrito contra o texto da fonte.** Onde: `packages/knowledge/README.md` (M3). Falta: tudo.
-13. **Fontes sugeridas a partir do modelo enviado.** Onde: HISTORICO linha 283 ("Left for the owner"). Falta: o sim do dono; depois, a entrada "Sugerida pelo Onejuri" que um advogado confere com um clique.
+13. **Fontes sugeridas a partir do modelo enviado.** Onde: HISTORICO linha 283 ("Left for the owner"). Falta: o sim do dono; depois, a entrada "Sugerida pelo OneJur" que um advogado confere com um clique.
 14. **Medida de que o advogado leu** (tempo entre a prévia e a aprovação). Onde: PRODUCT.md seção 11. Falta: a definição e onde aparece.
 15. **Limites conhecidos da peça.** Onde: HISTORICO linhas 16 e 24. Nome de quem não é do caso, endereço e documento que não é CPF passam sem marca; caractere fora da fonte padrão impede a aprovação; nome grafado diferente do cadastro e "Júnior" como primeiro nome passam. Falta: a fonte Unicode (engenharia) e o alcance do mascaramento.
 16. **A meta da triagem para sair da sombra.** Onde: CLAUDE.md (espera o dono); PRODUCT.md seção 10. Falta: os números do dono (o domínio tribunais também lista).
 17. **A versão de instrução que só existe no banco.** Onde: ai-layer seção 3 (113 versões nas migrações, 114 no banco). Falta: tirá-la do backup do projeto de desenvolvimento, junto com o resto do conteúdo da plataforma, antes de escrever os dados iniciais.
-18. **O nome do produto nas instruções e nos rótulos.** Onde: 0048 (53 linhas com "ONE", parte delas no texto das instruções), 0029, 0067, 0367 (o robô do protocolo diz "o ONE já passou") e outras; rótulos "ONE com IA", "Lido pelo ONE", "Preparado pelo ONE", "Modelo do ONE", "Em uso pelo ONE", "conferida pelo ONE". Falta: versões novas com "Onejuri" e as chaves do catálogo.
+18. **O nome do produto nas instruções e nos rótulos.** Onde: 0048 (53 linhas com "ONE", parte delas no texto das instruções), 0029, 0067, 0367 (o robô do protocolo diz "o ONE já passou") e outras; rótulos "ONE com IA", "Lido pelo ONE", "Preparado pelo ONE", "Modelo do ONE", "Em uso pelo ONE", "conferida pelo ONE". Falta: versões novas com "OneJur" e as chaves do catálogo.
 19. **Contrato de saída de todas as tarefas.** Onde: `lib/admin/ai.ts`, `TASK_OUTPUT_KEYS` com 9 de 51; nota `prompt-schema-fakes.md`. Falta: o contrato por tarefa gerado do esquema e conferido contra os simuladores no CI.
 20. **Esforço e teto por versão.** Onde: ai-layer-11 (sete tarefas Sonnet no esforço padrão com teto pequeno, duas no caminho da conversa). Falta: campos obrigatórios e a taxa de corte por versão no console.
 21. **Teto por escritório.** Onde: background-work (os limites por rodada valem para a plataforma toda: 2 peças a cada 5 min). Falta: teto por escritório nas raias de IA.
@@ -349,20 +349,20 @@ Dias de um desenvolvedor com Claude para refazer este domínio com paridade na a
 |---|---:|---:|
 | Esquema `ai` (tarefas, versões, execuções por mês, agregado diário, aprovações, autonomia, saúde, preços tipados), funções `api` e `worker`, políticas geradas, pgTAP | 3 | 4,5 |
 | Executor com mudanças: chave de conteúdo, prefixo em cache com tokens precificados, stream na raia interativa, duas viagens, pausa por provedor, teto por escritório e cota no claim, raia de lote por último | 4 | 6 |
-| Catálogo como dado: tirar das migrações e do backup o texto em vigor das 51 tarefas e os textos fixados pelo módulo, trocar o nome para Onejuri, contrato de saída de cada tarefa conferido no CI, conjuntos de avaliação nas tarefas que decidem modelo | 2,5 | 4 |
+| Catálogo como dado: tirar das migrações e do backup o texto em vigor das 51 tarefas e os textos fixados pelo módulo, trocar o nome para OneJur, contrato de saída de cada tarefa conferido no CI, conjuntos de avaliação nas tarefas que decidem modelo | 2,5 | 4 |
 | Aprovações e autonomia: decidir, devolver, editar, amostra, teto e segurar, linhas de atenção, medida, `/settings/autonomia` | 3 | 4,5 |
 | Módulo versionado: versões, manifesto, carimbo do caso, resolução da versão por execução, `/admin/modulos` | 2 | 3 |
 | Consoles: `/admin/ai` só com o que é de IA, preços por comando, checagem do executor, saúde; `/admin/conteudo` | 2,5 | 3,5 |
 | Peças, esquema e comandos (pedir, salvar versão, prévia com hash, aprovar e aprovar sem revisar, devolver, recusar e repor, retomar, reabrir, descartar, assumir fontes, completar), o portão como regra pura | 4 | 6 |
-| Peças, o trabalho (escrever, reescrever com marcas, ler citações e semelhança, aprovação pelo Onejuri uma vez, emitir no papel, reescrever quando o relato muda, pedir a entrevista), fatos pelos contratos dos domínios e do módulo, jornadas | 3 | 4,5 |
+| Peças, o trabalho (escrever, reescrever com marcas, ler citações e semelhança, aprovação pelo OneJur uma vez, emitir no papel, reescrever quando o relato muda, pedir a entrevista), fatos pelos contratos dos domínios e do módulo, jornadas | 3 | 4,5 |
 | Peças do processo e os fatos para o cliente conferir | 2,5 | 4 |
 | Tela das peças no caso (editor, prévia, diferenças, fontes, parecidas, o que falta, ajustes, seguir a escrita) | 3 | 4,5 |
 | Biblioteca: fontes com o leitor, modelos por uso, área e módulo, conteúdo da plataforma em `ref`, `/biblioteca` com leitura no servidor | 3,5 | 5 |
-| Modelo a partir de documento: envio, Word lido no app, PDF transcrito, marcação, perguntas, recusa, conferência, salvar pelo Onejuri, expirar, dados do escritório, painel partilhado | 3 | 4,5 |
+| Modelo a partir de documento: envio, Word lido no app, PDF transcrito, marcação, perguntas, recusa, conferência, salvar pelo OneJur, expirar, dados do escritório, painel partilhado | 3 | 4,5 |
 | Papel timbrado sob as páginas da peça e a raia de render com o Gotenberg sob demanda (a parte que a identidade não conta) | 1 | 2 |
 | Ler documento para preencher (comando e ilha genéricos), transcrição como tarefa, conferência de mensagem e limpeza da resposta | 1,5 | 2,5 |
 | Guarda e apagamento das saídas de IA | 0,5 | 1 |
-| Verificação de ponta a ponta (peça do pedido ao PDF, devolução, aprovação pelo Onejuri, modelo com perguntas, versão de módulo publicada chegando ao caso), caminhadas com sessão no computador e no celular, orçamentos de leitura e de JavaScript | 2,5 | 4 |
+| Verificação de ponta a ponta (peça do pedido ao PDF, devolução, aprovação pelo OneJur, modelo com perguntas, versão de módulo publicada chegando ao caso), caminhadas com sessão no computador e no celular, orçamentos de leitura e de JavaScript | 2,5 | 4 |
 | **Total** | **41,5** | **63,5** |
 
 Premissas:
@@ -371,7 +371,7 @@ Premissas:
 - Os pacotes puros vão como estão; o conteúdo da plataforma (instruções, modelos, fontes, catálogos, preços) vai como dado inicial; nenhum dado de escritório migra (decisão de 2026-12-08).
 - Sem o tempo de espera do dono (curador, cota, chave do Gemini) e sem as rodadas com fornecedores reais além da Anthropic.
 - Cerca de 6 a 9 dias da faixa podem estar contados em outros domínios e a síntese deve tirar a duplicidade: o papel timbrado e o conversor (identidade, F33), a leitura para preencher e a transcrição (casos), os fatos para o cliente no link (casos), o painel de envio nos passos (identidade e pax), a aplicação da conferência de mensagem (atendimento).
-- Referência: o domínio tem hoje cerca de 28.800 linhas de TypeScript sem testes e cerca de 20 mil de SQL nas migrações principais, e passou por várias rodadas de revisão que acharam defeitos com tudo verde (S10). O maior risco de prazo é a peça: o portão, o mascaramento por grafias e a aprovação pelo Onejuri precisam dos testes adversários antes de serem dados por prontos.
+- Referência: o domínio tem hoje cerca de 28.800 linhas de TypeScript sem testes e cerca de 20 mil de SQL nas migrações principais, e passou por várias rodadas de revisão que acharam defeitos com tudo verde (S10). O maior risco de prazo é a peça: o portão, o mascaramento por grafias e a aprovação pelo OneJur precisam dos testes adversários antes de serem dados por prontos.
 
 Dependências de outros domínios:
 
@@ -381,15 +381,15 @@ Dependências de outros domínios:
 - **Tribunais, prazos e protocolo**: os processos a que as peças pertencem, o pacote que leva a petição aprovada, o protocolo das peças do processo, as ações das publicações e os passos do cálculo que pedem peças, os atos de prazo por tipo de peça, as tarefas de IA de publicação, audiência e robô.
 - **Atendimento**: as tarefas da conversa, as perguntas no chat do que falta, o aviso dos fatos ao cliente, a aplicação da conferência de mensagem, as respostas aprovadas que saem.
 - **Módulo de passageiros**: o conteúdo da versão do módulo (documentos por problema, textos do passageiro, petições e procuração da plataforma, fontes de transporte aéreo), os fatos da viagem para a peça (trechos, registro oficial, compras, entidade da companhia), os essenciais por problema, as teses da unidade, as decisões do módulo.
-- **Financeiro, marketing, trabalho e equipe**: as suas tarefas de IA; a leitura dos honorários do contrato do escritório (financeiro); a tela de aprovações, as linhas do Hoje e o "Trabalho do Onejuri" (trabalho).
+- **Financeiro, marketing, trabalho e equipe**: as suas tarefas de IA; a leitura dos honorários do contrato do escritório (financeiro); a tela de aprovações, as linhas do Hoje e o "Trabalho do OneJur" (trabalho).
 
 ## 9. Decisões que só o dono pode tomar
 
-1. **A cota de IA por faixa** ("IA incluída"): quanto cada faixa inclui por mês, o que acontece no limite e o que o escritório vê. Recomendação: definir antes do primeiro escritório pagante, a partir do custo medido no primeiro mês do Onejuri; aviso a 80%; no limite, o que ninguém espera aguarda o mês seguinte e o que uma pessoa espera passa a uma pessoa, dito na tela; o escritório vê a parte usada em porcentagem, nunca em dólares.
+1. **A cota de IA por faixa** ("IA incluída"): quanto cada faixa inclui por mês, o que acontece no limite e o que o escritório vê. Recomendação: definir antes do primeiro escritório pagante, a partir do custo medido no primeiro mês do OneJur; aviso a 80%; no limite, o que ninguém espera aguarda o mês seguinte e o que uma pessoa espera passa a uma pessoa, dito na tela; o escritório vê a parte usada em porcentagem, nunca em dólares.
 2. **O provedor da transcrição de áudio.** Recomendação: manter o Gemini (ouve áudio nativo e custa pouco) e pôr a chave no projeto novo; o console passa a recusar versão de provedor sem chave na produção.
 3. **Por quanto tempo guardar a saída de uma execução.** Muda a regra 2 como está escrita. Recomendação: 30 dias, ou enquanto uma aprovação espera; a resposta que vale fica na linha do domínio; o apagamento de uma pessoa alcança todas as execuções sobre ela.
 4. **Modelo menor primeiro onde a medida deixar.** Recomendação: aceitar a regra de escolher o modelo de cada tarefa pelo conjunto de avaliação (leituras simples no Haiku com escalada ao Sonnet quando ele diz não ter certeza), manter o Opus na petição inicial até a medida dizer o contrário (uma peça custa de US$ 0,15 a 0,45 no Opus, e um escritório de massa escreve centenas por mês).
 5. **Reaproveitar entre escritórios a leitura de um texto público idêntico** (a mesma publicação do DJEN em centenas de processos). Recomendação: não por agora; reaproveitar só dentro do mesmo escritório.
 6. **O curador do conteúdo da plataforma.** Recomendação: contratar o advogado curador antes do lançamento e revisar primeiro as iniciais, a procuração e as fontes; até lá, a marca "Versão provisória" continua.
-7. **Fontes sugeridas a partir do modelo que o escritório manda** (deixado ao dono em 0299). Recomendação: sim, como sugestão que um advogado confere com um clique; o Onejuri nunca as dá por conferidas e nunca as assume.
-8. **A redação nova das regras 2 e 6** no CLAUDE.md do Onejuri (o trabalho que uma pessoa espera passa pela fila que começa em menos de um segundo; a saída da execução com prazo de guarda). Recomendação: aceitar junto com a decisão 3.
+7. **Fontes sugeridas a partir do modelo que o escritório manda** (deixado ao dono em 0299). Recomendação: sim, como sugestão que um advogado confere com um clique; o OneJur nunca as dá por conferidas e nunca as assume.
+8. **A redação nova das regras 2 e 6** no CLAUDE.md do OneJur (o trabalho que uma pessoa espera passa pela fila que começa em menos de um segundo; a saída da execução com prazo de guarda). Recomendação: aceitar junto com a decisão 3.

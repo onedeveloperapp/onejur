@@ -1,6 +1,6 @@
 # Tribunais, publicações, prazos, audiências e protocolo: inventário para a reconstrução
 
-Escrito em 2026-12-08, só por leitura do repositório `C:\AppsProjects\one` (código, migrações, `apps/web/ARCHITECTURE.md`, `docs/HISTORICO.md`, `docs/PRODUCT.md`, o plano, as auditorias `background-work.md` e `db-functions.md`, o resto da revisão de 2026-12-08 onde citado, e as notas de memória `one-filing-ways-build`, `one-filing-automation-decision`, `one-autonomy-directives`). "ONE" nomeia o sistema de hoje; "Onejuri" a versão nova. Nada foi executado contra banco ou fornecedor.
+Escrito em 2026-12-08, só por leitura do repositório `C:\AppsProjects\one` (código, migrações, `apps/web/ARCHITECTURE.md`, `docs/HISTORICO.md`, `docs/PRODUCT.md`, o plano, as auditorias `background-work.md` e `db-functions.md`, o resto da revisão de 2026-12-08 onde citado, e as notas de memória `one-filing-ways-build`, `one-filing-automation-decision`, `one-autonomy-directives`). "ONE" nomeia o sistema de hoje; "OneJur" a versão nova. Nada foi executado contra banco ou fornecedor.
 
 **Tamanho do domínio hoje (medido):**
 
@@ -174,11 +174,11 @@ Cada item tem um código para a síntese deduplicar. "Fronteira" marca o que tal
 
 ### 2.1 Custódias e segurança
 
-- Nenhuma senha, semente de segundo fator ou arquivo de certificado de advogado guardado, fora das duas custódias: (1) o token de sessão de assinatura do PSC (0041) e (2) o login do advogado no tribunal para o navegador do Onejuri (0263, 0264). Cada uma é selada no cofre como conexão daquele advogado, dada só por ele para si, com segundo fator. Nunca é lida pela leitura geral do cofre. É aberta só para um uso declarado antes (um lote aprovado, a conferência do login, um pacote com os hashes) e registrado. Termina na hora pelo advogado, por sócio, por quem gerencia, pela saída dele, pela recusa do tribunal ou do PSC, ou pela mudança do endereço do PSC. Nunca o `pwd_authorize` do PSC.
-- O PSC assina só com o certificado autorizado, pelo número de série e pela impressão digital, de uma pessoa daquele CPF, por no máximo sete dias. Os arquivos assinados saem do Onejuri só pelas mãos de quem assinou.
+- Nenhuma senha, semente de segundo fator ou arquivo de certificado de advogado guardado, fora das duas custódias: (1) o token de sessão de assinatura do PSC (0041) e (2) o login do advogado no tribunal para o navegador do OneJur (0263, 0264). Cada uma é selada no cofre como conexão daquele advogado, dada só por ele para si, com segundo fator. Nunca é lida pela leitura geral do cofre. É aberta só para um uso declarado antes (um lote aprovado, a conferência do login, um pacote com os hashes) e registrado. Termina na hora pelo advogado, por sócio, por quem gerencia, pela saída dele, pela recusa do tribunal ou do PSC, ou pela mudança do endereço do PSC. Nunca o `pwd_authorize` do PSC.
+- O PSC assina só com o certificado autorizado, pelo número de série e pela impressão digital, de uma pessoa daquele CPF, por no máximo sete dias. Os arquivos assinados saem do OneJur só pelas mãos de quem assinou.
 - O código do tribunal é pedido ao advogado a cada lote, selado àquele lote, no máximo três tentativas, e nunca por WhatsApp. O WhatsApp só chama.
 - Na arquitetura nova, só o processo da raia `browser` tem a chave para abrir um login de tribunal (o conversor e o desenhista nenhuma). Uma chave retirada de `VAULT_KEYS` encerra os logins, sem reembrulhar.
-- Login do PJe assina só com certificado no PJeOffice do advogado (Res. CNJ 185/2013): um sistema com login por certificado nunca oferece o navegador do Onejuri (checagem na tabela).
+- Login do PJe assina só com certificado no PJeOffice do advogado (Res. CNJ 185/2013): um sistema com login por certificado nunca oferece o navegador do OneJur (checagem na tabela).
 - Nenhum disfarce: o navegador é o Chromium do Playwright como ele é, sem resolver captcha, sem proxy e sem driblar limite (Portaria CNJ 316/2024, art. 9º, § 1º, II e V). Um captcha para o lote com o motivo.
 - Antes de automatizar a tela de um tribunal, lê-se o ato escrito dele e o do CNJ, e se registra a regra que decide: "proibido por escrito" não se constrói; "sem regra escrita" se constrói (dono, 2026-10-15). As formas ligadas por sistema são dado (`court_screen_systems.ways`) com a nota da regra e o dia da leitura.
 - Um caso de teste nunca vai à tela de um tribunal real. O tribunal de teste age só sobre os casos de teste do escritório do link.
@@ -190,14 +190,14 @@ Cada item tem um código para a síntese deduplicar. "Fronteira" marca o que tal
 - Uma parada que diz que o protocolo pode estar no tribunal guarda a submissão como desconhecida e avisa o caso; nunca solta o pacote de volta à fila.
 - Um pacote cujo protocolo pode estar no tribunal nunca é dito pronto, nem na fila, nem no card, nem no lote, nem na ficha (`mayBeAtCourt`).
 - Na fila única nova, um protocolo desconhecido nunca é re-reservado (a revisão pede isso explicitamente para `ops.jobs`), e o lease de cada tipo é maior que a chamada mais longa ao fornecedor.
-- O número de um protocolo perdido só vem de uma correspondência única no DJEN; dois candidatos não levam nada. Uma ação que o Onejuri levou ao tribunal nunca abre um segundo caso pelo DJEN.
+- O número de um protocolo perdido só vem de uma correspondência única no DJEN; dois candidatos não levam nada. Uma ação que o OneJur levou ao tribunal nunca abre um segundo caso pelo DJEN.
 
 ### 2.3 O robô na tela do tribunal
 
 - A IA lê a estrutura da tela e recebe os fatos por chave; nunca recebe os valores de uma pessoa. Os valores são digitados pelo código. A captura nunca lê uma lista de pessoas, documentos ou ações, só tabelas de códigos do próprio sistema.
 - O plano é conferido no servidor antes de sair (`checkPlan`, `checkLookupPlan`) e na execução; o alvo é `frame|selector|index`; o elemento só recebe a ação se ainda tem as palavras lidas.
 - Enquanto aprende um sistema, o advogado confirma uma vez, antes do primeiro botão que pode enviar ("Finalizar" conta); depois de algo que pode enviar, só resumo ou recibo podem seguir, senão `unknown`.
-- O mapa aprendido no navegador de um advogado nunca é confiável (envenenamento entre escritórios). Só o navegador do Onejuri torna um mapa confiável, depois de um protocolo seguido, confirmado e aceito. Um passo que apertou uma linha nunca é repetido, e um passo com fatos indexados só repete para o mesmo formato de caso.
+- O mapa aprendido no navegador de um advogado nunca é confiável (envenenamento entre escritórios). Só o navegador do OneJur torna um mapa confiável, depois de um protocolo seguido, confirmado e aceito. Um passo que apertou uma linha nunca é repetido, e um passo com fatos indexados só repete para o mesmo formato de caso.
 - A consulta aperta só uma lista permitida (menu, busca, páginas), digita só em campo de texto da busca, nunca escolhe linha nem marca caixa. Na dúvida, falha fechado.
 - Limites: 12 leituras por tela, parada depois de 3 leituras sem nada novo, 60 telas de IA por protocolo; o navegador espera o código por `CODE_WAIT_MINUTES` e a confirmação por 30 minutos.
 - A extensão abaixo da versão mínima não recebe trabalho, mas o que relata de uma execução já começada é aceito.
@@ -208,16 +208,16 @@ Cada item tem um código para a síntese deduplicar. "Fronteira" marca o que tal
 - A publicação é guardada pelo hash do DJEN, e ler de novo não duplica. Uma listagem é inteira ou é erro, e uma listagem vazia quer dizer dias lidos. A janela grande demais pede menos dias, até um.
 - O DJEN é lido de um lugar só, uma inscrição por vez, esperando quando a API manda (nunca rodando endereços). O número da OAB casa exatamente, com a letra.
 - A resposta da IA em sombra nunca é lida por um membro (sem `select *` em publicações). Uma categoria sai da sombra só pelo operador e volta sozinha ao primeiro erro que escondeu prazo ou audiência, em todos os escritórios.
-- O Onejuri tria sozinho só onde o escritório deixa, com texto inteiro e certeza da IA; a triagem do Onejuri deve a ciência do advogado até ser dada.
-- O Onejuri só registra prazo ou audiência de uma publicação quando o texto diz sem dúvida, pelas checagens de 0040 (hoje em SQL; na versão nova, em código puro e testado, como manda a regra 1).
-- O que vem do histórico já passado entra resolvido, sem alarme, sem aviso ao cliente, sem honorário por audiência; só o recente põe o Onejuri a trabalhar.
+- O OneJur tria sozinho só onde o escritório deixa, com texto inteiro e certeza da IA; a triagem do OneJur deve a ciência do advogado até ser dada.
+- O OneJur só registra prazo ou audiência de uma publicação quando o texto diz sem dúvida, pelas checagens de 0040 (hoje em SQL; na versão nova, em código puro e testado, como manda a regra 1).
+- O que vem do histórico já passado entra resolvido, sem alarme, sem aviso ao cliente, sem honorário por audiência; só o recente põe o OneJur a trabalhar.
 - O texto do tribunal é mostrado como texto puro; as entidades HTML do DJEN são decodificadas antes de qualquer regra.
-- O advogado que sai deixa de ser lido para aquele escritório, que é avisado. Um alarme é só o que uma pessoa pode resolver: a leitura atrasada é trabalho do Onejuri.
-- A abertura de casos pelo DJEN é só para escritórios com o módulo; os outros ouvem, em palavras gerais, o que o Onejuri não faz por eles. Uma ação desfeita pelo escritório nunca é aberta de novo.
+- O advogado que sai deixa de ser lido para aquele escritório, que é avisado. Um alarme é só o que uma pessoa pode resolver: a leitura atrasada é trabalho do OneJur.
+- A abertura de casos pelo DJEN é só para escritórios com o módulo; os outros ouvem, em palavras gerais, o que o OneJur não faz por eles. Uma ação desfeita pelo escritório nunca é aberta de novo.
 
 ### 2.5 Prazos
 
-- A regra conta e uma pessoa ou o Onejuri confirma, como o escritório escolher. A regra nunca dá dia depois do verdadeiro, diz cada suposição e cada dia pulado, e guarda a versão (`prazo-v3`) e a justiça seguida.
+- A regra conta e uma pessoa ou o OneJur confirma, como o escritório escolher. A regra nunca dá dia depois do verdadeiro, diz cada suposição e cada dia pulado, e guarda a versão (`prazo-v3`) e a justiça seguida.
 - O calendário é da plataforma. Mudá-lo reconta os prazos abertos afetados; um confirmado que mudou vai para rever, nunca é mudado por baixo.
 - O prazo corre da mais cedo das duas intimações. O que a regra não sabe (ano não conferido, comarca desconhecida) é dito.
 - Prazos de sentença: embargos sempre; recurso do tipo da ação; homologação só embargos; a decisão dos embargos reabre; a sentença em audiência conta do dia da audiência; cada ato uma vez; aceitar a sentença tira o proposto e não confirmado.
@@ -225,7 +225,7 @@ Cada item tem um código para a síntese deduplicar. "Fronteira" marca o que tal
 
 ### 2.6 Audiências e sessões
 
-- A audiência é dita no fuso do tribunal. Sem escolha, vai o advogado da ação, como escolha do Onejuri registrada.
+- A audiência é dita no fuso do tribunal. Sem escolha, vai o advogado da ação, como escolha do OneJur registrada.
 - Um relato pelo WhatsApp só vale de um número conhecido (o perfil da equipe ou o da audiência); de origem desconhecida nunca muda uma ação.
 - O evento no Google não nomeia ninguém do caso, não manda e-mail (`sendUpdates=none`), não convida; o único escopo é `calendar.app.created`; a permissão é devolvida ao Google só quando o escritório desconecta.
 - O aviso do resultado ao cliente diz o prazo do acordo e nunca o valor, minutos depois, para uma correção vir antes.
@@ -235,15 +235,15 @@ Cada item tem um código para a síntese deduplicar. "Fronteira" marca o que tal
 
 - A fonte de andamento lê só pelo número CNJ. Um fornecedor que pede login, senha, segundo fator ou certificado de advogado nunca é configurado com um. Não se guardam partes, endereços nem a quem se dirige uma intimação; um movimento privado fica de fora.
 - O Projudi é lido à noite como cortesia, e na hora quando uma pessoa pede; uma chamada por vez, nunca de dois servidores.
-- Um fato de resultado é do Onejuri, com as palavras do tribunal ao lado, corrigido com motivo e nunca apagado. O Onejuri nunca conta uma sentença ao cliente sozinho e nunca move dinheiro.
+- Um fato de resultado é do OneJur, com as palavras do tribunal ao lado, corrigido com motivo e nunca apagado. O OneJur nunca conta uma sentença ao cliente sozinho e nunca move dinheiro.
 - A previsão nunca serve para escolher juiz: o juiz aparece só depois da distribuição; nada com menos de cinco decisões vira taxa ou mediana; o corte pede 30 decisões de mérito. As decisões guardam só o que não leva às partes.
 - A previsão, a captura do mercado, a abertura pelo DJEN, o guia com viagem e o piso por tipo de problema são do módulo de passageiros: nunca aparecem a um escritório sem o módulo, e só aparecem a quem tem quando uma pessoa escolhe o módulo ou abre um caso dele (dono, 2026-12-05).
 
 ### 2.8 Gerais
 
 - Isolamento por escritório (RLS) em toda tabela, com dois escritórios em todo teste; as chaves `(id, org_id)` que impedem um filho de apontar para o pai de outro escritório (61 para `cases`, 18 para `proceedings`).
-- Evento de auditoria dentro da transação de cada mutação; o que o Onejuri decidiu diz que ele pode errar, na tela, ao lado.
-- O trabalho do Onejuri nunca aparece como tarefa do escritório: a lista do que espera alguém só tem o que uma pessoa faz ou decide.
+- Evento de auditoria dentro da transação de cada mutação; o que o OneJur decidiu diz que ele pode errar, na tela, ao lado.
+- O trabalho do OneJur nunca aparece como tarefa do escritório: a lista do que espera alguém só tem o que uma pessoa faz ou decide.
 - Cada regra é código puro, versionado e testado (`@flyee/rules`); a IA nunca decide uma regra; o banco guarda o que a regra decidiu e a versão.
 - Configuração é dado: sistemas por tribunal, limites de arquivo, calendários, atos, regras de sustentação, códigos TPU, PSC, formas ligadas, versão mínima da extensão, horas e dias de lembretes.
 - Textos para pessoas em pt-BR simples, sem travessão, sem ponto de exclamação, sem emoji, inclusive WhatsApp e e-mail; nenhum dado de pessoa em log ou em mensagem de erro; nenhum dado real em fixture (número de ação de 2099).
@@ -293,7 +293,7 @@ Esquemas usados (proposta da revisão, seção 5.3, e `proposal-scratch.md` seç
 | `hearing_briefs` | 0187 | 0 | mantida | `lawsuits` | |
 | `hearing_reports` | 0187 | 0 | mantida | `lawsuits` | |
 | `hearing_contacts` | 0251 | 0 | mantida como `hearing_attendees` | `lawsuits` | lista do escritório |
-| `hearing_staff_messages` | 0188 | 0 | fundida no livro único "o Onejuri escreveu a alguém" | `ops.outbound_notices` | tipos `hearing_brief`, `hearing_result` |
+| `hearing_staff_messages` | 0188 | 0 | fundida no livro único "o OneJur escreveu a alguém" | `ops.outbound_notices` | tipos `hearing_brief`, `hearing_result` |
 | `hearing_event_removals` | 0037 | 0 | retirada (só fila) | `ops.jobs` | trabalho `calendar.remove_event` com o id do evento no payload |
 | `firm_calendars` | 0037 | 0 | mantida como integração do escritório | `core` | ao lado das conexões |
 | `firm_settlement_floors` | 0187 | 0 | mantida | `pax` | piso por tipo de problema é do módulo |
@@ -338,7 +338,7 @@ Esquemas usados (proposta da revisão, seção 5.3, e `proposal-scratch.md` seç
   - firma: DJEN fora do ar além do dia da configuração.
 
   Cada linha diz para quem (pessoa, função, sócio ou quem gerencia, o advogado do lote), o módulo e desde quando; é aberta e encerrada pelos próprios comandos.
-- **O que o Onejuri fez (livro):** `publicacao_capturada`, `publicacao_triada`, `prazo_lido`, `prazo_contado`, `prazo_confirmado`, `audiencia_lida`, `audiencia_agenda`, `andamento_lido`, `resultado_lido`, `caso_encerrado`, `sistema_tribunal`, `pacote_protocolo`, `arquivos_assinados`, `acao_protocolada`, `caso_aberto_djen`, gravados pelo comando ou trabalho que age, no lugar dos ramos de `one_work_acts`.
+- **O que o OneJur fez (livro):** `publicacao_capturada`, `publicacao_triada`, `prazo_lido`, `prazo_contado`, `prazo_confirmado`, `audiencia_lida`, `audiencia_agenda`, `andamento_lido`, `resultado_lido`, `caso_encerrado`, `sistema_tribunal`, `pacote_protocolo`, `arquivos_assinados`, `acao_protocolada`, `caso_aberto_djen`, gravados pelo comando ou trabalho que age, no lugar dos ramos de `one_work_acts`.
 - **Estado da ação (novo, em `lawsuits`):** o que segura o pacote (a resposta única de hoje `filing_package_hold`, `filing_blocker`, `mayBeAtCourt`, `screenStanding`), o próximo prazo, a próxima audiência, o estado da leitura do tribunal e do histórico. É escrito pelo trabalhador a partir das regras em TypeScript, com a versão da regra, e lido pelo `case_state` do domínio Casos, pela fila `/protocolo` e pelo card. Um conferente recalcula o que estiver atrás da marca.
 - **Instantes que mudam sozinhos (`ops.time_sources`):** vencimento e interno de cada prazo, início e fim de cada audiência, limite de inscrição da sessão, atraso da ciência, próximo lembrete do pacote pronto, fim da autorização em nuvem, próxima leitura do tribunal.
 - **Cubos das decisões** (`analytics.decision_cubes`): a previsão e o Radar viram leituras por chave, no lugar das 86 mil decisões lidas a cada pedido.
@@ -352,10 +352,10 @@ Hoje: 26 varreduras deste domínio em `apps/web/src/lib/jobs/registry.ts` (mais 
 | Hoje (nome) | Cadência | O que reserva hoje | Vira (tipo em `ops.jobs`) | Raia | Quem enfileira |
 |---|---|---|---|---|---|
 | `djen-capture` (`publications/jobs.ts`); `soon` `djen-capture` | 5 min, só relógio | `prepare_djen_captures`, `claim_djen_captures` | `djen.capture` (chave: inscrição e janela) | `capture`, concorrência 1 (um lugar só, a janela da API) | agenda por inscrição em `ops.schedules`; "Ler o DJEN agora" com `run_at = now`; a inscrição nova |
-| `djen-history`; `soon` `djen-history` | 5 min, só relógio | `claim_proceeding_history_reads` | `djen.history` (chave: ação) | `capture` | o recibo de ação anterior ao Onejuri, a importação de ação em curso, a abertura pelo DJEN, o pedido do advogado |
+| `djen-history`; `soon` `djen-history` | 5 min, só relógio | `claim_proceeding_history_reads` | `djen.history` (chave: ação) | `capture` | o recibo de ação anterior ao OneJur, a importação de ação em curso, a abertura pelo DJEN, o pedido do advogado |
 | `djen-watch` | 15 min | `djen_probe_due` | `djen.probe` | `capture` | agenda horária |
 | `publication-triage`, `publication-reading`, `publication-actions`; `soon` de cada | 5, 5 e 10 min, também em uso | `claim_publication_triage`, `settle_publication_readings`, `claim_publication_readings`, `claim_publication_actions` | um tipo, `publication.read` (chave: publicação e versão das instruções); a triagem de uma pessoa enfileira a releitura | `ai-background`; `ai-batch` para o histórico e para o primeiro mês de um escritório | a gravação de cada publicação nova pela captura; o comando de triagem da pessoa |
-| `publication-acks`; `soon` `publication-acks` | 5 min, em uso | `publication_acks_owed` | `publication.ack_notice` (sino; segundo `run_at` no atraso) | `send` | a triagem pelo Onejuri |
+| `publication-acks`; `soon` `publication-acks` | 5 min, em uso | `publication_acks_owed` | `publication.ack_notice` (sino; segundo `run_at` no atraso) | `send` | a triagem pelo OneJur |
 | `djen-cases` (com `import-left-work`) | 15 min | `prepare_djen_case_reads`, `claim_djen_case_reads` | `pax.djen_case_read`; `deadline_import.settle` | `capture`; `maintenance` | a captura de publicação de ação desconhecida, só em escritório com o módulo; "Abrir os casos"; o fim da leitura |
 | `deadline-counts`; `soon` `deadline-count(s)` | 5 min, em uso | `claim_deadline_counts` | `deadline.count` (chave: prazo e revisão) | `maintenance` | a escrita do prazo, a mudança da ação, a mudança do calendário (um trabalho por prazo afetado) |
 | `hearing-calendar`; `soon` `hearing-calendar` | 10 min, em uso | sincronizações pendentes | `calendar.write_hearing`, `calendar.remove_event` | `send` | a escrita ou a saída da audiência; a agenda reconectada |
@@ -391,7 +391,7 @@ Notas: vários desses tipos são "devidos num instante guardado" (o guia dois di
 Padrão da versão nova: componente de servidor por padrão, uma leitura por parte da tela (função em `api` ou leitura em `queries.ts` do domínio), cada parte com moldura e esqueleto no primeiro byte e falhando sozinha, ilhas de cliente só onde há interação, e as partes vivas relidas quando a marca do tópico sobe. Orçamento: a casca mais 30 a 60 kB por tela comum; o caso, a casca mais 120 kB.
 
 - **`/protocolo` (fila e lotes).**
-  - Mostra: os quatro números e a vista "Com o Onejuri"; a fila por tribunal e sistema; os lotes em curso com a vez de cada um; os parados no último dia, com o motivo; os pacotes que o advogado pode entregar ao Onejuri em cada sistema; a linha dos que poderiam ir se ele escolhesse.
+  - Mostra: os quatro números e a vista "Com o OneJur"; a fila por tribunal e sistema; os lotes em curso com a vez de cada um; os parados no último dia, com o motivo; os pacotes que o advogado pode entregar ao OneJur em cada sistema; a linha dos que poderiam ir se ele escolhesse.
   - Leituras: (1) `filing_queue(firm, module?)`: pacotes com o estado guardado da ação (o que segura) e o canal; (2) `filing_batches_view(firm, me)`: lotes em curso, parados, elegíveis e não escolhidos; (3) as minhas formas, só ao abrir "Trocar a forma".
   - Ilhas: busca, filtros e ordem no navegador; o código do tribunal; confirmar o primeiro protocolo com a tela guardada; parar; aprovar com segundo fator (diálogo carregado ao abrir); escolha da forma.
   - Vivo: marca de escritório `protocolo`; janela quente de 2 s enquanto há lote em curso ou pacote pedido.
@@ -399,7 +399,7 @@ Padrão da versão nova: componente de servidor por padrão, uma leitura por par
   - Mostra: o cartão da leitura do DJEN por inscrição; a lista por vista (a triar, conferir, triadas, canceladas) com página; a busca pelo número.
   - Leituras: (1) `djen_reading_state(firm)`; (2) `publications_page(firm, view, page, number?)`, só colunas da lista, nunca o texto inteiro nem a sombra; (3) o texto inteiro de uma publicação, ao abrir.
   - Ilhas: as seis respostas e "Estou ciente"; a lista que segura o respondido; "Ler o DJEN agora"; painéis "Calcular prazo" e "Registrar audiência"; o interruptor da triagem da IA para o sócio.
-  - Vivo: marca `publicacoes`; janela quente enquanto o Onejuri lê uma publicação que a pessoa acabou de triar (substitui o `readPublicationProgress`).
+  - Vivo: marca `publicacoes`; janela quente enquanto o OneJur lê uma publicação que a pessoa acabou de triar (substitui o `readPublicationProgress`).
 - **`/prazos`.**
   - Mostra: os números; a lista por vista (confirmar, próximos, vencidos, rever, concluídos, anterior); as publicações de prazo sem prazo.
   - Leituras: (1) `deadlines_page(firm, view, page)`; (2) `publications_without_deadline(firm)`.
@@ -411,11 +411,11 @@ Padrão da versão nova: componente de servidor por padrão, uma leitura por par
   - Ilhas: a navegação do calendário (`pushState`); os interruptores; o painel do dia; os painéis de adicionar (prazo, audiência, tarefa); o painel de assinatura do link; o relógio da linha do agora.
   - Vivo: releitura do mês depois da própria escrita; marca `agenda` (soma das marcas dos tópicos) com cadência ociosa.
 - **Cards do caso** (cada um uma leitura por `case_id`, relido pela marca do tópico do caso):
-  - "Processos": `case_lawsuits(case)`, com as ações, os fatos com como o Onejuri chegou a cada um, o que o escritório deve (comarca, assinante, sistema), o andamento resumido e os movimentos não vistos; o andamento completo abre sob pedido. Ilhas: editar ação, aprovar ou não o sistema, pedir leitura do tribunal, dar ciência dos movimentos.
-  - "Protocolo": `case_filing(case)`, com pacotes, o que segura, assinatura, protocolo do Onejuri, vez no lote e consulta; a ficha (`filing_package_sheet`) abre sob pedido. Ilhas: pedir pacote, anexar recibo (com "já tinha sido protocolada?"), assinar com a minha autorização, escolher ou trocar a forma, protocolar (segundo fator), copiar valores da ficha.
+  - "Processos": `case_lawsuits(case)`, com as ações, os fatos com como o OneJur chegou a cada um, o que o escritório deve (comarca, assinante, sistema), o andamento resumido e os movimentos não vistos; o andamento completo abre sob pedido. Ilhas: editar ação, aprovar ou não o sistema, pedir leitura do tribunal, dar ciência dos movimentos.
+  - "Protocolo": `case_filing(case)`, com pacotes, o que segura, assinatura, protocolo do OneJur, vez no lote e consulta; a ficha (`filing_package_sheet`) abre sob pedido. Ilhas: pedir pacote, anexar recibo (com "já tinha sido protocolada?"), assinar com a minha autorização, escolher ou trocar a forma, protocolar (segundo fator), copiar valores da ficha.
   - "Prazos": `case_deadlines(case)`. Ilhas: as mesmas de `/prazos`.
   - "Audiências": `case_hearings(case)`, com guia, relato e quem vai. Ilhas: painel da audiência, quem vai, "Dizer o que aconteceu".
-  - "Publicações": `case_publications(case)`, com a leitura do Onejuri, a ciência e o histórico por ação. Ilhas: respostas, ciência, ler o histórico.
+  - "Publicações": `case_publications(case)`, com a leitura do OneJur, a ciência e o histórico por ação. Ilhas: respostas, ciência, ler o histórico.
   - "Resultado": `case_outcome(case)`, com fatos, valores devidos, caminhos, sessões de julgamento e justiça gratuita no recurso. Ilhas: confirmar, corrigir, dar ciência, decidir o caminho (segundo fator), registrar sessão, decidir sustentação.
   - "Previsão" (só módulo): `case_forecast(case)` dos cubos, e a previsão da audiência. Ilhas: o painel lateral, "Avaliar uma proposta".
 - **Configurações, Atuação** (cartões deste domínio): uma leitura `my_filing_profile()` com certificados, autorização em nuvem, formas por sistema, logins dados (só o estado, nunca o segredo) e vínculo da extensão. Ilhas: cada cartão com o seu formulário; dar o login (segundo fator, selado no mesmo pedido); autorizar no PSC (redireciona); código de vínculo da extensão. Vivo: não, só depois da própria escrita. Audiencistas de fora: `hearing_attendees(firm)`.
@@ -446,9 +446,9 @@ Padrão da versão nova: componente de servidor por padrão, uma leitura por par
 
 - O robô de tela: `lib/court-robot/*` (`runner`, `plan`, `facts`, `map`, `planner`, `lookup`, `lookup-press`), `lib/court-extension/*` (`capture`, `act`, `batch-run`, `lookup-run`, `background-lookups`, `one-api`) e as partes puras de `lib/filing-ways` (`ways`, `batches`, `hint`, `versions`, `extension-protocol`). São quase puros e testados; mudam só os nomes de chamada ao banco e as palavras "ONE".
 - `lib/court-browser/*` e `clock/navegador.ts`. Passam a ser o processo da raia `browser` do trabalhador, que fala com o banco pelas funções de `worker`, Chromium aberto por trabalho, o mesmo contrato do `backend.ts`.
-- `apps/web/extension`. Novo nome (Onejuri), novo endereço da API, hosts iguais; o protocolo e o código de execução são reaproveitados; o zip e a futura loja.
+- `apps/web/extension`. Novo nome (OneJur), novo endereço da API, hosts iguais; o protocolo e o código de execução são reaproveitados; o zip e a futura loja.
 - As partes puras das telas e palavras: `lib/publications/{publications,reading,reading-words,history,xray,djen-watch,list-state,rows}.ts`, `lib/deadlines/deadlines.ts`, `lib/hearings/{hearings,guide,brief}.ts`, `lib/agenda/{agenda,calendars,ics}.ts`, `lib/courts/{amount,course,sessions}.ts`, `lib/cases/{filing,filing-sheet,filing-queue,filing-waits}.ts`, `lib/test-court/{test-court,statement}.ts`, `lib/jurimetrics/{forecast,theses,profile}.ts`, `lib/import/{djen-cases,deadline-lines}.ts`. São regras de exibição e leitura testadas, levadas aos `views/` de cada fatia.
-- Os textos das telas (catálogo, chaves de produto deste domínio) e as cópias dos modelos de WhatsApp da equipe (`filing_waits`, `filing_batch_waits`, `hearing_brief`, `hearing_result`). Trocam "ONE" por "Onejuri", e os modelos são submetidos de novo à Meta.
+- Os textos das telas (catálogo, chaves de produto deste domínio) e as cópias dos modelos de WhatsApp da equipe (`filing_waits`, `filing_batch_waits`, `hearing_brief`, `hearing_result`). Trocam "ONE" por "OneJur", e os modelos são submetidos de novo à Meta.
 
 **Reescrito:**
 
@@ -485,9 +485,9 @@ Tudo isto é reescrito para a versão nova; nada novo começa no código antigo.
 4. **Sistemas não confirmados.** As 90 linhas de `court_systems` estão "não confirmadas". O juizado da Capital do TJRJ passa ao eproc em 2026-12-10 (trocar o dado na semente). O eproc do TJRJ não tem forma ligada até ler o Ato Normativo Conjunto TJ/CGJ 19/2026, cujo site recusa robôs e cujo texto precisa vir do dono.
 5. **Calendário forense de 2027.** Só o TJGO de 2026 está registrado. A versão nova precisa, antes de abrir, do calendário de 2027 de cada tribunal onde os escritórios atuam, e dos calendários dos TRT para os escritórios trabalhistas. Sem isso, a contagem usa fins de semana, feriados nacionais e recesso e diz que supôs.
 6. **Comarcas, unidades e foros fora de GO e RJ.** Só GO tem comarcas e unidades; só o TJRJ tem foros por bairro. A previsão e o endereçamento da peça ficam mais grossos fora desses.
-7. **PSC.** Falta o cadastro da plataforma no BirdID e no SerproID com certificado SSL ICP-Brasil do domínio, que agora é o domínio do Onejuri, e um advogado com certificado em nuvem. Nunca rodou contra um PSC; o hash em hexadecimal ou base64 e o RAW com DigestInfo se confirmam no ambiente de teste de cada um.
+7. **PSC.** Falta o cadastro da plataforma no BirdID e no SerproID com certificado SSL ICP-Brasil do domínio, que agora é o domínio do OneJur, e um advogado com certificado em nuvem. Nunca rodou contra um PSC; o hash em hexadecimal ou base64 e o RAW com DigestInfo se confirmam no ambiente de teste de cada um.
 8. **Agenda Google.** Falta o projeto Google da plataforma publicado fora de "Testing" (as permissões caem em sete dias), com a verificação do escopo.
-9. **Extensão.** Falta publicar como não listada na Chrome Web Store no lançamento, para atualizar sozinha, com o nome Onejuri. A tela de busca de processos nunca foi vista por uma consulta real; se falhar, ler `ai_runs` de `consulta.tela`.
+9. **Extensão.** Falta publicar como não listada na Chrome Web Store no lançamento, para atualizar sozinha, com o nome OneJur. A tela de busca de processos nunca foi vista por uma consulta real; se falhar, ler `ai_runs` de `consulta.tela`.
 10. **Navegador no PJe.** Não é possível sem certificado em nuvem homologado no PJeOffice, ou sem o envio sem assinatura com assinatura em cinco dias (Res. CNJ 185, art. 6º, § 5º). Não construído.
 11. **Meta da triagem da IA para sair da sombra** (dono), ou retirada do caminho por amostra (seção 9).
 12. **DJEN a partir do app publicado.** A captura foi conferida só à mão. A busca por parte da jurimetria nunca rodou contra a API.
@@ -508,7 +508,7 @@ Dias de trabalho de um desenvolvedor com o Claude, até a paridade na arquitetur
 | Bloco | Baixo | Alto |
 |---|---:|---:|
 | Referência e sementes, console do calendário e dos tribunais | 1,5 | 3 |
-| Núcleo da ação (sistema, comarca, unidade, foro, caso de área, antes do Onejuri) e card "Processos" | 2 | 4 |
+| Núcleo da ação (sistema, comarca, unidade, foro, caso de área, antes do OneJur) e card "Processos" | 2 | 4 |
 | DJEN e publicações (captura, histórico, vigia, leitura única, ciência, cancelamento, lista, card, cartão do DJEN na importação, abertura pelo DJEN do módulo, raio-x) | 4 | 7 |
 | Prazos (trabalho de contagem, confirmação, rever, portal, sentença e acórdão, interno por ato, recontagem, importação do sistema anterior, tela e card) | 3 | 5 |
 | Audiências, sessões e agenda (quem vai, guia, relato, avisos à equipe, Google, sessão e limite, `/agenda`, e-mail da manhã, link de calendário) | 4 | 7 |
@@ -531,7 +531,7 @@ Dias de trabalho de um desenvolvedor com o Claude, até a paridade na arquitetur
 
 **Dependências de outros domínios (o que precisa existir antes ou junto):**
 
-- **Plataforma e `ops`:** a tabela de trabalhos com raias e agenda, o trabalhador no servidor com IP brasileiro fixo e a raia `browser` como processo próprio, as marcas, `ops.attention`, o livro do que o Onejuri fez, o livro único de "o Onejuri escreveu a alguém", `time_sources` e o conciliador.
+- **Plataforma e `ops`:** a tabela de trabalhos com raias e agenda, o trabalhador no servidor com IP brasileiro fixo e a raia `browser` como processo próprio, as marcas, `ops.attention`, o livro do que o OneJur fez, o livro único de "o OneJur escreveu a alguém", `time_sources` e o conciliador.
 - **Núcleo, identidade e escritório:** escritório, pertença, funções e papéis, segundo fator exigido no banco (AAL2) para os comandos sensíveis, visita de suporte como transação só de leitura, papel de operador, links de acesso (calendário, ferramentas de teste, vínculo da extensão), par único de importação.
 - **Casos:** caso, pessoas e partes do caso, `case_state` e linha do tempo, o avanço do caso que cria as ações, nomeia quem assina e pede peça e pacote, o plano das ações (foro, tipo, família, teto), casos de área.
 - **Documentos e arquivos:** armazenamento, documentos emitidos com código de verificação, normalização de PDFs e o `.p7s` de `@flyee/documents/cms`, papéis do cliente (declaração do recurso).
@@ -542,7 +542,7 @@ Dias de trabalho de um desenvolvedor com o Claude, até a paridade na arquitetur
 - **Equipe e pessoas:** inscrições na OAB (que ligam a captura), WhatsApp de cada pessoa (relato), "quem assina".
 - **Módulo de passageiros (`pax`):** companhias e a ré, piso por tipo de problema, abertura pelo DJEN, captura e previsão, fatos da viagem no guia.
 - **Financeiro:** fatos de resultado e audiências como eventos de honorários e alvarás, `court_payment_paths`, extrato do tribunal de teste.
-- **Tarefas e POPs, Reuniões, Conteúdo:** calendários da Agenda, POP do prazo confirmado, tarefa do Onejuri da peça do prazo.
+- **Tarefas e POPs, Reuniões, Conteúdo:** calendários da Agenda, POP do prazo confirmado, tarefa do OneJur da peça do prazo.
 - **Início e Hoje; Números; Marketing (Radar); Controladoria; Cobrança e uso:** leem as linhas de atenção, os cubos, a exportação da carteira com as audiências e o uso das ações para o limite do plano.
 - **Console do operador:** a casca do `/admin` e o papel de operador em AAL2.
 
@@ -552,9 +552,9 @@ Dias de trabalho de um desenvolvedor com o Claude, até a paridade na arquitetur
 
 1. **Reescrever a regra 6 da engenharia.** Hoje: "o trabalho que uma pessoa espera é feito logo depois da resposta, nunca pela fila". Na versão nova, esse trabalho passa pela fila, que começa em menos de um segundo (contagem do prazo, montagem do pacote, protocolo, leitura da publicação). Recomendação: concordar. Um trabalho de minutos deixa de viver dentro de uma requisição web, e nada se perde se a função web cair.
 2. **Reescrever a regra 5.** As funções que a sessão chama não recebem mais o escritório: ele vem da sessão verificada, porque uma pessoa tem um escritório só. As do trabalhador e do operador continuam recebendo. Recomendação: concordar. Fica impossível nomear outro escritório.
-3. **O domínio de produção do Onejuri, antes de tudo que depende dele.** O cadastro nos PSC exige o redirecionamento no host e o certificado SSL ICP-Brasil desse domínio; o retorno do OAuth do Google também; e a extensão aponta para ele. Recomendação: decidir o domínio agora e pedir o certificado ICP-Brasil logo em seguida, porque é o item mais lento.
-4. **A extensão na Chrome Web Store** como não listada, em nome do Onejuri, no lançamento da versão nova (no lugar do zip instalado à mão). Recomendação: sim, no lançamento, mantendo a versão mínima. Uma extensão carregada à mão nunca se atualiza.
-5. **A triagem da IA por amostra (0035)**: manter ou retirar. Desde a decisão de 2026-11-05 (0104), o Onejuri tria sozinho quando tem certeza, e a amostra vale só para respostas sem certeza. Recomendação: retirar a amostra por categoria na versão nova. A leitura única da publicação sempre diz a certeza; a resposta sem certeza vai para uma pessoa; a medida da IA fica no console da IA. A meta que esperava o dono deixa de ser necessária.
+3. **O domínio de produção do OneJur, antes de tudo que depende dele.** O cadastro nos PSC exige o redirecionamento no host e o certificado SSL ICP-Brasil desse domínio; o retorno do OAuth do Google também; e a extensão aponta para ele. Recomendação: decidir o domínio agora e pedir o certificado ICP-Brasil logo em seguida, porque é o item mais lento.
+4. **A extensão na Chrome Web Store** como não listada, em nome do OneJur, no lançamento da versão nova (no lugar do zip instalado à mão). Recomendação: sim, no lançamento, mantendo a versão mínima. Uma extensão carregada à mão nunca se atualiza.
+5. **A triagem da IA por amostra (0035)**: manter ou retirar. Desde a decisão de 2026-11-05 (0104), o OneJur tria sozinho quando tem certeza, e a amostra vale só para respostas sem certeza. Recomendação: retirar a amostra por categoria na versão nova. A leitura única da publicação sempre diz a certeza; a resposta sem certeza vai para uma pessoa; a medida da IA fica no console da IA. A meta que esperava o dono deixa de ser necessária.
 6. **As decisões do mercado (jurimetria) na versão nova.** Decidir de quais tribunais ler de novo, quantos meses e onde guardar os dados brutos. Recomendação: ler só os tribunais onde há escritórios com o módulo (começar por TJGO, TJSP e TJRJ), 12 meses, cubos no banco, brutos comprimidos por tribunal e mês fora do banco transacional e fora do backup diário, porque são públicos e se leem de novo.
 7. **O histórico do DJEN das ações encerradas de uma carteira importada.** Hoje é lido só quando um advogado pede (o custo de IA é do dono pesar, 0287). Recomendação: manter sob pedido e, quando pedido, rodar na raia de lote, que custa menos.
 8. **Reaproveitar a leitura de um texto público idêntico entre escritórios** (uma publicação do DJEN endereçada a advogados de dois escritórios). Recomendação: manter desligado, pelo isolamento entre escritórios. O ganho é pequeno, e as decisões do mercado já não são dado de escritório.

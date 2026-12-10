@@ -5,7 +5,7 @@ import {
   type ObjectStore,
   type StoreCode,
   type StoreResult,
-} from "@onejuri/storage/types";
+} from "@onejur/storage/types";
 
 export interface FakeStoreOptions {
   bucket?: string;

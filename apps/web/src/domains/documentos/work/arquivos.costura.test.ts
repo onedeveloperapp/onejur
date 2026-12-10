@@ -2,8 +2,8 @@
 // the db module, the app signs the address, the browser PUTs the bytes, the person says so, and the worker, woken by
 // the queue, measures them and keeps or rejects the file, removing rejected bytes; Storage is the store in memory,
 // which keeps the provider's contract (packages/storage). Two firms: B never opens A's file.
-import { measureFile } from "@onejuri/documents/measure";
-import { FakeObjectStore, putSigned } from "@onejuri/storage";
+import { measureFile } from "@onejur/documents/measure";
+import { FakeObjectStore, putSigned } from "@onejur/storage";
 import postgres, { type Sql } from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Claims } from "../../../infra/db.ts";

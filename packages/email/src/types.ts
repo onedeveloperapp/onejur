@@ -1,4 +1,4 @@
-// What any e-mail provider does for Onejuri (rule 3): send one message, once. The key of each message is what keeps a
+// What any e-mail provider does for OneJur (rule 3): send one message, once. The key of each message is what keeps a
 // second try from becoming a second e-mail: the provider keeps it for a day, and the same key with the same message
 // is the same send (docs/PLANO.md 4.5, "reservar, depois enviar, uma vez").
 

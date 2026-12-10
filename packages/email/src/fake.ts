@@ -1,7 +1,7 @@
 // The provider in memory, deterministic (rule 3): the tests' and, in development, the simulator that stands where
 // Resend stands, so nothing reaches anyone outside. It keeps the provider's promise on keys: the same key with the
 // same message is the first send again, and with another message it is `seen`.
-import { checkMessage, type EmailMessage, type EmailSender, type SendOutcome } from "@onejuri/email/types";
+import { checkMessage, type EmailMessage, type EmailSender, type SendOutcome } from "@onejur/email/types";
 
 export interface SentEmail {
   id: string;

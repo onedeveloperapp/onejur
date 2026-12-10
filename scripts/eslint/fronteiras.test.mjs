@@ -3,7 +3,7 @@ import path from "node:path";
 import { after, describe, it } from "node:test";
 import { RuleTester } from "eslint";
 import tseslint from "typescript-eslint";
-import onejuri from "./fronteiras.mjs";
+import onejur from "./fronteiras.mjs";
 
 RuleTester.describe = describe;
 RuleTester.it = it;
@@ -15,7 +15,7 @@ const WORKER_ENTRY = path.resolve(import.meta.dirname, "../../apps/web/worker/ma
 
 const tester = new RuleTester({ languageOptions: { parser: tseslint.parser, sourceType: "module" } });
 
-tester.run("fronteiras", onejuri.rules.fronteiras, {
+tester.run("fronteiras", onejur.rules.fronteiras, {
   valid: [
     { filename: at("domains/casos/commands.ts"), code: `import { write } from "../../infra/db.ts";` },
     { filename: at("domains/casos/queries.ts"), code: `import { read } from "../../infra/db.ts";` },
@@ -32,8 +32,8 @@ tester.run("fronteiras", onejuri.rules.fronteiras, {
     { filename: at("infra/modules/registry.ts"), code: `import { pax } from "../../domains/pax/index.ts";` },
     { filename: at("domains/casos/views/caso.tsx"), code: `import { useRouter } from "next/navigation";` },
     { filename: at("domains/casos/queries.test.ts"), code: `import { read } from "../pessoas/queries.ts";` },
-    { filename: at("infra/email.ts"), code: `import { ResendEmailSender } from "@onejuri/email/providers/resend";` },
-    { filename: WORKER_ENTRY, code: `import { ResendEmailSender } from "@onejuri/email/providers/resend";` },
+    { filename: at("infra/email.ts"), code: `import { ResendEmailSender } from "@onejur/email/providers/resend";` },
+    { filename: WORKER_ENTRY, code: `import { ResendEmailSender } from "@onejur/email/providers/resend";` },
     { filename: at("domains/casos/work/handlers.ts"), code: `import type { ReactNode } from "react";` },
   ],
   invalid: [
@@ -84,7 +84,7 @@ tester.run("fronteiras", onejuri.rules.fronteiras, {
     },
     {
       filename: at("app/api/aviso/route.ts"),
-      code: `import { ResendEmailSender } from "@onejuri/email/providers/resend";`,
+      code: `import { ResendEmailSender } from "@onejur/email/providers/resend";`,
       errors: [{ messageId: "providerOnlyInInfra" }],
     },
   ],

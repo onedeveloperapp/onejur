@@ -19,9 +19,9 @@ const checkOnly = process.argv.includes("--check");
 const CLAUDE_MAX_CHARS = 40_000;
 const STATE_HEADING = "## Where things stand";
 const STATE_MAX_CHARS = 3_000;
-// The whole mirror must fit in what .codex/config.toml lets Codex read. Onejuri's
+// The whole mirror must fit in what .codex/config.toml lets Codex read. OneJur's
 // rules (root, apps/web and .claude/rules) take about 75 KB after the moves of
-// 2026-11-11, so Onejuri reads 96 KiB where orkestree and flyee read 64 KiB.
+// 2026-11-11, so OneJur reads 96 KiB where orkestree and flyee read 64 KiB.
 const CODEX_RAISED_DOC_BYTES = 96 * 1024;
 
 /** The `project_doc_max_bytes` .codex/config.toml sets at its top level, or null. */

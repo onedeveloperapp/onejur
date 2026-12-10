@@ -1,4 +1,4 @@
-import type { StoreCode } from "@onejuri/storage/types";
+import type { StoreCode } from "@onejur/storage/types";
 
 /**
  * The code of a failed answer of Supabase Storage (measure 18, docs/medidas-f0.md). Its errors come as HTTP 400 with

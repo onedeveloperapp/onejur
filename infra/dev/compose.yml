@@ -1,8 +1,8 @@
 # The development environment on the shared VPS (docs/PLANO.md 3.1 and 4.5): for now, the worker alone. It reaches
 # the free project in São Paulo through the pooler, needs no public route and joins no network of the edge, which is
-# Orkestree's. Installed by the preparation step as /opt/onejuri/dev/compose.yml, checked by its hash; the worker's
-# package arrives through receber.sh, which sets COMMIT in /opt/onejuri/dev/.env.
-name: onejuri-dev
+# Orkestree's. Installed by the preparation step as /opt/onejur/dev/compose.yml, checked by its hash; the worker's
+# package arrives through receber.sh, which sets COMMIT in /opt/onejur/dev/.env.
+name: onejur-dev
 
 services:
   worker:

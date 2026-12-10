@@ -70,7 +70,7 @@ jobs:
       - name: The worker against the database (the seam)
         run: npm run -s test:costura
       - name: The worker bundles
-        run: npm run -s build:worker -w @onejuri/web
+        run: npm run -s build:worker -w @onejur/web
 
   build:
     if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'ci')
@@ -84,7 +84,7 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - name: The production build (types are checar's)
-        run: npm run -s build -w @onejuri/web
+        run: npm run -s build -w @onejur/web
       - name: The JavaScript each route downloads, against budgets.json
         run: |
           (cd apps/web && npx next start --port 3200 > /tmp/next.log 2>&1 &)
@@ -143,7 +143,7 @@ jobs:
           DEPLOY_KEY: ${{ secrets.VPS_DEV_DEPLOY_KEY }}
           KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
-          npm run -s build:worker -w @onejuri/web
+          npm run -s build:worker -w @onejur/web
           install -m 700 -d ~/.ssh
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy

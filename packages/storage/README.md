@@ -1,13 +1,13 @@
-# @onejuri/storage
+# @onejur/storage
 
-Object storage behind an interface (rule 3), in the mould of `@onejuri/email`: `src/types.ts` (what any store does),
+Object storage behind an interface (rule 3), in the mould of `@onejur/email`: `src/types.ts` (what any store does),
 `src/providers/supabase.ts` (Supabase Storage over REST, the app's), `src/providers/s3.ts` (any S3 endpoint over
 SigV4, the worker's), `src/fake.ts` (in memory, deterministic) and `src/contract.test.ts` (what each must do: Supabase
 on answers recorded from the project on 2026-12-09, measure 18 in `docs/medidas-f0.md`; SigV4 on AWS's published
 examples). Run with `npm run test:adapters`, on `node --experimental-strip-types`.
 
 - **The bytes never pass through the app.** A person's browser PUTs them to a signed upload address with no key
-  (`putSigned`, `@onejuri/storage/put`, which needs no library of the provider), and opens them through a signed
+  (`putSigned`, `@onejur/storage/put`, which needs no library of the provider), and opens them through a signed
   download address of a minute. The app signs; the worker reads, to measure, and removes.
 - **Never replaced.** An upload address never overwrites a stored object, and a path that holds one is not signed
   again (`exists`): an address that leaks cannot change a kept file. It lives two hours (`UPLOAD_ADDRESS_SECONDS`,

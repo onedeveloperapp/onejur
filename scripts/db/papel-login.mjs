@@ -5,7 +5,7 @@
  * used, never to the screen:
  *
  *   node scripts/db/papel-login.mjs --role worker_login --member app_worker \
- *     --ssh one@187.53.106.93 --ssh-key ~/.ssh/one_vps --remote-file /opt/onejuri/dev/worker.env
+ *     --ssh one@187.53.106.93 --ssh-key ~/.ssh/one_vps --remote-file /opt/onejur/dev/worker.env
  *
  * The password is made here and sent to the database only as a SCRAM-SHA-256 verifier, so no statement the server
  * might log carries it. The role logs in, inherits its member role's grants, owns nothing and has no BYPASSRLS. The

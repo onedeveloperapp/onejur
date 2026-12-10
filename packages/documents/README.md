@@ -1,4 +1,4 @@
-# @onejuri/documents
+# @onejur/documents
 
 The firm's files as bytes, pure and tested, no vendor: what a file is by its first bytes (`detect`), and its measure
 (`measure`: the SHA-256, the size, the type the bytes say and the pages of a PDF, through `pdf-lib`). The worker runs

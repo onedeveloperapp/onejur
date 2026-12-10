@@ -86,7 +86,7 @@ const steps = [
     run: all
       ? "npm run -s test:adapters"
       : [...new Set(changed.map((f) => /^packages\/([^/]+)\/src\//u.exec(f)?.[1]).filter((p) => p && p !== "db"))]
-          .map((p) => `npm test --if-present -w @onejuri/${p}`)
+          .map((p) => `npm test --if-present -w @onejur/${p}`)
           .join(" && "),
   },
   // banco
@@ -111,13 +111,13 @@ const steps = [
   {
     name: "o pacote do trabalhador",
     when: touches(/^(?:apps\/web\/worker\/|apps\/web\/src\/(?:infra|domains)\/|packages\/[^/]+\/src\/)/u),
-    run: "npm run -s build:worker -w @onejuri/web",
+    run: "npm run -s build:worker -w @onejur/web",
   },
   // build
   {
     name: "o build de produção",
     when: touches(screens),
-    run: "npm run -s build -w @onejuri/web",
+    run: "npm run -s build -w @onejur/web",
   },
   {
     name: "o JavaScript de cada rota contra budgets.json",

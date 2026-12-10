@@ -1,6 +1,6 @@
 // The e-mail sender of this process (docs/PLANO.md 4.5, the lane send): Resend when its key and its sender are set,
 // else the provider in memory, which stands where Resend stands in development and sends nothing to anyone.
-import { FakeEmailSender, ResendEmailSender, type EmailSender } from "@onejuri/email";
+import { FakeEmailSender, ResendEmailSender, type EmailSender } from "@onejur/email";
 
 let current: EmailSender | null = null;
 

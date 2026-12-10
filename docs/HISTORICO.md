@@ -1,10 +1,10 @@
-# Onejuri · Histórico
+# OneJur · Histórico
 
 O registro do que cada parte entregou, da mais antiga para a mais recente. O estado de agora fica em "Where things stand", no `CLAUDE.md`.
 
 ## 2026-12-08 · O começo da reconstrução
 
-- **A decisão.** O usuário decidiu refazer o produto do zero, depois da revisão de arquitetura de 2026-12-08 (no repositório antigo, `reports/revisao-arquitetura-2026-12-08/`, fora do git). O produto passa a se chamar Onejuri, nome definitivo. Não há piloto, e nenhum dado do ONE antigo passa para o novo. O que estava em aberto nas frentes do ONE é reescrito aqui. Recurso novo só depois que o Onejuri estiver no ar.
+- **A decisão.** O usuário decidiu refazer o produto do zero, depois da revisão de arquitetura de 2026-12-08 (no repositório antigo, `reports/revisao-arquitetura-2026-12-08/`, fora do git). O produto passa a se chamar OneJur, nome definitivo. Não há piloto, e nenhum dado do ONE antigo passa para o novo. O que estava em aberto nas frentes do ONE é reescrito aqui. Recurso novo só depois que o OneJur estiver no ar.
 - **O ONE antigo saiu do ar.** No VPS compartilhado, os dez contêineres do ONE foram parados (os grupos `one-relogio` e `atendimento-one`); os do Orkestree e a borda seguem como estavam. Na Vercel, os três endereços de produção deixaram de apontar para o app e respondem 404. O banco antigo continua no Supabase até ser pausado; o plano recomenda apagá-lo antes de F1, com o sim do dono (D49).
 - **A cópia do antigo** ficou na máquina do usuário, fora de qualquer repositório: o backup lógico da madrugada de 2026-12-08 (310 tabelas, 106.364 linhas, sem o cofre) e os 64 arquivos dos escritórios. Ela guarda dados pessoais e nunca entra neste repositório.
 - **Este repositório** foi criado com as regras de fim de linha (LF), as skills de telas e de páginas trazidas do ONE e o gerador do espelho do Codex.
@@ -13,11 +13,11 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 
 - **O plano** (`docs/PLANO.md`) foi escrito por um fluxo de agentes a partir da revisão de arquitetura e dos doze inventários do ONE: 14 fases, de F0 a F13. F0 a F9 vão ao ar primeiro (271 a 436,5 dias de frente); a paridade completa soma 365,75 a 582,25. Com três sessões em paralelo, o conjunto que vai ao ar leva cerca de 154 a 247 dias úteis (seção 7, que diz por que são pisos). Quatro verificadores (paridade, arquitetura, regras, execução) acharam 78 pontos, todos aplicados (`docs/plano/verificacao.md`). Um crítico final achou mais 23 lacunas, também aplicadas (`docs/plano/critica-final.md`), entre elas duas decisões novas do dono: D55, os avisos ao cliente fora das 24 horas quando o escritório usa o WhatsApp Web, e D56, as obrigações de operador de dados.
 - **A paridade** (`docs/PARIDADE.md` e `docs/paridade/`): 964 recursos e 241 itens em aberto do ONE, uma linha cada, com a fase de destino, o que muda pelo desenho novo e o que espera o dono.
-- **O produto** (`docs/PRODUCT.md`) foi reescrito para o Onejuri, com as decisões do dono em ordem de data.
+- **O produto** (`docs/PRODUCT.md`) foi reescrito para o OneJur, com as decisões do dono em ordem de data.
 - **As fontes** (`docs/fontes/`): a revisão de 2026-12-08 com os seus anexos, os documentos do desenho e os doze inventários. Antes de entrarem aqui, foram varridas em busca de CPF, e-mail, telefone, número de processo e chaves: nada foi achado.
 - **As sementes.** As linhas da plataforma do ONE (instruções e versões de módulo, tipos de peça, referência dos tribunais, calendários, aeroportos, companhias, configurações) foram lidas do projeto antigo para `C:\AppsProjects\_sementes-one-2026-12-08`, fora deste repositório: 33 tabelas e 11.264 linhas, nenhuma de escritório, sem dado pessoal, com um manifesto. Uma segunda leitura deu os mesmos hashes. O projeto antigo tinha 2 versões de instrução e 3 migrações que a cópia das 03:00 UTC não tem.
 - **As medidas de F0 já tomadas** (`docs/medidas-f0.md`): o `LISTEN` funciona pelo pooler de sessão do Supabase, e o TypeScript 7 nativo confere os tipos de um app do tamanho do ONE em 35 s.
-- **O harness.** O `CLAUDE.md` novo traz as decisões de produto com o nome Onejuri, as regras de engenharia do desenho novo e o jeito de as sessões trabalharem. Das regras de `.claude/rules`, `app-ux.md` e `marketing.md` vieram do ONE com uma nota do que F0 muda; `design-tokens.md`, `icons.md` e `web-boundaries.md` foram reescritas para as fatias. Os ganchos e as skills perderam o nome antigo. O Node é o 24, e o `package.json` da raiz tem os comandos do harness. O teste do harness pula a conferência do catálogo até o kit existir, e os caminhos que os ganchos vigiam, ainda os da árvore antiga, mudam em F0.
+- **O harness.** O `CLAUDE.md` novo traz as decisões de produto com o nome OneJur, as regras de engenharia do desenho novo e o jeito de as sessões trabalharem. Das regras de `.claude/rules`, `app-ux.md` e `marketing.md` vieram do ONE com uma nota do que F0 muda; `design-tokens.md`, `icons.md` e `web-boundaries.md` foram reescritas para as fatias. Os ganchos e as skills perderam o nome antigo. O Node é o 24, e o `package.json` da raiz tem os comandos do harness. O teste do harness pula a conferência do catálogo até o kit existir, e os caminhos que os ganchos vigiam, ainda os da árvore antiga, mudam em F0.
 - **A memória do Claude Code.** As lições desta máquina que ainda valem foram levadas para a memória do projeto novo.
 
 ## 2026-12-08 · F0 começa: as ferramentas do banco
@@ -30,7 +30,7 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 
 ## 2026-12-08 · O repositório no GitHub
 
-- O usuário criou o repositório privado `onedeveloperapp/onejur`, com esse nome, e deu escrita à conta desta máquina. A pasta local continua `C:\AppsProjects\onejuri`, e o produto continua Onejuri. O convite foi aceito, os documentos passaram a citar o nome real e os commits locais foram enviados para `main`. Ainda não há CI nem entrega: o fluxo `.github/workflows/pipeline.yml` entra em F0.
+- O usuário criou o repositório privado `onedeveloperapp/onejur`, com esse nome, e deu escrita à conta desta máquina. A pasta local continua `C:\AppsProjects\onejur`, e o produto continua OneJur. O convite foi aceito, os documentos passaram a citar o nome real e os commits locais foram enviados para `main`. Ainda não há CI nem entrega: o fluxo `.github/workflows/pipeline.yml` entra em F0.
 
 ## 2026-12-09 · A pasta local e o projeto Free
 
@@ -83,7 +83,7 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 
 ## 2026-12-09 · O trabalhador
 
-- **A base de TypeScript:** o `typescript` 6.0.3 para o editor e o lint, o TypeScript 7 nativo por alias (`typescript-native`) para `npm run typecheck`, o esbuild 0.28.2, o Vitest 5.1.2 e os tipos do Node 24. O `apps/web` nasce como pacote (`@onejuri/web`) e por enquanto tem só o trabalhador.
+- **A base de TypeScript:** o `typescript` 6.0.3 para o editor e o lint, o TypeScript 7 nativo por alias (`typescript-native`) para `npm run typecheck`, o esbuild 0.28.2, o Vitest 5.1.2 e os tipos do Node 24. O `apps/web` nasce como pacote (`@onejur/web`) e por enquanto tem só o trabalhador.
 - **O tempo de execução** (`apps/web/src/infra/worker/runtime.ts`):
   - toma uma trava consultiva por tipo de processo e por banco, e um segundo processo igual não sobe e diz por quê;
   - diz o seu nome por `set_config('application_name')` depois de conectar, porque o pooler não leva o nome da conexão;
@@ -99,10 +99,10 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 
 ## 2026-12-09 · O trabalhador no ar no VPS
 
-- **A preparação do VPS**, feita pelo Claude com a autorização do usuário: a pasta `/opt/onejuri` (dono `one`, modo 750), `/opt/onejuri/receber.sh` e `/opt/onejuri/dev/compose.yml`, cada um conferido pelo hash contra o repositório (`infra/`). Nada da borda nem do Orkestree foi tocado. O serviço não tem rota pública e não entra em rede da borda.
-- **O papel de login do trabalhador** (`scripts/db/papel-login.mjs`): `worker_login`, membro de `app_worker`, com a senha enviada ao banco só como verificador SCRAM. As duas variáveis de conexão foram escritas direto em `/opt/onejuri/dev/worker.env` (modo 600) pela entrada do ssh, sem passar pela tela.
+- **A preparação do VPS**, feita pelo Claude com a autorização do usuário: a pasta `/opt/onejur` (dono `one`, modo 750), `/opt/onejur/receber.sh` e `/opt/onejur/dev/compose.yml`, cada um conferido pelo hash contra o repositório (`infra/`). Nada da borda nem do Orkestree foi tocado. O serviço não tem rota pública e não entra em rede da borda.
+- **O papel de login do trabalhador** (`scripts/db/papel-login.mjs`): `worker_login`, membro de `app_worker`, com a senha enviada ao banco só como verificador SCRAM. As duas variáveis de conexão foram escritas direto em `/opt/onejur/dev/worker.env` (modo 600) pela entrada do ssh, sem passar pela tela.
 - **`infra/receber.sh`**, o único comando de entrega: aceita só o pacote do trabalhador (`main.mjs`, `main.mjs.map`, `manifest.json`), recusa qualquer outro arquivo, confere cada hash contra o manifesto, instala em `releases/<commit>`, troca o `COMMIT` do ambiente e recria só o serviço do trabalhador, sob uma trava. Ainda não apaga versões antigas.
-- **A primeira entrega:** o trabalhador de `b13d59f0` subiu como `onejuri-dev-worker-1` (512 MB, sistema de arquivos só de leitura, usuário 1001). Logo de saída reservou e fechou a sonda de saúde que estava devida, em 49 ms. As medidas 3 (do contêiner: 34 ms na mediana do enfileiramento à reserva) e 4 estão em `docs/medidas-f0.md`.
+- **A primeira entrega:** o trabalhador de `b13d59f0` subiu como `onejur-dev-worker-1` (512 MB, sistema de arquivos só de leitura, usuário 1001). Logo de saída reservou e fechou a sonda de saúde que estava devida, em 49 ms. As medidas 3 (do contêiner: 34 ms na mediana do enfileiramento à reserva) e 4 estão em `docs/medidas-f0.md`.
 - **O que falta desse caminho:** a chave de entrega restrita a `receber.sh` e o job `dev` da CI, que precisam de segredos no repositório. Até lá, a entrega é feita daqui, pelo mesmo `receber.sh`.
 
 ## 2026-12-09 · As marcas
@@ -113,9 +113,9 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 - **A leitura:** `live.my_marks(case)` devolve as revisões do escritório e do caso (o contador mais o registro ainda não dobrado, que nunca volta), a revisão da plataforma e se o trabalhador está atrasado (`private.worker_late`). A regra do canal (`realtime.messages`) deixa cada pessoa entrar só no canal do seu escritório.
 - **Os testes:** mais 17 asserções e três invariantes do catálogo (toda tabela declarada; os três gatilhos de cada tabela com marca; os três de cada referência), somando 113. Mais um teste em Node (um `NOTIFY` por escritório que fica sujo, nenhum enquanto continua sujo) e um da costura (a dobra em menos de um segundo, com o aviso no canal). A costura teve uma instabilidade: um teste conferia antes de o fechamento entrar, e o trabalhador que ficava vivo roubava os trabalhos dos testes seguintes. Agora todo trabalhador e conexão de um teste são encerrados no `afterEach`; seis rodadas seguidas passaram.
 
-## 2026-12-09 · A atenção e o registro do que o Onejuri fez
+## 2026-12-09 · A atenção e o registro do que o OneJur fez
 
-- **A migração 0006** cria o catálogo dos tipos de atenção (`ref.attention_kinds`: grupo, ícone, chave do texto no catálogo do domínio, as funções e o que o tipo pede, como quem gerencia) e `ops.attention`, uma linha por coisa que espera uma pessoa, única por escritório, tipo e assunto. Cria também o catálogo dos atos do Onejuri com os minutos que poupam (`ref.work_kinds`), o registro (`ops.work_ledger`) e o resumo do mês (`ops.work_months`). A atenção move a marca `atencao`, e o registro move `ledger`.
+- **A migração 0006** cria o catálogo dos tipos de atenção (`ref.attention_kinds`: grupo, ícone, chave do texto no catálogo do domínio, as funções e o que o tipo pede, como quem gerencia) e `ops.attention`, uma linha por coisa que espera uma pessoa, única por escritório, tipo e assunto. Cria também o catálogo dos atos do OneJur com os minutos que poupam (`ref.work_kinds`), o registro (`ops.work_ledger`) e o resumo do mês (`ops.work_months`). A atenção move a marca `atencao`, e o registro move `ledger`.
 - **As funções:** `private.attention_open` e `attention_close` são chamadas pelo comando dono do fato, na sua transação; uma pessoa só abre e fecha no próprio escritório. `private.record_work` e `undo_work` cuidam do registro, e um ato desfeito sai da conta. `api.my_attention()` devolve o que é da pessoa: o que é de todos, o da sua função, o dela, e o que pede quem gerencia só para titular e admin, sempre depois de `shows_from`. `api.my_viewer()` ganhou `waiting`, contado das mesmas linhas da lista, então o número do cabeçalho e a lista não discordam.
 - **O migrador** passou a reaplicar todos os grants quando uma função muda, porque recriar uma função (um tipo de retorno novo) leva os grants dela junto. Mais um teste do migrador.
 - **Os testes:** mais 15 asserções com dois escritórios, somando 128.
@@ -133,7 +133,7 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 
 ## 2026-12-09 · A vida das telas e o caminho do comando
 
-- **O caminho do comando** (`src/infra/db.costura.test.ts`, pelo módulo `db` de verdade): um ato audita, abre a atenção, grava no registro do Onejuri e enfileira um trabalho numa transação, e responde com as marcas que andaram. Uma recusa desfaz tudo e nunca escreve para outro escritório. A leitura em pipeline obedece às regras do escritório, e uma sessão encerrada é recusada. São quatro testes, que provam o "pronto quando" de F0 sem pôr dado de demonstração no projeto Free. Os arquivos de costura passaram a rodar um de cada vez, porque dividem um banco.
+- **O caminho do comando** (`src/infra/db.costura.test.ts`, pelo módulo `db` de verdade): um ato audita, abre a atenção, grava no registro do OneJur e enfileira um trabalho numa transação, e responde com as marcas que andaram. Uma recusa desfaz tudo e nunca escreve para outro escritório. A leitura em pipeline obedece às regras do escritório, e uma sessão encerrada é recusada. São quatro testes, que provam o "pronto quando" de F0 sem pôr dado de demonstração no projeto Free. Os arquivos de costura passaram a rodar um de cada vez, porque dividem um banco.
 - **A vida das telas:**
   - `GET /api/marcas` relê as marcas pelo interceptador, que renova a sessão;
   - `src/infra/live/live-marks.tsx` escuta o canal privado do escritório e chama `router.refresh()` só quando um assunto da tela andou, perguntando no ritmo do plano quando não há socket;
@@ -142,19 +142,19 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 
 ## 2026-12-09 · Os tokens, a marca no texto e as regras de cópia
 
-- **`@onejuri/design-tokens`**: os valores de hoje do ONE, sem mudança (regra 13), só com a paleta em uso (`common`, `blue`, `marketing`). Os temas verde, laranja e roxo, que ninguém usava, ficaram de fora. O espelho em TypeScript foi gerado de novo: 73 tokens comuns no claro, 62 no escuro e 21 do site.
-- **`@onejuri/content`**: o `BRAND` com o nome Onejuri e `withBrand`, que troca `{brand}` pelo nome nos textos dos catálogos (E16). O catálogo antigo (1 MB num arquivo) não veio: cada domínio terá o seu `messages.pt-BR.json`.
+- **`@onejur/design-tokens`**: os valores de hoje do ONE, sem mudança (regra 13), só com a paleta em uso (`common`, `blue`, `marketing`). Os temas verde, laranja e roxo, que ninguém usava, ficaram de fora. O espelho em TypeScript foi gerado de novo: 73 tokens comuns no claro, 62 no escuro e 21 do site.
+- **`@onejur/content`**: o `BRAND` com o nome OneJur e `withBrand`, que troca `{brand}` pelo nome nos textos dos catálogos (E16). O catálogo antigo (1 MB num arquivo) não veio: cada domínio terá o seu `messages.pt-BR.json`.
 - **As regras do texto** (`src/infra/copy-rules.test.ts`): nenhuma tela fora do console do operador e nenhum catálogo de domínio com travessão, exclamação, emoji, palavra proibida ou o nome do produto escrito errado, e os catálogos citam o produto só por `{brand}`. O `check:db` passou a recusar o nome do produto em qualquer identificador do banco (E16).
 - **A ilha viva lê as marcas direto da API de dados** (`/rest/v1/rpc/my_marks`, perfil `live`), com o token da sessão, nunca por uma função do servidor do app, como o plano pede (4.4). Até o esquema `live` ser exposto no projeto (hoje a API responde `PGRST106`), ela usa `GET /api/marcas`. Com o token vencido, pede ao servidor uma nova renderização, que traz um token novo. Expor `live` (e só ele) nas configurações da API de dados do projeto Free é um passo do usuário.
 
 ## 2026-12-09 · O canvas da D2 para o dono
 
-- O canvas "Onejuri · O kit e as duas telas de referência (D2)" (https://claude.ai/artifact/JGbmYKJWx7MKbF98anAuLE) tem quatro pranchetas: o kit, nos estados que a D2 decide (carregando, lido, falhou, vazio, conferido às, trabalhador atrasado, o Onejuri está fazendo); o início, com a moldura, o sino e o que espera a pessoa chegando primeiro; o caso, com o topo que diz o andamento sem segurar a tela e o painel da aba que carrega ao abrir; e a página do cliente no celular, na marca do escritório. Tudo usa os tokens e a fonte de hoje, sem mudança. Uma nota no canvas lista o que a D2 pede ao dono, com a recomendação de aprovar. As telas de F1 esperam esse sim.
+- O canvas "OneJur · O kit e as duas telas de referência (D2)" (https://claude.ai/artifact/JGbmYKJWx7MKbF98anAuLE) tem quatro pranchetas: o kit, nos estados que a D2 decide (carregando, lido, falhou, vazio, conferido às, trabalhador atrasado, o OneJur está fazendo); o início, com a moldura, o sino e o que espera a pessoa chegando primeiro; o caso, com o topo que diz o andamento sem segurar a tela e o painel da aba que carrega ao abrir; e a página do cliente no celular, na marca do escritório. Tudo usa os tokens e a fonte de hoje, sem mudança. Uma nota no canvas lista o que a D2 pede ao dono, com a recomendação de aprovar. As telas de F1 esperam esse sim.
 
 ## 2026-12-09 · As famílias comuns (0007) e as falhas do app
 
 - **A migração 0007** cria as famílias que todo domínio divide, cada uma escrita só pelas funções privadas dela:
-  - `ops.outbound_notices`, o que o Onejuri escreveu a alguém: reservado antes de ir, uma vez por tipo, assunto, destinatário e ocorrência. Um envio esquecido em `sending` vira `unconfirmed` no tique do trabalhador (`worker.notices_unconfirm`), nunca um segundo envio;
+  - `ops.outbound_notices`, o que o OneJur escreveu a alguém: reservado antes de ir, uma vez por tipo, assunto, destinatário e ocorrência. Um envio esquecido em `sending` vira `unconfirmed` no tique do trabalhador (`worker.notices_unconfirm`), nunca um segundo envio;
   - `ops.entity_events`, a linha do tempo de cada assunto, com ids e números, nunca o dado de uma pessoa;
   - `core.access_links`, os links por token de quem não tem conta (criar, abrir e revogar), guardando só o hash do token;
   - `msg.notifications` e `msg.bell_state`, o sino de cada pessoa, com `api.my_bell` e `api.bell_seen`;
@@ -164,7 +164,7 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 
 ## 2026-12-09 · O e-mail como adaptador e os alertas ao operador (0008)
 
-- **`@onejuri/email`**, o primeiro adaptador da árvore nova, no molde que os outros seguem (`types.ts`, `providers/resend.ts`, `fake.ts`, `contract.test.ts`, 15 testes em `node --experimental-strip-types`). O Resend entra pela API REST, uma chamada, sem o SDK (o plano dizia 6.43.0; a tabela de versões foi corrigida). Cada mensagem leva uma chave que o Resend guarda por 24 horas, de modo que uma segunda tentativa com a mesma mensagem é o mesmo envio. Lido na referência do Resend: `409 invalid_idempotent_request`, quando a chave volta com outra mensagem, e `409 concurrent_idempotent_requests`, enquanto a primeira corre. O resultado é um de quatro, sempre com um código, nunca o texto do fornecedor: enviado, recusado, tentar de novo, já visto.
+- **`@onejur/email`**, o primeiro adaptador da árvore nova, no molde que os outros seguem (`types.ts`, `providers/resend.ts`, `fake.ts`, `contract.test.ts`, 15 testes em `node --experimental-strip-types`). O Resend entra pela API REST, uma chamada, sem o SDK (o plano dizia 6.43.0; a tabela de versões foi corrigida). Cada mensagem leva uma chave que o Resend guarda por 24 horas, de modo que uma segunda tentativa com a mesma mensagem é o mesmo envio. Lido na referência do Resend: `409 invalid_idempotent_request`, quando a chave volta com outra mensagem, e `409 concurrent_idempotent_requests`, enquanto a primeira corre. O resultado é um de quatro, sempre com um código, nunca o texto do fornecedor: enviado, recusado, tentar de novo, já visto.
 - **O envio uma vez** (`ops.email_send`, raia `send`): a nota é marcada `sending` antes da chamada; uma nova tentativa do mesmo trabalho manda de novo com a mesma chave (`worker.notice_sending(id, again)`); uma recusa marca a nota como falha; a chave vista com outra mensagem a deixa `unconfirmed`. O que ficou em `sending` além das tentativas, que somam cerca de dez minutos, vira `unconfirmed` depois de meia hora, nunca um segundo envio. Sem a chave do Resend, o trabalhador usa o dublê em memória, e a nota diz `simulated`.
 - **Os alertas ao operador:** o tique chama `private.alerts_raise()`, que, numa sonda do índice parcial da 0008 quando nada está aberto, transforma as condições acima do limite de `ref.settings` (`alert_app_failure`, 5 por janela de 15 minutos; `alert_job_dead`, 1) em uma nota aos operadores por condição e hora, com os números no trabalho. Um trabalho que morre conta como alerta (`private.job_retry_or_kill`). O endereço vem de `ALERT_EMAIL_TO`, só no ambiente do trabalhador: nenhum endereço fica no banco. `ops.alert_email`, da lista do plano, não foi preciso.
 - **O primeiro catálogo de domínio** (`domains/plataforma/messages.pt-BR.json`, com `{brand}`), lido por `fill` (`src/infra/catalog.ts`), e a moldura dos e-mails, com as cores dos tokens em hex, conferidas contra o espelho (`src/infra/email.test.ts`; a cinza herdada do ONE estava uma unidade fora do token).
@@ -173,7 +173,7 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
 ## 2026-12-09 · O lint e as fronteiras da árvore
 
 - **ESLint 10.16.0 sem programa de tipos** (`eslint.config.mjs`; os tipos continuam com o `tsc` nativo), com `typescript-eslint` 8.75.0 sobre o TypeScript 6.0.3, as regras dos hooks do React 7.1.1 e as do Next 16.5.1 no app. Recusa `@mui/*` e os pacotes que pedem chave de licença em todo o repositório (regra 20), e o SDK de um fornecedor dentro do app, que só o alcança pelo adaptador (regra 3).
-- **As fronteiras** viraram uma regra do lint (`onejuri/fronteiras`, `scripts/eslint/fronteiras.mjs`), com 22 casos em `fronteiras.test.mjs` (`npm run test:lint`):
+- **As fronteiras** viraram uma regra do lint (`onejur/fronteiras`, `scripts/eslint/fronteiras.mjs`), com 22 casos em `fronteiras.test.mjs` (`npm run test:lint`):
   - outro domínio só pelo seu `index.ts`, e o `work/` de um domínio só pelo registro do trabalhador;
   - um módulo (`pax`) só pelo registro dos módulos;
   - o módulo `db` só em `queries.ts`, `commands.ts` e `src/infra/`;
@@ -193,7 +193,7 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
   balde vale no envio; os erros vêm como HTTP 400 com o estado no corpo. Duas respostas gravadas depois mudaram o
   desenho: uma chave errada responde `NoSuchBucket` (404), que o adaptador lê como recusa e nunca como arquivo que
   falta, e uma URL assinada vencida responde `InvalidJWT` com `"exp" claim timestamp check failed`.
-- **`@onejuri/storage`**, o segundo adaptador: a interface de um balde (assinar o envio e a leitura, a ficha, os bytes,
+- **`@onejur/storage`**, o segundo adaptador: a interface de um balde (assinar o envio e a leitura, a ficha, os bytes,
   remover), o Storage do Supabase pela API REST, sem biblioteca, o dublê em memória que também atende as URLs que o
   navegador usa, o leitor S3, e o contrato que cada um cumpre (36 testes). O balde S3 de fora entra em F9 como outro provedor da
   mesma interface (a linha do plano foi ajustada).
@@ -204,7 +204,7 @@ O registro do que cada parte entregou, da mais antiga para a mais recente. O est
   arquivo que falta quanto para o balde que não existe, e o leitor pergunta o código a um `GET` de um byte antes de
   dizer que o arquivo falta. A chave S3 só se cria no painel do projeto: até lá, a medida no trabalhador do VPS morre
   com `storage_refused`.
-- **`@onejuri/documents`**, a detecção pelos primeiros bytes e a medida, levadas do ONE com os seus testes; o `pdf-lib`
+- **`@onejur/documents`**, a detecção pelos primeiros bytes e a medida, levadas do ONE com os seus testes; o `pdf-lib`
   1.17.1 conta as páginas.
 - **O banco (0009):** `ref.file_purposes` (o que cada propósito aceita, como dado: `upload`, de uma pessoa, e `issued`,
   da plataforma, ambos até 30 MB), o balde privado `firm-files` com o limite do maior propósito, e `docs.files` com o
@@ -375,7 +375,24 @@ partições.
   reserva, envio, medida em 744 ms com o hash certo, o outro escritório sem a linha, o download com os mesmos bytes, a
   página renomeada para `.pdf` rejeitada e os bytes dela fora do balde em 143 ms.
 - **As respostas do S3 do Supabase** ao que falta (`scripts/medidas/s3-respostas.mjs`, que não escreve nada): um `GET`
-  num balde que não existe responde `NoSuchKey`, como um arquivo que falta. O leitor S3 de `@onejuri/storage` passou a
+  num balde que não existe responde `NoSuchKey`, como um arquivo que falta. O leitor S3 de `@onejur/storage` passou a
   confirmar o balde por `HeadBucket` (uma vez por leitor) antes de dizer que um arquivo falta, e as respostas gravadas
   entraram no teste de contrato (37 testes).
 - Saiu de `docs/temporario.json` a entrada do trabalhador sem a chave S3.
+
+## 2026-12-10 · O nome é OneJur, e o job dev entrega sozinho
+
+- **O nome.** O usuário corrigiu o nome em 2026-12-10: OneJur, e não Onejuri, que se escrevia desde 2026-12-08. A
+  troca foi feita em tudo o que tinha o nome: o `BRAND`, os textos, os documentos (este histórico inclusive), o escopo
+  dos pacotes (`@onejur/*`), o plugin do lint (`onejur/fronteiras`), a pasta do alocador de migrações
+  (`<git common dir>/onejur`), o `User-Agent` do trabalhador e a chave de idempotência dos avisos. Fica como estava só o
+  que já foi aplicado num banco: o arquivo e o texto das migrações 0006 e 0007 e a linha da 0006 em `NUMEROS.md`. O
+  teste das regras de texto recusa "Onejur", "ONEJUR", "One Jur" e a grafia antiga, e deixa `onejur` minúsculo, o do
+  domínio. Quatro arquivos de `docs/decisoes/` trocaram de nome com ele.
+- **No VPS.** A pasta passou a `/opt/onejur`, o projeto do compose a `onejur-dev` (o contêiner `onejur-dev-worker-1`), o
+  `receber.sh` e o `compose.yml` do repositório foram instalados com o hash conferido e o comando forçado da chave de
+  entrega aponta para `/opt/onejur/receber.sh dev`.
+- **O job dev.** Criados a chave de entrega restrita (`restrict,command="/opt/onejur/receber.sh dev"`, no
+  `authorized_keys` do usuário `one`, sem cópia nesta máquina) e os segredos `DEV_DATABASE_URL`, `VPS_DEV_DEPLOY_KEY` e
+  `VPS_KNOWN_HOSTS` do repositório. O push de `bc58764` foi a primeira entrega da CI: o migrador aplicou 0 migrações e 0
+  objetos repetíveis e o trabalhador subiu no commit do push. Saiu de `docs/temporario.json` a entrega a mão.

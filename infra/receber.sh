@@ -16,7 +16,7 @@ case "${1:-}" in
     exit 2
     ;;
 esac
-root="/opt/onejuri/$env_name"
+root="/opt/onejur/$env_name"
 [ -f "$root/compose.yml" ] || {
   echo "refused: $root has no compose.yml; run the preparation step first" >&2
   exit 1

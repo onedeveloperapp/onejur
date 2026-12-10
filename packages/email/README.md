@@ -1,4 +1,4 @@
-# @onejuri/email
+# @onejur/email
 
 E-mail behind an interface (rule 3), the first adapter of the new tree and the pattern the others follow:
 `src/types.ts` (what any provider does), `src/providers/resend.ts` (the real one), `src/fake.ts` (in memory,

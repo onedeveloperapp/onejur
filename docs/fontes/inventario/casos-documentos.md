@@ -4,7 +4,7 @@ Lido em 2026-12-08, só leitura, da árvore `C:\AppsProjects\one` (migrações a
 
 Convenções deste arquivo:
 
-- "Hoje" é o sistema chamado ONE; "o Onejuri" é a versão nova. A palavra ONE nas descrições do que existe é a do produto atual.
+- "Hoje" é o sistema chamado ONE; "o OneJur" é a versão nova. A palavra ONE nas descrições do que existe é a do produto atual.
 - Estado de cada recurso: **pronto** (código, banco e tela construídos e testados), **pela metade**, **esperando o dono**, **esperando canvas**.
 - "Nota de domínio" marca um recurso que aparece neste domínio mas cujo dono é outro (atendimento, ações, peças, protocolo, prazos, audiências, financeiro, módulo de passageiros `pax`, IA, marketing). A síntese decide onde ele fica; aqui ele está listado para nada se perder.
 - Números de tempo e de viagens ao banco vêm das auditorias de 2026-12-08 (medidos no host Nano em swap).
@@ -200,7 +200,7 @@ Cada uma vira um teste na versão nova (pgTAP com dois escritórios, teste puro 
 
 **Gestão geral primeiro**
 
-23. Nenhuma tela, filtro, contagem ou texto do núcleo mostra o que vem de um módulo como se fosse do Onejuri; o escritório sem o módulo não o vê nem um lugar vazio para ele; quem tem o módulo o vê só depois de escolher (`?modulo=`, filtro "Área", caso do módulo aberto). Caso de área não tem viagem, companhia, previsão nem reclamação à companhia; o trabalho de fundo de um módulo (a abertura pelo DJEN) roda só para quem tem o módulo. Um escritório começa sem módulo.
+23. Nenhuma tela, filtro, contagem ou texto do núcleo mostra o que vem de um módulo como se fosse do OneJur; o escritório sem o módulo não o vê nem um lugar vazio para ele; quem tem o módulo o vê só depois de escolher (`?modulo=`, filtro "Área", caso do módulo aberto). Caso de área não tem viagem, companhia, previsão nem reclamação à companhia; o trabalho de fundo de um módulo (a abertura pelo DJEN) roda só para quem tem o módulo. Um escritório começa sem módulo.
 24. O caso guarda a versão do módulo e do roteiro em que foi aberto; versão retirada manda os casos para a última publicada.
 
 **Cliente, avisos e dados pessoais**
@@ -412,7 +412,7 @@ Nenhum canvas deste domínio espera um sim hoje (os de Pessoas, casos por área,
 | O aviso de 72 horas como bloqueio antes da produção | `CLAUDE.md` (decisão de 2026-11-05: "a ser decidido"); 0147 já segura as ações do caso não qualificado até um advogado liberar e não abre caso no sim ao alerta | confirmar 0147 como a regra de produção (seção 9) |
 | Contagem de passageiros de agência em `/settings/dados` para escritório sem o módulo | desvio dito ao dono em 2026-12-05 (`one-module-only-when-chosen`) | é das configurações; a versão nova não conta nada do módulo sem ele |
 | Uma exportação real de um sistema de gestão pela importação | HISTORICO, "Not run yet" | uma planilha real de um escritório (sem dados pessoais em fixture) |
-| O que a defesa ataca primeiro | `docs/PRODUCT.md` seção 11: procuração com assinatura ICP-Brasil ou por escritura quando o juiz pedir, conferência mais funda do comprovante de endereço, prova de embarque por pessoa, uma medida de que o advogado leu (tempo entre a prévia e a aprovação) | não construído; é recurso novo, entra depois de o Onejuri estar no ar |
+| O que a defesa ataca primeiro | `docs/PRODUCT.md` seção 11: procuração com assinatura ICP-Brasil ou por escritura quando o juiz pedir, conferência mais funda do comprovante de endereço, prova de embarque por pessoa, uma medida de que o advogado leu (tempo entre a prévia e a aprovação) | não construído; é recurso novo, entra depois de o OneJur estar no ar |
 | O piloto e os dados do piloto | `one-pilot-plan-2026-11.md` | não há piloto (decisão de 2026-12-08); os testes do caso 19 e do escritório de teste não migram; o escritório de teste e o tribunal de teste continuam como recurso |
 
 ## 8. Estimativa

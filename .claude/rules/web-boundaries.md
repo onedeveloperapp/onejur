@@ -9,5 +9,5 @@ paths: ["apps/web/**", "packages/**"]
 - A page or a route never talks to a vendor directly: it goes through the package adapter (real, fake, contract test), and a write through a command in one transaction with its audit event.
 - Domain rules that decide something (forum, deadlines, prescription, eligibility, the state of a case) live in `packages/rules` as pure functions with tests, never inside a page, a route, a command or SQL.
 - A job handler (`work/`) never imports `next/*`: the worker is bundled from the same code by esbuild.
-- Do not redefine theme tokens locally: they come from `@onejuri/design-tokens`.
-- The lint holds the import boundaries above (`onejuri/fronteiras`, `scripts/eslint/fronteiras.mjs`): a domain through its `index.ts`, the `db` module only in `queries.ts`, `commands.ts` and `src/infra/`, an adapter's provider only in `src/infra/` and the worker's entries, no `next` or React in the worker's code, no `postgres` or `node:` in a client component. A new boundary goes into the rule with its case in `fronteiras.test.mjs`.
+- Do not redefine theme tokens locally: they come from `@onejur/design-tokens`.
+- The lint holds the import boundaries above (`onejur/fronteiras`, `scripts/eslint/fronteiras.mjs`): a domain through its `index.ts`, the `db` module only in `queries.ts`, `commands.ts` and `src/infra/`, an adapter's provider only in `src/infra/` and the worker's entries, no `next` or React in the worker's code, no `postgres` or `node:` in a client component. A new boundary goes into the rule with its case in `fronteiras.test.mjs`.

@@ -1,5 +1,5 @@
 -- Whether the worker's beat is older than the screens tolerate (ref.settings worker.late_after_seconds, 180 by
--- default): the line "o Onejuri está atrasado". A definer: the beat is no firm table.
+-- default): the line "o OneJur está atrasado". A definer: the beat is no firm table.
 create or replace function private.worker_late() returns boolean
 language sql stable security definer set search_path = ''
 as $$

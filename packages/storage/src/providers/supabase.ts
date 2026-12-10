@@ -1,5 +1,5 @@
-import { codeOfAnswer, NO_ANSWER } from "@onejuri/storage/answers";
-import { validPath, type ObjectInfo, type ObjectStore, type StoreResult } from "@onejuri/storage/types";
+import { codeOfAnswer, NO_ANSWER } from "@onejur/storage/answers";
+import { validPath, type ObjectInfo, type ObjectStore, type StoreResult } from "@onejur/storage/types";
 
 export interface SupabaseStoreOptions {
   /** The project's address (`SUPABASE_URL`). */

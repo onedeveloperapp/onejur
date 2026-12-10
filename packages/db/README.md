@@ -1,6 +1,6 @@
 # packages/db
 
-Onejuri's database, as files (docs/PLANO.md 4.2 and 4.8). Nothing here is applied by hand: the migrator
+OneJur's database, as files (docs/PLANO.md 4.2 and 4.8). Nothing here is applied by hand: the migrator
 (`scripts/db/migrator.mjs`) applies it to the embedded PostgreSQL 17 of the tests and, from a clean copy of main, to
 the free project.
 
@@ -31,7 +31,7 @@ the free project.
   `seeds/_gerado/ops.job_kinds.sql` is written by `npm run db:gen` from each domain's `work/kinds.ts`, with each kind's
   trigger and, for a kind by event or by stored instant, its reconciler (`worker.reconcile_<what>()`, the set query that
   enqueues what is due and has no job): the generator refuses a kind without one. The platform's data (instructions, module versions, court references), from
-  `C:\AppsProjects\_sementes-one-2026-12-08` and with the name Onejuri.
+  `C:\AppsProjects\_sementes-one-2026-12-08` and with the name OneJur.
 - `tests/_fixture.sql` (and any `tests/_*.sql`) — applied to the test template after the migrations: invented people
   (`tests.person`), firms and memberships (`tests.firm`, `tests.member`, `tests.two_firms()`), the sign-in the server
   does (`tests.sign_in(person, aal)`: a session row, the claims, the role `authenticated`; `tests.sign_out()`), and ids

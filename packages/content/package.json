@@ -1,9 +1,9 @@
 {
-  "name": "@onejuri/content",
+  "name": "@onejur/content",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Onejuri's identity (BRAND) and the {brand} the domains' catalogs use.",
+  "description": "OneJur's identity (BRAND) and the {brand} the domains' catalogs use.",
   "exports": {
     ".": "./src/index.ts"
   }

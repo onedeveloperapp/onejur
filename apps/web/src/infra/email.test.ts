@@ -1,7 +1,7 @@
 // The e-mails' colors are the tokens' light values (rule 13): EMAIL_COLORS keeps them in hex, because not every e-mail
 // client reads hsl(), and this test fails when the palette moves without them.
-import { EMAIL_COLORS } from "@onejuri/email";
-import { common, themes } from "@onejuri/design-tokens";
+import { EMAIL_COLORS } from "@onejur/email";
+import { common, themes } from "@onejur/design-tokens";
 import { describe, expect, it } from "vitest";
 
 /** "H S% L%" to "#rrggbb", by the CSS formula. */

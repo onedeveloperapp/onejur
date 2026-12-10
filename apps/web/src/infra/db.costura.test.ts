@@ -1,5 +1,5 @@
 // The command's path (docs/PLANO.md F0, "pronto quando"): through the real db module, one transaction that audits,
-// opens what waits for a person, records what Onejuri did and enqueues a job, and answers with the marks that moved.
+// opens what waits for a person, records what OneJur did and enqueues a job, and answers with the marks that moved.
 // Against the embedded database (npm run test:costura), with the fixture's kinds and two firms.
 import postgres, { type Sql } from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

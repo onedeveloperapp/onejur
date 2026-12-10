@@ -1,4 +1,4 @@
-// The frame of every e-mail Onejuri writes: a heading, paragraphs, at most one action and the notes at the foot, as
+// The frame of every e-mail OneJur writes: a heading, paragraphs, at most one action and the notes at the foot, as
 // HTML with inline styles (an e-mail client ignores stylesheets) and as plain text. Every value is escaped here, so a
 // template passes plain strings and never HTML.
 
