@@ -1,7 +1,8 @@
 // The dossier of one firm (parity OP-008, OP-010, OP-011): its account (the plan, where it comes from, until when, the
 // seats, the test mark), its team with each person's account facts, its open invitations and its modules, each module
 // given or taken and the test mark set with a note that goes to the trail. Whether the firm lets the support in, and
-// the support's last request (OP-019), asked here with its reason when it does not. The account, never what the firm
+// the support's last request (OP-019), asked here with its reason when it does not; each person's menu (OP-013) enters
+// as them (OP-017), zeroes their second factor (OP-015) or blocks the account (OP-014), never another operator's. The account, never what the firm
 // keeps (D43). The modules are a read of their own, which fails alone.
 import {
   DotsThreeIcon,
@@ -23,13 +24,20 @@ import {
   type FirmPerson,
 } from "../../../../../domains/operador/index.ts";
 import { currentClaims } from "../../../../../infra/session.ts";
-import { ActsMenu, ConfirmButton, type ActsWords } from "../../../../../ui/acts-menu.tsx";
+import { ActsMenu, ConfirmButton, type ActsWords, type MenuAct } from "../../../../../ui/acts-menu.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { Skeleton } from "../../../../../ui/skeleton.tsx";
-import { openVisitAction, requestAccessAction, setModuleAction, setTestAction } from "./actions.ts";
+import {
+  openVisitAction,
+  requestAccessAction,
+  resetFactorsAction,
+  setBlockedAction,
+  setModuleAction,
+  setTestAction,
+} from "./actions.ts";
 
 const DAY = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -55,6 +63,9 @@ const CODES = [
   "support_not_authorized",
   "request_reason_invalid",
   "support_already_allowed",
+  "act_self",
+  "act_operator",
+  "person_not_found",
 ];
 const ASK = {
   label: t("dossier.request_reason"),
@@ -185,8 +196,52 @@ function personFacts(person: FirmPerson): string[] {
     person.last_sign_in_at ? t("dossier.last", { day: day(person.last_sign_in_at) }) : t("dossier.never"),
   ];
   if (!person.confirmed) facts.push(t("dossier.unconfirmed"));
-  if (person.banned_until) facts.push(t("dossier.banned", { day: day(person.banned_until) }));
+  if (person.banned_until) facts.push(blockedFact(person.banned_until));
   return facts;
+}
+
+/** A ban with no end is written by the login service as a hundred years: said as blocked, never as a date. */
+function blockedFact(until: string): string {
+  const years = (new Date(until).getTime() - Date.now()) / (365.25 * 24 * 3600 * 1000);
+  return years > 50 ? t("dossier.blocked") : t("dossier.banned", { day: day(until) });
+}
+
+/** What the operator may do to one person of the firm: never to another operator (nor to themself, never a member). */
+function personActs(account: FirmAccount, person: FirmPerson): MenuAct[] {
+  if (person.operator) return [];
+  const name = person.name ?? person.email ?? "";
+  const acts: MenuAct[] = [];
+  if (account.support) {
+    acts.push({
+      key: `visit-${person.user_id}`,
+      label: t("dossier.visit"),
+      title: t("dossier.visit_title", { name }),
+      line: t("dossier.visit_line"),
+      note: REASON,
+      run: openVisitAction.bind(null, person.user_id),
+      after: "/inicio",
+    });
+  }
+  if (person.factors > 0) {
+    acts.push({
+      key: `reset-${person.user_id}`,
+      label: t("dossier.reset"),
+      title: t("dossier.reset_title", { name }),
+      line: t("dossier.reset_line"),
+      note: NOTE,
+      run: resetFactorsAction.bind(null, account.id, person.user_id),
+    });
+  }
+  const blocked = Boolean(person.banned_until);
+  acts.push({
+    key: `${blocked ? "unblock" : "block"}-${person.user_id}`,
+    label: blocked ? t("dossier.unblock") : t("dossier.block"),
+    title: blocked ? t("dossier.unblock_title", { name }) : t("dossier.block_title", { name }),
+    line: blocked ? t("dossier.unblock_line") : t("dossier.block_line"),
+    note: NOTE,
+    run: setBlockedAction.bind(null, account.id, person.user_id, !blocked),
+  });
+  return acts;
 }
 
 function TeamCard({ account }: { account: FirmAccount }) {
@@ -215,21 +270,7 @@ function TeamCard({ account }: { account: FirmAccount }) {
             <ActsMenu
               label={person.name ?? person.email ?? t("dossier.team")}
               icon={MENU_ICON}
-              acts={
-                account.support && !person.operator
-                  ? [
-                      {
-                        key: `visit-${person.user_id}`,
-                        label: t("dossier.visit"),
-                        title: t("dossier.visit_title", { name: person.name ?? person.email ?? "" }),
-                        line: t("dossier.visit_line"),
-                        note: REASON,
-                        run: openVisitAction.bind(null, person.user_id),
-                        after: "/inicio",
-                      },
-                    ]
-                  : []
-              }
+              acts={personActs(account, person)}
               words={actsWords()}
             />
           </li>

@@ -43,6 +43,30 @@ export const setTestFirm = operatorAction(
 );
 
 /**
+ * Removes every second factor of a person who lost the device (parity OP-015; D4) and ends their sessions, with the
+ * reason the trail keeps. Answers how many it removed.
+ */
+export const resetFactors = operatorAction(
+  z.object({ user: z.uuid(), reason: z.string().max(600) }),
+  async (input, { tx }) => {
+    const [row] = await tx<
+      { removed: number }[]
+    >`select admin.reset_factors(${input.user}, ${input.reason}) as removed`;
+    return { removed: row?.removed ?? 0 };
+  },
+);
+
+/** Blocks a person's account and ends its sessions, or unblocks it (parity OP-014), with the reason. */
+export const setBlocked = operatorAction(
+  z.object({ user: z.uuid(), blocked: z.boolean(), reason: z.string().max(600) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`
+      select admin.set_blocked(${input.user}, ${input.blocked}, ${input.reason}) as outcome`;
+    return { changed: row?.outcome === "changed" };
+  },
+);
+
+/**
  * Asks a firm to let the support in (parity OP-019; D41), with the reason the firm reads: who manages it, or a sócio,
  * finds it waiting for them and by e-mail. Refused while the firm already lets the support in.
  */

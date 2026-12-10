@@ -326,6 +326,7 @@
   "support.visit_live": "Em curso desde {start}",
   "support.visit_reason": "Motivo: {reason}",
   "support_visit_started": "O suporte do {brand} entrou na sua conta para ver um problema: {reason}",
+  "factors_reset": "O suporte do {brand} tirou o seu segundo fator antigo: {reason}",
   "support.visit_live_chip": "Em curso",
   "support.request": "O suporte do {brand} pediu para entrar em {day} às {time}.",
   "support.request_reason": "Motivo: {reason}",

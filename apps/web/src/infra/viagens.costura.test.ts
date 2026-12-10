@@ -423,6 +423,30 @@ const CALLS: Record<string, Call> = {
       expect(opened).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
+  "operador.resetFactors": {
+    kind: "action",
+    run: async (d) => {
+      const reset = (await fn(d, "operador.resetFactors")({ user: randomUUID(), reason: "Perdeu o aparelho" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(reset).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.setBlocked": {
+    kind: "action",
+    run: async (d) => {
+      const blocked = (await fn(
+        d,
+        "operador.setBlocked",
+      )({
+        user: randomUUID(),
+        blocked: true,
+        reason: "Conta usada por outra pessoa",
+      })) as { ok: boolean; code?: string };
+      expect(blocked).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
   "operador.requestSupportAccess": {
     kind: "action",
     run: async (d) => {

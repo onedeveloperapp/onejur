@@ -4,7 +4,9 @@ export {
   inviteFounder,
   openVisit,
   requestSupportAccess,
+  resetFactors,
   revokeFounding,
+  setBlocked,
   setFirmModule,
   setTestFirm,
 } from "./commands.ts";

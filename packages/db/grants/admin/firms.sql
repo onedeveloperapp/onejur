@@ -6,3 +6,5 @@ grant execute on function admin.set_firm_module(uuid, text, boolean, text) to op
 grant execute on function admin.set_test_firm(uuid, boolean, text) to operator;
 grant execute on function admin.open_visit(uuid, text) to operator;
 grant execute on function admin.end_visit() to operator;
+-- The operator's acts on a person of a firm (parity OP-014, OP-015).
+grant execute on function admin.reset_factors(uuid, text), admin.set_blocked(uuid, boolean, text) to operator;
