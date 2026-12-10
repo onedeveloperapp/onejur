@@ -53,17 +53,19 @@ export async function InviteBody() {
   const claims = await currentClaims();
   if (!claims) return null;
   const read = await readTeam(claims).catch(() => null);
-  if (!read || !read.viewer.ok) return <CardFailed what={t("team.what")} className="border-0 p-0" />;
-  const mine = read.viewer.role;
-  if (mine !== "owner" && mine !== "admin") return <Notice tone="warning">{identityRefusal("not_allowed")}</Notice>;
-  const seats = read.seats;
-  if (seats?.seats_max != null && seats.members + seats.invitations >= seats.seats_max) {
-    return <Notice tone="warning">{t("team.seats_full")}</Notice>;
-  }
+  // Everything is decided before the first element: the copy rules read the text between two tags as copy.
+  const readable = read?.viewer.ok === true;
+  const mine = readable ? read.viewer.role : null;
+  const manages = mine === "owner" || mine === "admin";
+  const seats = read?.seats ?? null;
+  const full = seats?.seats_max != null && seats.members + seats.invitations >= seats.seats_max;
   const roles = (mine === "owner" ? (["member", "admin"] as const) : (["member"] as const)).map((value) => ({
     value,
     label: roleWord(value),
   }));
+  if (readable === false) return <CardFailed what={t("team.what")} className="border-0 p-0" />;
+  if (manages === false) return <Notice tone="warning">{identityRefusal("not_allowed")}</Notice>;
+  if (full) return <Notice tone="warning">{t("team.seats_full")}</Notice>;
   return (
     <div className="flex flex-col gap-4">
       <p className="text-text-secondary-dark text-sm">{t("team.invite_lead")}</p>

@@ -36,6 +36,10 @@ const formatted = /\.(?:js|mjs|cjs|ts|tsx|json|css)$/u;
 const linted = /\.(?:mjs|ts|tsx)$/u;
 const present = (f) => fs.existsSync(path.join(ROOT, f));
 const existing = (pattern) => changed.filter((f) => pattern.test(f) && present(f));
+// The unit tests that read the app's files from the disk instead of importing them (the copy a person reads, the
+// catalogs' keys): `vitest related` never finds them from a changed screen, so they run whenever the app changes.
+// Found on 2026-12-10, when a screen's code read as copy passed here and failed in CI.
+const SCANNERS = ["src/infra/copy-rules.test.ts", "src/infra/messages.test.ts"];
 
 // What a page may download: anything under src but the worker's own code, the app's configuration and the tokens. The
 // routes are measured only after a build, so both steps answer to the same files.
@@ -78,7 +82,7 @@ const steps = [
           /^apps\/web\/.*\.(?:ts|tsx|json)$/u,
         )
           .map((f) => JSON.stringify(path.join(ROOT, f)))
-          .join(" ")}`,
+          .join(" ")} && npx vitest run --root apps/web ${SCANNERS.join(" ")}`,
   },
   {
     name: "os adaptadores contra os seus contratos",
