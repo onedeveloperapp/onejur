@@ -25,3 +25,10 @@ on conflict (key) do nothing;
 -- writes what it may again.
 insert into ref.settings (key, value) values ('founding_plan', '"cortesia"'::jsonb)
 on conflict (key) do nothing;
+
+-- The support visit (parity OP-017, OP-018): how many minutes a visit lasts (at most 480, eight hours, whatever is
+-- written here), and the longest time a firm may let the support in, in hours.
+insert into ref.settings (key, value) values
+  ('support_visit_minutes', '30'::jsonb),
+  ('support_access_max_hours', '168'::jsonb)
+on conflict (key) do nothing;

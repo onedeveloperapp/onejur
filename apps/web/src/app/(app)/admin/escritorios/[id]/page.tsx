@@ -28,7 +28,7 @@ import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { Skeleton } from "../../../../../ui/skeleton.tsx";
-import { setModuleAction, setTestAction } from "./actions.ts";
+import { openVisitAction, setModuleAction, setTestAction } from "./actions.ts";
 
 const DAY = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -37,11 +37,31 @@ const DAY = new Intl.DateTimeFormat("pt-BR", {
   year: "numeric",
 });
 const day = (value: string | Date) => DAY.format(new Date(value));
+const TIME = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 const MENU_ICON = <DotsThreeIcon size={22} weight="bold" aria-hidden />;
 const NOTE = { label: t("dossier.note"), hint: t("dossier.note_hint"), minLength: 8, maxLength: 500 };
-const CODES = ["note_invalid", "module_coming_soon", "module_not_found", "firm_not_found", "not_operator", "invalid"];
+const CODES = [
+  "note_invalid",
+  "module_coming_soon",
+  "module_not_found",
+  "firm_not_found",
+  "not_operator",
+  "invalid",
+  "reason_invalid",
+  "visit_self",
+  "visit_operator",
+  "visit_no_firm",
+  "support_not_authorized",
+  "in_visit",
+];
+const REASON = {
+  label: t("dossier.visit_reason"),
+  hint: t("dossier.visit_reason_hint"),
+  minLength: 8,
+  maxLength: 500,
+};
 
 function actsWords(): ActsWords {
   return {
@@ -87,6 +107,14 @@ function AccountCard({ account }: { account: FirmAccount }) {
           </Fact>
         ) : null}
         <Fact label={t("dossier.test")}>{test ? t("dossier.test_on", { day: day(test) }) : t("dossier.test_off")}</Fact>
+        <Fact label={t("dossier.support")}>
+          {account.support
+            ? t("dossier.support_on", {
+                day: day(account.support.until),
+                time: TIME.format(new Date(account.support.until)),
+              })
+            : t("dossier.support_off")}
+        </Fact>
       </dl>
       <ConfirmButton
         className="self-start"
@@ -133,17 +161,39 @@ function TeamCard({ account }: { account: FirmAccount }) {
         {account.people.map((person) => (
           <li
             key={person.user_id}
-            className="border-grey-100 flex flex-col gap-0.5 border-t py-3 first:border-t-0 first:pt-0"
+            className="border-grey-100 flex items-start gap-3 border-t py-3 first:border-t-0 first:pt-0"
           >
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="text-text-primary font-semibold">{person.name ?? person.email}</span>
-              <Chip>{`${t(`role.${person.role}`)} · ${t(`function.${person.function}`)}`}</Chip>
-              {person.operator ? <Chip tone="info">{t("dossier.operator")}</Chip> : null}
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="text-text-primary font-semibold">{person.name ?? person.email}</span>
+                <Chip>{`${t(`role.${person.role}`)} · ${t(`function.${person.function}`)}`}</Chip>
+                {person.operator ? <Chip tone="info">{t("dossier.operator")}</Chip> : null}
+              </span>
+              {person.name && person.email ? (
+                <span className="text-text-secondary-dark text-sm">{person.email}</span>
+              ) : null}
+              <span className="text-text-muted text-sm">{personFacts(person).join(" · ")}</span>
             </span>
-            {person.name && person.email ? (
-              <span className="text-text-secondary-dark text-sm">{person.email}</span>
-            ) : null}
-            <span className="text-text-muted text-sm">{personFacts(person).join(" · ")}</span>
+            <ActsMenu
+              label={person.name ?? person.email ?? t("dossier.team")}
+              icon={MENU_ICON}
+              acts={
+                account.support && !person.operator
+                  ? [
+                      {
+                        key: `visit-${person.user_id}`,
+                        label: t("dossier.visit"),
+                        title: t("dossier.visit_title", { name: person.name ?? person.email ?? "" }),
+                        line: t("dossier.visit_line"),
+                        note: REASON,
+                        run: openVisitAction.bind(null, person.user_id),
+                        after: "/inicio",
+                      },
+                    ]
+                  : []
+              }
+              words={actsWords()}
+            />
           </li>
         ))}
       </ul>

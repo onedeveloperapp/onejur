@@ -1,6 +1,8 @@
 // The operator's acts (docs/PLANO.md 4.2): each in the operator's transaction, refused by admin for anyone else.
 import { z } from "zod";
-import { operatorAction } from "../../infra/action.ts";
+import { operatorAction, refusalCode, type Envelope } from "../../infra/action.ts";
+import { operatorBeyondVisit } from "../../infra/db.ts";
+import { currentClaims } from "../../infra/session.ts";
 
 /** Invites an address to found a firm (D5); the link comes back at once, to copy. */
 export const inviteFounder = operatorAction(
@@ -39,3 +41,33 @@ export const setTestFirm = operatorAction(
     return { changed: row?.outcome === "changed" };
   },
 );
+
+/**
+ * Opens a support visit to one person of a firm that lets the support in (parity OP-017, OP-013 "Entrar como"), with
+ * the reason the person reads on the bell. The next request of this session reads as the person, and writes nothing.
+ */
+export const openVisit = operatorAction(
+  z.object({ user: z.uuid(), reason: z.string().max(600) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ visit: string }[]>`select admin.open_visit(${input.user}, ${input.reason}) as visit`;
+    return { visit: row?.visit ?? null };
+  },
+);
+
+/**
+ * Ends the operator's visit (parity OP-017), in the one transaction that does not enter it. Answers the firm visited,
+ * so the console opens its dossier again, or null when there was no visit.
+ */
+export async function endVisit(): Promise<Envelope<{ firm: string | null }>> {
+  const claims = await currentClaims();
+  if (!claims) return { ok: false, code: "no_session" };
+  try {
+    const firm = await operatorBeyondVisit(claims, async (tx) => {
+      const [row] = await tx<{ firm: string | null }[]>`select admin.end_visit() as firm`;
+      return row?.firm ?? null;
+    });
+    return { ok: true, data: { firm }, marks: {} };
+  } catch (error) {
+    return { ok: false, code: refusalCode(error) };
+  }
+}

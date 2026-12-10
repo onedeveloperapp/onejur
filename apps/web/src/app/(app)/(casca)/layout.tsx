@@ -4,12 +4,13 @@
 // names), and each page adds its own. The gate (parity ID-025) is here, above every loading boundary, so the answer is
 // a real redirect: who is not signed in or whose session ended to sign in, a factor to use to its challenge and back,
 // a factor to register to its page, a person in no firm to the start, an operator to the console.
-import { BellIcon, ClockIcon } from "@phosphor-icons/react/ssr";
+import { BellIcon, ClockIcon, LifebuoyIcon } from "@phosphor-icons/react/ssr";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { gateFor } from "../../../domains/identidade/index.ts";
+import { operatorWords } from "../../../domains/operador/index.ts";
 import { readFrame } from "../../../domains/plataforma/index.ts";
 import { LiveRoot } from "../../../infra/live/live-root.tsx";
 import { authClient, browserConfig, currentClaims } from "../../../infra/session.ts";
@@ -20,6 +21,7 @@ import { Notice } from "../../../ui/notice.tsx";
 import { Shell } from "../../../ui/shell.tsx";
 import { renderedNow } from "../../../ui/time.ts";
 import { say } from "../../../ui/words.ts";
+import { endVisitAction } from "../../actions/end-visit.ts";
 import { signOutAction } from "../../actions/sign-out.ts";
 import { Menu } from "./menu.tsx";
 
@@ -52,6 +54,39 @@ function Header({
         {personName ? <UserMenu name={personName} /> : null}
       </div>
     </header>
+  );
+}
+
+const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+
+/**
+ * The band of a support visit (parity OP-017), on every page while it lasts: whose account, that nothing is saved,
+ * when it ends and the way out, which takes the operator back to the firm's dossier.
+ */
+function VisitBand({ name, firm, endsAt }: { name: string; firm: string; endsAt: Date | null }) {
+  return (
+    <div className="px-4 pt-4 md:px-8">
+      <div
+        role="status"
+        className="border-warning bg-warning-tint flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3"
+      >
+        <span className="text-text-primary flex min-w-0 items-center gap-2.5 text-sm font-semibold">
+          <LifebuoyIcon size={20} className="text-warning-dark shrink-0" aria-hidden />
+          <span>
+            {operatorWords("visit.banner", { name, firm })}
+            {endsAt ? ` ${operatorWords("visit.until", { time: TIME.format(endsAt) })}.` : null}
+          </span>
+        </span>
+        <form action={endVisitAction}>
+          <button
+            type="submit"
+            className="border-grey-300 bg-background-paper text-text-primary hover:bg-grey-25 h-10 rounded-md border px-4 text-sm font-semibold"
+          >
+            {operatorWords("visit.end")}
+          </button>
+        </form>
+      </div>
+    </div>
   );
 }
 
@@ -114,13 +149,22 @@ export default async function CascaLayout({ children, gaveta }: { children: Reac
           />
         }
         notices={
-          marks?.worker_late ? (
-            <div className="px-4 pt-4 md:px-8">
-              <Notice tone="warning" icon={<ClockIcon size={18} />}>
-                {say("worker_late")}
-              </Notice>
-            </div>
-          ) : null
+          <>
+            {viewer?.visit ? (
+              <VisitBand
+                name={read?.frame.personName ?? ""}
+                firm={read?.frame.firmName ?? ""}
+                endsAt={viewer.visit_ends_at}
+              />
+            ) : null}
+            {marks?.worker_late ? (
+              <div className="px-4 pt-4 md:px-8">
+                <Notice tone="warning" icon={<ClockIcon size={18} />}>
+                  {say("worker_late")}
+                </Notice>
+              </div>
+            ) : null}
+          </>
         }
       >
         {note ? <Notice tone={read ? "info" : "error"}>{note}</Notice> : children}

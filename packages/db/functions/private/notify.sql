@@ -14,7 +14,9 @@ as $$
 declare
   v_id bigint;
 begin
-  if auth.uid() is not null and p_org is distinct from private.firm() then
+  -- A person rings only their own firm's bells; the operator, acting as the operator, rings the person a visit is for.
+  if auth.uid() is not null and p_org is distinct from private.firm()
+     and not (current_setting('app.operator', true) = 'on' and private.operator_ok()) then
     raise exception 'notify_other_firm' using errcode = '42501';
   end if;
   insert into msg.notifications (org_id, user_id, kind, message_key, params, link, source_key)

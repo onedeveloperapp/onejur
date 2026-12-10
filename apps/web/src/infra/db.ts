@@ -26,6 +26,12 @@ export interface Viewer {
   /** An operator of the platform, who belongs to no firm on purpose (code no_firm). */
   operator: boolean | null;
   waiting: number | null;
+  /**
+   * A support visit (parity OP-017): the operator's session reading as this person, in a transaction Postgres keeps
+   * read only. Derived by my_viewer from the database on each request, never from a cookie.
+   */
+  visit: string | null;
+  visit_ends_at: Date | null;
 }
 
 /** A failure the screens say in words by its code; never a message that could carry data. */
@@ -121,6 +127,8 @@ export async function write<T>(
   return connection().begin(async (tx) => {
     const [, viewerRows] = await Promise.all([setup(tx, claims), tx<Viewer[]>`select * from api.my_viewer()`]);
     const viewer = viewerRows[0];
+    // A visit writes nothing: Postgres would refuse the write itself; saying so first gives the screen its words.
+    if (viewer?.visit) throw new DatabaseRefusal("in_visit");
     if (!viewer?.ok || !allow.includes(viewer.code)) throw new DatabaseRefusal(viewer?.code ?? "viewer_missing");
     const result = await work(tx, viewer);
     const [marks] = await tx<{ marks: { firm: Record<string, number> } }[]>`select live.my_marks() as marks`;
@@ -163,7 +171,22 @@ export async function operatorWrite<T>(claims: Claims, work: (tx: TransactionSql
   return connection().begin(async (tx) => {
     const [, viewerRows] = await Promise.all([setup(tx, claims), tx<Viewer[]>`select * from api.my_viewer()`]);
     const viewer = viewerRows[0];
+    if (viewer?.visit) throw new DatabaseRefusal("in_visit");
     if (!viewer?.operator) throw new DatabaseRefusal(viewer?.ok ? "not_operator" : (viewer?.code ?? "viewer_missing"));
+    await asOperatorRole(tx);
+    return work(tx);
+  }) as Promise<T>;
+}
+
+/**
+ * The end of the operator's support visit (parity OP-017): the one transaction that does not start with my_viewer,
+ * which would enter the visit and turn it read only. It is the operator's own verified session in the role operator,
+ * and the function it calls (admin.end_visit) asks private.operator_ok() itself, so nobody else ends anything.
+ */
+export async function operatorBeyondVisit<T>(claims: Claims, work: (tx: TransactionSql) => Promise<T>): Promise<T> {
+  trip();
+  return connection().begin(async (tx) => {
+    await setup(tx, claims);
     await asOperatorRole(tx);
     return work(tx);
   }) as Promise<T>;

@@ -1,6 +1,7 @@
 // The operator's console (docs/PLANO.md 4.2 and F1; parity OP-001 to OP-003): its own frame, for an operator at aal2
 // only, who belongs to no firm on purpose. A session that must still use or register its factor is sent where the gate
-// says, above every loading boundary; anyone else who is not an operator gets a 404 (parity OP-002). The fence is the
+// says, above every loading boundary; an operator in a support visit goes to the firm's pages, where the visit's band
+// ends it; anyone else who is not an operator gets a 404 (parity OP-002). The fence is the
 // database: every function of admin refuses whoever is not an operator at aal2.
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -20,6 +21,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const claims = await currentClaims();
   if (!claims) redirect("/entrar?next=%2Fadmin");
   const viewer = await readViewer(claims).catch(() => null);
+  // In a support visit the operator reads as the person (parity OP-017): the console waits until the visit ends, and
+  // the band on the firm's pages is the way back.
+  if (viewer?.visit) redirect("/inicio");
   if (viewer && !viewer.operator) {
     if (viewer.code === "no_firm" || viewer.code === "ok") notFound();
     redirect(gateFor(viewer, (await headers()).get("x-path") ?? "/admin") ?? "/entrar");

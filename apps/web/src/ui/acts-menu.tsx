@@ -25,6 +25,8 @@ export interface MenuAct {
   /** A note the act asks for, written in the dialog and sent to run. */
   note?: { label: string; hint?: string; minLength: number; maxLength: number };
   run: (value?: string, note?: string) => Promise<{ code: string | null }>;
+  /** Where the act takes the person once done, with a whole new page (the operator's visit opens the firm's pages). */
+  after?: string;
 }
 
 export interface ActsWords {
@@ -49,6 +51,7 @@ function useAct(words: ActsWords) {
     start(async () => {
       const { code } = await act.run(value, note);
       if (code) setError(words.errors[code] ?? words.failed);
+      else if (act.after) window.location.assign(act.after);
       else setOpen(null);
     });
   const show = (act: MenuAct) => {

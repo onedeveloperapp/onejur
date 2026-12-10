@@ -148,3 +148,26 @@ export async function readFirmProfile(claims: Claims): Promise<{ viewer: Viewer;
   );
   return { viewer, firm: results[0][0] ?? null };
 }
+
+export interface SupportAccess {
+  live: { until: string; granted_at: string; note: string; granted_by: string | null } | null;
+  manages: boolean;
+  max_hours: number;
+  visits: {
+    id: string;
+    person: string | null;
+    reason: string;
+    started_at: string;
+    ended_at: string | null;
+    live: boolean;
+  }[];
+}
+
+/** The support's access as everyone of the firm reads it (parity OP-018): open or not, and the last ten visits. */
+export async function readSupportAccess(claims: Claims): Promise<{ viewer: Viewer; access: SupportAccess | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ access: SupportAccess }[]>`select api.support_access() as access`] as const,
+  );
+  return { viewer, access: results[0][0]?.access ?? null };
+}

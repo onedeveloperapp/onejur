@@ -62,7 +62,13 @@ begin
       from core.invitations i
       where i.org_id = f.id and i.kind = 'join' and i.accepted_at is null and i.revoked_at is null
         and i.expires_at > now()
-    ), '[]'::jsonb)
+    ), '[]'::jsonb),
+    -- Whether the firm lets the support in now (parity OP-018), so the dossier offers a visit only then.
+    'support', (
+      select jsonb_build_object('until', a.ends_at, 'granted_at', a.granted_at)
+      from core.support_authorizations a
+      where a.org_id = f.id and a.ended_at is null and a.ends_at > now()
+    )
   ) into answer
   from core.firms f
   where f.id = p_firm;

@@ -1,8 +1,8 @@
 // What the door asks of the sign-in service (parity ID-002, ID-003, ID-006, ID-007, ID-008, ID-012), on the server,
 // over the request's cookies: the pages of the light layout ship no Supabase library but the sign-in's. Each answers
 // a code the screen says in words, never a message of the service.
-import { authClient, requestOrigin } from "../../infra/session.ts";
-import { readInvitation } from "./queries.ts";
+import { authClient, currentClaims, requestOrigin } from "../../infra/session.ts";
+import { readInvitation, readViewer } from "./queries.ts";
 import { nameOk, passwordMissing } from "./rules.ts";
 
 /** The issuer the authenticator app shows beside the code (docs/PLANO.md 2). */
@@ -32,6 +32,18 @@ function serviceCode(error: { code?: string; status?: number } | null): Code {
     default:
       return "failed";
   }
+}
+
+/**
+ * Whether this request is a support visit (parity OP-017). The sign-in service acts on the session's own account, and
+ * in a visit that is the operator's: a password or a factor changed there would be the operator's, never the person
+ * visited, so nothing of the service runs in a visit.
+ */
+async function inVisit(): Promise<boolean> {
+  const claims = await currentClaims();
+  if (!claims) return false;
+  const viewer = await readViewer(claims).catch(() => null);
+  return Boolean(viewer?.visit);
 }
 
 /**
@@ -113,6 +125,7 @@ export interface FactorStart {
  * removed first, so a new start never meets an old one.
  */
 export async function startFactor(): Promise<{ code: Code; start: FactorStart | null }> {
+  if (await inVisit()) return { code: "in_visit", start: null };
   const client = await authClient();
   if (!client) return { code: "unavailable", start: null };
   const listed = await client.auth.mfa.listFactors();
@@ -132,6 +145,7 @@ export async function startFactor(): Promise<{ code: Code; start: FactorStart | 
 /** Confirms a factor just started with its first code; the session is raised to aal2. */
 export async function confirmFactor(factorId: string, code: string): Promise<{ code: Code }> {
   if (!/^\d{6}$/u.test(code)) return { code: "wrong_code" };
+  if (await inVisit()) return { code: "in_visit" };
   const client = await authClient();
   if (!client) return { code: "unavailable" };
   const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code });
@@ -140,6 +154,7 @@ export async function confirmFactor(factorId: string, code: string): Promise<{ c
 
 /** The person's verified factor (parity ID-040): when it was registered, or null when the service cannot say. */
 export async function myFactor(): Promise<{ code: Code; since: Date | null }> {
+  if (await inVisit()) return { code: "in_visit", since: null };
   const client = await authClient();
   if (!client) return { code: "unavailable", since: null };
   const listed = await client.auth.mfa.listFactors();
@@ -155,6 +170,7 @@ export async function myFactor(): Promise<{ code: Code; since: Date | null }> {
  * unique to the minute, as the service asks of two factors of one person.
  */
 export async function startNewDevice(): Promise<{ code: Code; start: FactorStart | null }> {
+  if (await inVisit()) return { code: "in_visit", start: null };
   const client = await authClient();
   if (!client) return { code: "unavailable", start: null };
   const listed = await client.auth.mfa.listFactors();
@@ -177,6 +193,7 @@ export async function startNewDevice(): Promise<{ code: Code; start: FactorStart
  */
 export async function confirmNewDevice(factorId: string, code: string): Promise<{ code: Code }> {
   if (!/^\d{6}$/u.test(code)) return { code: "wrong_code" };
+  if (await inVisit()) return { code: "in_visit" };
   const client = await authClient();
   if (!client) return { code: "unavailable" };
   const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code });
@@ -221,6 +238,7 @@ export async function sendPasswordLink(email: string): Promise<{ code: Code }> {
 /** Saves a new password for the signed-in person, under the same rules as the sign-up. */
 export async function setNewPassword(password: string): Promise<{ code: Code }> {
   if (passwordMissing(password).length > 0) return { code: "password_weak" };
+  if (await inVisit()) return { code: "in_visit" };
   const client = await authClient();
   if (!client) return { code: "unavailable" };
   const { error } = await client.auth.updateUser({ password });

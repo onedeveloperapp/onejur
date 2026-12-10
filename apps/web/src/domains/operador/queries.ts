@@ -102,6 +102,8 @@ export interface FirmAccount {
   } | null;
   people: FirmPerson[];
   invitations: { email: string; role: "admin" | "member"; function: FirmPerson["function"]; expires_at: string }[];
+  /** The firm lets the support in until then (parity OP-018), or null. */
+  support: { until: string; granted_at: string } | null;
 }
 
 /** The account of one firm (parity OP-008), or null when there is no such firm. */

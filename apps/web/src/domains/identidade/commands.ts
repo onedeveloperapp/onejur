@@ -168,3 +168,21 @@ export const setFirmOffice = action(
     return { changed: row?.outcome === "changed" };
   },
 );
+
+/**
+ * Lets OneJur's support into the firm for some hours, with a note (parity OP-018): who manages the firm account or
+ * decides for it; a new one replaces the open one. The database holds the hours to what the platform allows.
+ */
+export const grantSupportAccess = action(
+  z.object({ hours: z.coerce.number().int().min(1).max(10_000), note: z.string().max(400) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ until: Date }[]>`select api.grant_support_access(${input.hours}, ${input.note}) as until`;
+    return { until: row?.until ?? null };
+  },
+);
+
+/** Ends the support's access at once (parity OP-018); a visit going on keeps its minutes and writes nothing. */
+export const endSupportAccess = action(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.end_support_access() as outcome`;
+  return { ended: row?.outcome === "ended" };
+});

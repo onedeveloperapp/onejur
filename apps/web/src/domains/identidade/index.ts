@@ -17,7 +17,9 @@ export {
 export {
   acceptInvitation,
   addBarRegistration,
+  endSupportAccess,
   foundFirm,
+  grantSupportAccess,
   invite,
   leaveFirm,
   removeBarRegistration,
@@ -38,6 +40,7 @@ export {
   readMyInvitations,
   readPractice,
   readProfile,
+  readSupportAccess,
   readTeam,
   readViewer,
   type BarRegistration,
@@ -48,6 +51,7 @@ export {
   type MyInvitation,
   type MyProfile,
   type Seats,
+  type SupportAccess,
   type TeamInvitation,
   type TeamPerson,
 } from "./queries.ts";

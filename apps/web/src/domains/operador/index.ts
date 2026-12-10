@@ -1,5 +1,5 @@
 // The one door of the operator's domain (docs/PLANO.md 5.1): another domain, a page or a route imports only this.
-export { inviteFounder, revokeFounding, setFirmModule, setTestFirm } from "./commands.ts";
+export { endVisit, inviteFounder, openVisit, revokeFounding, setFirmModule, setTestFirm } from "./commands.ts";
 export {
   FIRM_FILTERS,
   readFirmAccount,

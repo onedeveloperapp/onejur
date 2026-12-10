@@ -23,36 +23,40 @@ export default async function SecurityPage() {
       <PageHeader title={t("settings.security")} hint={t("security.hint")} />
       <Card>
         <CardTitle icon={<ShieldCheckIcon size={22} aria-hidden />}>{t("security.factor")}</CardTitle>
-        {factor.code ? (
+        {factor.code === "in_visit" ? (
+          <Notice tone="info">{t("security.in_visit")}</Notice>
+        ) : factor.code ? (
           <Notice tone="error">{t("security.factor_unread")}</Notice>
         ) : (
           <Notice tone="success" icon={<CheckCircleIcon size={20} weight="fill" />}>
             {factor.since ? t("security.factor_since", { day: DAY.format(factor.since) }) : t("security.factor_on")}
           </Notice>
         )}
-        <DeviceChange
-          words={{
-            change: t("security.change_device"),
-            lead: t("security.change_lead"),
-            scan: t("factor.scan"),
-            key: t("factor.key"),
-            type: t("factor.type"),
-            qrAlt: t("factor.qr_alt"),
-            code: t("field.code"),
-            confirm: t("factor.confirm"),
-            confirming: t("factor.confirming"),
-            starting: t("settings.working"),
-            back: t("settings.back"),
-            changed: t("security.changed"),
-            startFailed: t("factor.start_failed"),
-            failed: t("error.failed"),
-            errors: {
-              wrong_code: t("factor.wrong"),
-              unavailable: t("error.unavailable"),
-              old_device_kept: t("error.old_device_kept"),
-            },
-          }}
-        />
+        {factor.code === "in_visit" ? null : (
+          <DeviceChange
+            words={{
+              change: t("security.change_device"),
+              lead: t("security.change_lead"),
+              scan: t("factor.scan"),
+              key: t("factor.key"),
+              type: t("factor.type"),
+              qrAlt: t("factor.qr_alt"),
+              code: t("field.code"),
+              confirm: t("factor.confirm"),
+              confirming: t("factor.confirming"),
+              starting: t("settings.working"),
+              back: t("settings.back"),
+              changed: t("security.changed"),
+              startFailed: t("factor.start_failed"),
+              failed: t("error.failed"),
+              errors: {
+                wrong_code: t("factor.wrong"),
+                unavailable: t("error.unavailable"),
+                old_device_kept: t("error.old_device_kept"),
+              },
+            }}
+          />
+        )}
       </Card>
     </>
   );

@@ -221,6 +221,23 @@ const CALLS: Record<string, Call> = {
   "identidade.readProfile": { kind: "loader", run: (d, who) => fn(d, "identidade.readProfile")(who) },
   "identidade.readPractice": { kind: "loader", run: (d, who) => fn(d, "identidade.readPractice")(who) },
   "identidade.readFirmProfile": { kind: "loader", run: (d, who) => fn(d, "identidade.readFirmProfile")(who) },
+  "identidade.readSupportAccess": { kind: "loader", run: (d, who) => fn(d, "identidade.readSupportAccess")(who) },
+  "identidade.grantSupportAccess": {
+    kind: "action",
+    run: async (d) => {
+      const granted = (await fn(d, "identidade.grantSupportAccess")({ hours: 4, note: "Para ver a agenda" })) as {
+        ok: boolean;
+      };
+      expect(granted.ok).toBe(true);
+    },
+  },
+  "identidade.endSupportAccess": {
+    kind: "action",
+    run: async (d) => {
+      const ended = (await fn(d, "identidade.endSupportAccess")({})) as { ok: boolean };
+      expect(ended.ok).toBe(true);
+    },
+  },
   "identidade.setMyProfile": {
     kind: "action",
     run: async (d) => {
@@ -297,17 +314,27 @@ const CALLS: Record<string, Call> = {
       expect(answer.ok).toBe(true);
     },
   },
-  "identidade.myFactor": none("identidade.myFactor"),
-  "identidade.startNewDevice": none("identidade.startNewDevice"),
-  "identidade.confirmNewDevice": none("identidade.confirmNewDevice", randomUUID(), "123456"),
+  // Each asks first whether the request is a support visit (one read): the sign-in service never runs in one.
+  "identidade.myFactor": { kind: "loader", run: (d) => settle(fn(d, "identidade.myFactor")()) },
+  "identidade.startNewDevice": { kind: "action", run: (d) => settle(fn(d, "identidade.startNewDevice")()) },
+  "identidade.confirmNewDevice": {
+    kind: "action",
+    run: (d) => settle(fn(d, "identidade.confirmNewDevice")(randomUUID(), "123456")),
+  },
   "identidade.teamActions": none("identidade.teamActions", "owner", { role: "member", is_me: false }),
   "identidade.answerChallenge": none("identidade.answerChallenge", "123456"),
-  "identidade.confirmFactor": none("identidade.confirmFactor", randomUUID(), "123456"),
+  "identidade.confirmFactor": {
+    kind: "action",
+    run: (d) => settle(fn(d, "identidade.confirmFactor")(randomUUID(), "123456")),
+  },
   "identidade.openLink": none("identidade.openLink", { code: "x", tokenHash: null, type: null }),
   "identidade.sendPasswordLink": none("identidade.sendPasswordLink", "viagens@exemplo.test"),
-  "identidade.setNewPassword": none("identidade.setNewPassword", "Senha-Forte1"),
+  "identidade.setNewPassword": {
+    kind: "action",
+    run: (d) => settle(fn(d, "identidade.setNewPassword")("Senha-Forte1")),
+  },
   "identidade.signOut": none("identidade.signOut"),
-  "identidade.startFactor": none("identidade.startFactor"),
+  "identidade.startFactor": { kind: "action", run: (d) => settle(fn(d, "identidade.startFactor")()) },
   "identidade.gateFor": none("identidade.gateFor", { code: "ok", operator: false }, "/inicio"),
   "identidade.maskEmail": none("identidade.maskEmail", "viagens@exemplo.test"),
   "identidade.nameOk": none("identidade.nameOk", "Viagens"),
@@ -376,6 +403,23 @@ const CALLS: Record<string, Call> = {
         note: "Escritório de ensaio",
       })) as { ok: boolean; code?: string };
       expect(marked).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.openVisit": {
+    kind: "action",
+    run: async (d) => {
+      const opened = (await fn(d, "operador.openVisit")({ user: randomUUID(), reason: "Ver o erro da agenda" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(opened).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.endVisit": {
+    kind: "action",
+    run: async (d) => {
+      const ended = (await fn(d, "operador.endVisit")()) as { ok: boolean; code?: string };
+      expect(ended).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
   "operador.operatorRefusal": none("operador.operatorRefusal", "failed"),

@@ -72,6 +72,8 @@ begin
   );
   perform set_config('app.firm', '', true);
   perform set_config('app.operator', '', true);
+  perform set_config('app.visit', '', true);
+  perform set_config('app.visit_id', '', true);
   perform set_config('role', 'authenticated', true);
 end
 $$;
@@ -96,6 +98,8 @@ begin
   perform set_config('request.jwt.claims', '', true);
   perform set_config('app.firm', '', true);
   perform set_config('app.operator', '', true);
+  perform set_config('app.visit', '', true);
+  perform set_config('app.visit_id', '', true);
 end
 $$;
 

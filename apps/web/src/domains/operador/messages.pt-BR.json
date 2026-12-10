@@ -120,5 +120,22 @@
   "error.module_coming_soon": "Este módulo ainda não saiu: não pode ser dado.",
   "error.module_not_found": "Este módulo não existe.",
   "error.firm_not_found": "Este escritório não existe mais.",
-  "error.no_session": "A sessão acabou. Entre de novo."
+  "error.no_session": "A sessão acabou. Entre de novo.",
+  "dossier.support": "Suporte",
+  "dossier.support_on": "Pode entrar até {day} às {time}",
+  "dossier.support_off": "O escritório não deixou o suporte entrar",
+  "dossier.visit": "Entrar como",
+  "dossier.visit_title": "Entrar na conta de {name}?",
+  "dossier.visit_line": "Você passa a ver o {brand} como essa pessoa, sem gravar nada, até encerrar a visita ou o prazo dela acabar. Ela lê o motivo no sino.",
+  "dossier.visit_reason": "Motivo da visita",
+  "dossier.visit_reason_hint": "De 8 a 500 caracteres. A pessoa lê no sino e o escritório vê nas visitas.",
+  "visit.banner": "Visita de suporte à conta de {name}, {firm}. Nada é gravado.",
+  "visit.until": "Termina às {time}",
+  "visit.end": "Encerrar a visita",
+  "error.in_visit": "Numa visita de suporte nada é gravado.",
+  "error.reason_invalid": "Escreva o motivo com 8 a 500 caracteres.",
+  "error.visit_self": "Você não visita a própria conta.",
+  "error.visit_operator": "A conta de outro operador não recebe visita.",
+  "error.visit_no_firm": "Esta pessoa não está mais num escritório.",
+  "error.support_not_authorized": "O escritório não deixou o suporte entrar agora. Peça a quem gerencia a conta."
 }
