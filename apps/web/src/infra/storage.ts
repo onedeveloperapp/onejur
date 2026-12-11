@@ -23,6 +23,7 @@ const missing = (bucket: string): ObjectStore => ({
   signDownload: refused,
   info: refused,
   read: refused,
+  write: refused,
   remove: refused,
 });
 

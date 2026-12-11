@@ -18,6 +18,17 @@ values ('brand', true, 2097152, array['image/png'], 24, 800, 400,
   'O logo do escritório, como PNG que cabe em 800 por 400.')
 on conflict (purpose) do nothing;
 
+-- The firm's letterhead (parity ID-033): the Word document or the PDF the firm writes on, taken back within a day when
+-- it is not the letterhead; and the paper OneJur copied of it, a PDF the worker writes and the letterhead names, at most
+-- 1.5 MB because every piece and every paper of the client carries it (ONE's limit, parity ID-033).
+insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hours, description) values
+  ('letterhead', true, 10485760,
+   array['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], 24,
+   'O papel timbrado do escritório, em Word ou PDF.'),
+  ('letterhead_paper', false, 1572864, array['application/pdf'], null,
+   'O papel timbrado que o OneJur copiou do arquivo do escritório.')
+on conflict (purpose) do nothing;
+
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('firm-files', 'firm-files', false, (select max(max_bytes) from ref.file_purposes))
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;

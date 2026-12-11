@@ -8,6 +8,8 @@ import {
 } from "../../../../domains/identidade/index.ts";
 import type { BrandWords } from "../settings/escritorio/brand-card.tsx";
 import { brandWords } from "../settings/escritorio/brand-words.ts";
+import type { LetterheadWords } from "../settings/escritorio/letterhead-card.tsx";
+import { letterheadWords } from "../settings/escritorio/letterhead-words.ts";
 
 export const SETUP_WORD_KEYS = [
   "setup.step_of",
@@ -47,6 +49,7 @@ export const SETUP_WORD_KEYS = [
   "setup.office_title",
   "setup.office_hint",
   "setup.office_blank",
+  "setup.office_use_letterhead",
   "firm.field_name",
   "firm.field_postal",
   "firm.field_street",
@@ -249,6 +252,8 @@ export interface SetupWords {
   failed: string;
   /** The brand's card, in the step "O escritório". */
   brand: BrandWords;
+  /** The letterhead's card, in the same step. */
+  letterhead: LetterheadWords;
 }
 
 /** Every code a step's acts may be refused with, so none is said in the general words when it has its own. */
@@ -295,6 +300,8 @@ const REFUSALS = [
   "script_shape",
   "script_copy_rules",
   "script_promise",
+  "no_letterhead",
+  "paper_not_ready",
 ] as const;
 
 export function setupWords(): SetupWords {
@@ -303,5 +310,6 @@ export function setupWords(): SetupWords {
     errors: identityRefusals(REFUSALS),
     failed: identityRefusal("failed"),
     brand: brandWords(),
+    letterhead: letterheadWords(),
   };
 }

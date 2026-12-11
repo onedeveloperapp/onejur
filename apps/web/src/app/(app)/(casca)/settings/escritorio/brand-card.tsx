@@ -7,7 +7,7 @@
 // in place, the picker's own swatch, or given back to the logo's; each act says what came of it in its own line. Who
 // does not manage the firm account reads the brand and changes nothing. With no logo, the box shows the firm's name,
 // as the client sees it.
-import { brandColorOf, drawsOnLight, fitLogo, LOGO_BOX, LOGO_MIMES } from "@onejur/documents/brand";
+import { drawsOnLight, LOGO_MIMES } from "@onejur/documents/brand";
 import { PaletteIcon } from "@phosphor-icons/react/ssr";
 import { putSigned } from "@onejur/storage/put";
 import { useRouter } from "next/navigation";
@@ -16,6 +16,7 @@ import { Button, buttonClass } from "../../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { StateLine } from "../../../../../ui/state-line.tsx";
 import { finishLogoAction, setColorAction, setLogoAction, startLogoAction } from "./brand-actions.ts";
+import { prepareLogo } from "./logo-prepare.ts";
 
 export interface BrandWords {
   title: string;
@@ -52,41 +53,6 @@ export interface BrandData {
   color: string | null;
   colorFrom: "logo" | "person" | null;
   canEdit: boolean;
-}
-
-/** The logo the person picked, drawn into a PNG that fits the box, and the colour the rule reads of it. */
-async function prepare(file: File): Promise<{ png: Blob; color: string | null }> {
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    // An SVG with no size of its own is drawn to fill the box.
-    const size = fitLogo(image.naturalWidth || LOGO_BOX.width, image.naturalHeight || LOGO_BOX.height);
-    const canvas = document.createElement("canvas");
-    canvas.width = size.width;
-    canvas.height = size.height;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("image_unreadable");
-    context.drawImage(image, 0, 0, size.width, size.height);
-    let color: string | null = null;
-    try {
-      const pixels = context.getImageData(0, 0, size.width, size.height).data;
-      color = brandColorOf(
-        new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength),
-        size.width,
-        size.height,
-      );
-    } catch {
-      // A drawing the browser will not let be read gives no colour: the person chooses it.
-      color = null;
-    }
-    const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-    if (!png) throw new Error("image_unreadable");
-    return { png, color };
-  } finally {
-    URL.revokeObjectURL(url);
-  }
 }
 
 type Busy = "preparing" | "sending" | "color" | null;
@@ -134,7 +100,7 @@ export function BrandCard({
     if (!(LOGO_MIMES as readonly string[]).includes(file.type)) return fail("type_not_allowed");
     setSaid(null);
     setBusy("preparing");
-    const prepared = await prepare(file).catch(() => null);
+    const prepared = await prepareLogo(file).catch(() => null);
     if (!prepared) return fail("image_unreadable");
     setBusy("sending");
     const started = await startLogoAction(prepared.png.size);

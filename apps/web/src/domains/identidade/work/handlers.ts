@@ -1,9 +1,32 @@
+import { DOCX_MIME } from "@onejur/documents/detect";
+import type { TransactionSql } from "postgres";
+import { readPdfPaper, type PdfPaperReading } from "@onejur/documents/letterhead";
+import { docxFonts, docxPageMargins, letterheadPagesDocx, missingFonts } from "@onejur/documents/letterhead-docx";
+import { measureFile } from "@onejur/documents/measure";
 import { SCRIPT_TASK, scriptOf } from "@onejur/rules/area-script";
 import { PERSONALITY_TASK, personalityOutputOf } from "@onejur/rules/personality";
 import { runForJob } from "../../../infra/ai.ts";
+import { officeConverter } from "../../../infra/office.ts";
 import { readSiteText } from "../../../infra/site-text.ts";
+import { objectReader } from "../../../infra/storage.ts";
 import { workerVault } from "../../../infra/vault.ts";
-import { PermanentError, type Handler } from "../../../infra/worker/types.ts";
+import { DeferError, PermanentError, type Handler } from "../../../infra/worker/types.ts";
+import { kinds } from "./kinds.ts";
+
+/** The tries of a letterhead's copy: on the last, a suite that never answered is said to the person as such. */
+const LETTERHEAD_TRIES = kinds.find((kind) => kind.kind === "core.letterhead_convert")?.maxAttempts ?? 3;
+
+/** Why OneJur could not copy a letterhead, as the database keeps it. */
+type LetterheadProblem =
+  | "source_rejected"
+  | "source_missing"
+  | "type_not_allowed"
+  | "not_pdf"
+  | "not_docx"
+  | "empty"
+  | "refused"
+  | "unavailable"
+  | "too_heavy";
 
 export const handlers: Record<string, Handler> = {
   "core.support_request":
@@ -29,6 +52,98 @@ export const handlers: Record<string, Handler> = {
     async (tx) => {
       await tx`select worker.connection_expire(${job.key})`;
     },
+
+  // The firm's letterhead copied as its paper (parity ID-033, IA-062; the owner of ONE, 2026-11-25: copy, never draw
+  // again). Of a PDF, its first two pages with the text of a document taken out; of a Word document, its body emptied
+  // and made a PDF by the office suite, never written closer to the edges than the document's own margins. The paper's
+  // place is reserved before its bytes are written, and its measure and the letterhead's record go in the job's last
+  // transaction. Nothing of the firm's paper reaches a log: ids and codes only.
+  "core.letterhead_convert": async ({ job, sql, signal, log }) => {
+    const org = job.key;
+    const [target] = await sql<
+      {
+        source_file_id: string;
+        path: string;
+        mime: string;
+        file_state: string;
+        rejected_reason: string | null;
+        paper_most: string;
+      }[]
+    >`select * from worker.letterhead_target(${org}::uuid)`;
+    if (!target) return;
+    if (target.file_state === "reserved") throw new DeferError("file_measuring", new Date(Date.now() + 5_000));
+    const source = target.source_file_id;
+    const fail = (problem: LetterheadProblem) => {
+      log("letterhead_failed", { org, problem });
+      return async (tx: TransactionSql) => {
+        await tx`select worker.letterhead_converted(${org}::uuid, ${source}::uuid, null, null, ${problem})`;
+      };
+    };
+    if (target.file_state === "rejected") return fail("source_rejected");
+
+    const store = objectReader();
+    const read = await store.read(target.path, signal);
+    if (!read.ok) {
+      if (read.code === "not_found") return fail("source_missing");
+      throw new Error(`storage_${read.code}`);
+    }
+    const last = job.attempts >= LETTERHEAD_TRIES;
+    let reading: PdfPaperReading;
+    let requested: string[] = [];
+    let converter = "none";
+    if (target.mime === "application/pdf") {
+      reading = await readPdfPaper(read.bytes);
+    } else if (target.mime === DOCX_MIME) {
+      const pages = letterheadPagesDocx(read.bytes);
+      if (!pages) return fail("not_docx");
+      const suite = officeConverter();
+      if (!suite) {
+        if (last) return fail("unavailable");
+        throw new Error("office_missing");
+      }
+      converter = suite.name;
+      const converted = await suite.docxToPdf(pages);
+      if (!converted.ok) {
+        if (converted.code === "refused") return fail("refused");
+        if (last) return fail("unavailable");
+        throw new Error("office_unavailable");
+      }
+      reading = await readPdfPaper(converted.pdf, { base: docxPageMargins(read.bytes) ?? undefined });
+      requested = docxFonts(read.bytes);
+    } else {
+      return fail("type_not_allowed");
+    }
+    if (!reading.ok) return fail(reading.code);
+    // Every piece and every paper of the client carries the paper: one too heavy is said, never kept.
+    if (reading.pdf.byteLength > Number(target.paper_most)) return fail("too_heavy");
+
+    const measure = await measureFile(reading.pdf);
+    const [place] = await sql<{ file_id: string; path: string }[]>`
+      select * from worker.letterhead_paper_reserve(${org}::uuid, ${source}::uuid, ${reading.pdf.byteLength})`;
+    // The firm sent another letterhead, or removed it, while this one was copied.
+    if (!place) return;
+    const wrote = await store.write(place.path, reading.pdf, "application/pdf", signal);
+    if (!wrote.ok) throw new Error(`storage_${wrote.code}`);
+    const paper = {
+      kind: target.mime === "application/pdf" ? "pdf" : "word",
+      pages: reading.pages,
+      page: reading.page,
+      first: reading.first,
+      rest: reading.rest,
+      stripped: reading.stripped,
+      fonts: reading.fonts.slice(0, 40),
+      requested: requested.slice(0, 40),
+      missing: missingFonts(requested, reading.fonts).slice(0, 40),
+      converter,
+    };
+    log("letterhead_copied", { org, pages: reading.pages, stripped: reading.stripped, converter });
+    return async (tx) => {
+      await tx`select worker.file_measured(${place.file_id}::uuid, ${measure.sha256}, ${measure.bytes},
+        ${measure.detectedMime}, ${measure.pages})`;
+      await tx`select worker.letterhead_converted(${org}::uuid, ${source}::uuid, ${place.file_id}::uuid,
+        ${tx.json(paper as never)}::jsonb, null)`;
+    };
+  },
 
   // The nightly check of the setups: every firm's steps and lines of what waits, brought up to their facts.
   "core.setup_reconcile":

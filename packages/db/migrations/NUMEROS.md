@@ -41,3 +41,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0035 | onejur | o_roteiro_de_cada_area | 2026-12-11 |
 | 0036 | onejur | a_marca_do_escritorio | 2026-12-11 |
 | 0037 | onejur | o_uso_da_faixa | 2026-12-11 |
+| 0038 | onejur | o_papel_timbrado | 2026-12-11 |

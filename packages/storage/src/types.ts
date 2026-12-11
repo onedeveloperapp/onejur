@@ -32,9 +32,10 @@ export interface ObjectInfo {
 export const UPLOAD_ADDRESS_SECONDS = 2 * 60 * 60;
 
 /**
- * What reads and removes objects: the worker's side, which measures what arrived and removes what no row keeps. It
- * never signs an address for a browser, so a credential that only reads and removes is enough (the Storage S3 key on
- * the worker, never the project's secret key: docs/medidas-f0.md, measure 18).
+ * What reads, writes and removes objects: the worker's side, which measures what arrived, keeps what it makes itself
+ * (the firm's paper copied from its letterhead) and removes what no row keeps. It never signs an address for a
+ * browser, so the Storage S3 key, which reaches the files alone, is enough (never the project's secret key:
+ * docs/medidas-f0.md, measure 18).
  */
 export interface ObjectReader {
   readonly bucket: string;
@@ -42,6 +43,11 @@ export interface ObjectReader {
   info(path: string, signal?: AbortSignal): Promise<StoreResult<ObjectInfo>>;
   /** The object's bytes. */
   read(path: string, signal?: AbortSignal): Promise<StoreResult<{ bytes: Uint8Array }>>;
+  /**
+   * Keeps bytes the worker made at a path a row of the database reserved. It never replaces an object: a path in use
+   * is `exists`.
+   */
+  write(path: string, bytes: Uint8Array, contentType: string, signal?: AbortSignal): Promise<StoreResult>;
   /** Removes the objects; a path with no object is not an error. Says which paths had one. */
   remove(paths: readonly string[], signal?: AbortSignal): Promise<StoreResult<{ removed: string[] }>>;
 }

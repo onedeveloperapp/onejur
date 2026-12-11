@@ -124,6 +124,16 @@ function storageServer(options: { bucket?: string; key?: string; maxBytes?: numb
       const { expiresIn } = JSON.parse(String(init?.body ?? "{}")) as { expiresIn: number };
       return json(200, { signedURL: `/object/sign/${b}/${p}?token=${sign(p, "download", expiresIn)}` });
     }
+    if (method === "POST" && route.startsWith("/object/") && !route.startsWith("/object/sign/")) {
+      const { b, p } = at("/object/");
+      if (b !== bucket) return json(400, RECORDED.noSuchBucket);
+      if (headers.get("x-upsert") !== "false") return json(400, { statusCode: "400", code: "InvalidRequest" });
+      if (objects.has(p)) return json(400, RECORDED.exists);
+      const bytes = new Uint8Array(await new Response(init?.body ?? null).arrayBuffer());
+      if (bytes.byteLength > maxBytes) return json(400, RECORDED.tooLarge);
+      objects.set(p, { bytes, type: headers.get("content-type") });
+      return json(200, { Key: `${bucket}/${p}`, Id: "431c596d-859f-4bd6-87ad-cd1f35119bb5" });
+    }
     if (method === "GET" && route.startsWith("/object/info/")) {
       const { p } = at("/object/info/");
       const stored = objects.get(p);
@@ -452,9 +462,13 @@ function s3Server(bucket = "firm-files") {
     const named = /SignedHeaders=([^,]+),/u.exec(given)?.[1]?.split(";") ?? [];
     const toSign: Record<string, string> = {};
     for (const name of named) toSign[name] = name === "host" ? url.host : (headers.get(name) ?? "");
+    const sent = init?.body ? new Uint8Array(await new Response(init.body).arrayBuffer()) : null;
+    // A body is signed by its own hash, which must be the hash of what came.
+    const payloadHash = sent ? sha256Hex(sent) : EMPTY_SHA256;
     const expected = (() => {
       try {
-        return authorization({ method, url, headers: toSign, payloadHash: EMPTY_SHA256, keys: S3_KEYS });
+        if (headers.get("x-amz-content-sha256") !== payloadHash) return "";
+        return authorization({ method, url, headers: toSign, payloadHash, keys: S3_KEYS });
       } catch {
         return "";
       }
@@ -468,6 +482,11 @@ function s3Server(bucket = "firm-files") {
     if (!key) return method === "HEAD" ? empty(b === bucket ? 200 : 404) : xmlError(404, "NoSuchBucket");
     if (b !== bucket) return method === "HEAD" ? empty(404) : xmlError(404, "NoSuchKey");
     const stored = objects.get(key);
+    if (method === "PUT") {
+      // PutObject replaces what is there: the reader asks with a HEAD first.
+      objects.set(key, { bytes: sent ?? new Uint8Array(), type: headers.get("content-type") ?? "" });
+      return empty(200);
+    }
     if (method === "DELETE") {
       objects.delete(key);
       return empty(204);
@@ -517,6 +536,21 @@ function readerContract(name: string, make: () => ReaderSubject) {
       assert.deepEqual(await reader.remove([PATH, OTHER]), { ok: true, removed: [PATH] });
       assert.deepEqual(await reader.remove([PATH]), { ok: true, removed: [] });
       assert.deepEqual(await reader.info(PATH), { ok: false, code: "not_found" });
+    });
+
+    it("keeps the bytes the worker made, and never writes over a path in use", async () => {
+      const { reader, place } = make();
+      assert.deepEqual(await reader.write(PATH, PDF, "application/pdf"), { ok: true });
+      assert.deepEqual(await reader.info(PATH), { ok: true, bytes: PDF.byteLength, contentType: "application/pdf" });
+      const read = await reader.read(PATH);
+      assert.ok(read.ok);
+      assert.deepEqual([...read.bytes], [...PDF]);
+      place(OTHER, PDF, "application/pdf");
+      assert.deepEqual(await reader.write(OTHER, new Uint8Array([1]), "application/pdf"), {
+        ok: false,
+        code: "exists",
+      });
+      assert.deepEqual(await reader.write("../fora", PDF, "application/pdf"), { ok: false, code: "invalid_path" });
     });
 
     it("a failure of the provider is unavailable", async () => {

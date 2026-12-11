@@ -224,6 +224,7 @@ const CALLS: Record<string, Call> = {
   "identidade.readSupportAccess": { kind: "loader", run: (d, who) => fn(d, "identidade.readSupportAccess")(who) },
   "identidade.readAccessTrail": { kind: "loader", run: (d, who) => fn(d, "identidade.readAccessTrail")(who, 1) },
   "identidade.readFirmConnections": { kind: "loader", run: (d, who) => fn(d, "identidade.readFirmConnections")(who) },
+  "identidade.readFirmLetterhead": { kind: "loader", run: (d, who) => fn(d, "identidade.readFirmLetterhead")(who) },
   "identidade.beginConnection": {
     kind: "action",
     run: async (d) => {
@@ -440,6 +441,30 @@ const CALLS: Record<string, Call> = {
         code?: string;
       };
       expect(answer).toMatchObject({ ok: false, code: "file_not_found" });
+    },
+  },
+  "identidade.setFirmLetterhead": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.setFirmLetterhead")({ file: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "file_not_found" });
+    },
+  },
+  "identidade.confirmFirmLetterhead": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.confirmFirmLetterhead")({})) as { ok: boolean; code?: string };
+      expect(answer).toMatchObject({ ok: false, code: "no_letterhead" });
+    },
+  },
+  "identidade.removeFirmLetterhead": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.removeFirmLetterhead")({})) as { ok: boolean; data?: unknown };
+      expect(answer).toMatchObject({ ok: true, data: { changed: false } });
     },
   },
   "identidade.setFirmColor": {

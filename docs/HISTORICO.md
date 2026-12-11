@@ -1448,3 +1448,43 @@ escritório que faltava em IA-006; o 0202 do ONE).
   com os dois lugares ocupados, abre a pendência e toca o sino do sócio uma vez, nunca o do advogado; o cartão diz
   "No limite" ao lado da barra, a parcela da IA do mês e as execuções por tarefa com a que ficou sem resultado; o
   celular cabe na largura.
+
+
+## 2026-12-11 · F1, o papel timbrado (0038)
+
+O escritório manda o Word ou o PDF em que já escreve e o OneJur copia o papel, nunca o redesenha (paridade ID-033 e
+IA-062; o 0260, 0266 e 0300 do ONE e a decisão do dono de 2026-11-25).
+
+- **O banco** (`0038_o_papel_timbrado`): `core.firm_letterheads`, um por escritório, com o arquivo enviado (propósito
+  `letterhead`, Word ou PDF de até 10 MB, devolvido em um dia quando não vira o timbrado), o estado da cópia (copiando,
+  pronta ou falhou com o motivo), o papel copiado (propósito `letterhead_paper`, um PDF que só o trabalhador escreve,
+  de até 1,5 MB porque vai em cada peça, o limite do ONE) e a medida de cada página, e quem confirmou. `api.set_firm_letterhead`,
+  `api.confirm_firm_letterhead` e `api.remove_firm_letterhead` são de quem gerencia a conta, com o segundo fator, nunca
+  numa visita, e ficam na trilha; um timbrado novo devolve os arquivos do anterior, espera a própria confirmação, e uma
+  cópia atrasada do anterior fica velha e é devolvida. O papel pronto abre a pendência "papel timbrado a confirmar"
+  (`core.letterhead_confirm`, para quem gerencia), entra no registro do que o OneJur fez (`core.letterhead_copied`) e
+  toca o sino de quem o enviou; uma falha toca o sino com o motivo. A rede de hora em hora reenfileira uma cópia sem
+  trabalho e marca como indisponível a que passou de um dia. pgTAP `core/timbrado.sql` com dois escritórios.
+- **O trabalhador**: `core.letterhead_convert` na raia `render`, acordado pelo banco, no lugar do conversor do ONE que
+  perguntava a cada 5 s (195.186 perguntas para um papel). De um PDF, as duas primeiras páginas sem o texto de um
+  documento; de um Word, o corpo esvaziado (`letterheadPagesDocx`) vira PDF pelo LibreOffice e é medido sem chegar
+  mais perto da borda que as margens do próprio Word; as fontes que o servidor não tem são ditas. O lugar do papel é
+  reservado antes dos bytes, escritos pela chave S3 do trabalhador (`ObjectReader.write`, medido no projeto de
+  desenvolvimento), e a medida e o registro do papel vão na última transação do trabalho. Três tentativas e dez
+  minutos por cópia, configuração. Costura `identidade/work/timbrado.costura.test.ts`.
+- **O VPS**: o LibreOffice roda no Gotenberg 9.13 fixado pelo digest (`office` no `infra/dev/compose.yml`), com as
+  fontes métricas na imagem, sem chave, sem porta e sem buscar endereço de fora; o `receber.sh` o liga quando não
+  está de pé. **Uma escolha deste corte**: a raia `render` roda no processo `worker` até o Chromium chegar (F3, as
+  peças e os papéis do cliente); o processo `render` próprio, com as URLs assinadas e desligado depois de 10 minutos
+  parado, vem com ele. O Gotenberg fica ligado com teto de 1 GB, e o LibreOffice só sobe na primeira conversão e
+  reinicia a cada 20.
+- **A tela**: o cartão "Papel timbrado" em Dados do escritório e no passo "O escritório" de `/configurar`, oferecido e
+  nunca devido. Enquanto copia, a linha de estado; pronto, a página de exemplo (`/api/timbrado/exemplo`, um texto
+  inventado escrito dentro da medida, na primeira página e na seguinte, desenhado a cada pedido e nunca guardado) no
+  próprio cartão e num endereço que abre sozinho (o navegador de um celular pode não desenhar um PDF num quadro), com
+  o que o OneJur achou (o texto deixado de fora, as fontes trocadas) e que ele pode errar; "Usar este timbrado"
+  confirma em Dados do escritório, e no passo a confirmação é o próprio "Usar o timbrado e continuar", escolhida por um
+  interruptor. Uma falha diz o motivo e, para um Word, como mandar em PDF. Quando o escritório não tem logo, a imagem
+  do cabeçalho do Word vira o logo pelo caminho do cartão "Logo e cor".
+- **Fica para depois**: as peças, os papéis do cliente, os recibos e os extratos desenhados sobre o papel, com a marca
+  de verificação acima do rodapé (F3 e F5); a peça baixada em Word no timbrado (D24, F5).

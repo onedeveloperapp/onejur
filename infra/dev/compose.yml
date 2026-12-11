@@ -1,6 +1,7 @@
-# The development environment on the shared VPS (docs/PLANO.md 3.1 and 4.5): for now, the worker alone. It reaches
-# the free project in São Paulo through the pooler, needs no public route and opens no port, and runs under the user
-# onejur's own Docker without root. Installed by the preparation step (scripts/vps/preparar.mjs) as
+# The development environment on the shared VPS (docs/PLANO.md 3.1 and 4.5): the worker, and beside it the office suite
+# its render lane asks to make a firm's Word letterhead a PDF (parity ID-033). The worker reaches the free project in
+# São Paulo through the pooler; neither needs a public route nor opens a port, and both run under the user onejur's own
+# Docker without root. Installed by the preparation step (scripts/vps/preparar.mjs) as
 # /opt/onejur/dev/compose.yml, checked by its hash; the worker's package arrives through receber.sh, which sets COMMIT
 # in /opt/onejur/dev/.env.
 name: onejur-dev
@@ -13,12 +14,36 @@ services:
     environment:
       COMMIT: ${COMMIT:?run receber.sh first}
       WORKER_POOL: "3"
+      OFFICE_URL: http://office:3000
     volumes:
       - ./releases:/app/releases:ro
     user: "1001:1001"
     read_only: true
     init: true
     mem_limit: 512m
+    cpus: "1.0"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # LibreOffice behind Gotenberg's API (docs/PLANO.md 4.5, the render lane: "o LibreOffice continua no Gotenberg
+  # fixado"), pinned by its digest, with the metric fonts of Microsoft's in its image (9.12 item 12.16). It holds no key
+  # and no file of its own: the worker sends it a Word document whose body it emptied and takes back the PDF, on the
+  # services' own network, never from outside. LibreOffice starts at the first conversion and restarts every 20; a
+  # document takes two minutes at most, and nothing is ever fetched from or sent to another address.
+  office:
+    image: gotenberg/gotenberg:9.13.0-libreoffice@sha256:a38a3414a8b22b78eb8f912a6160907907a6c9fd66db0bd2c0295089b469d33a
+    environment:
+      API_TIMEOUT: 120s
+      API_DISABLE_DOWNLOAD_FROM: "true"
+      LIBREOFFICE_RESTART_AFTER: "20"
+      WEBHOOK_DISABLE: "true"
+    init: true
+    mem_limit: 1g
     cpus: "1.0"
     restart: unless-stopped
     stop_grace_period: 30s

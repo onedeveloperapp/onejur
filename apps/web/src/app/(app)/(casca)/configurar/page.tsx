@@ -23,6 +23,7 @@ import { PageHeader } from "../../../../ui/page-header.tsx";
 import { shownDay } from "../../../../ui/time.ts";
 import { functionOptions } from "../equipe/team-parts.tsx";
 import { brandData } from "../settings/escritorio/brand-words.ts";
+import { letterheadData } from "../settings/escritorio/letterhead-words.ts";
 import { SetupFlow, type SetupData } from "./setup-flow.tsx";
 import { SETUP_KEYS, type SetupStepKey } from "./setup-steps.ts";
 import { setupWords } from "./setup-words.ts";
@@ -161,6 +162,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     },
     office: officeOf(read.firm),
     brand: brandData(read.brand),
+    letterhead: letterheadData(read.letterhead, read.brand),
     operation: operationOf(facts, read.registrations, read.firm),
     areas: {
       offered: facts.law_areas.map((area) => ({ key: area.key, name: area.name })),

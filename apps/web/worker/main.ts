@@ -1,5 +1,6 @@
-// The worker process on the VPS (docs/PLANO.md 4.5): the lanes send, core, ai-*, external and maintenance. Bundled by
-// worker/build.mjs; its environment comes from worker.env, which only this service reads.
+// The worker process on the VPS (docs/PLANO.md 4.5): the lanes send, core, ai-*, external, maintenance and render (the
+// letterhead's copy, which asks the office suite beside it at OFFICE_URL). Bundled by worker/build.mjs; its environment
+// comes from worker.env, which only this service reads.
 import os from "node:os";
 import postgres from "postgres";
 import { announceAiKeys } from "../src/infra/ai.ts";
@@ -7,7 +8,7 @@ import { announceVaultKey } from "../src/infra/vault.ts";
 import { registry } from "../src/infra/worker/registry.ts";
 import { startWorker } from "../src/infra/worker/runtime.ts";
 
-const LANES = ["send", "core", "ai-interactive", "ai-background", "ai-batch", "external", "maintenance"];
+const LANES = ["send", "core", "ai-interactive", "ai-background", "ai-batch", "external", "maintenance", "render"];
 
 function required(name: string): string {
   const value = process.env[name];

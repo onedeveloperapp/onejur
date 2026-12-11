@@ -2,7 +2,8 @@
 # The one command a deploy key may run on the VPS (docs/PLANO.md 4.5). It takes the worker's package of the app on its
 # input (a tar holding main.mjs, main.mjs.map and manifest.json, as apps/web/worker/build.mjs makes them) for one
 # environment, refuses anything else, checks every file against the manifest's hash, installs it as
-# releases/<commit>, points the environment at it and recreates the worker service alone. The compose file and the
+# releases/<commit>, points the environment at it and recreates the worker service alone; the office suite beside it is
+# started when it is not running (its image pinned by the compose file, never by the package). The compose file and the
 # env files reach the server only by the preparation step, checked by hash, never through here: a package can bring
 # no compose file, Dockerfile or volume, so the key that delivers it is worth no more than the app's own code.
 #
@@ -84,4 +85,7 @@ fi
 printf 'COMMIT=%s\n' "$commit" >"$root/.env.next"
 mv "$root/.env.next" "$root/.env"
 docker compose --project-directory "$root" -f "$root/compose.yml" up -d --no-deps worker
+if docker compose --project-directory "$root" -f "$root/compose.yml" config --services | grep -qx office; then
+  docker compose --project-directory "$root" -f "$root/compose.yml" up -d --no-deps office
+fi
 echo "the worker of $env_name now runs $commit"

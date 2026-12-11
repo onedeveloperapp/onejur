@@ -1,5 +1,6 @@
 // Every read of the identity domain (docs/PLANO.md 5.1): the invitation a link opens, read by the server's own role
 // before anyone signs in, and the invitations addressed to the person, in the one transaction of read().
+import type { PaperMeasure } from "@onejur/documents/letterhead";
 import { scriptOf, type AreaScript } from "@onejur/rules/area-script";
 import {
   examplesOf,
@@ -152,18 +153,64 @@ export interface FirmProfile {
 }
 
 /** What "Dados do escritório" shows (parity ID-021, ID-022, ID-042). */
-export async function readFirmProfile(
-  claims: Claims,
-): Promise<{ viewer: Viewer; firm: FirmProfile | null; brand: FirmBrand | null }> {
+export async function readFirmProfile(claims: Claims): Promise<{
+  viewer: Viewer;
+  firm: FirmProfile | null;
+  brand: FirmBrand | null;
+  letterhead: FirmLetterhead | null;
+}> {
   const { viewer, results } = await read(
     claims,
     (tx) =>
       [
         tx<FirmProfile[]>`select * from api.firm_profile_view()`,
         tx<FirmBrand[]>`select * from api.firm_brand_view()`,
+        tx<FirmLetterhead[]>`select * from api.firm_letterhead_view()`,
       ] as const,
   );
-  return { viewer, firm: results[0][0] ?? null, brand: results[1][0] ?? null };
+  return {
+    viewer,
+    firm: results[0][0] ?? null,
+    brand: results[1][0] ?? null,
+    letterhead: results[2][0] ?? null,
+  };
+}
+
+/** The firm's letterhead alone: what the page of example writes over (parity ID-033). */
+export async function readFirmLetterhead(
+  claims: Claims,
+): Promise<{ viewer: Viewer; letterhead: FirmLetterhead | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<FirmLetterhead[]>`select * from api.firm_letterhead_view()`] as const,
+  );
+  return { viewer, letterhead: viewer.ok ? (results[0][0] ?? null) : null };
+}
+
+/** The firm's letterhead as its card reads it (parity ID-033, IA-062); every column null while the firm has none. */
+export interface FirmLetterhead {
+  source_file_id: string | null;
+  source_name: string | null;
+  source_mime: string | null;
+  /** The measure of the file the firm sent: reserved while it runs, stored, or rejected. */
+  source_state: "reserved" | "stored" | "rejected" | null;
+  /** Where OneJur's copy of the paper stands. */
+  state: "converting" | "ready" | "failed" | null;
+  problem: string | null;
+  paper_file_id: string | null;
+  paper: {
+    kind: "pdf" | "word";
+    pages: number;
+    /** The text of a document was taken out of the paper. */
+    stripped: boolean;
+    /** The fonts of the letterhead the server wrote in another. */
+    missing: string[];
+    /** Where a page's text may go, in points: the measure OneJur took of the first page and of the others. */
+    first: PaperMeasure;
+    rest: PaperMeasure;
+  } | null;
+  confirmed_at: Date | null;
+  can_edit: boolean;
 }
 
 /** The firm's brand as its card reads it (parity ID-032). */
@@ -462,6 +509,7 @@ export async function readSetup(claims: Claims): Promise<{
   personality: Personality | null;
   scripts: AreaScripts[];
   brand: FirmBrand | null;
+  letterhead: FirmLetterhead | null;
 }> {
   const { viewer, results } = await read(
     claims,
@@ -477,9 +525,11 @@ export async function readSetup(claims: Claims): Promise<{
         tx<PersonalityRow[]>`select * from api.personality_view()`,
         tx<AreaScriptsRow[]>`select * from api.area_scripts_view()`,
         tx<FirmBrand[]>`select * from api.firm_brand_view()`,
+        tx<FirmLetterhead[]>`select * from api.firm_letterhead_view()`,
       ] as const,
   );
-  const [facts, profile, registrations, firm, people, invitations, seats, personality, scripts, brand] = results;
+  const [facts, profile, registrations, firm, people, invitations, seats, personality, scripts, brand, letterhead] =
+    results;
   return {
     viewer,
     facts: facts[0] ?? null,
@@ -492,6 +542,7 @@ export async function readSetup(claims: Claims): Promise<{
     personality: personalityOf(personality[0]),
     scripts: scripts.map(areaScriptsOf),
     brand: brand[0] ?? null,
+    letterhead: letterhead[0] ?? null,
   };
 }
 

@@ -126,6 +126,16 @@ export class FakeObjectStore implements ObjectStore {
     return { ok: true, bytes: stored.bytes.slice() };
   }
 
+  async write(path: string, bytes: Uint8Array, contentType: string): Promise<StoreResult> {
+    if (!validPath(path)) return { ok: false, code: "invalid_path" };
+    const failed = this.failure();
+    if (failed) return failed;
+    if (this.objects.has(path)) return { ok: false, code: "exists" };
+    if (bytes.byteLength > this.maxBytes) return { ok: false, code: "too_large" };
+    this.objects.set(path, { bytes: bytes.slice(), contentType });
+    return { ok: true };
+  }
+
   async remove(paths: readonly string[]): Promise<StoreResult<{ removed: string[] }>> {
     if (paths.length === 0) return { ok: true, removed: [] };
     if (!paths.every(validPath)) return { ok: false, code: "invalid_path" };

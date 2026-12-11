@@ -190,6 +190,27 @@ export const setFirmColor = action(z.object({ color: brandColor.nullable() }), a
 });
 
 /**
+ * The firm's letterhead (parity ID-033): a file of the purpose letterhead the person sent, a Word document or a PDF,
+ * which OneJur's worker copies as the firm's paper; a new one waits its own confirmation. Who manages the firm account.
+ */
+export const setFirmLetterhead = action(z.object({ file: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.set_firm_letterhead(${input.file}::uuid) as outcome`;
+  return { changed: row?.outcome === "set" };
+});
+
+/** The person saw the page of example: OneJur writes on the letterhead from now on (refused before it is ready). */
+export const confirmFirmLetterhead = action(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.confirm_firm_letterhead() as outcome`;
+  return { changed: row?.outcome === "confirmed" };
+});
+
+/** The firm writes on plain paper again; the files it sent and the paper OneJur copied are taken back. */
+export const removeFirmLetterhead = action(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.remove_firm_letterhead() as outcome`;
+  return { changed: row?.outcome === "removed" };
+});
+
+/**
  * Lets OneJur's support into the firm for some hours, with a note (parity OP-018): who manages the firm account or
  * decides for it; a new one replaces the open one. The database holds the hours to what the platform allows.
  */

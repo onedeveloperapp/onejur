@@ -1,5 +1,5 @@
 import { codeOfAnswer, NO_ANSWER } from "@onejur/storage/answers";
-import { amzDate, authorization, EMPTY_SHA256, encodeRfc3986 } from "@onejur/storage/sigv4";
+import { amzDate, authorization, EMPTY_SHA256, encodeRfc3986, sha256Hex } from "@onejur/storage/sigv4";
 import { validPath, type ObjectInfo, type ObjectReader, type StoreCode, type StoreResult } from "@onejur/storage/types";
 
 export interface S3ReaderOptions {
@@ -50,9 +50,9 @@ export function codeOfS3(status: number, text: string): StoreCode {
 const encodePath = (path: string): string => path.split("/").map(encodeRfc3986).join("/");
 
 /**
- * Reads and removes objects over the S3 protocol with a key that reaches Storage alone (Supabase's S3 access key), so
- * the worker never holds the project's secret key. HeadObject, GetObject and DeleteObject, path-style, signed by
- * SigV4 with no SDK.
+ * Reads, writes and removes objects over the S3 protocol with a key that reaches Storage alone (Supabase's S3 access
+ * key), so the worker never holds the project's secret key. HeadObject, GetObject, PutObject and DeleteObject,
+ * path-style, signed by SigV4 with no SDK; the body of a PutObject is signed by its own SHA-256.
  */
 export class S3ObjectReader implements ObjectReader {
   readonly bucket: string;
@@ -77,27 +77,30 @@ export class S3ObjectReader implements ObjectReader {
   }
 
   private async call(
-    method: "HEAD" | "GET" | "DELETE",
+    method: "HEAD" | "GET" | "PUT" | "DELETE",
     path: string,
     extra: Record<string, string>,
     signal: AbortSignal | undefined,
     timeoutMs = this.timeoutMs,
+    body?: Uint8Array,
   ): Promise<Response | null> {
     // An empty path is the bucket itself (HeadBucket).
     const url = new URL(`${this.endpoint}/${encodeRfc3986(this.bucket)}${path ? `/${encodePath(path)}` : ""}`);
+    const payloadHash = body ? sha256Hex(body) : EMPTY_SHA256;
     const headers: Record<string, string> = {
       host: url.host,
-      "x-amz-content-sha256": EMPTY_SHA256,
+      "x-amz-content-sha256": payloadHash,
       "x-amz-date": amzDate(this.now()),
       ...extra,
     };
-    const signed = authorization({ method, url, headers, payloadHash: EMPTY_SHA256, keys: this.keys });
+    const signed = authorization({ method, url, headers, payloadHash, keys: this.keys });
     // fetch writes the host itself, the same as url.host.
     const { host: _host, ...sent } = headers;
     try {
       return await this.fetchImpl(url, {
         method,
         headers: { ...sent, authorization: signed },
+        body: body as RequestInit["body"],
         signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(signal ? [signal] : [])]),
       });
     } catch {
@@ -164,6 +167,18 @@ export class S3ObjectReader implements ObjectReader {
       // The connection fell while the bytes came.
       return { ok: false, code: NO_ANSWER };
     }
+  }
+
+  /** A PutObject replaces what is there: the HEAD before it says a path in use, and nothing is written over it. */
+  async write(path: string, bytes: Uint8Array, contentType: string, signal?: AbortSignal): Promise<StoreResult> {
+    if (!validPath(path)) return { ok: false, code: "invalid_path" };
+    const there = await this.info(path, signal);
+    if (there.ok) return { ok: false, code: "exists" };
+    if (there.code !== "not_found") return there;
+    const response = await this.call("PUT", path, { "content-type": contentType }, signal, this.timeoutMs * 4, bytes);
+    if (!response?.ok) return this.failure(response);
+    await response.body?.cancel().catch(() => {});
+    return { ok: true };
   }
 
   async remove(paths: readonly string[], signal?: AbortSignal): Promise<StoreResult<{ removed: string[] }>> {

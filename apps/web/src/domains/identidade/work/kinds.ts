@@ -108,4 +108,18 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [30, 120],
   },
+  {
+    // OneJur copies the firm's letterhead as its paper (parity ID-033, IA-062): of a PDF, its first two pages with the
+    // text of a document taken out; a Word document, its body emptied and made a PDF by LibreOffice beside the worker
+    // (the service office, OFFICE_URL); each page measured, the paper kept as a file and the person told on the bell.
+    // A file still being measured defers the job a few seconds. Keyed by the firm: one copy at a time; three tries of
+    // ten minutes at most.
+    kind: "core.letterhead_convert",
+    lane: "render",
+    trigger: "E",
+    reconciler: "worker.reconcile_letterhead_convert",
+    leaseSeconds: 600,
+    maxAttempts: 3,
+    backoffSeconds: [60, 300],
+  },
 ];

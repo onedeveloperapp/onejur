@@ -120,6 +120,28 @@ export class SupabaseObjectStore implements ObjectStore {
     }
   }
 
+  /** The upload of bytes with the key (POST /object/{bucket}/{path}, x-upsert false): a path in use is `exists`. */
+  async write(path: string, bytes: Uint8Array, contentType: string, signal?: AbortSignal): Promise<StoreResult> {
+    if (!validPath(path)) return { ok: false, code: "invalid_path" };
+    let response: Response;
+    try {
+      response = await this.fetchImpl(`${this.base}/object/${this.object(path)}`, {
+        method: "POST",
+        headers: { apikey: this.secretKey, "content-type": contentType, "x-upsert": "false" },
+        body: bytes as RequestInit["body"],
+        signal: AbortSignal.any([AbortSignal.timeout(this.timeoutMs * 4), ...(signal ? [signal] : [])]),
+      });
+    } catch {
+      return { ok: false, code: NO_ANSWER };
+    }
+    if (response.ok) {
+      await response.body?.cancel().catch(() => {});
+      return { ok: true };
+    }
+    const answer = await response.json().catch(() => null);
+    return { ok: false, code: codeOfAnswer(response.status, answer) };
+  }
+
   async remove(paths: readonly string[], signal?: AbortSignal): Promise<StoreResult<{ removed: string[] }>> {
     if (paths.length === 0) return { ok: true, removed: [] };
     if (!paths.every(validPath)) return { ok: false, code: "invalid_path" };

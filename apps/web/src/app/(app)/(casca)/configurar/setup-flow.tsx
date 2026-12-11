@@ -23,6 +23,8 @@ import { TextAreaField } from "../../../../ui/text-area-field.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
 import { lookupCepAction } from "../settings/escritorio/actions.ts";
 import { BrandCard, type BrandData } from "../settings/escritorio/brand-card.tsx";
+import { confirmLetterheadAction } from "../settings/escritorio/letterhead-actions.ts";
+import { LetterheadCard, type LetterheadData } from "../settings/escritorio/letterhead-card.tsx";
 import {
   answerSetupAction,
   approvePersonalityAction,
@@ -55,6 +57,8 @@ export interface SetupData {
   office: Record<OfficeField, string>;
   /** The firm's logo and colour, given in the step "O escritório" (offered, never owed). */
   brand: BrandData;
+  /** The firm's letterhead, in the same step (offered, never owed); a copy ready is confirmed by the step's primary. */
+  letterhead: LetterheadData;
   operation: {
     states: string[];
     /** The states came from the registrations and the office, not from an answer. */
@@ -271,9 +275,19 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
     return settle("voce", state);
   };
 
-  // Step "O escritório".
+  // Step "O escritório": the primary also confirms the letterhead OneJur copied, while its switch says so; leaving by
+  // the list saves the office and leaves the paper to be confirmed.
+  const [useLetterhead, setUseLetterhead] = useState(true);
+  const letterheadToConfirm =
+    data.letterhead.canEdit && data.letterhead.state === "ready" && !data.letterhead.confirmed && useLetterhead;
   const saveOffice = async (form: HTMLFormElement): Promise<boolean> =>
     settle("escritorio", await saveOfficeStepAction(new FormData(form)));
+  const goOnFromOffice = async (form: HTMLFormElement): Promise<boolean> => {
+    if (!(await saveOffice(form))) return false;
+    if (!letterheadToConfirm) return true;
+    const confirmed = await confirmLetterheadAction();
+    return settle("escritorio", confirmed.ok ? { code: null, field: null } : { code: confirmed.code, field: null });
+  };
 
   // Step "Como trabalha".
   const saveOperation = async (form: HTMLFormElement, leaving: boolean): Promise<boolean> => {
@@ -497,8 +511,9 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
       title: w("setup.office_title"),
       hint: w("setup.office_hint"),
       done: data.done.escritorio,
+      primaryLabel: letterheadToConfirm ? w("setup.office_use_letterhead") : undefined,
       busyLabel: w("setup.working"),
-      onPrimary: saveOffice,
+      onPrimary: goOnFromOffice,
       onLeave: saveOffice,
       content: (
         <>
@@ -603,6 +618,12 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
             </div>
           </fieldset>
           <BrandCard data={data.brand} words={words.brand} firmName={data.office.name} framed={false} />
+          <LetterheadCard
+            data={data.letterhead}
+            words={words.letterhead}
+            framed={false}
+            decide={{ on: useLetterhead, set: setUseLetterhead }}
+          />
           {general("escritorio")}
         </>
       ),
