@@ -940,3 +940,37 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   com o escritório, a marca na linha e o ladrilho contando o mesmo; a linha das simuladas aparece; o cartão das contas
   sem escritório abre a lista que conta o mesmo; as duas páginas cabem num celular; nenhum erro de página.
 - **Falta**, no console: os suspensos no aviso, com suspender e reativar (OP-032, que espera o dono), e os leads (D13).
+
+## 2026-12-11 · F1, a exclusão de uma conta
+
+- **A exclusão a pedido** (OP-016; D10: a exclusão por pedido, executada pelo operador): o menu de cada pessoa, no
+  dossiê e nas contas sem escritório, abre `/admin/contas/[id]/excluir`. A página diz a conta, o que sai com ela e o
+  que fica, e, quando a exclusão é recusada, por quê: a própria conta do operador, a de outro operador, ou a titular de
+  um escritório com outras pessoas, que passa a titularidade antes. A confirmação pede o e-mail da conta digitado de
+  novo e o motivo; um e-mail errado é dito ao lado do campo, sem perder o motivo. O resultado aparece no lugar e fica
+  na tela depois que a página é lida de novo sem a conta.
+- **No banco**, `admin.delete_account` e a prévia `admin.account_deletion`, com as recusas. A única pessoa de um
+  escritório leva o escritório com ela, a trilha dele incluída. Enquanto ele tem assinatura em curso, a chamada só
+  responde qual é, sem apagar nada; o servidor a encerra no fornecedor e chama de novo nomeando-a, então nada é apagado
+  enquanto o fornecedor ainda poderia cobrar, e uma recusa dele não apaga nada. Uma pessoa entre outras sai, e o
+  escritório guarda o que ela fez e diz na trilha que a conta foi excluída. Os arquivos vão para a fila na mesma
+  transação (`ops.storage_remove`, sem escritório), e os bytes saem quando nenhuma linha os nomeia. O registro das
+  entradas fica pelo prazo dele. A trilha da plataforma guarda o ato com o motivo, as contagens e o e-mail só como
+  hash. `ops/exclusao_de_conta.sql`, 33 asserções, com dois escritórios.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com o dublê no app e o trabalhador de desenvolvimento rodando
+  a fila, um operador, dois escritórios, uma assinatura simulada, um arquivo de verdade no Storage e uma pessoa sem
+  escritório inventados, apagados no fim, 35 conferências, duas vezes:
+  - a titular de um escritório com outra pessoa é recusada com o porquê e sem formulário;
+  - o membro tem um e-mail errado recusado ao lado do campo, e então sai, com o escritório ficando;
+  - a única pessoa de um escritório sai com ele e com a assinatura, e o trabalhador tirou os bytes do Storage;
+  - lida de novo, a página diz que a conta não existe mais;
+  - a conta sem escritório sai pela lista;
+  - a trilha da plataforma tem as três exclusões, sem endereço, e o console das trilhas as lê;
+  - a página cabe num celular.
+
+  O projeto hospedado aceitou apagar a conta do login por SQL. A caminhada achou dois defeitos, corrigidos: a página
+  não abria, porque o catálogo do servidor recusa um modelo sem o valor que o painel preenche no navegador; e "O
+  escritório Escritório Sozinho" repetia a palavra.
+- **Fica em aberto**: a D10 guarda a auditoria 5 anos depois que o escritório deixa de ser cliente, mas um escritório
+  excluído a pedido leva a trilha com ele, como 0003 decidiu. Se o jurídico quiser a trilha guardada, a mudança é a
+  mesma de 0014: o escritório vira um id solto na trilha.
