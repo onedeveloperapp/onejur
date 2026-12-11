@@ -1,8 +1,9 @@
 -- The operator's list of firms (parity OP-005): a page of fifty, newest first, with the tiles that count the same flags
 -- the rows carry, so a tile and the list it filters never disagree. A search matches every word typed against the
 -- firm's name and its titular's name and e-mail. The account of a firm, never its content (D43): who belongs to it,
--- the plan, whether the team signs in. Billing's flags (past due, a cancellation scheduled, suspended) join with
--- billing. Filters: all, courtesy, subscription, idle (nobody of the team signed in for 30 days), test.
+-- the plan, whether the team signs in, whether its subscription is past due. Filters: all, courtesy, subscription,
+-- past_due (a subscription whose charge failed, the overview's warning opens it), idle (nobody of the team signed in
+-- for 30 days), test.
 create or replace function admin.firms(p_filter text default 'all', p_search text default '', p_page integer default 1)
 returns jsonb
 language plpgsql stable security definer set search_path = ''
@@ -19,7 +20,7 @@ begin
   if not private.operator_ok() then
     raise exception 'not_operator' using errcode = '42501';
   end if;
-  if filter not in ('all', 'courtesy', 'subscription', 'idle', 'test') then
+  if filter not in ('all', 'courtesy', 'subscription', 'past_due', 'idle', 'test') then
     raise exception 'filter_invalid' using errcode = '22023';
   end if;
   if char_length(coalesce(p_search, '')) > 120 then
@@ -36,7 +37,8 @@ begin
                 and i.expires_at > now()) as open_invitations,
            (select max(u.last_sign_in_at) from core.memberships m join auth.users u on u.id = m.user_id
               where m.org_id = f.id) as last_sign_in_at,
-           e.source, e.valid_until, e.test_since, e.modules, p.name as plan_name
+           e.source, e.valid_until, e.test_since, e.modules, p.name as plan_name,
+           exists (select 1 from billing.subscriptions s where s.org_id = f.id and s.status = 'past_due') as past_due
     from core.firms f
     left join core.memberships owner_member on owner_member.org_id = f.id and owner_member.role = 'owner'
     left join core.profiles owner_profile on owner_profile.id = owner_member.user_id
@@ -61,6 +63,7 @@ begin
     where case filter
       when 'courtesy' then x.courtesy
       when 'subscription' then x.subscription
+      when 'past_due' then x.past_due
       when 'idle' then x.idle
       when 'test' then x.test
       else true
@@ -71,6 +74,7 @@ begin
       'all', count(*),
       'courtesy', count(*) filter (where courtesy),
       'subscription', count(*) filter (where subscription),
+      'past_due', count(*) filter (where past_due),
       'idle', count(*) filter (where idle),
       'test', count(*) filter (where test)
     ) from flagged),
@@ -84,7 +88,7 @@ begin
         'people', c.people, 'lawyers', c.lawyers, 'open_invitations', c.open_invitations,
         'last_sign_in_at', c.last_sign_in_at, 'plan_name', c.plan_name, 'source', c.source,
         'valid_until', c.valid_until, 'modules', to_jsonb(coalesce(c.modules, '{}')),
-        'idle', c.idle, 'test', c.test
+        'idle', c.idle, 'test', c.test, 'past_due', c.past_due
       ) order by c.created_at desc, c.id)
       from (select * from chosen order by created_at desc, id offset (page - 1) * size limit size) c
     ), '[]'::jsonb)

@@ -1,7 +1,125 @@
-// The console opens on the firms (parity OP-002); the overview of the platform's numbers (OP-004) takes this address
-// when billing gives it numbers to show.
-import { redirect } from "next/navigation";
+// The console opens on the platform's numbers (parity OP-004): the money of the subscriptions at the provider (what a
+// month brings, what came in 30 days), the subscriptions, the firms and who of them entered, the people, the accounts
+// with no firm and the open invitations, all counted at this read; the firms past due as a warning that opens their
+// list; and a way to each console. A number that opens a list counts what that list counts.
+import { ArrowRightIcon, WarningIcon } from "@phosphor-icons/react/ssr";
+import Link from "next/link";
+import { operatorWords as t, readPlatformNumbers, type PlatformNumbers } from "../../../domains/operador/index.ts";
+import { currentClaims } from "../../../infra/session.ts";
+import { Card, CardTitle } from "../../../ui/card.tsx";
+import { CardFailed } from "../../../ui/card-failed.tsx";
+import { Notice } from "../../../ui/notice.tsx";
+import { NumberCard } from "../../../ui/number-card.tsx";
+import { PageHeader } from "../../../ui/page-header.tsx";
 
-export default function AdminHome() {
-  redirect("/admin/escritorios");
+export const metadata = { title: t("overview.title") };
+
+const MONEY = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const reais = (cents: number) => MONEY.format(cents / 100);
+
+const CONSOLES = [
+  { href: "/admin/escritorios", name: "console.firms", line: "overview.go.firms" },
+  { href: "/admin/contas", name: "console.accounts", line: "overview.go.accounts" },
+  { href: "/admin/convites", name: "console.invitations", line: "overview.go.invitations" },
+  { href: "/admin/cobranca", name: "console.billing", line: "overview.go.billing" },
+  { href: "/admin/auditoria", name: "console.trails", line: "overview.go.trails" },
+] as const;
+
+function Late({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <Notice tone="warning" icon={<WarningIcon size={18} />}>
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {count === 1 ? t("overview.late_one") : t("overview.late", { count })}
+        <Link
+          href="/admin/escritorios?filtro=past_due"
+          className="text-primary hover:text-primary-dark text-sm font-semibold"
+        >
+          {t("overview.late_action")}
+        </Link>
+      </span>
+    </Notice>
+  );
+}
+
+function Numbers({ numbers: n }: { numbers: PlatformNumbers }) {
+  return (
+    <>
+      <section aria-label={t("overview.money")} className="flex flex-col gap-2">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <NumberCard title={t("overview.monthly")} value={reais(n.monthly_cents)} line={t("overview.monthly_line")} />
+          <NumberCard
+            title={t("overview.received")}
+            value={reais(n.received_cents)}
+            line={t("overview.received_line")}
+          />
+        </div>
+        {n.simulated > 0 ? (
+          <p className="text-text-muted text-sm">
+            {n.simulated === 1 ? t("overview.simulated_one") : t("overview.simulated", { count: n.simulated })}
+          </p>
+        ) : null}
+      </section>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <NumberCard
+          title={t("overview.firms")}
+          value={n.firms}
+          line={n.firms_new === 1 ? t("overview.firms_line_one") : t("overview.firms_line", { count: n.firms_new })}
+          href="/admin/escritorios"
+        />
+        <NumberCard title={t("overview.entered")} value={n.firms_entered} line={t("overview.entered_line")} />
+        <NumberCard title={t("overview.subscriptions")} value={n.active} line={t("overview.subscriptions_line")} />
+        <NumberCard
+          title={t("overview.people")}
+          value={n.people}
+          line={n.people_new === 1 ? t("overview.people_line_one") : t("overview.people_line", { count: n.people_new })}
+        />
+        <NumberCard
+          title={t("overview.without_firm")}
+          value={n.without_firm}
+          line={t("overview.without_firm_line")}
+          href="/admin/contas"
+        />
+        <NumberCard title={t("overview.invitations")} value={n.invitations} line={t("overview.invitations_line")} />
+      </div>
+    </>
+  );
+}
+
+export default async function Overview() {
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const read = await readPlatformNumbers(claims).catch(() => null);
+  return (
+    <>
+      <PageHeader title={t("overview.title")} hint={t("overview.hint")} />
+      {read ? (
+        <>
+          <Late count={read.numbers.past_due} />
+          <Numbers numbers={read.numbers} />
+        </>
+      ) : (
+        <CardFailed title={t("overview.title")} what={t("overview.what")} />
+      )}
+      <Card>
+        <CardTitle>{t("overview.consoles")}</CardTitle>
+        <ul className="divide-grey-100 flex flex-col divide-y">
+          {CONSOLES.map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                className="hover:bg-grey-25 text-text-primary hover:text-text-primary -mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-3 no-underline"
+              >
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="font-semibold">{t(item.name)}</span>
+                  <span className="text-text-muted text-sm">{t(item.line)}</span>
+                </span>
+                <ArrowRightIcon size={18} aria-hidden className="text-text-muted shrink-0" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </>
+  );
 }

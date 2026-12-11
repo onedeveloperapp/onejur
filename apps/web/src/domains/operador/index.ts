@@ -26,6 +26,7 @@ export {
   readFirmModules,
   readFirms,
   readFoundingInvitations,
+  readPlatformNumbers,
   type AccessEventRow,
   type AccessEventsPage,
   type AccountFilter,
@@ -42,6 +43,7 @@ export {
   type FirmRow,
   type FirmsPage,
   type FoundingInvitation,
+  type PlatformNumbers,
 } from "./queries.ts";
 export {
   refusal as operatorRefusal,

@@ -10,3 +10,5 @@ grant execute on function admin.end_visit() to operator;
 grant execute on function admin.reset_factors(uuid, text), admin.set_blocked(uuid, boolean, text) to operator;
 -- The accounts with no firm and the operator role (parity OP-006, OP-001).
 grant execute on function admin.accounts(text, text, integer), admin.set_operator(uuid, boolean, text) to operator;
+-- The overview of the platform's numbers (parity OP-004).
+grant execute on function admin.platform_numbers() to operator;

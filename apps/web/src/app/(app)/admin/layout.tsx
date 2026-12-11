@@ -44,6 +44,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       <nav aria-label={t("console.menu")} className="border-grey-100 bg-background-paper border-b px-4 py-2 md:px-8">
         <ul className="mx-auto flex max-w-5xl flex-wrap gap-1">
           <li>
+            <NavLink href="/admin" exact>
+              {t("console.overview")}
+            </NavLink>
+          </li>
+          <li>
             <NavLink href="/admin/escritorios">{t("console.firms")}</NavLink>
           </li>
           <li>

@@ -24,8 +24,8 @@ export async function readFoundingInvitations(
   return { viewer, invitations: results[0] };
 }
 
-/** The tiles and filters of the list of firms (parity OP-005); billing's join with billing. */
-export const FIRM_FILTERS = ["all", "courtesy", "subscription", "idle", "test"] as const;
+/** The tiles and filters of the list of firms (parity OP-005), past due opened by the overview's warning (OP-004). */
+export const FIRM_FILTERS = ["all", "courtesy", "subscription", "past_due", "idle", "test"] as const;
 export type FirmFilter = (typeof FIRM_FILTERS)[number];
 
 export interface FirmRow {
@@ -44,6 +44,8 @@ export interface FirmRow {
   modules: string[];
   idle: boolean;
   test: boolean;
+  /** Its subscription's charge failed. */
+  past_due: boolean;
 }
 
 export interface FirmsPage {
@@ -344,4 +346,33 @@ export async function readBillingPlans(
       ] as const,
   );
   return { viewer, plans: results[0][0]?.plans ?? [], coupons: results[1][0]?.coupons ?? [] };
+}
+
+/**
+ * The platform's numbers for the overview (parity OP-004), counted at each read: money in cents from the provider
+ * alone (a subscription in memory counts apart, in simulated), the counts as the lists they open count them.
+ */
+export interface PlatformNumbers {
+  monthly_cents: number;
+  received_cents: number;
+  simulated: number;
+  active: number;
+  past_due: number;
+  firms: number;
+  firms_new: number;
+  firms_entered: number;
+  people: number;
+  people_new: number;
+  without_firm: number;
+  invitations: number;
+}
+
+export async function readPlatformNumbers(claims: Claims): Promise<{ viewer: Viewer; numbers: PlatformNumbers }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) => [tx<{ numbers: PlatformNumbers }[]>`select admin.platform_numbers() as numbers`] as const,
+  );
+  const numbers = results[0][0]?.numbers;
+  if (!numbers) throw new Error("numbers_missing");
+  return { viewer, numbers };
 }

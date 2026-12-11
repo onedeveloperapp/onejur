@@ -50,6 +50,7 @@ function Row({ firm }: { firm: FirmRow }) {
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">{firm.name}</span>
           {firm.source ? <Chip>{t(`source.${firm.source}`)}</Chip> : null}
+          {firm.past_due ? <Chip tone="error">{t("firms.past_due")}</Chip> : null}
           {firm.test ? <Chip tone="info">{t("firms.test")}</Chip> : null}
           {firm.idle ? <Chip tone="warning">{t("firms.idle")}</Chip> : null}
         </span>
@@ -98,14 +99,14 @@ export default async function AdminFirms({ searchParams }: { searchParams: Promi
   return (
     <>
       {header}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         {FIRM_FILTERS.map((key) => (
           <NumberCard
             key={key}
             title={t(`firms.filter.${key}`)}
             value={firms.totals[key]}
             href={address(key, search)}
-            className={cn(key === "all" && "col-span-2 md:col-span-1", key === filter && "border-primary")}
+            className={cn(key === filter && "border-primary")}
           />
         ))}
       </div>

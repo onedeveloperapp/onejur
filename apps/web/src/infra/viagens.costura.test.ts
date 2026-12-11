@@ -595,6 +595,10 @@ const CALLS: Record<string, Call> = {
       expect(ended).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
+  "operador.readPlatformNumbers": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readPlatformNumbers")(who)),
+  },
   "operador.readBillingPlans": {
     kind: "loader",
     run: (d, who) => settle(fn(d, "operador.readBillingPlans")(who)),
