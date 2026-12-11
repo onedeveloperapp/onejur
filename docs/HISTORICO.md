@@ -1096,3 +1096,39 @@ Canais (F4), a marca e o papel timbrado entram nos seus encaixes quando forem fe
   atendente tem o número errado recusado. Ela achou dois defeitos, corrigidos antes do fim: os estados ficavam em
   branco quando a OAB e o endereço eram dados nos passos de antes, e quem dava o WhatsApp no último passo voltava a ele
   com "Escreva o número"; a lição geral foi para a skill `product-screen`.
+
+## 2026-12-11 · F2, o executor de IA e o razão de cada execução
+
+O começo de F2 (plano, seção 4.7; paridade IA-001 a IA-009): toda chamada a um modelo passa por um executor só, com as
+tarefas e as versões das instruções como dado, cada execução registrada e precificada, a cota por faixa e a pausa por
+provedor. Migração 0028.
+
+- **O pacote** `packages/ai` (`@onejur/ai`): a interface `ChatProvider`; a Anthropic pelo `@anthropic-ai/sdk` 1.18.0,
+  sem parâmetro de amostragem, com a saída estruturada em `output_config.format`, o esforço da versão em
+  `output_config.effort`, as instruções e o conteúdo estável do escritório como dois prefixos marcados para o cache, e
+  as respostas longas lidas por transmissão; o dublê que responde pelo esquema, gravado com o modelo `fake`; os erros
+  como código curto, nunca a mensagem do provedor; e a execução (`runTask`): a reserva, a versão guardada na memória
+  pelo id, a chamada, a conferência das chaves do esquema e o fim. 23 testes de contrato e de execução, sem rede.
+- **O banco** (esquema `ai`): `ai.tasks` (51 tarefas, cada uma com as raias em que pode rodar), `ai.prompt_versions`
+  (imutável depois de escrita, com esforço e teto de saída obrigatórios, uma em vigor por tarefa e módulo), `ai.runs`
+  (sem partição, com o hash da entrada, a raia, o trabalho, o caso, os tokens de cache e o custo; a resposta fica 30
+  dias, D10, para uma nova reserva do mesmo conteúdo não pagar de novo), `ai.spend_days` (o gasto de cada escritório
+  por dia, tarefa e modelo, gravado no mesmo passo que fecha a execução) e `ai.provider_health`. Duas viagens por
+  execução: `worker.ai_reserve` (tarefa, raia, quem pede, versão em vigor, a chave de conteúdo, o provedor fora, a cota
+  do mês) e `worker.ai_finish` (registra, precifica pelos preços em `ref.settings`, com cache, contexto longo e mudanças
+  datadas, soma no dia e, na recusa da conta, marca o provedor fora, avisa os operadores uma vez e pede a checagem em
+  5 minutos). A cota do mês vem dos limites da faixa (`ia_cota_mes_micros`, número do dono pela D7, sem ele não há
+  teto); no limite, a recomendação da D7 por padrão: o que uma pessoa espera passa a uma pessoa e o resto espera o mês
+  seguinte. `worker.defer` põe um trabalho para esperar sem gastar tentativa; o trabalho que termina com a execução
+  aberta a fecha como abandonada. Tipos `ai.provider_check` e `ai.output_retention`. `ai/executor.sql`, 49 asserções,
+  com dois escritórios; a suíte inteira, 1134.
+- **As sementes**: as 51 tarefas e as instruções em vigor do ONE antigo, lidas de `_sementes-one-2026-12-08`, com o nome
+  OneJur, a chave nova do módulo e o esforço que o modelo usava quando a versão não nomeava (o padrão de cada modelo,
+  agora escrito). Os preços dos quatro modelos, conferidos na página da Anthropic em 2026-12-11 (o do Gemini, de
+  2026-10-22).
+- **A costura** (`infra/ai.costura.test.ts`): três viagens na primeira execução e duas depois, com a versão na memória;
+  zero chamadas pagas repetidas numa nova reserva do mesmo conteúdo; a recusa da conta adia o trabalho sem gastar
+  tentativa, marca o provedor fora e pede a checagem; o contrato de saída das 51 tarefas conferido contra o dublê.
+- **Sem a chave da U7**, as tarefas rodam no dublê e nenhuma versão unida é publicada; o Gemini é só um nome até a D26
+  (registro do provisório: `ia-no-duble`, `gemini-sem-provedor`). A regra E16 deixou de ler como identificador o texto
+  entre cifrões marcados de dado (`$prompt$`, `$note$`, `$schema$`, `$json$`).

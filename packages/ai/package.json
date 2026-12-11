@@ -1,0 +1,25 @@
+{
+  "name": "@onejur/ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The AI layer behind one interface: the Anthropic provider over its Messages API, the provider in memory that stands in for it, the reading of a provider's failure, and the pure part of one run (the hash of the input, the call, the check of the answer). The run's record lives in the database (ai.runs), reached by the app's executor.",
+  "engines": {
+    "node": "24.x"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts",
+    "./errors": "./src/errors.ts",
+    "./schema": "./src/schema.ts",
+    "./run": "./src/run.ts",
+    "./fake": "./src/fake.ts",
+    "./providers/anthropic": "./src/providers/anthropic.ts"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test src/contract.test.ts src/run.test.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0"
+  }
+}

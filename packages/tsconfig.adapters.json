@@ -5,6 +5,7 @@
     "tsBuildInfoFile": "../.cache/tsbuildinfo/adapters.tsbuildinfo"
   },
   "include": [
+    "ai/src/**/*.ts",
     "billing/src/**/*.ts",
     "connectors/src/**/*.ts",
     "documents/src/**/*.ts",

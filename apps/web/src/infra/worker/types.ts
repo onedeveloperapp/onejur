@@ -80,3 +80,17 @@ export class PermanentError extends Error {
     this.code = code;
   }
 }
+
+/**
+ * Not now, for a reason outside the job (the AI provider down, the month's quota of AI): the job is queued again for
+ * `until`, with its attempt given back (worker.defer), so a pause the firm did not cause never spends its tries.
+ */
+export class DeferError extends Error {
+  readonly code: string;
+  readonly until: Date;
+  constructor(code: string, until: Date) {
+    super(code);
+    this.code = code;
+    this.until = until;
+  }
+}

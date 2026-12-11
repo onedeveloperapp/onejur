@@ -49,3 +49,25 @@ on conflict (key) do nothing;
 insert into ref.settings (key, value) values
   ('billing_min_charge_cents', '500'::jsonb)
 on conflict (key) do nothing;
+
+-- The AI layer (docs/PLANO.md 4.7; parity IA-006 to IA-008). ai_prices: dollars per million tokens of each model, the
+-- input, the output, the cache's read and write (five minutes), a dearer price above a long context and dated
+-- changes, with the page and the day they were read (rule 4; written afterwards only by the operator's command). A
+-- model with no price here is unpriced, never free. ai_output_days: how long a run keeps its answer (D10). The
+-- provider down and up again: one e-mail to the operators each time.
+insert into ref.settings (key, value) values
+  ('ai_prices', $json${"models": {
+    "claude-opus-5-5": {"in": 4, "out": 20, "cacheRead": 0.2, "cacheWrite": 5,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing", "checkedOn": "2026-12-11"},
+    "claude-sonnet-5-5": {"in": 2, "out": 10, "cacheRead": 0.1, "cacheWrite": 2.5,
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing", "checkedOn": "2026-12-11"},
+    "claude-haiku-5-5": {"in": 0.1, "out": 0.5, "cacheRead": 0.01, "cacheWrite": 0.125,
+      "longContext": {"aboveTokensIn": 100000, "in": 0.5, "out": 2.5},
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing", "checkedOn": "2026-12-11"},
+    "gemini-3.6-flash": {"in": 0.75, "out": 3.75, "changes": [{"from": "2027-01-01", "in": 1.5, "out": 7.5}],
+      "source": "https://ai.google.dev/gemini-api/docs/pricing", "checkedOn": "2026-10-22"}
+  }}$json$::jsonb),
+  ('ai_output_days', '30'::jsonb),
+  ('alert_ai_provider_down', '1'::jsonb),
+  ('alert_ai_provider_up', '1'::jsonb)
+on conflict (key) do nothing;

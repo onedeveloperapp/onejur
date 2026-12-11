@@ -12,6 +12,7 @@
     "start": "next start --port 3200"
   },
   "dependencies": {
+    "@onejur/ai": "0.1.0",
     "@onejur/billing": "0.1.0",
     "@onejur/connectors": "0.1.0",
     "@onejur/content": "0.1.0",

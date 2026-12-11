@@ -5,7 +5,14 @@ import { operatorAddresses } from "../../../infra/email.ts";
 import type { EmailRenderer } from "../../../infra/notices.ts";
 import messages from "../messages.pt-BR.json" with { type: "json" };
 
-const ALERTS = ["app_failure", "job_dead", "work_reconciled", "attention_reconciled"] as const;
+const ALERTS = [
+  "app_failure",
+  "job_dead",
+  "work_reconciled",
+  "attention_reconciled",
+  "ai_provider_down",
+  "ai_provider_up",
+] as const;
 type AlertKind = (typeof ALERTS)[number];
 
 const time = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });

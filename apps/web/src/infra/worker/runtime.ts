@@ -5,7 +5,7 @@
 // applies the handler's effect. A failure keeps its code, never its message. When the database does not answer it
 // waits longer each time and says so once, never hammering it.
 import type { Sql } from "postgres";
-import { PermanentError, type JobRow, type Log, type WorkerKind } from "./types.ts";
+import { DeferError, PermanentError, type JobRow, type Log, type WorkerKind } from "./types.ts";
 
 export interface WorkerOptions {
   /** The kind of process ("worker", "navegador", "render"); one of each per database. */
@@ -48,7 +48,7 @@ const sleep = (ms: number, signal: AbortSignal) =>
 
 /** The code of a failure, never its text: a message may carry a person's data. */
 export function failureCode(error: unknown): string {
-  if (error instanceof PermanentError) return error.code;
+  if (error instanceof PermanentError || error instanceof DeferError) return error.code;
   const code = (error as { code?: unknown } | null)?.code;
   if (typeof code === "string" && /^[A-Za-z0-9_.-]{1,64}$/u.test(code)) return code;
   if ((error as { name?: string } | null)?.name === "AbortError") return "deadline";
@@ -125,6 +125,18 @@ export async function startWorker(options: WorkerOptions): Promise<RunningWorker
       const code = failureCode(error);
       if (code === "lease_lost") {
         log("job_lease_lost", { kind: job.kind, id: job.id });
+      } else if (error instanceof DeferError) {
+        const [row] = await work<{ outcome: string }[]>`
+          select worker.defer(${job.id}, ${process}, ${error.until}, ${code}) as outcome`.catch(() => [
+          { outcome: "unrecorded" },
+        ]);
+        log("job_deferred", {
+          kind: job.kind,
+          id: job.id,
+          code,
+          until: error.until.toISOString(),
+          outcome: row?.outcome,
+        });
       } else {
         const retry = !(error instanceof PermanentError);
         const [row] = await work<{ outcome: string }[]>`

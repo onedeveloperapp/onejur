@@ -42,12 +42,14 @@ for (const name of fs.existsSync(MIGRATIONS_DIR) ? fs.readdirSync(MIGRATIONS_DIR
 }
 
 // E16: the product's name never in a database identifier (a rename is a change of data, never of 300 migrations).
-// Comments and quoted text may name it; the code may not.
+// Comments and quoted text may name it; the code may not. Text quoted by dollars with a tag of data ($prompt$, $note$,
+// $schema$, $json$: the instructions of an AI task, a note) is quoted text; a function's body, between two bare dollars, is code.
 for (const file of walk(DB_DIR).filter((f) => f.endsWith(".sql"))) {
   const code = fs
     .readFileSync(file, "utf8")
     .replace(/\/\*[\s\S]*?\*\//gu, " ")
     .replace(/--[^\n]*/gu, " ")
+    .replace(/\$(prompt|note|schema|json)\$[\s\S]*?\$\1\$/gu, "''")
     .replace(/'(?:[^']|'')*'/gu, "''");
   if (/onejur|\bone_/iu.test(code)) {
     problems.push(`${path.relative(ROOT, file)} names the product in an identifier: use a neutral name (E16).`);
