@@ -1,5 +1,7 @@
-// The reads of the AI domain: what OneJur decides alone in the reader's firm (parity IA-018, IA-023), one call.
-import { read, type Claims, type Viewer } from "../../infra/db.ts";
+// The reads of the AI domain: what OneJur decides alone in the reader's firm (parity IA-018, IA-023), one call; and,
+// for the operator, the modules with their versions (parity IA-025, IA-031).
+import { operatorRead, read, type Claims, type Viewer } from "../../infra/db.ts";
+import { readModules, type ModuleVersions } from "./module-versions.ts";
 import type { AutonomyMode } from "./rules.ts";
 
 /** One decision as the firm has it now. */
@@ -30,4 +32,13 @@ export async function readFirmAutonomy(claims: Claims): Promise<{ viewer: Viewer
     (tx) => [tx<AutonomyRow[]>`select * from api.firm_autonomy()`] as const,
   );
   return { viewer, decisions: [...results[0]] };
+}
+
+/** Every module with its versions and what a version prepared now would hold, for the operator. */
+export async function readModuleVersions(claims: Claims): Promise<{ viewer: Viewer; modules: ModuleVersions[] }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) => [tx<{ modules: unknown }[]>`select admin.module_versions() as modules`] as const,
+  );
+  return { viewer, modules: readModules(results[0][0]?.modules) };
 }

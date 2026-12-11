@@ -6,8 +6,11 @@
 -- `refused` with a code (an unknown task, a lane the task does not allow, a person of another firm, no version in
 -- force, the month's quota where a person waits: the domain passes the work to a person); `wait` with a code and an
 -- instant (the provider down, the quota where nobody waits), which the job takes without spending an attempt.
--- A task's version is the one in force for the case's module when it has one, else the general one; F2.3 reads the
--- module's from the version of the module the case was opened under.
+-- A task's version is the general text in force, unless the work is of a module the firm has and the task is one the
+-- module's version pins: then the version the module's version names, by the version the work was opened under (a
+-- case's, from F3; withdrawn or none, the latest published), never a text written for the module that no published
+-- version carries (parity IA-028).
+drop function if exists worker.ai_reserve(uuid, text, text, text, text, bigint, uuid, text, text, uuid);
 create or replace function worker.ai_reserve(
   p_org uuid,
   p_task text,
@@ -18,7 +21,8 @@ create or replace function worker.ai_reserve(
   p_case_id uuid default null,
   p_subject_type text default null,
   p_subject_id text default null,
-  p_requested_by uuid default null
+  p_requested_by uuid default null,
+  p_module_version uuid default null
 ) returns jsonb
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -31,6 +35,7 @@ declare
   v_used bigint;
   v_month date := date_trunc('month', private.brasilia_today())::date;
   v_run uuid;
+  v_pinned uuid;
 begin
   select * into t from ai.tasks where key = p_task and active;
   if t.key is null then
@@ -48,10 +53,12 @@ begin
     return jsonb_build_object('kind', 'refused', 'code', 'requester_other_firm');
   end if;
 
-  select * into v from ai.prompt_versions pv
-  where pv.task = p_task and pv.is_active and (pv.module_key = p_module_key or pv.module_key is null)
-  order by pv.module_key is null
-  limit 1;
+  v_pinned := private.module_prompt(p_org, p_task, p_module_key, p_module_version);
+  if v_pinned is not null then
+    select * into v from ai.prompt_versions pv where pv.id = v_pinned;
+  else
+    select * into v from ai.prompt_versions pv where pv.task = p_task and pv.is_active and pv.module_key is null;
+  end if;
   if v.id is null then
     return jsonb_build_object('kind', 'refused', 'code', 'version_missing');
   end if;

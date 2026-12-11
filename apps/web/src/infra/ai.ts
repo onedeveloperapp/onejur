@@ -60,7 +60,7 @@ export class SqlRunStore implements RunStore {
     const [row] = await this.sql<{ r: ReservedRow }[]>`
       select worker.ai_reserve(${input.orgId}, ${input.task}, ${input.inputHash}, ${input.lane},
         ${input.moduleKey ?? null}, ${input.jobId ?? null}, ${input.caseId ?? null}, ${input.subjectType ?? null},
-        ${input.subjectId ?? null}, ${input.requestedBy ?? null}) as r`;
+        ${input.subjectId ?? null}, ${input.requestedBy ?? null}, ${input.moduleVersion ?? null}) as r`;
     const r = row?.r;
     if (!r) return { kind: "refused", code: "reserve_failed" };
     if (r.kind === "started") return { kind: "started", runId: r.run_id!, versionId: r.version_id! };

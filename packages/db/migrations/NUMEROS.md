@@ -33,3 +33,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0027 | onejur | o passo a passo do escritorio e da pessoa | 2026-12-11 |
 | 0028 | onejur | o executor de ia e o razao de cada execucao | 2026-12-11 |
 | 0029 | onejur | o que o onejur decide sozinho e as aprovacoes | 2026-12-11 |
+| 0030 | onejur | as versoes do modulo | 2026-12-11 |

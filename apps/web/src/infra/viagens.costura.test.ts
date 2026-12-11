@@ -808,6 +808,44 @@ const CALLS: Record<string, Call> = {
   "ia.iaRefusal": none("ia.iaRefusal", "failed"),
   "ia.iaRefusals": none("ia.iaRefusals", ["mode_invalid"]),
   "ia.iaWords": none("ia.iaWords", "autonomy.title"),
+  // The versions of a module: a person of a firm is refused by admin inside the operator's one transaction.
+  "ia.readModuleVersions": { kind: "loader", run: (d, who) => settle(fn(d, "ia.readModuleVersions")(who)) },
+  "ia.draftModuleVersion": {
+    kind: "action",
+    run: async (d) => {
+      const drafted = (await fn(d, "ia.draftModuleVersion")({ module: "passageiro", note: "Uma versão" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(drafted).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "ia.publishModuleVersion": {
+    kind: "action",
+    run: async (d) => {
+      const published = (await fn(d, "ia.publishModuleVersion")({ version: randomUUID() })) as { ok: boolean };
+      expect(published.ok).toBe(false);
+    },
+  },
+  "ia.withdrawModuleVersion": {
+    kind: "action",
+    run: async (d) => {
+      const withdrawn = (await fn(d, "ia.withdrawModuleVersion")({ version: randomUUID(), reason: "Um defeito" })) as {
+        ok: boolean;
+      };
+      expect(withdrawn.ok).toBe(false);
+    },
+  },
+  "ia.discardModuleVersion": {
+    kind: "action",
+    run: async (d) => {
+      const discarded = (await fn(d, "ia.discardModuleVersion")({ version: randomUUID() })) as { ok: boolean };
+      expect(discarded.ok).toBe(false);
+    },
+  },
+  "ia.draftOf": none("ia.draftOf", { versions: [] }),
+  "ia.latestPublished": none("ia.latestPublished", { versions: [] }),
+  "ia.manifestChanges": none("ia.manifestChanges", null, { documents: {}, prompts: {}, pieces: {} }),
 };
 
 function budgetOf(name: string, kind: Exclude<Call["kind"], "none">): number {

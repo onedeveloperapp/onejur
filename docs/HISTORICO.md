@@ -1160,3 +1160,26 @@ numa fila com a linha do que espera. Migração 0029.
   001/2024 da OAB atrás do "i" dos atos do advogado e "Como o OneJur faz"; "Mudar" abre a gaveta com os modos que a
   decisão permite e a parte conferida, só para quem decide pelo escritório. A seção da triagem das publicações vem de
   F6, a tela da fila (`/aprovacoes`) de F7 e a do operador (`/admin/ia`) de F2.4.
+
+## 2026-12-11 · F2, o módulo versionado como dado
+
+Pronto quando (seção 6, F2.3; paridade IA-025 a IA-028, IA-030, IA-031): o operador publica uma versão de módulo, e um
+caso de teste criado pela fixture a carimba. Migração 0030.
+
+- **O banco**: `ref.modules.version_tasks` (as tarefas que a versão de um módulo fixa; as 14 do passageiro) e
+  `ref.module_versions` (rascunho, publicada ou retirada, com a nota, o defeito e quem e quando), uma em rascunho por
+  módulo, a publicada imutável pela guarda (`private.module_version_guard`), lida e escrita só pelo operador. O
+  manifesto sai de `private.module_snapshot`: para cada tarefa fixada, o id do texto do módulo em vigor, senão o do
+  texto geral; os documentos por problema e os modelos de peça entram nessa função com F3 e F5. O carimbo
+  (`private.stamp_module_version`, a última publicada no que abre sem versão) é o gatilho que os casos de F3 vão usar;
+  hoje um caso de fixture o usa no teste. `worker.ai_reserve` ganhou `p_module_version`: uma tarefa que o módulo fixa,
+  num escritório que tem o módulo, lê a versão que a versão do módulo nomeia, pela versão em que o trabalho abriu
+  (retirada ou nenhuma, a última publicada); o resto lê o texto geral, e um texto escrito para o módulo só chega por uma
+  versão publicada. `admin.draft_module_version`, `publish`, `withdraw` (nunca a última publicada) e `discard`, cada um
+  auditado; `admin.module_versions()` para o console. `ai/modulos.sql`, 42 asserções, com dois escritórios.
+- **A tela** `/admin/modulos`: a versão em vigor de cada módulo (ou que não há, e o trabalho do módulo lê os textos
+  gerais), as tarefas que fixa com a versão de cada uma, o que mudou desde a última publicada, o rascunho com o que
+  muda e os atos de publicar e descartar, preparar com nota e retirar com o defeito. O que mudou é uma função pura e
+  testada (`manifestChanges`). Quantos casos cada versão leva entra com F3.
+- **O rascunho parado** não virou linha de atenção: `ops.attention` é de escritório, e o console diz quem preparou o
+  rascunho e quando.

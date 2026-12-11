@@ -29,8 +29,10 @@ export type RunLane = "ai-interactive" | "ai-background" | "ai-batch" | "browser
 export interface ReserveInput {
   orgId: string;
   task: string;
-  /** The module the case is of, when the task reads a module's text (its version comes from the case's module version). */
+  /** The module the work is of: a task the module's version pins reads the version that version names (IA-028). */
   moduleKey?: string | null;
+  /** The module's version the work was opened under (a case's); none, or withdrawn, reads the latest published. */
+  moduleVersion?: string | null;
   /** SHA-256 of the input, hex. The input itself is never handed to the store. */
   inputHash: string;
   lane: RunLane;
