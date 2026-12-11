@@ -14,6 +14,9 @@ export interface Marks {
 export interface Frame {
   firmName: string | null;
   personName: string | null;
+  /** The plan the firm has now and where it comes from (parity ID-057). */
+  planName: string | null;
+  planSource: "founding" | "courtesy" | "subscription" | null;
 }
 
 /** The marks of the firm, and of one case when it is asked (a UUID; anything else reads none). */
@@ -34,14 +37,26 @@ export async function readFrame(claims: Claims): Promise<{ viewer: Viewer; frame
     claims,
     (tx) =>
       [
-        tx<{ firm_name: string | null; person_name: string | null }[]>`select * from api.my_frame()`,
+        tx<
+          {
+            firm_name: string | null;
+            person_name: string | null;
+            plan_name: string | null;
+            plan_source: "founding" | "courtesy" | "subscription" | null;
+          }[]
+        >`select * from api.my_frame()`,
         tx<{ marks: Marks }[]>`select live.my_marks() as marks`,
       ] as const,
   );
   const names = results[0][0];
   return {
     viewer,
-    frame: { firmName: names?.firm_name ?? null, personName: names?.person_name ?? null },
+    frame: {
+      firmName: names?.firm_name ?? null,
+      personName: names?.person_name ?? null,
+      planName: names?.plan_name ?? null,
+      planSource: names?.plan_source ?? null,
+    },
     marks: results[1][0]?.marks ?? null,
   };
 }

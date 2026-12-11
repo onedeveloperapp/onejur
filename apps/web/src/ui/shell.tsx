@@ -8,12 +8,15 @@ export function Shell({
   menu,
   menuLabel,
   skipLabel,
+  menuFoot,
   header,
   notices,
   children,
 }: {
   brand: ReactNode;
   menu: ReactNode;
+  /** What closes the menu on a wide screen (the plan's indicator); a phone's strip leaves it out. */
+  menuFoot?: ReactNode;
   menuLabel: string;
   skipLabel: string;
   header: ReactNode;
@@ -34,6 +37,7 @@ export function Shell({
       >
         <div className="px-2">{brand}</div>
         <ul className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:flex-col md:overflow-visible">{menu}</ul>
+        {menuFoot ? <div className="hidden md:mt-auto md:block">{menuFoot}</div> : null}
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
         {header}

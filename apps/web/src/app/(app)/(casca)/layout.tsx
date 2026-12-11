@@ -26,7 +26,7 @@ import { signOutAction } from "../../actions/sign-out.ts";
 import { Menu } from "./menu.tsx";
 
 /** The topics the frame shows: the bell's count, the firm's name and the person's. */
-const FRAME_TOPICS = ["atencao", "configuracao", "equipe"] as const;
+const FRAME_TOPICS = ["atencao", "cobranca", "configuracao", "equipe"] as const;
 
 function Header({
   firmName,
@@ -54,6 +54,25 @@ function Header({
         {personName ? <UserMenu name={personName} /> : null}
       </div>
     </header>
+  );
+}
+
+/**
+ * The plan the firm has now (parity ID-057), at the foot of the menu: its name read as data, never written in the code,
+ * and, while the firm buys nothing, the way to the plans. It opens "Plano e pagamentos".
+ */
+function PlanIndicator({ name, source }: { name: string; source: string | null }) {
+  return (
+    <Link
+      href="/settings/plano"
+      aria-label={say("frame.plan_label", { plan: name })}
+      className="border-grey-100 hover:border-grey-300 text-text-primary hover:text-text-primary flex flex-col gap-0.5 rounded-md border px-3 py-2.5 no-underline"
+    >
+      <span className="text-text-primary text-sm font-bold">{say("frame.plan", { plan: name })}</span>
+      {source === "subscription" ? null : (
+        <span className="text-text-muted text-xs font-semibold">{say("frame.plans")}</span>
+      )}
+    </Link>
   );
 }
 
@@ -139,6 +158,9 @@ export default async function CascaLayout({ children, gaveta }: { children: Reac
       <Shell
         brand={<Logo />}
         menu={<Menu />}
+        menuFoot={
+          read?.frame.planName ? <PlanIndicator name={read.frame.planName} source={read.frame.planSource} /> : null
+        }
         menuLabel={say("menu")}
         skipLabel={say("skip")}
         header={

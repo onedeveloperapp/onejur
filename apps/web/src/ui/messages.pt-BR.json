@@ -32,5 +32,8 @@
   "waiting.title": "O que espera você",
   "waiting.hint": "O que precisa de você ou da sua função no escritório, com o que vence primeiro no alto. O que o {brand} faz sozinho não entra aqui.",
   "drawer.close": "Fechar",
-  "waiting.what": "o que espera você"
+  "waiting.what": "o que espera você",
+  "frame.plan": "Plano {plan}",
+  "frame.plans": "Ver os planos",
+  "frame.plan_label": "O plano do escritório: {plan}"
 }
