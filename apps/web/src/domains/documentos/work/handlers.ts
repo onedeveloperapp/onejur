@@ -8,11 +8,14 @@ interface Measured {
   bytes: number | null;
   mime: string | null;
   pages: number | null;
+  width?: number | null;
+  height?: number | null;
   reason: "not_uploaded" | "too_large" | null;
 }
 
 const measured = (fileId: string, m: Measured) => async (tx: TransactionSql) => {
-  await tx`select worker.file_measured(${fileId}, ${m.sha256}, ${m.bytes}, ${m.mime}, ${m.pages}, ${m.reason})`;
+  await tx`select worker.file_measured(${fileId}, ${m.sha256}, ${m.bytes}, ${m.mime}, ${m.pages}, ${m.reason},
+    ${m.width ?? null}, ${m.height ?? null})`;
 };
 
 export const handlers: Record<string, Handler> = {
@@ -40,6 +43,8 @@ export const handlers: Record<string, Handler> = {
       bytes: measure.bytes,
       mime: measure.detectedMime,
       pages: measure.pages,
+      width: measure.width,
+      height: measure.height,
       reason: null,
     });
   },

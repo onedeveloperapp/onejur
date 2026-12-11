@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { PDFDocument } from "pdf-lib";
 
+import { pngSize } from "@onejur/documents/brand";
 import { detectMime } from "@onejur/documents/detect";
 import type { FileMeasure } from "@onejur/documents/types";
 
@@ -23,13 +24,16 @@ export async function countPdfPages(bytes: Uint8Array): Promise<number | null> {
   }
 }
 
-/** What the worker records of a file before keeping it: its hash, its size, what its bytes are, its pages. */
+/** What the worker records of a file before keeping it: its hash, its size, what its bytes are, its pages or size. */
 export async function measureFile(bytes: Uint8Array): Promise<FileMeasure> {
   const detectedMime = detectMime(bytes);
+  const size = detectedMime === "image/png" ? pngSize(bytes) : null;
   return {
     sha256: sha256Hex(bytes),
     bytes: bytes.byteLength,
     detectedMime,
     pages: detectedMime === "application/pdf" ? await countPdfPages(bytes) : null,
+    width: size?.width ?? null,
+    height: size?.height ?? null,
   };
 }

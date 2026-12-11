@@ -4,7 +4,7 @@ grant select on ref.file_purposes to authenticated, operator, app_server, app_wo
 grant execute on function api.file_reserve(text, text, text, bigint), api.file_finish(uuid) to authenticated;
 grant execute on function
   worker.file_measuring(uuid),
-  worker.file_measured(uuid, text, bigint, text, integer, text),
+  worker.file_measured(uuid, text, bigint, text, integer, text, integer, integer),
   worker.reservation_expire(uuid),
   worker.file_take_back(uuid),
   worker.storage_removable(text, text[])

@@ -22,6 +22,7 @@ import { Switch } from "../../../../ui/switch.tsx";
 import { TextAreaField } from "../../../../ui/text-area-field.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
 import { lookupCepAction } from "../settings/escritorio/actions.ts";
+import { BrandCard, type BrandData } from "../settings/escritorio/brand-card.tsx";
 import {
   answerSetupAction,
   approvePersonalityAction,
@@ -52,6 +53,8 @@ export interface SetupData {
     signs: boolean;
   };
   office: Record<OfficeField, string>;
+  /** The firm's logo and colour, given in the step "O escritório" (offered, never owed). */
+  brand: BrandData;
   operation: {
     states: string[];
     /** The states came from the registrations and the office, not from an answer. */
@@ -599,6 +602,7 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
               />
             </div>
           </fieldset>
+          <BrandCard data={data.brand} words={words.brand} firmName={data.office.name} framed={false} />
           {general("escritorio")}
         </>
       ),

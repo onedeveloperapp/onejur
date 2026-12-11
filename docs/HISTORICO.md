@@ -1386,3 +1386,29 @@ Roteiros em `/configurar` vem na próxima.
 - **Fica para depois**: o painel lateral para corrigir o roteiro à mão (`api.save_area_script` já existe), os
   documentos do escritório e os processos do último ano, e os limites de ID-A09.
 
+
+## 2026-12-11 · F1, o logo e a cor do escritório (0036)
+
+O escritório manda o logo que já usa e o OneJur lê a cor principal dele (paridade ID-032; o 0258 do ONE).
+
+- **O banco** (`0036_a_marca_do_escritorio`): `core.firm_brands` guarda o logo (um arquivo do escritório, do propósito
+  `brand`), a cor que o OneJur leu dele, a cor do escritório e de onde ela veio (do logo ou de uma pessoa).
+  `ref.file_purposes` ganha o maior tamanho de imagem que um propósito aceita e `docs.files` a largura e a altura
+  medidas: o propósito `brand` aceita só PNG de até 2 MB que caiba em 800 por 400, e a medida do trabalhador
+  (`worker.file_measured`, agora com a largura e a altura lidas do cabeçalho do PNG) recusa um maior
+  (`image_too_large`) ou um cujo tamanho não se lê (`image_unreadable`). `api.set_firm_logo` e `api.set_firm_color`
+  são de quem gerencia a conta, com o segundo fator, nunca numa visita, e ficam na trilha; a cor lida entra no
+  registro do que o OneJur fez (`core.logo_color_read`). Uma cor escolhida por uma pessoa fica sobre a do logo novo,
+  e devolver a escolha ao logo volta à cor lida. O logo em uso é segurado pela chave estrangeira (a devolução de um
+  envio responde `in_use`), e o que ele substitui é devolvido na hora, a linha primeiro e os bytes depois. pgTAP
+  `core/marca.sql` com dois escritórios.
+- **A tela**: o cartão "Logo e cor" em Dados do escritório e no passo "O escritório" de `/configurar`. O navegador
+  desenha o logo (PNG, JPG, WebP ou SVG) num PNG que cabe em 800 por 400 e lê a cor pela regra `marca-v1` de
+  `@onejur/documents/brand`; o cartão diz "Conferindo o arquivo" enquanto o trabalhador mede e se atualiza sozinho
+  quando a medida termina. A cor aparece com o código, com "Lida do logo pelo OneJur, que pode errar" ao lado, e se
+  troca no próprio seletor ou volta à do logo; uma cor abaixo de 3:1 no branco é dita clara demais para ícones. Quem
+  não gerencia a conta lê e não muda nada. Sem logo, a caixa mostra o nome do escritório, como o cliente o veria.
+- **Uma escolha deste corte**: o logo é oferecido no passo, nunca devido. No ONE ele fechava o passo "O escritório";
+  aqui o passo fecha com o endereço, como antes, porque um escritório pequeno sem logo seria barrado por algo que o
+  cliente não perde (a página dele mostra o nome do escritório).
+- **Fica para depois**: a marca no que o cliente vê (ID-034), com a página do link do cliente em F3.

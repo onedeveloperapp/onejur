@@ -6,6 +6,8 @@ import {
   identityTemplate,
   type IdentidadeKey,
 } from "../../../../domains/identidade/index.ts";
+import type { BrandWords } from "../settings/escritorio/brand-card.tsx";
+import { brandWords } from "../settings/escritorio/brand-words.ts";
 
 export const SETUP_WORD_KEYS = [
   "setup.step_of",
@@ -245,6 +247,8 @@ export interface SetupWords {
   say: Record<SetupWord, string>;
   errors: Record<string, string>;
   failed: string;
+  /** The brand's card, in the step "O escritório". */
+  brand: BrandWords;
 }
 
 /** Every code a step's acts may be refused with, so none is said in the general words when it has its own. */
@@ -298,5 +302,6 @@ export function setupWords(): SetupWords {
     say: Object.fromEntries(SETUP_WORD_KEYS.map((key) => [key, identityTemplate(key)])) as Record<SetupWord, string>,
     errors: identityRefusals(REFUSALS),
     failed: identityRefusal("failed"),
+    brand: brandWords(),
   };
 }

@@ -39,3 +39,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0033 | onejur | ler um documento para preencher | 2026-12-11 |
 | 0034 | onejur | o perfil do escritorio | 2026-12-11 |
 | 0035 | onejur | o_roteiro_de_cada_area | 2026-12-11 |
+| 0036 | onejur | a_marca_do_escritorio | 2026-12-11 |

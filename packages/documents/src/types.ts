@@ -7,4 +7,7 @@ export interface FileMeasure {
   detectedMime: string | null;
   /** The pages of a PDF that could be read; null for anything else. */
   pages: number | null;
+  /** The size of a PNG in pixels, read from its header; null for anything else or one that cannot be read. */
+  width: number | null;
+  height: number | null;
 }

@@ -171,6 +171,24 @@ export const setFirmOffice = action(
   },
 );
 
+const brandColor = z.string().regex(/^#[0-9a-fA-F]{6}$/u);
+
+/**
+ * The firm's logo (parity ID-032): a file of the purpose brand the browser sent, already a PNG that fits 800 by 400,
+ * with the main colour it read of it by the rule (null when the logo has none). Who manages the firm account.
+ */
+export const setFirmLogo = action(z.object({ file: z.uuid(), color: brandColor.nullable() }), async (input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`
+      select api.set_firm_logo(${input.file}::uuid, ${input.color}) as outcome`;
+  return { changed: row?.outcome === "set" };
+});
+
+/** The firm's main colour chosen by a person, or given back to the logo's (null). Who manages the firm account. */
+export const setFirmColor = action(z.object({ color: brandColor.nullable() }), async (input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.set_firm_color(${input.color}) as outcome`;
+  return { changed: row?.outcome === "set" };
+});
+
 /**
  * Lets OneJur's support into the firm for some hours, with a note (parity OP-018): who manages the firm account or
  * decides for it; a new one replaces the open one. The database holds the hours to what the platform allows.

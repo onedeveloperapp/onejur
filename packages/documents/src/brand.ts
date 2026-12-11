@@ -10,7 +10,7 @@
 
 export const BRAND_RULE = "marca-v1";
 
-/** How large ONE keeps a logo: it fits this box, never enlarged. */
+/** How large OneJur keeps a logo: it fits this box, never enlarged. */
 export const LOGO_BOX = { width: 800, height: 400 } as const;
 
 /** The colour of words on a light ground, and the light words on a dark fill. */
@@ -104,7 +104,8 @@ export function pngSize(bytes: Uint8Array): { width: number; height: number } | 
   if (String.fromCharCode(bytes[12]!, bytes[13]!, bytes[14]!, bytes[15]!) !== "IHDR") return null;
   const width = view.getUint32(16);
   const height = view.getUint32(20);
-  return width > 0 && height > 0 ? { width, height } : null;
+  // A size the database cannot hold (over 2^31 - 1) is no PNG's: the format caps both sides there.
+  return width > 0 && height > 0 && width <= 0x7fffffff && height <= 0x7fffffff ? { width, height } : null;
 }
 
 /** The size a logo is drawn at to fit LOGO_BOX, never enlarged. */

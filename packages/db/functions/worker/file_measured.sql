@@ -2,15 +2,19 @@
 -- type the purpose takes and within its size, rejected otherwise, with the reason; `p_reason` is the worker's own
 -- (not_uploaded: no bytes at the path; too_large: the size alone said so, unread). A rejected file's bytes are removed
 -- by ops.storage_remove; a kept file of a purpose that takes files back stores the instant it is due (take_back_at,
--- the tick's net) and gets its docs.take_back_upload then. A file
--- measured once is never measured again: the state it has is the answer.
+-- the tick's net) and gets its docs.take_back_upload then. A purpose that takes images of a largest size (the brand's
+-- 800 by 400) rejects one whose size could not be read (image_unreadable) or is larger (image_too_large); an image's
+-- size is kept with it. A file measured once is never measured again: the state it has is the answer.
+drop function if exists worker.file_measured(uuid, text, bigint, text, integer, text);
 create or replace function worker.file_measured(
   p_file uuid,
   p_sha256 text,
   p_bytes bigint,
   p_mime text,
   p_pages integer,
-  p_reason text default null
+  p_reason text default null,
+  p_width integer default null,
+  p_height integer default null
 ) returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -36,6 +40,8 @@ begin
       when p_bytes = 0 then 'empty'
       when v_mime is null or not v_mime = any (r.mimes) then 'type_not_allowed'
       when p_bytes > r.max_bytes then 'too_large'
+      when r.max_width is not null and (coalesce(p_width, 0) < 1 or coalesce(p_height, 0) < 1) then 'image_unreadable'
+      when r.max_width is not null and (p_width > r.max_width or p_height > r.max_height) then 'image_too_large'
     end;
   end if;
 
@@ -45,6 +51,8 @@ begin
     bytes = coalesce(p_bytes, bytes),
     mime = coalesce(v_mime, mime),
     pages = case when v_reason is null and p_pages > 0 then p_pages end,
+    width = case when v_reason is null and p_width > 0 and p_height > 0 then p_width end,
+    height = case when v_reason is null and p_width > 0 and p_height > 0 then p_height end,
     rejected_reason = v_reason,
     measured_at = now(),
     take_back_at = case when v_reason is null and r.take_back_hours is not null

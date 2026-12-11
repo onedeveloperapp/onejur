@@ -432,6 +432,23 @@ const CALLS: Record<string, Call> = {
       expect(answer).toMatchObject({ ok: false, code: "personality_not_found" });
     },
   },
+  "identidade.setFirmLogo": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.setFirmLogo")({ file: randomUUID(), color: "#1f5fbf" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "file_not_found" });
+    },
+  },
+  "identidade.setFirmColor": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.setFirmColor")({ color: "#1f5fbf" })) as { ok: boolean };
+      expect(answer.ok).toBe(true);
+    },
+  },
   "identidade.askAreaScript": {
     kind: "action",
     run: async (d) => {

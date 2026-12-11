@@ -11,6 +11,13 @@ insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hour
    'Um documento que uma pessoa envia para o OneJur ler e preencher um cadastro.')
 on conflict (purpose) do nothing;
 
+-- The firm's logo (parity ID-032): the browser sends it already a PNG that fits 800 by 400; the measure checks it. One
+-- not set as the logo within a day is taken back.
+insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hours, max_width, max_height, description)
+values ('brand', true, 2097152, array['image/png'], 24, 800, 400,
+  'O logo do escritório, como PNG que cabe em 800 por 400.')
+on conflict (purpose) do nothing;
+
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('firm-files', 'firm-files', false, (select max(max_bytes) from ref.file_purposes))
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;

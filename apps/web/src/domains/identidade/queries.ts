@@ -152,12 +152,33 @@ export interface FirmProfile {
 }
 
 /** What "Dados do escritório" shows (parity ID-021, ID-022, ID-042). */
-export async function readFirmProfile(claims: Claims): Promise<{ viewer: Viewer; firm: FirmProfile | null }> {
+export async function readFirmProfile(
+  claims: Claims,
+): Promise<{ viewer: Viewer; firm: FirmProfile | null; brand: FirmBrand | null }> {
   const { viewer, results } = await read(
     claims,
-    (tx) => [tx<FirmProfile[]>`select * from api.firm_profile_view()`] as const,
+    (tx) =>
+      [
+        tx<FirmProfile[]>`select * from api.firm_profile_view()`,
+        tx<FirmBrand[]>`select * from api.firm_brand_view()`,
+      ] as const,
   );
-  return { viewer, firm: results[0][0] ?? null };
+  return { viewer, firm: results[0][0] ?? null, brand: results[1][0] ?? null };
+}
+
+/** The firm's brand as its card reads it (parity ID-032). */
+export interface FirmBrand {
+  logo_file_id: string | null;
+  /** reserved while the worker measures it, stored, or rejected with logo_reason. */
+  logo_state: "reserved" | "stored" | "rejected" | null;
+  logo_reason: string | null;
+  logo_width: number | null;
+  logo_height: number | null;
+  /** The colour OneJur read of the logo by the rule. */
+  logo_color: string | null;
+  color: string | null;
+  color_from: "logo" | "person" | null;
+  can_edit: boolean;
 }
 
 export interface SupportAccess {
@@ -440,6 +461,7 @@ export async function readSetup(claims: Claims): Promise<{
   seats: Seats | null;
   personality: Personality | null;
   scripts: AreaScripts[];
+  brand: FirmBrand | null;
 }> {
   const { viewer, results } = await read(
     claims,
@@ -454,9 +476,10 @@ export async function readSetup(claims: Claims): Promise<{
         tx<Seats[]>`select * from api.my_seats()`,
         tx<PersonalityRow[]>`select * from api.personality_view()`,
         tx<AreaScriptsRow[]>`select * from api.area_scripts_view()`,
+        tx<FirmBrand[]>`select * from api.firm_brand_view()`,
       ] as const,
   );
-  const [facts, profile, registrations, firm, people, invitations, seats, personality, scripts] = results;
+  const [facts, profile, registrations, firm, people, invitations, seats, personality, scripts, brand] = results;
   return {
     viewer,
     facts: facts[0] ?? null,
@@ -468,6 +491,7 @@ export async function readSetup(claims: Claims): Promise<{
     seats: seats[0] ?? null,
     personality: personalityOf(personality[0]),
     scripts: scripts.map(areaScriptsOf),
+    brand: brand[0] ?? null,
   };
 }
 

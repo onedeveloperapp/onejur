@@ -28,14 +28,26 @@ test("the measure of a file: its hash, its size, what it is, and the pages of a 
   const photo = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
   assert.deepEqual(
     { ...(await measureFile(photo)), sha256: "" },
-    { sha256: "", bytes: 12, detectedMime: "image/jpeg", pages: null },
+    { sha256: "", bytes: 12, detectedMime: "image/jpeg", pages: null, width: null, height: null },
   );
   assert.deepEqual(await measureFile(new Uint8Array()), {
     sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     bytes: 0,
     detectedMime: null,
     pages: null,
+    width: null,
+    height: null,
   });
+
+  // A PNG says its size in its header; a PDF and a photo say none.
+  const png = Uint8Array.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 3, 0x20, 0, 0, 1, 0x90,
+  ]);
+  assert.deepEqual(
+    { width: (await measureFile(png)).width, height: (await measureFile(png)).height },
+    { width: 800, height: 400 },
+  );
+  assert.equal(measured.width, null);
 
   // It says it is a PDF and cannot be read: kept as a PDF, with no pages.
   const damaged = await measureFile(latin1("%PDF-1.7\nnada que se leia"));

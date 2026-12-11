@@ -1,6 +1,7 @@
-// Dados do escritório (parity ID-021, ID-022): the firm's name, where it is, its professional e-mail and, for a society
-// of lawyers, its registration at the bar, which the power of attorney writes after the name. Who manages the firm
-// account changes them in the side panel ("Mudar"); everyone else reads them. The page follows the database.
+// Dados do escritório (parity ID-021, ID-022, ID-032): the firm's name, where it is, its professional e-mail and, for a
+// society of lawyers, its registration at the bar, which the power of attorney writes after the name, then its logo
+// and colour. Who manages the firm account changes the data in the side panel ("Mudar") and the brand in its card;
+// everyone else reads them. The page follows the database, the logo's measure included.
 import { BuildingOfficeIcon } from "@phosphor-icons/react/ssr";
 import { formatCep } from "@onejur/fields";
 import type { ReactNode } from "react";
@@ -12,6 +13,8 @@ import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { BrandCard } from "./brand-card.tsx";
+import { brandData, brandWords } from "./brand-words.ts";
 
 export const metadata = { title: t("settings.firm") };
 
@@ -39,6 +42,7 @@ export default async function FirmPage() {
   if (!claims) return null;
   const read = await readFirmProfile(claims).catch(() => null);
   const firm = read?.viewer.ok ? read.firm : null;
+  const brand = read?.viewer.ok ? read.brand : null;
   const header = (
     <PageHeader
       title={t("settings.firm")}
@@ -79,7 +83,12 @@ export default async function FirmPage() {
         </dl>
         {firm.can_edit ? null : <p className="text-text-muted text-sm">{t("firm.only_managers")}</p>}
       </Card>
-      <LiveTopics topics={["configuracao"]} />
+      {brand ? (
+        <BrandCard data={brandData(brand)} words={brandWords()} firmName={firm.name} />
+      ) : (
+        <CardFailed title={t("brand.title")} what={t("brand.what")} />
+      )}
+      <LiveTopics topics={["configuracao", "documentos"]} />
     </>
   );
 }
