@@ -392,6 +392,18 @@ export const askAreaScript = action(
 );
 
 /**
+ * Who manages the firm account sends up to three papers of an area for its script (ID-036): files of purpose
+ * area_script the firm sent; OneJur writes the script again reading them.
+ */
+export const addAreaScriptPapers = action(
+  z.object({ area: z.uuid(), files: z.array(z.uuid()).min(1).max(3) }),
+  async (input, { tx }) => {
+    await tx`select api.add_area_script_papers(${input.area}::uuid, ${input.files}::uuid[])`;
+    return { asked: true };
+  },
+);
+
+/**
  * The person's correction of an area's draft (parity ID-036, ID-A09), kept whole within the shape and the rules of
  * writing; the database checks it again and refuses a promise or a script that is none.
  */

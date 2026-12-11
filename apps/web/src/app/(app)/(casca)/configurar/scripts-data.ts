@@ -30,6 +30,7 @@ export function scriptsData(facts: SetupFacts, scripts: AreaScripts[]): ScriptsD
           }
         : null,
       writing: area.writing?.status ?? null,
+      papers: area.papers,
     })),
   };
 }

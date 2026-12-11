@@ -1,13 +1,18 @@
 // The script of an area written by the worker against the embedded database (parity ID-036): approving the profile
 // owes the first script of each own area, the job writes it through the executor with the stand-in, and the draft
 // lands within the rules, on the record of OneJur's work, while the writing goes; the model reads the area, the firm
-// and its profile, never the job's id; an answer with no kind of case fails the writing with its code and writes no
+// and its profile, never the job's id; the papers the firm sent go with it (a PDF attached, a Word document as its
+// words) and are taken back once the script is written; an answer with no kind of case fails the writing with its code and writes no
 // version. Run by npm run test:costura, which gives EMBEDDED_DB_URL.
 import { FakeChatProvider } from "@onejur/ai/fake";
 import { forgetVersions } from "@onejur/ai";
+import { FakeObjectStore } from "@onejur/storage/fake";
+import { strToU8, zipSync } from "fflate";
+import { randomUUID } from "node:crypto";
 import postgres, { type Sql } from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { setAiProviders } from "../../../infra/ai.ts";
+import { replaceObjectStore } from "../../../infra/storage.ts";
 import { startWorker, type RunningWorker } from "../../../infra/worker/runtime.ts";
 import { handlers } from "./handlers.ts";
 
@@ -29,6 +34,7 @@ describe.skipIf(!url)("the script of an area", () => {
   afterEach(async () => {
     for (const worker of running.splice(0)) await worker.stop(5_000).catch(() => {});
     setAiProviders(null);
+    replaceObjectStore(null);
     await admin`delete from ops.jobs where kind = 'core.area_script'`;
   });
 
@@ -130,6 +136,58 @@ describe.skipIf(!url)("the script of an area", () => {
     ]);
     expect((told.area as { nome: string }).nome).toBe("Família e sucessões");
     expect((told.perfil as { tratamento: string }).tratamento).toBe("voce");
+  });
+
+  it("reads the papers the firm sent, a PDF attached and a Word document as its words, and takes them back", async () => {
+    const store = new FakeObjectStore();
+    replaceObjectStore(() => store);
+    const fake = new FakeChatProvider();
+    const { firm, area } = await firmWithProfile("c");
+    // The first writing, asked by the profile, is left aside: the papers come with the next.
+    await admin`delete from ops.jobs where kind = 'core.area_script' and key = ${area}`;
+    const paper = async (name: string, mime: string, content: Uint8Array) => {
+      const id = randomUUID();
+      const path = `org/${firm}/area_script/${id}`;
+      await admin`
+        insert into docs.files (id, org_id, bucket, path, purpose, name, mime, bytes, sha256, state, measured_at,
+          finished_at)
+        values (${id}, ${firm}, 'firm-files', ${path}, 'area_script', ${name}, ${mime}, ${content.length},
+          ${"c".repeat(64)}, 'stored', now(), now())`;
+      store.place(path, content, mime);
+      await admin`insert into core.area_script_papers (area_id, file_id, org_id) values (${area}, ${id}, ${firm})`;
+      return id;
+    };
+    const pdf = await paper("peticao.pdf", "application/pdf", new TextEncoder().encode("%PDF-1.4 uma petição"));
+    const word = await paper(
+      "contrato.docx",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      zipSync({
+        "word/document.xml": strToU8(
+          "<w:document><w:body><w:p><w:r><w:t>Honorários de 30% do proveito</w:t></w:r></w:p></w:body>",
+        ),
+      }),
+    );
+    await worker(fake);
+    await admin`select private.enqueue('core.area_script', ${area}, ${firm}::uuid)`;
+    await until(
+      async () => {
+        const [row] = await admin<{ n: number }[]>`
+          select count(*)::int as n from core.area_scripts where area_id = ${area} and status = 'draft'`;
+        return row?.n ?? 0;
+      },
+      (n) => n > 0,
+    );
+    const asked = fake.calls[0]?.messages[0];
+    const told = JSON.parse(asked?.content as string) as { documentos: unknown[] };
+    expect(told.documentos).toEqual([
+      { nome: "peticao.pdf", anexado: true },
+      { nome: "contrato.docx", texto: "Honorários de 30% do proveito" },
+    ]);
+    expect(asked?.attachments?.map((one) => [one.kind, one.mime])).toEqual([["document", "application/pdf"]]);
+    const [left] = await admin<{ papers: number; due: number }[]>`
+      select (select count(*)::int from core.area_script_papers where area_id = ${area}) as papers,
+             (select count(*)::int from docs.files where id in (${pdf}, ${word}) and take_back_at <= now()) as due`;
+    expect(left).toEqual({ papers: 0, due: 2 });
   });
 
   it("fails the writing with its code when the answer brings no kind of case, and writes no version", async () => {

@@ -35,6 +35,7 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('core.area_script_edited', array['person'], 'Corrigiu o rascunho do roteiro de uma área.'),
   ('core.area_script_published', array['person'], 'Publicou o roteiro de uma área.'),
   ('core.area_script_withdrawn', array['person'], 'Tirou de uso o roteiro de uma área, com o motivo.'),
+  ('core.area_script_papers_added', array['person'], 'Mandou documentos para o OneJur escrever o roteiro de uma área.'),
   ('core.area_script_copied', array['person'], 'Copiou o roteiro em uso de uma área para corrigir.'),
   ('core.team_answered', array['person'], 'Disse se o escritório trabalha sozinho ou com equipe.'),
   ('core.signer_set', array['person'], 'Escolheu quem assina o que o OneJur prepara.'),

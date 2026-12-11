@@ -39,3 +39,11 @@ on conflict (purpose) do nothing;
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('firm-files', 'firm-files', false, (select max(max_bytes) from ref.file_purposes))
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;
+
+-- A paper the firm sends for an area's script (parity ID-036): read for that writing and taken back once it ends, or
+-- within three days when nothing used it.
+insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hours, description) values
+  ('area_script', true, 10485760, array['application/pdf', 'image/jpeg', 'image/png', 'image/webp',
+   'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], 72,
+   'Um documento do escritório que o OneJur lê para escrever o roteiro de uma área.')
+on conflict (purpose) do nothing;

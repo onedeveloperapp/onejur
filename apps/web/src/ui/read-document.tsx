@@ -52,7 +52,7 @@ const AT_MOST_MS = 120_000;
 const now = () => Date.now();
 
 /** A photo made smaller (a JPEG of 2000 pixels at most) when it is larger than that; anything else as it is. */
-async function smaller(file: File): Promise<Blob> {
+export async function smaller(file: File): Promise<Blob> {
   if (!file.type.startsWith("image/")) return file;
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) return file;

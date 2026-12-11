@@ -1653,3 +1653,29 @@ um documento do escritório diz dele, preenche só o que falta e marca até uma 
   usa.
 - **Também**: as caixas da paridade de F0 e F1 já entregues marcadas (119 linhas), e o `docs/PRODUCT.md` com as decisões
   D3, D5, D6, D8 e D43 como aceitas (ID-A15).
+
+O passeio da 0046 no projeto de desenvolvimento (o trabalhador de lá lê com o dublê da IA, então a resposta do modelo
+foi entregue pelo passeio): um Word de procuração preencheu o formulário inteiro, cada campo marcado como lido; o
+cadastro vazio do escritório foi preenchido e marcado no banco; a página disse o que foi lido, a pendência apareceu na
+espera e "Está certo" fechou as duas; com o cadastro vazio de novo, o timbrado em PDF enviado no passo foi copiado e
+lido sozinho, e o passo aberto recebeu os dados sem recarregar; o passo coube no celular; nenhum erro nas páginas.
+
+## 2026-12-11 · F1, os documentos do roteiro de uma área (0047)
+
+Pronto quando (paridade ID-036, "até três documentos"; ONE 0273): quem gerencia a conta manda papéis da área e o
+OneJur escreve o roteiro de novo lendo-os.
+
+- **O banco**: `core.area_script_papers` (os papéis à espera da escrita de uma área, no máximo três) e o propósito de
+  arquivo `area_script` (PDF, foto ou Word, até 10 MB, devolvido em três dias se nada o usar).
+  `api.add_area_script_papers` só para quem gerencia, com o segundo fator e nunca numa visita; recusa arquivo de outro
+  escritório ou de outro propósito e um quarto papel; pede a escrita (`api.ask_area_script`, as palavras de uma mudança
+  já digitadas mantidas) e fica na trilha com quantos, nunca os nomes. O alvo do trabalhador traz os papéis com onde
+  estão os bytes; quando o roteiro fica escrito, `private.area_script_papers_gone` os devolve na hora; uma escrita que
+  falha os guarda para a próxima tentativa. `core/roteiro_documentos.sql`, 17 asserções.
+- **O trabalhador**: um PDF ou uma foto vão anexados, um Word pelas palavras (`docxText`), cada um nomeado em
+  `documentos`; um papel ainda em medida espera alguns segundos, um recusado, sumido ou grande demais fica de fora. A
+  costura do roteiro escreve com um PDF e um Word e confere o que o modelo recebeu e a devolução.
+- **A tela**: no cartão de cada área, para quem gerencia, "Documentos da área" com "Mandar documentos" (até três de uma
+  vez; uma foto diminui no navegador); enquanto o OneJur escreve, o cartão diz quais está lendo. O mesmo cartão está no
+  passo Roteiros e em "Roteiros das áreas".
+- **Falta de ID-036**: só a leitura dos processos do último ano, que vem com as publicações (F5).

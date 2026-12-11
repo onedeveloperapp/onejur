@@ -536,6 +536,16 @@ const CALLS: Record<string, Call> = {
       expect(answer).toMatchObject({ ok: false, code: "area_not_found" });
     },
   },
+  "identidade.addAreaScriptPapers": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.addAreaScriptPapers")({ area: randomUUID(), files: [randomUUID()] })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "area_not_found" });
+    },
+  },
   "identidade.saveAreaScript": {
     kind: "action",
     run: async (d) => {

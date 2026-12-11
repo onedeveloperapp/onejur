@@ -31,6 +31,7 @@ import {
   withdrawAreaScriptAction,
   type StepState,
 } from "./actions.ts";
+import { ScriptPapers } from "./script-papers.tsx";
 import type { SetupWord } from "./setup-words.ts";
 
 const ScriptEditor = dynamic(() => import("./script-editor.tsx"), { ssr: false });
@@ -46,6 +47,8 @@ export interface ScriptArea {
   /** The version in force, with the day it was published said as the screen says a day. */
   published: { id: string; version: number; script: AreaScript; day: string } | null;
   writing: "waiting" | "failed" | null;
+  /** The papers the firm sent for the script, until the writing reads them. */
+  papers: { id: string; name: string }[];
 }
 
 export interface ScriptsData {
@@ -258,6 +261,20 @@ export function useScriptsStep({
   const [edited, setEdited] = useState<{ id: string; script: AreaScript; over: AreaScript } | null>(null);
   const [acting, startActing] = useTransition();
 
+  const papersWords = {
+    title: w("setup.scripts_papers_title"),
+    lead: w("setup.scripts_papers_lead"),
+    choose: w("setup.scripts_papers_choose"),
+    sending: w("setup.scripts_papers_sending"),
+    reading: w("setup.scripts_papers_reading", { names: "{names}" }),
+    failed: w("setup.scripts_papers_failed"),
+    errors: {
+      papers_too_many: w("setup.scripts_papers_too_many"),
+      too_large: w("setup.scripts_papers_too_large"),
+      type_not_allowed: w("setup.scripts_papers_type"),
+      upload_failed: w("setup.scripts_papers_upload_failed"),
+    },
+  };
   const typed = data.areas.filter((area) => changing[area.id] && (changes[area.id] ?? "").trim() !== "");
   const asking = typed.length > 0;
   const scriptOfDraft = (draft: NonNullable<ScriptArea["draft"]>): AreaScript =>
@@ -362,6 +379,16 @@ export function useScriptsStep({
           </div>
           {area.covers ? <p className="text-text-muted text-sm">{area.covers}</p> : null}
         </header>
+
+        {data.canEdit && (state !== "writing" || area.papers.length > 0) ? (
+          <ScriptPapers
+            area={area.id}
+            papers={area.papers}
+            writing={state === "writing"}
+            words={papersWords}
+            settle={settle}
+          />
+        ) : null}
 
         {state === "writing" ? (
           <StateLine

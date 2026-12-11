@@ -1,8 +1,9 @@
 -- What the worker writes an area's script from, while a writing waits (parity ID-036): the area (its name, and what
 -- it covers where OneJur knows it), the firm (its name and place, the states it works in, its hours), its approved
 -- profile, the script before it (the draft, else the one in force) and the words asked. The firm's lawsuits of the
--- area join with the publications (F5), and the documents a firm sends for a script with their upload. Null when no
--- writing waits (another try finished it, or the area is gone or became a module's).
+-- area join with the publications (F5). The papers the firm sent for it (core.area_script_papers), each with where its
+-- bytes are, in the order sent. Null when no writing waits (another try finished it, or the area is gone or became a
+-- module's).
 create or replace function worker.area_script_target(p_area uuid) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -25,7 +26,12 @@ as $$
                 from core.area_scripts s
                 where s.area_id = a.id and s.status in ('draft', 'published')
                 order by (s.status = 'draft') desc, s.version desc
-                limit 1))
+                limit 1),
+    'papers', coalesce((select jsonb_agg(jsonb_build_object('file_id', f.id, 'name', f.name, 'mime', f.mime,
+                          'bytes', f.bytes, 'bucket', f.bucket, 'path', f.path, 'state', f.state, 'sha256', f.sha256)
+                          order by p.added_at, f.id)
+                        from core.area_script_papers p join docs.files f on f.id = p.file_id
+                        where p.area_id = a.id), '[]'::jsonb))
   from core.area_script_writings w
   join core.firm_areas a on a.id = w.area_id and a.removed_at is null
   join core.firms f on f.id = a.org_id

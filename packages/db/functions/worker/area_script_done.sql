@@ -1,7 +1,7 @@
 -- What came of a writing of an area's script (parity ID-036), while it waits: a failure, or a script the rules for
 -- everybody or its shape refuse (private.area_script_problem), fails the writing with its code; a script that passes
--- becomes the area's new draft (the draft before it discarded), the writing is gone, and OneJur's work is recorded
--- beside its event. Returns what came of it: drafted, failed, the refusal's code, or not_waiting.
+-- becomes the area's new draft (the draft before it discarded), the writing is gone, the papers it read are taken back
+-- (a failure keeps them for the next try, within their purpose's days), and OneJur's work is recorded beside its event. Returns what came of it: drafted, failed, the refusal's code, or not_waiting.
 create or replace function worker.area_script_done(
   p_area uuid,
   p_run uuid,
@@ -37,6 +37,7 @@ begin
           case when exists (select 1 from ai.runs r where r.id = p_run and r.org_id = w.org_id) then p_run end)
   returning id into v_id;
   delete from core.area_script_writings where area_id = p_area;
+  perform private.area_script_papers_gone(p_area);
   perform private.record_work('core.area_script_written', w.org_id, null, 'area_script', v_id::text);
   perform private.record_audit('core.area_script_written', w.org_id, 'area_script', v_id::text,
     jsonb_build_object('area', p_area, 'version', v_version, 'change', w.requested_change is not null));

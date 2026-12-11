@@ -455,6 +455,8 @@ export interface AreaScripts {
   draft: (AreaScriptVersion & { requestedChange: string | null }) | null;
   published: AreaScriptVersion | null;
   writing: { status: "waiting" | "failed"; code: string | null; at: string } | null;
+  /** The papers the firm sent for the script, until the writing reads them. */
+  papers: { id: string; name: string }[];
 }
 
 interface AreaScriptsRow {
@@ -466,6 +468,7 @@ interface AreaScriptsRow {
   draft: (RawScript & { requested_change: string | null }) | null;
   published: RawScript | null;
   writing: AreaScripts["writing"];
+  papers: AreaScripts["papers"] | null;
 }
 
 interface RawScript {
@@ -492,6 +495,7 @@ function areaScriptsOf(row: AreaScriptsRow): AreaScripts {
     draft: draft ? { ...draft, requestedChange: row.draft?.requested_change ?? null } : null,
     published: scriptVersionOf(row.published),
     writing: row.writing,
+    papers: row.papers ?? [],
   };
 }
 

@@ -25,6 +25,7 @@ export {
   answerMySetup,
   answerSetup,
   approvePersonality,
+  addAreaScriptPapers,
   askAreaScript,
   askMyDeletion,
   askPersonality,

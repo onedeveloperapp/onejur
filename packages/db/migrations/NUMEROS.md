@@ -50,3 +50,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0044 | onejur | a foto da pessoa no escritorio | 2026-12-11 |
 | 0045 | onejur | a suspensao da assinatura e o dossie do escritorio | 2026-12-11 |
 | 0046 | onejur | os dados do escritorio lidos dos documentos dele | 2026-12-11 |
+| 0047 | onejur | os documentos do roteiro de uma area | 2026-12-11 |

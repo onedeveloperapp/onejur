@@ -10,6 +10,7 @@ import {
   answerMySetup,
   answerSetup,
   approvePersonality,
+  addAreaScriptPapers,
   askAreaScript,
   askPersonality,
   copyAreaScript,
@@ -22,6 +23,7 @@ import {
   setSigner,
   withdrawAreaScript,
 } from "../../../../domains/identidade/index.ts";
+import { finishUpload, startUpload } from "../../../../domains/documentos/index.ts";
 import { requestOrigin } from "../../../../infra/session.ts";
 import { saveOfficeAction } from "../settings/escritorio/actions.ts";
 
@@ -160,6 +162,31 @@ export async function askAreaScriptAction(input: { area: string; change: string 
     const code = asked.code === "invalid" ? "change_invalid" : asked.code;
     return refused(code, code === "change_invalid" ? `change:${input.area}` : `area:${input.area}`);
   }
+  return settled();
+}
+
+/**
+ * Step "Roteiros": the papers sent for an area's script, reserved and finished as any of the firm's files, are given to
+ * OneJur, which writes the script again reading them; a refusal is said in the area's card.
+ */
+export async function startScriptPaperAction(file: {
+  name: string;
+  mime: string;
+  bytes: number;
+}): Promise<{ ok: true; fileId: string; uploadUrl: string } | { ok: false; code: string }> {
+  const started = await startUpload({ purpose: "area_script", name: file?.name, mime: file?.mime, bytes: file?.bytes });
+  return started.ok
+    ? { ok: true, fileId: started.data.fileId, uploadUrl: started.data.uploadUrl }
+    : { ok: false, code: started.code };
+}
+
+export async function addScriptPapersAction(input: { area: string; files: string[] }): Promise<StepState> {
+  for (const fileId of input.files) {
+    const finished = await finishUpload({ fileId });
+    if (!finished.ok) return refused(finished.code, `area:${input.area}`);
+  }
+  const added = await addAreaScriptPapers(input);
+  if (!added.ok) return refused(added.code === "invalid" ? "papers_invalid" : added.code, `area:${input.area}`);
   return settled();
 }
 

@@ -1,4 +1,5 @@
 import { DOCX_MIME } from "@onejur/documents/detect";
+import { docxText } from "@onejur/documents/docx-text";
 import type { TransactionSql } from "postgres";
 import { readPdfPaper, type PdfPaperReading } from "@onejur/documents/letterhead";
 import { docxFonts, docxPageMargins, letterheadPagesDocx, missingFonts } from "@onejur/documents/letterhead-docx";
@@ -8,7 +9,7 @@ import { PERSONALITY_TASK, personalityOutputOf } from "@onejur/rules/personality
 import { runForJob } from "../../../infra/ai.ts";
 import { officeConverter } from "../../../infra/office.ts";
 import { readSiteText } from "../../../infra/site-text.ts";
-import { objectReader } from "../../../infra/storage.ts";
+import { objectReader, storeFailure } from "../../../infra/storage.ts";
 import { workerVault } from "../../../infra/vault.ts";
 import { DeferError, PermanentError, type Handler } from "../../../infra/worker/types.ts";
 import { kinds } from "./kinds.ts";
@@ -224,9 +225,9 @@ export const handlers: Record<string, Handler> = {
     };
   },
 
-  // The script of one of the firm's own areas (ID-036): the area, the firm, its approved profile, the script before it
-  // and the words asked; the firm's lawsuits of the area join with the publications (F5) and the documents it sends
-  // with their upload. The answer is kept only in the shape the rules give it (scriptOf), which the database checks
+  // The script of one of the firm's own areas (ID-036): the area, the firm, its approved profile, the script before it,
+  // the words asked and the papers the firm sent for it (a PDF or a photo attached, a Word document as its words); the
+  // firm's lawsuits of the area join with the publications (F5). The answer is kept only in the shape the rules give it (scriptOf), which the database checks
   // again with the rules for everybody. A failure another try could fix tries again while the job has tries;
   // otherwise the writing fails with its code, and the step offers to ask again.
   "core.area_script": async (ctx) => {
@@ -234,12 +235,13 @@ export const handlers: Record<string, Handler> = {
     const [row] = await ctx.sql<{ t: AreaScriptTarget | null }[]>`select worker.area_script_target(${area}::uuid) as t`;
     const target = row?.t;
     if (!target) return;
+    const papers = await scriptPapers(target.papers, ctx.signal);
     const told = {
       area: target.area,
       escritorio: target.firm,
       perfil: target.profile,
       processos: [],
-      documentos: [],
+      documentos: papers.told,
       roteiro_anterior: target.change ? (target.current?.script ?? null) : null,
       pedido_de_mudanca: target.change,
     };
@@ -247,8 +249,14 @@ export const handlers: Record<string, Handler> = {
       orgId: target.org_id,
       task: SCRIPT_TASK,
       // The model reads what the firm told; the hash also takes the job, so a script asked again is written again.
-      input: { ...told, pedido: ctx.job.id },
-      messages: [{ role: "user", content: JSON.stringify(told) }],
+      input: { ...told, arquivos: target.papers.map((paper) => paper.sha256), pedido: ctx.job.id },
+      messages: [
+        {
+          role: "user",
+          content: JSON.stringify(told),
+          ...(papers.attachments.length > 0 ? { attachments: papers.attachments } : {}),
+        },
+      ],
       subjectType: "area_script",
       subjectId: area,
       requestedBy: target.asked_by,
@@ -267,6 +275,56 @@ export const handlers: Record<string, Handler> = {
   },
 };
 
+/** A paper the firm sent for an area's script, where its bytes are. */
+interface ScriptPaper {
+  file_id: string;
+  name: string;
+  mime: string;
+  bytes: number | string;
+  bucket: string;
+  path: string;
+  state: "reserved" | "stored" | "rejected";
+  sha256: string | null;
+}
+
+const SCRIPT_PAPER_KIND: Record<string, "image" | "document"> = {
+  "application/pdf": "document",
+  "image/jpeg": "image",
+  "image/png": "image",
+  "image/webp": "image",
+};
+/** The largest photo the model takes attached. */
+const SCRIPT_IMAGE_MOST_BYTES = 5 * 1024 * 1024;
+
+/**
+ * The papers as the model reads them: a PDF or a photo attached, a Word document as its words, each named in the
+ * briefing; one that cannot be read (rejected, gone, too large, a Word with no words) is left out. A paper still
+ * measured waits a few seconds.
+ */
+async function scriptPapers(papers: ScriptPaper[], signal: AbortSignal) {
+  const told: { nome: string; anexado?: true; texto?: string }[] = [];
+  const attachments: { kind: "image" | "document"; mime: string; dataBase64: string }[] = [];
+  for (const paper of papers) {
+    if (paper.state === "reserved") throw new DeferError("file_measuring", new Date(Date.now() + 3_000));
+    if (paper.state !== "stored") continue;
+    const word = paper.mime === DOCX_MIME;
+    const kind = SCRIPT_PAPER_KIND[paper.mime];
+    if (!word && !kind) continue;
+    if (kind === "image" && Number(paper.bytes) > SCRIPT_IMAGE_MOST_BYTES) continue;
+    const read = await objectReader(paper.bucket).read(paper.path, signal);
+    if (!read.ok && read.code === "not_found") continue;
+    if (!read.ok) throw storeFailure(read.code);
+    if (word) {
+      const words = docxText(read.bytes);
+      if (words) told.push({ nome: paper.name, texto: words });
+      continue;
+    }
+    told.push({ nome: paper.name, anexado: true });
+    attachments.push({ kind: kind!, mime: paper.mime, dataBase64: Buffer.from(read.bytes).toString("base64") });
+  }
+  return { told, attachments };
+}
+
 interface AreaScriptTarget {
   org_id: string;
   area_id: string;
@@ -276,6 +334,7 @@ interface AreaScriptTarget {
   firm: Record<string, unknown>;
   profile: unknown;
   current: { script: unknown; status: string; version: number } | null;
+  papers: ScriptPaper[];
 }
 
 interface PersonalityTarget {
