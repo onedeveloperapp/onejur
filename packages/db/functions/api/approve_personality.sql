@@ -33,6 +33,8 @@ begin
   where id = p_version;
   perform private.record_audit('core.personality_approved', v_firm, 'personality', p_version::text,
     jsonb_build_object('version', v_number));
+  -- With the profile approved, OneJur writes the first script of each of the firm's own areas (ID-036).
+  perform private.area_scripts_first(v_firm, auth.uid());
   return 'approved';
 end
 $$;

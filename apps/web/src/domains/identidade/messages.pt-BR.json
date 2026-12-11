@@ -431,6 +431,7 @@
   "attention_setup_operation": "Dizer como o escritório trabalha e as áreas que atende",
   "attention_setup_team": "Dizer se o escritório trabalha com equipe",
   "attention_setup_personality": "Aprovar o perfil de como o escritório fala com os clientes",
+  "attention_setup_area_scripts": "Conferir e publicar o roteiro de cada área",
   "attention_my_whatsapp": "Escrever o seu WhatsApp",
   "attention_my_bar": "Registrar a sua inscrição na OAB",
   "setup.title_firm": "Deixe o escritório pronto",

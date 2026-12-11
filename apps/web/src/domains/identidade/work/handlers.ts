@@ -1,3 +1,4 @@
+import { SCRIPT_TASK, scriptOf } from "@onejur/rules/area-script";
 import { PERSONALITY_TASK, personalityOutputOf } from "@onejur/rules/personality";
 import { runForJob } from "../../../infra/ai.ts";
 import { readSiteText } from "../../../infra/site-text.ts";
@@ -101,7 +102,60 @@ export const handlers: Record<string, Handler> = {
       ctx.log("personality", { outcome: done?.outcome, code });
     };
   },
+
+  // The script of one of the firm's own areas (ID-036): the area, the firm, its approved profile, the script before it
+  // and the words asked; the firm's lawsuits of the area join with the publications (F5) and the documents it sends
+  // with their upload. The answer is kept only in the shape the rules give it (scriptOf), which the database checks
+  // again with the rules for everybody. A failure another try could fix tries again while the job has tries;
+  // otherwise the writing fails with its code, and the step offers to ask again.
+  "core.area_script": async (ctx) => {
+    const area = ctx.job.key;
+    const [row] = await ctx.sql<{ t: AreaScriptTarget | null }[]>`select worker.area_script_target(${area}::uuid) as t`;
+    const target = row?.t;
+    if (!target) return;
+    const told = {
+      area: target.area,
+      escritorio: target.firm,
+      perfil: target.profile,
+      processos: [],
+      documentos: [],
+      roteiro_anterior: target.change ? (target.current?.script ?? null) : null,
+      pedido_de_mudanca: target.change,
+    };
+    const result = await runForJob(ctx, {
+      orgId: target.org_id,
+      task: SCRIPT_TASK,
+      // The model reads what the firm told; the hash also takes the job, so a script asked again is written again.
+      input: { ...told, pedido: ctx.job.id },
+      messages: [{ role: "user", content: JSON.stringify(told) }],
+      subjectType: "area_script",
+      subjectId: area,
+      requestedBy: target.asked_by,
+    });
+    if (result.kind === "failed" && result.retry && ctx.job.attempts < 3) throw new Error(result.code);
+    const written = result.kind === "finished" || result.kind === "replayed" ? scriptOf(result.output) : null;
+    const runId = "runId" in result ? result.runId : null;
+    const code =
+      result.kind === "refused" || result.kind === "failed" ? result.code : written ? null : "output_unreadable";
+    return async (tx) => {
+      const [done] = await tx<{ outcome: string }[]>`
+        select worker.area_script_done(${area}::uuid, ${runId}::uuid, ${written !== null}, ${code},
+          ${written ? tx.json(written as never) : null}::jsonb) as outcome`;
+      ctx.log("area_script", { outcome: done?.outcome, code });
+    };
+  },
 };
+
+interface AreaScriptTarget {
+  org_id: string;
+  area_id: string;
+  asked_by: string | null;
+  change: string | null;
+  area: Record<string, unknown>;
+  firm: Record<string, unknown>;
+  profile: unknown;
+  current: { script: unknown; status: string; version: number } | null;
+}
 
 interface PersonalityTarget {
   org_id: string;

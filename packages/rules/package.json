@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The pure rules of OneJur's domain: no I/O, no clock of its own, no framework. The unique case number of the CNJ, the check of a message and of a template against the bar's rules on advertising, the cleaning of an answer of the AI by the rules of writing, what a reading of a document gives a form once it passes the form's own checks, and the firm's profile as OneJur writes it.",
+  "description": "The pure rules of OneJur's domain: no I/O, no clock of its own, no framework. The unique case number of the CNJ, the check of a message and of a template against the bar's rules on advertising, the cleaning of an answer of the AI by the rules of writing, what a reading of a document gives a form once it passes the form's own checks, the firm's profile as OneJur writes it, and the script of a firm's own area with its triage.",
   "engines": {
     "node": "24.x"
   },
@@ -12,10 +12,12 @@
     "./publicity": "./src/publicity.ts",
     "./reply": "./src/reply.ts",
     "./reading": "./src/reading.ts",
-    "./personality": "./src/personality.ts"
+    "./personality": "./src/personality.ts",
+    "./area-triage": "./src/area-triage.ts",
+    "./area-script": "./src/area-script.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts"
+    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/area-triage.test.ts src/area-script.test.ts"
   },
   "dependencies": {
     "@onejur/fields": "0.1.0"

@@ -9,6 +9,9 @@
 --   core.setup_team       the firm does not work alone and has nobody else, joined or invited;
 --   core.setup_personality the firm has no approved profile (ID-035): shown only once there is something for the
 --                         person to do, a draft to read or a writing that failed, never while OneJur writes;
+--   core.setup_area_scripts an own area of the firm (served by no module) has no script in force, or the firm has no
+--                         area at all (ID-036): shown, as the profile's, only with a draft to read or a writing that
+--                         failed;
 --   core.my_whatsapp      the person never gave their own WhatsApp (required: the owner, 2026-11-14);
 --   core.my_bar           a partner or a lawyer with no registration at the bar.
 -- While a setup was never answered it is on the screen in place of the home, step by step, so its lines wait unseen
@@ -67,6 +70,23 @@ as $$
               then firm.shows else 'infinity'::timestamptz end
   from firm
   where not exists (select 1 from core.firm_personalities p where p.org_id = firm.id and p.status = 'approved')
+  union all
+  select 'core.setup_area_scripts', 'setup_step', 'roteiros', null::uuid, firm.created_at,
+         case when exists (
+                select 1 from core.firm_areas a
+                left join ref.law_areas l on l.key = a.law_area
+                where a.org_id = firm.id and a.removed_at is null and l.module_key is null
+                  and (exists (select 1 from core.area_scripts s where s.area_id = a.id and s.status = 'draft')
+                       or exists (select 1 from core.area_script_writings w
+                                  where w.area_id = a.id and w.status = 'failed')))
+              then firm.shows else 'infinity'::timestamptz end
+  from firm
+  where not exists (select 1 from core.firm_areas a where a.org_id = firm.id and a.removed_at is null)
+     or exists (
+       select 1 from core.firm_areas a
+       left join ref.law_areas l on l.key = a.law_area
+       where a.org_id = firm.id and a.removed_at is null and l.module_key is null
+         and not exists (select 1 from core.area_scripts s where s.area_id = a.id and s.status = 'published'))
   union all
   select 'core.my_whatsapp', 'person', p.user_id::text, p.user_id, p.created_at, p.shows
   from people p

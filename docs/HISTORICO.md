@@ -1317,6 +1317,45 @@ exemplo (paridade ID-035; o 0272 do ONE).
   escritório com um rascunho a aprovar ou uma escrita que falhou; `api.setup_view` diz onde o perfil está.
 - **Os testes**: `core/perfil.sql`, 56 asserções com dois escritórios; `perfil.costura.test.ts`, o trabalhador com o
   dublê escrevendo o rascunho e falhando a resposta sem exemplo; `@onejur/rules/personality` e `site-text`, 9 testes.
+- **O passeio**, na build de 2a21221 contra o banco de desenvolvimento, com um escritório inventado: Como trabalha
+  deixa o perfil devido, o passo diz o OneJur escrevendo e o rascunho chega sozinho com os fatos e as três mensagens,
+  o início pede a aprovação (com o passo a passo deixado para depois), uma mudança pedida com o site vira a versão 2
+  com as palavras da pessoa e o site lido uma vez, aprovar conclui no início com o perfil aprovado, e no celular cabe
+  na largura. Sem erro nas páginas; o que foi inventado foi apagado.
 - **Fica para depois**: o uso do perfil em cada resposta (`firm_personality_uses`) e o "só atende depois do perfil
   aprovado" (`firm_attendance`) chegam com a conversa, em F4; os textos fixos que seguem o tratamento (ID-A10), com os
   textos ao cliente de F4.
+
+## 2026-12-11 · F1, o roteiro de cada área: o banco e o trabalho (0035)
+
+O OneJur escreve sozinho o roteiro de cada área própria do escritório, a que nenhum módulo atende, e o escritório
+confere, corrige e publica (paridade ID-036; o 0273 do ONE). Esta parte é o banco, o trabalho e as regras; o passo
+Roteiros em `/configurar` vem na próxima.
+
+- **O banco** (`0035_o_roteiro_de_cada_area`): `core.area_scripts` guarda as versões de cada área (um rascunho por vez;
+  publicada não muda nem se apaga, `private.area_script_guard`; retirada com o motivo; a anterior publicada volta a
+  valer, como numa versão de módulo) e `core.area_script_writings` a escrita devida ou a que falhou, com o porquê.
+  `private.area_script_problem` recusa o roteiro fora do formato (de um a doze tipos de caso, perguntas com duas a oito
+  opções de critério conhecido e tipos do próprio roteiro, etapas e tarefas nas fases do ciclo comum, dados sensíveis
+  com a guarda de 1 a 30 anos) ou contra as regras de todo texto.
+- **Quem pede**: o próprio OneJur, ao aprovar o perfil (o roteiro fala nele) e ao incluir uma área depois
+  (`private.area_scripts_first`, dentro de `api.approve_personality` e `api.save_operation`), nunca para a área de um
+  módulo; tirar a área desfaz a escrita devida. Depois, quem gerencia o escritório pede de novo com as suas palavras
+  (`api.ask_area_script`), corrige o rascunho (`save_area_script`), publica (`publish_area_script`), retira o publicado
+  com motivo (`withdraw_area_script`) e copia o publicado para corrigir (`copy_area_script`): com o segundo fator,
+  nunca numa visita de suporte, tudo no registro. `api.area_scripts_view` dá ao passo cada área própria com o
+  rascunho, o publicado, a escrita e o tratamento do perfil aprovado.
+- **O trabalho**: `core.area_script` na raia ai-interactive, pelo executor, tarefa `escritorio.roteiro`. O modelo lê a
+  área, o escritório, o perfil, o roteiro anterior e o pedido; os processos do último ano e os documentos entram
+  vazios até as publicações (F5) e o envio de documentos. A resposta é guardada só no formato da regra
+  (`@onejur/rules/area-script`), o banco confere de novo, e a resposta sem tipo de caso falha com `output_unreadable`.
+  O conferente da hora enfileira a escrita sem trabalho, falha como perdida a que esperou uma hora e larga a de uma
+  área que deixou de ser própria.
+- **O passo a passo**: o passo `roteiros` fica devido enquanto uma área própria não tem roteiro publicado (ou o
+  escritório não tem área), e a sua linha (`core.setup_area_scripts`) só aparece com um rascunho a conferir ou uma
+  escrita que falhou, nunca enquanto o OneJur escreve.
+- **As regras**: `@onejur/rules/area-triage` (a tabela do escritório decide a triagem; a IA só lê a resposta numa
+  opção) e `@onejur/rules/area-script` (o formato, os textos fixos da triagem no tratamento do perfil, ID-A10, e as
+  conversas de exemplo).
+- **Os testes**: `core/roteiros.sql`, 69 asserções com dois escritórios; `roteiro.costura.test.ts`, o trabalhador com o
+  dublê escrevendo o rascunho e falhando a resposta sem tipo de caso; 43 testes nas regras.

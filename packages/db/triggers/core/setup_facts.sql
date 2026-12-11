@@ -30,3 +30,9 @@ create trigger firm_personalities_setup after insert or update or delete on core
 drop trigger if exists personality_writings_setup on core.personality_writings;
 create trigger personality_writings_setup after insert or update or delete on core.personality_writings
   for each row execute function private.setup_changed();
+drop trigger if exists area_scripts_setup on core.area_scripts;
+create trigger area_scripts_setup after insert or update of status or delete on core.area_scripts
+  for each row execute function private.setup_changed();
+drop trigger if exists area_script_writings_setup on core.area_script_writings;
+create trigger area_script_writings_setup after insert or update or delete on core.area_script_writings
+  for each row execute function private.setup_changed();

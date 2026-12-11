@@ -4,8 +4,9 @@
 -- one OneJur knows (by its key, or by a name that is one) or one the firm names. The area of a module the firm does not
 -- have is not the firm's to take (it is left out), and the area of one it has stays whatever is said. An area not said
 -- is taken out, keeping its row. The plan's areas_max holds the count. Saved whole or not at all; on the record with
--- the count, never the answers. The first time, OneJur starts writing the firm's profile. Returns how many areas the
--- firm has.
+-- the count, never the answers. The first time, OneJur starts writing the firm's profile, and once the profile is
+-- approved, the first script of each own area added (a script owed an area taken out is owed no longer). Returns how
+-- many areas the firm has.
 create or replace function api.save_operation(p_operation jsonb, p_areas jsonb) returns integer
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -125,6 +126,10 @@ begin
 
   update core.firm_areas set removed_at = now(), removed_by = uid
   where org_id = firm and removed_at is null and not (id = any (kept));
+  -- A script OneJur owed an area taken out is owed no longer.
+  delete from core.area_script_writings w
+  using core.firm_areas a
+  where a.id = w.area_id and a.org_id = firm and a.removed_at is not null;
 
   select count(*)::int into total from core.firm_areas a where a.org_id = firm and a.removed_at is null;
   if total = 0 then
@@ -138,6 +143,8 @@ begin
   perform private.record_audit('core.operation_saved', firm, 'firm', firm::text, jsonb_build_object('areas', total));
   -- Once the firm says how it works, OneJur writes its profile by itself (ID-035), the first time only.
   perform private.personality_first(firm, uid);
+  -- An area added once the profile is approved gets its first script the same way (ID-036).
+  perform private.area_scripts_first(firm, uid);
   return total;
 end
 $$;

@@ -95,4 +95,17 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [30, 120],
   },
+  {
+    // OneJur writes the script of one of the firm's own areas (parity ID-036): the first one asked by itself once the
+    // profile is approved, another by the step "Roteiros"; the task escritorio.roteiro run while the person waits, and
+    // the draft kept within the rules for everybody and its shape, which the database checks again. Keyed by the
+    // area: one writing at a time.
+    kind: "core.area_script",
+    lane: "ai-interactive",
+    trigger: "E",
+    reconciler: "worker.reconcile_area_scripts",
+    leaseSeconds: 240,
+    maxAttempts: 3,
+    backoffSeconds: [30, 120],
+  },
 ];
