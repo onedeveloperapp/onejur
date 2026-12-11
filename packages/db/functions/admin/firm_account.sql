@@ -84,7 +84,8 @@ begin
       'subscription', (
         select jsonb_build_object('plan_key', s.plan_key, 'status', s.status, 'cycle', s.cycle, 'method', s.method,
                                   'value_cents', s.value_cents, 'paid_through', s.paid_through,
-                                  'cancel_at', s.cancel_at, 'provider', s.provider, 'created_at', s.created_at)
+                                  'cancel_at', s.cancel_at, 'provider', s.provider, 'created_at', s.created_at,
+                                  'coupon_code', case when s.coupon_ended_at is null then s.coupon_code end)
         from billing.subscriptions s
         where s.org_id = f.id and s.status in ('checkout', 'active', 'past_due')
       ),

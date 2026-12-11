@@ -51,7 +51,9 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('billing.cancel_scheduled', array['person'], 'Cancelou a assinatura para o fim do período pago.'),
   ('billing.cancel_undone', array['person'], 'Desfez o cancelamento da assinatura.'),
   ('billing.plan_changed', array['person'], 'Mudou o plano da assinatura.'),
+  ('billing.coupon_ended', array['system'], 'O desconto do cupom terminou e a assinatura voltou ao preço do plano.'),
   ('admin.courtesy_given', array['operator'], 'Deu cortesia de um plano a um escritório.'),
   ('admin.courtesy_ended', array['operator'], 'Encerrou a cortesia de um escritório.'),
-  ('admin.plan_saved', array['operator'], 'Gravou um plano.')
+  ('admin.plan_saved', array['operator'], 'Gravou um plano.'),
+  ('admin.coupon_saved', array['operator'], 'Gravou um cupom.')
 on conflict (action) do update set actor_types = excluded.actor_types, description = excluded.description;

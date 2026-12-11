@@ -74,6 +74,12 @@ begin
         perform private.record_audit('billing.subscription_active', s.org_id, 'subscription', s.id::text,
           jsonb_build_object('plan', s.plan_key));
       end if;
+      -- The coupon's last discounted charge is paid: the plan's price comes back at the provider, then here.
+      if s.coupon_code is not null and s.coupon_ended_at is null and s.coupon_charges is not null
+         and (select count(*) from billing.invoices i where i.subscription_id = s.id and i.status = 'paid')
+             >= s.coupon_charges then
+        perform private.enqueue('billing.coupon_end', s.id::text, s.org_id, '{}'::jsonb, now());
+      end if;
       v_outcome := 'paid';
     end if;
 

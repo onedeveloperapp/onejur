@@ -1,7 +1,7 @@
 -- Who manages the firm moves an active subscription to another plan on sale with a price in the same cycle (parity
 -- ID-051), after the provider took the new value for the next charge: kept once, so the same change twice answers the
--- same. What the firm may changes now, with no proration (a known limit). Another cycle opens a new subscription.
--- Returns changed or unchanged.
+-- same. What the firm may changes now, with no proration, and a coupon's discount ends with the old plan (both known
+-- limits, ID-A03). Another cycle opens a new subscription. Returns changed or unchanged.
 create or replace function api.change_plan(p_plan text) returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -35,10 +35,14 @@ begin
     raise exception 'cycle_not_offered' using errcode = '22023';
   end if;
   update billing.subscriptions x
-  set plan_key = plan.key, value_cents = v_value, updated_at = now()
+  set plan_key = plan.key, value_cents = v_value,
+      list_cents = case when x.coupon_code is not null then v_value end,
+      coupon_ended_at = case when x.coupon_code is not null then coalesce(x.coupon_ended_at, now()) end,
+      updated_at = now()
   where x.id = s.id;
   perform private.record_audit('billing.plan_changed', firm, 'subscription', s.id::text,
-    jsonb_build_object('from', s.plan_key, 'to', plan.key, 'value_cents', v_value));
+    jsonb_build_object('from', s.plan_key, 'to', plan.key, 'value_cents', v_value,
+                       'coupon_dropped', s.coupon_code is not null and s.coupon_ended_at is null));
   perform private.billing_settle(firm);
   return 'changed';
 end

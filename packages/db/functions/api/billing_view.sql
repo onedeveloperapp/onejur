@@ -41,7 +41,14 @@ begin
       'cycle', s.cycle, 'method', s.method, 'value_cents', s.value_cents, 'status', s.status,
       'first_due', s.first_due, 'paid_through', s.paid_through, 'plan_end', private.billing_plan_end(s, grace),
       'cancel_at', s.cancel_at, 'checkout_expires_at', s.checkout_expires_at, 'created_at', s.created_at,
-      'provider', s.provider, 'provider_subscription_id', s.provider_subscription_id) end,
+      'provider', s.provider, 'provider_subscription_id', s.provider_subscription_id,
+      -- A coupon it took (D6): the plan's price without it, and the discounted charges still to come (null: every
+      -- one; 0: none, the plan's price from the next charge on); nothing once the discount ended.
+      'coupon', case when s.coupon_code is not null and s.coupon_ended_at is null then jsonb_build_object(
+        'code', s.coupon_code, 'list_cents', s.list_cents,
+        'charges_left', case when s.coupon_charges is not null then greatest(s.coupon_charges - (
+          select count(*) from billing.invoices i where i.subscription_id = s.id and i.status = 'paid'), 0)::int end)
+      end) end,
     'ended', case when ended.id is not null then jsonb_build_object(
       'id', ended.id, 'plan_key', ended.plan_key, 'ends_at', private.billing_plan_end(ended, grace)) end,
     'open_charge', (

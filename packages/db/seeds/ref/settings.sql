@@ -43,3 +43,9 @@ insert into ref.settings (key, value) values
   ('floor_plan', '"cortesia"'::jsonb),
   ('alert_billing', '1'::jsonb)
 on conflict (key) do nothing;
+
+-- The least a charge of the subscription may be once a coupon takes its part (the provider takes no charge under
+-- R$ 5,00): a plan whose price with the coupon falls below it is not covered by that coupon.
+insert into ref.settings (key, value) values
+  ('billing_min_charge_cents', '500'::jsonb)
+on conflict (key) do nothing;
