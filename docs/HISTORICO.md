@@ -1823,3 +1823,11 @@ Fica para depois, anotado: o limite de tentativas por endereço nas páginas por
 adivinhação inútil, e o limite entra com a borda); os limites por link de arquivos, dependentes e tentativas de CPF
 entram com o corte C, que é onde o link recebe arquivos. O orçamento da página ficou em 174 kB medidos (190 de teto):
 o plano dizia 150, abaixo do que o próprio Next com o React manda a qualquer página.
+
+O passeio no projeto de desenvolvimento, com o build de produção, passou inteiro na primeira volta: o logo do
+escritório mandado e medido; o caso aberto à mão com o cartão que diz que o cliente ainda não tem o link; o link feito,
+o endereço mostrado uma vez, copiado e marcado como mandado, e o caso passando ao cliente; a página aberta num celular
+sem sessão, com "Olá, Maria", o logo e o nome do escritório, nunca o OneJur, fora dos buscadores e sem referrer; a
+primeira abertura gravada, o caso passando a pedir os documentos; o robô de prévia do WhatsApp sem nada do caso e sem
+contar a visita; o cartão com enviado, aberto, as visitas e o vencimento; o link renovado, o anterior dizendo que foi
+encerrado; o link encerrado pelo escritório; o vencido; e o endereço que não abre nada.
