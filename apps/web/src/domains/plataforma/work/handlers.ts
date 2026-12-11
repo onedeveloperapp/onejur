@@ -36,6 +36,14 @@ export const handlers: Record<string, Handler> = {
       if (row && (row.months.created || row.months.dropped)) log("partitions", row.months);
     },
 
+  // The usage events of the last days of Brasília, folded into the summary the operator reads (parity OP-035).
+  "analytics.usage_rollup":
+    async ({ log }) =>
+    async (tx) => {
+      const [row] = await tx<{ lines: number }[]>`select worker.usage_rollup() as lines`;
+      if (row) log("usage_rolled_up", { lines: row.lines });
+    },
+
   // The hourly check of the attention, fanned out the same way: each kind's rows against its predicate.
   "ops.attention_reconcile":
     async ({ job, log }) =>

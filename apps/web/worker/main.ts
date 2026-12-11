@@ -4,6 +4,7 @@
 import os from "node:os";
 import postgres from "postgres";
 import { announceAiKeys } from "../src/infra/ai.ts";
+import { POOLED } from "../src/infra/pooler.ts";
 import { announceVaultKey } from "../src/infra/vault.ts";
 import { registry } from "../src/infra/worker/registry.ts";
 import { startWorker } from "../src/infra/worker/runtime.ts";
@@ -20,8 +21,10 @@ const log = (event: string, data?: Record<string, unknown>) =>
   console.log(JSON.stringify({ at: new Date().toISOString(), event, ...data }));
 
 const work = postgres(required("DATABASE_URL"), {
+  ...POOLED,
   max: Number(process.env.WORKER_POOL ?? 5),
-  prepare: false,
+  // A pooler that stopped answering is given up, and the loop asks again (runtime.ts): it never waits for good.
+  query_timeout: 120,
   ssl: process.env.DATABASE_SSL === "off" ? false : "require",
   idle_timeout: 20,
   max_lifetime: 30 * 60,

@@ -22,6 +22,7 @@ begin
   where x.id = s.id;
   perform private.attention_close('billing.checkout_pending', firm, 'subscription', s.id::text);
   perform private.record_audit('billing.checkout_abandoned', firm, 'subscription', s.id::text, '{}'::jsonb);
+  perform private.usage_event('checkout.abandonado', firm);
   return 'abandoned';
 end
 $$;

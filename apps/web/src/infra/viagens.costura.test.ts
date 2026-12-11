@@ -885,6 +885,8 @@ const CALLS: Record<string, Call> = {
     },
   },
   "operador.operatorRefusal": none("operador.operatorRefusal", "failed"),
+  "operador.usageTotals": none("operador.usageTotals", []),
+  "operador.usageName": none("operador.usageName", "conta.criada", "Uma conta"),
   "operador.operatorRefusals": none("operador.operatorRefusals", ["reason_invalid"]),
   "operador.operatorWords": none("operador.operatorWords", "console.title"),
   // What OneJur decides alone: the firm's owner reads every decision and changes one in one transaction.

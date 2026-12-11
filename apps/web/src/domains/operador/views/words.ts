@@ -8,6 +8,12 @@ export function t(key: OperadorKey, values?: Readonly<Record<string, string | nu
   return fill(messages[key], values);
 }
 
+/** The name of a usage event, or the words the vocabulary keeps of it when the console has none yet. */
+export function usageName(kind: string, description: string): string {
+  const key = `usage.kind.${kind}` as OperadorKey;
+  return key in messages ? t(key) : description;
+}
+
 /** The words of a refusal's code, or the general ones. */
 export function refusal(code: string): string {
   const key = `error.${code}` as OperadorKey;

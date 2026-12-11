@@ -2,6 +2,7 @@
 // anyone who is not an operator at aal2. The account of a firm and its counts, never its content (D43).
 import { refusalCode } from "../../infra/action.ts";
 import { operatorRead, type Claims, type Viewer } from "../../infra/db.ts";
+import type { UsageDay } from "./views/usage.ts";
 
 export interface FoundingInvitation {
   id: string;
@@ -367,14 +368,24 @@ export interface PlatformNumbers {
   invitations: number;
 }
 
-export async function readPlatformNumbers(claims: Claims): Promise<{ viewer: Viewer; numbers: PlatformNumbers }> {
+/** The days the console's card of the platform's use shows. */
+export const USAGE_DAYS = 30;
+
+/** The numbers, and what happened in the platform in the last days (parity OP-035), in one trip. */
+export async function readPlatformNumbers(
+  claims: Claims,
+): Promise<{ viewer: Viewer; numbers: PlatformNumbers; usage: UsageDay[] }> {
   const { viewer, results } = await operatorRead(
     claims,
-    (tx) => [tx<{ numbers: PlatformNumbers }[]>`select admin.platform_numbers() as numbers`] as const,
+    (tx) =>
+      [
+        tx<{ numbers: PlatformNumbers }[]>`select admin.platform_numbers() as numbers`,
+        tx<UsageDay[]>`select ago, kind, description, actor, is_test, count from admin.usage_daily(${USAGE_DAYS})`,
+      ] as const,
   );
   const numbers = results[0][0]?.numbers;
   if (!numbers) throw new Error("numbers_missing");
-  return { viewer, numbers };
+  return { viewer, numbers, usage: results[1] };
 }
 
 /** What deleting an account takes with it, and why it is refused when it is (parity OP-016). */

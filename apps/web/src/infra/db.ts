@@ -5,6 +5,7 @@
 // nothing (measure 13). No other file opens a connection.
 import { AsyncLocalStorage } from "node:async_hooks";
 import postgres, { type PendingQuery, type Sql, type TransactionSql } from "postgres";
+import { POOLED } from "./pooler.ts";
 
 export interface Claims {
   sub: string;
@@ -74,8 +75,10 @@ function connection(): Sql {
   const url = process.env.APP_DATABASE_URL;
   if (!url) throw new DatabaseRefusal("database_not_configured");
   pool = postgres(url, {
+    ...POOLED,
     max: Number(process.env.APP_DATABASE_POOL ?? 5),
-    prepare: false,
+    // Past the statement's own limit (8 s, setup()): a pooler that stopped answering, never a page left waiting.
+    query_timeout: 20,
     ssl: process.env.DATABASE_SSL === "off" ? false : "require",
     idle_timeout: 5,
     max_lifetime: 30 * 60,

@@ -47,6 +47,17 @@ export const kinds: readonly KindDeclaration[] = [
     every: "1 day",
   },
   {
+    // The platform's usage events folded into the day's summary (parity OP-035): the last days counted again, so a
+    // run late or twice changes nothing.
+    kind: "analytics.usage_rollup",
+    lane: "maintenance",
+    trigger: "P",
+    leaseSeconds: 120,
+    maxAttempts: 5,
+    backoffSeconds: [300, 1800, 7200],
+    every: "1 day",
+  },
+  {
     // One e-mail of a reserved notice (ops.outbound_notices), keyed by the notice. Its tries span about ten minutes,
     // well inside the half hour after which a send left in 'sending' is unconfirmed; the lease is longer than the
     // provider's timeout.

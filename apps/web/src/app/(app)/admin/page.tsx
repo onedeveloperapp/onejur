@@ -1,7 +1,8 @@
 // The console opens on the platform's numbers (parity OP-004): the money of the subscriptions at the provider (what a
 // month brings, what came in 30 days), the subscriptions, the firms and who of them entered, the people, the accounts
 // with no firm and the open invitations, all counted at this read; the firms past due as a warning that opens their
-// list; and a way to each console. A number that opens a list counts what that list counts.
+// list; what happened in the platform in the last days (parity OP-035); and a way to each console. A number that opens
+// a list counts what that list counts.
 import { ArrowRightIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { operatorWords as t, readPlatformNumbers, type PlatformNumbers } from "../../../domains/operador/index.ts";
@@ -11,6 +12,7 @@ import { CardFailed } from "../../../ui/card-failed.tsx";
 import { Notice } from "../../../ui/notice.tsx";
 import { NumberCard } from "../../../ui/number-card.tsx";
 import { PageHeader } from "../../../ui/page-header.tsx";
+import { UsageCard } from "./usage-card.tsx";
 
 export const metadata = { title: t("overview.title") };
 
@@ -97,6 +99,7 @@ export default async function Overview() {
         <>
           <Late count={read.numbers.past_due} />
           <Numbers numbers={read.numbers} />
+          <UsageCard days={read.usage} />
         </>
       ) : (
         <CardFailed title={t("overview.title")} what={t("overview.what")} />

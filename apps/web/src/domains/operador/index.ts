@@ -29,6 +29,7 @@ export {
   readFirms,
   readFoundingInvitations,
   readPlatformNumbers,
+  USAGE_DAYS,
   type AccessEventRow,
   type AccessEventsPage,
   type AccountDeletion,
@@ -48,9 +49,11 @@ export {
   type FoundingInvitation,
   type PlatformNumbers,
 } from "./queries.ts";
+export { usageTotals, type UsageDay, type UsageTotal } from "./views/usage.ts";
 export {
   refusal as operatorRefusal,
   refusals as operatorRefusals,
   t as operatorWords,
+  usageName,
   type OperadorKey,
 } from "./views/words.ts";

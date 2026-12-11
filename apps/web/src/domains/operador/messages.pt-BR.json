@@ -433,5 +433,20 @@
   "error.provider_refused": "O Asaas não encerrou a assinatura, e nada foi apagado. Tente de novo em alguns minutos.",
   "error.subscription_changed": "A assinatura mudou enquanto a exclusão corria, e nada foi apagado. Tente de novo.",
   "console.modules": "Módulos",
-  "console.ai": "IA"
+  "console.ai": "IA",
+  "usage.title": "Uso da plataforma em {days} dias",
+  "usage.hint": "O que acontece na plataforma, sem nada de ninguém: só o que foi e quantas vezes. O resumo se atualiza uma vez por dia.",
+  "usage.empty": "Nada aconteceu em {days} dias",
+  "usage.empty_line": "O resumo se atualiza uma vez por dia.",
+  "usage.week": "{count} em 7 dias",
+  "usage.by_onejur": "{count} pelo {brand}",
+  "usage.tests": "{count} de teste, fora da conta",
+  "usage.kind.conta.criada": "Contas criadas",
+  "usage.kind.escritorio.criado": "Escritórios fundados",
+  "usage.kind.convite.aceito": "Convites aceitos para entrar",
+  "usage.kind.checkout.iniciado": "Assinaturas começadas",
+  "usage.kind.checkout.abandonado": "Assinaturas começadas e não concluídas",
+  "usage.kind.assinatura.ativa": "Assinaturas ativadas",
+  "usage.kind.assinatura.cancelada": "Cancelamentos pedidos",
+  "usage.kind.assinatura.encerrada": "Assinaturas encerradas"
 }

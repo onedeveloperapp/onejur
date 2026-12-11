@@ -73,6 +73,7 @@ begin
       if v_was in ('checkout', 'abandoned') then
         perform private.record_audit('billing.subscription_active', s.org_id, 'subscription', s.id::text,
           jsonb_build_object('plan', s.plan_key));
+        perform private.usage_event('assinatura.ativa', s.org_id);
         -- Who manages the firm learns by e-mail: with Pix, nobody of the firm is on the page when it is paid.
         perform private.billing_mail('billing.subscription_active', s.id);
       end if;
@@ -144,6 +145,7 @@ begin
       perform private.attention_close('billing.checkout_pending', s.org_id, 'subscription', s.id::text);
       perform private.record_audit('billing.checkout_abandoned', s.org_id, 'subscription', s.id::text,
         jsonb_build_object('by', 'provider'));
+      perform private.usage_event('checkout.abandonado', s.org_id);
       v_outcome := 'abandoned';
     else
       update billing.subscriptions x
@@ -152,6 +154,7 @@ begin
       perform private.attention_close('billing.payment_failed', s.org_id, 'subscription', s.id::text);
       perform private.record_audit('billing.subscription_ended', s.org_id, 'subscription', s.id::text,
         jsonb_build_object('by', 'provider'));
+      perform private.usage_event('assinatura.encerrada', s.org_id);
       perform private.billing_mail('billing.subscription_ended', s.id,
         jsonb_build_object('cause', case when s.status = 'past_due' then 'payment' else 'ended' end));
       v_outcome := 'canceled';

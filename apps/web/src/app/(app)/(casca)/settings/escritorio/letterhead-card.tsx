@@ -243,12 +243,12 @@ export function LetterheadCard({
             </p>
           ))}
           {data.word ? <p className="text-text-muted max-w-2xl text-sm">{words.pdfHow}</p> : null}
-          {/* A phone's browser may not draw a PDF in a frame: the address opens it on its own too. */}
+          {/* A phone's browser does not draw a PDF in a frame: there, the address alone opens it. */}
           <iframe
             key={sample}
             src={sample ?? undefined}
             title={words.sampleTitle}
-            className="border-grey-100 bg-grey-25 h-[34rem] w-full max-w-2xl rounded-lg border"
+            className="border-grey-100 bg-grey-25 hidden h-[34rem] w-full max-w-2xl rounded-lg border md:block"
           />
           {open}
           {decide ? (

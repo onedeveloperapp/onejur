@@ -87,6 +87,7 @@ begin
     perform private.record_audit('billing.checkout_started', firm, 'subscription', v_id::text,
       jsonb_build_object('plan', plan.key, 'cycle', p_cycle, 'method', p_method, 'value_cents', v_value,
                          'coupon', c.code));
+    perform private.usage_event('checkout.iniciado', firm);
   end if;
 
   select * into live from billing.subscriptions s where s.id = v_id;

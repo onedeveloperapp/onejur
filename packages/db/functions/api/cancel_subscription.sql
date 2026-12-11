@@ -30,6 +30,7 @@ begin
     where x.id = s.id;
     perform private.record_audit('billing.cancel_scheduled', firm, 'subscription', s.id::text,
       jsonb_build_object('reason', p_reason, 'ends_on', s.paid_through));
+    perform private.usage_event('assinatura.cancelada', firm);
     perform private.billing_settle(firm);
     return 'scheduled';
   end if;
@@ -40,6 +41,8 @@ begin
   perform private.attention_close('billing.payment_failed', firm, 'subscription', s.id::text);
   perform private.record_audit('billing.subscription_ended', firm, 'subscription', s.id::text,
     jsonb_build_object('by', 'firm', 'reason', p_reason));
+  perform private.usage_event('assinatura.cancelada', firm);
+  perform private.usage_event('assinatura.encerrada', firm);
   perform private.billing_mail('billing.subscription_ended', s.id, '{"cause": "requested"}'::jsonb);
   perform private.billing_settle(firm);
   return 'ended';

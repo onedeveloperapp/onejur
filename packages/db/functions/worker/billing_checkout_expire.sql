@@ -20,6 +20,7 @@ begin
   perform private.attention_close('billing.checkout_pending', s.org_id, 'subscription', s.id::text);
   perform private.record_audit('billing.checkout_abandoned', s.org_id, 'subscription', s.id::text,
     jsonb_build_object('by', 'expiry'));
+  perform private.usage_event('checkout.abandonado', s.org_id);
   return 'abandoned';
 end
 $$;

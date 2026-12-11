@@ -1488,3 +1488,32 @@ IA-062; o 0260, 0266 e 0300 do ONE e a decisão do dono de 2026-11-25).
   do cabeçalho do Word vira o logo pelo caminho do cartão "Logo e cor".
 - **Fica para depois**: as peças, os papéis do cliente, os recibos e os extratos desenhados sobre o papel, com a marca
   de verificação acima do rodapé (F3 e F5); a peça baixada em Word no timbrado (D24, F5).
+- **Na entrega, o trabalhador caiu e parou, e as duas causas foram corrigidas** (2026-12-11). (1) O `fflate`, que abre
+  o Word, importa `createRequire`, o mesmo nome do cabeçalho do pacote, e o pacote não carregava: o cabeçalho ganhou
+  um nome só dele, o build agora carrega o pacote que fez e falha quando ele não carrega, e o `receber.sh` confere por
+  dez segundos que o trabalhador novo ficou de pé, volta ao anterior quando não ficou, e guarda as dez últimas versões.
+  (2) O pooler do Supabase na porta 6543 (Supavisor antes do 2.10, o aviso do próprio `postgres.js`) não responde nem
+  separa as respostas de consultas postas em fila numa conexão fora de uma transação: medido em três conexões, 41 de
+  60 sem resposta; com uma por vez, 360 de 360. Três trabalhos ao mesmo tempo bastavam para o laço do trabalhador
+  parar de vez, sem dizer nada. O app e o trabalhador usam agora `infra/pooler.ts` (`max_pipeline: 1`; as leituras de
+  uma página, dentro da transação, seguem numa viagem só) e um limite por consulta (20 s no app, 120 s no trabalhador),
+  para que um pooler calado vire falha e nova tentativa.
+
+
+## 2026-12-11 · F1, os eventos de uso do OneJur (0039)
+
+O operador vê no console o que acontece na plataforma (paridade OP-035 e OP-A09; o 0007 e o 0211 do ONE, que nenhuma
+tela lia).
+
+- **O banco** (`0039_os_eventos_de_uso`): o esquema `analytics`, o vocabulário fechado `ref.usage_event_kinds` (oito
+  eventos da F1: conta criada, escritório criado, convite aceito, checkout começado e abandonado, assinatura ativa,
+  cancelada e encerrada; cada fase acrescenta os seus), `analytics.usage_events` (partida por mês, 13 meses, só
+  acréscimo) e `analytics.usage_daily` (o resumo por dia de Brasília). Um evento guarda o tipo, se foi o OneJur ou uma
+  pessoa, o módulo, se é teste e a origem, tudo de valores fechados: nunca id, nome, número ou texto (regra 7). É
+  escrito pelo comando que faz a coisa, na mesma transação, por `private.usage_event`, que nunca derruba o ato: uma
+  falha dele vira alerta do operador. O escritório dito ao evento serve só para saber se é de teste (D44) e não é
+  guardado. `analytics.usage_rollup`, uma vez por dia, refaz os três últimos dias. pgTAP `ops/uso_da_plataforma.sql`.
+- **A tela**: o cartão "Uso da plataforma em 30 dias" na visão geral do console, uma linha por evento com o total, os
+  sete últimos dias, quantos o OneJur fez sozinho e os de teste, à parte e fora da conta, o mais frequente primeiro.
+- **Fica para depois**: os eventos das outras fases, cada um com o seu comando, e a leitura deles na página de
+  Números do operador.

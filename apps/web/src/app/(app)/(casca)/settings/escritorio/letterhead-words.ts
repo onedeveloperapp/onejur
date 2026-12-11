@@ -93,6 +93,12 @@ export function letterheadWords(): LetterheadWords {
     logoTaken: identityTemplate("letterhead.logo_taken"),
     onlyManagers: identityTemplate("letterhead.only_managers"),
     failedAct: identityRefusal("failed"),
-    errors: identityRefusals(REFUSALS),
+    // What a file may be refused for is said of a letterhead, not of a logo.
+    errors: {
+      ...identityRefusals(REFUSALS),
+      file_rejected: identityTemplate("letterhead.problem.source_rejected"),
+      type_not_allowed: identityTemplate("letterhead.problem.type_not_allowed"),
+      too_large: identityTemplate("letterhead.too_large"),
+    },
   };
 }
