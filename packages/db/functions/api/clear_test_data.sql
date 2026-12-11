@@ -34,7 +34,10 @@ begin
   for s in select * from ops.mark_sources where test_data order by table_name loop
     execute format('delete from %s where %I = $1', s.table_name, s.firm_column) using v_firm;
     get diagnostics v_n = row_count;
-    v_counts := jsonb_set(v_counts, array[s.topic], to_jsonb(coalesce((v_counts ->> s.topic)::bigint, 0) + v_n));
+    -- A table with nothing of the firm says nothing: the counts name only what there is.
+    if v_n > 0 then
+      v_counts := jsonb_set(v_counts, array[s.topic], to_jsonb(coalesce((v_counts ->> s.topic)::bigint, 0) + v_n));
+    end if;
   end loop;
   perform private.record_audit('core.test_data_cleared', v_firm, 'firm', v_firm::text, jsonb_build_object('counts', v_counts));
   return v_counts;

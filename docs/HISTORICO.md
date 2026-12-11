@@ -1748,3 +1748,30 @@ faixas e preços (D7) e o sandbox do Asaas: o dublê passou nos testes de contra
 Fica de F1, com o seu destino escrito na paridade: ID-030 (F13), ID-036 (os processos do último ano, com F5), ID-043
 (a página nasce em F3), ID-055 (o aviso de fim de período, com a D7), ID-A03 (o Asaas de verdade, com o sandbox),
 ID-A16 (o orçamento das configurações, com as jornadas no Playwright) e SP-037 (a fonte do texto, pergunta ao dono).
+
+## 2026-12-11 · F3, o caso e as pessoas (0049)
+
+A primeira fatia de F3 põe de pé o caso, as pessoas e a regra que diz com quem o caso está:
+
+- **O banco** (`0049_o_caso_e_as_pessoas`): o esquema `cases` com `cases.cases` (o número por escritório, a área, o
+  módulo e a sua versão carimbada pelo gatilho, o roteiro da área em vigor, a origem, o estágio, quem responde, a nota
+  do escritório e a marca de teste de um escritório de teste), `cases.parties` (autor e responsável legal),
+  `cases.case_state` (o que a regra disse, com a revisão que leu) e `core.people`, a pessoa do escritório com o CPF
+  único por escritório e o que o OneJur leu de cada campo. Todos nas marcas, com as políticas e os gatilhos gerados.
+- **A regra** `caso-v1` (`@onejur/rules/caso`): dos fatos do caso, com quem ele está (o cliente, o escritório, o
+  OneJur, o tribunal, ninguém), por quê, em que passo, desde quando, quando fica parado (7 dias com o cliente, 3 com
+  o escritório) e as linhas do topo com o dono de cada vez; em testes de tabela.
+- **O trabalho** `cases.state`: o comando só enfileira; o trabalhador lê `worker.case_facts`, roda a regra e grava em
+  `worker.case_state_save` só quando a revisão não é mais velha e o conteúdo muda; o conferente enfileira o caso sem
+  estado, o de revisão mais nova e o que o tempo mudou.
+- **Abrir à mão**, a exceção: `/casos/novo` (gaveta e página) começa pela identidade e pelo comprovante, lidos pela
+  ilha de leitura de F2 e marcados "Lido pelo OneJur"; digitar é a contingência. `api.open_case` pega a área do
+  escritório (a de um módulo só com o módulo dado), toma a pessoa pelo CPF que o escritório já tem completando só o que
+  falta, dá o próximo número, grava o evento na linha do tempo e o registro sem dado da pessoa, e nunca numa visita.
+- **A lista** `/casos`, no menu: as visões com as suas contagens, a área, a busca por número, nome ou parte do CPF, uma
+  página por vez no servidor, e o vazio que diz que o OneJur espera o primeiro caso. **O caso** `/casos/[id]`: o
+  cabeçalho, o topo com as linhas da regra, as pessoas, o resumo e o caminho.
+- A ilha de leitura passa a devolver o arquivo que leu a quem a usa (`onRead(result, fileId)`), para marcar cada campo
+  pelo documento que o deu.
+
+Testes: pgTAP `cases/caso.sql` (48, com dois escritórios), a costura do trabalho `cases.state` e a regra (16 casos).

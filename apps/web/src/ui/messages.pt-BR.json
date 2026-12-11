@@ -21,6 +21,7 @@
   "ago.days": "há {count} dias",
   "ago.day": "há 1 dia",
   "frame.menu.inicio": "Início",
+  "frame.menu.casos": "Casos",
   "frame.menu.equipe": "Equipe",
   "frame.menu.configuracoes": "Configurações",
   "frame.bell": "O que espera você: {count}",

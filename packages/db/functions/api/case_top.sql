@@ -1,0 +1,45 @@
+-- The top of a case, in one read (docs/PLANO.md F3: "o topo numa transação"; parity CA-016, CA-021), for a person of the
+-- firm at aal2: its number, area, origin, stage and since when, who answers for it, the firm's note, the people it is
+-- for, and the state the rule stored, with whether it is being computed again (no state yet, or a fact moved after it).
+-- Null for a case that is not of the reader's firm.
+drop function if exists api.case_top(uuid);
+create or replace function api.case_top(p_case uuid)
+returns table (
+  id uuid,
+  number int,
+  area text,
+  module_key text,
+  case_type text,
+  origin text,
+  stage text,
+  stage_since timestamptz,
+  responsible_id uuid,
+  responsible text,
+  note text,
+  is_test boolean,
+  opened_at timestamptz,
+  opened_by text,
+  people jsonb,
+  state jsonb,
+  updating boolean
+)
+language sql stable security definer set search_path = ''
+as $$
+  select c.id, c.number, a.name, c.module_key, c.case_type, c.origin, c.stage, c.stage_since, c.responsible_id,
+    r.display_name, c.note, c.is_test, c.opened_at, o.display_name,
+    coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'party', x.id, 'name', p.full_name, 'role', x.role,
+                                                  'cpf', p.cpf, 'birth_date', p.birth_date)
+                               order by x.role, x.position, x.added_at)
+              from cases.parties x join core.people p on p.id = x.person_id where x.case_id = c.id), '[]'::jsonb),
+    (select jsonb_build_object('holder', s.holder, 'why', s.why, 'step', s.step, 'step_since', s.step_since,
+                               'stagnant_after', s.stagnant_after, 'flags', s.flags, 'lines', s.lines,
+                               'tab_marks', s.tab_marks, 'computed_at', s.computed_at)
+     from cases.case_state s where s.case_id = c.id),
+    coalesce((select s.computed_rev < private.case_rev(c.id) from cases.case_state s where s.case_id = c.id), true)
+  from core.memberships m
+  join cases.cases c on c.org_id = m.org_id and c.id = p_case
+  left join core.firm_areas a on a.id = c.area_id
+  left join core.profiles r on r.id = c.responsible_id
+  left join core.profiles o on o.id = c.opened_by
+  where m.user_id = auth.uid() and m.org_id = private.firm() and private.aal_ok()
+$$;

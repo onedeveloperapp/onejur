@@ -1,0 +1,264 @@
+// The firm's cases (parity CA-017, CA-081, CA-083; docs/PLANO.md 4.6: a table on the server): the views by whom each
+// case is with, each with its count from the same filters as its list, the area (only what the firm has), a search by
+// name, CPF or number, and a page at a time. Each row says with whom the case is, as the case's own top says it.
+// OneJur opens the cases; opening one by hand is the exception, a quiet link beside the title.
+import { BriefcaseIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import Link from "next/link";
+import {
+  CASE_VIEWS,
+  casesDay as day,
+  casesWords as t,
+  readCases,
+  type CaseRow,
+  type CaseView,
+} from "../../../../domains/casos/index.ts";
+import { LiveTopics } from "../../../../infra/live/live-root.tsx";
+import { currentClaims } from "../../../../infra/session.ts";
+import { ButtonLink, buttonClass } from "../../../../ui/button.tsx";
+import { Card } from "../../../../ui/card.tsx";
+import { CardFailed } from "../../../../ui/card-failed.tsx";
+import { Chip } from "../../../../ui/chip.tsx";
+import { cn } from "../../../../ui/cn.ts";
+import { EmptyState } from "../../../../ui/empty-state.tsx";
+import { LiveLine } from "../../../../ui/live-line.tsx";
+import { liveWords } from "../../../../ui/live-words.ts";
+import { PageHeader } from "../../../../ui/page-header.tsx";
+import type { Tone } from "../../../../ui/tone.ts";
+import { say } from "../../../../ui/words.ts";
+
+export const metadata = { title: say("frame.menu.casos") };
+
+const SIZE = 25;
+const HOLDER_TONE: Record<string, Tone> = {
+  client: "info",
+  firm: "warning",
+  platform: "primary",
+  court: "neutral",
+  closed: "neutral",
+};
+
+type Params = Record<string, string | string[] | undefined>;
+const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
+/** The address of the list with one thing changed, the others kept. */
+function hrefOf(
+  current: { view: CaseView; area: string | null; query: string | null },
+  change: Record<string, string | null>,
+) {
+  const next = new URLSearchParams();
+  const merged: Record<string, string | null> = {
+    ver: current.view === "abertos" ? null : current.view,
+    area: current.area,
+    busca: current.query,
+    ...change,
+  };
+  for (const [key, value] of Object.entries(merged)) if (value) next.set(key, value);
+  const text = next.toString();
+  return text ? `/casos?${text}` : "/casos";
+}
+
+function holderOf(row: CaseRow): { word: string; tone: Tone } {
+  if (row.stage === "closed" || row.stage === "refused") return { word: t(`stage.${row.stage}`), tone: "neutral" };
+  if (!row.holder) return { word: t("cases.updating"), tone: "primary" };
+  return { word: t(`holder.${row.holder}`), tone: HOLDER_TONE[row.holder] ?? "neutral" };
+}
+
+export default async function CasesPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const params = await searchParams;
+  const view = (CASE_VIEWS as readonly string[]).includes(one(params.ver)) ? (one(params.ver) as CaseView) : "abertos";
+  const area = UUID.test(one(params.area)) ? one(params.area) : null;
+  const query = one(params.busca).trim().slice(0, 80) || null;
+  const page = Math.max(1, Number.parseInt(one(params.pagina), 10) || 1);
+  const current = { view, area, query };
+
+  const header = (
+    <PageHeader title={t("cases.title")} hint={t("cases.hint")} aside={<LiveLine words={liveWords()} />} />
+  );
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const read = await readCases(claims, { view, area, query, page, size: SIZE }).catch(() => null);
+  if (!read || !read.viewer.ok) {
+    return (
+      <>
+        {header}
+        <CardFailed what={t("cases.what")} />
+      </>
+    );
+  }
+  const { rows, counts, choices } = read;
+  const total = Number(rows[0]?.total ?? 0);
+  const pages = Math.max(1, Math.ceil(total / SIZE));
+  const firmHasNone = CASE_VIEWS.every((v) => counts[v] === 0) && !query;
+  const openLink = (
+    <ButtonLink href="/casos/novo" variant="outline" size="sm">
+      {t("cases.open_by_hand")}
+    </ButtonLink>
+  );
+
+  if (firmHasNone && area === null) {
+    return (
+      <>
+        {header}
+        <Card>
+          <EmptyState
+            icon={<BriefcaseIcon size={32} />}
+            title={t("cases.empty_title")}
+            line={t("cases.empty_line")}
+            action={openLink}
+          />
+        </Card>
+        <LiveTopics topics={["casos"]} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {header}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label={t("cases.views")} className="flex flex-wrap gap-2">
+          {CASE_VIEWS.map((v) => (
+            <Link
+              key={v}
+              href={hrefOf(current, { ver: v === "abertos" ? null : v })}
+              aria-current={v === view ? "page" : undefined}
+              className={cn(
+                "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold no-underline",
+                v === view
+                  ? "border-primary bg-primary-tint text-text-primary"
+                  : "border-grey-100 text-text-secondary-dark hover:bg-grey-25",
+              )}
+            >
+              {t(`cases.view.${v}`)}
+              <span className="text-text-muted font-normal">{counts[v]}</span>
+            </Link>
+          ))}
+        </nav>
+        {openLink}
+      </div>
+      <form action="/casos" className="flex flex-wrap items-end gap-3">
+        {view === "abertos" ? null : <input type="hidden" name="ver" value={view} />}
+        {choices.length > 1 ? (
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            {t("cases.area")}
+            <select
+              name="area"
+              defaultValue={area ?? ""}
+              className="border-grey-200 bg-background-paper h-11 rounded-md border px-3 text-base font-normal"
+            >
+              <option value="">{t("cases.area_all")}</option>
+              {choices.map((c) => (
+                <option key={c.area_id} value={c.area_id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-semibold">
+          {t("cases.search")}
+          <input
+            type="search"
+            name="busca"
+            defaultValue={query ?? ""}
+            maxLength={80}
+            className="border-grey-200 bg-background-paper h-11 rounded-md border px-3 text-base font-normal"
+          />
+        </label>
+        <button type="submit" className={buttonClass("outline")}>
+          <MagnifyingGlassIcon size={18} aria-hidden />
+          {t("cases.search_go")}
+        </button>
+      </form>
+      <Card className="p-0">
+        {rows.length === 0 ? (
+          <div className="p-5">
+            <EmptyState
+              icon={<BriefcaseIcon size={28} />}
+              title={query ? t("cases.empty_search") : t("cases.empty_view")}
+              action={
+                query ? (
+                  <ButtonLink href={hrefOf(current, { busca: null })} variant="text" size="sm">
+                    {t("cases.clear_search")}
+                  </ButtonLink>
+                ) : undefined
+              }
+            />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[44rem] text-left text-sm">
+              <thead className="text-text-muted border-grey-100 border-b text-xs">
+                <tr>
+                  <th scope="col" className="px-5 py-3 font-semibold">
+                    {t("cases.col.case")}
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-semibold">
+                    {t("cases.col.people")}
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-semibold">
+                    {t("cases.col.area")}
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-semibold">
+                    {t("cases.col.holder")}
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-semibold">
+                    {t("cases.col.responsible")}
+                  </th>
+                  <th scope="col" className="px-5 py-3 text-right font-semibold">
+                    {t("cases.col.opened")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const holder = holderOf(row);
+                  return (
+                    <tr key={row.id} className="border-grey-100 hover:bg-grey-25 border-t first:border-t-0">
+                      <td className="px-5 py-3 font-semibold">
+                        <Link href={`/casos/${row.id}`} className="text-text-primary">
+                          {t("cases.number", { number: row.number })}
+                        </Link>
+                      </td>
+                      <td className="text-text-primary px-3 py-3">{row.people ?? t("cases.no_people")}</td>
+                      <td className="text-text-secondary-dark px-3 py-3">{row.area ?? ""}</td>
+                      <td className="px-3 py-3">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <Chip tone={holder.tone}>{holder.word}</Chip>
+                          {row.stagnant ? <Chip tone="warning">{t("cases.stagnant")}</Chip> : null}
+                        </span>
+                      </td>
+                      <td className="text-text-secondary-dark px-3 py-3">{row.responsible ?? ""}</td>
+                      <td className="text-text-secondary-dark px-5 py-3 text-right">{day(row.opened_at)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+      {pages > 1 ? (
+        <nav className="flex items-center justify-between gap-3 text-sm">
+          {page > 1 ? (
+            <ButtonLink href={hrefOf(current, { pagina: String(page - 1) })} variant="text" size="sm">
+              {t("cases.previous")}
+            </ButtonLink>
+          ) : (
+            <span />
+          )}
+          <span className="text-text-muted">{t("cases.page", { page, pages })}</span>
+          {page < pages ? (
+            <ButtonLink href={hrefOf(current, { pagina: String(page + 1) })} variant="text" size="sm">
+              {t("cases.next")}
+            </ButtonLink>
+          ) : (
+            <span />
+          )}
+        </nav>
+      ) : null}
+      <LiveTopics topics={["casos"]} />
+    </>
+  );
+}

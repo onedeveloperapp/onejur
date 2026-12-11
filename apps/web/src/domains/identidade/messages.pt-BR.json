@@ -367,6 +367,7 @@
   "test_data.erasing": "Apagando",
   "test_data.erased": "Os dados de teste foram apagados: {count} registros.",
   "test_data.topic.casos": "casos e importações",
+  "test_data.topic.pessoas": "pessoas",
   "error.not_test_firm": "Este escritório não está marcado como de teste.",
   "error.word_invalid": "Digite apagar para confirmar.",
   "firm.read_address": "o endereço",

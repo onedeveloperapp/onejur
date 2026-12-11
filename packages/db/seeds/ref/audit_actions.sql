@@ -127,5 +127,6 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('custody.used', array['system'], 'O uso de uma custódia terminou, com o que deu.'),
   ('custody.ended', array['person', 'operator', 'system'], 'A custódia de um advogado acabou; o que estava selado foi descartado.'),
   ('custody.code_given', array['system'], 'Um advogado digitou o código do tribunal para um lote; ele vive dois minutos.'),
-  ('custody.code_taken', array['system'], 'O navegador do OneJur usou o código do tribunal de um lote.')
+  ('custody.code_taken', array['system'], 'O navegador do OneJur usou o código do tribunal de um lote.'),
+  ('cases.case_opened', array['person'], 'Abriu um caso à mão.')
 on conflict (action) do update set actor_types = excluded.actor_types, description = excluded.description;

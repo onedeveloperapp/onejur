@@ -1267,6 +1267,32 @@ const CALLS: Record<string, Call> = {
   "ia.inForce": none("ia.inForce", { versions: [] }, null),
   "ia.schemaLost": none("ia.schemaLost", { type: "object" }, { type: "object" }),
   "ia.lostAgainstInForce": none("ia.lostAgainstInForce", { versions: [] }, { type: "object" }),
+  "casos.readCaseChoices": { kind: "loader", run: (d, who) => fn(d, "casos.readCaseChoices")(who) },
+  "casos.readCases": {
+    kind: "loader",
+    run: (d, who) =>
+      fn(d, "casos.readCases")(who, { view: "abertos", area: null, query: "Viagens", page: 1, size: 25 }),
+  },
+  "casos.readCaseTop": { kind: "loader", run: (d, who) => fn(d, "casos.readCaseTop")(who, randomUUID()) },
+  "casos.openCase": {
+    kind: "action",
+    run: async (d) => {
+      const opened = (await fn(
+        d,
+        "casos.openCase",
+      )({
+        area: randomUUID(),
+        person: { full_name: "Viagens Exemplo" },
+      })) as { ok: boolean; code?: string };
+      expect(opened).toMatchObject({ ok: false, code: "area_not_found" });
+    },
+  },
+  "casos.casesWords": none("casos.casesWords", "cases.title"),
+  "casos.casesHas": none("casos.casesHas", "line.link_to_send"),
+  "casos.casesRefusal": none("casos.casesRefusal", "cpf_invalid"),
+  "casos.casesRefusals": none("casos.casesRefusals", ["cpf_invalid"]),
+  "casos.casesDay": none("casos.casesDay", "2099-01-01"),
+  "casos.casesCpf": none("casos.casesCpf", "52998224725"),
 };
 
 function budgetOf(name: string, kind: Exclude<Call["kind"], "none">): number {

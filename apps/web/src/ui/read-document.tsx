@@ -81,7 +81,8 @@ export function ReadDocument({
   actions: ReadDocumentActions;
   words: ReadDocumentWords;
   /** What passed the form's checks: the form fills its fields and answers the sentence the island says. */
-  onRead: (result: Record<string, unknown>) => string;
+  /** The reading's result and the id of the file it read. */
+  onRead: (result: Record<string, unknown>, fileId: string) => string;
   /** A Word document is read too. */
   word?: boolean;
 }) {
@@ -100,7 +101,7 @@ export function ReadDocument({
     if (alive.current) setStep({ at: "said", text: words.errors[code] ?? words.failed, error: true });
   };
 
-  async function wait(reading: string): Promise<void> {
+  async function wait(reading: string, fileId: string): Promise<void> {
     const until = now() + AT_MOST_MS;
     while (alive.current && now() < until) {
       await new Promise((resolve) => setTimeout(resolve, EVERY_MS));
@@ -114,7 +115,7 @@ export function ReadDocument({
       } | null;
       if (!response.ok) return fail(answer?.code ?? "failed");
       if (answer?.status === "done" && answer.result) {
-        if (alive.current) setStep({ at: "said", text: onRead(answer.result), error: false });
+        if (alive.current) setStep({ at: "said", text: onRead(answer.result, fileId), error: false });
         return;
       }
       if (answer?.status === "failed") return fail(answer.code ?? "failed");
@@ -144,7 +145,7 @@ export function ReadDocument({
     const asked = await actions.request(started.data.fileId);
     if (!asked.ok || !asked.data.reading) return fail(asked.ok ? "failed" : asked.code);
     if (alive.current) setStep({ at: "reading" });
-    await wait(asked.data.reading);
+    await wait(asked.data.reading, started.data.fileId);
   }
 
   const busy = step.at === "sending" || step.at === "reading";

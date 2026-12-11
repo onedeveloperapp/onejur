@@ -1,0 +1,232 @@
+// A case (parity CA-016, CA-021, CA-027, CA-009; docs/PLANO.md F3: the top in one transaction). Its head says the
+// case's number, who it is for, its area and stage, who answers for it; the top says with whom the case is, since when
+// and what waits for whom, each line named by the rule of the case (caso-v1) and placed where it is solved; then the
+// path of the case, the people it is for and its summary. The page follows the firm's cases on its own.
+import { ArrowLeftIcon, ClipboardTextIcon, CompassIcon, HourglassIcon, UsersIcon } from "@phosphor-icons/react/ssr";
+import type { CaseLine, CaseStep } from "@onejur/rules/caso";
+import { CASE_STEPS } from "@onejur/rules/caso";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  casesCpf as cpf,
+  casesDay as day,
+  casesHas,
+  casesWords as t,
+  readCaseTop,
+  type CaseTop,
+} from "../../../../../domains/casos/index.ts";
+import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
+import { currentClaims } from "../../../../../infra/session.ts";
+import { Card, CardTitle } from "../../../../../ui/card.tsx";
+import { CardFailed } from "../../../../../ui/card-failed.tsx";
+import { Chip } from "../../../../../ui/chip.tsx";
+import { cn } from "../../../../../ui/cn.ts";
+import { LiveLine } from "../../../../../ui/live-line.tsx";
+import { liveWords } from "../../../../../ui/live-words.ts";
+import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { StateLine } from "../../../../../ui/state-line.tsx";
+import type { Tone } from "../../../../../ui/tone.ts";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const claims = UUID.test(id) ? await currentClaims() : null;
+  const read = claims ? await readCaseTop(claims, id).catch(() => null) : null;
+  return { title: read?.top ? t("case.title", { number: read.top.number }) : t("cases.title") };
+}
+
+const OWNER_TONE: Record<string, Tone> = {
+  client: "info",
+  firm: "warning",
+  platform: "primary",
+  court: "neutral",
+  closed: "neutral",
+};
+
+function lineWords(line: CaseLine): string {
+  const key = `line.${line.code}`;
+  return casesHas(key) ? t(key) : t("line.unknown");
+}
+
+function Top({ top }: { top: CaseTop }) {
+  const state = top.state;
+  const closed = top.stage === "closed" || top.stage === "refused";
+  return (
+    <Card>
+      <CardTitle icon={<HourglassIcon size={22} aria-hidden />} hint={t("case.now_hint")}>
+        {t("case.now")}
+      </CardTitle>
+      {top.updating ? <StateLine doing={t("case.updating")} /> : null}
+      {state ? (
+        <>
+          <p className="flex flex-wrap items-center gap-2">
+            <Chip tone={OWNER_TONE[state.holder] ?? "neutral"}>
+              {closed ? t(`stage.${top.stage}`) : t(`holder.${state.holder}`)}
+            </Chip>
+            <span className="text-text-secondary-dark text-sm">{t("case.since", { day: day(state.step_since) })}</span>
+            {state.flags.includes("stagnant") ? <Chip tone="warning">{t("cases.stagnant")}</Chip> : null}
+          </p>
+          {state.lines.length === 0 ? (
+            <p className="text-text-secondary-dark text-sm">{t("case.nothing_waits")}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {state.lines.map((line) => (
+                <li
+                  key={`${line.code}-${line.tab}`}
+                  className="border-grey-100 flex flex-col gap-0.5 rounded-md border px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                >
+                  <span className="text-text-primary text-sm font-semibold">{lineWords(line)}</span>
+                  <span className="text-text-muted text-xs">
+                    {t(`case.owner.${line.owner}`)}
+                    {line.since ? ` · ${day(line.since)}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
+function Path({ top }: { top: CaseTop }) {
+  const step = top.state?.step ?? null;
+  const at = step ? CASE_STEPS.indexOf(step) : -1;
+  return (
+    <Card>
+      <CardTitle icon={<CompassIcon size={22} aria-hidden />}>{t("case.path")}</CardTitle>
+      <ol className="flex flex-wrap gap-2">
+        {CASE_STEPS.map((s: CaseStep, i) => {
+          const done = at >= 0 && i < at;
+          const now = i === at;
+          return (
+            <li
+              key={s}
+              aria-current={now ? "step" : undefined}
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold",
+                now ? "border-primary bg-primary-tint text-text-primary" : "border-grey-100",
+                done ? "text-text-secondary-dark" : now ? "" : "text-text-muted",
+              )}
+            >
+              {t(`step.${s}`)}
+              {done ? <span className="font-normal">· {t("case.step_done")}</span> : null}
+              {now ? <span className="font-normal">· {t("case.step_now")}</span> : null}
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
+  );
+}
+
+function People({ top }: { top: CaseTop }) {
+  return (
+    <Card>
+      <CardTitle icon={<UsersIcon size={22} aria-hidden />} aside={String(top.people.length)}>
+        {t("case.people")}
+      </CardTitle>
+      <ul className="flex flex-col">
+        {top.people.map((p) => (
+          <li key={p.party} className="border-grey-100 flex flex-col gap-0.5 border-t py-3 first:border-t-0 first:pt-0">
+            <span className="text-text-primary font-semibold">{p.name}</span>
+            <span className="text-text-muted text-sm">
+              {[
+                t(`case.role.${p.role}`),
+                p.cpf ? t("case.cpf", { cpf: cpf(p.cpf) }) : null,
+                p.birth_date ? t("case.born", { day: day(p.birth_date) }) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function Summary({ top }: { top: CaseTop }) {
+  const facts: [string, string][] = [
+    [t("case.area"), top.area ?? ""],
+    [t("case.origin"), t(`origin.${top.origin}`)],
+    [t("case.stage"), `${t(`stage.${top.stage}`)} · ${day(top.stage_since)}`],
+  ];
+  return (
+    <Card>
+      <CardTitle icon={<ClipboardTextIcon size={22} aria-hidden />}>{t("case.summary")}</CardTitle>
+      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
+        {facts.map(([label, value]) => (
+          <div key={label} className="flex flex-col gap-0.5">
+            <dt className="text-text-muted text-xs">{label}</dt>
+            <dd className="text-text-primary text-sm">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {top.note ? (
+        <div className="flex flex-col gap-0.5">
+          <span className="text-text-muted text-xs">
+            {t("case.note")} · {t("case.note_hint")}
+          </span>
+          <p className="text-text-primary text-sm whitespace-pre-line">{top.note}</p>
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+export default async function CasePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const read = await readCaseTop(claims, id).catch(() => null);
+  const back = (
+    <Link href="/casos" className="text-text-secondary-dark inline-flex items-center gap-1.5 text-sm no-underline">
+      <ArrowLeftIcon size={16} aria-hidden />
+      {t("case.back")}
+    </Link>
+  );
+  if (!read || !read.viewer.ok) {
+    return (
+      <>
+        {back}
+        <CardFailed what={t("case.what")} />
+      </>
+    );
+  }
+  const top = read.top;
+  if (!top) notFound();
+  const who = top.people
+    .filter((p) => p.role === "author")
+    .map((p) => p.name)
+    .join(", ");
+  const opened = top.opened_by
+    ? t("case.opened", { day: day(top.opened_at), name: top.opened_by })
+    : t("case.opened_by_one", { day: day(top.opened_at) });
+  return (
+    <>
+      {back}
+      <PageHeader
+        title={`${t("case.title", { number: top.number })}${who ? ` · ${who}` : ""}`}
+        aside={<LiveLine words={liveWords()} />}
+      />
+      <p className="text-text-secondary-dark flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        {top.area ? <Chip>{top.area}</Chip> : null}
+        <Chip tone="primary">{t(`stage.${top.stage}`)}</Chip>
+        {top.is_test ? <Chip tone="info">{t("case.test")}</Chip> : null}
+        <span>{opened}</span>
+        <span>{top.responsible ? t("case.responsible", { name: top.responsible }) : t("case.no_responsible")}</span>
+      </p>
+      <Top top={top} />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <People top={top} />
+        <Summary top={top} />
+      </div>
+      <Path top={top} />
+      <LiveTopics topics={["casos"]} />
+    </>
+  );
+}

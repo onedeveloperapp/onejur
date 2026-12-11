@@ -749,6 +749,7 @@
   "job.billing.settle": "Fim de um período da assinatura",
   "job.billing.usage_day": "Medir o uso do plano",
   "job.core.area_script": "Escrever o roteiro de uma área",
+  "job.cases.state": "Calcular com quem um caso está",
   "job.core.connection_expire": "Vencimento de uma conexão",
   "job.core.letterhead_convert": "Preparar o papel timbrado",
   "job.core.personality": "Escrever o perfil do escritório",
