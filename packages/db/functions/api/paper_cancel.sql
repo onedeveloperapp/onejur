@@ -1,6 +1,6 @@
 -- A person of the firm cancels a paper of a case (parity CA-047): it stays cancelled, and OneJur never writes it
--- again for that person in that case. With the reason, the second factor, never in a support visit. Its issued version
--- stays as it was (withdrawing a version is its own act). Returns cancelled.
+-- again for that person in that case, and the version it had issued is withdrawn with the same reason, so its code
+-- says so. With the reason, the second factor, never in a support visit. Returns cancelled.
 create or replace function api.paper_cancel(p_paper uuid, p_reason text) returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -34,6 +34,10 @@ begin
   update docs.case_papers set state = 'cancelled', missing = null, problem = null, cancelled_by = auth.uid(),
     cancelled_at = now(), cancel_reason = v_reason, state_since = now()
   where id = x.id;
+  -- An issued paper the firm cancels is withdrawn: its code then says so to whoever checks it (/verificar).
+  update docs.issued_documents set state = 'revoked', revoked_at = now(), revoked_by = auth.uid(),
+    revoke_reason = v_reason
+  where id = x.document_id and state = 'issued';
   perform private.record_audit('docs.paper_cancelled', x.org_id, 'case_paper', x.id::text,
     jsonb_build_object('kind', x.kind, 'was', x.state));
   perform private.record_event('case', x.case_id::text, x.org_id, 'case.paper_cancelled',

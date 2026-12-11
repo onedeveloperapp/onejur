@@ -258,7 +258,7 @@
   "case.papers.retry": "Tentar de novo",
   "case.papers.cancel": "Cancelar",
   "case.papers.reason": "Por que cancelar",
-  "case.papers.reason_hint": "Um papel cancelado não é emitido de novo para esta pessoa neste caso.",
+  "case.papers.reason_hint": "Um papel cancelado não é emitido de novo para esta pessoa neste caso. O código de uma procuração já emitida passa a dizer que o escritório a retirou.",
   "case.papers.confirm_cancel": "Cancelar a procuração",
   "case.papers.retried": "O {brand} vai emitir de novo.",
   "case.papers.cancelled_now": "Cancelada.",

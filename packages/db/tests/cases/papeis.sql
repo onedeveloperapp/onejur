@@ -4,7 +4,7 @@
 -- again only once the record has it; the PDF's place is reserved and the version recorded with its public code and
 -- hash; anybody checks a code and learns nothing of the content; a person retries or cancels, and a cancelled paper
 -- stays cancelled; and nothing crosses firms.
-select plan(36);
+select plan(37);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, law_area, name, source)
@@ -121,6 +121,9 @@ select tests.sign_in(tests.id('person_a'));
 select is(api.paper_cancel(tests.id('paper'), 'A cliente vai assinar a procuração do escritório.'), 'cancelled',
   'a person cancels it, with the reason');
 select tests.sign_out();
+select results_eq(
+  $$ select v ->> 'state', v ->> 'revoked_at' is not null from api.verify_document('ABCDEFGHJKMN') v $$,
+  $$ values ('revoked', true) $$, 'its code now says the firm withdrew it');
 select set_config('app.actor', '', true);
 select is(worker.case_advance(tests.id('case_a')), 0, 'and it stays cancelled');
 
