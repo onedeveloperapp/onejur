@@ -13,7 +13,7 @@ import {
   type AccountRow,
 } from "../../../../domains/operador/index.ts";
 import { currentClaims } from "../../../../infra/session.ts";
-import { ActsMenu, type ActsWords, type MenuAct } from "../../../../ui/acts-menu.tsx";
+import { ActsMenu, type ActsWords, type MenuAct, type MenuLink } from "../../../../ui/acts-menu.tsx";
 import { ButtonLink, buttonClass } from "../../../../ui/button.tsx";
 import { Card } from "../../../../ui/card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
@@ -90,10 +90,10 @@ function facts(account: AccountRow): string[] {
   return out;
 }
 
-function acts(account: AccountRow): MenuAct[] {
+function acts(account: AccountRow): (MenuAct | MenuLink)[] {
   if (account.me) return [];
   const name = account.name ?? account.email ?? "";
-  const list: MenuAct[] = [
+  const list: (MenuAct | MenuLink)[] = [
     account.operator
       ? {
           key: `take-${account.user_id}`,
@@ -131,6 +131,11 @@ function acts(account: AccountRow): MenuAct[] {
     line: blocked ? t("dossier.unblock_line") : t("dossier.block_line"),
     note: NOTE,
     run: setBlockedAccountAction.bind(null, account.user_id, !blocked),
+  });
+  list.push({
+    key: `delete-${account.user_id}`,
+    label: t("deletion.menu"),
+    href: `/admin/contas/${account.user_id}/excluir`,
   });
   return list;
 }

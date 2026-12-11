@@ -55,5 +55,7 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('admin.courtesy_given', array['operator'], 'Deu cortesia de um plano a um escritório.'),
   ('admin.courtesy_ended', array['operator'], 'Encerrou a cortesia de um escritório.'),
   ('admin.plan_saved', array['operator'], 'Gravou um plano.'),
-  ('admin.coupon_saved', array['operator'], 'Gravou um cupom.')
+  ('admin.coupon_saved', array['operator'], 'Gravou um cupom.'),
+  ('admin.account_deleted', array['operator'], 'Excluiu a conta de uma pessoa, a pedido dela.'),
+  ('core.member_account_deleted', array['operator'], 'A conta de uma pessoa do escritório foi excluída a pedido dela.')
 on conflict (action) do update set actor_types = excluded.actor_types, description = excluded.description;

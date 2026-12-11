@@ -12,3 +12,5 @@ grant execute on function admin.reset_factors(uuid, text), admin.set_blocked(uui
 grant execute on function admin.accounts(text, text, integer), admin.set_operator(uuid, boolean, text) to operator;
 -- The overview of the platform's numbers (parity OP-004).
 grant execute on function admin.platform_numbers() to operator;
+-- The deletion of an account (parity OP-016).
+grant execute on function admin.account_deletion(uuid), admin.delete_account(uuid, text, text, uuid) to operator;

@@ -1,7 +1,8 @@
 // The operator's acts (docs/PLANO.md 4.2): each in the operator's transaction, refused by admin for anyone else.
 import { z } from "zod";
-import { operatorAction, refusalCode, type Envelope } from "../../infra/action.ts";
-import { operatorBeyondVisit } from "../../infra/db.ts";
+import { operatorAction, operatorStepsAction, refusalCode, type Envelope } from "../../infra/action.ts";
+import { providerFor } from "../../infra/billing.ts";
+import { DatabaseRefusal, operatorBeyondVisit } from "../../infra/db.ts";
 import { currentClaims } from "../../infra/session.ts";
 
 /** Invites an address to found a firm (D5); the link comes back at once, to copy. */
@@ -189,3 +190,37 @@ export const endCourtesy = operatorAction(z.object({ firm: z.uuid(), note }), as
   const [row] = await tx<{ outcome: string }[]>`select admin.end_courtesy(${input.firm}, ${input.note}) as outcome`;
   return { outcome: row?.outcome ?? "unchanged" };
 });
+
+type Deletion =
+  | {
+      outcome: "end_subscription";
+      subscription: { id: string; provider: string; provider_subscription_id: string | null };
+    }
+  | { outcome: "deleted"; firm: "deleted" | "kept" | "none"; files: number };
+
+/**
+ * Deletes a person's account at her request (parity OP-016; D10), with the e-mail typed again and the reason: the
+ * database refuses or answers the subscription in course of a firm that goes with her; the provider ends it, outside
+ * any transaction, and a refusal there deletes nothing; then the database deletes, naming the subscription ended.
+ */
+export const deleteAccount = operatorStepsAction(
+  z.object({ user: z.uuid(), email: z.string().trim().max(254), reason: z.string().max(600) }),
+  async (input, { run }) => {
+    const attempt = (ended: string | null) =>
+      run(async (tx) => {
+        const [row] = await tx<{ deletion: Deletion }[]>`
+          select admin.delete_account(${input.user}, ${input.email}, ${input.reason}, ${ended}) as deletion`;
+        return row!.deletion;
+      });
+    const first = await attempt(null);
+    if (first.outcome === "deleted") return { firm: first.firm, files: first.files };
+    const sub = first.subscription;
+    if (sub.provider_subscription_id) {
+      const ended = await providerFor(sub.provider).cancel(sub.provider_subscription_id);
+      if (!ended.ok) throw new DatabaseRefusal("provider_refused");
+    }
+    const done = await attempt(sub.id);
+    if (done.outcome !== "deleted") throw new DatabaseRefusal("subscription_changed");
+    return { firm: done.firm, files: done.files };
+  },
+);

@@ -595,6 +595,24 @@ const CALLS: Record<string, Call> = {
       expect(ended).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
+  "operador.readAccountDeletion": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readAccountDeletion")(who, randomUUID())),
+  },
+  "operador.deleteAccount": {
+    kind: "action",
+    run: async (d) => {
+      const deleted = (await fn(
+        d,
+        "operador.deleteAccount",
+      )({
+        user: randomUUID(),
+        email: "pessoa@exemplo.test",
+        reason: "Pediu a exclusão por e-mail",
+      })) as { ok: boolean; code?: string };
+      expect(deleted).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
   "operador.readPlatformNumbers": {
     kind: "loader",
     run: (d, who) => settle(fn(d, "operador.readPlatformNumbers")(who)),

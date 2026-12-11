@@ -1,5 +1,6 @@
--- The trail only grows: no update ever, and a delete only inside an erasure the worker runs (app.erasure = on),
--- which also lets a firm's removal take its events with it.
+-- The trail only grows: no update ever, and a delete only inside an erasure (app.erasure = on, set for one
+-- transaction by the operator's deletion of an account, admin.delete_account), which lets a firm's removal take its
+-- events with it.
 create or replace function private.audit_append_only() returns trigger
 language plpgsql
 as $$

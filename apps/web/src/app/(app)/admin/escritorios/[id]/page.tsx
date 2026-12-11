@@ -27,7 +27,7 @@ import {
   type FirmPerson,
 } from "../../../../../domains/operador/index.ts";
 import { currentClaims } from "../../../../../infra/session.ts";
-import { ActsMenu, ConfirmButton, type ActsWords, type MenuAct } from "../../../../../ui/acts-menu.tsx";
+import { ActsMenu, ConfirmButton, type ActsWords, type MenuAct, type MenuLink } from "../../../../../ui/acts-menu.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
@@ -338,10 +338,10 @@ function blockedFact(until: string): string {
 }
 
 /** What the operator may do to one person of the firm: never to another operator (nor to themself, never a member). */
-function personActs(account: FirmAccount, person: FirmPerson): MenuAct[] {
+function personActs(account: FirmAccount, person: FirmPerson): (MenuAct | MenuLink)[] {
   if (person.operator) return [];
   const name = person.name ?? person.email ?? "";
-  const acts: MenuAct[] = [];
+  const acts: (MenuAct | MenuLink)[] = [];
   if (account.support) {
     acts.push({
       key: `visit-${person.user_id}`,
@@ -371,6 +371,11 @@ function personActs(account: FirmAccount, person: FirmPerson): MenuAct[] {
     line: blocked ? t("dossier.unblock_line") : t("dossier.block_line"),
     note: NOTE,
     run: setBlockedAction.bind(null, account.id, person.user_id, !blocked),
+  });
+  acts.push({
+    key: `delete-${person.user_id}`,
+    label: t("deletion.menu"),
+    href: `/admin/contas/${person.user_id}/excluir?de=/admin/escritorios/${account.id}`,
   });
   return acts;
 }

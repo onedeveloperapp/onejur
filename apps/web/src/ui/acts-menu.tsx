@@ -4,7 +4,9 @@
 // product rule "confirm a binding act in front of the person"), the refusal said in the dialog in words. ActsMenu is
 // the "⋯" of a row, with only the acts the person may take on it; ConfirmButton is one act on a button of its own (a
 // card's "Sair do escritório"). A choice made in the dialog (a function) and a note the act asks for (the operator's
-// reason) are sent to run; the others are a yes. The server binds each act to its record.
+// reason) are sent to run; the others are a yes. The server binds each act to its record. An act that needs steps of
+// its own (deleting an account) is a link in the menu, to its page.
+import Link from "next/link";
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { Button, type ButtonVariant } from "./button.tsx";
 import { Dialog } from "./dialog.tsx";
@@ -29,6 +31,13 @@ export interface MenuAct {
   run: (value?: string, note?: string) => Promise<{ code: string | null }>;
   /** Where the act takes the person once done, with a whole new page (the operator's visit opens the firm's pages). */
   after?: string;
+}
+
+/** An item of the menu that opens the page of an act with steps of its own. */
+export interface MenuLink {
+  key: string;
+  label: string;
+  href: string;
 }
 
 export interface ActsWords {
@@ -131,6 +140,9 @@ function ActDialog({ state, words }: { state: ReturnType<typeof useAct>; words: 
   );
 }
 
+const ITEM =
+  "text-text-primary hover:bg-grey-25 hover:text-text-primary flex h-10 w-full items-center rounded-md px-2.5 text-left text-sm font-semibold no-underline";
+
 export function ActsMenu({
   label,
   icon,
@@ -140,7 +152,7 @@ export function ActsMenu({
   label: string;
   /** The "⋯", drawn on the server so no icon code reaches the browser. */
   icon: ReactNode;
-  acts: MenuAct[];
+  acts: readonly (MenuAct | MenuLink)[];
   words: ActsWords;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
@@ -156,19 +168,32 @@ export function ActsMenu({
           {icon}
         </summary>
         <div className="border-grey-100 bg-background-paper absolute right-0 z-20 mt-1 flex w-60 flex-col rounded-md border p-1.5 shadow-lg">
-          {acts.map((act) => (
-            <button
-              key={act.key}
-              type="button"
-              onClick={() => {
-                if (menu.current) menu.current.open = false;
-                state.show(act);
-              }}
-              className="text-text-primary hover:bg-grey-25 flex h-10 w-full items-center rounded-md px-2.5 text-left text-sm font-semibold"
-            >
-              {act.label}
-            </button>
-          ))}
+          {acts.map((act) =>
+            "href" in act ? (
+              <Link
+                key={act.key}
+                href={act.href}
+                onClick={() => {
+                  if (menu.current) menu.current.open = false;
+                }}
+                className={ITEM}
+              >
+                {act.label}
+              </Link>
+            ) : (
+              <button
+                key={act.key}
+                type="button"
+                onClick={() => {
+                  if (menu.current) menu.current.open = false;
+                  state.show(act);
+                }}
+                className={ITEM}
+              >
+                {act.label}
+              </button>
+            ),
+          )}
         </div>
       </details>
       <ActDialog state={state} words={words} />

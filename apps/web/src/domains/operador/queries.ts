@@ -376,3 +376,35 @@ export async function readPlatformNumbers(claims: Claims): Promise<{ viewer: Vie
   if (!numbers) throw new Error("numbers_missing");
   return { viewer, numbers };
 }
+
+/** What deleting an account takes with it, and why it is refused when it is (parity OP-016). */
+export interface AccountDeletion {
+  user_id: string;
+  email: string;
+  name: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+  refusal: "act_self" | "act_operator" | "owner_with_others" | null;
+  firm: { id: string; name: string; role: "owner" | "admin" | "member"; members: number; goes: boolean } | null;
+  subscription: {
+    id: string;
+    status: "checkout" | "active" | "past_due";
+    provider: string;
+    provider_subscription_id: string | null;
+    plan_name: string;
+  } | null;
+  files: number;
+  invitations: number;
+}
+
+/** The preview of deleting an account; null when the account does not exist (or was just deleted). */
+export async function readAccountDeletion(
+  claims: Claims,
+  user: string,
+): Promise<{ viewer: Viewer; deletion: AccountDeletion | null }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) => [tx<{ deletion: AccountDeletion | null }[]>`select admin.account_deletion(${user}) as deletion`] as const,
+  );
+  return { viewer, deletion: results[0][0]?.deletion ?? null };
+}

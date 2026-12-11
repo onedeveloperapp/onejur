@@ -122,3 +122,32 @@ export function stepsAction<S extends z.ZodType, R>(
     }
   };
 }
+
+/**
+ * An act of the operator that calls a vendor (docs/PLANO.md 4.5): stepsAction's order, each write its own operator's
+ * transaction (operatorWrite), the vendor called between two of them.
+ */
+export function operatorStepsAction<S extends z.ZodType, R>(
+  schema: S,
+  handler: (
+    input: z.infer<S>,
+    context: { run: <T>(work: (tx: TransactionSql) => Promise<T>) => Promise<T> },
+  ) => Promise<R>,
+): (input: unknown) => Promise<Envelope<R>> {
+  return async (input) => {
+    const parsed = schema.safeParse(input);
+    if (!parsed.success) {
+      const fields: Record<string, string> = {};
+      for (const issue of parsed.error.issues) fields[issue.path.join(".") || "_"] ??= issue.code;
+      return { ok: false, code: "invalid", fields };
+    }
+    const claims = await currentClaims();
+    if (!claims) return { ok: false, code: "no_session" };
+    try {
+      const result = await handler(parsed.data, { run: (work) => operatorWrite(claims, work) });
+      return { ok: true, data: result, marks: {} };
+    } catch (error) {
+      return { ok: false, code: refusalCode(error) };
+    }
+  };
+}
