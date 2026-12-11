@@ -1831,3 +1831,42 @@ sem sessão, com "Olá, Maria", o logo e o nome do escritório, nunca o OneJur, 
 primeira abertura gravada, o caso passando a pedir os documentos; o robô de prévia do WhatsApp sem nada do caso e sem
 contar a visita; o cartão com enviado, aberto, as visitas e o vencimento; o link renovado, o anterior dizendo que foi
 encerrado; o link encerrado pelo escritório; o vencido; e o endereço que não abre nada.
+
+## F3, os documentos pelo link e a conferência (0052), 2026-12-11
+
+O terceiro corte de F3: o cliente manda os documentos pelo link, o OneJur confere cada um, e o escritório decide o que
+ficou para uma pessoa. O que está:
+
+- **O banco** (`0052_os_documentos_do_caso`): `cases.needs`, o que o caso pede a cada pessoa (chave, nome, tipo,
+  essencial ou dispensável, estado: devido, enviando, conferindo, para decidir, aceito, recusado com o motivo, não
+  tenho), escrito na abertura pelos documentos do tipo de caso do roteiro da área ou, sem tipo, a identidade e o
+  comprovante de endereço de cada autor; `docs.case_documents`, cada arquivo mandado, com a fonte, o estado, a sugestão
+  do OneJur, o que segurou a decisão (identidade ou conta em nome de outro, conta sem data legível), o que foi lido, a
+  corrida da IA, a aprovação e quem decidiu e como. O propósito de arquivo `case_document` (30 MB, PDF e fotos, HEIC
+  incluído) e as configurações `link_files_max` (60), `dispensable_days` (7) e `address_proof_months` (3).
+- **O link**: `api.link_upload_reserve` reserva o envio de um pedido (recusa o pedido resolvido, o 61º arquivo, o tipo e
+  o tamanho fora do propósito), o navegador manda o arquivo direto ao armazenamento, já diminuído quando é foto, e
+  `api.link_upload_finish` o entrega à medida e à conferência; `api.link_not_have` diz "não tenho" de um dispensável. A
+  página mostra, na ordem, o que falta de você (um botão por pedido, o motivo da recusa sob o que voltou), o que o
+  escritório está conferindo e o que já foi feito, e se atualiza sozinha enquanto algo está sendo conferido.
+- **A conferência** (`docs.check_document`, no trabalhador): o arquivo recusado pela medida volta ao cliente com o
+  motivo em palavras; o que o modelo lê vai à tarefa `caso.documento.conferencia`, e a regra `@onejur/rules/conferencia`
+  decide o que fazer da resposta: a conta de mais de três meses é recusada, a conta sem data, a conta e a identidade em
+  nome de outro esperam uma pessoa. O nome lido nunca preenche o cadastro; o CPF, o nascimento, a nacionalidade e o
+  endereço só preenchem o que está vazio, marcados como lidos do documento. O que a decisão `document_check` manda uma
+  pessoa ver espera como aprovação (`docs.check_decided` aplica a decisão), e a foto que o modelo não lê (HEIC, ou
+  maior que os 5 MB que ele aceita) espera uma pessoa, nunca recusada pelo limite do modelo.
+- **O cartão** "Documentos" no caso: cada pedido por pessoa, na ordem do que pede a pessoa, do trabalho do OneJur, do
+  cliente e do resolvido; abrir o arquivo por endereço assinado de 10 minutos; aceitar ou recusar com o motivo que o
+  cliente lê, com o segundo fator, decidindo a aprovação junto.
+- **A regra** `caso-v1` passa a ler os pedidos: o documento para decidir e a conferência que falhou ficam com o
+  escritório, a conferência em curso com o OneJur, o essencial devido com o cliente, e o dispensável espera "não tenho"
+  ou os 7 dias desde a primeira abertura do link.
+
+Testes: pgTAP `cases/documentos.sql` (51, com dois escritórios), a regra da conferência (11) e a do caso (29), a porta
+dos comandos e a costura do estado.
+
+Fica para depois, anotado: a medida da foto na chegada (CA-038), a normalização para os tribunais (CA-039), os momentos
+das provas (CA-043), o envio pelo escritório no cartão, a linha de atenção do documento parado, a escolha do escritório
+sobre a conta em nome de outro (CA-044) e a leitura do HEIC, que espera a normalização. A conferência não tem teste da
+porta com o armazenamento: o passeio a cobre.

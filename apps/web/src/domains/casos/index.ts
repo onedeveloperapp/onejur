@@ -1,12 +1,28 @@
 // The one door of the cases (docs/PLANO.md 5.1): another domain, a page or a route imports only this.
-export { endClientLink, makeClientLink, markLinkSent, openCase } from "./commands.ts";
+export {
+  decideDocument,
+  endClientLink,
+  finishLinkUpload,
+  makeClientLink,
+  markLinkSent,
+  openCase,
+  sayNotHave,
+  startLinkUpload,
+  type LinkUpload,
+} from "./commands.ts";
 export {
   CASE_VIEWS,
   readCaseChoices,
+  readCaseDocuments,
   readCases,
   readCaseTop,
   readLinkView,
   type CaseChoice,
+  type CaseDocument,
+  type CaseNeed,
+  type DocumentKind,
+  type LinkNeed,
+  type NeedState,
   type CaseCounts,
   type CaseLink,
   type CaseListQuery,

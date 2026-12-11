@@ -1,5 +1,6 @@
 // The reads of the cases (docs/PLANO.md F3; parity CA-001, CA-016, CA-017, CA-081): each part of a screen is one read,
 // pipelined in the request's one transaction with the viewer.
+import type { ScriptDocumentKind } from "@onejur/rules/area-script";
 import type { CaseLine, CaseStage, CaseStep, CaseTab, Holder } from "@onejur/rules/caso";
 import { asServer, read, type Claims, type Viewer } from "../../infra/db.ts";
 
@@ -142,7 +143,73 @@ export type LinkView =
       expires_at: string;
       person: { first_name: string } | null;
       case: { number: number; area: string | null; stage: CaseStage; holder: string | null; why: string | null } | null;
+      needs: LinkNeed[];
+      /** How many more files the link takes. */
+      files_left: number;
     };
+
+/** The states of a thing the case asks of its client. */
+export type NeedState = "owed" | "sending" | "checking" | "to_decide" | "accepted" | "refused" | "not_have";
+export type DocumentKind = ScriptDocumentKind;
+
+/** A thing the case asks, as its client sees it. */
+export interface LinkNeed {
+  id: string;
+  key: string;
+  /** The name the area's script asks it by; null for the identity and the proof of address asked by default. */
+  name: string | null;
+  kind: DocumentKind;
+  essential: boolean;
+  state: NeedState;
+  /** Refused: why, in words the client reads. */
+  reason: string | null;
+  /** How many files the client sent for it. */
+  sent: number;
+}
+
+/** A document of a case, as the firm's card reads it. */
+export interface CaseDocument {
+  id: string;
+  state: "checking" | "to_decide" | "accepted" | "refused" | "failed";
+  source: "client" | "firm";
+  suggestion: "accept" | "refuse" | null;
+  hold: "identity_other_name" | "address_other_name" | "address_day_unread" | null;
+  reason: string | null;
+  identified: string | null;
+  note: string | null;
+  name_on_document: string | null;
+  name_matches: "sim" | "nao" | "sem_nome" | null;
+  failed_code: string | null;
+  decided_how: "onejur" | "person" | null;
+  decided_by: string | null;
+  decided_at: string | null;
+  sent_at: string;
+  file: { name: string; mime: string; bucket: string; path: string; state: "reserved" | "stored" | "rejected" };
+}
+
+/** A thing the case asks, with the documents that answered it. */
+export interface CaseNeed {
+  id: string;
+  party: string | null;
+  person: string | null;
+  key: string;
+  name: string | null;
+  kind: DocumentKind;
+  essential: boolean;
+  state: NeedState;
+  state_since: string;
+  reason: string | null;
+  documents: CaseDocument[];
+}
+
+/** The documents card of a case: what it asks and what answered, in one read. */
+export async function readCaseDocuments(claims: Claims, id: string): Promise<CaseNeed[]> {
+  const { results } = await read(
+    claims,
+    (tx) => [tx<{ needs: CaseNeed[] }[]>`select api.case_documents(${id}::uuid) as needs`] as const,
+  );
+  return results[0][0]?.needs ?? [];
+}
 
 export interface LinkFirm {
   name: string;

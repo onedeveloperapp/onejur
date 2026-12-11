@@ -1,0 +1,39 @@
+-- The client's browser says the bytes of a document reached the upload address (parity CA-071): the worker measures
+-- them and OneJur checks the document (docs.check_document, on the interactive lane, which waits for the measure).
+-- Only a document of this link, while it is being sent; a second call answers the state it has. On the record and on
+-- the case's timeline as the client's.
+drop function if exists api.link_upload_finish(text, uuid);
+create or replace function api.link_upload_finish(p_token text, p_file uuid) returns text
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  s cases.client_link_state := private.client_link_open(p_token);
+  d docs.case_documents;
+  f docs.files;
+begin
+  select * into d from docs.case_documents x where x.file_id = p_file and x.link_id = s.id for update;
+  if not found then
+    raise exception 'file_not_found' using errcode = 'P0002';
+  end if;
+  if d.state <> 'sending' then
+    return d.state;
+  end if;
+  select * into f from docs.files x where x.id = d.file_id for update;
+  if f.state = 'reserved' and f.reserved_until <= now() then
+    raise exception 'reservation_expired' using errcode = '22023';
+  end if;
+  if f.state = 'reserved' then
+    update docs.files set finished_at = coalesce(finished_at, now()) where id = f.id;
+    perform private.enqueue('docs.file_measure', f.id::text, f.org_id, '{}'::jsonb, now());
+  end if;
+  update docs.case_documents set state = 'checking', sent_at = now() where id = d.id;
+  perform private.need_sync(d.need_id);
+  perform private.record_audit('docs.case_document_sent', d.org_id, 'case_document', d.id::text,
+    jsonb_build_object('kind', d.kind, 'source', 'client'));
+  perform private.record_event('case', d.case_id::text, d.org_id, 'case.document_sent',
+    jsonb_build_object('document', d.id, 'kind', d.kind));
+  perform private.enqueue('docs.check_document', d.id::text, d.org_id, '{}'::jsonb, now());
+  perform private.enqueue('cases.state', d.case_id::text, d.org_id);
+  return 'checking';
+end
+$$;

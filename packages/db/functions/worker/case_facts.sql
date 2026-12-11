@@ -22,6 +22,21 @@ as $$
                         from cases.client_link_state l where l.case_id = c.id
                         order by (l.ended_at is null) desc, l.made_at desc limit 1),
                        jsonb_build_object('state', 'none')),
+      -- What the case asks of its client, counted by where it stands; a document that is not essential, still owed,
+      -- is waited for dispensable_days from the client's first opening of the link, and then the case goes on.
+      'needs', (select jsonb_build_object(
+                  'total', count(*),
+                  'essential_owed', count(*) filter (where n.essential and n.state in ('owed', 'refused', 'sending')),
+                  'dispensable_owed', count(*) filter (where not n.essential and n.state in ('owed', 'refused', 'sending')),
+                  'checking', count(*) filter (where n.state = 'checking'),
+                  'to_decide', count(*) filter (where n.state = 'to_decide'),
+                  'failed', (select count(*) from docs.case_documents d where d.case_id = c.id and d.state = 'failed'),
+                  'owed_since', min(n.state_since) filter (where n.state in ('owed', 'refused')),
+                  'decide_since', min(n.state_since) filter (where n.state = 'to_decide'),
+                  'dispensable_until', (select l.opened_at + make_interval(days => coalesce(((select private.knobs()) ->> 'dispensable_days')::int, 7))
+                                        from cases.client_link_state l where l.case_id = c.id and l.opened_at is not null
+                                        order by l.opened_at limit 1))
+                from cases.needs n where n.case_id = c.id),
       'closed', case when c.stage in ('closed', 'refused')
                      then jsonb_build_object('by_one', c.closed_by_one, 'acknowledged', c.close_acked_at is not null)
                 end

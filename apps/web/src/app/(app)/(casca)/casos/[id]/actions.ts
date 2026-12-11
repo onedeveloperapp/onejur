@@ -1,9 +1,10 @@
 "use server";
 
-// The acts of the client's link on a case (parity CA-063, CA-064): made, sent and ended through the cases' commands,
-// which the database checks again. The token goes back to the person's screen this once and is never kept here.
+// The acts on a case (parity CA-063, CA-064, CA-040): the client's link made, sent and ended, and a document decided,
+// through the cases' commands, which the database checks again. The token goes back to the person's screen this once
+// and is never kept here.
 import { revalidatePath } from "next/cache";
-import { endClientLink, makeClientLink, markLinkSent } from "../../../../../domains/casos/index.ts";
+import { decideDocument, endClientLink, makeClientLink, markLinkSent } from "../../../../../domains/casos/index.ts";
 
 export type LinkOutcome<T> = { ok: true; data: T } | { ok: false; code: string };
 
@@ -26,4 +27,17 @@ export async function endClientLinkAction(caseId: string): Promise<LinkOutcome<n
   if (!ended.ok) return { ok: false, code: ended.code };
   revalidatePath(`/casos/${caseId}`);
   return { ok: true, data: null };
+}
+
+/** A person accepts or refuses a document of the case (parity CA-040); refusing says why to the client. */
+export async function decideDocumentAction(
+  caseId: string,
+  document: string,
+  accept: boolean,
+  reason: string,
+): Promise<LinkOutcome<{ state: "accepted" | "refused" }>> {
+  const decided = await decideDocument({ document, accept, reason });
+  if (!decided.ok) return { ok: false, code: decided.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: decided.data };
 }

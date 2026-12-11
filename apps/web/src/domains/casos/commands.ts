@@ -1,8 +1,11 @@
 // The commands of the cases (docs/PLANO.md F3). Each is one transaction through action(); the database checks the
 // firm, the second factor and the visit again, and writes the audit, the timeline and the job in the same transaction.
 import { READ_PERSON_FIELDS } from "@onejur/rules/reading";
+import type { TransactionSql } from "postgres";
 import { z } from "zod";
-import { action } from "../../infra/action.ts";
+import { action, refusalCode } from "../../infra/action.ts";
+import { asServer } from "../../infra/db.ts";
+import { objectStore } from "../../infra/storage.ts";
 
 const text = (max: number) => z.string().trim().max(max).optional().default("");
 const mark = z.object({ document: z.uuid(), kind: z.string().max(40) });
@@ -69,3 +72,85 @@ export const endClientLink = action(ofCase, async (input, { tx }) => {
   const [row] = await tx<{ ended: number }[]>`select api.client_link_end_now(${input.case}::uuid) as ended`;
   return { ended: row?.ended ?? 0 };
 });
+
+/**
+ * A person of the firm accepts or refuses a document of a case (parity CA-040): one OneJur left for them, one it
+ * decided, or one whose check failed. Refusing asks for the reason the client reads.
+ */
+export const decideDocument = action(
+  z.object({ document: z.uuid(), accept: z.boolean(), reason: z.string().trim().max(400).optional().default("") }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ state: "accepted" | "refused" }[]>`
+      select api.case_document_decide(${input.document}::uuid, ${input.accept}, ${input.reason}) as state`;
+    return { state: row?.state ?? (input.accept ? "accepted" : "refused") };
+  },
+);
+
+// ---------- The client's commands by the link's token (parity CA-071) ----------
+// The app's server role runs them, never a session; the token is resolved once by the database, which answers the
+// same refusal (link_closed) for any token that opens nothing now.
+
+const TOKEN = /^[A-Za-z0-9_-]{16,64}$/u;
+type Answer<T> = { ok: true; data: T } | { ok: false; code: string };
+
+async function byToken<T>(token: string, work: (tx: TransactionSql) => Promise<T>): Promise<Answer<T>> {
+  if (!TOKEN.test(token)) return { ok: false, code: "link_closed" };
+  try {
+    return { ok: true, data: await asServer(work) };
+  } catch (error) {
+    return { ok: false, code: refusalCode(error) };
+  }
+}
+
+const reserveInput = z.object({
+  need: z.uuid(),
+  name: z.string().trim().min(1).max(200),
+  mime: z.string().max(120),
+  bytes: z.number().int().positive(),
+});
+
+export interface LinkUpload {
+  fileId: string;
+  /** Where the browser PUTs the bytes, with no key. */
+  uploadUrl: string;
+}
+
+/**
+ * The client reserves the upload of a document the case asks of them and gets the address to send it to. The address
+ * is signed after the reservation committed: when Storage does not answer, the reservation expires by itself.
+ */
+export async function startLinkUpload(token: string, input: unknown): Promise<Answer<LinkUpload>> {
+  const parsed = reserveInput.safeParse(input);
+  if (!parsed.success) return { ok: false, code: "invalid" };
+  const reserved = await byToken(token, async (tx) => {
+    const [row] = await tx<{ file_id: string; bucket: string; path: string }[]>`
+      select file_id, bucket, path from api.link_upload_reserve(${token}, ${parsed.data.need}::uuid, ${parsed.data.name},
+        ${parsed.data.mime}, ${parsed.data.bytes})`;
+    if (!row) throw new Error("reserve_empty");
+    return row;
+  });
+  if (!reserved.ok) return reserved;
+  const signed = await objectStore(reserved.data.bucket).signUpload(reserved.data.path);
+  if (!signed.ok) return { ok: false, code: signed.code === "unavailable" ? "storage_unavailable" : "storage_refused" };
+  return { ok: true, data: { fileId: reserved.data.file_id, uploadUrl: signed.url } };
+}
+
+/** The bytes reached the address: OneJur measures and checks the document now. */
+export async function finishLinkUpload(token: string, fileId: unknown): Promise<Answer<{ state: string }>> {
+  const parsed = z.uuid().safeParse(fileId);
+  if (!parsed.success) return { ok: false, code: "invalid" };
+  return byToken(token, async (tx) => {
+    const [row] = await tx<{ state: string }[]>`select api.link_upload_finish(${token}, ${parsed.data}::uuid) as state`;
+    return { state: row?.state ?? "checking" };
+  });
+}
+
+/** The client does not have a document the case asks that is not essential: the case goes on without it. */
+export async function sayNotHave(token: string, need: unknown): Promise<Answer<{ state: string }>> {
+  const parsed = z.uuid().safeParse(need);
+  if (!parsed.success) return { ok: false, code: "invalid" };
+  return byToken(token, async (tx) => {
+    const [row] = await tx<{ state: string }[]>`select api.link_not_have(${token}, ${parsed.data}::uuid) as state`;
+    return { state: row?.state ?? "not_have" };
+  });
+}

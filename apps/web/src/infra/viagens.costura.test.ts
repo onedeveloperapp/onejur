@@ -1314,6 +1314,43 @@ const CALLS: Record<string, Call> = {
       expect(ended).toMatchObject({ ok: false, code: "case_not_found" });
     },
   },
+  "casos.readCaseDocuments": { kind: "loader", run: (d, who) => fn(d, "casos.readCaseDocuments")(who, randomUUID()) },
+  "casos.decideDocument": {
+    kind: "action",
+    run: async (d) => {
+      const decided = (await fn(d, "casos.decideDocument")({ document: randomUUID(), accept: true })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(decided).toMatchObject({ ok: false, code: "document_not_found" });
+    },
+  },
+  "casos.startLinkUpload": {
+    kind: "loader",
+    run: async (d) => {
+      const started = (await fn(d, "casos.startLinkUpload")(TOKEN, {
+        need: randomUUID(),
+        name: "rg.jpg",
+        mime: "image/jpeg",
+        bytes: 1000,
+      })) as { ok: boolean; code?: string };
+      expect(started).toMatchObject({ ok: false, code: "link_closed" });
+    },
+  },
+  "casos.finishLinkUpload": {
+    kind: "loader",
+    run: async (d) => {
+      const done = (await fn(d, "casos.finishLinkUpload")(TOKEN, randomUUID())) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "link_closed" });
+    },
+  },
+  "casos.sayNotHave": {
+    kind: "loader",
+    run: async (d) => {
+      const done = (await fn(d, "casos.sayNotHave")(TOKEN, randomUUID())) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "link_closed" });
+    },
+  },
   "casos.casesWords": none("casos.casesWords", "cases.title"),
   "casos.casesHas": none("casos.casesHas", "line.link_to_send"),
   "casos.casesRefusal": none("casos.casesRefusal", "cpf_invalid"),

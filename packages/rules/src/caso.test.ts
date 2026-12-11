@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { CASE_RULE_VERSION, type CaseFacts, caseFactsOf, caseState, stepOf } from "./caso.ts";
+import {
+  CASE_RULE_VERSION,
+  type CaseFacts,
+  caseFactsOf,
+  caseState,
+  NO_NEEDS,
+  type NeedsFacts,
+  stepOf,
+} from "./caso.ts";
 
 const opened = "2099-03-02T12:00:00.000Z";
+/** A new case: the identity and the proof of address of its claimant, owed since it opened. */
+const owing: NeedsFacts = { ...NO_NEEDS, total: 2, essentialOwed: 2, owedSince: opened };
 const facts = (over: Partial<CaseFacts> = {}): CaseFacts => ({
   stage: "documents",
   stageSince: opened,
@@ -12,10 +22,12 @@ const facts = (over: Partial<CaseFacts> = {}): CaseFacts => ({
   authors: 1,
   minors: 0,
   link: { state: "none", madeAt: null, sentAt: null, openedAt: null },
+  needs: owing,
   closed: null,
   ...over,
 });
 const day = (n: number) => new Date(Date.parse(opened) + n * 86_400_000).toISOString();
+const openLink = { state: "open" as const, madeAt: day(0), sentAt: day(1), openedAt: day(1) };
 
 // The rule as a table of facts and the answer expected (docs/PLANO.md F3, "testes de tabela").
 describe("caseState", () => {
@@ -75,6 +87,79 @@ describe("caseState", () => {
       holder: "client",
       why: "wait:client_documents",
       line: "client_documents",
+    },
+    {
+      name: "a refused document is the client's again, since it was refused",
+      facts: facts({ link: openLink, needs: { ...owing, essentialOwed: 1, checking: 0, owedSince: day(3) } }),
+      now: day(4),
+      holder: "client",
+      why: "wait:client_documents",
+      line: "client_documents",
+    },
+    {
+      name: "documents sent and being checked are OneJur's",
+      facts: facts({ link: openLink, needs: { ...owing, essentialOwed: 0, checking: 2, owedSince: null } }),
+      now: day(2),
+      holder: "platform",
+      why: "documents_checking",
+      line: "documents_checking",
+    },
+    {
+      name: "a document that waits for a person is the firm's to decide",
+      facts: facts({
+        link: openLink,
+        needs: { ...owing, essentialOwed: 0, toDecide: 1, owedSince: null, decideSince: day(2) },
+      }),
+      now: day(3),
+      holder: "firm",
+      why: "wait:documents_to_decide",
+      line: "documents_to_decide",
+    },
+    {
+      name: "a check that failed waits for a person",
+      facts: facts({ link: openLink, needs: { ...owing, essentialOwed: 0, failed: 1, checking: 1, owedSince: null } }),
+      now: day(3),
+      holder: "firm",
+      why: "wait:documents_to_decide",
+      line: "document_check_failed",
+    },
+    {
+      name: "only a document that is not essential owed: the client's, while its days last",
+      facts: facts({
+        link: openLink,
+        needs: { ...owing, essentialOwed: 0, dispensableOwed: 1, owedSince: day(0), dispensableUntil: day(8) },
+      }),
+      now: day(3),
+      holder: "client",
+      why: "wait:client_dispensable",
+      line: "client_dispensable",
+    },
+    {
+      name: "once its days end, the case goes on without it",
+      facts: facts({
+        link: openLink,
+        needs: { ...owing, essentialOwed: 0, dispensableOwed: 1, owedSince: day(0), dispensableUntil: day(8) },
+      }),
+      now: day(9),
+      holder: "platform",
+      why: "documents_done",
+      line: "papers_next",
+    },
+    {
+      name: "everything settled: what comes next is OneJur's",
+      facts: facts({ link: openLink, needs: { ...NO_NEEDS, total: 2 } }),
+      now: day(3),
+      holder: "platform",
+      why: "documents_done",
+      line: "papers_next",
+    },
+    {
+      name: "a case that asks nothing needs no link to go on",
+      facts: facts({ needs: NO_NEEDS }),
+      now: day(0),
+      holder: "platform",
+      why: "documents_done",
+      line: "papers_next",
     },
     {
       name: "a closed case is with nobody",
@@ -157,6 +242,7 @@ describe("caseFactsOf", () => {
       authors: 2,
       minors: 1,
       link: { state: "open", made_at: opened, sent_at: opened, opened_at: null, expires_at: opened },
+      needs: { total: 2, essential_owed: 2, owed_since: opened },
       closed: null,
     });
     assert.deepEqual(
@@ -173,6 +259,25 @@ describe("caseFactsOf", () => {
     assert.equal(caseFactsOf(null), null);
     assert.equal(caseFactsOf({ stage: "nowhere", stage_since: opened, opened_at: opened }), null);
     assert.equal(caseFactsOf({ stage: "documents", stage_since: "never", opened_at: opened }), null);
+  });
+  it("changes by itself when a document that is not essential stops being waited for", () => {
+    const waiting = facts({
+      link: { ...openLink, expiresAt: day(30) },
+      needs: { ...owing, essentialOwed: 0, dispensableOwed: 1, owedSince: day(0), dispensableUntil: day(5) },
+    });
+    assert.equal(caseState(waiting, day(2)).nextChangeAt, day(5));
+  });
+  it("says OneJur's check beside the client's wait, and the firm's decision as the firm's", () => {
+    const both = caseState(
+      facts({ link: openLink, needs: { ...owing, essentialOwed: 1, checking: 1, toDecide: 1, decideSince: day(2) } }),
+      day(3),
+    );
+    assert.equal(both.holder, "client");
+    assert.deepEqual(
+      both.lines.map((line) => `${line.owner}:${line.code}`),
+      ["client:client_documents", "firm:documents_to_decide", "platform:documents_checking"],
+    );
+    assert.deepEqual(both.tabMarks, { documentos: 1 });
   });
   it("changes by itself when an open link's days end, if that comes before the case stops", () => {
     const open = { state: "open" as const, madeAt: day(0), sentAt: day(0), openedAt: null };

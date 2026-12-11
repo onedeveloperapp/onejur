@@ -82,6 +82,8 @@ describe.skipIf(!url)("the state of a case", () => {
       await admin`
         insert into cases.parties (case_id, org_id, person_id, role)
         values (${opened!.id}, ${firm!.id}, ${who!.id}, 'author')`;
+      // What open_case writes after the author: what the case asks of them.
+      await admin`select private.case_needs_write(${opened!.id})`;
     }
     await admin`select private.enqueue('cases.state', ${opened!.id}, ${firm!.id}::uuid)`;
     return opened!.id;

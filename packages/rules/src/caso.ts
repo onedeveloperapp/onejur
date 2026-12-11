@@ -59,6 +59,39 @@ export interface LinkFacts {
   expiresAt?: string | null;
 }
 
+/** What the case asks of its client, counted by where it stands (parity CA-037). */
+export interface NeedsFacts {
+  total: number;
+  /** Essential documents still owed (never sent, refused, or on their way). */
+  essentialOwed: number;
+  /** Documents that are not essential, still owed: waited for until `dispensableUntil`, then the case goes on. */
+  dispensableOwed: number;
+  /** Documents OneJur is checking. */
+  checking: number;
+  /** Documents whose check waits for a person of the firm. */
+  toDecide: number;
+  /** Documents whose check could not be done: a person looks at them. */
+  failed: number;
+  /** Since when the oldest owed document is owed (or was refused). */
+  owedSince: string | null;
+  /** Since when the oldest document waits for a person. */
+  decideSince: string | null;
+  /** Until when a document that is not essential is waited for; null before the client opened the link. */
+  dispensableUntil: string | null;
+}
+
+export const NO_NEEDS: NeedsFacts = {
+  total: 0,
+  essentialOwed: 0,
+  dispensableOwed: 0,
+  checking: 0,
+  toDecide: 0,
+  failed: 0,
+  owedSince: null,
+  decideSince: null,
+  dispensableUntil: null,
+};
+
 /** What the rule reads of a case: ids and instants, never a person's words. */
 export interface CaseFacts {
   stage: CaseStage;
@@ -70,6 +103,7 @@ export interface CaseFacts {
   authors: number;
   minors: number;
   link: LinkFacts;
+  needs: NeedsFacts;
   /** Set when the case ended: whether OneJur ended it and whether a person of the firm acknowledged it. */
   closed: { byOne: boolean; acknowledged: boolean } | null;
 }
@@ -155,6 +189,47 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
   }
 
   const lines: CaseLine[] = [];
+  const needs = facts.needs;
+  const nowMs = Date.parse(now);
+  const later = (a: string | null, b: string | null) =>
+    a === null ? b : b === null ? a : Date.parse(a) >= Date.parse(b) ? a : b;
+  // A document that is not essential holds the case while it is waited for: before the client opened the link, and
+  // until its days end after that.
+  const dispensableWaits =
+    needs.dispensableOwed > 0 && (needs.dispensableUntil === null || Date.parse(needs.dispensableUntil) > nowMs);
+  const clientOwes = needs.essentialOwed > 0 || dispensableWaits;
+
+  if (needs.toDecide > 0) {
+    lines.push({
+      kind: "holds",
+      owner: "firm",
+      code: "documents_to_decide",
+      tab: "documentos",
+      card: "documentos",
+      since: needs.decideSince,
+    });
+  }
+  if (needs.failed > 0) {
+    lines.push({
+      kind: "holds",
+      owner: "firm",
+      code: "document_check_failed",
+      tab: "documentos",
+      card: "documentos",
+      since: null,
+    });
+  }
+  if (needs.checking > 0) {
+    lines.push({
+      kind: "doing",
+      owner: "platform",
+      code: "documents_checking",
+      tab: "documentos",
+      card: "documentos",
+      since: null,
+    });
+  }
+
   let holder: Holder;
   let why: string;
   let since: string;
@@ -162,14 +237,17 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
     holder = "firm";
     why = "wait:author_missing";
     since = facts.openedAt;
-    lines.push({ kind: "holds", owner: "firm", code: "author_missing", tab: "cliente", card: "pessoas", since });
-  } else if (facts.link.state !== "open" || (facts.link.sentAt === null && facts.link.openedAt === null)) {
+    lines.unshift({ kind: "holds", owner: "firm", code: "author_missing", tab: "cliente", card: "pessoas", since });
+  } else if (
+    clientOwes &&
+    (facts.link.state !== "open" || (facts.link.sentAt === null && facts.link.openedAt === null))
+  ) {
     // Until OneJur writes to clients on the firm's WhatsApp, the firm sends the link it copies: a link made and not yet
     // sent is still the firm's to send.
     holder = "firm";
     why = facts.link.state === "ended" ? "wait:link_ended" : "wait:link_to_send";
     since = facts.link.state === "open" ? (facts.link.madeAt ?? facts.openedAt) : (facts.link.sentAt ?? facts.openedAt);
-    lines.push({
+    lines.unshift({
       kind: "holds",
       owner: "firm",
       code: facts.link.state === "ended" ? "link_ended" : "link_to_send",
@@ -177,33 +255,59 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       card: "link",
       since,
     });
-  } else if (facts.link.openedAt === null) {
+  } else if (clientOwes && facts.link.openedAt === null) {
     holder = "client";
     why = "wait:link_not_opened";
     since = facts.link.sentAt ?? facts.openedAt;
-    lines.push({ kind: "holds", owner: "client", code: "link_not_opened", tab: "cliente", card: "link", since });
-  } else {
+    lines.unshift({ kind: "holds", owner: "client", code: "link_not_opened", tab: "cliente", card: "link", since });
+  } else if (clientOwes) {
     holder = "client";
-    why = "wait:client_documents";
-    since = facts.link.openedAt;
-    lines.push({
+    const essential = needs.essentialOwed > 0;
+    why = essential ? "wait:client_documents" : "wait:client_dispensable";
+    since = later(facts.link.openedAt, needs.owedSince) ?? facts.openedAt;
+    lines.unshift({
       kind: "holds",
       owner: "client",
-      code: "client_documents",
+      code: essential ? "client_documents" : "client_dispensable",
       tab: "documentos",
       card: "documentos",
       since,
     });
+  } else if (needs.toDecide > 0 || needs.failed > 0) {
+    holder = "firm";
+    why = "wait:documents_to_decide";
+    since = needs.decideSince ?? facts.stageSince;
+  } else if (needs.checking > 0) {
+    holder = "platform";
+    why = "documents_checking";
+    since = facts.stageSince;
+  } else {
+    // Everything the case asks is settled: what comes next is OneJur's (the papers the client signs).
+    holder = "platform";
+    why = "documents_done";
+    since = facts.stageSince;
+    lines.push({
+      kind: "will",
+      owner: "platform",
+      code: "papers_next",
+      tab: "documentos",
+      card: "documentos",
+      since: null,
+    });
   }
 
   const stagnantAfter = plusDays(since, holder === "client" ? CLIENT_STALE_DAYS : FIRM_STALE_DAYS);
-  if (Date.parse(stagnantAfter) <= Date.parse(now)) flags.push("stagnant");
+  if (Date.parse(stagnantAfter) <= nowMs) flags.push("stagnant");
   return {
     ...base,
     holder,
     why,
     stagnantAfter,
-    nextChangeAt: nextOf(now, [stagnantAfter, facts.link.state === "open" ? (facts.link.expiresAt ?? null) : null]),
+    nextChangeAt: nextOf(now, [
+      stagnantAfter,
+      facts.link.state === "open" ? (facts.link.expiresAt ?? null) : null,
+      dispensableWaits ? needs.dispensableUntil : null,
+    ]),
     lines,
     tabMarks: marksOf(lines),
   };
@@ -252,6 +356,23 @@ export function caseFactsOf(raw: unknown): CaseFacts | null {
       openedAt: iso(link.opened_at),
       expiresAt: iso(link.expires_at),
     },
+    needs: needsOf(r.needs, iso, count),
     closed: closed ? { byOne: closed.by_one === true, acknowledged: closed.acknowledged === true } : null,
+  };
+}
+
+function needsOf(raw: unknown, iso: (value: unknown) => string | null, count: (value: unknown) => number): NeedsFacts {
+  if (!raw || typeof raw !== "object") return NO_NEEDS;
+  const n = raw as Record<string, unknown>;
+  return {
+    total: count(n.total),
+    essentialOwed: count(n.essential_owed),
+    dispensableOwed: count(n.dispensable_owed),
+    checking: count(n.checking),
+    toDecide: count(n.to_decide),
+    failed: count(n.failed),
+    owedSince: iso(n.owed_since),
+    decideSince: iso(n.decide_since),
+    dispensableUntil: iso(n.dispensable_until),
   };
 }

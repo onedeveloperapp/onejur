@@ -131,5 +131,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('cases.case_opened', array['person'], 'Abriu um caso à mão.'),
   ('cases.client_link_made', array['person'], 'Fez o link do cliente de um caso.'),
   ('cases.client_link_sent', array['person'], 'Mandou ao cliente o link do caso.'),
-  ('cases.client_link_ended', array['person'], 'Encerrou o link do cliente de um caso.')
+  ('cases.client_link_ended', array['person'], 'Encerrou o link do cliente de um caso.'),
+  ('docs.case_document_sent', array['client', 'person'], 'Mandou um documento de um caso.'),
+  ('docs.case_document_decided', array['person', 'ai', 'system'], 'Aceitou ou recusou um documento de um caso.'),
+  ('cases.need_not_have', array['client'], 'Disse que não tem um documento que o caso pede e que não é essencial.')
 on conflict (action) do update set actor_types = excluded.actor_types, description = excluded.description;

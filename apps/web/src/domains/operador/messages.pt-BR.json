@@ -758,6 +758,8 @@
   "job.core.support_request": "Pedir acesso para o suporte",
   "job.custody.code_expire": "Vencimento de um código do tribunal",
   "job.custody.rekey": "Trocar a chave do cofre",
+  "job.docs.check_decided": "Aplicar a decisão sobre um documento do caso",
+  "job.docs.check_document": "Conferir um documento enviado pelo cliente",
   "job.docs.expire_reservation": "Encerrar um envio de arquivo que não veio",
   "job.docs.file_measure": "Conferir um arquivo enviado",
   "job.docs.take_back_upload": "Recolher um arquivo que ninguém usou",

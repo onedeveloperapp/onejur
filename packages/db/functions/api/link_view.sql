@@ -68,7 +68,18 @@ begin
              from cases.cases c
              left join core.firm_areas ar on ar.id = c.area_id
              left join cases.case_state st on st.case_id = c.id
-             where c.id = s.case_id)
+             where c.id = s.case_id),
+    -- What the case asks of this client (theirs and the case's own), each with where it stands and, refused, the
+    -- reason they read; never another claimant's.
+    'needs', coalesce((select jsonb_agg(jsonb_build_object(
+                         'id', n.id, 'key', n.key, 'name', n.name, 'kind', n.kind, 'essential', n.essential,
+                         'state', n.state, 'reason', n.reason,
+                         'sent', (select count(*) from docs.case_documents d where d.need_id = n.id and d.state <> 'sending'))
+                         order by n.essential desc, n.created_at, n.key)
+                       from cases.needs n
+                       where n.case_id = s.case_id and (n.party_id = s.party_id or n.party_id is null)), '[]'::jsonb),
+    'files_left', greatest(0, coalesce(((select private.knobs()) ->> 'link_files_max')::int, 60)
+                              - (select count(*) from docs.case_documents d where d.link_id = s.id))
   );
 end
 $$;

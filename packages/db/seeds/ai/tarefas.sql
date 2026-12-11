@@ -96,3 +96,8 @@ insert into ai.autonomy_decisions (key, stage, position, task, modes, default_mo
 on conflict (key) do update set stage = excluded.stage, position = excluded.position, task = excluded.task,
   modes = excluded.modes, default_mode = excluded.default_mode, module_key = excluded.module_key,
   lawyer_act = excluded.lawyer_act;
+
+-- The answers that waited for a person go back to their domain by a kind of work (ai.tasks.on_decided): the check of
+-- a document of a case, to the document (parity CA-040).
+update ai.tasks set on_decided = 'docs.check_decided'
+where key = 'caso.documento.conferencia' and on_decided is distinct from 'docs.check_decided';

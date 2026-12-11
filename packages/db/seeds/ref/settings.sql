@@ -97,3 +97,12 @@ on conflict (key) do nothing;
 -- The client's link (parity CA-063): how many days a link stays open once made.
 insert into ref.settings (key, value) values ('client_link_days', '30'::jsonb)
 on conflict (key) do nothing;
+
+-- The documents of a case by the link (parity CA-037, CA-044, CA-071): how many files a link takes, how many days a
+-- document that is not essential is waited for before the case goes on without it, and how many months old a proof
+-- of address may be.
+insert into ref.settings (key, value) values
+  ('link_files_max', '60'::jsonb),
+  ('dispensable_days', '7'::jsonb),
+  ('address_proof_months', '3'::jsonb)
+on conflict (key) do nothing;

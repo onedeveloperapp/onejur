@@ -6,6 +6,9 @@
 // checks. What came of it is said in the island's own line, in the words the form gives back; what was read stays
 // editable in the form. It asks the reading again every second and a half, for two minutes at most after the act.
 import { putSigned } from "@onejur/storage/put";
+import { smaller } from "./smaller.ts";
+
+export { smaller };
 import { useEffect, useId, useRef, useState } from "react";
 import { buttonClass } from "./button.tsx";
 
@@ -43,32 +46,10 @@ export interface ReadDocumentWords {
 
 const TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
 const WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-/** The longest side and the most bytes a photo goes with: the model reads it as well, and it goes faster. */
-const LONGEST = 2000;
-const MOST_IMAGE_BYTES = 3_500_000;
 const EVERY_MS = 1_500;
 const AT_MOST_MS = 120_000;
 
 const now = () => Date.now();
-
-/** A photo made smaller (a JPEG of 2000 pixels at most) when it is larger than that; anything else as it is. */
-export async function smaller(file: File): Promise<Blob> {
-  if (!file.type.startsWith("image/")) return file;
-  const bitmap = await createImageBitmap(file).catch(() => null);
-  if (!bitmap) return file;
-  const scale = Math.min(1, LONGEST / Math.max(bitmap.width, bitmap.height));
-  if (scale === 1 && file.size <= MOST_IMAGE_BYTES) {
-    bitmap.close();
-    return file;
-  }
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
-  return blob ?? file;
-}
 
 type Step = { at: "idle" } | { at: "sending" } | { at: "reading" } | { at: "said"; text: string; error: boolean };
 
