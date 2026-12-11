@@ -7,6 +7,10 @@ grant execute on function api.case_choices() to authenticated;
 grant execute on function api.open_case(uuid, jsonb, jsonb, text) to authenticated;
 grant execute on function api.cases_list(text, uuid, text, int, int) to authenticated;
 grant execute on function api.cases_counts(uuid) to authenticated;
+grant execute on function api.people_list(text, text, int, int) to authenticated;
+grant execute on function api.people_counts() to authenticated;
+grant execute on function api.person_page(uuid) to authenticated;
+grant execute on function api.search_everything(text) to authenticated;
 grant execute on function api.case_top(uuid) to authenticated;
 grant execute on function
   worker.case_facts(uuid),

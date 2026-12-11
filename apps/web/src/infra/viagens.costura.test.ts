@@ -1301,6 +1301,22 @@ const CALLS: Record<string, Call> = {
       fn(d, "casos.readCases")(who, { view: "abertos", area: null, query: "Viagens", page: 1, size: 25 }),
   },
   "casos.readCaseTop": { kind: "loader", run: (d, who) => fn(d, "casos.readCaseTop")(who, randomUUID()) },
+  "casos.readPeople": {
+    kind: "loader",
+    run: (d, who) => fn(d, "casos.readPeople")(who, { view: "todos", query: "Viagens", page: 1, size: 25 }),
+  },
+  "casos.readPerson": { kind: "loader", run: (d, who) => fn(d, "casos.readPerson")(who, randomUUID()) },
+  "casos.searchEverything": { kind: "loader", run: (d, who) => fn(d, "casos.searchEverything")(who, "Viagens") },
+  "casos.openCaseFor": {
+    kind: "action",
+    run: async (d) => {
+      const opened = (await fn(d, "casos.openCaseFor")({ area: randomUUID(), person: randomUUID(), note: "" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(opened.ok).toBe(false);
+    },
+  },
   "casos.openCase": {
     kind: "action",
     run: async (d) => {
@@ -1449,6 +1465,7 @@ const CALLS: Record<string, Call> = {
   "casos.casesRefusals": none("casos.casesRefusals", ["cpf_invalid"]),
   "casos.casesDay": none("casos.casesDay", "2099-01-01"),
   "casos.casesCpf": none("casos.casesCpf", "52998224725"),
+  "casos.casesCpfMiddle": none("casos.casesCpfMiddle", "52998224725"),
 };
 
 function budgetOf(name: string, kind: Exclude<Call["kind"], "none">): number {

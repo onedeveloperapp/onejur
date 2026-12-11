@@ -58,6 +58,9 @@ begin
   returning id into v_case;
   insert into cases.parties (case_id, org_id, person_id, role, added_by)
   values (v_case, v_firm, v_person, 'author', auth.uid());
+  -- Who a case is for is the firm's client from now on (parity CA-092).
+  update core.people set funnel_stage = 'client', funnel_since = now(), updated_at = now()
+    where id = v_person and funnel_stage <> 'client';
   perform private.case_needs_write(v_case);
 
   perform private.record_event('case', v_case::text, v_firm, 'case.opened', jsonb_build_object('origin', 'hand'));

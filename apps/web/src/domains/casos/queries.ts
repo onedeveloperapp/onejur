@@ -328,3 +328,162 @@ export async function readLinkView(token: string, count: boolean): Promise<LinkV
   const rows = await asServer((tx) => tx<{ view: LinkView }[]>`select api.link_view(${token}, ${count}) as view`);
   return rows[0]?.view ?? { state: "none" };
 }
+
+// ---------- The firm's people (parity CA-092, CA-096, CA-097): the list by stage of the funnel, a person's page in
+// one read, and the search at the top of the logged area.
+
+/** The stages of the funnel kept on each person, and the list's views over them. */
+export const FUNNEL_STAGES = ["client", "lead", "unqualified", "contact"] as const;
+export type FunnelStage = (typeof FUNNEL_STAGES)[number];
+export const PEOPLE_VIEWS = ["todos", ...FUNNEL_STAGES] as const;
+export type PeopleView = (typeof PEOPLE_VIEWS)[number];
+
+export interface PersonRow {
+  id: string;
+  full_name: string;
+  cpf: string | null;
+  phone: string | null;
+  funnel_stage: FunnelStage;
+  open_cases: number;
+  closed_cases: number;
+  total: string;
+}
+
+export type PeopleCounts = Record<PeopleView, number>;
+
+export interface PeopleQuery {
+  view: PeopleView;
+  query: string | null;
+  page: number;
+  size: number;
+}
+
+export async function readPeople(
+  claims: Claims,
+  q: PeopleQuery,
+): Promise<{ viewer: Viewer; rows: PersonRow[]; counts: PeopleCounts }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) =>
+      [
+        tx<PersonRow[]>`select * from api.people_list(${q.view}, ${q.query}, ${q.page}, ${q.size})`,
+        tx<Record<PeopleView, string>[]>`select * from api.people_counts()`,
+      ] as const,
+  );
+  const raw = results[1][0];
+  const counts = Object.fromEntries(PEOPLE_VIEWS.map((v) => [v, Number(raw?.[v] ?? 0)])) as PeopleCounts;
+  return { viewer, rows: results[0], counts };
+}
+
+/** A field of the record read from a document: which document, of what kind. */
+export interface ReadMark {
+  document: string;
+  kind: string;
+}
+
+export interface PersonRecord {
+  id: string;
+  full_name: string;
+  cpf: string | null;
+  birth_date: string | null;
+  nationality: string | null;
+  marital_status: string | null;
+  profession: string | null;
+  email: string | null;
+  phone: string | null;
+  postal_code: string | null;
+  street: string | null;
+  address_number: string | null;
+  complement: string | null;
+  district: string | null;
+  city: string | null;
+  uf: string | null;
+  read: Record<string, ReadMark>;
+  funnel_stage: FunnelStage;
+  funnel_since: string;
+  created_at: string;
+}
+
+export interface PersonCase {
+  id: string;
+  number: number;
+  area: string | null;
+  stage: CaseStage;
+  holder: Holder | null;
+  why: string | null;
+  stagnant: boolean;
+  opened_at: string;
+}
+
+export interface PersonDocument {
+  id: string;
+  name: string;
+  state: string;
+  case: string;
+  number: number;
+  sent_at: string;
+  file: { name: string; mime: string; bucket: string; path: string; state: string };
+}
+
+export interface PersonPaper {
+  id: string;
+  kind: "power_of_attorney";
+  state: "issuing" | "incomplete" | "failed" | "issued" | "cancelled";
+  case: string;
+  number: number;
+  signed: boolean;
+  since: string;
+}
+
+export interface PersonPage {
+  person: PersonRecord;
+  cases: PersonCase[];
+  documents: PersonDocument[];
+  papers: PersonPaper[];
+}
+
+/** A person's page and what a case may be of, in one read; null page for a person not of the reader's firm. */
+export async function readPerson(
+  claims: Claims,
+  id: string,
+): Promise<{ viewer: Viewer; page: PersonPage | null; choices: CaseChoice[] }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) =>
+      [
+        tx<{ page: PersonPage | null }[]>`select api.person_page(${id}::uuid) as page`,
+        tx<CaseChoice[]>`select * from api.case_choices()`,
+      ] as const,
+  );
+  return { viewer, page: results[0][0]?.page ?? null, choices: results[1] };
+}
+
+export interface FoundPerson {
+  id: string;
+  full_name: string;
+  cpf: string | null;
+  funnel_stage: FunnelStage;
+}
+
+export interface FoundCase {
+  id: string;
+  number: number;
+  people: string | null;
+  area: string | null;
+  stage: CaseStage;
+  holder: Holder | null;
+}
+
+export interface Found {
+  people: FoundPerson[];
+  cases: FoundCase[];
+}
+
+/** The search at the top: people first, then cases; nothing for fewer than two letters. */
+export async function searchEverything(claims: Claims, query: string): Promise<{ viewer: Viewer; found: Found }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ found: Found | null }[]>`select api.search_everything(${query.slice(0, 80)}) as found`] as const,
+  );
+  return { viewer, found: results[0][0]?.found ?? { people: [], cases: [] } };
+}

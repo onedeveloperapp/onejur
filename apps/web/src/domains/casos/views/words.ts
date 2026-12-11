@@ -55,3 +55,8 @@ export function day(value: string): string {
 export function cpf(value: string): string {
   return value.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/u, "$1.$2.$3-$4");
 }
+
+/** A CPF shown by its middle (parity CA-092): the first three and the last two digits hidden. */
+export function cpfMiddle(value: string): string {
+  return value.replace(/^\d{3}(\d{3})(\d{3})\d{2}$/u, "***.$1.$2-**");
+}

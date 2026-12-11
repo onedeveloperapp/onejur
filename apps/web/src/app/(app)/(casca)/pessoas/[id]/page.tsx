@@ -1,0 +1,287 @@
+// A person's page (parity CA-096; docs/PLANO.md 4.3: one read): who they are to the firm and since when, their record
+// with what OneJur read of a document marked per field, their cases with whom each is with, the documents they sent
+// and the papers issued for them; and "Abrir um caso para esta pessoa", which asks only what is new. The conversations
+// join with the attendance (F4).
+import { AddressBookIcon, BriefcaseIcon, FilesIcon, SignatureIcon } from "@phosphor-icons/react/ssr";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  casesCpf as cpf,
+  casesDay as day,
+  casesRefusals,
+  casesWords as t,
+  readPerson,
+  type CasosKey,
+  type PersonCase,
+  type PersonDocument,
+  type PersonRecord,
+} from "../../../../../domains/casos/index.ts";
+import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
+import { currentClaims } from "../../../../../infra/session.ts";
+import { objectStore } from "../../../../../infra/storage.ts";
+import { initials } from "../../../../../ui/avatar.tsx";
+import { Card, CardTitle } from "../../../../../ui/card.tsx";
+import { CardFailed } from "../../../../../ui/card-failed.tsx";
+import { Chip } from "../../../../../ui/chip.tsx";
+import { cn } from "../../../../../ui/cn.ts";
+import { EmptyState } from "../../../../../ui/empty-state.tsx";
+import { LiveLine } from "../../../../../ui/live-line.tsx";
+import { liveWords } from "../../../../../ui/live-words.ts";
+import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { TINT, type Tone } from "../../../../../ui/tone.ts";
+import { say } from "../../../../../ui/words.ts";
+import { STAGE_TONE } from "../stage.ts";
+import { OpenFor } from "./open-for.tsx";
+
+export const metadata = { title: say("frame.menu.pessoas") };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+const OPEN_SECONDS = 600;
+const HOLDER_TONE: Record<string, Tone> = {
+  client: "info",
+  firm: "warning",
+  platform: "primary",
+  court: "neutral",
+  closed: "neutral",
+};
+const DOC_TONE: Record<string, Tone> = {
+  checking: "primary",
+  to_decide: "warning",
+  accepted: "success",
+  refused: "neutral",
+  failed: "warning",
+};
+
+/** The lines of the record that have a value; a missing value hides its line. */
+function fieldsOf(person: PersonRecord): { key: string; label: string; value: string; read: boolean }[] {
+  const address = [
+    [person.street, person.address_number].filter(Boolean).join(", "),
+    person.complement,
+    person.district,
+    [person.city, person.uf].filter(Boolean).join("/"),
+    person.postal_code ? `CEP ${person.postal_code.replace(/^(\d{5})(\d{3})$/u, "$1-$2")}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const lines: { key: string; value: string | null; read: boolean }[] = [
+    { key: "cpf", value: person.cpf ? cpf(person.cpf) : null, read: Boolean(person.read.cpf) },
+    {
+      key: "birth_date",
+      value: person.birth_date ? day(person.birth_date) : null,
+      read: Boolean(person.read.birth_date),
+    },
+    { key: "nationality", value: person.nationality, read: Boolean(person.read.nationality) },
+    { key: "marital_status", value: person.marital_status, read: false },
+    { key: "profession", value: person.profession, read: false },
+    { key: "phone", value: person.phone, read: false },
+    { key: "email", value: person.email, read: false },
+    {
+      key: "address",
+      value: address || null,
+      read: ["street", "postal_code", "city"].some((field) => Boolean(person.read[field])),
+    },
+  ];
+  return lines
+    .filter((line): line is { key: string; value: string; read: boolean } => Boolean(line.value))
+    .map((line) => ({ ...line, label: t(`person.field.${line.key}` as CasosKey) }));
+}
+
+function holderOf(row: PersonCase): { word: string; tone: Tone } {
+  if (row.stage === "closed" || row.stage === "refused") return { word: t(`stage.${row.stage}`), tone: "neutral" };
+  if (!row.holder) return { word: t("cases.updating"), tone: "primary" };
+  return { word: t(`holder.${row.holder}`), tone: HOLDER_TONE[row.holder] ?? "neutral" };
+}
+
+async function openUrl(doc: PersonDocument): Promise<string | null> {
+  if (doc.file.state !== "stored") return null;
+  const signed = await objectStore(doc.file.bucket)
+    .signDownload(doc.file.path, OPEN_SECONDS, doc.file.name)
+    .catch(() => null);
+  return signed?.ok ? signed.url : null;
+}
+
+export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const read = await readPerson(claims, id).catch(() => null);
+  if (!read || !read.viewer.ok) {
+    return (
+      <>
+        <PageHeader title={t("people.title")} />
+        <CardFailed what={t("person.what")} />
+      </>
+    );
+  }
+  if (!read.page) notFound();
+  const { person, cases, documents, papers } = read.page;
+  const fields = fieldsOf(person);
+  const urls = await Promise.all(documents.map(openUrl));
+  const choices = read.choices.map((c) => ({ value: c.area_id, label: c.name }));
+  const stage = t(`people.stage.${person.funnel_stage}`);
+
+  return (
+    <>
+      <nav className="text-sm">
+        <Link href="/pessoas" className="text-text-secondary-dark">
+          {t("person.back")}
+        </Link>
+      </nav>
+      <div className="flex flex-wrap items-center gap-4">
+        <span
+          aria-hidden
+          className={cn(
+            "text-text-primary inline-flex size-14 shrink-0 items-center justify-center rounded-full text-lg font-bold",
+            TINT[STAGE_TONE[person.funnel_stage]],
+          )}
+        >
+          {initials(person.full_name)}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <PageHeader title={person.full_name} aside={<LiveLine words={liveWords()} />} />
+          <span className="flex flex-wrap items-center gap-2 text-sm">
+            <Chip tone={STAGE_TONE[person.funnel_stage]}>{stage}</Chip>
+            <span className="text-text-muted">{t("person.since", { stage, day: day(person.funnel_since) })}</span>
+          </span>
+        </div>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <Card>
+          <CardTitle icon={<AddressBookIcon size={22} aria-hidden />} hint={t("person.data_hint")}>
+            {t("person.data")}
+          </CardTitle>
+          {fields.length === 0 ? (
+            <p className="text-text-secondary-dark m-0 text-sm">{t("person.data_none")}</p>
+          ) : (
+            <dl className="m-0 flex flex-col gap-3">
+              {fields.map((field) => (
+                <div key={field.key} className="flex flex-col gap-0.5">
+                  <dt className="text-text-muted text-xs">{field.label}</dt>
+                  <dd className="text-text-primary m-0 flex flex-wrap items-center gap-2 text-sm">
+                    {field.value}
+                    {field.read ? <Chip tone="neutral">{t("person.read_mark")}</Chip> : null}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </Card>
+        <Card>
+          <CardTitle icon={<BriefcaseIcon size={22} aria-hidden />}>{t("person.cases")}</CardTitle>
+          {cases.length === 0 ? (
+            <p className="text-text-secondary-dark m-0 text-sm">{t("person.cases_none")}</p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col p-0">
+              {cases.map((row) => {
+                const holder = holderOf(row);
+                return (
+                  <li
+                    key={row.id}
+                    className="border-grey-100 flex flex-wrap items-center justify-between gap-2 border-t py-3 first:border-t-0 first:pt-0"
+                  >
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <Link href={`/casos/${row.id}`} className="text-text-primary font-semibold">
+                        {t("person.case_line", { number: row.number })}
+                      </Link>
+                      <span className="text-text-muted text-xs">
+                        {[row.area, day(row.opened_at)].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Chip tone={holder.tone}>{holder.word}</Chip>
+                      {row.stagnant ? <Chip tone="warning">{t("cases.stagnant")}</Chip> : null}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {choices.length > 0 ? (
+            <OpenFor
+              person={person.id}
+              choices={choices}
+              words={{
+                open: t("person.open_case"),
+                lead: t("person.open_lead"),
+                area: t("person.open_area"),
+                choose: t("person.open_choose"),
+                note: t("person.open_note"),
+                send: t("person.open_send"),
+                sending: t("person.open_sending"),
+                back: t("person.open_back"),
+                errors: casesRefusals(["area_not_found", "module_not_given", "person_not_found", "note_too_long"]),
+                failed: t("error.failed"),
+              }}
+            />
+          ) : (
+            <p className="text-text-muted m-0 text-sm">{t("person.open_no_area")}</p>
+          )}
+        </Card>
+      </div>
+      <Card>
+        <CardTitle icon={<FilesIcon size={22} aria-hidden />}>{t("person.documents")}</CardTitle>
+        {documents.length === 0 ? (
+          <EmptyState icon={<FilesIcon size={28} />} title={t("person.documents_none")} />
+        ) : (
+          <ul className="m-0 flex list-none flex-col p-0">
+            {documents.map((doc, i) => (
+              <li
+                key={doc.id}
+                className="border-grey-100 flex flex-wrap items-center justify-between gap-2 border-t py-3 first:border-t-0 first:pt-0"
+              >
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-text-primary text-sm font-semibold">{doc.name}</span>
+                  <span className="text-text-muted text-xs">
+                    <Link href={`/casos/${doc.case}`} className="text-text-muted">
+                      {t("person.doc_of", { number: doc.number, day: day(doc.sent_at) })}
+                    </Link>
+                  </span>
+                </span>
+                <span className="flex flex-wrap items-center gap-3">
+                  <Chip tone={DOC_TONE[doc.state] ?? "neutral"}>{t(`person.doc.${doc.state}` as CasosKey)}</Chip>
+                  {urls[i] ? (
+                    <a
+                      href={urls[i]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary-dark text-sm font-semibold underline underline-offset-4"
+                    >
+                      {t("person.open_file")}
+                    </a>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      {papers.length > 0 ? (
+        <Card>
+          <CardTitle icon={<SignatureIcon size={22} aria-hidden />}>{t("person.papers")}</CardTitle>
+          <ul className="m-0 flex list-none flex-col p-0">
+            {papers.map((paper) => (
+              <li
+                key={paper.id}
+                className="border-grey-100 flex flex-wrap items-center justify-between gap-2 border-t py-3 first:border-t-0 first:pt-0"
+              >
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-text-primary text-sm font-semibold">
+                    {t(`person.paper.${paper.kind}` as CasosKey)}
+                  </span>
+                  <Link href={`/casos/${paper.case}`} className="text-text-muted text-xs">
+                    {t("person.paper_of", { number: paper.number })}
+                  </Link>
+                </span>
+                <Chip tone={paper.signed ? "success" : paper.state === "cancelled" ? "neutral" : "primary"}>
+                  {paper.signed ? t("case.sign.state.signed") : t(`case.papers.state.${paper.state}` as CasosKey)}
+                </Chip>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+      <LiveTopics topics={["pessoas", "casos", "documentos"]} />
+    </>
+  );
+}

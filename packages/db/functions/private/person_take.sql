@@ -1,8 +1,9 @@
 -- A person of the firm taken for a case (parity CA-001, CA-027; the product rule that a record the firm already holds is
 -- chosen, never typed again, and never erased by a blank): a CPF the firm already has names that person, and what was
 -- typed or read only fills what the record lacks; anyone else is a new person. What OneJur read of a document is marked
--- per field (`p_read`: field to {document, kind}) where the value it gave was kept. Refuses a name or a CPF that is none.
--- Returns the person.
+-- per field (`p_read`: field to {document, kind}) where the value it gave was kept. A person chosen from the firm's
+-- own (`id`, parity CA-096: a case opened from their page) is that person, with nothing typed again. Refuses a name or
+-- a CPF that is none, and a chosen person the firm does not have. Returns the person.
 create or replace function private.person_take(p_org uuid, p_person jsonb, p_read jsonb) returns uuid
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -17,6 +18,14 @@ declare
   v_id uuid;
   f text;
 begin
+  if nullif(v ->> 'id', '') is not null then
+    select p.id into v_id from core.people p
+      where p.org_id = p_org and p.id::text = v ->> 'id' for update;
+    if v_id is null then
+      raise exception 'person_not_found' using errcode = 'P0002';
+    end if;
+    return v_id;
+  end if;
   if v_name is null or char_length(v_name) not between 3 and 160 then
     raise exception 'person_name_invalid' using errcode = '22023';
   end if;

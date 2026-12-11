@@ -46,6 +46,21 @@ export const openCase = action(
   },
 );
 
+/**
+ * A case opened from a person's page (parity CA-096; the product rule that a record the firm already holds is chosen,
+ * never typed again): for that person, asking only the area and a note.
+ */
+export const openCaseFor = action(
+  z.object({ area: z.uuid(), person: z.uuid(), note: text(2000) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ opened: { case: string; number: number } }[]>`
+      select api.open_case(${input.area}::uuid, ${tx.json({ id: input.person } as never)}::jsonb, '{}'::jsonb,
+        ${input.note}) as opened`;
+    if (!row) throw new Error("case_not_opened");
+    return { id: row.opened.case, number: row.opened.number };
+  },
+);
+
 const ofCase = z.object({ case: z.uuid() });
 
 /**

@@ -4,11 +4,12 @@
 // names), and each page adds its own. The gate (parity ID-025) is here, above every loading boundary, so the answer is
 // a real redirect: who is not signed in or whose session ended to sign in, a factor to use to its challenge and back,
 // a factor to register to its page, a person in no firm to the start, an operator to the console.
-import { BellIcon, ClockIcon, LifebuoyIcon } from "@phosphor-icons/react/ssr";
+import { BellIcon, ClockIcon, LifebuoyIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { casesWords } from "../../../domains/casos/index.ts";
 import { gateFor } from "../../../domains/identidade/index.ts";
 import { operatorWords } from "../../../domains/operador/index.ts";
 import { readFrame, type Frame } from "../../../domains/plataforma/index.ts";
@@ -27,6 +28,7 @@ import { switchThemeAction } from "../../actions/theme.ts";
 import { Announcements } from "./announcements.tsx";
 import { Bell } from "./bell.tsx";
 import { Menu } from "./menu.tsx";
+import { GlobalSearch } from "./search.tsx";
 import { LOCALE } from "@onejur/content";
 
 /** The topics the frame shows: the bell's count, the firm's name and the person's. */
@@ -49,7 +51,27 @@ function Header({
 }) {
   return (
     <header className="border-grey-100 bg-background-paper flex items-center justify-between gap-4 border-b px-4 py-3 md:px-8 md:py-4">
-      <span className="text-text-muted min-w-0 truncate text-base">{firmName}</span>
+      <div className="flex min-w-0 flex-1 items-center gap-4">
+        <span className="text-text-muted hidden min-w-0 shrink truncate text-base lg:inline">{firmName}</span>
+        <GlobalSearch
+          icon={<MagnifyingGlassIcon size={18} />}
+          words={{
+            label: casesWords("search.label"),
+            placeholder: casesWords("search.placeholder"),
+            people: casesWords("search.people"),
+            cases: casesWords("search.cases"),
+            none: casesWords("search.none"),
+            failed: casesWords("search.failed"),
+            stage: {
+              client: casesWords("people.stage.client"),
+              lead: casesWords("people.stage.lead"),
+              unqualified: casesWords("people.stage.unqualified"),
+              contact: casesWords("people.stage.contact"),
+            },
+            caseNumber: casesWords("cases.number", { number: "{number}" }),
+          }}
+        />
+      </div>
       <div className="flex shrink-0 items-center gap-3">
         <Bell
           key={bellNew}

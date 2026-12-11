@@ -1987,3 +1987,30 @@ cliente, o caso volta ao escritório e nada é mandado de novo sozinho; mandado 
 o motivo, o provedor é avisado e o endereço deixa de assinar. Os envios, a assinatura e o cancelamento estão na
 trilha. O passeio achou dois resquícios, corrigidos no mesmo commit: o papel assinado ainda se dizia emitido e pedia
 conferir antes de o cliente assinar, e a seção do link continuava "Para assinar" com tudo assinado.
+
+## F3, as pessoas, a página da pessoa e a busca (0055), 2026-12-11
+
+A primeira metade do pronto 4 ("a lista, as pessoas e a busca funcionam"). O que está:
+
+- **O banco** (`0055_as_pessoas`): a etapa do funil guardada na pessoa (`funnel_stage`, `funnel_since`): cliente,
+  lead, não qualificado ou contato. Quem tem um caso aberto passa a cliente na abertura (`api.open_case`), os que já
+  tinham caso foram marcados na migração, e lead e não qualificado ficam para o atendimento (F4).
+- **As leituras**: `api.people_list` e `api.people_counts` (a lista por etapa, a busca por nome, CPF ou telefone, as
+  contagens que batem com a lista), `api.person_page` (a pessoa numa leitura: o cadastro com o que foi lido de um
+  documento, os casos com quem está cada um, os documentos que mandou e os papéis emitidos com a assinatura) e
+  `api.search_everything` (pessoas primeiro, depois casos, até seis de cada).
+- **Abrir um caso para a pessoa**: `private.person_take` aceita a pessoa escolhida do cadastro (`id`), sem nada
+  digitado de novo e sem mudar o registro; `casos.openCaseFor` pede só a área e uma observação.
+- **As telas**: `/pessoas` com os quatro cartões do funil, cada um com a sua parte do total e abrindo a lista do mesmo
+  tamanho, a busca que nunca vai no endereço, as iniciais na cor da etapa, o CPF pelo meio e cliente ativo ou
+  ex-cliente; `/pessoas/[id]` com os dados (a marca Lido do documento em cada campo lido), os casos, "Abrir um caso
+  para esta pessoa", os documentos e os papéis; "Pessoas" no menu; a busca no topo, que pergunta depois de uma pausa,
+  descarta a pergunta que uma nova substitui e fica fora das configurações e do passo a passo, com o que foi digitado
+  no corpo do pedido (`/api/busca`).
+
+Testes: pgTAP `cases/pessoas.sql` (25, com dois escritórios), a costura das portas.
+
+Fica para depois, anotado: a nova pessoa pelos documentos e o "Adicionar" do topo (CA-095, CA-101), "não quero
+receber marketing" (CA-099), exportar e apagar os dados de uma pessoa (CA-098, espera a D10), o bloco "quem o
+escritório atende" (CA-094), o estado inadimplente (F10), as conversas na página da pessoa (F4) e a busca pelo número
+do processo (F6).
