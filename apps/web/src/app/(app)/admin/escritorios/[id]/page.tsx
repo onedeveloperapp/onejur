@@ -2,11 +2,13 @@
 // seats, the test mark), its team with each person's account facts, its open invitations and its modules, each module
 // given or taken and the test mark set with a note that goes to the trail. Whether the firm lets the support in, and
 // the support's last request (OP-019), asked here with its reason when it does not; each person's menu (OP-013) enters
-// as them (OP-017), zeroes their second factor (OP-015) or blocks the account (OP-014), never another operator's. The account, never what the firm
-// keeps (D43). The modules are a read of their own, which fails alone.
+// as them (OP-017), zeroes their second factor (OP-015) or blocks the account (OP-014), never another operator's. What
+// the firm pays, with the courtesy given or ended (ID-056). The account, never what the firm keeps (D43). The modules
+// and the plans are reads of their own, each failing alone.
 import {
   DotsThreeIcon,
   PuzzlePieceIcon,
+  ReceiptIcon,
   UserListIcon,
   WalletIcon,
   EnvelopeSimpleIcon,
@@ -18,6 +20,7 @@ import { Suspense, type ReactNode } from "react";
 import {
   operatorRefusals,
   operatorWords as t,
+  readBillingPlans,
   readFirmAccount,
   readFirmModules,
   type FirmAccount,
@@ -31,6 +34,8 @@ import { Chip } from "../../../../../ui/chip.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { Skeleton } from "../../../../../ui/skeleton.tsx";
 import {
+  endCourtesyAction,
+  giveCourtesyAction,
   openVisitAction,
   requestAccessAction,
   resetFactorsAction,
@@ -66,6 +71,9 @@ const CODES = [
   "act_self",
   "act_operator",
   "person_not_found",
+  "plan_not_found",
+  "until_invalid",
+  "subscribed",
 ];
 const ASK = {
   label: t("dossier.request_reason"),
@@ -179,6 +187,124 @@ function AccountCard({ account }: { account: FirmAccount }) {
           />
         )}
       </div>
+    </Card>
+  );
+}
+
+const MONEY = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const COURTESY_DAYS = [30, 90, 365, 0] as const;
+
+/**
+ * What the firm pays (parity ID-056): its subscription at the provider, where it stands, and the operator's courtesy,
+ * given with a plan and a span, or ended, each with a note for the trail. A firm that pays at the provider gets no
+ * courtesy, so the act is not offered and the reason is said.
+ */
+async function BillingCard({ account }: { account: FirmAccount }) {
+  const claims = await currentClaims();
+  const plans = claims
+    ? await readBillingPlans(claims)
+        .then((read) => read.plans)
+        .catch(() => null)
+    : null;
+  const { subscription: sub, courtesy } = account.billing;
+  const nameOf = (key: string) => plans?.find((plan) => plan.key === key)?.name ?? key;
+  const options = (plans ?? []).flatMap((plan) =>
+    COURTESY_DAYS.map((days) => ({
+      value: `${plan.key}:${days}`,
+      label:
+        days > 0
+          ? t("dossier.courtesy_option", { plan: plan.name, days })
+          : t("dossier.courtesy_option_open", { plan: plan.name }),
+    })),
+  );
+  return (
+    <Card>
+      <CardTitle icon={<ReceiptIcon size={22} aria-hidden />} hint={t("dossier.billing_hint")}>
+        {t("dossier.billing")}
+      </CardTitle>
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <Fact label={t("dossier.sub")}>
+          {sub ? (
+            <>
+              <Chip tone={sub.status === "active" ? "success" : sub.status === "past_due" ? "error" : "warning"}>
+                {t(`dossier.sub_state.${sub.status}`)}
+              </Chip>
+              <span className="mt-1 block">
+                {t("dossier.sub_value", {
+                  plan: nameOf(sub.plan_key),
+                  value: MONEY.format(sub.value_cents / 100),
+                  cycle: t(`dossier.cycle.${sub.cycle}`),
+                  method: t(`dossier.method.${sub.method}`),
+                })}
+              </span>
+              {sub.cancel_at ? (
+                <span className="text-text-muted block text-sm">
+                  {t("dossier.sub_cancel_at", { day: day(`${sub.cancel_at}T12:00:00Z`) })}
+                </span>
+              ) : sub.paid_through ? (
+                <span className="text-text-muted block text-sm">
+                  {t("dossier.sub_paid_through", { day: day(`${sub.paid_through}T12:00:00Z`) })}
+                </span>
+              ) : null}
+              {sub.provider === "fake" ? (
+                <span className="text-text-muted block text-sm">{t("dossier.sub_simulated")}</span>
+              ) : null}
+            </>
+          ) : (
+            t("dossier.sub_none")
+          )}
+        </Fact>
+        <Fact label={t("dossier.courtesy")}>
+          {courtesy ? (
+            <>
+              {t("dossier.courtesy_value", {
+                plan: nameOf(courtesy.plan_key),
+                until: courtesy.until
+                  ? t("dossier.courtesy_until", { day: day(courtesy.until) })
+                  : t("dossier.courtesy_no_end"),
+              })}
+              <span className="text-text-muted block text-sm">
+                {t("dossier.courtesy_note", { day: day(courtesy.given_at), note: courtesy.note })}
+              </span>
+            </>
+          ) : (
+            t("dossier.courtesy_none")
+          )}
+        </Fact>
+      </dl>
+      {sub ? (
+        <p className="text-text-muted text-sm">{t("dossier.courtesy_blocked")}</p>
+      ) : (
+        <div className="flex flex-wrap gap-3">
+          {options.length > 0 ? (
+            <ConfirmButton
+              act={{
+                key: "give-courtesy",
+                label: courtesy ? t("dossier.change_courtesy") : t("dossier.give_courtesy"),
+                title: t("dossier.give_courtesy_title", { name: account.name }),
+                line: t("dossier.give_courtesy_line"),
+                choose: { label: t("dossier.courtesy_choose"), options, value: options[0]!.value },
+                note: NOTE,
+                run: giveCourtesyAction.bind(null, account.id),
+              }}
+              words={actsWords()}
+            />
+          ) : null}
+          {courtesy ? (
+            <ConfirmButton
+              act={{
+                key: "end-courtesy",
+                label: t("dossier.end_courtesy"),
+                title: t("dossier.end_courtesy_title", { name: account.name }),
+                line: t("dossier.end_courtesy_line"),
+                note: NOTE,
+                run: endCourtesyAction.bind(null, account.id),
+              }}
+              words={actsWords()}
+            />
+          ) : null}
+        </div>
+      )}
     </Card>
   );
 }
@@ -414,6 +540,9 @@ export default async function FirmDossier({ params }: { params: Promise<{ id: st
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="flex flex-col gap-6">
               <AccountCard account={account} />
+              <Suspense fallback={<ModulesSkeleton />}>
+                <BillingCard account={account} />
+              </Suspense>
               <Suspense fallback={<ModulesSkeleton />}>
                 <ModulesCard firm={account.id} name={account.name} />
               </Suspense>

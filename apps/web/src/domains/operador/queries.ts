@@ -153,6 +153,21 @@ export interface FirmAccount {
     closed_at: string | null;
     outcome: "granted" | "declined" | "replaced" | null;
   } | null;
+  /** What the firm pays (parity ID-056): its subscription at the provider and the operator's courtesy. */
+  billing: {
+    subscription: {
+      plan_key: string;
+      status: "checkout" | "active" | "past_due";
+      cycle: "monthly" | "yearly";
+      method: "pix" | "credit_card";
+      value_cents: number;
+      paid_through: string | null;
+      cancel_at: string | null;
+      provider: "asaas" | "fake";
+      created_at: string;
+    } | null;
+    courtesy: { plan_key: string; until: string | null; note: string; given_at: string } | null;
+  };
 }
 
 /** The account of one firm (parity OP-008), or null when there is no such firm. */
@@ -281,4 +296,28 @@ export async function readAccessEvents(
       ] as const,
   );
   return { viewer, entries: results[0][0]!.entries };
+}
+
+export interface BillingPlan {
+  key: string;
+  name: string;
+  monthly_cents: number | null;
+  yearly_cents: number | null;
+  on_sale: boolean;
+  limits: Record<string, number>;
+  position: number;
+  /** How many firms have the plan now, and how many live subscriptions it has. */
+  firms: number;
+  subscriptions: number;
+  /** The plan a firm has when nothing else governs it. */
+  floor: boolean;
+}
+
+/** Every plan, on sale or not, as the operator writes them (parity ID-047, ID-056). */
+export async function readBillingPlans(claims: Claims): Promise<{ viewer: Viewer; plans: BillingPlan[] }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) => [tx<{ plans: BillingPlan[] }[]>`select admin.billing_plans() as plans`] as const,
+  );
+  return { viewer, plans: results[0][0]?.plans ?? [] };
 }

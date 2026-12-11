@@ -588,6 +588,53 @@ const CALLS: Record<string, Call> = {
       expect(ended).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
+  "operador.readBillingPlans": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readBillingPlans")(who)),
+  },
+  "operador.savePlan": {
+    kind: "action",
+    run: async (d) => {
+      const saved = (await fn(
+        d,
+        "operador.savePlan",
+      )({
+        key: "viagens",
+        name: "Viagens",
+        monthly: 100,
+        yearly: null,
+        onSale: true,
+        limits: { assentos_max: 2 },
+        position: 1,
+      })) as { ok: boolean; code?: string };
+      expect(saved).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.giveCourtesy": {
+    kind: "action",
+    run: async (d) => {
+      const given = (await fn(
+        d,
+        "operador.giveCourtesy",
+      )({
+        firm: randomUUID(),
+        plan: "cortesia",
+        until: null,
+        note: "Cortesia de ensaio",
+      })) as { ok: boolean; code?: string };
+      expect(given).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.endCourtesy": {
+    kind: "action",
+    run: async (d) => {
+      const ended = (await fn(d, "operador.endCourtesy")({ firm: randomUUID(), note: "Fim do ensaio" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(ended).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
   "operador.operatorRefusal": none("operador.operatorRefusal", "failed"),
   "operador.operatorRefusals": none("operador.operatorRefusals", ["reason_invalid"]),
   "operador.operatorWords": none("operador.operatorWords", "console.title"),

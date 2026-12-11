@@ -1,7 +1,8 @@
 -- The account of one firm, for the operator's dossier (parity OP-008): the firm, what it may (the plan, the limits,
 -- the modules, until when, the test mark), its people with their account facts (role, function, verified factors,
--- registrations at the bar, confirmation, last sign-in, block, time zone, the news) and its open invitations. The
--- account, never what the firm keeps (D43); no token, hash or text of a term.
+-- registrations at the bar, confirmation, last sign-in, block, time zone, the news), its open invitations and what it
+-- pays (the subscription and the courtesy). The account, never what the firm keeps (D43); no token, hash or text of a
+-- term.
 create or replace function admin.firm_account(p_firm uuid)
 returns jsonb
 language plpgsql stable security definer set search_path = ''
@@ -76,6 +77,22 @@ begin
       where r.org_id = f.id
       order by r.requested_at desc
       limit 1
+    ),
+    -- What the firm pays (parity ID-056): its subscription at the provider and the operator's courtesy, never the
+    -- provider's ids.
+    'billing', jsonb_build_object(
+      'subscription', (
+        select jsonb_build_object('plan_key', s.plan_key, 'status', s.status, 'cycle', s.cycle, 'method', s.method,
+                                  'value_cents', s.value_cents, 'paid_through', s.paid_through,
+                                  'cancel_at', s.cancel_at, 'provider', s.provider, 'created_at', s.created_at)
+        from billing.subscriptions s
+        where s.org_id = f.id and s.status in ('checkout', 'active', 'past_due')
+      ),
+      'courtesy', (
+        select jsonb_build_object('plan_key', c.plan_key, 'until', c.until, 'note', c.note, 'given_at', c.given_at)
+        from billing.courtesies c
+        where c.org_id = f.id
+      )
     )
   ) into answer
   from core.firms f

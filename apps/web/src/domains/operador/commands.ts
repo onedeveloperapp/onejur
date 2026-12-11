@@ -118,3 +118,48 @@ export async function endVisit(): Promise<Envelope<{ firm: string | null }>> {
     return { ok: false, code: refusalCode(error) };
   }
 }
+
+const cents = z.number().int().positive().max(100_000_000).nullable();
+
+/**
+ * Writes a plan (parity ID-047, ID-056): its key, name, prices in cents by cycle, whether it is on sale, its limits and
+ * position. A new limit reaches the firms on the plan at once; a live subscription keeps the value it was bought at.
+ */
+export const savePlan = operatorAction(
+  z.object({
+    key: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/u),
+    name: z.string().trim().min(2).max(60),
+    monthly: cents,
+    yearly: cents,
+    onSale: z.boolean(),
+    limits: z.record(z.string().regex(/^[a-z][a-z0-9_]{1,40}$/u), z.number().int().min(0).max(1_000_000)),
+    position: z.number().int().min(0).max(1000),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`
+      select admin.save_plan(${input.key}, ${input.name}, ${input.monthly}, ${input.yearly}, ${input.onSale},
+                             ${tx.json(input.limits)}::jsonb, ${input.position}) as outcome`;
+    return { outcome: row?.outcome ?? "unchanged" };
+  },
+);
+
+/** Gives a firm a plan as a courtesy, until a moment or with no end, with a note (parity ID-056; D5). */
+export const giveCourtesy = operatorAction(
+  z.object({
+    firm: z.uuid(),
+    plan: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/u),
+    until: z.iso.datetime({ offset: true }).nullable(),
+    note,
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`
+      select admin.give_courtesy(${input.firm}, ${input.plan}, ${input.until}, ${input.note}) as outcome`;
+    return { outcome: row?.outcome ?? "unchanged" };
+  },
+);
+
+/** Ends a firm's courtesy, with a note (parity ID-056): the firm goes back to what governs it without one. */
+export const endCourtesy = operatorAction(z.object({ firm: z.uuid(), note }), async (input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select admin.end_courtesy(${input.firm}, ${input.note}) as outcome`;
+  return { outcome: row?.outcome ?? "unchanged" };
+});
