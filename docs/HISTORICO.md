@@ -1919,10 +1919,22 @@ que está:
 - **O VPS**: o passo `origem` de `scripts/vps/preparar.mjs` dá ao trabalhador de desenvolvimento o `APP_ORIGIN` do
   `.env.local` (o servidor desta máquina, onde rodam os passeios).
 
-Testes: pgTAP `cases/papeis.sql` (36, com dois escritórios), a regra dos papéis (4) e a do caso (33), o código e o selo
+Testes: pgTAP `cases/papeis.sql` (37, com dois escritórios), a regra dos papéis (4) e a do caso (33), o código e o selo
 (`@onejur/documents`, 40 ao todo), a porta dos comandos.
 
 Fica para depois, anotado: os modelos do escritório para a procuração e o contrato (F5, com a biblioteca), as
 declarações de residência e de hipossuficiência, o menor assinando junto, a versão nova de um papel emitido quando o
-cadastro muda, retirar uma versão pela tela, a linha de atenção do papel com dado faltando e o registro no
+cadastro muda, a linha de atenção do papel com dado faltando e o registro no
 `ops.work_ledger`; a procuração geral é provisória até a revisão do curador (D23).
+
+Passeio de 11/12, no projeto de desenvolvimento, com o build de produção e o trabalhador do VPS (`f3d-viva.mjs`,
+25 de 25; `f3d-equipe.mjs`, 2 de 2; nenhum erro nas páginas): um escritório inventado confirma o timbrado em PDF e abre
+um caso à mão com o CPF e sem endereço; aceitos os documentos essenciais, a procuração espera o endereço e quem assina,
+e o cartão diz as duas faltas com o caminho para a Equipe; marcada quem assina na Equipe e escrito o endereço,
+"Tentar de novo" emite a procuração no timbrado, com a assinatura do cliente, o código e o QR no pé, e o PDF aberto
+pelo cartão é o arquivo cujo hash ficou registrado. No celular, o código digitado em minúsculas acha o documento, diz o
+escritório e não o nome do cliente, o mesmo arquivo confere e um arquivo mudado não; um código que ninguém emitiu e um
+inválido respondem cada um com suas palavras. O passeio achou um defeito, corrigido em 7e8851e: cancelar uma procuração
+já emitida deixava o código dizendo que ela continua valendo; agora o cancelamento retira a versão com o mesmo motivo,
+o código diz que o escritório a retirou, e o cartão avisa isso antes de cancelar. Cancelada, o avanço do caso não a
+escreve de novo, e a emissão, a nova tentativa e o cancelamento estão na trilha.
