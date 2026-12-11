@@ -1,5 +1,11 @@
 // Every read of the identity domain (docs/PLANO.md 5.1): the invitation a link opens, read by the server's own role
 // before anyone signs in, and the invitations addressed to the person, in the one transaction of read().
+import {
+  examplesOf,
+  profileOf,
+  type FirmProfile as FirmProfileText,
+  type ProfileExample,
+} from "@onejur/rules/personality";
 import { asServer, read, type Claims, type Viewer } from "../../infra/db.ts";
 
 export type FirmFunction = "socio" | "advogado" | "controladoria" | "atendimento";
@@ -249,7 +255,10 @@ export async function readFirmConnections(
 }
 
 /** A step of the firm's setup that a fact of the database decides (private.setup_owed). */
-export type FirmSetupStep = "assina" | "escritorio" | "operacao" | "equipe";
+export type FirmSetupStep = "assina" | "escritorio" | "operacao" | "equipe" | "perfil";
+
+/** Where the firm's profile stands (ID-035), for the home and the setup. */
+export type ProfileState = "writing" | "draft" | "approved" | "failed" | "waits_operation";
 
 export interface FirmOperation {
   states: string[];
@@ -292,11 +301,65 @@ export interface SetupFacts {
   law_areas: LawArea[];
   signers: string[];
   areas_max: number | null;
+  profile_state: ProfileState;
+}
+
+/** A version of the firm's profile, its texts kept within the rules of writing. */
+export interface PersonalityVersion {
+  id: string;
+  version: number;
+  profile: FirmProfileText;
+  examples: ProfileExample[];
+  at: string;
+}
+
+/** What the step "Perfil" reads (ID-035). */
+export interface Personality {
+  draft: PersonalityVersion | null;
+  approved: PersonalityVersion | null;
+  writing: { status: "waiting" | "failed"; code: string | null; at: string } | null;
+  siteUrl: string | null;
+  siteRead: boolean;
+}
+
+interface PersonalityRow {
+  manages: boolean;
+  operation_answered: boolean;
+  draft: RawVersion | null;
+  approved: RawVersion | null;
+  writing: Personality["writing"];
+  site_url: string | null;
+  site_read: boolean;
+}
+
+interface RawVersion {
+  id: string;
+  version: number;
+  profile: unknown;
+  examples: unknown;
+  at: string;
+}
+
+function versionOf(raw: RawVersion | null): PersonalityVersion | null {
+  const profile = raw ? profileOf(raw.profile) : null;
+  if (!raw || !profile) return null;
+  return { id: raw.id, version: raw.version, profile, examples: examplesOf(raw.examples), at: raw.at };
+}
+
+function personalityOf(row: PersonalityRow | undefined): Personality | null {
+  if (!row) return null;
+  return {
+    draft: versionOf(row.draft),
+    approved: versionOf(row.approved),
+    writing: row.writing,
+    siteUrl: row.site_url,
+    siteRead: row.site_read,
+  };
 }
 
 /**
  * What the setups read (parity ID-027 to ID-029), in one transaction: their own facts, the person's profile and
- * registrations, the firm's office, its people and open invitations, and its seats.
+ * registrations, the firm's office, its people and open invitations, its seats, and its profile.
  */
 export async function readSetup(claims: Claims): Promise<{
   viewer: Viewer;
@@ -307,6 +370,7 @@ export async function readSetup(claims: Claims): Promise<{
   people: TeamPerson[];
   invitations: TeamInvitation[];
   seats: Seats | null;
+  personality: Personality | null;
 }> {
   const { viewer, results } = await read(
     claims,
@@ -319,9 +383,10 @@ export async function readSetup(claims: Claims): Promise<{
         tx<TeamPerson[]>`select * from api.my_team()`,
         tx<TeamInvitation[]>`select * from api.team_invitations()`,
         tx<Seats[]>`select * from api.my_seats()`,
+        tx<PersonalityRow[]>`select * from api.personality_view()`,
       ] as const,
   );
-  const [facts, profile, registrations, firm, people, invitations, seats] = results;
+  const [facts, profile, registrations, firm, people, invitations, seats, personality] = results;
   return {
     viewer,
     facts: facts[0] ?? null,
@@ -331,6 +396,7 @@ export async function readSetup(claims: Claims): Promise<{
     people,
     invitations,
     seats: seats[0] ?? null,
+    personality: personalityOf(personality[0]),
   };
 }
 

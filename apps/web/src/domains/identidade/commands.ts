@@ -2,6 +2,7 @@
 // (they allow no_firm, and the database answers already_in_firm to anyone else); inviting and revoking, for who
 // manages the firm. A page's "use server" file calls these.
 import { UFS } from "@onejur/fields";
+import { CHANGE_MOST, SITE_MOST } from "@onejur/rules/personality";
 import { z } from "zod";
 import { action } from "../../infra/action.ts";
 
@@ -292,6 +293,28 @@ export const saveTeam = action(
 export const setSigner = action(z.object({ person: z.uuid(), signs: z.boolean() }), async (input, { tx }) => {
   const [row] = await tx<{ outcome: string }[]>`select api.set_signer(${input.person}, ${input.signs}) as outcome`;
   return { changed: row?.outcome === "changed" };
+});
+
+/**
+ * Who manages the firm account asks OneJur to write the firm's profile again (ID-035): after a failure, or with their
+ * words on what to change and, once, the address of the firm's site. OneJur writes on its own lane and the step
+ * follows the database.
+ */
+export const askPersonality = action(
+  z.object({
+    change: z.string().max(CHANGE_MOST).nullable(),
+    site: z.string().max(SITE_MOST).nullable(),
+  }),
+  async (input, { tx }) => {
+    await tx`select api.ask_personality(${input.change}, ${input.site})`;
+    return { asked: true };
+  },
+);
+
+/** The draft of the profile the person read becomes the firm's profile: who manages the firm account. */
+export const approvePersonality = action(z.object({ version: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.approve_personality(${input.version}::uuid)`;
+  return { approved: true };
 });
 
 /** The firm's setup answered, finished or set aside: who manages the firm account. */

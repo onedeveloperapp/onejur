@@ -8,6 +8,8 @@ import {
   addBarRegistration,
   answerMySetup,
   answerSetup,
+  approvePersonality,
+  askPersonality,
   invite,
   saveOperation,
   saveTeam,
@@ -122,6 +124,23 @@ export async function saveTeamAction(input: {
     const result = await setSigner(signer);
     if (!result.ok) return refused(result.code, `signer:${signer.person}`);
   }
+  return settled();
+}
+
+/** Step "Perfil": OneJur is asked to write the profile again, with the change typed and the site, when given. */
+export async function askPersonalityAction(input: { change: string | null; site: string | null }): Promise<StepState> {
+  const asked = await askPersonality(input);
+  if (!asked.ok) {
+    const code = asked.code === "invalid" ? "change_invalid" : asked.code;
+    return refused(code, code === "site_invalid" ? "site" : code === "change_invalid" ? "change" : null);
+  }
+  return settled();
+}
+
+/** Step "Perfil": the draft the person read becomes the firm's profile. */
+export async function approvePersonalityAction(version: string): Promise<StepState> {
+  const approved = await approvePersonality({ version });
+  if (!approved.ok) return refused(approved.code);
   return settled();
 }
 

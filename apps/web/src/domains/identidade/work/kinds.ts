@@ -82,4 +82,17 @@ export const kinds: readonly KindDeclaration[] = [
     backoffSeconds: [600, 3600],
     every: "1 day",
   },
+  {
+    // OneJur writes the firm's profile (parity ID-035): asked by the step "Perfil", or the first time by saving how
+    // the firm works; the site read once where the person gave its address, the task escritorio.personalidade run
+    // while the person waits, and the draft kept within the rules for everybody, which the database checks again.
+    // Keyed by the firm: one writing at a time.
+    kind: "core.personality",
+    lane: "ai-interactive",
+    trigger: "E",
+    reconciler: "worker.reconcile_personality",
+    leaseSeconds: 240,
+    maxAttempts: 3,
+    backoffSeconds: [30, 120],
+  },
 ];

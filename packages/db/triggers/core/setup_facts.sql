@@ -24,3 +24,9 @@ create trigger bar_registrations_setup after insert or update or delete on core.
 drop trigger if exists person_settings_setup on core.person_settings;
 create trigger person_settings_setup after insert or update of whatsapp or delete on core.person_settings
   for each row execute function private.setup_changed();
+drop trigger if exists firm_personalities_setup on core.firm_personalities;
+create trigger firm_personalities_setup after insert or update or delete on core.firm_personalities
+  for each row execute function private.setup_changed();
+drop trigger if exists personality_writings_setup on core.personality_writings;
+create trigger personality_writings_setup after insert or update or delete on core.personality_writings
+  for each row execute function private.setup_changed();

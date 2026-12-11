@@ -16,6 +16,8 @@ insert into ref.attention_kinds (kind, grp, icon, message_key, for_functions, ne
     '/configurar?passo=operacao', 'private.attention_setup_operation()'::regprocedure),
   ('core.setup_team', 'conta', 'configuracao', 'identidade.attention_setup_team', null, array['manages'],
     '/configurar?passo=equipe', 'private.attention_setup_team()'::regprocedure),
+  ('core.setup_personality', 'conta', 'configuracao', 'identidade.attention_setup_personality', null,
+    array['manages'], '/configurar?passo=perfil', 'private.attention_setup_personality()'::regprocedure),
   ('core.my_whatsapp', 'conta', 'configuracao', 'identidade.attention_my_whatsapp', null, '{}',
     '/configurar?passo=voce', 'private.attention_my_whatsapp()'::regprocedure),
   ('core.my_bar', 'conta', 'configuracao', 'identidade.attention_my_bar', null, '{}',

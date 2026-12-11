@@ -1,3 +1,6 @@
+import { PERSONALITY_TASK, personalityOutputOf } from "@onejur/rules/personality";
+import { runForJob } from "../../../infra/ai.ts";
+import { readSiteText } from "../../../infra/site-text.ts";
 import { workerVault } from "../../../infra/vault.ts";
 import { PermanentError, type Handler } from "../../../infra/worker/types.ts";
 
@@ -55,4 +58,56 @@ export const handlers: Record<string, Handler> = {
     }
     log("vault_rewrapped", { rewrapped, discarded, key_version: vault.currentKeyVersion });
   },
+
+  // The firm's profile (ID-035): what the firm said in the setup, the profile before it and the words asked, and the
+  // site's text where the person gave its address and OneJur never read it (it counts as read once tried, whatever
+  // it held). A failure that another try could fix tries again while the job has tries; otherwise the writing fails with its code,
+  // and the step offers to ask again.
+  "core.personality": async (ctx) => {
+    const org = ctx.job.key;
+    const [row] = await ctx.sql<{ t: PersonalityTarget | null }[]>`select worker.personality_target(${org}::uuid) as t`;
+    const target = row?.t;
+    if (!target) return;
+    const site = target.site ? await readSiteText(target.site) : null;
+    const told = {
+      escritorio: target.firm,
+      perfil_anterior: target.current?.profile ?? null,
+      pedido_de_mudanca: target.change,
+      site: site ? { endereco: target.site, texto: site } : null,
+    };
+    const result = await runForJob(ctx, {
+      orgId: target.org_id,
+      task: PERSONALITY_TASK,
+      // The model reads what the firm told; the hash also takes the job, so a profile asked again is written again.
+      input: { ...told, pedido: ctx.job.id },
+      messages: [{ role: "user", content: JSON.stringify(told) }],
+      subjectType: "personality",
+      subjectId: org,
+      requestedBy: target.asked_by,
+    });
+    // The claim counts this try already: the first is 1, and the kind gives three.
+    if (result.kind === "failed" && result.retry && ctx.job.attempts < 3) throw new Error(result.code);
+    const written =
+      result.kind === "finished" || result.kind === "replayed" ? personalityOutputOf(result.output) : null;
+    const runId = "runId" in result ? result.runId : null;
+    const code =
+      result.kind === "refused" || result.kind === "failed" ? result.code : written ? null : "output_unreadable";
+    return async (tx) => {
+      const [done] = await tx<{ outcome: string }[]>`
+        select worker.personality_done(${org}::uuid, ${runId}::uuid, ${written !== null}, ${code},
+          ${written ? tx.json(written.profile as never) : null}::jsonb,
+          ${written ? tx.json(written.examples as never) : null}::jsonb,
+          ${target.site !== null}) as outcome`;
+      ctx.log("personality", { outcome: done?.outcome, code });
+    };
+  },
 };
+
+interface PersonalityTarget {
+  org_id: string;
+  asked_by: string | null;
+  change: string | null;
+  firm: Record<string, unknown>;
+  current: { profile: unknown; status: string } | null;
+  site: string | null;
+}

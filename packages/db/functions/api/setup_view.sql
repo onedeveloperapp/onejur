@@ -1,7 +1,10 @@
 -- What the setups read (docs/PLANO.md F1; parity ID-027 to ID-029), one row for a person of a firm at aal2: whether
 -- whoever reads manages the firm or decides for it, whether the firm's setup and their own were answered, when each
 -- step of the firm became done (core.firm_setup), how the firm works, its areas, the areas of law it may choose (a
--- module's only where the firm has the module: 0361 of ONE), who signs for it and the most areas its plan allows.
+-- module's only where the firm has the module: 0361 of ONE), who signs for it, the most areas its plan allows, and
+-- where its profile stands (ID-035): a draft to approve, a writing that failed, OneJur writing it, approved, or waiting
+-- for the firm to say how it works.
+drop function if exists api.setup_view();
 create or replace function api.setup_view()
 returns table (
   manages boolean,
@@ -13,7 +16,8 @@ returns table (
   areas jsonb,
   law_areas jsonb,
   signers uuid[],
-  areas_max integer
+  areas_max integer,
+  profile_state text
 )
 language sql stable security definer set search_path = ''
 as $$
@@ -45,7 +49,18 @@ as $$
     ), '[]'::jsonb),
     coalesce((select array_agg(s.user_id order by s.chosen_at) from core.firm_signers s where s.org_id = f.id),
              '{}'::uuid[]),
-    private.areas_max(f.id)
+    private.areas_max(f.id),
+    case
+      when exists (select 1 from core.personality_writings w where w.org_id = f.id and w.status = 'waiting')
+        then 'writing'
+      when exists (select 1 from core.firm_personalities p where p.org_id = f.id and p.status = 'draft')
+        then 'draft'
+      when exists (select 1 from core.firm_personalities p where p.org_id = f.id and p.status = 'approved')
+        then 'approved'
+      when exists (select 1 from core.personality_writings w where w.org_id = f.id and w.status = 'failed')
+        then 'failed'
+      else 'waits_operation'
+    end
   from core.memberships m
   join core.firms f on f.id = m.org_id
   where m.user_id = auth.uid() and m.org_id = private.firm() and private.aal_ok()

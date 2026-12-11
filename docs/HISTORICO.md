@@ -1289,3 +1289,34 @@ computador e no celular, e o que o passeio achou foi corrigido. 33 conferências
   "sem preço"; o dia de quem escolheu na autonomia, que saía como 2026-12-11 (`shownDay`, em `ui/time.ts`); o estado
   lido do comprovante, sem a marca de lido (`SelectField` ganhou a dica); o gráfico de custo com todo dia em zero, que
   desenhava um quadro vazio e agora some, a frase dizendo por quê; e as chaves que um esquema perdeu, entre aspas.
+
+
+## 2026-12-11 · F1, o perfil do escritório (0034)
+
+O OneJur escreve sozinho como o escritório fala com os clientes, e o escritório aprova lendo três mensagens de
+exemplo (paridade ID-035; o 0272 do ONE).
+
+- **O banco** (`0034_o_perfil_do_escritorio`): `core.firm_personalities` guarda cada versão (no máximo um rascunho e um
+  aprovado por escritório; a anterior fica como substituída) e `core.personality_writings` a escrita que o OneJur deve,
+  ou a que falhou com o porquê. `private.personality_problem` recusa o perfil com travessão, exclamação, emoji ou
+  promessa, as mesmas regras de toda mensagem. `core.firm_profile` ganhou o endereço do site e quando o OneJur o leu.
+- **Quem pede**: o próprio OneJur, ao salvar Como trabalha pela primeira vez (`private.personality_first`, dentro de
+  `api.save_operation`); a migração deixou a escrita devida aos escritórios que já tinham respondido, e o conferente do
+  trabalho a enfileira. Depois, quem gerencia o escritório pede de novo com as suas palavras e, uma vez, o site
+  (`api.ask_personality`), e aprova o rascunho que leu (`api.approve_personality`): com o segundo fator, nunca numa
+  visita de suporte, com o registro de quem pediu e de quem aprovou.
+- **O trabalho**: `core.personality` na raia ai-interactive, pelo executor de F2, tarefa `escritorio.personalidade`. O
+  site é lido uma vez por `infra/site-text.ts`: só http e https, nunca um endereço privado, checado na hora de conectar
+  e a cada redirecionamento, até três, 600 kB e 8 s. O modelo lê o que o escritório disse; o id do pedido entra só no
+  hash. `worker.personality_done` grava o rascunho, apaga a escrita e registra o trabalho do OneJur
+  (`core.personality_written`); a resposta sem exemplo falha a escrita com `output_unreadable`.
+- **A tela**: o passo Perfil em `/configurar`, depois de Equipe, e o fim do passo a passo passou a ele. Diz o OneJur
+  escrevendo enquanto escreve, o perfil e as três mensagens quando o rascunho chega, "Confira: o OneJur pode errar",
+  "Aprovar e concluir" no botão que segue, "Pedir uma mudança" com o texto e o site, e o botão vira "Pedir ao OneJur"
+  quando há algo escrito. No início, a linha do perfil diz o trabalho do OneJur enquanto ele escreve e só vira tarefa do
+  escritório com um rascunho a aprovar ou uma escrita que falhou; `api.setup_view` diz onde o perfil está.
+- **Os testes**: `core/perfil.sql`, 56 asserções com dois escritórios; `perfil.costura.test.ts`, o trabalhador com o
+  dublê escrevendo o rascunho e falhando a resposta sem exemplo; `@onejur/rules/personality` e `site-text`, 9 testes.
+- **Fica para depois**: o uso do perfil em cada resposta (`firm_personality_uses`) e o "só atende depois do perfil
+  aprovado" (`firm_attendance`) chegam com a conversa, em F4; os textos fixos que seguem o tratamento (ID-A10), com os
+  textos ao cliente de F4.

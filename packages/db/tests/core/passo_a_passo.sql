@@ -14,8 +14,9 @@ select tests.member(tests.id('firm_a'), tests.id('clerk_a'), 'atendimento');
 select results_eq(
   $$ select kind, subject_id from ops.attention
      where org_id = tests.id('firm_a') and kind like 'core.%' and subject_type = 'setup_step' order by kind $$,
-  $$ values ('core.setup_office', 'escritorio'), ('core.setup_operation', 'operacao'), ('core.setup_signer', 'assina') $$,
-  'A owes who signs, where it is and how it works; with three people, not its team'
+  $$ values ('core.setup_office', 'escritorio'), ('core.setup_operation', 'operacao'),
+            ('core.setup_personality', 'perfil'), ('core.setup_signer', 'assina') $$,
+  'A owes who signs, where it is, how it works and its profile; with three people, not its team'
 );
 select results_eq(
   $$ select kind, for_user from ops.attention

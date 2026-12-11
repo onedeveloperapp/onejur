@@ -413,6 +413,25 @@ const CALLS: Record<string, Call> = {
       expect(answer.ok).toBe(true);
     },
   },
+  "identidade.askPersonality": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.askPersonality")({ change: "Mais formal.", site: null })) as {
+        ok: boolean;
+      };
+      expect(answer.ok).toBe(true);
+    },
+  },
+  "identidade.approvePersonality": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.approvePersonality")({ version: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "personality_not_found" });
+    },
+  },
   "identidade.answerMySetup": {
     kind: "action",
     run: async (d) => {

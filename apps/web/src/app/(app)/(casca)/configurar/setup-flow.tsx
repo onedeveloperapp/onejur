@@ -5,6 +5,7 @@
 // its form mounted); "Continuar" saves the step through its act and goes on, or stays and says beside the field what
 // is missing; a forward move by the list and "Continuar depois" save what is complete first. Nothing here leads away
 // from the setup: an invitation is made and its link copied in place, and who signs is chosen in the step that asks.
+import type { FirmProfile, ProfileExample } from "@onejur/rules/personality";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
@@ -16,11 +17,15 @@ import { Notice } from "../../../../ui/notice.tsx";
 import { PhoneField } from "../../../../ui/phone-field.tsx";
 import { SelectField } from "../../../../ui/select-field.tsx";
 import { SetupWizard, type WizardStep } from "../../../../ui/setup-wizard.tsx";
+import { StateLine } from "../../../../ui/state-line.tsx";
 import { Switch } from "../../../../ui/switch.tsx";
+import { TextAreaField } from "../../../../ui/text-area-field.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
 import { lookupCepAction } from "../settings/escritorio/actions.ts";
 import {
   answerSetupAction,
+  approvePersonalityAction,
+  askPersonalityAction,
   inviteStepAction,
   saveOfficeStepAction,
   saveOperationAction,
@@ -28,9 +33,9 @@ import {
   saveYouAction,
   type StepState,
 } from "./actions.ts";
+import { ProfileView } from "./setup-profile.tsx";
+import { SETUP_KEYS, type SetupStepKey } from "./setup-steps.ts";
 import type { SetupWord, SetupWords } from "./setup-words.ts";
-
-export type SetupStepKey = "seguranca" | "voce" | "escritorio" | "operacao" | "equipe";
 
 export interface SetupData {
   kind: "firm" | "person";
@@ -73,6 +78,22 @@ export interface SetupData {
     lawyers: { id: string; name: string; signs: boolean }[];
     people: string[];
     open: string[];
+  };
+  profile: {
+    state: "writing" | "draft" | "approved" | "failed" | "waits_operation";
+    /** The version on screen: the draft to approve, else the approved one. */
+    shown: {
+      id: string;
+      draft: boolean;
+      profile: FirmProfile;
+      examples: ProfileExample[];
+      /** The day the shown version was approved, said as the screen says a day. */
+      approvedDay: string | null;
+    } | null;
+    /** The last writing asked failed. */
+    failed: boolean;
+    /** OneJur read the firm's site already: the field is not offered again. */
+    siteRead: boolean;
   };
   ufs: string[];
   functions: { value: string; label: string }[];
@@ -165,7 +186,8 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
   const router = useRouter();
   const w: Say = (key, values) => (values ? fillTemplate(words.say[key], values) : words.say[key]);
   const firm = data.kind === "firm";
-  const keys: SetupStepKey[] = firm ? ["seguranca", "voce", "escritorio", "operacao", "equipe"] : ["seguranca", "voce"];
+  const keys = SETUP_KEYS[data.kind];
+  const ends = (key: SetupStepKey) => keys[keys.length - 1] === key;
   const [index, setIndex] = useState(() => Math.max(0, keys.indexOf(data.start)));
   const [refusals, setRefusals] = useState<Partial<Record<SetupStepKey, StepState>>>({});
   const [savedWhatsapp, setSavedWhatsapp] = useState(false);
@@ -201,6 +223,14 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
   const [invited, setInvited] = useState<{ email: string; link: string | null } | null>(null);
   const [copied, setCopied] = useState(false);
   const [inviting, startInviting] = useTransition();
+
+  // Step "Perfil": a change asked in the person's words, and the site, while OneJur has not read it.
+  const [changing, setChanging] = useState(false);
+  const [change, setChange] = useState("");
+  const [site, setSite] = useState("");
+  const [retrying, startRetrying] = useTransition();
+  const asking = changing && (change.trim() !== "" || site.trim() !== "");
+  const toApprove = data.profile.state === "draft" && data.profile.shown?.draft ? data.profile.shown.id : null;
 
   const hasWhatsapp = data.me.whatsapp !== null || savedWhatsapp;
   const messageOf = (state: StepState | undefined) => (state?.code ? (words.errors[state.code] ?? words.failed) : null);
@@ -290,6 +320,25 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
       .filter((lawyer) => chosen.has(lawyer.id) !== lawyer.signs)
       .map((lawyer) => ({ person: lawyer.id, signs: chosen.has(lawyer.id) }));
     return settle("equipe", await saveTeamAction({ worksAlone, controladoria: yesNo(sent, "controladoria"), signers }));
+  };
+
+  // Step "Perfil": asking sends what is typed and stays, the step showing OneJur at work; approving makes the draft read
+  // the firm's profile and goes on.
+  const askProfile = async (typed: boolean): Promise<boolean> => {
+    const state = await askPersonalityAction({
+      change: typed ? change.trim() || null : null,
+      site: typed ? site.trim() || null : null,
+    });
+    if (!settle("perfil", state)) return false;
+    setChanging(false);
+    setChange("");
+    setSite("");
+    return true;
+  };
+  const saveProfile = async (leaving: boolean): Promise<boolean> => {
+    if (asking) return (await askProfile(true)) && leaving;
+    if (!leaving && toApprove && !settle("perfil", await approvePersonalityAction(toApprove))) return false;
+    return true;
   };
 
   // The end of the setup, run by the last step's own press right after its save: it is told whether the WhatsApp is
@@ -726,7 +775,7 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
       hint: w("setup.team_hint"),
       done: data.done.equipe,
       busyLabel: w("setup.working"),
-      onPrimary: async (form) => (await saveTeam(form, false)) && finish(hasWhatsapp),
+      onPrimary: async (form) => (await saveTeam(form, false)) && (ends("equipe") ? finish(hasWhatsapp) : true),
       onLeave: (form) => saveTeam(form, true),
       content: (
         <>
@@ -845,6 +894,105 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
             </fieldset>
           ) : null}
           {general("equipe")}
+        </>
+      ),
+    },
+    perfil: {
+      key: "perfil",
+      label: w("setup.step.perfil"),
+      title: w("setup.profile_title"),
+      hint: w("setup.profile_hint"),
+      done: data.done.perfil,
+      primaryLabel: asking
+        ? w("setup.profile_ask")
+        : toApprove
+          ? w(ends("perfil") ? "setup.profile_approve_end" : "setup.profile_approve")
+          : undefined,
+      busyLabel: asking ? w("setup.profile_asking") : toApprove ? w("setup.profile_approving") : w("setup.working"),
+      canAdvance: !retrying,
+      onPrimary: async () => (await saveProfile(false)) && (ends("perfil") ? finish(hasWhatsapp) : true),
+      onLeave: () => saveProfile(true),
+      content: (
+        <>
+          {data.profile.state === "waits_operation" ? <Notice tone="info">{w("setup.profile_waits")}</Notice> : null}
+          {data.profile.state === "writing" ? (
+            <StateLine
+              doing={data.profile.shown ? w("setup.profile_rewriting") : w("setup.profile_writing")}
+              progress={w("setup.profile_writing_line")}
+            />
+          ) : null}
+          {data.profile.failed && data.profile.state !== "writing" ? (
+            data.profile.shown ? (
+              <Notice tone="error">{w("setup.profile_change_failed")}</Notice>
+            ) : (
+              <div className="flex flex-col gap-3">
+                <Notice tone="error">{w("setup.profile_failed")}</Notice>
+                <Button
+                  variant="outline"
+                  className="self-start"
+                  disabled={retrying}
+                  onClick={() => startRetrying(async () => void (await askProfile(false)))}
+                >
+                  {retrying ? w("setup.profile_asking") : w("setup.profile_retry")}
+                </Button>
+              </div>
+            )
+          ) : null}
+          {data.profile.shown ? (
+            <>
+              {data.profile.shown.draft ? (
+                <Notice tone="warning">{w("setup.profile_check")}</Notice>
+              ) : data.profile.shown.approvedDay ? (
+                <Notice tone="success">{w("setup.profile_approved", { day: data.profile.shown.approvedDay })}</Notice>
+              ) : null}
+              <ProfileView profile={data.profile.shown.profile} examples={data.profile.shown.examples} w={w} />
+            </>
+          ) : null}
+          {data.profile.shown && data.profile.state !== "writing" ? (
+            changing ? (
+              <fieldset className="flex flex-col gap-4">
+                <TextAreaField
+                  name="change"
+                  label={w("setup.profile_change_field")}
+                  hint={w("setup.profile_change_hint")}
+                  maxLength={1000}
+                  rows={4}
+                  value={change}
+                  onChange={(event) => setChange(event.target.value)}
+                  error={said("perfil", "change")}
+                />
+                {data.profile.siteRead ? null : (
+                  <Field
+                    name="site"
+                    label={w("setup.profile_site_field")}
+                    hint={w("setup.profile_site_hint")}
+                    inputMode="url"
+                    autoComplete="url"
+                    maxLength={300}
+                    value={site}
+                    onChange={(event) => setSite(event.target.value)}
+                    error={said("perfil", "site")}
+                  />
+                )}
+                <Button
+                  variant="text"
+                  className="self-start"
+                  onClick={() => {
+                    setChanging(false);
+                    setChange("");
+                    setSite("");
+                  }}
+                >
+                  {w("setup.profile_drop_change")}
+                </Button>
+              </fieldset>
+            ) : (
+              <Button variant="outline" className="self-start" onClick={() => setChanging(true)}>
+                {w("setup.profile_change")}
+              </Button>
+            )
+          ) : null}
+          {general("perfil")}
         </>
       ),
     },

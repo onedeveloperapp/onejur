@@ -7,6 +7,8 @@
 --   core.setup_office     the firm never said where it is (the address of the power of attorney);
 --   core.setup_operation  the firm never said how it works, or has no area;
 --   core.setup_team       the firm does not work alone and has nobody else, joined or invited;
+--   core.setup_personality the firm has no approved profile (ID-035): shown only once there is something for the
+--                         person to do, a draft to read or a writing that failed, never while OneJur writes;
 --   core.my_whatsapp      the person never gave their own WhatsApp (required: the owner, 2026-11-14);
 --   core.my_bar           a partner or a lawyer with no registration at the bar.
 -- While a setup was never answered it is on the screen in place of the home, step by step, so its lines wait unseen
@@ -58,6 +60,13 @@ as $$
       where i.org_id = firm.id and i.kind = 'join' and i.accepted_at is null and i.revoked_at is null
         and i.expires_at > now()
     )
+  union all
+  select 'core.setup_personality', 'setup_step', 'perfil', null::uuid, firm.created_at,
+         case when exists (select 1 from core.firm_personalities p where p.org_id = firm.id and p.status = 'draft')
+                or exists (select 1 from core.personality_writings w where w.org_id = firm.id and w.status = 'failed')
+              then firm.shows else 'infinity'::timestamptz end
+  from firm
+  where not exists (select 1 from core.firm_personalities p where p.org_id = firm.id and p.status = 'approved')
   union all
   select 'core.my_whatsapp', 'person', p.user_id::text, p.user_id, p.created_at, p.shows
   from people p
