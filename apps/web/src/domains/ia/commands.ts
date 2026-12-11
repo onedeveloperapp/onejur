@@ -4,6 +4,7 @@
 // database checks again who may.
 import { z } from "zod";
 import { action, operatorAction } from "../../infra/action.ts";
+import { EFFORTS } from "./ai-task.ts";
 import { AUTONOMY_MODES } from "./rules.ts";
 
 /** How OneJur takes one decision in the firm, from now on. */
@@ -113,3 +114,34 @@ export const setAiPrice = operatorAction(
     return outcome(row);
   },
 );
+
+/**
+ * A new version of a task's text: the general one goes into force at once; a module's reaches the module's work only
+ * through the module's next published version.
+ */
+export const writePromptVersion = operatorAction(
+  z.object({
+    task: z.string().regex(/^[a-z][a-z0-9_.]{2,80}$/u),
+    module: moduleKey.nullable(),
+    provider: z.enum(["anthropic", "gemini"]),
+    model: z.string().regex(/^[a-z0-9][a-z0-9.-]{1,60}$/u),
+    effort: z.enum(EFFORTS).nullable(),
+    maxTokens: z.number().int().min(16).max(128000),
+    systemPrompt: z.string().min(1).max(100000),
+    outputSchema: z.record(z.string(), z.unknown()),
+    note,
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ version: number }[]>`
+      select admin.write_prompt_version(${input.task}, ${input.module}, ${input.provider}, ${input.model},
+                                        ${input.effort}, ${input.maxTokens}, ${input.systemPrompt},
+                                        ${tx.json(input.outputSchema as never)}::jsonb, ${input.note}) as version`;
+    return { version: row?.version ?? null };
+  },
+);
+
+/** The executor's check in a firm, run by the queue. */
+export const requestAiCheck = operatorAction(z.object({ firm: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ id: string }[]>`select admin.ai_check(${input.firm}) as id`;
+  return { check: row?.id ?? null };
+});

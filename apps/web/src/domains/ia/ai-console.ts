@@ -101,7 +101,21 @@ export interface ModelPrice {
   checkedOn: string | null;
 }
 
+export interface ExecutorCheck {
+  id: string;
+  firm: string;
+  status: "waiting" | "done" | "failed";
+  code: string | null;
+  requestedAt: string;
+  finishedAt: string | null;
+  model: string | null;
+  cost: number | null;
+  ms: number | null;
+}
+
 export interface AiConsole {
+  checks: ExecutorCheck[];
+  firms: { id: string; name: string; test: boolean }[];
   providers: ProviderHealth[];
   tasks: ConsoleTask[];
   decisions: ConsoleDecision[];
@@ -199,6 +213,18 @@ export function readConsole(value: unknown): AiConsole {
   const raw = obj(value);
   const prices = obj(raw.prices);
   return {
+    checks: list(raw.checks).map((c) => ({
+      id: str(c.id),
+      firm: str(c.firm),
+      status: c.status === "done" || c.status === "failed" ? c.status : "waiting",
+      code: strOrNull(c.code),
+      requestedAt: str(c.requested_at),
+      finishedAt: strOrNull(c.finished_at),
+      model: strOrNull(c.model),
+      cost: numOrNull(c.cost),
+      ms: numOrNull(c.ms),
+    })),
+    firms: list(raw.firms).map((f) => ({ id: str(f.id), name: str(f.name), test: f.test === true })),
     providers: list(raw.providers).map((p) => ({
       provider: str(p.provider),
       downSince: strOrNull(p.down_since),

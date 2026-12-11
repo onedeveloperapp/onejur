@@ -3,6 +3,7 @@
 // last days (parity IA-071 to IA-073), and one firm's month for its dossier.
 import { operatorRead, read, type Claims, type Viewer } from "../../infra/db.ts";
 import { readConsole, readFirmMonth, readSpend, type AiConsole, type AiSpend, type FirmAiMonth } from "./ai-console.ts";
+import { readTaskPage, type AiTaskPage } from "./ai-task.ts";
 import { readModules, type ModuleVersions } from "./module-versions.ts";
 import type { AutonomyMode } from "./rules.ts";
 
@@ -68,4 +69,19 @@ export async function readFirmAiMonth(claims: Claims, firm: string): Promise<Fir
     (tx) => [tx<{ month: unknown }[]>`select admin.firm_ai_month(${firm}) as month`] as const,
   );
   return readFirmMonth(results[0][0]?.month);
+}
+
+/** One task with every version of its text, for the operator's page of it; null when the task does not exist. */
+export async function readAiTask(claims: Claims, task: string): Promise<AiTaskPage | null> {
+  if (!/^[a-z][a-z0-9_.]{2,80}$/u.test(task)) return null;
+  const { results } = await operatorRead(
+    claims,
+    (tx) =>
+      [
+        tx<{ page: unknown }[]>`
+          select case when exists (select 1 from ai.tasks t where t.key = ${task}) then admin.ai_task(${task}) end as page`,
+      ] as const,
+  );
+  const page = results[0][0]?.page;
+  return page ? readTaskPage(page) : null;
 }

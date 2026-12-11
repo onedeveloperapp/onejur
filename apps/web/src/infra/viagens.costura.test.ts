@@ -907,6 +907,38 @@ const CALLS: Record<string, Call> = {
   "ia.dollars": none("ia.dollars", 1_000_000),
   "ia.reais": none("ia.reais", 1_000_000, 5.4),
   "ia.everyDay": none("ia.everyDay", [], "2026-12-01", "2026-12-02"),
+  // A task's texts and the executor's check: a person of a firm is refused by admin.
+  "ia.readAiTask": { kind: "loader", run: (d, who) => settle(fn(d, "ia.readAiTask")(who, "caso.relato.cronologia")) },
+  "ia.writePromptVersion": {
+    kind: "action",
+    run: async (d) => {
+      const written = (await fn(
+        d,
+        "ia.writePromptVersion",
+      )({
+        task: "caso.relato.cronologia",
+        module: null,
+        provider: "anthropic",
+        model: "claude-opus-5-5",
+        effort: "low",
+        maxTokens: 2048,
+        systemPrompt: "Um texto",
+        outputSchema: { type: "object" },
+        note: "Uma nota de teste",
+      })) as { ok: boolean; code?: string };
+      expect(written).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "ia.requestAiCheck": {
+    kind: "action",
+    run: async (d) => {
+      const asked = (await fn(d, "ia.requestAiCheck")({ firm: randomUUID() })) as { ok: boolean };
+      expect(asked.ok).toBe(false);
+    },
+  },
+  "ia.inForce": none("ia.inForce", { versions: [] }, null),
+  "ia.schemaLost": none("ia.schemaLost", { type: "object" }, { type: "object" }),
+  "ia.lostAgainstInForce": none("ia.lostAgainstInForce", { versions: [] }, { type: "object" }),
 };
 
 function budgetOf(name: string, kind: Exclude<Call["kind"], "none">): number {

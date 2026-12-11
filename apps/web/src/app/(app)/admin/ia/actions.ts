@@ -4,7 +4,7 @@
 // hold, each confirmed in its dialog with the note it asks for; the exchange rate and a model's price, from their
 // forms, the numbers typed in the Brazilian way ("5,42"). Admin refuses anyone who is not an operator at aal2.
 import { revalidatePath } from "next/cache";
-import { holdDecision, setAiPrice, setTaskCeiling, setUsdBrl } from "../../../../domains/ia/index.ts";
+import { holdDecision, requestAiCheck, setAiPrice, setTaskCeiling, setUsdBrl } from "../../../../domains/ia/index.ts";
 
 export interface ConsoleFormState {
   code: string | null;
@@ -24,6 +24,12 @@ export async function ceilingAction(task: string, value?: string, note?: string)
   const percent = ceiling === "sampled" ? Number(share) : null;
   if (percent !== null && !Number.isInteger(percent)) return { code: "ceiling_invalid" };
   return settled(await setTaskCeiling({ task, ceiling, percent, note: note ?? "" }));
+}
+
+/** The executor's check in the firm chosen in the dialog. */
+export async function checkAction(firm?: string): Promise<{ code: string | null }> {
+  if (!firm) return { code: "firm_not_found" };
+  return settled(await requestAiCheck({ firm }));
 }
 
 export async function holdAction(

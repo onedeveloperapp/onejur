@@ -3,8 +3,10 @@
 // task and by model, the calls with no price apart; each provider's health and whether production holds its key; each
 // task with its ceiling, the act to change it, its texts in force and the measure of what a person decided of its
 // answers over 90 days; the decisions with their hold and the act to hold or release one in every firm; the prices of
-// each model and the exchange rate, each with its form.
+// each model and the exchange rate, each with its form; and the executor's check in a firm the operator chooses, run
+// by the queue, with the last ones (IA-011). Each task opens its page, with its texts and the form of a new one.
 import {
+  CheckCircleIcon,
   CpuIcon,
   CurrencyDollarIcon,
   DotsThreeIcon,
@@ -30,10 +32,11 @@ import {
   type AiConsole,
   type AiSpend,
   type ConsoleTask,
+  type ExecutorCheck,
   type IaKey,
 } from "../../../../domains/ia/index.ts";
 import { currentClaims } from "../../../../infra/session.ts";
-import { ActsMenu, type ActsWords } from "../../../../ui/acts-menu.tsx";
+import { ActsMenu, ConfirmButton, type ActsWords } from "../../../../ui/acts-menu.tsx";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
@@ -41,7 +44,8 @@ import { DayBars } from "../../../../ui/day-bars.tsx";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
-import { ceilingAction, holdAction } from "./actions.ts";
+import { RetryButton } from "../../../../ui/retry-button.tsx";
+import { ceilingAction, checkAction, holdAction } from "./actions.ts";
 import { PriceForm, RateForm, type ConsoleFormWords } from "./console-forms.tsx";
 
 export const metadata = { title: t("console.title") };
@@ -59,6 +63,8 @@ const CODES = [
   "price_invalid",
   "source_invalid",
   "model_invalid",
+  "firm_not_found",
+  "check_waiting",
 ];
 const SAMPLES = [10, 25, 50];
 const CEILING_TONE: Record<ConsoleTask["ceiling"], Tone> = {
@@ -176,6 +182,81 @@ function CostCard({ spend }: { spend: AiSpend }) {
           />
         </>
       )}
+    </Card>
+  );
+}
+
+const CHECK_TONE: Record<ExecutorCheck["status"], Tone> = { waiting: "info", done: "success", failed: "error" };
+
+function checkLine(check: ExecutorCheck): string | null {
+  if (check.status === "failed") return check.code ? t("console.check_code", { code: check.code }) : null;
+  if (check.status !== "done" || !check.model) return null;
+  return t("console.check_result", {
+    model: check.model,
+    cost: dollars(check.cost ?? 0),
+    seconds: ((check.ms ?? 0) / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }),
+  });
+}
+
+function ChecksCard({ console: read }: { console: AiConsole }) {
+  const first = read.firms[0];
+  return (
+    <Card>
+      <CardTitle icon={<CheckCircleIcon size={22} aria-hidden />} hint={t("console.checks_hint")}>
+        {t("console.checks")}
+      </CardTitle>
+      {read.checks.length ? (
+        <ul className="flex flex-col">
+          {read.checks.map((check) => {
+            const line = checkLine(check);
+            return (
+              <li
+                key={check.id}
+                className="border-grey-100 flex flex-col gap-1 border-t py-2.5 first:border-t-0 first:pt-0"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-text-primary text-sm font-semibold">{check.firm}</span>
+                  <Chip tone={CHECK_TONE[check.status]}>{t(`console.check_${check.status}`)}</Chip>
+                </div>
+                {line ? <span className="text-text-secondary-dark text-sm">{line}</span> : null}
+                <span className="text-text-muted text-xs">
+                  {t("console.check_when", {
+                    day: day(check.requestedAt),
+                    time: TIME.format(new Date(check.requestedAt)),
+                  })}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-text-muted text-sm">{t("console.checks_empty")}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {first ? (
+          <ConfirmButton
+            act={{
+              key: "check",
+              label: t("console.check_run"),
+              title: t("console.check_title"),
+              line: t("console.check_line"),
+              choose: {
+                label: t("console.check_choose"),
+                value: first.id,
+                options: read.firms.map((firm) => ({
+                  value: firm.id,
+                  label: firm.test ? t("console.check_test", { name: firm.name }) : firm.name,
+                })),
+              },
+              run: checkAction,
+            }}
+            words={actsWords()}
+          />
+        ) : null}
+        {read.checks.some((check) => check.status === "waiting") ? (
+          <RetryButton label={t("console.reread")} busyLabel={t("console.rereading")} />
+        ) : null}
+      </div>
     </Card>
   );
 }
@@ -327,7 +408,12 @@ function TaskRow({ task, measure }: { task: ConsoleTask; measure: Accuracy | und
     <li className="border-grey-100 flex items-start justify-between gap-3 border-t py-3 first:border-t-0">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-text-primary text-sm font-bold">{task.name}</span>
+          <Link
+            href={`/admin/ia/tarefas/${task.key}`}
+            className="text-text-primary hover:text-primary-dark text-sm font-bold"
+          >
+            {task.name}
+          </Link>
           <Chip tone={CEILING_TONE[task.ceiling]}>{ceilingWord(task)}</Chip>
           {task.shadow ? <Chip>{t("console.shadow")}</Chip> : null}
           {task.active ? null : <Chip>{t("console.inactive")}</Chip>}
@@ -578,7 +664,10 @@ export default async function AiConsolePage() {
       {header}
       <div className="grid gap-6 lg:grid-cols-3">
         <CostCard spend={read.spend} />
-        <ProvidersCard console={read.console} />
+        <div className="flex flex-col gap-6">
+          <ProvidersCard console={read.console} />
+          <ChecksCard console={read.console} />
+        </div>
       </div>
       <SpendCards spend={read.spend} />
       <TasksCard console={read.console} />

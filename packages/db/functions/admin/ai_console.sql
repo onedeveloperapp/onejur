@@ -2,7 +2,9 @@
 -- health and whether production holds its key; each task with its ceiling, whether it only watches, whether it is
 -- revisable, the general version in force and each module's text in force; the decisions with their hold; the measure
 -- of each task over 90 days (the answers a person decided: approved as they came, corrected, rejected, returned;
--- what OneJur decided alone left out), counts only; the prices and the exchange rate.
+-- what OneJur decided alone left out), counts only; the prices and the exchange rate; the last executor's checks
+-- (IA-011: the firm, what came of it, the model, the cost and how long it took, never the answer) and the firms to
+-- choose one from, the test firms first.
 create or replace function admin.ai_console()
 returns jsonb
 language plpgsql stable security definer set search_path = ''
@@ -56,6 +58,25 @@ begin
           and a.status in ('approved', 'rejected', 'returned')
         group by a.task
       ) x
+    ), '[]'::jsonb),
+    'checks', coalesce((
+      select jsonb_agg(jsonb_build_object('id', c.id, 'firm', f.name, 'status', c.status, 'code', c.code,
+                                          'requested_at', c.requested_at, 'finished_at', c.finished_at,
+                                          'model', r.model, 'cost', r.cost_usd_micros, 'run_status', r.status,
+                                          'ms', (extract(epoch from (r.finished_at - r.started_at)) * 1000)::int)
+                       order by c.requested_at desc)
+      from (select * from ai.checks x order by x.requested_at desc limit 10) c
+      join core.firms f on f.id = c.org_id
+      left join ai.runs r on r.id = c.run_id
+    ), '[]'::jsonb),
+    'firms', coalesce((
+      select jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'test', f.test) order by f.test desc, f.name)
+      from (
+        select x.id, x.name, e.test_since is not null as test
+        from core.firms x left join core.firm_entitlements e on e.org_id = x.id
+        order by e.test_since is not null desc, x.name
+        limit 200
+      ) f
     ), '[]'::jsonb),
     'prices', (select s.value -> 'models' from ref.settings s where s.key = 'ai_prices'),
     'usd_brl', (select s.value from ref.settings s where s.key = 'ai_usd_brl')

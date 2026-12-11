@@ -1211,3 +1211,27 @@ cada escritório aparece por dia. Migração 0031.
 - **Fica para F2.4b**: escrever uma versão nova de um texto, geral ou de módulo, com a recusa do provedor sem chave e
   do esquema que perdeu chaves (IA-029), e a checagem do executor (IA-011). O limite da cota na reserva espera a D7.
 
+## 2026-12-11 · F2, o texto novo pelo console e a checagem do executor
+
+Pronto quando (seção 6, F2.4, a segunda parte; paridade IA-011, IA-029, IA-073): o operador escreve uma versão nova do
+texto de uma tarefa e roda a checagem do executor num escritório. Migração 0032.
+
+- **O texto novo**: `admin.write_prompt_version` põe o texto geral em vigor na hora, o anterior guardado, e o texto de
+  um módulo (só de uma tarefa que a versão do módulo fixa) como o texto do módulo, que chega ao trabalho do módulo só
+  pela próxima versão publicada dele (o dono, 2026-11-11). Recusa: o esquema que perdeu uma chave exigida por um texto
+  em vigor da tarefa, mudou o tipo dela ou abriu uma lista fechada, em qualquer profundidade (`private.schema_lost`,
+  com os caminhos no detalhe; a lição de 0294); o provedor de que a produção disse não ter a chave (IA-A02); os
+  limites de modelo, esforço e tokens; a nota de 8 a 500. Auditado. `admin.ai_task` lê a tarefa com todas as versões,
+  o texto e o esquema (da plataforma, nunca de um escritório) e os modelos com preço.
+- **A checagem do executor**: `ai.checks` é a verdade; `admin.ai_check` grava a linha e enfileira `ai.check` sem
+  escritório (o operador não enfileira por um), e o handler roda `plataforma.verificacao` no escritório da linha pela
+  fila, na raia interativa, com uma frase fixa que leva o id da checagem, para nunca ser o replay da anterior. Uma por
+  escritório esperando; a rede da hora enfileira a que ficou sem tarefa e fecha como perdida a que esperou um dia. O
+  console lista as últimas dez com o modelo, o custo e o tempo, nunca a resposta. `ai/textos.sql`, 34 asserções, e o
+  caso do handler na costura da IA.
+- **As telas**: em `/admin/ia`, cada tarefa abre a sua página (`/admin/ia/tarefas/<tarefa>`), com o texto geral e o
+  de cada módulo, cada versão com o modelo, o esforço, o limite, a nota, o dia e as execuções, o texto e o esquema
+  atrás de "Ver", e o formulário da versão nova aberto no texto geral em vigor; a recusa de um esquema diz quais chaves
+  ele perdeu (`schemaLost`, o espelho testado da função do banco). O cartão "Checagem do executor" fica ao lado dos
+  provedores, com a escolha do escritório, os de teste primeiro.
+

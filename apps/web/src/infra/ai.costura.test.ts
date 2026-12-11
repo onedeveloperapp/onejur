@@ -3,11 +3,13 @@
 // version is in memory; a new reservation of the same content pays nothing; a job whose provider refused the
 // platform's account is deferred without spending its attempt, the provider marked down and its check asked; the
 // answer of a firm that has a person decide comes back waiting for one, with its line of attention; and the output
-// contract of every task in force is met by the stand-in's answer (lesson of 0294).
+// contract of every task in force is met by the stand-in's answer (lesson of 0294); and the executor's check the
+// operator asked for runs in the firm its row names, by the domain's own handler, and finishes its row once.
 import { FakeChatProvider } from "@onejur/ai/fake";
 import { forgetVersions, missingRequired, runTask } from "@onejur/ai";
 import postgres, { type Sql } from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { handlers as iaHandlers } from "../domains/ia/work/handlers.ts";
 import { runForJob, setAiProviders, SqlRunStore } from "./ai.ts";
 import { startWorker, type RunningWorker } from "./worker/runtime.ts";
 import type { WorkerKind } from "./worker/types.ts";
@@ -51,7 +53,7 @@ describe.skipIf(!url)("the AI executor", () => {
     for (const worker of running.splice(0)) await worker.stop(5_000).catch(() => {});
     setAiProviders(null);
     await admin`update ai.provider_health set down_since = null, last_code = null`;
-    await admin`delete from ops.jobs where kind in ('tests.leitura', 'ai.provider_check')`;
+    await admin`delete from ops.jobs where kind in ('tests.leitura', 'ai.provider_check', 'ai.check')`;
   });
 
   afterAll(async () => {
@@ -88,6 +90,43 @@ describe.skipIf(!url)("the AI executor", () => {
       await startWorker({ process: "t-ia", lanes: ["ai-interactive"], kinds: [kind], work, session, tickMs: 60_000 }),
     );
   }
+
+  it("runs the executor's check in the firm its row names, and finishes the row once", async () => {
+    const handler = iaHandlers["ai.check"];
+    if (!handler) throw new Error("ai.check has no handler");
+    const kind: WorkerKind = {
+      kind: "ai.check",
+      lane: "ai-interactive",
+      trigger: "E",
+      leaseSeconds: 60,
+      maxAttempts: 2,
+      backoffSeconds: [1],
+      handler,
+    };
+    running.push(
+      await startWorker({
+        process: "t-ia-check",
+        lanes: ["ai-interactive"],
+        kinds: [kind],
+        work,
+        session,
+        tickMs: 60_000,
+      }),
+    );
+    const [check] = await admin<{ id: string }[]>`insert into ai.checks (org_id) values (${firmB}) returning id`;
+    await admin`select private.enqueue('ai.check', ${check!.id}, null, '{}'::jsonb)`;
+    const row = await until(
+      async () => {
+        const [found] = await admin<{ status: string; run_org: string | null; run_task: string | null }[]>`
+          select c.status, r.org_id as run_org, r.task as run_task
+          from ai.checks c left join ai.runs r on r.id = c.run_id where c.id = ${check!.id}`;
+        return found;
+      },
+      (found) => found?.status !== "waiting",
+    );
+    expect(row).toEqual({ status: "done", run_org: firmB, run_task: "plataforma.verificacao" });
+    expect(fake.calls.length).toBe(1);
+  });
 
   it("takes at most two trips to the ledger once the version is in memory, and records the run priced by model", async () => {
     let trips = 0;

@@ -12,6 +12,7 @@ export {
   type Ceiling,
   type ConsoleDecision,
   type ConsoleTask,
+  type ExecutorCheck,
   type FirmAiMonth,
   type ModelPrice,
   type ProviderHealth,
@@ -22,12 +23,24 @@ export {
   draftModuleVersion,
   holdDecision,
   publishModuleVersion,
+  requestAiCheck,
   setAiPrice,
   setAutonomy,
   setTaskCeiling,
   setUsdBrl,
   withdrawModuleVersion,
+  writePromptVersion,
 } from "./commands.ts";
+export {
+  EFFORTS,
+  inForce,
+  lostAgainstInForce,
+  schemaLost,
+  type AiProvider,
+  type AiTaskPage,
+  type Effort,
+  type TaskVersion,
+} from "./ai-task.ts";
 export {
   draftOf,
   latestPublished,
@@ -38,6 +51,13 @@ export {
   type ModuleVersions,
   type PromptLabel,
 } from "./module-versions.ts";
-export { readAiConsole, readFirmAiMonth, readFirmAutonomy, readModuleVersions, type AutonomyRow } from "./queries.ts";
+export {
+  readAiConsole,
+  readAiTask,
+  readFirmAiMonth,
+  readFirmAutonomy,
+  readModuleVersions,
+  type AutonomyRow,
+} from "./queries.ts";
 export { AUTONOMY_MODES, groupDecisions, isAutonomyMode, type AutonomyMode, type Grouped } from "./rules.ts";
 export { has as iaHas, refusal as iaRefusal, refusals as iaRefusals, t as iaWords, type IaKey } from "./views/words.ts";

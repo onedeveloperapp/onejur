@@ -36,4 +36,15 @@ export const kinds: readonly KindDeclaration[] = [
     backoffSeconds: [600, 3600],
     every: "1 hour",
   },
+  {
+    // The executor's check the operator asked for in a firm (IA-011): the task plataforma.verificacao by the whole
+    // path, with a fixed phrase and nothing of a client, on the interactive lane; the row of ai.checks is the truth.
+    kind: "ai.check",
+    lane: "ai-interactive",
+    trigger: "E",
+    reconciler: "worker.reconcile_ai_check",
+    leaseSeconds: 120,
+    maxAttempts: 2,
+    backoffSeconds: [60],
+  },
 ];
