@@ -8,10 +8,13 @@ import { blankPaper, writeOnPaper, type KeptPaper, type PaperMeasure } from "@on
 import { measureFile } from "@onejur/documents/measure";
 import { STAMP_BAND, stampVerification } from "@onejur/documents/stamp";
 import { powerOfAttorney, type Attorney, type Grantor } from "@onejur/rules/papeis";
+import { type Envelope, SignatureAuthError, SignatureUnavailableError } from "@onejur/signatures/types";
 import type { TransactionSql } from "postgres";
 import { runForJob } from "../../../infra/ai.ts";
 import { objectReader, storeFailure } from "../../../infra/storage.ts";
-import { DeferError, type Handler } from "../../../infra/worker/types.ts";
+import { DeferError, type Handler, PermanentError } from "../../../infra/worker/types.ts";
+import { providerFor } from "../../../infra/signatures.ts";
+import { signatureTarget } from "./signatures.ts";
 
 export const handlers: Record<string, Handler> = {
   "cases.advance":
@@ -174,6 +177,145 @@ export const handlers: Record<string, Handler> = {
       const [row] = await tx<{ s: string }[]>`select worker.case_document_decided(${job.key}::uuid) as s`;
       log("case_document_decided", { outcome: row?.s ?? null });
     },
+
+  // A paper sent to be signed (parity CA-049): marked as attempted in a transaction of its own before the call, so a
+  // try that died after the provider took it is never sent twice (it is uncertain); then the PDF of the version and
+  // its signers, with the contacts the record holds now, go to the firm's account. No answer leaves it uncertain; a
+  // refusal fails it with its code (the account's keys refused also mark the connection); the account's limit of
+  // calls waits an hour with the attempt given back.
+  "docs.signature_open": async ({ job, sql, signal, log }) => {
+    const target = await signatureTarget(sql, job.key);
+    if (!target || target.state !== "reserved") return;
+    const id = target.id;
+    const notOpened = (state: "uncertain" | "failed", problem: string | null) => async (tx: TransactionSql) => {
+      await tx`select worker.signature_not_opened(${id}::uuid, ${state}, ${problem})`;
+    };
+    const access = await providerFor(sql, target, "signature.open");
+    if (access.kind === "refused") return notOpened("failed", access.code);
+    const read = await objectReader(target.document.bucket).read(target.document.path, signal);
+    if (!read.ok && read.code === "not_found") return notOpened("failed", "file_missing");
+    if (!read.ok) throw storeFailure(read.code);
+    const [first] = await sql<{ ok: boolean }[]>`select worker.signature_attempt(${id}::uuid) as ok`;
+    if (!first?.ok) {
+      log("signature_uncertain", { envelope: id });
+      return;
+    }
+    let envelope: Envelope;
+    try {
+      envelope = await access.provider.createEnvelope({
+        pdf: read.bytes,
+        title: `${target.document.title} · ${target.document.code}`,
+        signers: target.signers.map((s) => ({
+          name: s.name,
+          ...(s.email ? { email: s.email } : {}),
+          ...(s.phone ? { phone: s.phone } : {}),
+        })),
+        externalId: id,
+      });
+    } catch (error) {
+      if (error instanceof SignatureAuthError) {
+        await access.report(false, "token_refused");
+        return notOpened("failed", "account_refused");
+      }
+      if (error instanceof SignatureUnavailableError) {
+        if (error.code === "provider_rate_limited") {
+          // Nothing left: the try may send again once the hour passes.
+          await sql`select worker.signature_attempt_back(${id}::uuid)`;
+          throw new DeferError("provider_rate_limited", new Date(Date.now() + 3_600_000));
+        }
+        if (error.status === null || error.status >= 500) return notOpened("uncertain", null);
+        return notOpened("failed", error.code ?? `provider_${error.status}`);
+      }
+      // Whatever else happened, the provider may have the envelope: a person decides.
+      log("signature_open_unknown", { envelope: id });
+      return notOpened("uncertain", null);
+    }
+    await access.report(true);
+    log("signature_opened", { envelope: id, method: target.method });
+    const urls = envelope.signers.map((s) => s.signUrl);
+    return async (tx) => {
+      await tx`select worker.signature_opened(${id}::uuid, ${envelope.id}, ${urls}::text[])`;
+    };
+  },
+
+  // An open envelope read again at its provider (parity CA-049, CA-050, CA-054): the webhook is never the truth. Each
+  // signer's instant kept; refused or expired ends it; signed, its PDF is measured and stored, and the envelope signed
+  // with the case's advance in the same transaction.
+  "docs.signature_sync": async ({ job, sql, signal, log }) => {
+    const target = await signatureTarget(sql, job.key);
+    if (!target || target.state !== "open" || !target.provider_id) return;
+    const id = target.id;
+    const access = await providerFor(sql, target, "signature.sync");
+    if (access.kind === "refused") throw new PermanentError(access.code);
+    let envelope: Envelope | null;
+    try {
+      envelope = await access.provider.getStatus(target.provider_id);
+    } catch (error) {
+      if (error instanceof SignatureAuthError) {
+        await access.report(false, "token_refused");
+        throw new PermanentError("account_refused");
+      }
+      if (error instanceof SignatureUnavailableError && error.code === "provider_rate_limited") {
+        throw new DeferError("provider_rate_limited", new Date(Date.now() + 3_600_000));
+      }
+      throw error;
+    }
+    if (!envelope) throw new PermanentError("provider_lost");
+    const instants = envelope.signers.map((s) => s.signedAt ?? "");
+    if (envelope.status !== "signed") {
+      log("signature_read", { envelope: id, status: envelope.status });
+      const status = envelope.status;
+      return async (tx) => {
+        await tx`select worker.signature_synced(${id}::uuid, ${status}, ${instants}::text[])`;
+      };
+    }
+    const signed = await access.provider.downloadSigned(target.provider_id, envelope);
+    const measure = await measureFile(signed.pdf);
+    const [place] = await sql<{ file_id: string; path: string }[]>`
+      select * from worker.signature_reserve_signed(${id}::uuid, ${signed.pdf.byteLength})`;
+    if (!place) return;
+    const wrote = await objectReader().write(place.path, signed.pdf, "application/pdf", signal);
+    if (!wrote.ok) throw storeFailure(wrote.code);
+    await access.report(true);
+    log("signature_signed", { envelope: id, method: target.method, bytes: measure.bytes });
+    return async (tx) => {
+      await tx`select worker.signature_synced(${id}::uuid, 'signed', ${instants}::text[])`;
+      await tx`select worker.file_measured(${place.file_id}::uuid, ${measure.sha256}, ${measure.bytes},
+        ${measure.detectedMime}, ${measure.pages})`;
+      await tx`select worker.signature_signed(${id}::uuid, ${place.file_id}::uuid)`;
+    };
+  },
+
+  // A cancelled envelope told to its provider (parity CA-049): whatever it answers (cancelled, already ended, already
+  // signed, unknown) it has been told; an account that no longer opens has nothing to tell it with, and that is said
+  // as told too, so the net does not ask again.
+  "docs.signature_cancel": async ({ job, sql, log }) => {
+    const target = await signatureTarget(sql, job.key);
+    if (!target || target.state !== "cancelled" || !target.provider_id || target.provider_told_at) return;
+    const id = target.id;
+    const told = async (tx: TransactionSql) => {
+      await tx`select worker.signature_provider_told(${id}::uuid)`;
+    };
+    const access = await providerFor(sql, target, "signature.cancel");
+    if (access.kind === "refused") {
+      log("signature_cancel_untold", { envelope: id, code: access.code });
+      return told;
+    }
+    try {
+      const answer = await access.provider.cancelDocument(target.provider_id, "Cancelado pelo escritório.");
+      log("signature_cancel_told", { envelope: id, answer });
+      return told;
+    } catch (error) {
+      if (error instanceof SignatureAuthError) {
+        await access.report(false, "token_refused");
+        return told;
+      }
+      if (error instanceof SignatureUnavailableError && error.code === "provider_rate_limited") {
+        throw new DeferError("provider_rate_limited", new Date(Date.now() + 3_600_000));
+      }
+      throw error;
+    }
+  },
 };
 
 interface CheckTarget {

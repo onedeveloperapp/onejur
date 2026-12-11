@@ -46,8 +46,24 @@ as $$
                    'incomplete', count(*) filter (where x.state = 'incomplete'),
                    'failed', count(*) filter (where x.state = 'failed'),
                    'issued', count(*) filter (where x.state = 'issued'),
-                   'held_since', min(x.state_since) filter (where x.state in ('incomplete', 'failed')))
-                 from docs.case_papers x where x.case_id = c.id),
+                   'held_since', min(x.state_since) filter (where x.state in ('incomplete', 'failed')),
+                   -- The issued ones by their newest request to sign the version they are at (parity CA-049).
+                   'to_send', count(*) filter (where x.state = 'issued' and e.state is null),
+                   'sending', count(*) filter (where x.state = 'issued' and e.state = 'reserved'),
+                   'signing', count(*) filter (where x.state = 'issued' and e.state = 'open'),
+                   'signed', count(*) filter (where x.state = 'issued' and e.state = 'signed'),
+                   'ended', count(*) filter (where x.state = 'issued' and e.state in ('refused', 'expired', 'cancelled')),
+                   'stuck', count(*) filter (where x.state = 'issued' and e.state in ('uncertain', 'failed')),
+                   'signing_since', min(e.state_since) filter (where x.state = 'issued' and e.state = 'open'),
+                   'ended_since', min(e.state_since) filter (where x.state = 'issued'
+                                                              and e.state in ('refused', 'expired', 'cancelled', 'uncertain', 'failed')),
+                   'account', exists (select 1 from private.signature_account(c.org_id)),
+                   'send_auto', (select m.mode from private.autonomy_mode(c.org_id, 'send_signature_papers') m) = 'auto')
+                 from docs.case_papers x
+                 left join lateral (select y.state, y.state_since from docs.signature_envelopes y
+                                    where y.paper_id = x.id and y.document_id = x.document_id
+                                    order by y.created_at desc limit 1) e on true
+                 where x.case_id = c.id),
       'closed', case when c.stage in ('closed', 'refused')
                      then jsonb_build_object('by_one', c.closed_by_one, 'acknowledged', c.close_acked_at is not null)
                 end

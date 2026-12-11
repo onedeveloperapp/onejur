@@ -12,6 +12,7 @@
     "email/src/**/*.ts",
     "fields/src/**/*.ts",
     "rules/src/**/*.ts",
+    "signatures/src/**/*.ts",
     "storage/src/**/*.ts"
   ]
 }

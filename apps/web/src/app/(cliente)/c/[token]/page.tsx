@@ -5,16 +5,14 @@
 import type { Metadata } from "next";
 import { drawsOnLight } from "@onejur/documents/brand";
 import { headers } from "next/headers";
-import type { ReactNode } from "react";
 import {
   casesDay as day,
   casesWords as t,
   readLinkView,
   type CasosKey,
-  type LinkFirm,
   type LinkNeed,
 } from "../../../../domains/casos/index.ts";
-import { objectStore } from "../../../../infra/storage.ts";
+import { Closed, Frame, INK, logoOf, PREVIEW_ROBOT, Section, Signatures } from "../../frame.tsx";
 import { Follow } from "./follow.tsx";
 import { SendDocument, type SendWords } from "./send-document.tsx";
 
@@ -24,79 +22,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
-
-/** The robots that draw a link's preview in a messenger: they get nothing of the case. */
-const PREVIEW_ROBOT =
-  /facebookexternalhit|facebookcatalog|WhatsApp|TelegramBot|Twitterbot|Slackbot|Discordbot|LinkedInBot|SkypeUriPreview|Applebot|Googlebot|bingbot|redditbot|Pinterest|vkShare|Embedly|Iframely/iu;
-/** Long enough to draw the page, short enough not to be passed on. */
-const LOGO_SECONDS = 600;
-const INK = "#1a1a1f";
-
-async function logoOf(firm: LinkFirm): Promise<string | null> {
-  if (!firm.logo) return null;
-  const signed = await objectStore(firm.logo.bucket)
-    .signDownload(firm.logo.path, LOGO_SECONDS, "logo.png")
-    .catch(() => null);
-  return signed?.ok ? signed.url : null;
-}
-
-function Head({ firm, logo }: { firm: LinkFirm | null; logo: string | null }) {
-  return (
-    <header className="bg-background-paper border-grey-100 border-b px-5 py-4">
-      <div className="mx-auto flex max-w-md flex-col items-start gap-2">
-        {logo && firm ? (
-          // eslint-disable-next-line @next/next/no-img-element -- a signed address of a few minutes, never optimized
-          <img
-            src={logo}
-            alt={t("client.logo_alt", { firm: firm.name })}
-            className="max-h-12 max-w-48 object-contain"
-          />
-        ) : null}
-        {firm ? <span className="text-text-primary text-base font-bold">{firm.name}</span> : null}
-      </div>
-    </header>
-  );
-}
-
-function Section({ title, children, accent }: { title?: string; children: ReactNode; accent?: string }) {
-  return (
-    <section
-      className="bg-background-paper border-grey-100 flex flex-col gap-2 rounded-xl border p-4"
-      style={accent ? { borderColor: accent, borderWidth: 2 } : undefined}
-    >
-      {title ? <h2 className="text-text-secondary-dark m-0 text-sm font-bold">{title}</h2> : null}
-      {children}
-    </section>
-  );
-}
-
-function Frame({ firm, logo, children }: { firm: LinkFirm | null; logo: string | null; children: ReactNode }) {
-  return (
-    <>
-      <Head firm={firm} logo={logo} />
-      <main className="mx-auto flex max-w-md flex-col gap-3 px-4 py-5">{children}</main>
-    </>
-  );
-}
-
-function Closed({
-  firm,
-  logo,
-  title,
-  line,
-}: {
-  firm: LinkFirm | null;
-  logo: string | null;
-  title: string;
-  line: string;
-}) {
-  return (
-    <Frame firm={firm} logo={logo}>
-      <h1 className="text-text-primary m-0 text-xl font-extrabold">{title}</h1>
-      <p className="text-text-secondary-dark m-0 text-base">{line}</p>
-    </Frame>
-  );
-}
 
 /** What a thing the case asks is called on the client's page: the script's own name, or its kind. */
 const needName = (need: LinkNeed) => need.name ?? t(`client.kind.${need.kind}` as CasosKey);
@@ -172,15 +97,21 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
   const done = needs.filter((need) => !OWED.has(need.state));
   const checking = needs.some((need) => need.state === "checking" || need.state === "to_decide");
   const essentialOwed = owed.some((need) => need.essential);
+  const signatures = closed ? [] : view.signatures;
+  const signing = signatures.some((s) => s.state === "open");
   const now = closed
     ? t("client.now.closed")
-    : owed.length > 0
-      ? t("client.now.documents")
-      : checking
-        ? t("client.now.checking")
-        : needs.length > 0
-          ? t("client.now.done")
-          : t("client.now.firm");
+    : signing
+      ? t("client.now.sign")
+      : signatures.length > 0 && owed.length === 0
+        ? t("client.now.signed")
+        : owed.length > 0
+          ? t("client.now.documents")
+          : checking
+            ? t("client.now.checking")
+            : needs.length > 0
+              ? t("client.now.done")
+              : t("client.now.firm");
   const words = sendWords();
   return (
     <Frame firm={view.firm} logo={logo}>
@@ -197,6 +128,7 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
         ) : null}
         <p className="text-text-primary-dark m-0 text-base leading-relaxed">{now}</p>
       </Section>
+      <Signatures signatures={signatures} accent={accent} />
       {owed.length > 0 ? (
         <Section title={t("client.docs_title")} accent={essentialOwed ? accent : undefined}>
           <ul className="m-0 flex list-none flex-col gap-5 p-0">
@@ -243,7 +175,7 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
         <p className="text-text-primary-dark m-0 text-base">{t("client.doubts")}</p>
       </Section>
       <p className="text-text-muted m-0 text-sm">{t("client.until", { day: day(view.expires_at) })}</p>
-      {checking ? <Follow /> : null}
+      {checking || signing ? <Follow /> : null}
     </Frame>
   );
 }

@@ -102,6 +102,22 @@ export interface PapersFacts {
   issued: number;
   /** Since when the oldest paper waits for the firm (incomplete or failed). */
   heldSince: string | null;
+  /**
+   * The issued ones by their newest request to sign the version they are at (parity CA-049): none yet, reserved,
+   * open at the provider, signed, ended by the client or a person (refused, expired, cancelled), or stuck (no answer
+   * when sent, or refused by the provider). Optional for facts read before the signatures existed: none.
+   */
+  toSend?: number;
+  sending?: number;
+  signing?: number;
+  signed?: number;
+  ended?: number;
+  stuck?: number;
+  signingSince?: string | null;
+  endedSince?: string | null;
+  /** Whether the firm has a signature account connected, and whether OneJur sends the papers alone. */
+  account?: boolean;
+  sendAuto?: boolean;
 }
 
 export const NO_PAPERS: PapersFacts = { total: 0, issuing: 0, incomplete: 0, failed: 0, issued: 0, heldSince: null };
@@ -324,6 +340,73 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       card: "papeis",
       since: null,
     });
+  } else if ((papers.ended ?? 0) > 0 || (papers.stuck ?? 0) > 0) {
+    // A request to sign ended (the client refused, its days passed, a person cancelled it) or got stuck (no answer
+    // when sent, or the provider refused it): a person decides whether to send it again.
+    const stuck = (papers.stuck ?? 0) > 0;
+    holder = "firm";
+    why = stuck ? "wait:signature_stuck" : "wait:signature_ended";
+    since = papers.endedSince ?? facts.stageSince;
+    lines.unshift({
+      kind: "holds",
+      owner: "firm",
+      code: stuck ? "signature_stuck" : "signature_ended",
+      tab: "documentos",
+      card: "papeis",
+      since,
+    });
+  } else if ((papers.toSend ?? 0) > 0 && (!papers.account || !papers.sendAuto)) {
+    // An issued paper waits to be sent: with no signature account the firm connects one; where the firm asks a person
+    // to send, a person sends it.
+    holder = "firm";
+    why = papers.account ? "wait:signature_to_send" : "wait:signature_account";
+    since = facts.stageSince;
+    lines.unshift({
+      kind: "holds",
+      owner: "firm",
+      code: papers.account ? "signature_to_send" : "signature_account",
+      tab: "documentos",
+      card: "papeis",
+      since,
+    });
+  } else if ((papers.toSend ?? 0) > 0 || (papers.sending ?? 0) > 0) {
+    holder = "platform";
+    why = "papers_sending";
+    since = facts.stageSince;
+    lines.push({
+      kind: "doing",
+      owner: "platform",
+      code: "papers_sending",
+      tab: "documentos",
+      card: "papeis",
+      since: null,
+    });
+  } else if ((papers.signing ?? 0) > 0) {
+    // The client signs at the provider, by the address on their link.
+    holder = "client";
+    why = "wait:client_signature";
+    since = papers.signingSince ?? facts.stageSince;
+    lines.unshift({
+      kind: "holds",
+      owner: "client",
+      code: "client_signature",
+      tab: "documentos",
+      card: "papeis",
+      since,
+    });
+  } else if (papers.issued > 0 && (papers.signed ?? 0) >= papers.issued) {
+    // Every paper is signed: what comes next is OneJur's (the piece, in a later phase).
+    holder = "platform";
+    why = "papers_signed";
+    since = facts.stageSince;
+    lines.push({
+      kind: "will",
+      owner: "platform",
+      code: "piece_next",
+      tab: "documentos",
+      card: "papeis",
+      since: null,
+    });
   } else if (papers.issued > 0) {
     // The papers are issued: sending them to be signed is OneJur's next step.
     holder = "platform";
@@ -432,6 +515,16 @@ function papersOf(
     failed: count(p.failed),
     issued: count(p.issued),
     heldSince: iso(p.held_since),
+    toSend: count(p.to_send),
+    sending: count(p.sending),
+    signing: count(p.signing),
+    signed: count(p.signed),
+    ended: count(p.ended),
+    stuck: count(p.stuck),
+    signingSince: iso(p.signing_since),
+    endedSince: iso(p.ended_since),
+    account: p.account === true,
+    sendAuto: p.send_auto === true,
   };
 }
 

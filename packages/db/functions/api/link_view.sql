@@ -1,9 +1,10 @@
--- The client's page by its token, in one read (docs/PLANO.md 4.3; parity CA-063, CA-066, CA-067): the token resolved
--- once. A link that does not exist says none; one ended or past its days says so, in the firm's brand; an open one
--- gives the firm's name, colour and logo, the client's first name, the case's number and area, and with whom the case
--- is, never another claimant's data nor the firm's note. Counted (p_count), the visit is kept apart from the marks and
--- the first opening moves the case to the client; a messenger's preview robot is read with p_count false and leaves
--- no trace. Called by the app's server role, never by a session.
+-- The client's page by its token, in one read (docs/PLANO.md 4.3; parity CA-063, CA-066, CA-067, CA-072): the token
+-- resolved once. A link that does not exist says none; one ended or past its days says so, in the firm's brand; an
+-- open one gives the firm's name, colour and logo, the client's first name, the case's number and area, with whom the
+-- case is, and what they sign with their own address at the provider; never another claimant's data nor the firm's
+-- note. Counted (p_count), the visit is kept apart from the marks and the first opening moves the case to the client;
+-- a messenger's preview robot is read with p_count false and leaves no trace. Called by the app's server role, never
+-- by a session.
 drop function if exists api.link_view(text, boolean);
 create or replace function api.link_view(p_token text, p_count boolean) returns jsonb
 language plpgsql volatile security definer set search_path = ''
@@ -78,6 +79,21 @@ begin
                          order by n.essential desc, n.created_at, n.key)
                        from cases.needs n
                        where n.case_id = s.case_id and (n.party_id = s.party_id or n.party_id is null)), '[]'::jsonb),
+    -- What this client signs (parity CA-072): each issued paper of theirs by its newest request to sign, with their
+    -- own address at the provider while it waits; never another claimant's.
+    'signatures', coalesce((select jsonb_agg(jsonb_build_object(
+                              'id', e.id, 'kind', x.kind, 'state', e.state, 'method', e.method,
+                              'url', case when e.state = 'open' then sg ->> 'sign_url' end,
+                              'signed_at', coalesce(e.signed_at::text, sg ->> 'signed_at'))
+                              order by x.created_at)
+                            from docs.case_papers x
+                            join lateral (select y.* from docs.signature_envelopes y
+                                          where y.paper_id = x.id and y.document_id = x.document_id
+                                          order by y.created_at desc limit 1) e on true
+                            left join lateral (select z from jsonb_array_elements(e.signers) z
+                                               where z ->> 'party_id' = s.party_id::text limit 1) w(sg) on true
+                            where x.case_id = s.case_id and x.party_id = s.party_id and x.state = 'issued'
+                              and e.state in ('open', 'signed')), '[]'::jsonb),
     'files_left', greatest(0, coalesce(((select private.knobs()) ->> 'link_files_max')::int, 60)
                               - (select count(*) from docs.case_documents d where d.link_id = s.id))
   );

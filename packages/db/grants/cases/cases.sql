@@ -54,3 +54,34 @@ grant execute on function
   worker.reconcile_case_advance(),
   worker.reconcile_paper_issue()
 to app_worker;
+-- The client's signature on the papers (parity CA-049, CA-050, CA-054, CA-072): the requests read by a person of the
+-- firm through the card's definer read and under the policies; asked, cancelled and read again by a person; opened,
+-- read and kept by the worker. The signature platform's stand-in is no session's: its page goes through the app's
+-- server role, which serves it only outside production, and the worker plays the vendor's side.
+grant select on docs.signature_envelopes to authenticated;
+grant execute on function
+  api.firm_signature_setup(),
+  api.signature_send(uuid),
+  api.signature_cancel(uuid, text),
+  api.signature_refresh(uuid),
+  api.signature_account_ready()
+to authenticated;
+grant execute on function api.simulator_view(text), api.simulator_answer(text, int, text) to app_server;
+grant execute on function
+  worker.signature_target(uuid),
+  worker.signature_attempt(uuid),
+  worker.signature_attempt_back(uuid),
+  worker.signature_opened(uuid, text, text[]),
+  worker.signature_not_opened(uuid, text, text),
+  worker.signature_synced(uuid, text, text[]),
+  worker.signature_reserve_signed(uuid, bigint),
+  worker.signature_signed(uuid, uuid),
+  worker.signature_provider_told(uuid),
+  worker.reconcile_signature_open(),
+  worker.reconcile_signature_sync(),
+  worker.reconcile_signature_cancel(),
+  worker.simulator_create(uuid, text, text, text[], bytea),
+  worker.simulator_read(text),
+  worker.simulator_pdf(text),
+  worker.simulator_cancel(text)
+to app_worker;

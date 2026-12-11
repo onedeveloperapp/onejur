@@ -6,11 +6,14 @@
 import { revalidatePath } from "next/cache";
 import {
   cancelPaper,
+  cancelSignature,
   decideDocument,
   endClientLink,
   makeClientLink,
   markLinkSent,
+  refreshSignature,
   retryPaper,
+  sendForSignature,
 } from "../../../../../domains/casos/index.ts";
 
 export type LinkOutcome<T> = { ok: true; data: T } | { ok: false; code: string };
@@ -60,6 +63,34 @@ export async function retryPaperAction(caseId: string, paper: string): Promise<L
 /** A person cancels a paper of the case with the reason; it stays cancelled (parity CA-047). */
 export async function cancelPaperAction(caseId: string, paper: string, reason: string): Promise<LinkOutcome<null>> {
   const done = await cancelPaper({ paper, reason });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: null };
+}
+
+/** A person sends an issued paper to be signed at the firm's account (parity CA-049). */
+export async function sendForSignatureAction(caseId: string, paper: string): Promise<LinkOutcome<null>> {
+  const done = await sendForSignature({ paper });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: null };
+}
+
+/** A person asks OneJur to read a request to sign again at its provider now (parity CA-050). */
+export async function refreshSignatureAction(caseId: string, envelope: string): Promise<LinkOutcome<null>> {
+  const done = await refreshSignature({ envelope });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: null };
+}
+
+/** A person cancels a request to sign with the reason; the provider is told (parity CA-049). */
+export async function cancelSignatureAction(
+  caseId: string,
+  envelope: string,
+  reason: string,
+): Promise<LinkOutcome<null>> {
+  const done = await cancelSignature({ envelope, reason });
   if (!done.ok) return { ok: false, code: done.code };
   revalidatePath(`/casos/${caseId}`);
   return { ok: true, data: null };

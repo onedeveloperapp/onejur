@@ -5,6 +5,7 @@ import type { TransactionSql } from "postgres";
 import { z } from "zod";
 import { action, refusalCode } from "../../infra/action.ts";
 import { asServer } from "../../infra/db.ts";
+import { standIn } from "../../infra/stand-in.ts";
 import { objectStore } from "../../infra/storage.ts";
 
 const text = (max: number) => z.string().trim().max(max).optional().default("");
@@ -102,6 +103,54 @@ export const cancelPaper = action(
     return { state: row?.state ?? "cancelled" };
   },
 );
+
+/** A person sends an issued paper to be signed at the firm's account (parity CA-049). */
+export const sendForSignature = action(z.object({ paper: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ id: string }[]>`select api.signature_send(${input.paper}::uuid) as id`;
+  return { envelope: row?.id ?? null };
+});
+
+/** A person cancels a request to sign, with the reason; the provider is told (parity CA-049). */
+export const cancelSignature = action(
+  z.object({ envelope: z.uuid(), reason: z.string().trim().max(400) }),
+  async (input, { tx }) => {
+    const [row] = await tx<
+      { state: "cancelled" }[]
+    >`select api.signature_cancel(${input.envelope}::uuid, ${input.reason}) as state`;
+    return { state: row?.state ?? "cancelled" };
+  },
+);
+
+/** A person asks OneJur to read an open request to sign again at its provider now (parity CA-050). */
+export const refreshSignature = action(z.object({ envelope: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.signature_refresh(${input.envelope}::uuid)`;
+  return { asked: true };
+});
+
+/**
+ * A signer answers on the signature platform's stand-in (SIGNATURES_SIMULATOR, parity CA-072): signs or refuses, and
+ * the stand-in calls back as a vendor's webhook would. Never in production: the page that calls it is not served
+ * there, and this refuses too.
+ */
+export async function answerSimulator(
+  id: string,
+  position: number,
+  answer: "sign" | "refuse",
+): Promise<{ ok: true; status: string } | { ok: false; code: string }> {
+  if (!standIn("SIGNATURES_SIMULATOR")) return { ok: false, code: "simulator_off" };
+  if (!/^sim_[A-Za-z0-9_-]{16,40}$/u.test(id) || !Number.isInteger(position) || position < 1) {
+    return { ok: false, code: "simulated_not_found" };
+  }
+  try {
+    const status = await asServer(async (tx) => {
+      const [row] = await tx<{ s: string }[]>`select api.simulator_answer(${id}, ${position}, ${answer}) as s`;
+      return row?.s ?? "pending";
+    });
+    return { ok: true, status };
+  } catch (error) {
+    return { ok: false, code: refusalCode(error) };
+  }
+}
 
 // ---------- The client's commands by the link's token (parity CA-071) ----------
 // The app's server role runs them, never a session; the token is resolved once by the database, which answers the

@@ -50,6 +50,18 @@ const settle = async (work: Promise<unknown>) => {
   await work.catch(() => null);
 };
 
+/** Runs with the signature platform's stand-in standing, as on a development machine. */
+async function withSimulator(work: () => Promise<void>): Promise<void> {
+  const before = process.env.SIGNATURES_SIMULATOR;
+  process.env.SIGNATURES_SIMULATOR = "1";
+  try {
+    await work();
+  } finally {
+    if (before === undefined) delete process.env.SIGNATURES_SIMULATOR;
+    else process.env.SIGNATURES_SIMULATOR = before;
+  }
+}
+
 const none = (name: string, ...args: unknown[]): Call => ({
   kind: "none",
   run: (d) => settle(Promise.resolve(fn(d, name)(...args))),
@@ -281,6 +293,15 @@ const CALLS: Record<string, Call> = {
       };
       expect(started.ok).toBe(true);
     },
+  },
+  "identidade.connectSignatureSimulator": {
+    kind: "action",
+    run: (d) =>
+      withSimulator(async () => {
+        const answer = (await fn(d, "identidade.connectSignatureSimulator")()) as { ok: boolean; code?: string };
+        // With no VAULT_KEYS here the seal is refused after the start; with them, the stand-in is connected.
+        expect(answer.ok || answer.code === "vault_unavailable").toBe(true);
+      }),
   },
   "identidade.disconnectConnection": {
     kind: "action",
@@ -1348,6 +1369,53 @@ const CALLS: Record<string, Call> = {
       };
       expect(done).toMatchObject({ ok: false, code: "paper_not_found" });
     },
+  },
+  "casos.sendForSignature": {
+    kind: "action",
+    run: async (d) => {
+      const sent = (await fn(d, "casos.sendForSignature")({ paper: randomUUID() })) as { ok: boolean; code?: string };
+      expect(sent).toMatchObject({ ok: false, code: "paper_not_found" });
+    },
+  },
+  "casos.cancelSignature": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "casos.cancelSignature",
+      )({
+        envelope: randomUUID(),
+        reason: "O cliente pediu outro e-mail.",
+      })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "signature_not_found" });
+    },
+  },
+  "casos.refreshSignature": {
+    kind: "action",
+    run: async (d) => {
+      const asked = (await fn(d, "casos.refreshSignature")({ envelope: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(asked).toMatchObject({ ok: false, code: "signature_not_found" });
+    },
+  },
+  "casos.readSimulator": {
+    kind: "loader",
+    run: async (d) => {
+      expect(await fn(d, "casos.readSimulator")("sim_nenhumEnvelopeAqui0")).toBeNull();
+    },
+  },
+  "casos.answerSimulator": {
+    kind: "action",
+    run: (d) =>
+      withSimulator(async () => {
+        const answer = (await fn(d, "casos.answerSimulator")("sim_nenhumEnvelopeAqui0", 1, "sign")) as {
+          ok: boolean;
+          code?: string;
+        };
+        expect(answer).toMatchObject({ ok: false, code: "simulated_not_found" });
+      }),
   },
   "casos.startLinkUpload": {
     kind: "loader",

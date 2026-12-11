@@ -4,7 +4,11 @@
 // custody, through the identity domain's commands, which the database checks again (an account: who manages the firm
 // account, at aal2; a custody: its lawyer, a sócio or who manages).
 import { revalidatePath } from "next/cache";
-import { disconnectConnection, endCustody } from "../../../../../domains/identidade/index.ts";
+import {
+  connectSignatureSimulator,
+  disconnectConnection,
+  endCustody,
+} from "../../../../../domains/identidade/index.ts";
 
 export async function disconnectAction(connection: string): Promise<{ code: string | null }> {
   const ended = await disconnectConnection({ connection });
@@ -16,6 +20,14 @@ export async function disconnectAction(connection: string): Promise<{ code: stri
 export async function endCustodyAction(connection: string): Promise<{ code: string | null }> {
   const ended = await endCustody({ connection });
   if (!ended.ok) return { code: ended.code };
+  revalidatePath("/settings/conexoes");
+  return { code: null };
+}
+
+/** Connects the signature platform's stand-in as the firm's signature account, where it stands (parity CA-050). */
+export async function connectSimulatorAction(): Promise<{ code: string | null }> {
+  const done = await connectSignatureSimulator();
+  if (!done.ok) return { code: done.code };
   revalidatePath("/settings/conexoes");
   return { code: null };
 }

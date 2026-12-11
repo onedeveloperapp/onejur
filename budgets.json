@@ -91,6 +91,10 @@
       "escritorio.simulateBilling": {
         "transactions": 2,
         "why": "Calls the provider between two transactions, never inside one: what the database holds first, then what the provider answered (docs/PLANO.md 4.5)."
+      },
+      "identidade.connectSignatureSimulator": {
+        "transactions": 3,
+        "why": "Starts the connection, seals its token through the vault's own door, then asks the firm's waiting papers to advance: three steps of three owners, as every connection the vault seals (docs/PLANO.md 4.2)."
       }
     }
   }

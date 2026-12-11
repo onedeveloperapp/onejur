@@ -1,7 +1,8 @@
 -- What a case's facts make due (docs/PLANO.md 4.5, case-advance; parity CA-047, CA-048): once every essential
 -- document the case asks its client is accepted, a power of attorney for each claimant who has none (one a person
 -- cancelled stays cancelled), issued on the firm's paper by docs.papers_issue; and a paper that waited for a fact the
--- record lacked is tried again once the record has it (private.paper_ready). Nothing for a closed case. Returns how many papers it set issuing.
+-- record lacked is tried again once the record has it (private.paper_ready); and an issued paper goes to be signed
+-- where the firm lets OneJur send alone. Nothing for a closed case. Returns how many papers it moved.
 create or replace function worker.case_advance(p_case uuid) returns int
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -37,6 +38,22 @@ begin
     perform private.enqueue('docs.papers_issue', v_id::text, c.org_id);
     v_count := v_count + 1;
   end loop;
+  -- An issued paper with no request to sign its version goes to be signed at the firm's account where the firm lets
+  -- OneJur send alone (send_signature_papers, auto by default; parity CA-049). One whose request ended waits for a
+  -- person; with no account connected, the card says so.
+  if (select m.mode from private.autonomy_mode(c.org_id, 'send_signature_papers') m) = 'auto'
+     and exists (select 1 from private.signature_account(c.org_id)) then
+    for v_id in
+      select x.id from docs.case_papers x
+      where x.case_id = c.id and x.state = 'issued' and x.document_id is not null
+        and not exists (select 1 from docs.signature_envelopes e
+                        where e.paper_id = x.id and e.document_id = x.document_id)
+      order by x.created_at
+    loop
+      perform private.signature_reserve(v_id, null);
+      v_count := v_count + 1;
+    end loop;
+  end if;
   if v_count > 0 then
     perform private.enqueue('cases.state', c.id::text, c.org_id);
   end if;

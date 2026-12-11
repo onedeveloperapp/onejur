@@ -6,6 +6,8 @@ import { SCRIPT_CHANGE_MOST, scriptOf, WITHDRAW_REASON_MOST } from "@onejur/rule
 import { CHANGE_MOST, SITE_MOST } from "@onejur/rules/personality";
 import { z } from "zod";
 import { action } from "../../infra/action.ts";
+import { standIn } from "../../infra/stand-in.ts";
+import { serverVault } from "../../infra/vault.ts";
 
 const FUNCTIONS = ["socio", "advogado", "controladoria", "atendimento"] as const;
 
@@ -281,6 +283,32 @@ export const beginConnection = action(
     return { connectionId: row!.started.connection_id, orgId: row!.started.org_id, outcome: row!.started.outcome };
   },
 );
+
+/** The firm's signature account connected: the papers OneJur sends alone go now (parity CA-050). */
+const signatureAccountReady = action(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ n: number }[]>`select api.signature_account_ready() as n`;
+  return { asked: row?.n ?? 0 };
+});
+
+/**
+ * Connects the signature platform's stand-in as the firm's signature account (SIGNATURES_SIMULATOR, parity CA-050):
+ * only where the stand-in stands, never in production; who manages the firm account, at aal2, as any connection. Its
+ * seal holds no secret of anybody's, only what the stand-in is, so the same door as ZapSign's is walked.
+ */
+export async function connectSignatureSimulator(): Promise<{ ok: true } | { ok: false; code: string }> {
+  if (!standIn("SIGNATURES_SIMULATOR")) return { ok: false, code: "simulator_off" };
+  const started = await beginConnection({ provider: "signature.simulador", label: "Simulador de assinatura" });
+  if (!started.ok) return { ok: false, code: started.code };
+  const vault = serverVault();
+  if (!vault) return { ok: false, code: "vault_unavailable" };
+  const sealed = await vault.seal(
+    { orgId: started.data.orgId, connectionId: started.data.connectionId },
+    { provider: "simulador", environment: "sandbox" },
+  );
+  if (sealed.kind === "refused") return { ok: false, code: sealed.code };
+  const ready = await signatureAccountReady({});
+  return ready.ok ? { ok: true } : { ok: false, code: ready.code };
+}
 
 /** Ends an account of the firm at a vendor: its token is discarded at once (parity ID-045). */
 export const disconnectConnection = action(z.object({ connection: z.uuid() }), async (input, { tx }) => {

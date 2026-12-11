@@ -144,9 +144,38 @@ export type LinkView =
       person: { first_name: string } | null;
       case: { number: number; area: string | null; stage: CaseStage; holder: string | null; why: string | null } | null;
       needs: LinkNeed[];
+      /** What this client signs: open, with their own address at the provider, or signed. */
+      signatures: LinkSignature[];
       /** How many more files the link takes. */
       files_left: number;
     };
+
+/** A paper the client signs, as their page shows it (parity CA-072). */
+export interface LinkSignature {
+  id: string;
+  kind: "power_of_attorney";
+  state: "open" | "signed";
+  method: SignatureMethod;
+  /** Their own address at the provider while it waits. */
+  url: string | null;
+  signed_at: string | null;
+}
+
+/** The page of the signature platform's stand-in (SIGNATURES_SIMULATOR): what a signer reads there. */
+export interface SimulatorView {
+  title: string;
+  status: "pending" | "signed" | "refused" | "expired" | "cancelled";
+  firm: string;
+  signers: { name: string; signed_at: string | null }[];
+}
+
+export async function readSimulator(id: string): Promise<SimulatorView | null> {
+  if (!/^sim_[A-Za-z0-9_-]{16,40}$/u.test(id)) return null;
+  return asServer(async (tx) => {
+    const [row] = await tx<{ v: SimulatorView | null }[]>`select api.simulator_view(${id}) as v`;
+    return row?.v ?? null;
+  });
+}
 
 /** The states of a thing the case asks of its client. */
 export type NeedState = "owed" | "sending" | "checking" | "to_decide" | "accepted" | "refused" | "not_have";
@@ -226,15 +255,51 @@ export interface CasePaper {
     state: "issued" | "revoked";
     file: { name: string; bucket: string; path: string; state: string };
   } | null;
+  /** The newest request to sign the version the paper is at (parity CA-049); null while none was made. */
+  envelope: CaseEnvelope | null;
 }
 
-/** The papers card of a case, in one read. */
-export async function readCasePapers(claims: Claims, id: string): Promise<CasePaper[]> {
+export type EnvelopeState =
+  "reserved" | "open" | "uncertain" | "failed" | "signed" | "refused" | "expired" | "cancelled";
+export type SignatureMethod = "zapsign" | "d4sign" | "simulador";
+
+export interface CaseEnvelope {
+  id: string;
+  method: SignatureMethod;
+  state: EnvelopeState;
+  state_since: string;
+  problem: string | null;
+  created_at: string;
+  checked_at: string | null;
+  /** Who asked it; null when OneJur sent it alone. */
+  asked_by: string | null;
+  cancelled_by: string | null;
+  cancel_reason: string | null;
+  signers: { name: string; signed_at: string | null }[];
+  signed: { name: string; bucket: string; path: string; sha256: string; at: string } | null;
+}
+
+/** How the firm's papers go to be signed (parity CA-049, CA-050). */
+export interface SignatureSetup {
+  method: SignatureMethod | null;
+  mode: "auto" | "approval";
+  can_connect: boolean;
+}
+
+/** The papers card of a case and how its papers go to be signed, in one read. */
+export async function readCasePapers(
+  claims: Claims,
+  id: string,
+): Promise<{ papers: CasePaper[]; setup: SignatureSetup | null }> {
   const { results } = await read(
     claims,
-    (tx) => [tx<{ papers: CasePaper[] }[]>`select api.case_papers(${id}::uuid) as papers`] as const,
+    (tx) =>
+      [
+        tx<{ papers: CasePaper[] }[]>`select api.case_papers(${id}::uuid) as papers`,
+        tx<{ setup: SignatureSetup | null }[]>`select api.firm_signature_setup() as setup`,
+      ] as const,
   );
-  return results[0][0]?.papers ?? [];
+  return { papers: results[0][0]?.papers ?? [], setup: results[1][0]?.setup ?? null };
 }
 
 /** The documents card of a case: what it asks and what answered, in one read. */

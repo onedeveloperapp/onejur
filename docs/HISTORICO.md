@@ -1938,3 +1938,40 @@ inválido respondem cada um com suas palavras. O passeio achou um defeito, corri
 já emitida deixava o código dizendo que ela continua valendo; agora o cancelamento retira a versão com o mesmo motivo,
 o código diz que o escritório a retirou, e o cartão avisa isso antes de cancelar. Cancelada, o avanço do caso não a
 escreve de novo, e a emissão, a nova tentativa e o cancelamento estão na trilha.
+
+## F3, a assinatura do cliente (0054), 2026-12-11
+
+A segunda metade do pronto 3: a procuração emitida vai ao cliente para assinar pela conta de assinatura do escritório,
+e o caso segue quando ela volta assinada. O que está:
+
+- **O adaptador** `packages/signatures`, trazido como estava (ZapSign, D4Sign, o dublê e o teste de contrato, 37), com
+  os nomes do OneJur e as checagens de índice do TypeScript; o provedor só é aberto em `infra/signatures.ts`, pelo
+  cofre, para um uso declarado.
+- **O banco** (`0054_a_assinatura_do_cliente`): `docs.signature_envelopes`, um envelope por pedido, reservado antes do
+  envio, aberto, incerto, falhou, assinado, recusado, vencido ou cancelado, um só vivo por papel, os assinantes só com
+  a pessoa, o nome, o endereço de assinar e quando assinou (o contato é lido do cadastro na hora de enviar, nunca
+  copiado); `docs.simulated_envelopes`, o simulador da plataforma fora de produção.
+- **O envio** (`docs.signature_open`, raia external): o envelope é marcado antes da chamada
+  (`worker.signature_attempt`), então nunca sai duas vezes; sem resposta, fica incerto e espera uma pessoa, nunca é
+  reenviado sozinho; o limite do provedor espera uma hora; o token recusado diz que a conta precisa ser conectada de
+  novo. Quem envia é o OneJur, sozinho pela decisão `send_signature_papers` (o padrão) ou quando uma pessoa pede.
+- **A volta** (`docs.signature_sync`): a consulta de cada envelope aberto, a rede de cada 6 horas (uma vez por dia na
+  D4Sign); assinado, o arquivo assinado é baixado, medido e guardado com o hash, e o caso avança na mesma transação;
+  recusado ou vencido nunca vira assinado nem é mandado de novo sozinho. Cancelar o papel encerra o envelope e avisa o
+  provedor (`docs.signature_cancel`).
+- **O cartão** dos papéis mostra a assinatura de cada um: falta a conta (com o caminho para Conexões), esperando o
+  envio, enviada, assinada (com o hash e o arquivo), recusada, vencida, incerta; mandar, consultar agora e cancelar com
+  o motivo.
+- **O link do cliente** ganha a seção Para assinar, com o endereço do próprio cliente no provedor, e `/assinar/[token]`
+  mostra só as assinaturas; o layout do cliente foi separado em `app/(cliente)/frame.tsx`.
+- **Conexões** ganha o cartão Assinatura do cliente: a conta em uso e, fora de produção, conectar o simulador
+  (`SIGNATURES_SIMULATOR`), cuja página `/simulador/assinatura/[id]/[n]` assina ou recusa como o provedor faria.
+- **A regra** `caso-v1` lê as assinaturas: sem conta ou esperando uma pessoa, o escritório; enviando, o OneJur;
+  enviada, o cliente; todas assinadas, a peça vem a seguir; recusada, vencida ou incerta, o escritório.
+
+Testes: pgTAP `cases/assinatura.sql` (54, com dois escritórios), a regra do caso (40), o contrato das assinaturas (37),
+a costura das portas.
+
+Fica para depois, anotado: conectar a conta ZapSign ou D4Sign na tela e os webhooks dos dois, a fonte do limite da
+D4Sign, o gov.br e o e-Notariado com a conferência de uma pessoa, o menor assinando ao lado de quem o assiste
+(CA-051, CA-052), o arquivo assinado como documento do caso.

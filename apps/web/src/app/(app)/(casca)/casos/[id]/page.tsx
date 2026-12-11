@@ -272,10 +272,11 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   const top = read.top;
   if (!top) notFound();
   // The documents are their own read: when it fails, only their card says so.
-  const [needs, papers] = await Promise.all([
+  const [needs, papersRead] = await Promise.all([
     readCaseDocuments(claims, id).catch(() => null),
     readCasePapers(claims, id).catch(() => null),
   ]);
+  const papers = papersRead?.papers ?? null;
   const who = top.people
     .filter((p) => p.role === "author")
     .map((p) => p.name)
@@ -301,7 +302,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       <ClientLink top={top} />
       <DocumentsCard caseId={top.id} needs={needs} />
       {papers === null || papers.length > 0 || top.state?.why === "documents_done" ? (
-        <PapersCard caseId={top.id} papers={papers} />
+        <PapersCard caseId={top.id} papers={papers} setup={papersRead?.setup ?? null} />
       ) : null}
       <div className="grid gap-6 lg:grid-cols-2">
         <People top={top} />

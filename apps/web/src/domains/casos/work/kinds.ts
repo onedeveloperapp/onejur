@@ -66,4 +66,40 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [30, 120],
   },
+  {
+    // A paper sent to be signed (parity CA-049): the envelope reserved first (claim, then send), its PDF and signers
+    // sent to the firm's signature account (ZapSign, D4Sign, or the stand-in), each signer's address kept. No answer
+    // leaves it uncertain, never opened again by itself; a refusal fails it with its code; the account's limit of
+    // calls waits. Keyed by the envelope; the hourly net asks again every envelope reserved with no job.
+    kind: "docs.signature_open",
+    lane: "external",
+    trigger: "E",
+    reconciler: "worker.reconcile_signature_open",
+    leaseSeconds: 120,
+    maxAttempts: 5,
+    backoffSeconds: [30, 300, 1800],
+  },
+  {
+    // An open envelope read again at its provider (parity CA-049, CA-050, CA-054): by its webhook, a person's ask, or
+    // the hourly net (every 6 hours at ZapSign and the stand-in, once a day at D4Sign); signed, its PDF is kept with
+    // its hash and the case takes its next step in the same transaction. Keyed by the envelope.
+    kind: "docs.signature_sync",
+    lane: "external",
+    trigger: "E",
+    reconciler: "worker.reconcile_signature_sync",
+    leaseSeconds: 120,
+    maxAttempts: 5,
+    backoffSeconds: [60, 600, 3600],
+  },
+  {
+    // A cancelled envelope told to its provider (parity CA-049), so its addresses stop working there. Keyed by the
+    // envelope; the hourly net asks again every cancelled one not told.
+    kind: "docs.signature_cancel",
+    lane: "external",
+    trigger: "E",
+    reconciler: "worker.reconcile_signature_cancel",
+    leaseSeconds: 60,
+    maxAttempts: 5,
+    backoffSeconds: [60, 600, 3600],
+  },
 ];

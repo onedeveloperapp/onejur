@@ -1,7 +1,10 @@
 // The papers a client of the case signs (parity CA-047, CA-058): OneJur issues them on the firm's letterhead once the
 // client's essential documents are accepted, and the card says it as OneJur's work, done, being done or waited for.
 // What waits for the firm comes first: a paper the record could not fill says what is missing and where it is given,
-// one whose issue failed offers to try again. An issued paper opens its PDF and shows its public code.
+// one whose issue failed offers to try again. An issued paper opens its PDF and shows its public code, and below it
+// where its signature stands (parity CA-049, CA-050): sent by OneJur alone or by a person, waiting for the client,
+// signed with its file kept, or stopped with what a person does next; with no signature account, where one is
+// connected.
 import { formatVerifyCode } from "@onejur/documents/codes";
 import { SignatureIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
@@ -9,8 +12,10 @@ import {
   casesDay as day,
   casesRefusals,
   casesWords as t,
+  type CaseEnvelope,
   type CasePaper,
   type CasosKey,
+  type SignatureSetup,
 } from "../../../../../domains/casos/index.ts";
 import { objectStore } from "../../../../../infra/storage.ts";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
@@ -18,6 +23,7 @@ import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
 import { PaperActions, type PaperWords } from "./paper-actions.tsx";
+import { SignatureActions, type SignatureWords } from "./signature-actions.tsx";
 
 /** Long enough to open the file, short enough not to be passed on. */
 const OPEN_SECONDS = 600;
@@ -32,6 +38,201 @@ const STATE_TONE: Record<CasePaper["state"], Tone> = {
 
 /** What waits for the firm first, then OneJur's work, then what is settled. */
 const ORDER: Record<CasePaper["state"], number> = { incomplete: 0, failed: 1, issuing: 2, issued: 3, cancelled: 4 };
+
+/** Where an issued paper's signature stands, as its chip says it. */
+type SignStand = "no_account" | "to_send" | "will_send" | CaseEnvelope["state"];
+
+const SIGN_TONE: Record<SignStand, Tone> = {
+  no_account: "warning",
+  to_send: "warning",
+  will_send: "primary",
+  reserved: "primary",
+  open: "primary",
+  signed: "success",
+  refused: "warning",
+  expired: "warning",
+  cancelled: "warning",
+  uncertain: "warning",
+  failed: "warning",
+};
+
+/** A request that ended or got stuck waits for a person to send it again. */
+const STOPPED = new Set<CaseEnvelope["state"]>(["refused", "expired", "cancelled", "uncertain", "failed"]);
+
+function standOf(paper: CasePaper, setup: SignatureSetup | null): SignStand {
+  if (paper.envelope) return paper.envelope.state;
+  if (!setup?.method) return "no_account";
+  return setup.mode === "auto" ? "will_send" : "to_send";
+}
+
+const SIGN_CODES = [
+  "paper_not_found",
+  "paper_not_issued",
+  "paper_signed",
+  "signature_live",
+  "no_signature_account",
+  "signature_not_found",
+  "signature_ended",
+  "signature_not_open",
+] as const;
+
+function signatureWords(): SignatureWords {
+  return {
+    send: t("case.sign.send"),
+    sendAgain: t("case.sign.send_again"),
+    refresh: t("case.sign.refresh"),
+    cancel: t("case.sign.cancel"),
+    back: t("case.docs.cancel"),
+    reason: t("case.sign.reason"),
+    reasonHint: t("case.sign.reason_hint"),
+    confirm: t("case.sign.confirm_cancel"),
+    saving: t("case.docs.saving"),
+    sent: t("case.sign.sent_now"),
+    refreshed: t("case.sign.refreshed"),
+    cancelled: t("case.sign.cancelled_now"),
+    errors: { ...casesRefusals(SIGN_CODES), reason_required: t("case.sign.reason_required") },
+    failed: t("error.failed"),
+  };
+}
+
+async function signedUrl(envelope: CaseEnvelope | null): Promise<string | null> {
+  const file = envelope?.signed;
+  if (!file) return null;
+  const signed = await objectStore(file.bucket)
+    .signDownload(file.path, OPEN_SECONDS, file.name)
+    .catch(() => null);
+  return signed?.ok ? signed.url : null;
+}
+
+/** What failed, in the words of who acts on it. */
+function failedLine(envelope: CaseEnvelope, provider: string, person: string): string {
+  switch (envelope.problem) {
+    case "account_refused":
+    case "account_unavailable":
+    case "account_missing":
+      return t("case.sign.failed_account", { provider });
+    case "signer_email_missing":
+      return t("case.sign.failed_email", { provider, name: person });
+    case "signer_email_shared":
+      return t("case.sign.failed_email_shared", { provider });
+    default:
+      return t("case.sign.failed", { provider });
+  }
+}
+
+/** The signature of an issued paper: where it stands and what a person may do. */
+async function Signature({
+  caseId,
+  paper,
+  setup,
+  words,
+}: {
+  caseId: string;
+  paper: CasePaper;
+  setup: SignatureSetup | null;
+  words: SignatureWords;
+}) {
+  const envelope = paper.envelope;
+  const stand = standOf(paper, setup);
+  const provider = t(`case.sign.provider.${envelope?.method ?? setup?.method ?? "simulador"}` as CasosKey);
+  const url = await signedUrl(envelope);
+  const signer = envelope?.signers[0];
+  let lines: string[] = [];
+  switch (stand) {
+    case "no_account":
+      lines = [t("case.sign.no_account"), setup?.can_connect ? "" : t("case.sign.no_account_ask")];
+      break;
+    case "to_send":
+      lines = [t("case.sign.to_send", { provider })];
+      break;
+    case "will_send":
+      lines = [t("case.sign.will_send", { provider })];
+      break;
+    case "reserved":
+      lines = [t("case.sign.sending", { provider })];
+      break;
+    case "open":
+      lines = [
+        envelope!.asked_by
+          ? t("case.sign.open_by", { provider, day: day(envelope!.created_at), name: envelope!.asked_by })
+          : t("case.sign.open_alone", { provider, day: day(envelope!.created_at) }),
+        t("case.sign.waiting", { name: signer?.name ?? paper.person }),
+      ];
+      break;
+    case "signed":
+      lines = [
+        t("case.sign.signed", {
+          name: signer?.name ?? paper.person,
+          day: day(envelope!.signed?.at ?? envelope!.state_since),
+        }),
+      ];
+      break;
+    case "refused":
+      lines = [t("case.sign.refused", { name: signer?.name ?? paper.person, provider })];
+      break;
+    case "expired":
+      lines = [t("case.sign.expired")];
+      break;
+    case "cancelled":
+      lines = [t("case.sign.cancelled", { name: envelope!.cancelled_by ?? "", reason: envelope!.cancel_reason ?? "" })];
+      break;
+    case "uncertain":
+      lines = [t("case.sign.uncertain", { provider })];
+      break;
+    case "failed":
+      lines = [failedLine(envelope!, provider, paper.person)];
+      break;
+  }
+  const stopped = envelope ? STOPPED.has(envelope.state) : false;
+  const send = stand === "to_send" ? "first" : stopped && setup?.method ? "again" : null;
+  return (
+    <div className="border-grey-100 flex flex-col gap-2 border-t pt-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="text-text-secondary-dark text-sm font-bold">{t("case.sign.title")}</span>
+        <Chip tone={SIGN_TONE[stand]}>{t(`case.sign.state.${stand}` as CasosKey)}</Chip>
+      </div>
+      {lines.filter(Boolean).map((line, i) => (
+        <p
+          key={i}
+          className={`m-0 text-sm ${i === 0 ? "text-text-primary font-semibold" : "text-text-secondary-dark"}`}
+        >
+          {line}
+        </p>
+      ))}
+      {stand === "no_account" && setup?.can_connect ? (
+        <p className="m-0 text-sm">
+          <Link href="/settings/conexoes" className="text-primary-dark font-semibold underline underline-offset-4">
+            {t("case.sign.connect")}
+          </Link>
+        </p>
+      ) : null}
+      {envelope?.signed ? (
+        <p className="text-text-muted m-0 text-xs break-all">{t("case.sign.hash", { hash: envelope.signed.sha256 })}</p>
+      ) : null}
+      <div className="flex flex-wrap items-start gap-3">
+        {url ? (
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary-dark inline-flex h-9 items-center text-sm font-semibold underline underline-offset-4"
+          >
+            {t("case.sign.open_signed")}
+          </a>
+        ) : null}
+        <SignatureActions
+          caseId={caseId}
+          paper={paper.id}
+          envelope={envelope?.id ?? null}
+          send={send}
+          refresh={envelope?.state === "open"}
+          cancel={envelope?.state === "open" || envelope?.state === "reserved" || envelope?.state === "uncertain"}
+          words={words}
+        />
+      </div>
+    </div>
+  );
+}
 
 const PAPER_CODES = ["paper_not_found", "paper_settled", "reason_required"] as const;
 
@@ -84,7 +285,19 @@ function Missing({ paper }: { paper: CasePaper }) {
   );
 }
 
-async function Paper({ caseId, paper, words }: { caseId: string; paper: CasePaper; words: PaperWords }) {
+async function Paper({
+  caseId,
+  paper,
+  setup,
+  words,
+  signWords,
+}: {
+  caseId: string;
+  paper: CasePaper;
+  setup: SignatureSetup | null;
+  words: PaperWords;
+  signWords: SignatureWords;
+}) {
   const url = await openUrl(paper);
   const document = paper.document;
   return (
@@ -140,7 +353,7 @@ async function Paper({ caseId, paper, words }: { caseId: string; paper: CasePape
               {t("case.papers.open")}
             </a>
           ) : null}
-          {paper.state !== "cancelled" ? (
+          {paper.state !== "cancelled" && paper.envelope?.state !== "signed" ? (
             <PaperActions
               caseId={caseId}
               paper={paper.id}
@@ -149,14 +362,24 @@ async function Paper({ caseId, paper, words }: { caseId: string; paper: CasePape
             />
           ) : null}
         </div>
+        {paper.state === "issued" ? <Signature caseId={caseId} paper={paper} setup={setup} words={signWords} /> : null}
       </div>
     </li>
   );
 }
 
-export async function PapersCard({ caseId, papers }: { caseId: string; papers: CasePaper[] | null }) {
+export async function PapersCard({
+  caseId,
+  papers,
+  setup,
+}: {
+  caseId: string;
+  papers: CasePaper[] | null;
+  setup: SignatureSetup | null;
+}) {
   if (papers === null) return <CardFailed what={t("case.papers.title")} />;
   const words = paperWords();
+  const signWords = signatureWords();
   const sorted = [...papers].sort((a, b) => ORDER[a.state] - ORDER[b.state]);
   return (
     <Card id="papeis">
@@ -168,7 +391,7 @@ export async function PapersCard({ caseId, papers }: { caseId: string; papers: C
       ) : (
         <ul className="m-0 flex list-none flex-col gap-5 p-0">
           {sorted.map((paper) => (
-            <Paper key={paper.id} caseId={caseId} paper={paper} words={words} />
+            <Paper key={paper.id} caseId={caseId} paper={paper} setup={setup} words={words} signWords={signWords} />
           ))}
         </ul>
       )}

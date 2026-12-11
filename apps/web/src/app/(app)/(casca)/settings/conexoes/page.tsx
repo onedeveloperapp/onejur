@@ -3,8 +3,10 @@
 // ID-060), each read and ended by its own lawyer, the sócios and who manages; one the firm or the system ended stays
 // in its lawyer's list with why, since the bell sends them here. The cards that connect an account come with their
 // domains (WhatsApp in F4, signatures in F3, the calendar in F6), so until then the page says what will show here.
+// The client's signature (parity CA-050) has its own card: the firm's signature account, and where the stand-in stands
+// (SIGNATURES_SIMULATOR, never in production), the stand-in to connect in its place.
 // The page follows the database (the mark conexoes): a token that expires or fails shows at once.
-import { PlugsConnectedIcon, PlugsIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
+import { PlugsConnectedIcon, PlugsIcon, ShieldCheckIcon, SignatureIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 import {
   identityRefusals,
@@ -21,7 +23,8 @@ import { Chip } from "../../../../../ui/chip.tsx";
 import { EmptyState } from "../../../../../ui/empty-state.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
-import { disconnectAction, endCustodyAction } from "./actions.ts";
+import { standIn } from "../../../../../infra/stand-in.ts";
+import { connectSimulatorAction, disconnectAction, endCustodyAction } from "./actions.ts";
 import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("settings.connections") };
@@ -120,6 +123,9 @@ export default async function ConnectionsPage() {
   const custodies = view.connections.filter(
     (c) => c.custody !== null && (c.status !== "disconnected" || (c.mine === true && c.last_error !== null)),
   );
+  // The firm's signature account: the newest connected, as the cases use it.
+  const signature = accounts.find((c) => c.status === "connected" && /^signature[.]/u.test(c.provider)) ?? null;
+  const simulator = standIn("SIGNATURES_SIMULATOR");
   const words = {
     back: t("settings.back"),
     confirm: t("settings.confirm"),
@@ -171,6 +177,33 @@ export default async function ConnectionsPage() {
           </ul>
         )}
       </Card>
+      {view.manages ? (
+        <Card>
+          <CardTitle icon={<SignatureIcon size={22} aria-hidden />}>{t("connections.signature_card")}</CardTitle>
+          <p className="text-text-secondary-dark m-0 text-sm">{t("connections.signature_line")}</p>
+          {signature ? (
+            <p className="text-text-primary m-0 text-sm font-semibold">
+              {t("connections.signature_in_use", { label: signature.label })}
+            </p>
+          ) : simulator ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-text-muted m-0 text-sm">{t("connections.signature_simulator_line")}</p>
+              <ConfirmButton
+                act={{
+                  key: "connect-simulator",
+                  label: t("connections.signature_simulator"),
+                  title: t("connections.signature_simulator_title"),
+                  line: t("connections.signature_simulator_confirm"),
+                  run: connectSimulatorAction,
+                }}
+                words={words}
+              />
+            </div>
+          ) : (
+            <p className="text-text-muted m-0 text-sm">{t("connections.signature_not_yet")}</p>
+          )}
+        </Card>
+      ) : null}
       {custodies.length > 0 ? (
         <Card>
           <CardTitle icon={<ShieldCheckIcon size={22} aria-hidden />} aside={String(custodies.length)}>
