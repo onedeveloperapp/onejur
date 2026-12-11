@@ -921,3 +921,22 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   apagados no fim: um pagamento e depois o fim pelo fornecedor, chegados como o webhook os guardaria; o trabalhador de
   desenvolvimento os aplicou e mandou os dois e-mails pelo fornecedor em memória, porque a VPS não tem a chave do
   Resend.
+
+## 2026-12-10 · F1, a visão geral do console
+
+- **A visão geral** (OP-004): `/admin` deixou de mandar à lista de escritórios e abre nos números da plataforma,
+  "Visão geral" primeira no menu. `admin.platform_numbers()` os conta numa leitura, a cada vez, de propósito, porque o
+  operador lê pouco: a receita por mês pelo preço vendido de cada assinatura viva (ativa ou atrasada), a anual dividida
+  por 12, e o recebido nos últimos 30 dias, os dois só do Asaas, com as assinaturas no dublê ditas numa linha à parte e
+  fora das somas; as assinaturas ativas; os escritórios e os novos em 30 dias; os com entrada de alguém da equipe em 7
+  dias, uma visita de suporte não contando; as pessoas, sem os operadores, e as novas; as contas sem escritório, contadas
+  como a sua lista as conta; e os convites abertos. Um cartão que conta uma lista a abre. O aviso dos escritórios com o
+  pagamento atrasado, quando há algum, leva à lista de escritórios no filtro novo "Pagamento atrasado" (OP-005), com o
+  ladrilho e a marca na linha pelas mesmas marcas. Embaixo, um atalho para cada console. `ops/visao_geral.sql`, 16
+  asserções, com dois escritórios e a recusa a quem não é operador.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com um operador, um escritório com a assinatura atrasada no
+  dublê e uma pessoa sem escritório inventados, apagados no fim, 15 conferências: o console abre na visão geral, marcada
+  no menu; os escritórios e as contas sem escritório batem com o banco; o aviso diz o atrasado e abre a lista no filtro,
+  com o escritório, a marca na linha e o ladrilho contando o mesmo; a linha das simuladas aparece; o cartão das contas
+  sem escritório abre a lista que conta o mesmo; as duas páginas cabem num celular; nenhum erro de página.
+- **Falta**, no console: os suspensos no aviso, com suspender e reativar (OP-032, que espera o dono), e os leads (D13).
