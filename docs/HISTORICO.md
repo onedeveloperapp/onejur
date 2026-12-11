@@ -870,3 +870,38 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
 - **Falta**, na assinatura: os cupons (D6), a medição de uso com os avisos (ID-054), o aviso de fim de período de um
   plano anual (ID-055), os e-mails de assinatura ativa e cancelada (ID-050) e a rodada no sandbox do Asaas, que espera a
   conta do usuário.
+
+## 2026-12-10 · F1, os cupons da assinatura
+
+- **O banco (0024).** `billing.coupons`: o código (letras maiúsculas, números, `_` e `-`), uma porcentagem de 1 a 99
+  ou um valor em centavos, os planos que nomeia (nenhum: todos), as cobranças com desconto (nenhuma: todas), os usos no
+  máximo, o último instante, ligado ou não, e o motivo. A assinatura guarda o cupom, o preço do plano
+  (`list_cents`) e as cobranças com desconto; `value_cents` é o que o fornecedor cobra. `api.coupon_check` diz a quem
+  gerencia o que um cupom dá e o preço com ele de cada plano à venda que cobre; `checkout_begin` trava o cupom, recusa
+  o que passou do prazo, foi usado todas as vezes ou não vale para o plano e o período, e abre o checkout com o preço
+  com desconto (nunca abaixo de `billing_min_charge_cents`, R$ 5,00, configuração); um checkout desistido devolve o
+  uso. Paga a última cobrança com desconto, o trabalhador enfileira `billing.coupon_end`, que leva o preço do plano ao
+  fornecedor (`changeValue`, as cobranças pendentes junto) e então à assinatura, com a linha na trilha; mudar de plano
+  tira o cupom. O operador escreve os cupons em `admin.save_coupon` e os lê com os usos em `admin.billing_coupons`.
+  `billing/cupons.sql`, 44 asserções.
+- **As telas.** Em `/assinatura`, o campo do cupom, aplicado pelo botão ou pelo Enter: o que ele dá numa linha, o
+  preço com o cupom em cada plano que cobre, "depois, R$ 199,00 por mês" quando o desconto acaba, e "O cupom não vale
+  para este plano" nos outros; um código digitado e não aplicado vai com a compra mesmo assim. O cartão do pagamento
+  diz o cupom e o preço depois dele. "Plano e pagamentos" diz o cupom, quantas cobranças ainda têm desconto e o preço
+  do plano; a mudança de plano avisa que o cupom deixa de valer. Em `/admin/cobranca`, os cupons com o desconto, as
+  cobranças, os planos, os usos, o prazo e se está ligado, e o formulário que escreve um novo ou muda o escolhido
+  (`?cupom=`), o código fixo; o dossiê nomeia o cupom da assinatura. As contagens do console dizem "1 escritório", "1
+  assinatura" e "1 uso" no singular.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com o dublê no app e o trabalhador de desenvolvimento
+  aplicando os eventos, um operador, um escritório, uma pessoa e um plano inventados, apagados no fim com o cupom, 30
+  conferências: o operador lê o cartão vazio, tem 150% recusado ao lado do campo sem perder o que digitou, grava um
+  cupom de 10% nas duas primeiras cobranças, o lê na lista e o abre para mudar sem mudar nada; a titular tenta um
+  código que não existe, aplica o cupom em letras minúsculas pelo Enter, lê R$ 179,10 por mês (R$ 1.791,00 por ano)
+  e "depois, R$ 199,00 por mês", compra por Pix pelo preço com o cupom e paga; "Plano e pagamentos" diz o cupom com
+  mais uma cobrança de desconto e o preço do plano, e o dossiê nomeia o cupom; paga a segunda cobrança, chegada como
+  chegaria do fornecedor, o preço do plano volta sozinho, com a linha na trilha, e as duas telas deixam de dizer o
+  cupom; a lista conta um uso; o console cabe num celular. Nenhum erro de página. Ela achou um defeito, corrigido: as
+  contagens do console diziam "1 escritórios" e "1 usos".
+- **Falta**, na assinatura: a medição de uso com os avisos (ID-054), o aviso de fim de período de um plano anual
+  (ID-055), os e-mails de assinatura ativa e cancelada (ID-050), suspender e reativar uma assinatura (OP-032) e a
+  rodada no sandbox do Asaas, que espera a conta do usuário.
