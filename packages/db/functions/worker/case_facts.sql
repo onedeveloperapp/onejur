@@ -29,7 +29,9 @@ as $$
                   'essential_owed', count(*) filter (where n.essential and n.state in ('owed', 'refused', 'sending')),
                   'dispensable_owed', count(*) filter (where not n.essential and n.state in ('owed', 'refused', 'sending')),
                   'checking', count(*) filter (where n.state = 'checking'),
-                  'to_decide', count(*) filter (where n.state = 'to_decide'),
+                  -- A need whose check failed is counted once, as failed, never also as left to decide.
+                  'to_decide', count(*) filter (where n.state = 'to_decide' and not exists (
+                                 select 1 from docs.case_documents d where d.id = n.document_id and d.state = 'failed')),
                   'failed', (select count(*) from docs.case_documents d where d.case_id = c.id and d.state = 'failed'),
                   'owed_since', min(n.state_since) filter (where n.state in ('owed', 'refused')),
                   'decide_since', min(n.state_since) filter (where n.state = 'to_decide'),

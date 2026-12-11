@@ -5,7 +5,7 @@
 -- fills what the person's record lacks, the client says they do not have one that is not essential, the link takes a
 -- limited number of files, a reservation that expires gives the need back, an approval decided elsewhere reaches the
 -- document, and nothing crosses firms.
-select plan(51);
+select plan(52);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, law_area, name, source)
@@ -161,8 +161,10 @@ select api.link_upload_finish(current_setting('tests.token'), (select file_id fr
 select set_config('app.actor', '', true); -- each command of a link is a transaction of its own
 select is(worker.case_document_checked(tests.id('doc_3'), 'failed', null, null, 'provider_unavailable', null), 'failed',
   'a check that could not be done');
-select is((select state from cases.needs where id = tests.id('need_addr')), 'checking', 'leaves the need waiting, never refused');
+select is((select state from cases.needs where id = tests.id('need_addr')), 'to_decide',
+  'leaves the need with a person, never refused');
 select is(worker.case_facts(tests.id('case_a')) #>> '{facts,needs,failed}', '1', 'and the case asks a person');
+select is(worker.case_facts(tests.id('case_a')) #>> '{facts,needs,to_decide}', '0', 'counted once, as failed');
 
 -- ---------- An approval decided where the AI's answers are ----------
 

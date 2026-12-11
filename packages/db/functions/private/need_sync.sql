@@ -1,5 +1,5 @@
 -- The state of a need, from the documents that answer it (parity CA-036, CA-037): accepted once one was accepted; to
--- decide while one waits for a person; checking or sending while one is on its way; refused with the newest refusal's
+-- decide while one waits for a person, a check that failed included; checking or sending while one is on its way; refused with the newest refusal's
 -- reason when that is all there is; owed, or the not_have the client said, when nothing answers it. Points at the
 -- document that gave its state. Moves state_since only when the state changes.
 create or replace function private.need_sync(p_need uuid) returns text
@@ -16,13 +16,13 @@ begin
   end if;
   select * into d from docs.case_documents x
   where x.need_id = n.id
-  order by case x.state when 'accepted' then 0 when 'to_decide' then 1 when 'checking' then 2 when 'failed' then 2
+  order by case x.state when 'accepted' then 0 when 'to_decide' then 1 when 'failed' then 1 when 'checking' then 2
                         when 'sending' then 3 else 4 end,
            x.created_at desc
   limit 1;
   v_state := case
     when d.id is null then case when n.state = 'not_have' then 'not_have' else 'owed' end
-    when d.state = 'failed' then 'checking'
+    when d.state = 'failed' then 'to_decide'
     else d.state
   end;
   update cases.needs set

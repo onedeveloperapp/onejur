@@ -109,7 +109,7 @@ async function Document({ caseId, document, words }: { caseId: string; document:
       <p className="text-text-muted m-0 flex flex-wrap gap-x-3 gap-y-1 text-xs">
         <span>{t("case.docs.sent", { day: day(document.sent_at) })}</span>
         {document.identified ? <span>{t("case.docs.read_as", { what: document.identified })}</span> : null}
-        {document.decided_how !== "person" && document.state !== "checking" ? (
+        {document.decided_how !== "person" && document.state !== "checking" && document.state !== "failed" ? (
           <span>{t("case.docs.may_err")}</span>
         ) : null}
       </p>
