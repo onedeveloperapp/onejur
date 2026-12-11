@@ -1,0 +1,168 @@
+// Conexões (parity ID-045, ID-058): the firm's accounts at its vendors, each with its state in words, for who manages
+// the firm account, who may end one (its token is discarded at once); and the lawyers' authorizations (ID-059,
+// ID-060), each read by its own lawyer, the sócios and who manages. The cards that connect an account come with their
+// domains (WhatsApp in F4, signatures in F3, the calendar in F6), so until then the page says what will show here.
+// The page follows the database (the mark conexoes): a token that expires or fails shows at once.
+import { PlugsConnectedIcon, PlugsIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
+import type { ReactNode } from "react";
+import {
+  identityRefusals,
+  identityWords as t,
+  readFirmConnections,
+  type FirmConnection,
+} from "../../../../../domains/identidade/index.ts";
+import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
+import { currentClaims } from "../../../../../infra/session.ts";
+import { ConfirmButton } from "../../../../../ui/acts-menu.tsx";
+import { Card, CardTitle } from "../../../../../ui/card.tsx";
+import { CardFailed } from "../../../../../ui/card-failed.tsx";
+import { Chip } from "../../../../../ui/chip.tsx";
+import { EmptyState } from "../../../../../ui/empty-state.tsx";
+import type { Tone } from "../../../../../ui/tone.ts";
+import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { disconnectAction } from "./actions.ts";
+
+export const metadata = { title: t("settings.connections") };
+
+const ZONE = "America/Sao_Paulo";
+const DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: ZONE, day: "2-digit", month: "2-digit", year: "numeric" });
+const TIME = new Intl.DateTimeFormat("pt-BR", { timeZone: ZONE, hour: "2-digit", minute: "2-digit" });
+
+const TONE: Record<FirmConnection["status"], Tone> = {
+  pending: "primary",
+  connected: "success",
+  error: "error",
+  expired: "warning",
+  disconnected: "neutral",
+};
+
+/** What the state of an account means for the firm, in one line. */
+function stateLine(c: FirmConnection): string {
+  const at = (iso: string) => ({ day: DAY.format(new Date(iso)), time: TIME.format(new Date(iso)) });
+  switch (c.status) {
+    case "pending":
+      return t("connections.line_pending");
+    case "connected": {
+      const used = c.last_used_at ? t("connections.line_used", at(c.last_used_at)) : t("connections.line_unused");
+      return c.expires_at ? `${used} ${t("connections.line_until", at(c.expires_at))}` : used;
+    }
+    case "error":
+      return c.last_error === "key_lost" || c.last_error === "seal_broken"
+        ? t("connections.line_lost")
+        : t("connections.line_error");
+    case "expired":
+      return c.expires_at ? t("connections.line_expired", at(c.expires_at)) : t("connections.line_expired_now");
+    case "disconnected":
+      return c.disconnected_at ? t("connections.line_ended", at(c.disconnected_at)) : t("connections.line_ended_now");
+  }
+}
+
+function Account({ c, end }: { c: FirmConnection; end: ReactNode }) {
+  return (
+    <li className="border-grey-100 flex flex-wrap items-start justify-between gap-3 border-t py-3 first:border-t-0 first:pt-0">
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-text-primary font-semibold">{c.label}</span>
+          <Chip tone={TONE[c.status]}>{t(`connections.status_${c.status}`)}</Chip>
+        </span>
+        <span className="text-text-secondary-dark text-sm">{stateLine(c)}</span>
+      </span>
+      {end}
+    </li>
+  );
+}
+
+export default async function ConnectionsPage() {
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const read = await readFirmConnections(claims).catch(() => null);
+  const view = read?.viewer.ok ? read.connections : null;
+  const header = <PageHeader title={t("settings.connections")} hint={t("connections.hint")} />;
+  if (!view) {
+    return (
+      <>
+        {header}
+        <CardFailed title={t("connections.card")} what={t("connections.what")} />
+      </>
+    );
+  }
+  const accounts = view.connections.filter((c) => c.custody === null);
+  const custodies = view.connections.filter((c) => c.custody !== null && c.status !== "disconnected");
+  const words = {
+    back: t("settings.back"),
+    confirm: t("settings.confirm"),
+    save: t("settings.save"),
+    working: t("settings.working"),
+    failed: t("error.failed"),
+    errors: identityRefusals(["not_allowed", "not_found"]),
+  };
+  return (
+    <>
+      {header}
+      <Card>
+        <CardTitle
+          icon={<PlugsConnectedIcon size={22} aria-hidden />}
+          aside={view.manages && accounts.length > 0 ? String(accounts.length) : undefined}
+        >
+          {t("connections.card")}
+        </CardTitle>
+        {!view.manages ? (
+          <p className="text-text-muted text-sm">{t("connections.only_managers")}</p>
+        ) : accounts.length === 0 ? (
+          <EmptyState
+            icon={<PlugsIcon size={32} />}
+            title={t("connections.empty_title")}
+            line={t("connections.empty_line")}
+          />
+        ) : (
+          <ul className="flex flex-col">
+            {accounts.map((c) => (
+              <Account
+                key={c.id}
+                c={c}
+                end={
+                  c.status === "disconnected" || c.status === "expired" ? null : (
+                    <ConfirmButton
+                      act={{
+                        key: `end-${c.id}`,
+                        label: t("connections.end"),
+                        title: t("connections.end_title", { label: c.label }),
+                        line: t("connections.end_line"),
+                        run: disconnectAction.bind(null, c.id),
+                      }}
+                      words={words}
+                    />
+                  )
+                }
+              />
+            ))}
+          </ul>
+        )}
+      </Card>
+      {custodies.length > 0 ? (
+        <Card>
+          <CardTitle icon={<ShieldCheckIcon size={22} aria-hidden />} aside={String(custodies.length)}>
+            {t("connections.custodies")}
+          </CardTitle>
+          <ul className="flex flex-col">
+            {custodies.map((c) => (
+              <Account
+                key={c.id}
+                c={{
+                  ...c,
+                  label: c.mine
+                    ? t(`connections.custody_${c.custody ?? "cloud_signature"}_mine`)
+                    : t(`connections.custody_${c.custody ?? "cloud_signature"}`, {
+                        name: c.owner ?? t("connections.owner_gone"),
+                      }),
+                }}
+                end={null}
+              />
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+      <LiveTopics topics={["conexoes"]} />
+    </>
+  );
+}

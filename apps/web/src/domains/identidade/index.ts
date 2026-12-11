@@ -17,7 +17,9 @@ export {
 export {
   acceptInvitation,
   addBarRegistration,
+  beginConnection,
   declineSupportRequest,
+  disconnectConnection,
   endSupportAccess,
   foundFirm,
   grantSupportAccess,
@@ -37,6 +39,7 @@ export {
 } from "./commands.ts";
 export {
   readAccessTrail,
+  readFirmConnections,
   readFirmProfile,
   readInvitation,
   readMyInvitations,
@@ -47,6 +50,8 @@ export {
   readViewer,
   type AccessTrail,
   type BarRegistration,
+  type FirmConnection,
+  type FirmConnections,
   type FirmFunction,
   type FirmProfile,
   type FirmRole,

@@ -2,6 +2,7 @@
 // worker/build.mjs; its environment comes from worker.env, which only this service reads.
 import os from "node:os";
 import postgres from "postgres";
+import { announceVaultKey } from "../src/infra/vault.ts";
 import { registry } from "../src/infra/worker/registry.ts";
 import { startWorker } from "../src/infra/worker/runtime.ts";
 
@@ -48,6 +49,11 @@ const worker = await startWorker({
   process.exit(1);
 });
 log("started", { lanes: LANES, kinds: registry().length, commit: process.env.COMMIT ?? "local" });
+
+// The newest key of VAULT_KEYS this worker holds: tokens under an older one are sealed again (custody.rekey).
+await announceVaultKey(work)
+  .then((enqueued) => log("vault_key", { rekey: enqueued }))
+  .catch((error: unknown) => log("vault_key_failed", { name: (error as Error)?.name ?? "error" }));
 
 let stopping = false;
 for (const signal of ["SIGTERM", "SIGINT"] as const) {

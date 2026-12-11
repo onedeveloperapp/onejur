@@ -4,13 +4,16 @@
  * commit of the repository (origin/main unless --ref says otherwise) and never a file of the working tree:
  *
  *   node scripts/vps/preparar.mjs --host 187.53.106.93 [--key ~/.ssh/one_vps] [--ref origin/main] [--env dev]
- *     [--steps base,projeto,onejur,segredos,chave-ci,entrega]
+ *     [--steps base,projeto,onejur,segredos,cofre,chave-ci,entrega]
  *
  * base      the shared base (infra/vps/preparar.sh base): updates, SSH by key only, the firewall, Docker without root
  * projeto   the user onejur with its own Docker without root (preparar.sh projeto onejur)
  * onejur    /opt/onejur/<env> with receber.sh and the compose file, installed only when their hashes match the commit's
  * segredos  the worker's database login made or rotated (scripts/db/papel-login.mjs), then SUPABASE_URL and the S3 key
  *           of apps/web/.env.local added to worker.env (mode 600, the user onejur's), through ssh's input
+ * cofre     the vault's key of the environment (VAULT_KEYS, parity ID-058): made in apps/web/.env.local when it has
+ *           none, then written over the line of worker.env, so the app and the worker open the same seals; a new
+ *           worker reads it at its next delivery
  * chave-ci  a new deploy key for the CI's dev job, its public half bound to `receber.sh <env>` for onejur, its private
  *           half and the server's host key written to the repository's secrets, then the private half deleted here
  * entrega   the worker of the commit built here and delivered through receber.sh, as the dev job does after a push
@@ -32,7 +35,7 @@ const key = value("--key", "~/.ssh/one_vps").replace(/^~/u, os.homedir());
 const ref = value("--ref", "origin/main");
 const env = value("--env", "dev");
 const REPO = "onedeveloperapp/onejur";
-const ALL = ["base", "projeto", "onejur", "segredos", "chave-ci", "entrega"];
+const ALL = ["base", "projeto", "onejur", "segredos", "cofre", "chave-ci", "entrega"];
 const steps = value("--steps", ALL.join(",")).split(",");
 
 if (!host || !/^[\w.-]+$/u.test(host)) fail("--host is the server's address.");
@@ -123,6 +126,26 @@ if (steps.includes("segredos")) {
   await ssh(
     `umask 077 && cat >> ${envFile} && chown onejur:onejur ${envFile} && chmod 600 ${envFile} && cut -d= -f1 ${envFile} | tr '\\n' ' '`,
     more.join("\n") + "\n",
+    { quiet: true },
+  ).then((names) => console.log(`worker.env holds ${names.trim()}.`));
+}
+
+if (steps.includes("cofre")) {
+  if (env !== "dev") fail("The vault's keys of staging and production are made apart: F9 brings them.");
+  let keys;
+  try {
+    keys = readEnv("VAULT_KEYS");
+  } catch {
+    keys = `1:${crypto.randomBytes(32).toString("base64")}`;
+    const local = path.join(ROOT, "apps", "web", ".env.local");
+    const text = fs.readFileSync(local, "utf8");
+    fs.appendFileSync(local, `${text.endsWith("\n") ? "" : "\n"}VAULT_KEYS=${keys}\n`);
+    console.log("cofre: a new VAULT_KEYS was written to apps/web/.env.local.");
+  }
+  await ssh(
+    `umask 077 && f=${envFile} && { grep -v '^VAULT_KEYS=' "$f" || true; cat; } > "$f.next" && ` +
+      `chown onejur:onejur "$f.next" && chmod 600 "$f.next" && mv "$f.next" "$f" && cut -d= -f1 "$f" | tr '\\n' ' '`,
+    `VAULT_KEYS=${keys}\n`,
     { quiet: true },
   ).then((names) => console.log(`worker.env holds ${names.trim()}.`));
 }

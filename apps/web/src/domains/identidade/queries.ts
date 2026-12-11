@@ -204,3 +204,40 @@ export async function readAccessTrail(
   );
   return { viewer, trail: results[0][0]?.trail ?? null };
 }
+
+/** An account of the firm at a vendor, or a lawyer's custody, as "Conexões" shows it: never a token. */
+export interface FirmConnection {
+  id: string;
+  provider: string;
+  external_id: string | null;
+  label: string;
+  status: "pending" | "connected" | "error" | "expired" | "disconnected";
+  metadata: Record<string, unknown>;
+  expires_at: string | null;
+  last_used_at: string | null;
+  /** A short code (token_revoked, key_lost), never the vendor's message. */
+  last_error: string | null;
+  custody: "cloud_signature" | "court_login" | null;
+  /** The lawyer of a custody, by name. */
+  owner: string | null;
+  mine: boolean | null;
+  connected_at: string | null;
+  disconnected_at: string | null;
+}
+
+export interface FirmConnections {
+  /** Whoever reads manages the firm account: they see the vendor accounts and may end one. */
+  manages: boolean;
+  connections: FirmConnection[];
+}
+
+/** What "Conexões" reads (parity ID-045): one read, api.firm_connections_view. */
+export async function readFirmConnections(
+  claims: Claims,
+): Promise<{ viewer: Viewer; connections: FirmConnections | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ view: FirmConnections }[]>`select api.firm_connections_view() as view`] as const,
+  );
+  return { viewer, connections: results[0][0]?.view ?? null };
+}

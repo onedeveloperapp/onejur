@@ -223,6 +223,26 @@ const CALLS: Record<string, Call> = {
   "identidade.readFirmProfile": { kind: "loader", run: (d, who) => fn(d, "identidade.readFirmProfile")(who) },
   "identidade.readSupportAccess": { kind: "loader", run: (d, who) => fn(d, "identidade.readSupportAccess")(who) },
   "identidade.readAccessTrail": { kind: "loader", run: (d, who) => fn(d, "identidade.readAccessTrail")(who, 1) },
+  "identidade.readFirmConnections": { kind: "loader", run: (d, who) => fn(d, "identidade.readFirmConnections")(who) },
+  "identidade.beginConnection": {
+    kind: "action",
+    run: async (d) => {
+      const started = (await fn(d, "identidade.beginConnection")({ provider: "simulador", label: "Viagens" })) as {
+        ok: boolean;
+      };
+      expect(started.ok).toBe(true);
+    },
+  },
+  "identidade.disconnectConnection": {
+    kind: "action",
+    run: async (d) => {
+      const ended = (await fn(d, "identidade.disconnectConnection")({ connection: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(ended).toMatchObject({ ok: false, code: "not_found" });
+    },
+  },
   "identidade.grantSupportAccess": {
     kind: "action",
     run: async (d) => {

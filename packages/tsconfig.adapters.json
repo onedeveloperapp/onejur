@@ -6,6 +6,7 @@
   },
   "include": [
     "billing/src/**/*.ts",
+    "connectors/src/**/*.ts",
     "documents/src/**/*.ts",
     "email/src/**/*.ts",
     "fields/src/**/*.ts",

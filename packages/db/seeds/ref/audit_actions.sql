@@ -57,5 +57,14 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('admin.plan_saved', array['operator'], 'Gravou um plano.'),
   ('admin.coupon_saved', array['operator'], 'Gravou um cupom.'),
   ('admin.account_deleted', array['operator'], 'Excluiu a conta de uma pessoa, a pedido dela.'),
-  ('core.member_account_deleted', array['operator'], 'A conta de uma pessoa do escritório foi excluída a pedido dela.')
+  ('core.member_account_deleted', array['operator'], 'A conta de uma pessoa do escritório foi excluída a pedido dela.'),
+  ('core.connection_started', array['person'], 'Começou a ligar uma conta do escritório num fornecedor.'),
+  ('core.connection_disconnected', array['person'], 'Desligou uma conta do escritório num fornecedor; o token foi descartado.'),
+  ('core.connection_expired', array['system'], 'A validade de uma conta do escritório acabou; o token foi descartado.'),
+  ('core.connection_failed', array['system'], 'Uma chamada com uma conta do escritório falhou.'),
+  ('core.connection_recovered', array['system'], 'Uma conta do escritório que tinha falhado voltou a responder.'),
+  ('core.vault_sealed', array['system'], 'O cofre guardou, selado, o token de uma conta do escritório.'),
+  ('core.vault_read', array['system'], 'O cofre abriu o token de uma conta do escritório para um trabalho dito.'),
+  ('core.vault_rewrapped', array['system'], 'O cofre selou de novo um token com a chave nova.'),
+  ('core.vault_discarded', array['system'], 'O cofre descartou um token que nenhuma chave abre mais.')
 on conflict (action) do update set actor_types = excluded.actor_types, description = excluded.description;

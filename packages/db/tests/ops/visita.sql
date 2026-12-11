@@ -17,6 +17,8 @@ begin
   return false;
 exception
   when sqlstate '25006' then return true;
+  -- A schema no role reaches (custody, the vault's seals) refuses the name before the transaction is asked.
+  when sqlstate '42501' then return not has_schema_privilege(split_part(t, '.', 1), 'usage');
   when others then return false;
 end
 $$;

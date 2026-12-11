@@ -1,6 +1,6 @@
 -- The invariants generated from the catalog (docs/PLANO.md 4.8): what every table and function must be, checked
 -- over every schema that holds them, so a new table or function cannot forget it.
-select plan(11);
+select plan(12);
 
 create temp table catalog_tables as
 select n.nspname as schema, c.relname as name, c.oid, c.relrowsecurity as rls,
@@ -89,6 +89,13 @@ select is_empty(
        where g.tgrelid = m.table_name::regclass and g.tgname = 'platform_' || e.event and not g.tgisinternal
      ) $$,
   'every table of reference data moves the platform''s revision'
+);
+
+select is_empty(
+  $$ select t.schema || '.' || t.name || '.' || a.attname from catalog_tables t
+     join pg_attribute a on a.attrelid = t.oid and a.attnum > 0 and not a.attisdropped
+     where private.is_credential_name(a.attname) $$,
+  'no column of any schema is named for a lawyer''s credential: a password, a seed, a certificate, a private key'
 );
 
 select * from finish();

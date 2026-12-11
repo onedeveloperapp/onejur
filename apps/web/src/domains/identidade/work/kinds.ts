@@ -36,4 +36,27 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [60, 300, 900],
   },
+  {
+    // A connection reached the validity its vendor gave (I: core.connections.expires_at, written with the seal; line
+    // 100 of the map): its token is discarded, so the card open on a screen moves. Keyed by the connection.
+    kind: "core.connection_expire",
+    lane: "maintenance",
+    trigger: "I",
+    reconciler: "worker.reconcile_connection_expire",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [60, 300, 900],
+  },
+  {
+    // VAULT_KEYS gained a newer version (E: worker.vault_key_seen when the worker starts; line 100 of the map): every
+    // token an older key sealed is sealed again under the newest, a batch at a time; one nothing opens any more is
+    // discarded and its account says so. Never a lawyer's custody. Keyed by the key version.
+    kind: "custody.rekey",
+    lane: "maintenance",
+    trigger: "E",
+    reconciler: "worker.reconcile_custody_rekey",
+    leaseSeconds: 300,
+    maxAttempts: 4,
+    backoffSeconds: [300, 900, 3600],
+  },
 ];

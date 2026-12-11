@@ -192,3 +192,27 @@ export const endSupportAccess = action(z.object({}), async (_input, { tx }) => {
   const [row] = await tx<{ outcome: string }[]>`select api.end_support_access() as outcome`;
   return { ended: row?.outcome === "ended" };
 });
+
+/**
+ * Starts connecting an account of the firm at a vendor (parity ID-045): who manages the firm, at aal2. Returns the
+ * connection the server then seals the vendor's token under; starting the same account again reuses it.
+ */
+export const beginConnection = action(
+  z.object({
+    provider: z.string().trim().min(2).max(40),
+    externalId: z.string().trim().max(200).nullish(),
+    label: z.string().max(200).nullish(),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ started: { connection_id: string; org_id: string; outcome: "started" | "existing" } }[]>`
+      select api.begin_connection(${input.provider}, ${input.externalId ?? null}, ${input.label ?? null}) as started`;
+    return { connectionId: row!.started.connection_id, orgId: row!.started.org_id, outcome: row!.started.outcome };
+  },
+);
+
+/** Ends an account of the firm at a vendor: its token is discarded at once (parity ID-045). */
+export const disconnectConnection = action(z.object({ connection: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ outcome: "disconnected" | "unchanged" }[]>`
+    select api.disconnect_connection(${input.connection}) as outcome`;
+  return { outcome: row?.outcome ?? "unchanged" };
+});
