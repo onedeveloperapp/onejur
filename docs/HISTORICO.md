@@ -1047,3 +1047,11 @@ o login depois de escolher a forma de protocolar, o lote e a extensão) é de F6
 - **O par de chaves de desenvolvimento**: `preparar.mjs --steps cofre` faz, uma vez, o par do login no tribunal; a
   metade privada vai primeiro para `navegador.env` no servidor, que o processo do trabalhador não lê, e a pública para
   `apps/web/.env.local`.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com o trabalhador de lá (no commit f1e8aa2) dobrando as marcas,
+  uma titular e dois advogados inventados, apagados no fim, 20 conferências: o advogado lê as três autorizações
+  seladas pelo servidor, com o que elas são, o provedor ou o tribunal e "Encerrar"; nenhum selo na página; ele encerra a
+  assinatura, com a pergunta e o que acontece, e ela sai da lista com o selo; a titular encerra o login do TJGO e ele o
+  lê Encerrada, pelo escritório, sem recarregar, com o aviso no sino e o ato na trilha; a recusa do tribunal, pela
+  palavra do sistema, chega pela marca com o que fazer; o outro advogado não lê nenhuma; a página cabe no celular. Um
+  limite visto, que é da casca de F0 e não desta peça: o número do sino conta o que espera a pessoa, e um aviso novo
+  aparece na gaveta sem mudar esse número.
