@@ -190,7 +190,8 @@ export function BrandCard({
 
   const body = (
     <>
-      <p className="text-text-secondary-dark text-sm">{words.lead}</p>
+      {/* In the setup, the line says what the step changes; on the settings page, the definition sits behind the "i". */}
+      {framed ? null : <p className="text-text-secondary-dark text-sm">{words.lead}</p>}
       <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
         <div className="flex w-full flex-col gap-2 sm:max-w-72">
           <div className="border-grey-100 bg-grey-25 flex h-28 items-center justify-center rounded-lg border p-3">
@@ -304,7 +305,9 @@ export function BrandCard({
 
   return framed ? (
     <Card>
-      <CardTitle icon={<PaletteIcon size={22} aria-hidden />}>{words.title}</CardTitle>
+      <CardTitle icon={<PaletteIcon size={22} aria-hidden />} hint={words.lead}>
+        {words.title}
+      </CardTitle>
       {body}
     </Card>
   ) : (

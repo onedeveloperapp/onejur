@@ -1412,6 +1412,12 @@ O escritório manda o logo que já usa e o OneJur lê a cor principal dele (pari
   aqui o passo fecha com o endereço, como antes, porque um escritório pequeno sem logo seria barrado por algo que o
   cliente não perde (a página dele mostra o nome do escritório).
 - **Fica para depois**: a marca no que o cliente vê (ID-034), com a página do link do cliente em F3.
+- **O passeio** (2026-12-11, no banco de desenvolvimento, com o trabalhador entregue pelo CI): um escritório inventado
+  sem logo mostra o nome na caixa; o logo enviado vira um PNG de 800 por 400 guardado com o tamanho medido pelo
+  trabalhador, a cor lida é o azul do logo, uma cor escolhida e devolvida volta à do logo, a cor clara é avisada, o
+  logo novo lê o seu vermelho sem tocar na cor escolhida e o antigo é devolvido; o passo "O escritório" tem o grupo,
+  e o celular cabe na largura. Corrigido: em Dados do escritório, o que o cartão é foi para trás do "i" (no passo a
+  linha fica, porque diz o que o passo muda).
 
 
 ## 2026-12-11 · F1, o uso da faixa (0037)
@@ -1438,3 +1444,7 @@ escritório que faltava em IA-006; o 0202 do ONE).
   seria uma linha por dia de cada escritório, ruído no lugar onde o escritório lê o que o OneJur fez por ele.
 - **Fica para depois**: os casos abertos que não são de teste (F3) e os números no fornecedor (F4), cada um uma coluna
   de `billing.usage_days` e uma barra do cartão, e o que conta como caso ativo (D7).
+- **O passeio** (2026-12-11, no banco de desenvolvimento): a medida do dia, enfileirada para um escritório inventado
+  com os dois lugares ocupados, abre a pendência e toca o sino do sócio uma vez, nunca o do advogado; o cartão diz
+  "No limite" ao lado da barra, a parcela da IA do mês e as execuções por tarefa com a que ficou sem resultado; o
+  celular cabe na largura.
