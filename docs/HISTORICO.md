@@ -1412,3 +1412,29 @@ O escritório manda o logo que já usa e o OneJur lê a cor principal dele (pari
   aqui o passo fecha com o endereço, como antes, porque um escritório pequeno sem logo seria barrado por algo que o
   cliente não perde (a página dele mostra o nome do escritório).
 - **Fica para depois**: a marca no que o cliente vê (ID-034), com a página do link do cliente em F3.
+
+
+## 2026-12-11 · F1, o uso da faixa (0037)
+
+O escritório vê o que usa do plano e quem gerencia a conta é avisado perto de um teto (paridade ID-054, e a leitura do
+escritório que faltava em IA-006; o 0202 do ONE).
+
+- **O banco** (`0037_o_uso_da_faixa`): `billing.usage_days`, uma linha por escritório e dia de Brasília, com as pessoas
+  da equipe, os convites abertos para entrar e os lugares que o plano dá, guardada 13 meses. O tipo diário
+  `billing.usage_day` mede todos os escritórios numa consulta de conjunto (`worker.usage_day`); uma segunda medida do
+  dia reescreve a mesma linha. A primeira das parcelas de `usage_alert_percents` (80 e 100, configuração) abre a
+  pendência `billing.ceiling` para quem gerencia e quem decide, pelo mesmo predicado que a checagem de hora em hora lê
+  (`private.attention_billing_ceiling`), e um lugar liberado a fecha. O sino de quem gerencia e de quem decide toca
+  uma vez por mês em cada parcela, para os lugares e para a IA que o plano inclui (a pendência da IA continua a do
+  domínio de IA, `ai.quota_high`); nunca o de um advogado. `api.usage_view` dá o agora a quem é do escritório: os
+  lugares ocupados, a parcela da IA do mês e as execuções da IA do mês por tarefa, contadas, sem conteúdo e nunca de
+  uma tarefa em sombra. pgTAP `billing/uso.sql` com dois escritórios.
+- **A tela**: o cartão "Consumo da faixa" em Plano e pagamentos, para todos do escritório: as pessoas e os convites ao
+  lado dos lugares, a IA do mês, cada uma com a sua barra (a cor do plano, e a de aviso a partir de 80%, com "Perto do
+  limite" ou "No limite" escrito ao lado, nunca só pela cor; nunca vermelho, porque nada está em risco), e o que a IA
+  fez no mês por tarefa. O OneJur nunca para o trabalho num teto: só os lugares da equipe travam os convites, como já
+  travavam.
+- **Uma escolha deste corte**: a medida diária não entra no registro do que o OneJur fez ("uso medido" no desenho):
+  seria uma linha por dia de cada escritório, ruído no lugar onde o escritório lê o que o OneJur fez por ele.
+- **Fica para depois**: os casos abertos que não são de teste (F3) e os números no fornecedor (F4), cada um uma coluna
+  de `billing.usage_days` e uma barra do cartão, e o que conta como caso ativo (D7).

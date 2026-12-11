@@ -1,9 +1,17 @@
-// Plano e pagamentos (parity ID-051, ID-052, ID-053, ID-055): everyone of the firm reads the plan it has now and what
-// it gives; who manages the account also reads the subscription where it stands (waiting for its payment, active, late
-// with the charge to pay, cancelled and running to its end), its acts (change of plan and cancelling in its "⋯",
-// undoing a cancellation in sight), the charges with their invoices, and who pays, changed in the side panel. The page
-// follows the database: a payment or a refusal the provider reports changes it with nobody reloading it.
-import { DotsThreeIcon, ReceiptIcon, SealCheckIcon, UserCircleIcon, WalletIcon } from "@phosphor-icons/react/ssr";
+// Plano e pagamentos (parity ID-051 to ID-055, IA-006): everyone of the firm reads the plan it has now and what it
+// gives, and what the firm uses of it now (its seats, the AI's share and the month's runs by task); who manages the
+// account also reads the subscription where it stands (waiting for its payment, active, late with the charge to pay,
+// cancelled and running to its end), its acts (change of plan and cancelling in its "⋯", undoing a cancellation in
+// sight), the charges with their invoices, and who pays, changed in the side panel. The page follows the database: a
+// payment or a refusal the provider reports changes it with nobody reloading it.
+import {
+  DotsThreeIcon,
+  GaugeIcon,
+  ReceiptIcon,
+  SealCheckIcon,
+  UserCircleIcon,
+  WalletIcon,
+} from "@phosphor-icons/react/ssr";
 import { formatCep, formatCpfCnpj, formatPhoneBr } from "@onejur/fields";
 import type { ReactNode } from "react";
 import {
@@ -22,6 +30,7 @@ import {
   type PlanNow,
   type CouponNow,
   type SubscriptionNow,
+  type Usage,
 } from "../../../../../domains/escritorio/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
@@ -376,6 +385,96 @@ function InvoicesCard({ invoices, simulated }: { invoices: Charge[]; simulated: 
   );
 }
 
+/** A share of a ceiling as a bar: the plan's hue under the first share, warning from it (never red: nothing is at risk). */
+function Meter({ share, label }: { share: number; label: string }) {
+  const tone = share >= 80 ? "bg-warning" : "bg-primary";
+  return (
+    <div
+      role="meter"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.min(share, 100)}
+      aria-label={label}
+      className="bg-grey-50 h-2 overflow-hidden rounded-full"
+    >
+      <div className={`${tone} h-full rounded-full`} style={{ width: `${Math.max(2, Math.min(share, 100))}%` }} />
+    </div>
+  );
+}
+
+/** Where a share stands, said in words beside its bar (never by its colour alone). */
+function standing(share: number): string | null {
+  return share >= 100 ? t("usage.full") : share >= 80 ? t("usage.near") : null;
+}
+
+function UsageCard({ usage }: { usage: Usage | null }) {
+  if (!usage) return <CardFailed title={t("usage.card")} what={t("usage.what")} />;
+  const used = usage.people + usage.invitations;
+  const seatsShare = usage.seats_max ? Math.floor((used * 100) / usage.seats_max) : null;
+  return (
+    <Card>
+      <CardTitle icon={<GaugeIcon size={22} aria-hidden />} hint={t("usage.hint")}>
+        {t("usage.card")}
+      </CardTitle>
+      <div className="grid gap-6 sm:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-text-primary text-sm font-semibold">{t("usage.seats")}</p>
+            <p className="text-text-primary text-sm">
+              {usage.seats_max
+                ? t("usage.seats_value", { used, max: usage.seats_max })
+                : t("usage.seats_open", { used })}
+            </p>
+          </div>
+          {seatsShare !== null ? <Meter share={seatsShare} label={t("usage.seats")} /> : null}
+          <p className="text-text-muted text-sm">
+            {[
+              t("usage.seats_detail", { people: usage.people, invitations: usage.invitations }),
+              seatsShare !== null ? standing(seatsShare) : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-text-primary text-sm font-semibold">{t("usage.ai")}</p>
+            <p className="text-text-primary text-sm">
+              {usage.ai_share !== null ? t("usage.ai_value", { share: usage.ai_share }) : t("usage.ai_open")}
+            </p>
+          </div>
+          {usage.ai_share !== null ? <Meter share={usage.ai_share} label={t("usage.ai")} /> : null}
+          {usage.ai_share !== null && standing(usage.ai_share) ? (
+            <p className="text-text-muted text-sm">{standing(usage.ai_share)}</p>
+          ) : null}
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <p className="text-text-primary text-sm font-semibold">{t("usage.tasks")}</p>
+        {usage.ai_tasks.length === 0 ? (
+          <p className="text-text-muted text-sm">{t("usage.tasks_empty")}</p>
+        ) : (
+          <ul className="divide-grey-100 flex flex-col divide-y">
+            {usage.ai_tasks.map((task) => (
+              <li key={task.task} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2">
+                <span className="text-text-primary text-sm">{task.name}</span>
+                <span className="text-text-muted text-sm">
+                  {[
+                    task.runs === 1 ? t("usage.task_runs_one") : t("usage.task_runs", { runs: task.runs }),
+                    task.failed > 0 ? t("usage.task_failed", { failed: task.failed }) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 function PayerCard({ profile }: { profile: BillingProfile }) {
   return (
     <Card>
@@ -427,6 +526,7 @@ export default async function PlanPage() {
     <>
       {header}
       <PlanCard plan={billing.plan} manages={manages} />
+      <UsageCard usage={read?.usage ?? null} />
       {manages ? <SubscriptionCard billing={billing} /> : null}
       {manages && (sub || invoices.length > 0) ? (
         <InvoicesCard invoices={invoices} simulated={sub?.provider === "fake"} />

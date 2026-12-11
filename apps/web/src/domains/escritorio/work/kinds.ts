@@ -1,5 +1,5 @@
 // The kinds of work of the firm's own subscription (docs/PLANO.md 4.5, lines 8 and 9 of the map; parity ID-050,
-// ID-052, ID-053). Data only: read by the generator of ops.job_kinds.
+// ID-052 to ID-054). Data only: read by the generator of ops.job_kinds.
 import type { KindDeclaration } from "../../../infra/worker/types.ts";
 
 export const kinds: readonly KindDeclaration[] = [
@@ -48,5 +48,17 @@ export const kinds: readonly KindDeclaration[] = [
     leaseSeconds: 60,
     maxAttempts: 6,
     backoffSeconds: [60, 300, 900, 3600],
+  },
+  {
+    // What every firm uses of its tier, measured once a day (parity ID-054): its people and open invitations beside
+    // the seats its plan allows, the line of a ceiling opened or closed and the bell of who manages the firm rung at
+    // each share, for the seats and the AI the plan includes. Not recorded as OneJur's work: a daily measure is noise.
+    kind: "billing.usage_day",
+    lane: "maintenance",
+    trigger: "P",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [600, 3600],
+    every: "1 day",
   },
 ];

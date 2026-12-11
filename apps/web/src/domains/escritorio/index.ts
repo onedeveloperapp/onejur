@@ -22,6 +22,7 @@ export {
   type PlanNow,
   type PlanOnSale,
   type SubscriptionNow,
+  type Usage,
 } from "./queries.ts";
 export {
   CANCEL_REASONS,

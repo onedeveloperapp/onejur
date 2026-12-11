@@ -14,6 +14,13 @@ async function endAtProvider(provider: string, id: string): Promise<void> {
 }
 
 export const handlers: Record<string, Handler> = {
+  "billing.usage_day":
+    async ({ log }) =>
+    async (tx) => {
+      const [row] = await tx<{ firms: number }[]>`select worker.usage_day() as firms`;
+      if (row) log("usage_measured", { firms: row.firms });
+    },
+
   "billing.event": async ({ job }) => {
     return async (tx) => {
       const [row] = await tx<{ outcome: string }[]>`select worker.billing_event(${job.key}::bigint) as outcome`;

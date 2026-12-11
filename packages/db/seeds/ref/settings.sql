@@ -75,3 +75,8 @@ on conflict (key) do nothing;
 -- The reading of a document to start a registration (parity IA-064): how many a firm asks in a day of Brasília.
 insert into ref.settings (key, value) values ('document_reads_per_day', '200'::jsonb)
 on conflict (key) do nothing;
+
+-- What a firm uses of its tier (parity ID-054): the shares of a ceiling, in percent, at which the bell of who manages
+-- the firm rings (once a month each), the first of them also opening the line billing.ceiling.
+insert into ref.settings (key, value) values ('usage_alert_percents', '[80, 100]'::jsonb)
+on conflict (key) do nothing;

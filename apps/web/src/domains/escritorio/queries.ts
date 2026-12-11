@@ -91,12 +91,27 @@ export interface BillingView {
   plans?: PlanOnSale[];
 }
 
-/** The firm's plan and, for who manages it, its subscription, charges, profile and the plans on sale. */
-export async function readBilling(claims: Claims): Promise<{ viewer: Viewer; billing: BillingView | null }> {
+/** What the firm uses of its tier now (parity ID-054, IA-006): its seats, the AI's share and the month's runs. */
+export interface Usage {
+  people: number;
+  invitations: number;
+  seats_max: number | null;
+  ai_share: number | null;
+  ai_tasks: { task: string; name: string; runs: number; failed: number }[];
+}
+
+/**
+ * The firm's plan and, for who manages it, its subscription, charges, profile and the plans on sale; with what the
+ * firm uses of its tier, for everyone of the firm. One transaction.
+ */
+export async function readBilling(
+  claims: Claims,
+): Promise<{ viewer: Viewer; billing: BillingView | null; usage: Usage | null }> {
   const { viewer, results } = await read(claims, (tx) => [
     tx<{ view: BillingView }[]>`select api.billing_view() as view`,
+    tx<Usage[]>`select * from api.usage_view()`,
   ]);
-  return { viewer, billing: results[0][0]?.view ?? null };
+  return { viewer, billing: results[0][0]?.view ?? null, usage: results[1][0] ?? null };
 }
 
 /** The Pix code of a charge still open, from the provider the subscription was made with; null when it has none. */

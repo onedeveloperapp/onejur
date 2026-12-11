@@ -27,7 +27,9 @@ insert into ref.attention_kinds (kind, grp, icon, message_key, for_functions, ne
   ('ai.approval_waiting', 'trabalho', 'tarefa', 'ia.attention_approval', null, '{}', null,
     'private.attention_ai_approval()'::regprocedure),
   ('ai.quota_high', 'conta', 'cobranca', 'ia.attention_quota', null, array['manages'], '/settings/plano',
-    'private.attention_ai_quota()'::regprocedure)
+    'private.attention_ai_quota()'::regprocedure),
+  ('billing.ceiling', 'conta', 'cobranca', 'escritorio.attention_ceiling', null, array['manages', 'decides'],
+    '/settings/plano', 'private.attention_billing_ceiling()'::regprocedure)
 on conflict (kind) do update set grp = excluded.grp, icon = excluded.icon, message_key = excluded.message_key,
   for_functions = excluded.for_functions, needs = excluded.needs, place = excluded.place,
   predicate = excluded.predicate;
