@@ -2,8 +2,10 @@
 -- the rows carry, so a tile and the list it filters never disagree. A search matches every word typed against the
 -- firm's name and its titular's name and e-mail. The account of a firm, never its content (D43): who belongs to it,
 -- the plan, whether the team signs in, whether its subscription is past due. Filters: all, courtesy, subscription,
--- past_due (a subscription whose charge failed, the overview's warning opens it), idle (nobody of the team signed in
--- for 30 days), test.
+-- past_due (a subscription whose charge failed, the overview's warning opens it), ending (a subscription the firm
+-- scheduled the end of), suspended (one the operator suspended), idle (nobody of the team signed in for 30 days),
+-- test. Each row says what the firm pays by the month and what it paid in all, a rehearsal at the provider in memory
+-- counting nothing.
 create or replace function admin.firms(p_filter text default 'all', p_search text default '', p_page integer default 1)
 returns jsonb
 language plpgsql stable security definer set search_path = ''
@@ -20,7 +22,7 @@ begin
   if not private.operator_ok() then
     raise exception 'not_operator' using errcode = '42501';
   end if;
-  if filter not in ('all', 'courtesy', 'subscription', 'past_due', 'idle', 'test') then
+  if filter not in ('all', 'courtesy', 'subscription', 'past_due', 'ending', 'suspended', 'idle', 'test') then
     raise exception 'filter_invalid' using errcode = '22023';
   end if;
   if char_length(coalesce(p_search, '')) > 120 then
@@ -38,13 +40,20 @@ begin
            (select max(u.last_sign_in_at) from core.memberships m join auth.users u on u.id = m.user_id
               where m.org_id = f.id) as last_sign_in_at,
            e.source, e.valid_until, e.test_since, e.modules, p.name as plan_name,
-           exists (select 1 from billing.subscriptions s where s.org_id = f.id and s.status = 'past_due') as past_due
+           coalesce(sub.status = 'past_due', false) as past_due,
+           sub.cancel_at is not null as ending,
+           sub.suspended_at is not null as suspended,
+           sub.value_cents, sub.cycle, sub.paid_through, sub.cancel_at,
+           (select coalesce(sum(i.value_cents), 0)::bigint
+            from billing.invoices i join billing.subscriptions x on x.id = i.subscription_id
+            where i.org_id = f.id and i.status = 'paid' and x.provider <> 'fake') as received_cents
     from core.firms f
     left join core.memberships owner_member on owner_member.org_id = f.id and owner_member.role = 'owner'
     left join core.profiles owner_profile on owner_profile.id = owner_member.user_id
     left join auth.users owner_user on owner_user.id = owner_member.user_id
     left join core.firm_entitlements e on e.org_id = f.id
     left join billing.plans p on p.key = e.plan_key
+    left join billing.subscriptions sub on sub.org_id = f.id and sub.status in ('active', 'past_due')
   ),
   flagged as (
     select r.*,
@@ -64,6 +73,8 @@ begin
       when 'courtesy' then x.courtesy
       when 'subscription' then x.subscription
       when 'past_due' then x.past_due
+      when 'ending' then x.ending
+      when 'suspended' then x.suspended
       when 'idle' then x.idle
       when 'test' then x.test
       else true
@@ -75,6 +86,8 @@ begin
       'courtesy', count(*) filter (where courtesy),
       'subscription', count(*) filter (where subscription),
       'past_due', count(*) filter (where past_due),
+      'ending', count(*) filter (where ending),
+      'suspended', count(*) filter (where suspended),
       'idle', count(*) filter (where idle),
       'test', count(*) filter (where test)
     ) from flagged),
@@ -88,7 +101,9 @@ begin
         'people', c.people, 'lawyers', c.lawyers, 'open_invitations', c.open_invitations,
         'last_sign_in_at', c.last_sign_in_at, 'plan_name', c.plan_name, 'source', c.source,
         'valid_until', c.valid_until, 'modules', to_jsonb(coalesce(c.modules, '{}')),
-        'idle', c.idle, 'test', c.test, 'past_due', c.past_due
+        'idle', c.idle, 'test', c.test, 'past_due', c.past_due, 'ending', c.ending, 'suspended', c.suspended,
+        'value_cents', c.value_cents, 'cycle', c.cycle, 'paid_through', c.paid_through, 'cancel_at', c.cancel_at,
+        'received_cents', c.received_cents
       ) order by c.created_at desc, c.id)
       from (select * from chosen order by created_at desc, id offset (page - 1) * size limit size) c
     ), '[]'::jsonb)

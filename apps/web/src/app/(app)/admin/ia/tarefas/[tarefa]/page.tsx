@@ -88,7 +88,7 @@ function VersionRow({ version }: { version: TaskVersion }) {
         </span>
       ) : null}
       <details className="text-sm">
-        <summary className="text-primary-dark w-fit cursor-pointer font-semibold">{t("task.show_text")}</summary>
+        <summary className="text-primary-strong w-fit cursor-pointer font-semibold">{t("task.show_text")}</summary>
         <div className="mt-2 flex flex-col gap-2">
           <h4 className="text-text-primary text-xs font-bold">{t("task.text")}</h4>
           <pre className="bg-grey-25 border-grey-100 text-text-primary max-h-96 overflow-auto rounded-md border p-3 font-mono text-xs whitespace-pre-wrap">

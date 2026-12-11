@@ -186,6 +186,16 @@ export const giveCourtesy = operatorAction(
   },
 );
 
+/** Suspends a firm's subscription, or takes the suspension back, with a note (parity OP-032). */
+export const suspendSubscription = operatorAction(
+  z.object({ firm: z.uuid(), suspend: z.boolean(), note }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`
+      select admin.suspend_subscription(${input.firm}, ${input.suspend}, ${input.note}) as outcome`;
+    return { outcome: row?.outcome ?? "unchanged" };
+  },
+);
+
 /** Ends a firm's courtesy, with a note (parity ID-056): the firm goes back to what governs it without one. */
 export const endCourtesy = operatorAction(z.object({ firm: z.uuid(), note }), async (input, { tx }) => {
   const [row] = await tx<{ outcome: string }[]>`select admin.end_courtesy(${input.firm}, ${input.note}) as outcome`;

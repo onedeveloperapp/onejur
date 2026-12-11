@@ -47,7 +47,7 @@ export function LiveLine({
           type="button"
           onClick={() => live?.check()}
           aria-disabled={live?.checking || undefined}
-          className="text-primary hover:text-primary-dark cursor-pointer font-semibold"
+          className="text-primary hover:text-primary-strong cursor-pointer font-semibold"
         >
           {live?.checking ? words.busy : words.retry}
         </button>

@@ -8,7 +8,7 @@ export function Badge({ count, corner = false, className }: { count: number; cor
     <span
       aria-hidden={corner || undefined}
       className={cn(
-        "bg-primary text-text-contrast inline-flex items-center justify-center text-xs leading-none font-bold tabular-nums",
+        "bg-primary-fill text-text-contrast inline-flex items-center justify-center text-xs leading-none font-bold tabular-nums",
         corner
           ? "absolute -top-1.5 -right-1.5 h-5 min-w-5 rounded-full px-1.5"
           : "rounded-2xs h-[22px] min-w-[22px] px-2",

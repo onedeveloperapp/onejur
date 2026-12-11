@@ -48,7 +48,7 @@ export function Drawer({
         if (event.target === dialog.current) close();
       }}
       className={cn(
-        "bg-background-paper text-text-primary backdrop:bg-text-primary-dark/30 fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full p-0 shadow-lg",
+        "bg-background-paper text-text-primary backdrop:bg-background-deep/50 fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full p-0 shadow-lg",
         wide ? "max-w-3xl" : "max-w-md",
       )}
     >

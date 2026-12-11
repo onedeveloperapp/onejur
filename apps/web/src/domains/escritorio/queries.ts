@@ -22,6 +22,8 @@ export interface SubscriptionNow {
   method: Method;
   value_cents: number;
   status: "checkout" | "active" | "past_due";
+  /** The operator suspended it (parity OP-032): the firm holds no plan by it. */
+  suspended: boolean;
   first_due: string;
   paid_through: string | null;
   plan_end: string | null;

@@ -47,7 +47,7 @@ export function AttentionList({ items, className }: { items: readonly AttentionI
                 {item.href && !item.action ? (
                   <Link
                     href={item.href}
-                    className="text-text-primary hover:text-primary-dark after:absolute after:inset-0"
+                    className="text-text-primary hover:text-primary-strong after:absolute after:inset-0"
                   >
                     {item.title}
                   </Link>

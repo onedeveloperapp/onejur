@@ -131,7 +131,7 @@ export function ProfileCard({
           />
         </Fact>
         <Fact label={t("profile.password")}>
-          <ButtonLink href={`/senha/nova?de=${from}`} variant="text" size="sm" className="-ml-2">
+          <ButtonLink href={`/senha/nova?de=${from}`} variant="text" size="sm" className="-ml-4">
             {t("profile.change_password")}
           </ButtonLink>
         </Fact>

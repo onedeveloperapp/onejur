@@ -12,6 +12,7 @@ import { CardFailed } from "../../../ui/card-failed.tsx";
 import { Notice } from "../../../ui/notice.tsx";
 import { NumberCard } from "../../../ui/number-card.tsx";
 import { PageHeader } from "../../../ui/page-header.tsx";
+import { ProvisionalCard } from "./provisional-card.tsx";
 import { UsageCard } from "./usage-card.tsx";
 
 export const metadata = { title: t("overview.title") };
@@ -34,15 +35,16 @@ const CONSOLES = [
   { href: "/admin/configuracoes", name: "console.settings", line: "overview.go.settings" },
 ] as const;
 
-function Late({ count }: { count: number }) {
+function Late({ count, what }: { count: number; what: "past_due" | "suspended" }) {
   if (count === 0) return null;
+  const word = what === "past_due" ? "overview.late" : "overview.suspended";
   return (
     <Notice tone="warning" icon={<WarningIcon size={18} />}>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {count === 1 ? t("overview.late_one") : t("overview.late", { count })}
+        {count === 1 ? t(`${word}_one`) : t(word, { count })}
         <Link
-          href="/admin/escritorios?filtro=past_due"
-          className="text-primary hover:text-primary-dark text-sm font-semibold"
+          href={`/admin/escritorios?filtro=${what}`}
+          className="text-primary hover:text-primary-strong text-sm font-semibold"
         >
           {t("overview.late_action")}
         </Link>
@@ -61,7 +63,7 @@ function Requests({ count, due }: { count: number; due: string | null }) {
     <Notice tone="warning" icon={<WarningIcon size={18} />}>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {count === 1 ? t("overview.requests_one", { day }) : t("overview.requests", { count, day })}
-        <Link href="/admin/pedidos" className="text-primary hover:text-primary-dark text-sm font-semibold">
+        <Link href="/admin/pedidos" className="text-primary hover:text-primary-strong text-sm font-semibold">
           {t("overview.requests_action")}
         </Link>
       </span>
@@ -122,7 +124,8 @@ export default async function Overview() {
       <PageHeader title={t("overview.title")} hint={t("overview.hint")} />
       {read ? (
         <>
-          <Late count={read.numbers.past_due} />
+          <Late count={read.numbers.past_due} what="past_due" />
+          <Late count={read.numbers.suspended} what="suspended" />
           <Requests count={read.numbers.data_requests} due={read.numbers.data_due} />
           <Numbers numbers={read.numbers} />
           <UsageCard days={read.usage} />
@@ -149,6 +152,7 @@ export default async function Overview() {
           ))}
         </ul>
       </Card>
+      <ProvisionalCard />
     </>
   );
 }

@@ -344,7 +344,7 @@ function SpendCards({ spend }: { spend: AiSpend }) {
             rows={spend.firms.map((f) => ({
               key: f.id,
               name: (
-                <Link href={`/admin/escritorios/${f.id}`} className="text-text-primary hover:text-primary-dark">
+                <Link href={`/admin/escritorios/${f.id}`} className="text-text-primary hover:text-primary-strong">
                   {f.name}
                 </Link>
               ),
@@ -412,7 +412,7 @@ function TaskRow({ task, measure }: { task: ConsoleTask; measure: Accuracy | und
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/admin/ia/tarefas/${task.key}`}
-            className="text-text-primary hover:text-primary-dark text-sm font-bold"
+            className="text-text-primary hover:text-primary-strong text-sm font-bold"
           >
             {task.name}
           </Link>
@@ -610,7 +610,7 @@ function PricesCard({ console: read }: { console: AiConsole }) {
             <span className="text-text-muted flex flex-wrap gap-x-2 text-xs">
               {p.checkedOn ? <span>{t("console.price_checked", { day: calendar(p.checkedOn) })}</span> : null}
               {p.source ? (
-                <a href={p.source} target="_blank" rel="noreferrer" className="text-primary-dark font-semibold">
+                <a href={p.source} target="_blank" rel="noreferrer" className="text-primary-strong font-semibold">
                   {t("console.price_source")}
                 </a>
               ) : null}
@@ -619,7 +619,7 @@ function PricesCard({ console: read }: { console: AiConsole }) {
         ))}
       </ul>
       <details className="border-grey-100 border-t pt-3">
-        <summary className="text-primary-dark w-fit cursor-pointer text-sm font-semibold">
+        <summary className="text-primary-strong w-fit cursor-pointer text-sm font-semibold">
           {t("console.price_form")}
         </summary>
         <div className="pt-3">
@@ -639,7 +639,7 @@ function RateCard({ console: read }: { console: AiConsole }) {
         {read.usdBrl ? t("console.rate_now", { rate: RATE.format(read.usdBrl) }) : t("console.rate_none")}
       </p>
       <details>
-        <summary className="text-primary-dark w-fit cursor-pointer text-sm font-semibold">
+        <summary className="text-primary-strong w-fit cursor-pointer text-sm font-semibold">
           {t("console.rate_form")}
         </summary>
         <div className="pt-3">

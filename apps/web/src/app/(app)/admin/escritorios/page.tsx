@@ -40,7 +40,32 @@ function address(filter: FirmFilter, search: string, page = 1): string {
   return text ? `/admin/escritorios?${text}` : "/admin/escritorios";
 }
 
+const MONEY = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const reais = (cents: number) => MONEY.format(cents / 100);
+/** A day the database wrote with no hour, at noon so no time zone moves it. */
+const date = (iso: string) => DAY.format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
+
+/** The plan, what it costs, the time that matters and what the firm paid (parity OP-005). */
+function moneyLine(firm: FirmRow): string {
+  const paying = firm.value_cents !== null && firm.cycle !== null;
+  return [
+    firm.plan_name,
+    paying ? t(`firms.price.${firm.cycle!}`, { value: reais(firm.value_cents!) }) : null,
+    paying && firm.cancel_at
+      ? t("firms.ending", { day: date(firm.cancel_at) })
+      : paying && firm.paid_through
+        ? t("firms.renews", { day: date(firm.paid_through) })
+        : firm.valid_until
+          ? t("firms.courtesy_until", { day: DAY.format(new Date(firm.valid_until)) })
+          : null,
+    firm.received_cents > 0 ? t("firms.received", { value: reais(firm.received_cents) }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 function Row({ firm }: { firm: FirmRow }) {
+  const money = moneyLine(firm);
   return (
     <li className="border-grey-100 border-t first:border-t-0">
       <Link
@@ -50,6 +75,7 @@ function Row({ firm }: { firm: FirmRow }) {
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">{firm.name}</span>
           {firm.source ? <Chip>{t(`source.${firm.source}`)}</Chip> : null}
+          {firm.suspended ? <Chip tone="error">{t("firms.suspended")}</Chip> : null}
           {firm.past_due ? <Chip tone="error">{t("firms.past_due")}</Chip> : null}
           {firm.test ? <Chip tone="info">{t("firms.test")}</Chip> : null}
           {firm.idle ? <Chip tone="warning">{t("firms.idle")}</Chip> : null}
@@ -59,6 +85,7 @@ function Row({ firm }: { firm: FirmRow }) {
             ? t("firms.owner", { name: [firm.owner_name, firm.owner_email].filter(Boolean).join(" · ") })
             : t("firms.no_owner")}
         </span>
+        {money ? <span className="text-text-secondary-dark text-sm">{money}</span> : null}
         <span className="text-text-muted text-sm">
           {[
             firm.people === 1 ? t("firms.people_one") : t("firms.people", { count: firm.people }),
@@ -99,7 +126,7 @@ export default async function AdminFirms({ searchParams }: { searchParams: Promi
   return (
     <>
       {header}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {FIRM_FILTERS.map((key) => (
           <NumberCard
             key={key}

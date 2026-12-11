@@ -263,6 +263,16 @@ let exitCode = 0;
 if (!fs.existsSync(path.join(dataDir, "PG_VERSION"))) await server.initialise();
 await server.start();
 const admin = connect("postgres");
+// The server says it is ready a moment before it takes a connection on a loaded machine (CI, 2026-12-11).
+for (let left = 40; ; left -= 1) {
+  try {
+    await admin`select 1`;
+    break;
+  } catch (error) {
+    if (left === 0 || !["ECONNREFUSED", "ECONNRESET", "57P03"].includes(error.code)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}
 try {
   await ensureRoles(admin);
   const template = `tpl_${schemaHash()}`;

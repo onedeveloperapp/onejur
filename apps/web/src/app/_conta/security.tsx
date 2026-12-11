@@ -100,7 +100,7 @@ function Activity({ trail, base }: { trail: AccessTrail; base: string }) {
       ) : null}
       <p className="border-grey-100 text-text-secondary-dark border-t pt-3 text-sm">
         {t("security.not_you")}{" "}
-        <Link href="/senha" className="text-primary hover:text-primary-dark font-semibold">
+        <Link href="/senha" className="text-primary hover:text-primary-strong font-semibold">
           {t("security.new_password")}
         </Link>
       </p>

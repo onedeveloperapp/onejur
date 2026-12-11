@@ -90,6 +90,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('billing.plan_changed', array['person'], 'Mudou o plano da assinatura.'),
   ('billing.coupon_ended', array['system'], 'O desconto do cupom terminou e a assinatura voltou ao preço do plano.'),
   ('admin.courtesy_given', array['operator'], 'Deu cortesia de um plano a um escritório.'),
+  ('admin.subscription_suspended', array['operator'], 'Suspendeu a assinatura de um escritório.'),
+  ('admin.subscription_resumed', array['operator'], 'Reativou a assinatura de um escritório.'),
   ('admin.courtesy_ended', array['operator'], 'Encerrou a cortesia de um escritório.'),
   ('admin.plan_saved', array['operator'], 'Gravou um plano.'),
   ('admin.coupon_saved', array['operator'], 'Gravou um cupom.'),

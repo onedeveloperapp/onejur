@@ -4,10 +4,14 @@
 // the support's last request (OP-019), asked here with its reason when it does not; each person's menu (OP-013) enters
 // as them (OP-017), zeroes their second factor (OP-015) or blocks the account (OP-014), never another operator's. What
 // the firm pays, with the courtesy given or ended (ID-056). Its AI in the month, by day, with the share of the quota
-// its plan includes (IA-071, D7). The account, never what the firm keeps (D43). The modules, the plans and the AI are
-// reads of their own, each failing alone.
+// its plan includes (IA-071, D7). What it paid, who of it signs in and how its OneJur runs (OP-008, OP-009), with the
+// suspension of its subscription (OP-032). The account, never what the firm keeps (D43). Each part that is not the
+// account is a read of its own, failing alone.
 import {
   CpuIcon,
+  MoneyIcon,
+  PulseIcon,
+  SignInIcon,
   DotsThreeIcon,
   PuzzlePieceIcon,
   ReceiptIcon,
@@ -23,8 +27,11 @@ import {
   operatorRefusals,
   operatorWords as t,
   readBillingPlans,
+  readFirmAccess,
   readFirmAccount,
+  readFirmMoney,
   readFirmModules,
+  readFirmOperation,
   type FirmAccount,
   type FirmPerson,
 } from "../../../../../domains/operador/index.ts";
@@ -35,6 +42,7 @@ import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import { DayBars } from "../../../../../ui/day-bars.tsx";
+import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { Skeleton } from "../../../../../ui/skeleton.tsx";
 import {
@@ -46,6 +54,7 @@ import {
   setBlockedAction,
   setModuleAction,
   setTestAction,
+  suspendAction,
 } from "./actions.ts";
 
 const DAY = new Intl.DateTimeFormat("pt-BR", {
@@ -78,6 +87,7 @@ const CODES = [
   "plan_not_found",
   "until_invalid",
   "subscribed",
+  "no_subscription",
 ];
 const ASK = {
   label: t("dossier.request_reason"),
@@ -230,9 +240,12 @@ async function BillingCard({ account }: { account: FirmAccount }) {
         <Fact label={t("dossier.sub")}>
           {sub ? (
             <>
-              <Chip tone={sub.status === "active" ? "success" : sub.status === "past_due" ? "error" : "warning"}>
-                {t(`dossier.sub_state.${sub.status}`)}
-              </Chip>
+              <span className="flex flex-wrap gap-2">
+                <Chip tone={sub.status === "active" ? "success" : sub.status === "past_due" ? "error" : "warning"}>
+                  {t(`dossier.sub_state.${sub.status}`)}
+                </Chip>
+                {sub.suspended_at ? <Chip tone="error">{t("dossier.sub_suspended_chip")}</Chip> : null}
+              </span>
               <span className="mt-1 block">
                 {t("dossier.sub_value", {
                   plan: nameOf(sub.plan_key),
@@ -248,6 +261,11 @@ async function BillingCard({ account }: { account: FirmAccount }) {
               ) : sub.paid_through ? (
                 <span className="text-text-muted block text-sm">
                   {t("dossier.sub_paid_through", { day: day(`${sub.paid_through}T12:00:00Z`) })}
+                </span>
+              ) : null}
+              {sub.suspended_at ? (
+                <span className="text-text-muted block text-sm">
+                  {t("dossier.sub_suspended", { day: day(sub.suspended_at), note: sub.suspended_note ?? "" })}
                 </span>
               ) : null}
               {sub.coupon_code ? (
@@ -282,7 +300,24 @@ async function BillingCard({ account }: { account: FirmAccount }) {
         </Fact>
       </dl>
       {sub ? (
-        <p className="text-text-muted text-sm">{t("dossier.courtesy_blocked")}</p>
+        <>
+          <p className="text-text-muted text-sm">{t("dossier.courtesy_blocked")}</p>
+          {sub.status === "checkout" ? null : (
+            <div className="flex flex-wrap gap-3">
+              <ConfirmButton
+                act={{
+                  key: sub.suspended_at ? "resume" : "suspend",
+                  label: t(sub.suspended_at ? "dossier.resume" : "dossier.suspend"),
+                  title: t(sub.suspended_at ? "dossier.resume_title" : "dossier.suspend_title", { name: account.name }),
+                  line: t(sub.suspended_at ? "dossier.resume_line" : "dossier.suspend_line"),
+                  note: NOTE,
+                  run: suspendAction.bind(null, account.id, !sub.suspended_at),
+                }}
+                words={actsWords()}
+              />
+            </div>
+          )}
+        </>
       ) : (
         <div className="flex flex-wrap gap-3">
           {options.length > 0 ? (
@@ -314,6 +349,195 @@ async function BillingCard({ account }: { account: FirmAccount }) {
           ) : null}
         </div>
       )}
+    </Card>
+  );
+}
+
+/** A day the database wrote with no hour, at noon so no time zone moves it. */
+const dateOnly = (iso: string) => day(`${iso.slice(0, 10)}T12:00:00Z`);
+
+/** What the firm paid OneJur (parity OP-008): received, given back, and its last charges behind a line. */
+async function MoneyCard({ firm }: { firm: string }) {
+  const claims = await currentClaims();
+  const money = claims ? await readFirmMoney(claims, firm).catch(() => null) : null;
+  if (!money) return <CardFailed title={t("dossier.money")} what={t("dossier.money_what")} />;
+  return (
+    <Card>
+      <CardTitle icon={<MoneyIcon size={22} aria-hidden />}>{t("dossier.money")}</CardTitle>
+      {money.invoices.length === 0 ? (
+        <p className="text-text-muted text-sm">{t("dossier.money_none")}</p>
+      ) : (
+        <>
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <Fact label={t("dossier.received")}>{MONEY.format(money.received_cents / 100)}</Fact>
+            {money.returned_cents > 0 ? (
+              <Fact label={t("dossier.returned")}>{MONEY.format(money.returned_cents / 100)}</Fact>
+            ) : null}
+          </dl>
+          <details>
+            <summary className="text-primary-strong w-fit cursor-pointer text-sm font-semibold">
+              {t("dossier.invoices_show")}
+            </summary>
+            <ul className="mt-3 flex flex-col">
+              {money.invoices.map((invoice, i) => (
+                <li
+                  key={i}
+                  className="border-grey-100 flex items-center justify-between gap-3 border-t py-2.5 first:border-t-0"
+                >
+                  <span className="flex flex-col">
+                    <span className="text-text-primary font-semibold">{MONEY.format(invoice.value_cents / 100)}</span>
+                    <span className="text-text-muted text-sm">
+                      {[
+                        invoice.paid_on
+                          ? t("dossier.invoice_paid", { day: dateOnly(invoice.paid_on) })
+                          : t("dossier.invoice_due", { day: dateOnly(invoice.due_date) }),
+                        invoice.method ? t(`dossier.method.${invoice.method}`) : null,
+                        invoice.simulated ? t("dossier.invoice_simulated") : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <Chip tone={INVOICE_TONE[invoice.status]}>{t(`dossier.invoice_state.${invoice.status}`)}</Chip>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </>
+      )}
+    </Card>
+  );
+}
+
+const INVOICE_TONE = {
+  pending: "neutral",
+  paid: "success",
+  overdue: "error",
+  refunded: "warning",
+  chargeback: "error",
+  canceled: "neutral",
+} as const;
+
+/** The entries of the team in thirty days, the legal texts it accepted and the support's visits (parity OP-008). */
+async function AccessCard({ firm }: { firm: string }) {
+  const claims = await currentClaims();
+  const access = claims ? await readFirmAccess(claims, firm).catch(() => null) : null;
+  if (!access) return <CardFailed title={t("dossier.access")} what={t("dossier.access_what")} />;
+  const entered = access.entries.filter((person) => person.count > 0);
+  const total = entered.reduce((sum, person) => sum + person.count, 0);
+  return (
+    <Card>
+      <CardTitle icon={<SignInIcon size={22} aria-hidden />} hint={t("dossier.access_hint")}>
+        {t("dossier.access")}
+      </CardTitle>
+      <div className="flex flex-col gap-1">
+        <p className="text-text-primary font-semibold">
+          {total === 0
+            ? t("dossier.entries_none")
+            : total === 1
+              ? t("dossier.entries_one")
+              : t("dossier.entries", { count: total })}
+        </p>
+        <ul className="flex flex-col">
+          {entered.map((person) => (
+            <li key={person.name} className="flex justify-between gap-3 py-1 text-sm">
+              <span className="text-text-primary min-w-0 truncate">{person.name}</span>
+              <span className="text-text-muted shrink-0">
+                {t("dossier.entry_line", { count: person.count, day: day(person.last!) })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="border-grey-100 flex flex-col gap-1 border-t pt-4">
+        <p className="text-text-primary font-semibold">{t("dossier.terms")}</p>
+        {access.terms.length === 0 ? (
+          <p className="text-text-muted text-sm">{t("dossier.terms_none")}</p>
+        ) : (
+          access.terms.map((term) => (
+            <p key={term.name} className="flex justify-between gap-3 text-sm">
+              <span className="text-text-primary">{t("dossier.term", { name: term.name, version: term.version })}</span>
+              <span className="text-text-muted shrink-0">
+                {t("dossier.term_accepted", { count: term.accepted, people: access.people })}
+              </span>
+            </p>
+          ))
+        )}
+      </div>
+      <div className="border-grey-100 flex flex-col gap-2 border-t pt-4">
+        <p className="text-text-primary font-semibold">{t("dossier.visits")}</p>
+        {access.visits.length === 0 ? (
+          <p className="text-text-muted text-sm">{t("dossier.visits_none")}</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {access.visits.map((visit) => (
+              <li key={visit.at} className="flex flex-col text-sm">
+                <span className="text-text-primary">
+                  {t("dossier.visit_row", { operator: visit.operator ?? "", person: visit.person ?? "" })}
+                </span>
+                <span className="text-text-muted">
+                  {[
+                    day(visit.at),
+                    TIME.format(new Date(visit.at)),
+                    visit.ended_at ? null : t("dossier.visit_live"),
+                    visit.reason,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** How the firm's OneJur runs (parity OP-009): what stopped first, then what it uses of its plan and its connections. */
+async function OperationCard({ firm }: { firm: string }) {
+  const claims = await currentClaims();
+  const o = claims ? await readFirmOperation(claims, firm).catch(() => null) : null;
+  if (!o) return <CardFailed title={t("dossier.operation")} what={t("dossier.operation_what")} />;
+  const wrong = [
+    o.dead > 0 ? (o.dead === 1 ? t("dossier.dead_one") : t("dossier.dead", { count: o.dead })) : null,
+    o.notices_failed > 0
+      ? o.notices_failed === 1
+        ? t("dossier.failed_one")
+        : t("dossier.failed", { count: o.notices_failed })
+      : null,
+  ].filter((line): line is string => line !== null);
+  const states = (["error", "expired", "pending", "connected"] as const).filter((state) => o.connections[state]);
+  return (
+    <Card>
+      <CardTitle icon={<PulseIcon size={22} aria-hidden />} hint={t("dossier.operation_hint")}>
+        {t("dossier.operation")}
+      </CardTitle>
+      {wrong.length > 0 ? (
+        <Notice tone="warning">
+          {wrong.join(" · ")}{" "}
+          <Link href="/admin/trabalhos" className="text-primary hover:text-primary-strong font-semibold">
+            {t("console.jobs")}
+          </Link>
+        </Notice>
+      ) : (
+        <p className="text-text-muted text-sm">{t("dossier.operation_ok")}</p>
+      )}
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <Fact label={t("dossier.use_areas")}>
+          {o.areas_max === null
+            ? t("dossier.use_free", { used: o.areas })
+            : t("dossier.use_of", { used: o.areas, max: o.areas_max })}
+        </Fact>
+        <Fact label={t("dossier.use_ai")}>
+          {o.ai_share === null ? t("dossier.use_no_quota") : t("dossier.use_share", { percent: o.ai_share })}
+        </Fact>
+        <Fact label={t("dossier.connections")}>
+          {states.length === 0
+            ? t("dossier.connections_none")
+            : states.map((state) => t(`dossier.connection.${state}`, { count: o.connections[state]! })).join(" · ")}
+        </Fact>
+      </dl>
     </Card>
   );
 }
@@ -600,7 +824,7 @@ export default async function FirmDossier({ params }: { params: Promise<{ id: st
                 </span>
                 <Link
                   href={`/admin/auditoria?escritorio=${account.id}`}
-                  className="text-primary hover:text-primary-dark text-sm font-semibold"
+                  className="text-primary hover:text-primary-strong text-sm font-semibold"
                 >
                   {t("dossier.trail")}
                 </Link>
@@ -614,6 +838,9 @@ export default async function FirmDossier({ params }: { params: Promise<{ id: st
                 <BillingCard account={account} />
               </Suspense>
               <Suspense fallback={<ModulesSkeleton />}>
+                <MoneyCard firm={account.id} />
+              </Suspense>
+              <Suspense fallback={<ModulesSkeleton />}>
                 <ModulesCard firm={account.id} name={account.name} />
               </Suspense>
               <Suspense fallback={<ModulesSkeleton />}>
@@ -623,6 +850,12 @@ export default async function FirmDossier({ params }: { params: Promise<{ id: st
             <div className="flex flex-col gap-6">
               <TeamCard account={account} />
               <InvitationsCard account={account} />
+              <Suspense fallback={<ModulesSkeleton />}>
+                <OperationCard firm={account.id} />
+              </Suspense>
+              <Suspense fallback={<ModulesSkeleton />}>
+                <AccessCard firm={account.id} />
+              </Suspense>
             </div>
           </div>
         </>

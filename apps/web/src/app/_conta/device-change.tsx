@@ -84,13 +84,7 @@ export function DeviceChange({ mode, words }: { mode: "swap" | "add"; words: Dev
           <p>{words.scan}</p>
           {/* The service draws the code as an SVG in a data address: an image of the page, never a request. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={start.qr}
-            alt={words.qrAlt}
-            width={176}
-            height={176}
-            className="bg-background-paper mt-3 rounded-md"
-          />
+          <img src={start.qr} alt={words.qrAlt} width={176} height={176} className="mt-3 rounded-md bg-white p-2" />
           <p className="text-text-muted mt-3 text-sm">{words.key}</p>
           <code className="bg-grey-50 text-text-primary mt-1 block rounded-md px-3 py-2 font-mono text-sm break-all">
             {start.secret}

@@ -35,7 +35,7 @@ export function NavLink({
       className={cn(
         "flex h-11 shrink-0 items-center gap-3 rounded-md px-3 whitespace-nowrap no-underline",
         active
-          ? "bg-primary-tint text-primary-dark hover:text-primary-dark font-bold"
+          ? "bg-primary-tint text-primary-strong hover:text-primary-strong font-bold"
           : "text-text-primary hover:bg-grey-25 hover:text-text-primary font-semibold",
       )}
     >

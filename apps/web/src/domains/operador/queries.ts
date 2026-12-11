@@ -27,7 +27,16 @@ export async function readFoundingInvitations(
 }
 
 /** The tiles and filters of the list of firms (parity OP-005), past due opened by the overview's warning (OP-004). */
-export const FIRM_FILTERS = ["all", "courtesy", "subscription", "past_due", "idle", "test"] as const;
+export const FIRM_FILTERS = [
+  "all",
+  "courtesy",
+  "subscription",
+  "past_due",
+  "ending",
+  "suspended",
+  "idle",
+  "test",
+] as const;
 export type FirmFilter = (typeof FIRM_FILTERS)[number];
 
 export interface FirmRow {
@@ -48,6 +57,17 @@ export interface FirmRow {
   test: boolean;
   /** Its subscription's charge failed. */
   past_due: boolean;
+  /** The firm scheduled the end of its subscription. */
+  ending: boolean;
+  /** The operator suspended its subscription (parity OP-032). */
+  suspended: boolean;
+  /** What its subscription charges in each cycle, or null with none paid. */
+  value_cents: number | null;
+  cycle: "monthly" | "yearly" | null;
+  paid_through: string | null;
+  cancel_at: string | null;
+  /** What the firm paid OneJur in all; a rehearsal counts nothing. */
+  received_cents: number;
 }
 
 export interface FirmsPage {
@@ -169,6 +189,9 @@ export interface FirmAccount {
       cancel_at: string | null;
       provider: "asaas" | "fake";
       created_at: string;
+      /** Suspended by the operator since then, with why (parity OP-032), or null. */
+      suspended_at: string | null;
+      suspended_note: string | null;
       /** The coupon it runs with while its discount lasts (D6). */
       coupon_code: string | null;
     } | null;
@@ -191,6 +214,62 @@ export async function readFirmAccount(
     if (refusalCode(error) === "firm_not_found") return { viewer: null, account: null };
     throw error;
   }
+}
+
+export interface FirmMoney {
+  received_cents: number;
+  returned_cents: number;
+  invoices: {
+    value_cents: number;
+    due_date: string;
+    status: "pending" | "paid" | "overdue" | "refunded" | "chargeback" | "canceled";
+    method: "pix" | "credit_card" | null;
+    paid_on: string | null;
+    simulated: boolean;
+  }[];
+}
+
+/** What a firm paid OneJur and its last charges (parity OP-008). */
+export async function readFirmMoney(claims: Claims, firm: string): Promise<FirmMoney> {
+  const { results } = await operatorRead(
+    claims,
+    (tx) => [tx<{ money: FirmMoney }[]>`select admin.firm_money(${firm}) as money`] as const,
+  );
+  return results[0][0]!.money;
+}
+
+export interface FirmAccess {
+  entries: { name: string; count: number; last: string | null }[];
+  terms: { name: string; version: number; accepted: number }[];
+  people: number;
+  visits: { at: string; ended_at: string | null; person: string | null; operator: string | null; reason: string }[];
+}
+
+/** Who of a firm signs in, what they accepted and the support's visits (parity OP-008). */
+export async function readFirmAccess(claims: Claims, firm: string): Promise<FirmAccess> {
+  const { results } = await operatorRead(
+    claims,
+    (tx) => [tx<{ access: FirmAccess }[]>`select admin.firm_access(${firm}) as access`] as const,
+  );
+  return results[0][0]!.access;
+}
+
+export interface FirmOperation {
+  dead: number;
+  notices_failed: number;
+  connections: Partial<Record<"pending" | "connected" | "error" | "expired", number>>;
+  areas: number;
+  areas_max: number | null;
+  ai_share: number | null;
+}
+
+/** How a firm's OneJur runs, in counts and states (parity OP-009; D43). */
+export async function readFirmOperation(claims: Claims, firm: string): Promise<FirmOperation> {
+  const { results } = await operatorRead(
+    claims,
+    (tx) => [tx<{ operation: FirmOperation }[]>`select admin.firm_operation(${firm}) as operation`] as const,
+  );
+  return results[0][0]!.operation;
 }
 
 export interface FirmModule {
@@ -360,6 +439,8 @@ export interface PlatformNumbers {
   simulated: number;
   active: number;
   past_due: number;
+  /** The subscriptions the operator suspended (parity OP-032). */
+  suspended: number;
   firms: number;
   firms_new: number;
   firms_entered: number;

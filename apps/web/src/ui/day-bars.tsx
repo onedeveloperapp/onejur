@@ -41,7 +41,7 @@ export function DayBars({
               className="bg-primary w-full rounded-t"
               style={{ height: max > 0 && bar.value > 0 ? `${Math.max(2, (bar.value * 100) / max)}%` : "0" }}
             />
-            <span className="bg-text-primary-dark text-text-contrast invisible absolute bottom-full left-1/2 z-20 mb-1.5 w-max -translate-x-1/2 rounded-md px-2.5 py-1.5 text-xs shadow-md group-hover:visible">
+            <span className="bg-background-deep text-text-contrast invisible absolute bottom-full left-1/2 z-20 mb-1.5 w-max -translate-x-1/2 rounded-md px-2.5 py-1.5 text-xs shadow-md group-hover:visible">
               {bar.day} · {bar.said}
             </span>
           </div>
@@ -54,7 +54,7 @@ export function DayBars({
         </div>
       ) : null}
       <details className="text-sm">
-        <summary className="text-primary-dark w-fit cursor-pointer font-semibold">{words.show}</summary>
+        <summary className="text-primary-strong w-fit cursor-pointer font-semibold">{words.show}</summary>
         <table className="mt-2 w-full text-left text-sm">
           <caption className="sr-only">{label}</caption>
           <thead>

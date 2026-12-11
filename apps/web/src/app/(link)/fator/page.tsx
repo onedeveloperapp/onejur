@@ -46,7 +46,7 @@ export default async function FactorPage() {
                 alt={t("factor.qr_alt")}
                 width={176}
                 height={176}
-                className="bg-background-paper mt-3 rounded-md"
+                className="mt-3 rounded-md bg-white p-2"
               />
               <p className="text-text-muted mt-3 text-sm">{t("factor.key")}</p>
               <code className="bg-grey-50 text-text-primary mt-1 block rounded-md px-3 py-2 font-mono text-sm break-all">

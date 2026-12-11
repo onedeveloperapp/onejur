@@ -196,7 +196,7 @@ function CouponRow({
         {chosen ? null : (
           <Link
             href={`/admin/cobranca?cupom=${encodeURIComponent(coupon.code)}`}
-            className="text-primary hover:text-primary-dark text-sm font-semibold"
+            className="text-primary hover:text-primary-strong text-sm font-semibold"
           >
             {t("coupons.edit")}
           </Link>
@@ -248,7 +248,7 @@ function PlanRow({ plan, chosen }: { plan: BillingPlan; chosen: boolean }) {
         {chosen ? null : (
           <Link
             href={`/admin/cobranca?plano=${plan.key}`}
-            className="text-primary hover:text-primary-dark text-sm font-semibold"
+            className="text-primary hover:text-primary-strong text-sm font-semibold"
           >
             {t("billing.edit")}
           </Link>
@@ -308,7 +308,7 @@ export default async function BillingConsole({
           icon={<ReceiptIcon size={22} aria-hidden />}
           aside={
             chosen ? (
-              <Link href="/admin/cobranca" className="text-primary hover:text-primary-dark text-sm font-semibold">
+              <Link href="/admin/cobranca" className="text-primary hover:text-primary-strong text-sm font-semibold">
                 {t("billing.cancel_edit")}
               </Link>
             ) : undefined
@@ -345,7 +345,10 @@ export default async function BillingConsole({
           icon={<TicketIcon size={22} aria-hidden />}
           aside={
             chosenCoupon ? (
-              <Link href="/admin/cobranca#cupom" className="text-primary hover:text-primary-dark text-sm font-semibold">
+              <Link
+                href="/admin/cobranca#cupom"
+                className="text-primary hover:text-primary-strong text-sm font-semibold"
+              >
                 {t("coupons.cancel_edit")}
               </Link>
             ) : undefined

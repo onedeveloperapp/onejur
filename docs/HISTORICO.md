@@ -1613,3 +1613,19 @@ tela lia).
   gerencia onde ninguém é sócio. Vale para quem assina e para o que o OneJur decide sozinho. Antes, quem gerencia
   decidia sempre. O acesso do suporte segue de quem gerencia ou decide. pgTAP `core/quem_decide.sql`, 17 provas.
 - **A sessão**: uma renovação que falha por rede não derruba a pessoa.
+
+## 2026-12-11 · F1, o dossiê completo e a suspensão da assinatura
+
+- **O banco** (`0045_a_suspensao_da_assinatura_e_o_dossie_do_escritorio`): o operador suspende a assinatura de um
+  escritório e a reativa, com motivo. Suspensa, ela não dá plano: o escritório fica com a cortesia ou com o piso, a
+  cobrança no Asaas continua, e quem gerencia lê no sino e na página do plano. pgTAP `billing/suspensao.sql`, 34
+  provas.
+- **O dossiê** (OP-008, OP-009, ID-063): o que o escritório pagou e as últimas cobranças; as entradas da equipe em 30
+  dias, os textos legais aceitos e as visitas do suporte; e o funcionamento, com o que parou primeiro. Cada parte é
+  uma leitura que falha sozinha.
+- **A lista** (OP-005): o plano, o preço, a próxima data e o recebido em cada linha, e os ladrilhos Cancelamento
+  marcado e Suspensos. A visão geral avisa das assinaturas suspensas.
+- **O que é provisório** (OP-A20): a visão geral lista o `docs/temporario.json`, com o que passou do dia de rever.
+- **Os textos** (SP-044, SP-045, PL-041): um teste falha com uma linha do catálogo que ninguém usa, uma que o banco cita
+  e não existe, uma vazia, ou uma dica acima de 200 caracteres. Seis linhas sobravam e saíram.
+- **O modo escuro**: o botão cheio, o número do sino e o item escolhido do menu usam o passo do azul que se lê ali.

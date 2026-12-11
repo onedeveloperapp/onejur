@@ -798,6 +798,18 @@ const CALLS: Record<string, Call> = {
     kind: "loader",
     run: (d, who) => settle(fn(d, "operador.readFirmAccount")(who, randomUUID())),
   },
+  "operador.readFirmMoney": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readFirmMoney")(who, randomUUID())),
+  },
+  "operador.readFirmAccess": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readFirmAccess")(who, randomUUID())),
+  },
+  "operador.readFirmOperation": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readFirmOperation")(who, randomUUID())),
+  },
   "operador.readFirmModules": {
     kind: "loader",
     run: (d, who) => settle(fn(d, "operador.readFirmModules")(who, randomUUID())),
@@ -961,6 +973,20 @@ const CALLS: Record<string, Call> = {
         note: "Cupom de ensaio",
       })) as { ok: boolean; code?: string };
       expect(saved).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.suspendSubscription": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "operador.suspendSubscription",
+      )({
+        firm: randomUUID(),
+        suspend: true,
+        note: "Suspensão de ensaio",
+      })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
   "operador.giveCourtesy": {

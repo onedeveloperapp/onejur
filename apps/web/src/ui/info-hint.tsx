@@ -41,7 +41,7 @@ export function InfoHint({ text, openLabel, closeLabel }: { text: string; openLa
         role="status"
         className={
           open
-            ? "bg-text-primary-dark text-text-contrast absolute top-full left-0 z-20 mt-2 w-max max-w-[min(22.5rem,80vw)] rounded-md px-3.5 py-3 text-sm shadow-md"
+            ? "bg-background-deep text-text-contrast absolute top-full left-0 z-20 mt-2 w-max max-w-[min(22.5rem,80vw)] rounded-md px-3.5 py-3 text-sm shadow-md"
             : "sr-only"
         }
       >

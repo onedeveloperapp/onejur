@@ -12,6 +12,7 @@ import {
   setBlocked,
   setFirmModule,
   setTestFirm,
+  suspendSubscription,
 } from "../../../../../domains/operador/index.ts";
 
 function settled(firm: string, result: { ok: boolean; code?: string }): { code: string | null } {
@@ -99,4 +100,14 @@ export async function endCourtesyAction(
   note?: string,
 ): Promise<{ code: string | null }> {
   return settled(firm, await endCourtesy({ firm, note: note ?? "" }));
+}
+
+/** Suspends the firm's subscription, or takes the suspension back (parity OP-032), with the note. */
+export async function suspendAction(
+  firm: string,
+  suspend: boolean,
+  _value?: string,
+  note?: string,
+): Promise<{ code: string | null }> {
+  return settled(firm, await suspendSubscription({ firm, suspend, note: note ?? "" }));
 }

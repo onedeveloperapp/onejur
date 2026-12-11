@@ -40,7 +40,7 @@ begin
       'plan_name', (select p.name from billing.plans p where p.key = s.plan_key),
       'cycle', s.cycle, 'method', s.method, 'value_cents', s.value_cents, 'status', s.status,
       'first_due', s.first_due, 'paid_through', s.paid_through, 'plan_end', private.billing_plan_end(s, grace),
-      'cancel_at', s.cancel_at, 'checkout_expires_at', s.checkout_expires_at, 'created_at', s.created_at,
+      'cancel_at', s.cancel_at, 'suspended', s.suspended_at is not null, 'checkout_expires_at', s.checkout_expires_at, 'created_at', s.created_at,
       'provider', s.provider, 'provider_subscription_id', s.provider_subscription_id,
       -- A coupon it took (D6): the plan's price without it, and the discounted charges still to come (null: every
       -- one; 0: none, the plan's price from the next charge on); nothing once the discount ended.

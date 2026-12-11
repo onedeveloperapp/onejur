@@ -28,6 +28,8 @@ begin
                   where s.status in ('active', 'past_due') and s.provider = 'fake'),
     'active', (select count(*) from billing.subscriptions s where s.status = 'active'),
     'past_due', (select count(distinct s.org_id) from billing.subscriptions s where s.status = 'past_due'),
+    'suspended', (select count(*) from billing.subscriptions s
+                  where s.status in ('active', 'past_due') and s.suspended_at is not null),
     'firms', (select count(*) from core.firms),
     'firms_new', (select count(*) from core.firms f where f.created_at > now() - interval '30 days'),
     'firms_entered', (

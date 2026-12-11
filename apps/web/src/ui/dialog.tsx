@@ -41,7 +41,7 @@ export function Dialog({
       onClick={(event) => {
         if (event.target === dialog.current) onClose();
       }}
-      className="bg-background-paper text-text-primary backdrop:bg-text-primary-dark/30 m-auto w-[calc(100%-2rem)] max-w-md rounded-xl p-0 shadow-lg"
+      className="bg-background-paper text-text-primary backdrop:bg-background-deep/50 m-auto w-[calc(100%-2rem)] max-w-md rounded-xl p-0 shadow-lg"
     >
       <div className="flex flex-col gap-4 p-6">
         <h2 className="text-text-primary-dark text-lg font-bold">{title}</h2>

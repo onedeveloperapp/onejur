@@ -9,9 +9,9 @@ export type ButtonVariant = "primary" | "outline" | "text";
 export type ButtonSize = "md" | "sm";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-text-contrast hover:bg-primary-dark hover:text-text-contrast",
+  primary: "bg-primary-fill text-text-contrast hover:bg-primary-dark hover:text-text-contrast",
   outline: "border border-grey-200 bg-background-paper text-text-primary hover:bg-grey-25 hover:text-text-primary",
-  text: "bg-transparent text-primary hover:bg-primary-tint hover:text-primary-dark",
+  text: "bg-transparent text-primary hover:bg-primary-tint hover:text-primary-strong",
 };
 
 const SIZES: Record<ButtonSize, string> = {

@@ -22,6 +22,7 @@ export {
   setFirmModule,
   setOperator,
   setTestFirm,
+  suspendSubscription,
   withdrawAnnouncement,
 } from "./commands.ts";
 export {
@@ -35,8 +36,11 @@ export {
   readBillingPlans,
   readConsentTerms,
   readDataRequests,
+  readFirmAccess,
   readFirmAccount,
+  readFirmMoney,
   readFirmModules,
+  readFirmOperation,
   readFirms,
   readFoundingInvitations,
   readJobs,

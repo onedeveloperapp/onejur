@@ -161,7 +161,7 @@ export function SetupWizard({
                     className={cn(
                       "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold",
                       current
-                        ? "bg-primary text-text-contrast border-transparent"
+                        ? "bg-primary-fill text-text-contrast border-transparent"
                         : item.done
                           ? "bg-success-tint text-success border-transparent"
                           : "border-grey-200 bg-background-paper text-text-muted",

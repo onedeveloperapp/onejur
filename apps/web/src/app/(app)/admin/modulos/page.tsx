@@ -150,7 +150,7 @@ function ModuleCard({ module }: { module: ModuleVersions }) {
 
       {module.tasks.length ? (
         <details className="text-sm">
-          <summary className="text-primary-dark w-fit cursor-pointer font-semibold">
+          <summary className="text-primary-strong w-fit cursor-pointer font-semibold">
             {t("modules.tasks", { count: module.tasks.length })}
           </summary>
           <ul className="text-text-secondary-dark mt-1.5 flex flex-col gap-1">

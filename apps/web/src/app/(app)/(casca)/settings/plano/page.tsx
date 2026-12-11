@@ -108,6 +108,7 @@ function PlanCard({ plan, manages }: { plan: PlanNow | null; manages: boolean })
 
 function stateOf(sub: SubscriptionNow): { tone: Tone; word: string } {
   if (sub.status === "checkout") return { tone: "warning", word: t("sub.state.checkout") };
+  if (sub.suspended) return { tone: "error", word: t("sub.state.suspended") };
   if (sub.status === "past_due") return { tone: "error", word: t("sub.state.past_due") };
   if (sub.cancel_at && sub.plan_end)
     return { tone: "neutral", word: t("sub.state.ending", { date: billingLastDay(sub.plan_end) }) };
@@ -280,6 +281,9 @@ function SubscriptionCard({ billing }: { billing: BillingView }) {
             {t("sub.checkout_pay")}
           </ButtonLink>
         </div>
+      ) : null}
+      {sub.suspended ? (
+        <Notice tone="warning">{t("sub.suspended_line", { plan: billing.plan?.name ?? "" })}</Notice>
       ) : null}
       {sub.status === "past_due" ? (
         <div className="flex flex-col gap-3">

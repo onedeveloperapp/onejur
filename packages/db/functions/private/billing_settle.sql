@@ -1,5 +1,5 @@
 -- What a firm may, written again from what governs it (parity ID-048; docs/PLANO.md 4.2, E6): the subscription that
--- still holds its plan (an active or past due one first), else the operator's courtesy still running, else the floor
+-- still holds its plan (an active or past due one first; one the operator suspended holds none, OP-032), else the operator's courtesy still running, else the floor
 -- plan (floor_plan; the source says founding). The limits are copied from the plan and the modules kept; the row is
 -- written only when something changed, so the mark cobranca moves only then. The next instant at which the answer
 -- changes (the end of a paid time, of a grace, of a courtesy) is enqueued as billing.settle, which calls this again.
@@ -26,7 +26,7 @@ begin
 
   select x.* into s
   from billing.subscriptions x
-  where x.org_id = p_org and private.billing_plan_end(x, grace) > now()
+  where x.org_id = p_org and x.suspended_at is null and private.billing_plan_end(x, grace) > now()
   order by (x.status in ('active', 'past_due')) desc, private.billing_plan_end(x, grace) desc, x.created_at desc
   limit 1;
 

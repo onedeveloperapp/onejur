@@ -32,7 +32,7 @@ export function EmailChange({ back, words }: { back: string; words: EmailWords }
         <Button
           variant="text"
           size="sm"
-          className="-ml-2"
+          className="-ml-4"
           onClick={() => {
             setSent(null);
             setOpen(true);

@@ -59,7 +59,7 @@ function Decision({ decision }: { decision: AutonomyRow }) {
       {decision.held ? <Notice tone="warning">{t("autonomy.held")}</Notice> : null}
       {words.body ? (
         <details className="group text-sm">
-          <summary className="text-primary-dark w-fit cursor-pointer font-semibold">{t("autonomy.how")}</summary>
+          <summary className="text-primary-strong w-fit cursor-pointer font-semibold">{t("autonomy.how")}</summary>
           <p className="text-text-secondary-dark mt-1.5">{words.body}</p>
         </details>
       ) : null}
