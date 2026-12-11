@@ -19,6 +19,7 @@ begin
     where x.id = s.id;
     perform private.record_audit('billing.subscription_ended', p_org, 'subscription', s.id::text,
       jsonb_build_object('by', 'schedule', 'reason', s.cancel_reason));
+    perform private.billing_mail('billing.subscription_ended', s.id, '{"cause": "requested"}'::jsonb);
   end loop;
   return private.billing_settle(p_org);
 end

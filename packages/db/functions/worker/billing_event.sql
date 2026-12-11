@@ -73,6 +73,8 @@ begin
       if v_was in ('checkout', 'abandoned') then
         perform private.record_audit('billing.subscription_active', s.org_id, 'subscription', s.id::text,
           jsonb_build_object('plan', s.plan_key));
+        -- Who manages the firm learns by e-mail: with Pix, nobody of the firm is on the page when it is paid.
+        perform private.billing_mail('billing.subscription_active', s.id);
       end if;
       -- The coupon's last discounted charge is paid: the plan's price comes back at the provider, then here.
       if s.coupon_code is not null and s.coupon_ended_at is null and s.coupon_charges is not null
@@ -150,6 +152,8 @@ begin
       perform private.attention_close('billing.payment_failed', s.org_id, 'subscription', s.id::text);
       perform private.record_audit('billing.subscription_ended', s.org_id, 'subscription', s.id::text,
         jsonb_build_object('by', 'provider'));
+      perform private.billing_mail('billing.subscription_ended', s.id,
+        jsonb_build_object('cause', case when s.status = 'past_due' then 'payment' else 'ended' end));
       v_outcome := 'canceled';
     end if;
   else

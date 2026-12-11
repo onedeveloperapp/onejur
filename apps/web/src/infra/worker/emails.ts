@@ -1,10 +1,11 @@
 // Every e-mail a notice can write, gathered from each domain's work/emails.ts. Apart from the registry of kinds, so a
 // handler that sends reads it without an import cycle.
+import { emails as escritorio } from "../../domains/escritorio/work/emails.ts";
 import { emails as identidade } from "../../domains/identidade/work/emails.ts";
 import { emails as plataforma } from "../../domains/plataforma/work/emails.ts";
 import type { EmailRenderer } from "../notices.ts";
 
-const domains: readonly Record<string, EmailRenderer>[] = [identidade, plataforma];
+const domains: readonly Record<string, EmailRenderer>[] = [escritorio, identidade, plataforma];
 
 /** The renderer of each kind of notice; a kind two domains render is an error. */
 export function emailRenderers(): Record<string, EmailRenderer> {

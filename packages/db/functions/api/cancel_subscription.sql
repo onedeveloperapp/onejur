@@ -40,6 +40,7 @@ begin
   perform private.attention_close('billing.payment_failed', firm, 'subscription', s.id::text);
   perform private.record_audit('billing.subscription_ended', firm, 'subscription', s.id::text,
     jsonb_build_object('by', 'firm', 'reason', p_reason));
+  perform private.billing_mail('billing.subscription_ended', s.id, '{"cause": "requested"}'::jsonb);
   perform private.billing_settle(firm);
   return 'ended';
 end

@@ -15,4 +15,4 @@ grant execute on function api.billing_webhook_receive(text, text, text, text, js
 -- The work after it, by the worker alone.
 grant execute on function worker.billing_event(bigint), worker.billing_settle(uuid), worker.billing_settle_ends(uuid),
   worker.billing_checkout_due(uuid), worker.billing_checkout_expire(uuid), worker.billing_coupon_due(uuid),
-  worker.billing_coupon_end(uuid) to app_worker;
+  worker.billing_coupon_end(uuid), worker.billing_mail_facts(uuid, uuid) to app_worker;
