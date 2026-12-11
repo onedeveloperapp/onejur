@@ -1534,3 +1534,21 @@ tela lia).
   arquivo quebrado, a confirmação pelo cartão e pelo passo, o celular), o editor de roteiros e o cartão de uso do
   console. Um navegador sem tela não desenha um PDF num quadro, então a página de exemplo foi conferida à parte.
 - **O console** ganhou, na lista da visão geral, os caminhos para Módulos e IA.
+
+
+## 2026-12-11 · F1, os avisos aos escritórios, as configurações da plataforma e os canais de suporte
+
+- **O banco** (`0040_os_avisos_do_onejur_aos_escritorios`): `msg.announcements` e `msg.announcement_dismissals`. Um aviso
+  tem título, texto, nível (informação, atenção ou urgente), um endereço que abre, começo e fim; sai do ar sem ser
+  apagado, e cada pessoa o dispensa uma vez. Chegam com quem olha, na primeira transação da casca (`api.my_frame`), e
+  uma escrita do operador move `ops.platform_rev`, que a tela aberta percebe na conferência seguinte. A chave nova
+  `support` de `ref.settings` guarda os canais do suporte do OneJur. `admin.set_setting` muda as chaves de configuração,
+  na trilha com o valor de antes, e recusa as dos preços da IA, que têm página própria. pgTAP
+  `msg/avisos_do_onejur.sql`, 27 provas.
+- **`/admin/avisos`** (OP-027): escrever, corrigir e tirar do ar, com onde cada aviso está e quantas pessoas o
+  dispensaram. O dia e a hora são de Brasília.
+- **`/admin/configuracoes`** (OP-025): os números que a plataforma lê como dado, em cinco grupos, cada um com a sua
+  faixa, guardado sozinho e dito por quem e quando mudou. O que não está na lista muda por migração, ao lado do código
+  que lê. Os canais do suporte (ID-069) ficam ali até `/admin/site`, da F8.
+- **Na casca**: a faixa do aviso no alto de todas as páginas, com o x que só aparece fora da visita de suporte, e os
+  canais do suporte no menu da pessoa, escondidos enquanto não há nenhum.

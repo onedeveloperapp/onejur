@@ -2,12 +2,12 @@
 
 // The life of a screen (docs/PLANO.md 4.4; E8), one island for the whole logged area: the firm's private Realtime
 // channel pushes which topics moved, and the page is read again only when a topic that some part of it follows did,
-// or when the worker's lateness changed. Without the socket, or with an expired token, it asks the marks itself:
-// once a minute with the socket and the tab visible, three times a minute without it, never with the tab hidden, and
-// once on coming back to the tab, straight from the Data API (schema live), never through the app's host. The browser
-// carries only the Realtime client, never the whole Supabase library; the server hands it the session's token at every
-// render. What it knows of the check is what LiveLine says (D2, approved): "Conferido às" and, when a check fails,
-// since when.
+// when the worker's lateness changed, or when the platform's own data did (a notice of OneJur to the firms). Without
+// the socket, or with an expired token, it asks the marks itself: once a minute with the socket and the tab visible,
+// three times a minute without it, never with the tab hidden, and once on coming back to the tab, straight from the
+// Data API (schema live), never through the app's host. The browser carries only the Realtime client, never the whole
+// Supabase library; the server hands it the session's token at every render. What it knows of the check is what
+// LiveLine says (D2, approved): "Conferido às" and, when a check fails, since when.
 import { RealtimeClient, type RealtimeChannel } from "@supabase/realtime-js";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -35,6 +35,7 @@ export function useLive(): LiveStatus | null {
 interface MarksPayload {
   firm?: Record<string, number>;
   worker_late?: boolean;
+  platform?: number;
 }
 
 export interface LiveRootProps {
@@ -46,7 +47,7 @@ export interface LiveRootProps {
   /** The topics the frame itself shows (the bell's count, the firm's and the person's names). */
   always: readonly string[];
   /** The marks the server rendered with, and when. */
-  initial: { firm: Record<string, number>; worker_late: boolean };
+  initial: { firm: Record<string, number>; worker_late: boolean; platform: number };
   renderedAt: number;
   children: ReactNode;
 }
@@ -55,6 +56,7 @@ export function LiveRoot({ url, publishableKey, token, org, always, initial, ren
   const router = useRouter();
   const known = useRef<Record<string, number>>(initial.firm);
   const late = useRef(initial.worker_late);
+  const platform = useRef(initial.platform);
   const followed = useRef(new Map<string, number>());
   const pollNow = useRef<() => Promise<boolean>>(async () => true);
   const [checkedAt, setCheckedAt] = useState(renderedAt);
@@ -74,6 +76,7 @@ export function LiveRoot({ url, publishableKey, token, org, always, initial, ren
     // And it brings fresher marks, which join what this tab already knows.
     known.current = { ...known.current, ...initial.firm };
     late.current = initial.worker_late;
+    platform.current = Math.max(platform.current, initial.platform);
   }, [initial]);
 
   useEffect(() => {
@@ -89,6 +92,10 @@ export function LiveRoot({ url, publishableKey, token, org, always, initial, ren
       known.current = { ...known.current, ...firm };
       if (typeof payload.worker_late === "boolean" && payload.worker_late !== late.current) {
         late.current = payload.worker_late;
+        moved = true;
+      }
+      if (typeof payload.platform === "number" && payload.platform > platform.current) {
+        platform.current = payload.platform;
         moved = true;
       }
       setCheckedAt(Date.now());

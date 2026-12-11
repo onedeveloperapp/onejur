@@ -9,12 +9,16 @@ export {
   requestSupportAccess,
   resetFactors,
   revokeFounding,
+  saveAnnouncement,
   saveCoupon,
   savePlan,
+  saveSetting,
+  saveSupportChannels,
   setBlocked,
   setFirmModule,
   setOperator,
   setTestFirm,
+  withdrawAnnouncement,
 } from "./commands.ts";
 export {
   ACCOUNT_FILTERS,
@@ -22,6 +26,7 @@ export {
   readAccessEvents,
   readAccountDeletion,
   readAccounts,
+  readAnnouncements,
   readAuditEvents,
   readBillingPlans,
   readFirmAccount,
@@ -29,6 +34,7 @@ export {
   readFirms,
   readFoundingInvitations,
   readPlatformNumbers,
+  readSettings,
   USAGE_DAYS,
   type AccessEventRow,
   type AccessEventsPage,
@@ -36,6 +42,8 @@ export {
   type AccountFilter,
   type AccountRow,
   type AccountsPage,
+  type AnnouncementLevel,
+  type AnnouncementRow,
   type AuditEventRow,
   type AuditEventsPage,
   type BillingCoupon,
@@ -48,7 +56,16 @@ export {
   type FirmsPage,
   type FoundingInvitation,
   type PlatformNumbers,
+  type SettingRow,
 } from "./queries.ts";
+export {
+  NUMBER_SETTINGS,
+  SETTING_GROUPS,
+  settingRange,
+  supportNumber,
+  type NumberSettingKey,
+  type SettingGroup,
+} from "./views/settings.ts";
 export { usageTotals, type UsageDay, type UsageTotal } from "./views/usage.ts";
 export {
   refusal as operatorRefusal,

@@ -419,3 +419,47 @@ export async function readAccountDeletion(
   );
   return { viewer, deletion: results[0][0]?.deletion ?? null };
 }
+
+export type AnnouncementLevel = "info" | "warning" | "critical";
+
+/** A notice to the firms as the console lists it (parity OP-027). */
+export interface AnnouncementRow {
+  id: string;
+  title: string;
+  body: string | null;
+  level: AnnouncementLevel;
+  link: string | null;
+  starts_at: Date;
+  ends_at: Date | null;
+  state: "waiting" | "live" | "ended" | "withdrawn";
+  /** How many people set it aside. */
+  dismissed: number;
+  created_at: Date;
+}
+
+/** The notices to the firms, newest first. */
+export async function readAnnouncements(
+  claims: Claims,
+): Promise<{ viewer: Viewer; announcements: readonly AnnouncementRow[] }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) => [tx<AnnouncementRow[]>`select * from admin.announcements()`] as const,
+  );
+  return { viewer, announcements: results[0] };
+}
+
+/** One key of the platform's configuration (parity OP-025), with who changed it last, when somebody did. */
+export interface SettingRow {
+  key: string;
+  value: unknown;
+  updated_by_name: string | null;
+  updated_at: Date | null;
+}
+
+export async function readSettings(claims: Claims): Promise<{ viewer: Viewer; settings: readonly SettingRow[] }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) => [tx<SettingRow[]>`select * from admin.settings()`] as const,
+  );
+  return { viewer, settings: results[0] };
+}

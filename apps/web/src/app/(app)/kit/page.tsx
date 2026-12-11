@@ -62,7 +62,7 @@ export default function Kit() {
       token={null}
       org={null}
       always={[]}
-      initial={{ firm: {}, worker_late: false }}
+      initial={{ firm: {}, worker_late: false, platform: 0 }}
       renderedAt={now}
     >
       <Shell

@@ -11,7 +11,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { gateFor } from "../../../domains/identidade/index.ts";
 import { operatorWords } from "../../../domains/operador/index.ts";
-import { readFrame } from "../../../domains/plataforma/index.ts";
+import { readFrame, type Frame } from "../../../domains/plataforma/index.ts";
 import { LiveRoot } from "../../../infra/live/live-root.tsx";
 import { authClient, browserConfig, currentClaims } from "../../../infra/session.ts";
 import { Avatar } from "../../../ui/avatar.tsx";
@@ -23,6 +23,7 @@ import { renderedNow } from "../../../ui/time.ts";
 import { say } from "../../../ui/words.ts";
 import { endVisitAction } from "../../actions/end-visit.ts";
 import { signOutAction } from "../../actions/sign-out.ts";
+import { Announcements } from "./announcements.tsx";
 import { Menu } from "./menu.tsx";
 
 /** The topics the frame shows: the bell's count, the firm's name and the person's. */
@@ -32,10 +33,12 @@ function Header({
   firmName,
   personName,
   waiting,
+  support,
 }: {
   firmName: string | null;
   personName: string | null;
   waiting: number;
+  support: Frame["support"];
 }) {
   const label = waiting > 0 ? say("frame.bell", { count: waiting }) : say("frame.bell_none");
   return (
@@ -51,7 +54,7 @@ function Header({
           <BellIcon size={20} aria-hidden />
           <Badge count={waiting} corner />
         </Link>
-        {personName ? <UserMenu name={personName} /> : null}
+        {personName ? <UserMenu name={personName} support={support} /> : null}
       </div>
     </header>
   );
@@ -109,8 +112,14 @@ function VisitBand({ name, firm, endsAt }: { name: string; firm: string; endsAt:
   );
 }
 
-/** The person's menu (parity ID-012): their name and signing out on this device; a native disclosure, no script. */
-function UserMenu({ name }: { name: string }) {
+const MENU_LINK =
+  "text-text-primary hover:bg-grey-25 hover:text-text-primary flex h-10 w-full items-center rounded-md px-2 text-left text-sm font-semibold no-underline";
+
+/**
+ * The person's menu (parity ID-012): their name, where OneJur's own people answer when the platform gave a channel
+ * (ID-069), and signing out on this device; a native disclosure, no script.
+ */
+function UserMenu({ name, support }: { name: string; support: Frame["support"] }) {
   return (
     <details className="relative">
       <summary
@@ -121,11 +130,18 @@ function UserMenu({ name }: { name: string }) {
       </summary>
       <div className="border-grey-100 bg-background-paper absolute right-0 z-20 mt-2 flex w-56 flex-col gap-2 rounded-md border p-3 shadow-lg">
         <span className="text-text-primary truncate text-sm font-semibold">{name}</span>
+        {support.whatsapp ? (
+          <a href={`https://wa.me/${support.whatsapp}`} target="_blank" rel="noreferrer" className={MENU_LINK}>
+            {say("frame.support_whatsapp")}
+          </a>
+        ) : null}
+        {support.email ? (
+          <a href={`mailto:${support.email}`} className={MENU_LINK}>
+            {say("frame.support_email")}
+          </a>
+        ) : null}
         <form action={signOutAction}>
-          <button
-            type="submit"
-            className="text-text-primary hover:bg-grey-25 flex h-10 w-full items-center rounded-md px-2 text-left text-sm font-semibold"
-          >
+          <button type="submit" className={MENU_LINK}>
             {say("frame.sign_out")}
           </button>
         </form>
@@ -152,7 +168,7 @@ export default async function CascaLayout({ children, gaveta }: { children: Reac
       token={session?.data.session?.access_token ?? null}
       org={viewer?.org_id ?? null}
       always={FRAME_TOPICS}
-      initial={{ firm: marks?.firm ?? {}, worker_late: marks?.worker_late ?? false }}
+      initial={{ firm: marks?.firm ?? {}, worker_late: marks?.worker_late ?? false, platform: marks?.platform ?? 0 }}
       renderedAt={renderedNow()}
     >
       <Shell
@@ -168,10 +184,21 @@ export default async function CascaLayout({ children, gaveta }: { children: Reac
             firmName={read?.frame.firmName ?? null}
             personName={read?.frame.personName ?? null}
             waiting={viewer?.waiting ?? 0}
+            support={read?.frame.support ?? {}}
           />
         }
         notices={
           <>
+            <Announcements
+              items={read?.frame.announcements ?? []}
+              canDismiss={!viewer?.visit}
+              words={{
+                label: say("announcement.label"),
+                open: say("announcement.open"),
+                dismiss: say("announcement.dismiss"),
+                failed: say("announcement.failed"),
+              }}
+            />
             {viewer?.visit ? (
               <VisitBand
                 name={read?.frame.personName ?? ""}

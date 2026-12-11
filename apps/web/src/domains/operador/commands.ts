@@ -4,6 +4,7 @@ import { operatorAction, operatorStepsAction, refusalCode, type Envelope } from 
 import { providerFor } from "../../infra/billing.ts";
 import { DatabaseRefusal, operatorBeyondVisit } from "../../infra/db.ts";
 import { currentClaims } from "../../infra/session.ts";
+import { settingRange, supportNumber } from "./views/settings.ts";
 
 /** Invites an address to found a firm (D5); the link comes back at once, to copy. */
 export const inviteFounder = operatorAction(
@@ -222,5 +223,57 @@ export const deleteAccount = operatorStepsAction(
     const done = await attempt(sub.id);
     if (done.outcome !== "deleted") throw new DatabaseRefusal("subscription_changed");
     return { firm: done.firm, files: done.files };
+  },
+);
+
+/** Writes a notice to every firm, or corrects one (parity OP-027; D13). Answers its id. */
+export const saveAnnouncement = operatorAction(
+  z.object({
+    announcement: z.uuid().nullable(),
+    title: z.string().max(200),
+    body: z.string().max(1000),
+    level: z.string().max(20),
+    link: z.string().max(400),
+    starts: z.iso.datetime({ offset: true }).nullable(),
+    ends: z.iso.datetime({ offset: true }).nullable(),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select admin.save_announcement(${input.announcement}, ${input.title}, ${input.body}, ${input.level}, ${input.link},
+        ${input.starts}, ${input.ends}) as id`;
+    return { announcement: row?.id ?? null };
+  },
+);
+
+/** Takes a notice off every page. */
+export const withdrawAnnouncement = operatorAction(z.object({ announcement: z.uuid() }), async (input, { tx }) => {
+  await tx`select admin.withdraw_announcement(${input.announcement})`;
+  return null;
+});
+
+/** Changes a number of the platform's configuration, within its range (parity OP-025; rule 4). */
+export const saveSetting = operatorAction(
+  z.object({ key: z.string().max(60), value: z.number().int() }),
+  async (input, { tx }) => {
+    const range = settingRange(input.key);
+    if (!range) throw new DatabaseRefusal("setting_unknown");
+    if (input.value < range.min || input.value > range.max) throw new DatabaseRefusal("setting_invalid");
+    const [row] = await tx<{ outcome: string }[]>`
+      select admin.set_setting(${input.key}, ${tx.json(input.value)}) as outcome`;
+    return { changed: row?.outcome === "changed" };
+  },
+);
+
+/** Where OneJur's own support answers the firms (parity ID-069): a WhatsApp number, an e-mail, either left blank. */
+export const saveSupportChannels = operatorAction(
+  z.object({ whatsapp: z.string().max(40), email: z.string().trim().max(254) }),
+  async (input, { tx }) => {
+    const whatsapp = supportNumber(input.whatsapp);
+    if (whatsapp === null) throw new DatabaseRefusal("support_whatsapp_invalid");
+    if (input.email !== "" && !z.email().safeParse(input.email).success) throw new DatabaseRefusal("email_invalid");
+    const channels = { ...(whatsapp ? { whatsapp } : {}), ...(input.email ? { email: input.email } : {}) };
+    const [row] = await tx<{ outcome: string }[]>`
+      select admin.set_setting('support', ${tx.json(channels)}) as outcome`;
+    return { changed: row?.outcome === "changed" };
   },
 );

@@ -80,3 +80,8 @@ on conflict (key) do nothing;
 -- the firm rings (once a month each), the first of them also opening the line billing.ceiling.
 insert into ref.settings (key, value) values ('usage_alert_percents', '[80, 100]'::jsonb)
 on conflict (key) do nothing;
+
+-- support: where OneJur's own support answers a firm (parity ID-069), {"whatsapp": "5562...", "email": "..."}, each
+-- left out while the owner has not given it: the menu shows only what is here.
+insert into ref.settings (key, value, is_public) values ('support', '{}'::jsonb, true)
+on conflict (key) do nothing;

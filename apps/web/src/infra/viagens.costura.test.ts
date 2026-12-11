@@ -67,6 +67,13 @@ const CALLS: Record<string, Call> = {
       expect(seen.ok).toBe(true);
     },
   },
+  "plataforma.dismissAnnouncement": {
+    kind: "action",
+    run: async (d) => {
+      const gone = await fn(d, "plataforma.dismissAnnouncement")({ announcement: randomUUID() });
+      expect(gone).toMatchObject({ ok: true });
+    },
+  },
   "documentos.readFileToOpen": {
     kind: "loader",
     run: (d, who) => fn(d, "documentos.readFileToOpen")(who, randomUUID()),
@@ -895,6 +902,44 @@ const CALLS: Record<string, Call> = {
       expect(ended).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
+  "operador.readAnnouncements": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readAnnouncements")(who)),
+  },
+  "operador.saveAnnouncement": {
+    kind: "action",
+    run: async (d) => {
+      const saved = await fn(
+        d,
+        "operador.saveAnnouncement",
+      )({ announcement: null, title: "Manutenção", body: "", level: "info", link: "", starts: null, ends: null });
+      expect(saved).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.withdrawAnnouncement": {
+    kind: "action",
+    run: async (d) => {
+      const gone = await fn(d, "operador.withdrawAnnouncement")({ announcement: randomUUID() });
+      expect(gone).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.readSettings": { kind: "loader", run: (d, who) => settle(fn(d, "operador.readSettings")(who)) },
+  "operador.saveSetting": {
+    kind: "action",
+    run: async (d) => {
+      const saved = await fn(d, "operador.saveSetting")({ key: "invitation_days", value: 7 });
+      expect(saved).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.saveSupportChannels": {
+    kind: "action",
+    run: async (d) => {
+      const saved = await fn(d, "operador.saveSupportChannels")({ whatsapp: "", email: "" });
+      expect(saved).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.settingRange": none("operador.settingRange", "invitation_days"),
+  "operador.supportNumber": none("operador.supportNumber", ""),
   "operador.operatorRefusal": none("operador.operatorRefusal", "failed"),
   "operador.usageTotals": none("operador.usageTotals", []),
   "operador.usageName": none("operador.usageName", "conta.criada", "Uma conta"),

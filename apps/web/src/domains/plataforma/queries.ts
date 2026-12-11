@@ -11,12 +11,24 @@ export interface Marks {
   worker_late: boolean;
 }
 
+/** A notice of OneJur to every firm (parity OP-027), until the person sets it aside. */
+export interface Announcement {
+  id: string;
+  title: string;
+  body: string | null;
+  level: "info" | "warning" | "critical";
+  link: string | null;
+}
+
 export interface Frame {
   firmName: string | null;
   personName: string | null;
   /** The plan the firm has now and where it comes from (parity ID-057). */
   planName: string | null;
   planSource: "founding" | "courtesy" | "subscription" | null;
+  announcements: Announcement[];
+  /** Where OneJur's own support answers (parity ID-069): digits with the country's code, and an e-mail. */
+  support: { whatsapp?: string; email?: string };
 }
 
 /** The marks of the firm, and of one case when it is asked (a UUID; anything else reads none). */
@@ -43,6 +55,8 @@ export async function readFrame(claims: Claims): Promise<{ viewer: Viewer; frame
             person_name: string | null;
             plan_name: string | null;
             plan_source: "founding" | "courtesy" | "subscription" | null;
+            announcements: Announcement[] | null;
+            support: { whatsapp?: string; email?: string } | null;
           }[]
         >`select * from api.my_frame()`,
         tx<{ marks: Marks }[]>`select live.my_marks() as marks`,
@@ -56,6 +70,8 @@ export async function readFrame(claims: Claims): Promise<{ viewer: Viewer; frame
       personName: names?.person_name ?? null,
       planName: names?.plan_name ?? null,
       planSource: names?.plan_source ?? null,
+      announcements: names?.announcements ?? [],
+      support: names?.support ?? {},
     },
     marks: results[1][0]?.marks ?? null,
   };
