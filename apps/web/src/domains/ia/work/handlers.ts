@@ -48,7 +48,7 @@ export const handlers: Record<string, Handler> = {
   // of the last one) and nothing of a client. A refusal or a failure is what came of the check, never a retry.
   "ai.check": async (ctx) => {
     const check = ctx.job.key;
-    const [row] = await ctx.sql<{ t: { org_id: string; requested_by: string | null } | null }[]>`
+    const [row] = await ctx.sql<{ t: { org_id: string } | null }[]>`
       select worker.ai_check_target(${check}::uuid) as t`;
     const target = row?.t;
     if (!target) return;
@@ -58,7 +58,9 @@ export const handlers: Record<string, Handler> = {
       input: { verificacao: check, pergunta: "Verificação técnica do executor do OneJur." },
       subjectType: "ai_check",
       subjectId: check,
-      requestedBy: target.requested_by,
+      // The platform's run, never a request of the firm's: the operator who asked belongs to no firm, and the reserve
+      // refuses a requester from another one. Who asked stays on ai.checks and in the trail.
+      requestedBy: null,
     });
     const ok = result.kind === "finished" || result.kind === "replayed";
     const runId = "runId" in result ? result.runId : null;

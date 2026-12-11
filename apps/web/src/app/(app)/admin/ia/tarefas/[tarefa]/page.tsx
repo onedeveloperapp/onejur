@@ -54,17 +54,18 @@ function effortWord(effort: string | null): string {
 }
 
 function VersionRow({ version }: { version: TaskVersion }) {
+  const runs = version.runs === 1 ? t("task.runs_one") : t("task.runs", { count: COUNT.format(version.runs) });
   const line = version.effort
     ? t("task.version_line", {
         model: version.model,
         effort: effortWord(version.effort),
         tokens: COUNT.format(version.maxTokens),
-        runs: COUNT.format(version.runs),
+        runs,
       })
     : t("task.version_line_no_effort", {
         model: version.model,
         tokens: COUNT.format(version.maxTokens),
-        runs: COUNT.format(version.runs),
+        runs,
       });
   return (
     <li className="border-grey-100 flex flex-col gap-1 border-t py-3 first:border-t-0 first:pt-0">

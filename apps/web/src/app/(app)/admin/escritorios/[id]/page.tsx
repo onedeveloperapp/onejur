@@ -533,7 +533,7 @@ async function AiMonthCard({ firm }: { firm: string }) {
             {inReais ? <span className="text-text-muted text-sm">{inReais}</span> : null}
             <span className="text-text-secondary-dark text-sm">
               {[
-                iaWords("console.calls", { calls: month.calls }),
+                month.calls === 1 ? iaWords("console.calls_one") : iaWords("console.calls", { calls: month.calls }),
                 month.unpriced ? iaWords("console.unpriced", { count: month.unpriced }) : null,
               ]
                 .filter(Boolean)

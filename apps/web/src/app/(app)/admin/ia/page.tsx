@@ -140,7 +140,7 @@ function Cost({ micros, rate }: { micros: number; rate: number | null }) {
 }
 
 function callsLine(calls: number, unpriced: number): string {
-  const said = t("console.calls", { calls: COUNT.format(calls) });
+  const said = calls === 1 ? t("console.calls_one") : t("console.calls", { calls: COUNT.format(calls) });
   return unpriced ? `${said} · ${t("console.unpriced", { count: COUNT.format(unpriced) })}` : said;
 }
 
@@ -282,7 +282,9 @@ function ProvidersCard({ console: read }: { console: AiConsole }) {
             </Chip>
             <p className="text-text-muted text-sm">
               {[
-                t("console.provider_versions", { count: p.inForce }),
+                p.inForce === 1
+                  ? t("console.provider_versions_one")
+                  : t("console.provider_versions", { count: p.inForce }),
                 p.checkedAt
                   ? t("console.provider_checked", { day: day(p.checkedAt), time: TIME.format(new Date(p.checkedAt)) })
                   : t("console.provider_never"),
@@ -430,7 +432,9 @@ function TaskRow({ task, measure }: { task: ConsoleTask; measure: Accuracy | und
         <span className="text-text-muted text-xs">
           {share === null
             ? t("console.measure_none")
-            : t("console.measure", { percent: share, count: COUNT.format(decided) })}
+            : decided === 1
+              ? t("console.measure_one", { percent: share })
+              : t("console.measure", { percent: share, count: COUNT.format(decided) })}
         </span>
       </div>
       <ActsMenu
@@ -482,7 +486,7 @@ function TasksCard({ console: read }: { console: AiConsole }) {
             <summary className="text-text-primary flex cursor-pointer flex-wrap items-center gap-2 py-1 font-semibold">
               {areaWord(area)}
               <span className="text-text-muted text-sm font-normal">
-                {t("console.tasks_count", { count: tasks.length })}
+                {tasks.length === 1 ? t("console.tasks_count_one") : t("console.tasks_count", { count: tasks.length })}
               </span>
               {tasks.some((task) => task.ceiling !== "autonomous") ? (
                 <Chip tone="info">

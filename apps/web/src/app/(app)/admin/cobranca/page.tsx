@@ -222,7 +222,11 @@ function PlanRow({ plan, chosen }: { plan: BillingPlan; chosen: boolean }) {
         <span className="text-text-secondary-dark text-sm">
           {[
             prices.length > 0 ? prices.join(" · ") : t("billing.no_price"),
-            typeof seats === "number" ? t("billing.seats", { count: seats }) : null,
+            typeof seats === "number"
+              ? seats === 1
+                ? t("billing.seats_one")
+                : t("billing.seats", { count: seats })
+              : null,
           ]
             .filter(Boolean)
             .join(" · ")}

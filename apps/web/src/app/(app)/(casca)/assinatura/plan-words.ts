@@ -24,8 +24,10 @@ export function limitsOf(limits: Record<string, unknown>): { label: string; valu
   for (const [key, raw] of Object.entries(limits)) {
     const label = `plan.limit.${key}`;
     const line = `plan.limit_line.${key}`;
+    const lineOne = `plan.limit_line_one.${key}`;
     if (typeof raw !== "number" || !billingHas(label) || !billingHas(line)) continue;
-    said.push({ label: t(label), value: t("plan.limit_value", { count: raw }), line: t(line, { count: raw }) });
+    const sentence = raw === 1 && billingHas(lineOne) ? t(lineOne) : t(line, { count: raw });
+    said.push({ label: t(label), value: t("plan.limit_value", { count: raw }), line: sentence });
   }
   return said;
 }

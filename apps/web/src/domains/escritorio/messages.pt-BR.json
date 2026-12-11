@@ -169,6 +169,7 @@
   "error.provider_not_found": "O Asaas não encontrou esta assinatura. Fale com o suporte.",
   "sub.ended_action": "Assinar de novo",
   "plan.limit_line.assentos_max": "Até {count} pessoas na equipe",
+  "plan.limit_line_one.assentos_max": "Até 1 pessoa na equipe",
   "act.back": "Voltar",
   "act.working": "Um momento",
   "pay.abandoning": "Desistindo",

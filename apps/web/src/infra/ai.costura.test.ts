@@ -118,18 +118,23 @@ describe.skipIf(!url)("the AI executor", () => {
         tickMs: 60_000,
       }),
     );
-    const [check] = await admin<{ id: string }[]>`insert into ai.checks (org_id) values (${firmB}) returning id`;
+    // The operator who asks belongs to no firm: the run is the platform's, never a request of someone of the firm.
+    const [operator] = await admin<{ id: string }[]>`select tests.person('ia.operador') as id`;
+    const [check] = await admin<{ id: string }[]>`
+      insert into ai.checks (org_id, requested_by) values (${firmB}, ${operator!.id}) returning id`;
     await admin`select private.enqueue('ai.check', ${check!.id}, null, '{}'::jsonb)`;
     const row = await until(
       async () => {
-        const [found] = await admin<{ status: string; run_org: string | null; run_task: string | null }[]>`
-          select c.status, r.org_id as run_org, r.task as run_task
+        const [found] = await admin<
+          { status: string; run_org: string | null; run_task: string | null; run_by: string | null }[]
+        >`
+          select c.status, r.org_id as run_org, r.task as run_task, r.requested_by as run_by
           from ai.checks c left join ai.runs r on r.id = c.run_id where c.id = ${check!.id}`;
         return found;
       },
       (found) => found?.status !== "waiting",
     );
-    expect(row).toEqual({ status: "done", run_org: firmB, run_task: "plataforma.verificacao" });
+    expect(row).toEqual({ status: "done", run_org: firmB, run_task: "plataforma.verificacao", run_by: null });
     expect(fake.calls.length).toBe(1);
   });
 

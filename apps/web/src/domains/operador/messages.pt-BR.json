@@ -240,6 +240,7 @@
   "billing.subscriptions": "{count} assinaturas",
   "billing.subscriptions_one": "1 assinatura",
   "billing.seats": "Até {count} pessoas",
+  "billing.seats_one": "Até 1 pessoa",
   "billing.edit": "Editar",
   "billing.form_new": "Novo plano",
   "billing.form_edit": "Editar o plano {name}",

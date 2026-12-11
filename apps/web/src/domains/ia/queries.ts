@@ -76,16 +76,18 @@ export async function readFirmAiMonth(claims: Claims, firm: string): Promise<Fir
 /** One task with every version of its text, for the operator's page of it; null when the task does not exist. */
 export async function readAiTask(claims: Claims, task: string): Promise<AiTaskPage | null> {
   if (!/^[a-z][a-z0-9_.]{2,80}$/u.test(task)) return null;
-  const { results } = await operatorRead(
-    claims,
-    (tx) =>
-      [
-        tx<{ page: unknown }[]>`
-          select case when exists (select 1 from ai.tasks t where t.key = ${task}) then admin.ai_task(${task}) end as page`,
-      ] as const,
-  );
-  const page = results[0][0]?.page;
-  return page ? readTaskPage(page) : null;
+  // The operator's role reads the ai schema only through admin: a task that does not exist is admin.ai_task's refusal.
+  try {
+    const { results } = await operatorRead(
+      claims,
+      (tx) => [tx<{ page: unknown }[]>`select admin.ai_task(${task}) as page`] as const,
+    );
+    const page = results[0][0]?.page;
+    return page ? readTaskPage(page) : null;
+  } catch (error) {
+    if ((error as { code?: string; message?: string }).message === "task_unknown") return null;
+    throw error;
+  }
 }
 
 /** A reading of a document as its form reads it: what passed the form's checks once done, the code once failed. */
