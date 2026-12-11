@@ -281,6 +281,39 @@ export function scriptOf(raw: unknown): AreaScript | null {
   };
 }
 
+/**
+ * What a script being corrected by hand still lacks, each by its place ("tipos.0.nome", "perguntas.1.opcoes"): a text
+ * left blank, or a question with fewer than two answers. scriptOf would drop these lines, so the editor says them
+ * before it saves and nothing typed is lost in silence.
+ */
+export function scriptHoles(script: AreaScript): string[] {
+  const holes: string[] = [];
+  const need = (value: string, least: number, place: string) => {
+    if (text(value, 3000).length < least) holes.push(place);
+  };
+  script.tipos.forEach((type, i) => {
+    need(type.nome, 2, `tipos.${i}.nome`);
+    type.documentos.forEach((document, j) => need(document.nome, 2, `tipos.${i}.documentos.${j}.nome`));
+  });
+  script.perguntas.forEach((question, i) => {
+    need(question.texto, 5, `perguntas.${i}.texto`);
+    question.opcoes.forEach((option, j) => need(option.texto, 1, `perguntas.${i}.opcoes.${j}.texto`));
+    if (question.opcoes.length < 2) holes.push(`perguntas.${i}.opcoes`);
+  });
+  script.etapas.forEach((stage, i) => need(stage.nome, 2, `etapas.${i}.nome`));
+  script.tarefas.forEach((work, i) => need(work.nome, 2, `tarefas.${i}.nome`));
+  script.tribunais.forEach((court, i) => need(court.tribunal, 2, `tribunais.${i}.tribunal`));
+  script.sensiveis.forEach((data, i) => need(data.nome, 2, `sensiveis.${i}.nome`));
+  return holes;
+}
+
+/** A key for a line the person adds: its own, and kept while they rename it, so what names it keeps naming it. */
+export function newScriptKey(prefix: string, taken: readonly string[]): string {
+  let n = taken.length + 1;
+  while (taken.includes(`${prefix}_${n}`)) n += 1;
+  return `${prefix}_${n}`;
+}
+
 /** What the rule of the triage reads of a script (`./area-triage`). */
 export function triageScriptOf(script: AreaScript): TriageScript {
   return {

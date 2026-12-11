@@ -2,7 +2,7 @@
 // (they allow no_firm, and the database answers already_in_firm to anyone else); inviting and revoking, for who
 // manages the firm. A page's "use server" file calls these.
 import { UFS } from "@onejur/fields";
-import { SCRIPT_CHANGE_MOST, WITHDRAW_REASON_MOST } from "@onejur/rules/area-script";
+import { SCRIPT_CHANGE_MOST, scriptOf, WITHDRAW_REASON_MOST } from "@onejur/rules/area-script";
 import { CHANGE_MOST, SITE_MOST } from "@onejur/rules/personality";
 import { z } from "zod";
 import { action } from "../../infra/action.ts";
@@ -368,6 +368,16 @@ export const askAreaScript = action(
     return { asked: true };
   },
 );
+
+/**
+ * The person's correction of an area's draft (parity ID-036, ID-A09), kept whole within the shape and the rules of
+ * writing; the database checks it again and refuses a promise or a script that is none.
+ */
+export const saveAreaScript = action(z.object({ version: z.uuid(), script: z.unknown() }), async (input, { tx }) => {
+  const script = scriptOf(input.script) ?? {};
+  await tx`select api.save_area_script(${input.version}::uuid, ${tx.json(script as never)}::jsonb)`;
+  return { saved: true };
+});
 
 /** The draft of an area's script the person read is published: the area's script in force. */
 export const publishAreaScript = action(z.object({ version: z.uuid() }), async (input, { tx }) => {

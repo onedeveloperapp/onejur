@@ -369,6 +369,7 @@ const CALLS: Record<string, Call> = {
   },
   // The setups (parity ID-027 to ID-030): the firm's facts read in one transaction, each step saved in one.
   "identidade.readSetup": { kind: "loader", run: (d, who) => fn(d, "identidade.readSetup")(who) },
+  "identidade.readFirmScripts": { kind: "loader", run: (d, who) => fn(d, "identidade.readFirmScripts")(who) },
   "identidade.readSetupFacts": { kind: "loader", run: (d, who) => fn(d, "identidade.readSetupFacts")(who) },
   "identidade.saveOperation": {
     kind: "action",
@@ -482,6 +483,16 @@ const CALLS: Record<string, Call> = {
         code?: string;
       };
       expect(answer).toMatchObject({ ok: false, code: "area_not_found" });
+    },
+  },
+  "identidade.saveAreaScript": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.saveAreaScript")({ version: randomUUID(), script: {} })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "script_not_found" });
     },
   },
   "identidade.publishAreaScript": {

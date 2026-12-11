@@ -424,6 +424,7 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
     w,
     settle: (state) => settle("roteiros", state),
     said: (field) => said("roteiros", field),
+    refusal: (code) => words.errors[code] ?? words.failed,
   });
 
   const stepOf: Record<SetupStepKey, WizardStep> = {

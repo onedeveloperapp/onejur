@@ -8,7 +8,6 @@ import { UFS } from "@onejur/fields";
 import {
   identityWords as t,
   readSetup,
-  type AreaScripts,
   type BarRegistration,
   type FirmProfile,
   type Personality,
@@ -24,6 +23,7 @@ import { shownDay } from "../../../../ui/time.ts";
 import { functionOptions } from "../equipe/team-parts.tsx";
 import { brandData } from "../settings/escritorio/brand-words.ts";
 import { letterheadData } from "../settings/escritorio/letterhead-words.ts";
+import { scriptsData } from "./scripts-data.ts";
 import { SetupFlow, type SetupData } from "./setup-flow.tsx";
 import { SETUP_KEYS, type SetupStepKey } from "./setup-steps.ts";
 import { setupWords } from "./setup-words.ts";
@@ -83,35 +83,6 @@ function profileOf(facts: SetupFacts, personality: Personality | null): SetupDat
       : null,
     failed: personality?.writing?.status === "failed",
     siteRead: personality?.siteRead ?? false,
-  };
-}
-
-function scriptsOf(facts: SetupFacts, scripts: AreaScripts[]): SetupData["scripts"] {
-  return {
-    waits: facts.scripts_state === "waits_profile" ? "profile" : facts.scripts_state === "none" ? "none" : null,
-    treatment: scripts[0]?.treatment ?? "voce",
-    areas: scripts.map((area) => ({
-      id: area.areaId,
-      name: area.name,
-      covers: area.covers,
-      draft: area.draft
-        ? {
-            id: area.draft.id,
-            version: area.draft.version,
-            script: area.draft.script,
-            change: area.draft.requestedChange,
-          }
-        : null,
-      published: area.published
-        ? {
-            id: area.published.id,
-            version: area.published.version,
-            script: area.published.script,
-            day: shownDay(area.published.at),
-          }
-        : null,
-      writing: area.writing?.status ?? null,
-    })),
   };
 }
 
@@ -181,7 +152,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       open: read.invitations.map((invitation) => invitation.email),
     },
     profile: profileOf(facts, read.personality),
-    scripts: scriptsOf(facts, read.scripts),
+    scripts: scriptsData(facts, read.scripts),
     ufs: [...UFS],
     functions: functionOptions(),
   };

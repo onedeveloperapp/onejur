@@ -1517,3 +1517,20 @@ tela lia).
   sete últimos dias, quantos o OneJur fez sozinho e os de teste, à parte e fora da conta, o mais frequente primeiro.
 - **Fica para depois**: os eventos das outras fases, cada um com o seu comando, e a leitura deles na página de
   Números do operador.
+
+
+## 2026-12-11 · F1, corrigir um roteiro à mão, e dois passeios
+
+- **O painel "Corrigir à mão"** (paridade ID-036): no passo Roteiros e na página nova "Roteiros das áreas" das
+  configurações, um painel à direita com tudo o que o OneJur escreveu, em sete partes que abrem e fecham (os tipos de
+  caso com os documentos e as peças, as perguntas com para onde vai cada resposta, as etapas, o trabalho fora do
+  processo, as palavras ao cliente, os tribunais e os dados sensíveis). Um texto em branco é dito no próprio campo antes
+  de mandar, e o foco vai a ele; fechar com mudanças pergunta antes; o que foi guardado vale na tela e no painel na
+  hora, sem esperar a próxima leitura da página. O painel só carrega quando abre.
+- **A página "Roteiros das áreas"** (`/settings/roteiros`, ID-A09): os mesmos cartões do passo a passo, depois dele; quem
+  gerencia corrige, pede mudança, publica e tira de uso, e o resto da equipe lê em que pé está cada área.
+- **Passeios feitos no projeto de desenvolvimento**, com gente inventada e tudo apagado no fim: o timbrado inteiro (o
+  Word copiado pelo LibreOffice do VPS em uma versão nova do trabalhador, o logo tirado do cabeçalho dele, o PDF, o
+  arquivo quebrado, a confirmação pelo cartão e pelo passo, o celular), o editor de roteiros e o cartão de uso do
+  console. Um navegador sem tela não desenha um PDF num quadro, então a página de exemplo foi conferida à parte.
+- **O console** ganhou, na lista da visão geral, os caminhos para Módulos e IA.

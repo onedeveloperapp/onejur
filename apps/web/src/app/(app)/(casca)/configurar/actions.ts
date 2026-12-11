@@ -3,6 +3,7 @@
 // The acts of the setups (parity ID-027 to ID-029): each step's "Continuar" sends what the step holds through the
 // identity domain's commands, which the database checks again, and says which field a refusal belongs to. A step that
 // saved some of its answers before a refusal keeps them: the next "Continuar" finds them unchanged.
+import type { AreaScript } from "@onejur/rules/area-script";
 import { revalidatePath } from "next/cache";
 import {
   addBarRegistration,
@@ -14,6 +15,7 @@ import {
   copyAreaScript,
   invite,
   publishAreaScript,
+  saveAreaScript,
   saveOperation,
   saveTeam,
   setMyWhatsapp,
@@ -158,6 +160,13 @@ export async function askAreaScriptAction(input: { area: string; change: string 
     const code = asked.code === "invalid" ? "change_invalid" : asked.code;
     return refused(code, code === "change_invalid" ? `change:${input.area}` : `area:${input.area}`);
   }
+  return settled();
+}
+
+/** The person's correction of an area's draft script, from the editor's panel, which says a refusal itself. */
+export async function saveAreaScriptAction(input: { version: string; script: AreaScript }): Promise<StepState> {
+  const saved = await saveAreaScript(input);
+  if (!saved.ok) return refused(saved.code);
   return settled();
 }
 

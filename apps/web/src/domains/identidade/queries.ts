@@ -546,6 +546,21 @@ export async function readSetup(claims: Claims): Promise<{
   };
 }
 
+/** What the settings' page "Roteiros das áreas" reads (parity ID-036, ID-A09): the setup's facts and the scripts. */
+export async function readFirmScripts(
+  claims: Claims,
+): Promise<{ viewer: Viewer; facts: SetupFacts | null; scripts: AreaScripts[] }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) =>
+      [
+        tx<SetupFacts[]>`select * from api.setup_view()`,
+        tx<AreaScriptsRow[]>`select * from api.area_scripts_view()`,
+      ] as const,
+  );
+  return { viewer, facts: results[0][0] ?? null, scripts: results[1].map(areaScriptsOf) };
+}
+
 /** What the home's list "Deixe o escritório pronto" reads (parity ID-028): the setup's own facts alone. */
 export async function readSetupFacts(claims: Claims): Promise<{ viewer: Viewer; facts: SetupFacts | null }> {
   const { viewer, results } = await read(claims, (tx) => [tx<SetupFacts[]>`select * from api.setup_view()`] as const);

@@ -6,7 +6,9 @@ import {
   calledText,
   exampleConversations,
   keyOf,
+  newScriptKey,
   refusalText,
+  scriptHoles,
   scriptOf,
   scriptQuestionText,
   triageScriptOf,
@@ -172,4 +174,33 @@ it("the client's first message of an example ends with one period, whatever the 
   assert.ok(script);
   const [conversation] = exampleConversations(script, "Família", "voce");
   assert.equal(conversation?.mensagens[0]?.texto, "Oi, preciso de ajuda com divórcio consensual.");
+});
+
+describe("a script being corrected by hand", () => {
+  it("has no hole as OneJur wrote it", () => {
+    assert.deepEqual(scriptHoles(script), []);
+  });
+
+  it("names each text left blank, and a question with fewer than two answers", () => {
+    const edited = structuredClone(script);
+    edited.tipos[0]!.nome = " ";
+    edited.tipos[0]!.documentos[1]!.nome = "x";
+    edited.perguntas[0]!.opcoes.length = 1;
+    edited.perguntas[0]!.opcoes[0]!.texto = "";
+    edited.tribunais.push({ tribunal: "", sistema: "PJe" });
+    assert.deepEqual(scriptHoles(edited), [
+      "tipos.0.nome",
+      "tipos.0.documentos.1.nome",
+      "perguntas.0.opcoes.0.texto",
+      "perguntas.0.opcoes",
+      `tribunais.${edited.tribunais.length - 1}.tribunal`,
+    ]);
+  });
+
+  it("gives a line the person adds a key of its own", () => {
+    assert.equal(newScriptKey("doc", []), "doc_1");
+    assert.equal(newScriptKey("doc", ["rg", "doc_3"]), "doc_4");
+    assert.equal(newScriptKey("doc", ["rg", "doc_2", "doc_4"]), "doc_5");
+    assert.equal(keyOf(newScriptKey("doc", ["doc_3"]), ""), "doc_2");
+  });
 });

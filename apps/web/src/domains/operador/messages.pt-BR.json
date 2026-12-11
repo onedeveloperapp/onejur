@@ -386,6 +386,8 @@
   "overview.go.accounts": "Quem tem conta e não está em nenhum escritório.",
   "overview.go.invitations": "Os convites para fundar um escritório.",
   "overview.go.billing": "Os planos e os cupons.",
+  "overview.go.modules": "As versões de cada módulo e o que os casos dele leem.",
+  "overview.go.ai": "As tarefas, as instruções, os modelos e o custo.",
   "overview.go.trails": "O que foi feito e quem entrou.",
   "deletion.menu": "Excluir a conta",
   "deletion.title": "Excluir a conta de {name}",
