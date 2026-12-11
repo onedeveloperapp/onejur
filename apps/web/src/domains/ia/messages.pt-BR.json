@@ -353,6 +353,7 @@
   "reading.sending": "Enviando o arquivo.",
   "reading.reading": "O {brand} está lendo o documento.",
   "reading.slow": "A leitura está demorando mais que o normal. Preencha à mão ou envie de novo daqui a pouco.",
+  "reading.down": "A IA do {brand} está fora do ar desde {day} às {time}. Preencha à mão, ou envie de novo mais tarde.",
   "error.type_not_allowed": "Envie um PDF ou uma foto em JPG, PNG ou WebP.",
   "error.too_large": "O arquivo passa de 10 MB. Envie um PDF menor ou uma foto.",
   "error.size_invalid": "O arquivo está vazio. Escolha outro.",

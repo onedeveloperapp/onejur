@@ -2,7 +2,7 @@
 // for the operator, the modules with their versions (parity IA-025, IA-031), the console of AI with the cost of the
 // last days (parity IA-071 to IA-073), and one firm's month for its dossier; and a reading of a document a person of
 // the firm asked for (parity IA-064), as its form waits for it.
-import type { Reading } from "@onejur/rules/reading";
+import { READING_TASK, type Reading } from "@onejur/rules/reading";
 import { operatorRead, read, type Claims, type Viewer } from "../../infra/db.ts";
 import { readConsole, readFirmMonth, readSpend, type AiConsole, type AiSpend, type FirmAiMonth } from "./ai-console.ts";
 import { readTaskPage, type AiTaskPage } from "./ai-task.ts";
@@ -96,6 +96,8 @@ export interface DocumentRead {
   reading: Reading;
   result: Record<string, unknown> | null;
   code: string | null;
+  /** While it waits, since when the AI that reads it is down (IA-008); null when it is up. */
+  downSince: string | null;
 }
 
 /** A reading of the reader's firm, under the policies: one of another firm is not found. */
@@ -103,13 +105,20 @@ export async function readDocumentRead(
   claims: Claims,
   id: string,
 ): Promise<{ viewer: Viewer; read: DocumentRead | null }> {
+  // Every reading task's moment in the same trip: three rows, and the reading's kind picks its own.
+  const tasks = [...new Set(Object.values(READING_TASK))];
   const { viewer, results } = await read(
     claims,
     (tx) =>
       [
-        tx<DocumentRead[]>`
+        tx<Omit<DocumentRead, "downSince">[]>`
           select status, reading, result, code from ai.document_reads where id = ${id}`,
+        tx<{ task: string; down_since: Date | null }[]>`
+          select task, api.ai_down_since(task) as down_since from unnest(${tasks}::text[]) as task`,
       ] as const,
   );
-  return { viewer, read: viewer.ok ? (results[0][0] ?? null) : null };
+  const row = viewer.ok ? results[0][0] : undefined;
+  if (!row) return { viewer, read: null };
+  const down = row.status === "waiting" ? results[1].find((r) => r.task === READING_TASK[row.reading]) : undefined;
+  return { viewer, read: { ...row, downSince: down?.down_since ? down.down_since.toISOString() : null } };
 }

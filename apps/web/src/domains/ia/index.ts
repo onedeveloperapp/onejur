@@ -65,6 +65,7 @@ export {
 export { AUTONOMY_MODES, groupDecisions, isAutonomyMode, type AutonomyMode, type Grouped } from "./rules.ts";
 export {
   has as iaHas,
+  readingDown,
   readingWords,
   refusal as iaRefusal,
   refusals as iaRefusals,

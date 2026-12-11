@@ -103,6 +103,7 @@ export function ReadDocument({
         status?: string;
         result?: Record<string, unknown> | null;
         code?: string | null;
+        down?: string | null;
       } | null;
       if (!response.ok) return fail(answer?.code ?? "failed");
       if (answer?.status === "done" && answer.result) {
@@ -110,6 +111,10 @@ export function ReadDocument({
         return;
       }
       if (answer?.status === "failed") return fail(answer.code ?? "failed");
+      if (answer?.status === "waiting" && answer.down) {
+        if (alive.current) setStep({ at: "said", text: answer.down, error: true });
+        return;
+      }
     }
     if (alive.current) setStep({ at: "said", text: words.slow, error: true });
   }

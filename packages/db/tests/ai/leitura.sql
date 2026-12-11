@@ -4,7 +4,7 @@
 -- document_reads_per_day a day per firm; the job carries the firm, the worker finishes a reading once, with what
 -- passed the form's checks; a firm reads only its own readings and writes none by hand; the net enqueues what has no
 -- job and closes as lost what waited an hour; and a reading never holds its file: the file is taken back with it.
-select plan(37);
+select plan(41);
 
 select tests.two_firms();
 
@@ -163,6 +163,20 @@ select results_eq(
      from ai.document_reads r where r.id in (tests.id('rb'), tests.id('r4')) order by r.requested_at $$,
   $$ values ('failed', 'lost', false), ('waiting', null, true) $$,
   'and closes as lost the one a person waited for more than an hour');
+
+-- ---------- Since when the AI behind a reading is down (IA-008) ----------
+
+select tests.sign_in(tests.id('person_a'));
+select is(api.ai_down_since('caso.documento.leitura'), null, 'while the provider is up, the person reads no moment');
+select tests.sign_out();
+update ai.provider_health set down_since = '2099-01-01 12:00:00+00', last_code = 'auth_refused' where provider = 'anthropic';
+select tests.sign_in(tests.id('person_b'));
+select is(api.ai_down_since('caso.documento.leitura'), '2099-01-01 12:00:00+00'::timestamptz,
+  'while it is down, a person of any firm reads since when');
+select is(api.ai_down_since('tarefa.que.nao.existe'), null, 'a task with no text in force has no moment');
+select tests.sign_out();
+select is(api.ai_down_since('caso.documento.leitura'), null, 'and nobody signed out reads it');
+update ai.provider_health set down_since = null, last_code = null where provider = 'anthropic';
 
 -- ---------- The file ----------
 

@@ -54,6 +54,19 @@ const READING_CODES = [
   "lost",
 ] as const;
 
+const DOWN_DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+const DOWN_TIME = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** What a person who waits on a reading reads while the AI behind it is down (IA-008): the moment, and what to do. */
+export function readingDown(since: string): string {
+  const at = new Date(since);
+  return t("reading.down", { day: DOWN_DAY.format(at), time: DOWN_TIME.format(at) });
+}
+
 /** The words of the island that reads a document for a form, but the two the form says (its button and its line). */
 export function readingWords(): {
   sending: string;

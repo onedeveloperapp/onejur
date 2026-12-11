@@ -950,6 +950,7 @@ const CALLS: Record<string, Call> = {
   },
   "ia.readDocumentRead": { kind: "loader", run: (d, who) => fn(d, "ia.readDocumentRead")(who, randomUUID()) },
   "ia.readingWords": none("ia.readingWords"),
+  "ia.readingDown": none("ia.readingDown", "2099-01-01T12:00:00Z"),
   "ia.inForce": none("ia.inForce", { versions: [] }, null),
   "ia.schemaLost": none("ia.schemaLost", { type: "object" }, { type: "object" }),
   "ia.lostAgainstInForce": none("ia.lostAgainstInForce", { versions: [] }, { type: "object" }),
