@@ -93,3 +93,7 @@ insert into ref.settings (key, value) values
   ('alert_deletion_asked', '1'::jsonb),
   ('alert_deletion_due', '1'::jsonb)
 on conflict (key) do nothing;
+
+-- The client's link (parity CA-063): how many days a link stays open once made.
+insert into ref.settings (key, value) values ('client_link_days', '30'::jsonb)
+on conflict (key) do nothing;

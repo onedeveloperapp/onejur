@@ -1289,6 +1289,31 @@ const CALLS: Record<string, Call> = {
       expect(opened).toMatchObject({ ok: false, code: "area_not_found" });
     },
   },
+  "casos.readLinkView": { kind: "loader", run: (d) => fn(d, "casos.readLinkView")(TOKEN, true) },
+  "casos.makeClientLink": {
+    kind: "action",
+    run: async (d) => {
+      const made = (await fn(d, "casos.makeClientLink")({ case: randomUUID() })) as { ok: boolean; code?: string };
+      expect(made).toMatchObject({ ok: false, code: "case_not_found" });
+    },
+  },
+  "casos.markLinkSent": {
+    kind: "action",
+    run: async (d) => {
+      const sent = (await fn(d, "casos.markLinkSent")({ case: randomUUID(), how: "copied" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(sent).toMatchObject({ ok: false, code: "link_not_found" });
+    },
+  },
+  "casos.endClientLink": {
+    kind: "action",
+    run: async (d) => {
+      const ended = (await fn(d, "casos.endClientLink")({ case: randomUUID() })) as { ok: boolean; code?: string };
+      expect(ended).toMatchObject({ ok: false, code: "case_not_found" });
+    },
+  },
   "casos.casesWords": none("casos.casesWords", "cases.title"),
   "casos.casesHas": none("casos.casesHas", "line.link_to_send"),
   "casos.casesRefusal": none("casos.casesRefusal", "cpf_invalid"),

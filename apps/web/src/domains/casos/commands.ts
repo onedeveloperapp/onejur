@@ -41,3 +41,31 @@ export const openCase = action(
     return { id: row.opened.case, number: row.opened.number };
   },
 );
+
+const ofCase = z.object({ case: z.uuid() });
+
+/**
+ * A person of the firm makes the client's link of a case (parity CA-063): the token comes back this once, to copy or to
+ * open on the firm's WhatsApp, and the claimant's live link ends as renewed.
+ */
+export const makeClientLink = action(ofCase, async (input, { tx }) => {
+  const [row] = await tx<{ made: { link: string; token: string; expires_at: string } }[]>`
+    select api.client_link_make(${input.case}::uuid) as made`;
+  if (!row) throw new Error("link_not_made");
+  return { link: row.made.link, token: row.made.token, expiresAt: row.made.expires_at };
+});
+
+/** The person sent the case's live link to the client, by copying it or on WhatsApp (parity CA-064). */
+export const markLinkSent = action(
+  z.object({ case: z.uuid(), how: z.enum(["copied", "whatsapp"]) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ sent: boolean }[]>`select api.client_link_sent(${input.case}::uuid, ${input.how}) as sent`;
+    return { first: row?.sent === true };
+  },
+);
+
+/** A person of the firm ends the client's link of a case at once (parity CA-063). */
+export const endClientLink = action(ofCase, async (input, { tx }) => {
+  const [row] = await tx<{ ended: number }[]>`select api.client_link_end_now(${input.case}::uuid) as ended`;
+  return { ended: row?.ended ?? 0 };
+});

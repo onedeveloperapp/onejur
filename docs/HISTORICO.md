@@ -1789,3 +1789,37 @@ pessoa, só completando a cidade; e as três telas no celular. Ele achou e corri
   `/casos`, e o endereço leva só `busca=1`;
 - a chave das partes para a pessoa era conferida no meio da cascata, e um escritório com casos não podia ser apagado:
   a 0050 a confere no fim da transação, e uma pessoa que ainda é parte de um caso que fica continua recusada.
+
+## F3, o link do cliente (0051), 2026-12-11
+
+O segundo corte de F3: o cliente, que nunca tem conta, chega ao seu caso por um link. O que está:
+
+- **O banco** (`0051_o_link_do_cliente`): `cases.client_link_state`, o estado de cada link de uma parte (quem o fez e
+  quando, quando vence, quando e como foi mandado, quando o cliente o abriu pela primeira vez, quando e por que foi
+  encerrado: renovado, pelo escritório, caso encerrado ou a parte saiu), um só vivo por parte; `cases.link_visits`, a
+  contagem das aberturas, fora das marcas. O token é o de `core.access_links` de F1, do tipo `client`, guardado só
+  como SHA-256, e vale `client_link_days` (30, em configuração).
+- **Os comandos**: `api.client_link_make` encerra o link vivo da parte como renovado, faz o novo, grava o evento na
+  linha do tempo e o registro, e enfileira o estado do caso; `api.client_link_sent` guarda a primeira vez que foi
+  mandado (copiado ou pelo WhatsApp); `api.client_link_end_now` encerra. Nenhum numa visita, todos com o segundo fator.
+- **A leitura** `api.link_view(token)`, só para o papel do servidor: resolve o token uma vez e devolve, numa leitura, a
+  marca do escritório, o primeiro nome da pessoa e os fatos do caso; o link vencido ou encerrado diz isso com o nome do
+  escritório, e o que não existe não diz nada. A primeira abertura grava o evento e muda o estado do caso.
+- **A regra** `caso-v1` passa a ler o link: aberto e não mandado, a vez é do escritório (`link_to_send`), desde quando
+  foi feito; o vencimento entra no próximo momento em que o estado muda.
+- **O cartão** "Link do cliente" no caso: fazer o link, mostrar o endereço uma vez, copiar ou abrir o WhatsApp do
+  escritório com a mensagem pronta (cada um marca o link como mandado), renovar e encerrar. Até o WhatsApp de F4, o
+  escritório manda o link do seu telefone, e o cartão diz que o OneJur o mandará sozinho quando o WhatsApp estiver
+  ligado.
+- **A página** `/c/[token]`, num layout raiz próprio (`(cliente)`), sem MUI e sem o nome OneJur: o logo do escritório
+  por endereço assinado de 10 minutos, a cor só onde lê sobre branco, "Olá" com o primeiro nome, o caso, o que falta de
+  você e o que já foi feito, como o canvas D2 aprovado; fora dos buscadores, sem referrer, e o robô de prévia de um
+  mensageiro recebe uma página vazia e não conta como visita.
+
+Testes: pgTAP `cases/link.sql` (38, com dois escritórios: o token de um escritório não abre nada do outro, o link
+encerrado e o vencido, a contagem, a primeira abertura uma vez só), a regra (19 casos) e a porta dos comandos.
+
+Fica para depois, anotado: o limite de tentativas por endereço nas páginas por token (o token de 192 bits torna a
+adivinhação inútil, e o limite entra com a borda); os limites por link de arquivos, dependentes e tentativas de CPF
+entram com o corte C, que é onde o link recebe arquivos. O orçamento da página ficou em 174 kB medidos (190 de teto):
+o plano dizia 150, abaixo do que o próprio Next com o React manda a qualquer página.

@@ -13,3 +13,9 @@ grant execute on function
   worker.case_state_save(uuid, jsonb, bigint),
   worker.reconcile_case_state()
 to app_worker;
+-- The client's link (parity CA-063): made, sent and ended by a person of the firm; the page by token is read by the
+-- app's server role, which never holds a session.
+grant execute on function api.client_link_make(uuid) to authenticated;
+grant execute on function api.client_link_sent(uuid, text) to authenticated;
+grant execute on function api.client_link_end_now(uuid) to authenticated;
+grant execute on function api.link_view(text, boolean) to app_server;

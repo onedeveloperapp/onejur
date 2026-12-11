@@ -21,7 +21,9 @@ returns table (
   opened_by text,
   people jsonb,
   state jsonb,
-  updating boolean
+  updating boolean,
+  link jsonb,
+  firm text
 )
 language sql stable security definer set search_path = ''
 as $$
@@ -35,7 +37,20 @@ as $$
                                'stagnant_after', s.stagnant_after, 'flags', s.flags, 'lines', s.lines,
                                'tab_marks', s.tab_marks, 'computed_at', s.computed_at)
      from cases.case_state s where s.case_id = c.id),
-    coalesce((select s.computed_rev < private.case_rev(c.id) from cases.case_state s where s.case_id = c.id), true)
+    coalesce((select s.computed_rev < private.case_rev(c.id) from cases.case_state s where s.case_id = c.id), true),
+    -- The newest link of the case, for its card: never the token, which is shown only when it is made.
+    (select jsonb_build_object('id', l.id, 'live', l.ended_at is null and l.expires_at > now(),
+                               'made_at', l.made_at, 'expires_at', l.expires_at, 'sent_at', l.sent_at,
+                               'sent_how', l.sent_how, 'opened_at', l.opened_at, 'ended_at', l.ended_at,
+                               'end_reason', l.end_reason, 'opens', coalesce(v.opens, 0), 'last_at', v.last_at,
+                               'phone', p.phone)
+     from cases.client_link_state l
+     left join cases.link_visits v on v.link_id = l.id
+     join cases.parties x on x.id = l.party_id
+     join core.people p on p.id = x.person_id
+     where l.case_id = c.id
+     order by (l.ended_at is null) desc, l.made_at desc limit 1),
+    (select f.name from core.firms f where f.id = c.org_id)
   from core.memberships m
   join cases.cases c on c.org_id = m.org_id and c.id = p_case
   left join core.firm_areas a on a.id = c.area_id

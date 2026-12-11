@@ -11,7 +11,7 @@ const facts = (over: Partial<CaseFacts> = {}): CaseFacts => ({
   isTest: false,
   authors: 1,
   minors: 0,
-  link: { state: "none", sentAt: null, openedAt: null },
+  link: { state: "none", madeAt: null, sentAt: null, openedAt: null },
   closed: null,
   ...over,
 });
@@ -38,15 +38,31 @@ describe("caseState", () => {
     },
     {
       name: "an ended link waits for the firm",
-      facts: facts({ link: { state: "ended", sentAt: day(1), openedAt: day(1) } }),
+      facts: facts({ link: { state: "ended", madeAt: day(0), sentAt: day(1), openedAt: day(1) } }),
       now: day(2),
       holder: "firm",
       why: "wait:link_ended",
       line: "link_ended",
     },
     {
+      name: "a link made and not yet sent is still the firm's to send",
+      facts: facts({ link: { state: "open", madeAt: day(1), sentAt: null, openedAt: null } }),
+      now: day(2),
+      holder: "firm",
+      why: "wait:link_to_send",
+      line: "link_to_send",
+    },
+    {
+      name: "a link the client opened before the firm said it sent it waits for the client",
+      facts: facts({ link: { state: "open", madeAt: day(1), sentAt: null, openedAt: day(1) } }),
+      now: day(2),
+      holder: "client",
+      why: "wait:client_documents",
+      line: "client_documents",
+    },
+    {
       name: "a link sent and not opened waits for the client",
-      facts: facts({ link: { state: "open", sentAt: day(1), openedAt: null } }),
+      facts: facts({ link: { state: "open", madeAt: day(0), sentAt: day(1), openedAt: null } }),
       now: day(2),
       holder: "client",
       why: "wait:link_not_opened",
@@ -54,7 +70,7 @@ describe("caseState", () => {
     },
     {
       name: "a link opened waits for the client's documents",
-      facts: facts({ link: { state: "open", sentAt: day(1), openedAt: day(1) } }),
+      facts: facts({ link: { state: "open", madeAt: day(0), sentAt: day(1), openedAt: day(1) } }),
       now: day(2),
       holder: "client",
       why: "wait:client_documents",
@@ -96,10 +112,10 @@ describe("caseState", () => {
   }
 
   it("counts a case as stopped once the wait passes its days, and says when it will", () => {
-    const fresh = caseState(facts({ link: { state: "open", sentAt: day(0), openedAt: null } }), day(1));
+    const fresh = caseState(facts({ link: { state: "open", madeAt: day(0), sentAt: day(0), openedAt: null } }), day(1));
     assert.equal(fresh.flags.includes("stagnant"), false);
     assert.equal(fresh.nextChangeAt, day(7));
-    const late = caseState(facts({ link: { state: "open", sentAt: day(0), openedAt: null } }), day(8));
+    const late = caseState(facts({ link: { state: "open", madeAt: day(0), sentAt: day(0), openedAt: null } }), day(8));
     assert.equal(late.flags.includes("stagnant"), true);
     assert.equal(late.nextChangeAt, null);
     assert.equal(caseState(facts(), day(4)).flags.includes("stagnant"), true, "the firm's wait is shorter");
@@ -108,7 +124,7 @@ describe("caseState", () => {
   it("marks only the tabs where the firm has something to do", () => {
     assert.deepEqual(caseState(facts(), day(0)).tabMarks, { cliente: 1 });
     assert.deepEqual(
-      caseState(facts({ link: { state: "open", sentAt: day(0), openedAt: day(0) } }), day(0)).tabMarks,
+      caseState(facts({ link: { state: "open", madeAt: day(0), sentAt: day(0), openedAt: day(0) } }), day(0)).tabMarks,
       {},
     );
   });
@@ -140,12 +156,17 @@ describe("caseFactsOf", () => {
       is_test: true,
       authors: 2,
       minors: 1,
-      link: { state: "open", sent_at: opened, opened_at: null },
+      link: { state: "open", made_at: opened, sent_at: opened, opened_at: null, expires_at: opened },
       closed: null,
     });
     assert.deepEqual(
       read,
-      facts({ isTest: true, authors: 2, minors: 1, link: { state: "open", sentAt: opened, openedAt: null } }),
+      facts({
+        isTest: true,
+        authors: 2,
+        minors: 1,
+        link: { state: "open", madeAt: day(0), sentAt: opened, openedAt: null, expiresAt: opened },
+      }),
     );
   });
   it("refuses what is not a case's facts", () => {
@@ -153,6 +174,12 @@ describe("caseFactsOf", () => {
     assert.equal(caseFactsOf({ stage: "nowhere", stage_since: opened, opened_at: opened }), null);
     assert.equal(caseFactsOf({ stage: "documents", stage_since: "never", opened_at: opened }), null);
   });
+  it("changes by itself when an open link's days end, if that comes before the case stops", () => {
+    const open = { state: "open" as const, madeAt: day(0), sentAt: day(0), openedAt: null };
+    assert.equal(caseState(facts({ link: { ...open, expiresAt: day(2) } }), day(1)).nextChangeAt, day(2));
+    assert.equal(caseState(facts({ link: { ...open, expiresAt: day(30) } }), day(1)).nextChangeAt, day(7));
+  });
+
   it("takes an unknown link as none and a bad count as zero", () => {
     const read = caseFactsOf({
       stage: "intake",

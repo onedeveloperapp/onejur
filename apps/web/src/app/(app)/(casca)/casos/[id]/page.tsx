@@ -2,7 +2,14 @@
 // case's number, who it is for, its area and stage, who answers for it; the top says with whom the case is, since when
 // and what waits for whom, each line named by the rule of the case (caso-v1) and placed where it is solved; then the
 // path of the case, the people it is for and its summary. The page follows the firm's cases on its own.
-import { ArrowLeftIcon, ClipboardTextIcon, CompassIcon, HourglassIcon, UsersIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowLeftIcon,
+  ClipboardTextIcon,
+  CompassIcon,
+  HourglassIcon,
+  LinkSimpleIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 import type { CaseLine, CaseStep } from "@onejur/rules/caso";
 import { CASE_STEPS } from "@onejur/rules/caso";
 import Link from "next/link";
@@ -11,6 +18,7 @@ import {
   casesCpf as cpf,
   casesDay as day,
   casesHas,
+  casesRefusals,
   casesWords as t,
   readCaseTop,
   type CaseTop,
@@ -25,6 +33,7 @@ import { LiveLine } from "../../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../../ui/live-words.ts";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { StateLine } from "../../../../../ui/state-line.tsx";
+import { LinkCard } from "./link-card.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
@@ -87,6 +96,65 @@ function Top({ top }: { top: CaseTop }) {
           )}
         </>
       ) : null}
+    </Card>
+  );
+}
+
+const LINK_CODES = ["case_not_found", "case_ended", "author_missing", "link_not_found"] as const;
+
+/** The client's link: what it is now, said here, and the acts on it in the island (parity CA-063, CA-064). */
+function ClientLink({ top }: { top: CaseTop }) {
+  const link = top.link;
+  const closed = top.stage === "closed" || top.stage === "refused";
+  const facts: string[] = [];
+  if (link?.live) {
+    facts.push(link.sent_at ? t("case.link.sent", { day: day(link.sent_at) }) : t("case.link.not_sent"));
+    facts.push(link.opened_at ? t("case.link.opened", { day: day(link.opened_at) }) : t("case.link.not_opened"));
+    if (link.opens > 1 && link.last_at) facts.push(t("case.link.opens", { count: link.opens, day: day(link.last_at) }));
+    facts.push(t("case.link.until", { day: day(link.expires_at) }));
+  } else if (link?.ended_at && link.end_reason !== "renewed") {
+    facts.push(t("case.link.ended", { day: day(link.ended_at) }));
+  } else if (link && !link.ended_at) {
+    facts.push(t("case.link.expired", { day: day(link.expires_at) }));
+  }
+  const author = top.people.find((p) => p.role === "author");
+  return (
+    <Card id="link">
+      <CardTitle icon={<LinkSimpleIcon size={22} aria-hidden />} hint={t("case.link.hint")}>
+        {t("case.link.title")}
+      </CardTitle>
+      {closed ? (
+        <p className="text-text-secondary-dark text-sm">{t("error.case_ended")}</p>
+      ) : (
+        <LinkCard
+          caseId={top.id}
+          live={link?.live === true}
+          phone={link?.phone ?? null}
+          facts={facts}
+          words={{
+            none: t("case.link.none"),
+            later: t("case.link.later"),
+            make: t("case.link.make"),
+            making: t("case.link.making"),
+            made: t("case.link.made"),
+            address: t("case.link.address"),
+            copy: t("case.link.copy"),
+            copied: t("case.link.copied"),
+            whatsapp: t("case.link.whatsapp"),
+            message: t("case.link.message", {
+              name: author?.name.split(" ")[0] ?? "",
+              firm: top.firm,
+              url: "{url}",
+            }),
+            renew: t("case.link.renew"),
+            renewHint: t("case.link.renew_hint"),
+            end: t("case.link.end"),
+            ending: t("case.link.ending"),
+            errors: casesRefusals(LINK_CODES),
+            failed: t("error.failed"),
+          }}
+        />
+      )}
     </Card>
   );
 }
@@ -221,6 +289,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         <span>{top.responsible ? t("case.responsible", { name: top.responsible }) : t("case.no_responsible")}</span>
       </p>
       <Top top={top} />
+      <ClientLink top={top} />
       <div className="grid gap-6 lg:grid-cols-2">
         <People top={top} />
         <Summary top={top} />

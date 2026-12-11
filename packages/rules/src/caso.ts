@@ -49,10 +49,14 @@ export type CaseTab = (typeof CASE_TABS)[number];
 export interface LinkFacts {
   /** none: never made; open: the client may use it; ended: OneJur or the firm ended it. */
   state: "none" | "open" | "ended";
-  /** When the link was made or last sent. */
+  /** When the link in force was made. */
+  madeAt: string | null;
+  /** When a person of the firm sent it (copied it, or opened it on their WhatsApp); null while only made. */
   sentAt: string | null;
   /** The first time the client opened it. */
   openedAt: string | null;
+  /** When an open link stops opening: the case changes then, by itself. */
+  expiresAt?: string | null;
 }
 
 /** What the rule reads of a case: ids and instants, never a person's words. */
@@ -159,11 +163,12 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
     why = "wait:author_missing";
     since = facts.openedAt;
     lines.push({ kind: "holds", owner: "firm", code: "author_missing", tab: "cliente", card: "pessoas", since });
-  } else if (facts.link.state !== "open") {
-    // Until OneJur writes to clients on the firm's WhatsApp, the firm sends the link it copies.
+  } else if (facts.link.state !== "open" || (facts.link.sentAt === null && facts.link.openedAt === null)) {
+    // Until OneJur writes to clients on the firm's WhatsApp, the firm sends the link it copies: a link made and not yet
+    // sent is still the firm's to send.
     holder = "firm";
     why = facts.link.state === "ended" ? "wait:link_ended" : "wait:link_to_send";
-    since = facts.link.sentAt ?? facts.openedAt;
+    since = facts.link.state === "open" ? (facts.link.madeAt ?? facts.openedAt) : (facts.link.sentAt ?? facts.openedAt);
     lines.push({
       kind: "holds",
       owner: "firm",
@@ -198,10 +203,16 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
     holder,
     why,
     stagnantAfter,
-    nextChangeAt: Date.parse(stagnantAfter) > Date.parse(now) ? stagnantAfter : null,
+    nextChangeAt: nextOf(now, [stagnantAfter, facts.link.state === "open" ? (facts.link.expiresAt ?? null) : null]),
     lines,
     tabMarks: marksOf(lines),
   };
+}
+
+/** The soonest instant after now at which the state changes by time alone, or null. */
+function nextOf(now: string, instants: readonly (string | null)[]): string | null {
+  const after = instants.filter((at): at is string => at !== null && Date.parse(at) > Date.parse(now));
+  return after.length === 0 ? null : after.reduce((a, b) => (Date.parse(a) <= Date.parse(b) ? a : b));
 }
 
 /** The tabs where the firm has something to do, counted. */
@@ -234,7 +245,13 @@ export function caseFactsOf(raw: unknown): CaseFacts | null {
     isTest: r.is_test === true,
     authors: count(r.authors),
     minors: count(r.minors),
-    link: { state: linkState, sentAt: iso(link.sent_at), openedAt: iso(link.opened_at) },
+    link: {
+      state: linkState,
+      madeAt: iso(link.made_at),
+      sentAt: iso(link.sent_at),
+      openedAt: iso(link.opened_at),
+      expiresAt: iso(link.expires_at),
+    },
     closed: closed ? { byOne: closed.by_one === true, acknowledged: closed.acknowledged === true } : null,
   };
 }
