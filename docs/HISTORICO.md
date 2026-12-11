@@ -1724,3 +1724,27 @@ saíram, o cartão disse quantas e que não há mais nada; a página coube no ce
   o que testar.
 - **SP-037** fica aberto para o dono: o ONE escrevia o texto em Mulish e os títulos em Urbanist; o F0 seguiu o canvas
   aprovado só com a Urbanist. Os tipos só mudam quando o dono pede.
+
+## 2026-12-11 · F1, o passeio do "Pronto quando"
+
+O passeio de ponta a ponta no projeto de desenvolvimento, com o build de produção, passou nos cinco pontos da seção 6:
+
+1. o operador entrou com o segundo fator e convidou um escritório em `/admin/convites`, e o link voltou para copiar;
+2. a sócia abriu o link, criou a conta, registrou o segundo fator, fundou o escritório com o nome do convite e fez o
+   passo a passo do núcleo: o papel timbrado copiado pelo OneJur e lido na ficha do escritório, com o passo aberto
+   preenchido sem recarregar; as áreas e a operação; o convite do advogado dentro do passo Equipe; o perfil e os dois
+   roteiros escritos pelo OneJur (o dublê no trabalhador de desenvolvimento), aprovados e publicados por ela; ela
+   assina; o início disse que o OneJur espera o primeiro caso;
+3. o advogado abriu o convite no celular, criou a conta com o segundo fator, entrou no escritório e fez o seu passo a
+   passo (WhatsApp e OAB); o início coube no celular;
+4. o operador deu uma cortesia ao escritório no dossiê;
+5. o operador viu o escritório na lista, deu o módulo (posto disponível só durante o passeio e voltado a "em breve" no
+   fim, já que nenhum módulo saiu) e, com o suporte autorizado pela sócia, entrou como o advogado: a faixa da visita
+   apareceu e salvar o nome foi recusado com "Numa visita de suporte nada é gravado.", o nome igual no banco.
+
+Nenhum erro nas páginas; tudo o que o passeio inventou foi apagado no fim. A assinatura paga fica para quando houver
+faixas e preços (D7) e o sandbox do Asaas: o dublê passou nos testes de contrato e na jornada de F1 da cobrança.
+
+Fica de F1, com o seu destino escrito na paridade: ID-030 (F13), ID-036 (os processos do último ano, com F5), ID-043
+(a página nasce em F3), ID-055 (o aviso de fim de período, com a D7), ID-A03 (o Asaas de verdade, com o sandbox),
+ID-A16 (o orçamento das configurações, com as jornadas no Playwright) e SP-037 (a fonte do texto, pergunta ao dono).
