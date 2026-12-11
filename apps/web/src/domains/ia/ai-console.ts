@@ -110,6 +110,8 @@ export interface ExecutorCheck {
   finishedAt: string | null;
   model: string | null;
   cost: number | null;
+  /** False when the run's model has no price: its cost is unknown, never zero. */
+  priced: boolean | null;
   ms: number | null;
 }
 
@@ -222,6 +224,7 @@ export function readConsole(value: unknown): AiConsole {
       finishedAt: strOrNull(c.finished_at),
       model: strOrNull(c.model),
       cost: numOrNull(c.cost),
+      priced: typeof c.priced === "boolean" ? c.priced : null,
       ms: numOrNull(c.ms),
     })),
     firms: list(raw.firms).map((f) => ({ id: str(f.id), name: str(f.name), test: f.test === true })),

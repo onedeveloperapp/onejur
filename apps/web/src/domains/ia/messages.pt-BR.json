@@ -295,6 +295,7 @@
   "console.check_done": "Deu certo",
   "console.check_failed": "Falhou",
   "console.check_result": "{model} · {cost} · {seconds} s",
+  "console.check_unpriced": "sem preço",
   "console.check_code": "Código {code}",
   "console.check_when": "Pedida em {day} às {time}",
   "console.reread": "Ler de novo",

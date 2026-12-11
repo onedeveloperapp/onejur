@@ -62,7 +62,7 @@ begin
     'checks', coalesce((
       select jsonb_agg(jsonb_build_object('id', c.id, 'firm', f.name, 'status', c.status, 'code', c.code,
                                           'requested_at', c.requested_at, 'finished_at', c.finished_at,
-                                          'model', r.model, 'cost', r.cost_usd_micros, 'run_status', r.status,
+                                          'model', r.model, 'cost', r.cost_usd_micros, 'priced', r.priced, 'run_status', r.status,
                                           'ms', (extract(epoch from (r.finished_at - r.started_at)) * 1000)::int)
                        order by c.requested_at desc)
       from (select * from ai.checks x order by x.requested_at desc limit 10) c

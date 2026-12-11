@@ -135,8 +135,9 @@ function formWords(): TextFormWords {
     noteHint: t("task.f_note_hint"),
     save: t("task.f_save"),
     saving: t("task.f_saving"),
-    saved: t("task.f_saved"),
-    lost: t("task.f_lost"),
+    // The form says which version it wrote: the placeholder goes through for it to fill.
+    saved: t("task.f_saved", { version: "{version}" }),
+    lost: t("task.f_lost", { paths: "{paths}" }),
     failed: t("error.failed"),
     errors: iaRefusals(CODES),
   };

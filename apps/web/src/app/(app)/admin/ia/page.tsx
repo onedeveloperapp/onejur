@@ -193,7 +193,7 @@ function checkLine(check: ExecutorCheck): string | null {
   if (check.status !== "done" || !check.model) return null;
   return t("console.check_result", {
     model: check.model,
-    cost: dollars(check.cost ?? 0),
+    cost: check.priced === false ? t("console.check_unpriced") : dollars(check.cost ?? 0),
     seconds: ((check.ms ?? 0) / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }),
   });
 }
