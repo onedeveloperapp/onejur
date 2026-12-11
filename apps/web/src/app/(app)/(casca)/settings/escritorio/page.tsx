@@ -4,9 +4,15 @@
 // the brand and the letterhead in their cards; everyone else reads them. The page follows the database, the logo's
 // measure and the letterhead's copy included.
 import { BuildingOfficeIcon } from "@phosphor-icons/react/ssr";
-import { formatCep } from "@onejur/fields";
+import { formatCep, formatCnpj, formatPhoneBr } from "@onejur/fields";
 import type { ReactNode } from "react";
-import { identityWords as t, readFirmProfile, type FirmProfile } from "../../../../../domains/identidade/index.ts";
+import {
+  identityRefusal,
+  identityRefusals,
+  identityWords as t,
+  readFirmProfile,
+  type FirmProfile,
+} from "../../../../../domains/identidade/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { ButtonLink } from "../../../../../ui/button.tsx";
@@ -18,6 +24,8 @@ import { BrandCard } from "./brand-card.tsx";
 import { brandData, brandWords } from "./brand-words.ts";
 import { LetterheadCard } from "./letterhead-card.tsx";
 import { letterheadData, letterheadWords } from "./letterhead-words.ts";
+import { OfficeRead } from "./office-read.tsx";
+import { officeRead, officeReadWords } from "./office-words.ts";
 
 export const metadata = { title: t("settings.firm") };
 
@@ -63,12 +71,27 @@ export default async function FirmPage() {
     );
   }
   const address = addressLines(firm);
+  const readData = officeRead(firm);
   return (
     <>
       {header}
       {address ? null : <Notice tone="warning">{t("firm.no_address")}</Notice>}
       <Card>
         <CardTitle icon={<BuildingOfficeIcon size={22} aria-hidden />}>{t("firm.card")}</CardTitle>
+        {readData.length > 0 && firm.can_edit ? (
+          <OfficeRead
+            words={{
+              line: t(firm.read_source === "letterhead" ? "firm.read_line_letterhead" : "firm.read_line", {
+                data: officeReadWords(readData),
+              }),
+              right: t("firm.read_right"),
+              confirming: t("settings.saving"),
+              change: t("firm.change"),
+              failed: identityRefusal("failed"),
+              errors: identityRefusals(["not_allowed", "in_visit"]),
+            }}
+          />
+        ) : null}
         <dl className="grid gap-4 sm:grid-cols-2">
           <Fact label={t("firm.name")}>{firm.name}</Fact>
           {address ? (
@@ -79,11 +102,13 @@ export default async function FirmPage() {
             </Fact>
           ) : null}
           {firm.email ? <Fact label={t("firm.email")}>{firm.email}</Fact> : null}
+          {firm.phone ? <Fact label={t("firm.phone")}>{formatPhoneBr(firm.phone)}</Fact> : null}
           {firm.society_uf && firm.society_number ? (
             <Fact label={t("firm.society")}>
               {t("firm.society_value", { uf: firm.society_uf, number: firm.society_number })}
             </Fact>
           ) : null}
+          {firm.cnpj ? <Fact label={t("firm.cnpj")}>{formatCnpj(firm.cnpj)}</Fact> : null}
         </dl>
         {firm.can_edit ? null : <p className="text-text-muted text-sm">{t("firm.only_managers")}</p>}
       </Card>

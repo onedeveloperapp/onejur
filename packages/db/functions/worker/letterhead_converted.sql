@@ -4,6 +4,7 @@
 -- waits converting from the same file: a copy that finishes after the firm sent another letterhead, or removed it, is
 -- stale, and the paper it made is taken back at once. A ready paper opens the line core.letterhead_confirm for who
 -- manages the firm, and goes on the record of what OneJur did; the bell of who sent the letterhead says either outcome.
+-- The paper is then read for what it says of the firm, while the firm's record lacks any of it (parity ID-023).
 -- Answers ready, failed or stale.
 create or replace function worker.letterhead_converted(
   p_org uuid,
@@ -17,6 +18,7 @@ as $$
 declare
   l core.firm_letterheads;
   f docs.files;
+  v_read uuid;
 begin
   select * into l from core.firm_letterheads x where x.org_id = p_org for update;
   if not found or l.source_file_id <> p_source or l.state <> 'converting' then
@@ -47,6 +49,17 @@ begin
   set state = 'ready', paper_file_id = f.id, paper = p_paper, converted_at = now(), updated_at = now()
   where org_id = p_org;
   perform private.record_work('core.letterhead_copied', p_org, null, 'firm', p_org::text);
+  if not exists (
+    select 1 from core.firm_profile p
+    where p.org_id = p_org
+      and num_nulls(p.postal_code, p.email, p.phone, p.society_uf, p.cnpj) = 0
+  ) then
+    insert into ai.document_reads (org_id, file_id, reading, requested_by)
+    values (p_org, f.id, 'firm_paper', (
+      select m.user_id from core.memberships m where m.org_id = p_org and m.user_id = l.updated_by))
+    returning id into v_read;
+    perform private.enqueue('ai.document_read', v_read::text, p_org, '{}'::jsonb, now());
+  end if;
   perform private.attention_open('core.letterhead_confirm', p_org, 'letterhead', p_org::text);
   if l.updated_by is not null then
     perform private.notify(l.updated_by, p_org, 'core.letterhead', 'identidade.notice_letterhead_ready',

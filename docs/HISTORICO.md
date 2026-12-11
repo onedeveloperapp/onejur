@@ -1629,3 +1629,27 @@ tela lia).
 - **Os textos** (SP-044, SP-045, PL-041): um teste falha com uma linha do catálogo que ninguém usa, uma que o banco cita
   e não existe, uma vazia, ou uma dica acima de 200 caracteres. Seis linhas sobravam e saíram.
 - **O modo escuro**: o botão cheio, o número do sino e o item escolhido do menu usam o passo do azul que se lê ali.
+
+## 2026-12-11 · F1, os dados do escritório lidos dos documentos dele (0046)
+
+Pronto quando (paridade ID-023; o dono, 2026-11-20: "solicitados em formulário somente na ausência"): o OneJur lê o que
+um documento do escritório diz dele, preenche só o que falta e marca até uma pessoa confirmar.
+
+- **O banco**: `core.firm_profile` ganhou o CNPJ, o telefone e `read` (os campos lidos e de onde). A leitura
+  `firm_paper` é pedida por quem gerencia a conta e aceita também Word; quando termina, `private.fill_firm_office`
+  preenche, na mesma transação, o endereço (só inteiro e só onde não há nenhum), o e-mail, o telefone, a inscrição da
+  sociedade e o CNPJ, cada um só onde está vazio, abre a pendência "Conferir os dados do escritório que o OneJur leu"
+  (`core.office_confirm`) e fica na trilha com os campos, nunca os valores. O timbrado copiado é lido sozinho, sem
+  ninguém pedir. `api.confirm_firm_office` confirma; salvar o formulário também. `core/dados_lidos.sql`, 37 asserções.
+- **A leitura**: tarefa nova `escritorio.documento.leitura` (a 52ª, versão 1, em `seeds/ai/versoes_escritorio.sql`).
+  `firmPaperReadingOf` confere CEP, e-mail, telefone e CNPJ por regra; de um Word, o texto vai no pedido
+  (`@onejur/documents/docx-text`) e o que não está escrito nele fica de fora. A costura do executor lê um Word inventado
+  até o dado no escritório.
+- **A tela**: os campos do escritório são um componente só (`office-fields.tsx`), em "Dados do escritório" e no passo do
+  passo a passo, que agora começa pelo papel timbrado e por "Preencher por um documento"; o que ninguém escreveu segue o
+  banco, então uma leitura que termina com o formulário aberto chega nele. A página diz o que foi lido, que pode errar,
+  e "Está certo". O checkout parte do CNPJ e do telefone lidos.
+- **Fica para F4**: os advogados que os papéis citam e não são da equipe, com os modelos do escritório, que são quem os
+  usa.
+- **Também**: as caixas da paridade de F0 e F1 já entregues marcadas (119 linhas), e o `docs/PRODUCT.md` com as decisões
+  D3, D5, D6, D8 e D43 como aceitas (ID-A15).

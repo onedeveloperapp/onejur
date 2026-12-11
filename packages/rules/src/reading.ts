@@ -2,28 +2,30 @@
  * What OneJur read of a document a person sends to start a registration, as a form shows it for the person to
  * confirm (docs/PLANO.md 4.7, parity IA-064 to IA-066): a person (from an identity, a child's birth certificate
  * included, and a proof of address), the receipt of a filing (the lawsuit's number and the day) and the receipt of a
- * cost. The reading decides nothing: what does not pass the form's own checks (a CPF whose digits do not check, a day
+ * cost; and the firm's own data in a paper of it (parity ID-023). The reading decides nothing: what does not pass the form's own checks (a CPF whose digits do not check, a day
  * that is no day, a state that is no state) is left out here, for the person to write. The worker runs these over
  * the model's answer and keeps only what they return; the form shows each field as read until somebody writes over it.
  *
  * The legs of a trip read from a ticket are the passenger module's, and join with it (F13).
  */
-import { isValidCpf, onlyDigits, UFS } from "@onejur/fields";
+import { isValidCnpj, isValidCpf, isValidPhoneBr, onlyDigits, UFS } from "@onejur/fields";
 import { formatCnj, isValidCnj } from "@onejur/rules/cnj";
 
 /** What a person may send to start a registration, each read by its task. */
-export const READINGS = ["identity", "address_proof", "filing_receipt", "case_cost"] as const;
+export const READINGS = ["identity", "address_proof", "filing_receipt", "case_cost", "firm_paper"] as const;
 export type Reading = (typeof READINGS)[number];
 
 export const DOCUMENT_READING_TASK = "caso.documento.leitura";
 export const RECEIPT_READING_TASK = "caso.protocolo.leitura";
 export const COST_READING_TASK = "caso.custo.leitura";
+export const FIRM_PAPER_READING_TASK = "escritorio.documento.leitura";
 
 export const READING_TASK: Record<Reading, string> = {
   identity: DOCUMENT_READING_TASK,
   address_proof: DOCUMENT_READING_TASK,
   filing_receipt: RECEIPT_READING_TASK,
   case_cost: COST_READING_TASK,
+  firm_paper: FIRM_PAPER_READING_TASK,
 };
 
 /** What the model is told the document was said to be, in its own language. */
@@ -34,11 +36,23 @@ export const READING_KIND_FOR_MODEL: Record<Reading, string> = {
   filing_receipt: "recibo ou comprovante do protocolo de uma ação no sistema de um tribunal",
   case_cost:
     "comprovante de um custo do processo (guia de custas, recibo, nota fiscal, boleto ou comprovante de pagamento)",
+  firm_paper:
+    "documento do próprio escritório (papel timbrado, procuração, contrato de honorários, petição ou comprovante de endereço)",
 };
 
-/** The briefing the model reads beside the file: only what the document was said to be. */
-export const readingBriefing = (reading: Reading): string =>
-  `Tipo de documento que foi dito: ${READING_KIND_FOR_MODEL[reading]}.`;
+/**
+ * The briefing the model reads beside the file: only what the document was said to be and, of a paper of the firm,
+ * the firm's name and, where the paper is a Word document, its text.
+ */
+export function readingBriefing(reading: Reading, firm: string | null = null, words: string | null = null): string {
+  const said = `Tipo de documento que foi dito: ${READING_KIND_FOR_MODEL[reading]}.`;
+  if (reading !== "firm_paper") return said;
+  return [
+    said,
+    `Nome do escritório: ${text(firm, 160) || "não informado"}.`,
+    ...(words === null ? [] : [`Texto do documento:\n<documento>\n${words.slice(0, 40_000)}\n</documento>`]),
+  ].join("\n\n");
+}
 
 type Raw = Record<string, unknown>;
 const record = (value: unknown): Raw =>
@@ -212,12 +226,94 @@ export function costReadingOf(raw: unknown, today: string): CostReading {
   };
 }
 
+/** The firm's own data a reading of one of its papers may write. */
+export const READ_OFFICE_FIELDS = [
+  "postal_code",
+  "street",
+  "address_number",
+  "complement",
+  "district",
+  "city",
+  "uf",
+  "email",
+  "phone",
+  "society_uf",
+  "society_number",
+  "cnpj",
+] as const;
+export type ReadOfficeField = (typeof READ_OFFICE_FIELDS)[number];
+
+/** What OneJur read of a paper of the firm (parity ID-023). */
+export type FirmPaperReading = {
+  /** The paper says something of the firm, by the model's word. */
+  matches: boolean;
+  legible: boolean;
+  identified: string;
+  note: string;
+  office: Partial<Record<ReadOfficeField, string>>;
+};
+
+/**
+ * The answer of `escritorio.documento.leitura`, read for the firm's record: only what passes the form's own checks.
+ * The CEP, the e-mail, the telephone and the CNPJ are checked by rule; where the paper's own words are at hand (a Word
+ * document), one that is not written there is left out, never taken. Without its CEP an address is kept for the form,
+ * which then asks the CEP alone; the database fills only a whole one.
+ */
+export function firmPaperReadingOf(raw: unknown, words: string | null = null): FirmPaperReading {
+  const answer = record(raw);
+  const data = record(answer.dados_do_escritorio);
+  const office: Partial<Record<ReadOfficeField, string>> = {};
+  const put = (field: ReadOfficeField, value: string) => {
+    if (value) office[field] = value;
+  };
+  const digitsOf = words === null ? null : onlyDigits(words);
+  const wordsOf = words === null ? null : words.toLocaleLowerCase("pt-BR");
+  const writtenDigits = (value: string) => digitsOf === null || digitsOf.includes(value);
+
+  const street = text(data.logradouro, 160);
+  const city = text(data.cidade, 80);
+  const uf = text(data.uf, 2).toUpperCase();
+  if (street.length >= 2 && city.length >= 2 && (UFS as readonly string[]).includes(uf)) {
+    const postal = onlyDigits(text(data.cep, 20));
+    const district = text(data.bairro, 80);
+    put("postal_code", postal.length === 8 && writtenDigits(postal) ? postal : "");
+    put("street", street);
+    put("address_number", text(data.numero, 20));
+    put("complement", text(data.complemento, 80));
+    put("district", district.length >= 2 ? district : "");
+    put("city", city);
+    put("uf", uf);
+  }
+  const email = text(data.email, 160).toLowerCase();
+  put("email", /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && (wordsOf?.includes(email) ?? true) ? email : "");
+  const phone = onlyDigits(text(data.telefone, 30)).replace(/^55(?=\d{10,11}$)/, "");
+  put("phone", isValidPhoneBr(phone) && writtenDigits(phone) ? phone : "");
+  const societyUf = text(data.oab_sociedade_uf, 2).toUpperCase();
+  const societyNumber = onlyDigits(text(data.oab_sociedade_numero, 20)).replace(/^0+/, "");
+  if ((UFS as readonly string[]).includes(societyUf) && /^\d{1,10}$/.test(societyNumber)) {
+    put("society_uf", societyUf);
+    put("society_number", societyNumber);
+  }
+  const cnpj = onlyDigits(text(data.cnpj, 20));
+  put("cnpj", isValidCnpj(cnpj) && writtenDigits(cnpj) ? cnpj : "");
+
+  return {
+    matches: answer.do_escritorio === "sim",
+    legible: answer.legivel === true,
+    identified: text(answer.tipo_identificado, 80),
+    note: noteOf(answer.observacoes),
+    office,
+  };
+}
+
 /** The answer of a reading, read by its kind: what the worker keeps of it. */
 export function readingOf(
   reading: Reading,
   raw: unknown,
   today: string,
-): DocumentReading | ReceiptReading | CostReading {
+  words: string | null = null,
+): DocumentReading | ReceiptReading | CostReading | FirmPaperReading {
+  if (reading === "firm_paper") return firmPaperReadingOf(raw, words);
   if (reading === "filing_receipt") return receiptReadingOf(raw, today);
   if (reading === "case_cost") return costReadingOf(raw, today);
   return documentReadingOf(raw, today);

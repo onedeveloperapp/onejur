@@ -10,6 +10,8 @@ import type { BrandWords } from "../settings/escritorio/brand-card.tsx";
 import { brandWords } from "../settings/escritorio/brand-words.ts";
 import type { LetterheadWords } from "../settings/escritorio/letterhead-card.tsx";
 import { letterheadWords } from "../settings/escritorio/letterhead-words.ts";
+import type { OfficeFieldsWords } from "../settings/escritorio/office-fields.tsx";
+import { officeFieldsWords } from "../settings/escritorio/office-words.ts";
 
 export const SETUP_WORD_KEYS = [
   "setup.step_of",
@@ -48,25 +50,7 @@ export const SETUP_WORD_KEYS = [
   "setup.signs_chosen_by",
   "setup.office_title",
   "setup.office_hint",
-  "setup.office_blank",
   "setup.office_use_letterhead",
-  "firm.field_name",
-  "firm.field_postal",
-  "firm.field_street",
-  "firm.field_number",
-  "firm.field_complement",
-  "firm.field_district",
-  "firm.field_city",
-  "firm.field_uf",
-  "firm.field_email",
-  "firm.field_society_uf",
-  "firm.field_society_number",
-  "firm.section_address",
-  "firm.section_society",
-  "firm.society_lead",
-  "firm.looking",
-  "firm.cep_found",
-  "firm.cep_not_found",
   "setup.operation_title",
   "setup.operation_hint",
   "setup.areas_legend",
@@ -320,6 +304,8 @@ export interface SetupWords {
   failed: string;
   /** The brand's card, in the step "O escritório". */
   brand: BrandWords;
+  /** The firm's name and office as fields, in the same step. */
+  office: OfficeFieldsWords;
   /** The letterhead's card, in the same step. */
   letterhead: LetterheadWords;
 }
@@ -339,6 +325,8 @@ const REFUSALS = [
   "address_incomplete",
   "email_invalid",
   "society_incomplete",
+  "cnpj_invalid",
+  "phone_invalid",
   "office_invalid",
   "no_areas",
   "operation_invalid",
@@ -389,5 +377,6 @@ export function setupWords(): SetupWords {
     failed: identityRefusal("failed"),
     brand: brandWords(),
     letterhead: letterheadWords(),
+    office: officeFieldsWords(),
   };
 }

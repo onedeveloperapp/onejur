@@ -14,6 +14,7 @@ import {
   READINGS,
   readItems,
   receiptReadingOf,
+  firmPaperReadingOf,
 } from "./reading.ts";
 
 const TODAY = "2026-12-11";
@@ -192,7 +193,7 @@ test("a cost is read in cents, with a day that is not to come and a description 
 test("each kind of reading has its task and its briefing, and is read by its own reader", () => {
   for (const reading of READINGS) {
     assert.ok(READING_TASK[reading]);
-    assert.match(readingBriefing(reading), /^Tipo de documento que foi dito: .+\.$/);
+    assert.match(readingBriefing(reading), /^Tipo de documento que foi dito: .+\./);
   }
   assert.equal("cnj" in readingOf("filing_receipt", {}, TODAY), true);
   assert.equal("cents" in readingOf("case_cost", {}, TODAY), true);
@@ -216,4 +217,58 @@ test("the marks of what was read keep the document and its kind, never a value",
   assert.deepEqual(readFieldsOf(null), {});
   assert.deepEqual(readFieldsOf([]), {});
   assert.equal(READ_PERSON_FIELDS.length, 11);
+});
+
+test("a paper of the firm gives only what passes the form's checks, and what its words write", () => {
+  const raw = {
+    do_escritorio: "sim",
+    tipo_identificado: "procuração",
+    legivel: true,
+    dados_do_escritorio: {
+      cep: "74.000-000",
+      logradouro: "Rua Um",
+      numero: "10",
+      complemento: "sala 2",
+      bairro: "Centro",
+      cidade: "Goiânia",
+      uf: "go",
+      email: "Contato@Exemplo.Test",
+      telefone: "+55 (62) 3000-0001",
+      oab_sociedade_uf: "GO",
+      oab_sociedade_numero: "01.234",
+      cnpj: "11.222.333/0001-81",
+    },
+    observacoes: "Endereço no rodapé – confira!",
+  };
+  const read = firmPaperReadingOf(raw);
+  assert.equal(read.matches, true);
+  assert.equal(read.note, "Endereço no rodapé, confira.");
+  assert.deepEqual(read.office, {
+    postal_code: "74000000",
+    street: "Rua Um",
+    address_number: "10",
+    complement: "sala 2",
+    district: "Centro",
+    city: "Goiânia",
+    uf: "GO",
+    email: "contato@exemplo.test",
+    phone: "6230000001",
+    society_uf: "GO",
+    society_number: "1234",
+    cnpj: "11222333000181",
+  });
+  // With the paper's own words, what they do not write is left out.
+  const checked = firmPaperReadingOf(raw, "Rua Um, 10, Goiânia. Contato: contato@exemplo.test. CEP 74.000-000");
+  assert.equal(checked.office.postal_code, "74000000");
+  assert.equal(checked.office.email, "contato@exemplo.test");
+  assert.equal(checked.office.phone, undefined);
+  assert.equal(checked.office.cnpj, undefined);
+  // An address with no city is no address; a CNPJ whose digits do not check is none.
+  const poor = firmPaperReadingOf({
+    ...raw,
+    dados_do_escritorio: { ...raw.dados_do_escritorio, cidade: "", cnpj: "11.222.333/0001-80" },
+  });
+  assert.equal(poor.office.street, undefined);
+  assert.equal(poor.office.cnpj, undefined);
+  assert.deepEqual(firmPaperReadingOf(null).office, {});
 });

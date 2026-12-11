@@ -3,7 +3,7 @@
 // The acts of "Dados do escritório" (parity ID-021, ID-022): the address of a CEP, asked from OneJur's server, and the
 // firm's name and office, each through the identity domain's command, which the database checks again.
 import { revalidatePath } from "next/cache";
-import { renameFirm, setFirmOffice } from "../../../../../domains/identidade/index.ts";
+import { confirmFirmOffice, renameFirm, setFirmOffice } from "../../../../../domains/identidade/index.ts";
 import { lookupAddress } from "../../../../../infra/address.ts";
 
 export interface FoundAddress {
@@ -46,6 +46,8 @@ export async function saveOfficeAction(_previous: OfficeState, form: FormData): 
     email: text(form, "email"),
     societyUf: text(form, "societyUf"),
     societyNumber: text(form, "societyNumber"),
+    cnpj: text(form, "cnpj"),
+    phone: text(form, "phone"),
   });
   if (!office.ok) {
     if (renamed.data.changed) revalidatePath("/settings/escritorio");
@@ -53,4 +55,12 @@ export async function saveOfficeAction(_previous: OfficeState, form: FormData): 
   }
   revalidatePath("/settings/escritorio");
   return { code: null, done: true };
+}
+
+/** "Está certo": what OneJur read of the firm in its papers is confirmed as it stands. */
+export async function confirmOfficeAction(): Promise<{ code: string | null }> {
+  const confirmed = await confirmFirmOffice({});
+  if (!confirmed.ok) return { code: confirmed.code };
+  revalidatePath("/settings/escritorio");
+  return { code: null };
 }

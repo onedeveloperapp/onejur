@@ -35,7 +35,7 @@ describe.skipIf(!url)("the firm's letterhead, copied", () => {
     for (const worker of running.splice(0)) await worker.stop(5_000).catch(() => {});
     replaceObjectStore(null);
     replaceOfficeConverter(undefined);
-    await admin`delete from ops.jobs where kind in ('core.letterhead_convert', 'docs.expire_reservation')`;
+    await admin`delete from ops.jobs where kind in ('core.letterhead_convert', 'docs.expire_reservation', 'ai.document_read')`;
     await admin`update ref.file_purposes set max_bytes = 1572864 where purpose = 'letterhead_paper'`;
   });
 

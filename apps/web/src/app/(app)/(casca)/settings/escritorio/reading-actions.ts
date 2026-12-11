@@ -1,8 +1,9 @@
 "use server";
 
-// The acts of "Preencher pelo comprovante" (parity IA-064): the file to be read is reserved and finished through the
-// documents' commands, and the reading of a proof of address is asked through the AI domain's; the database checks
-// the firm, the purpose and the day's limit again. The island waits for the reading by its id.
+// The acts of "Preencher por um documento" (parity IA-064, ID-023): the file to be read is reserved and finished
+// through the documents' commands, and the reading of a paper of the firm is asked through the AI domain's; the
+// database checks the firm, who manages it, the purpose and the day's limit again, and fills by itself what the firm's
+// record lacks. The island waits for the reading by its id.
 import { finishUpload, startUpload } from "../../../../../domains/documentos/index.ts";
 import { requestReading } from "../../../../../domains/ia/index.ts";
 import type { Outcome } from "../../../../../ui/read-document.tsx";
@@ -24,6 +25,6 @@ export async function finishReadingAction(fileId: string): Promise<Outcome<null>
 }
 
 export async function requestReadingAction(fileId: string): Promise<Outcome<{ reading: string | null }>> {
-  const asked = await requestReading({ fileId, reading: "address_proof" });
+  const asked = await requestReading({ fileId, reading: "firm_paper" });
   return asked.ok ? { ok: true, data: asked.data } : { ok: false, code: asked.code };
 }

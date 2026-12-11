@@ -5,10 +5,12 @@
 // answer of a firm that has a person decide comes back waiting for one, with its line of attention; and the output
 // contract of every task in force is met by the stand-in's answer (lesson of 0294); and the executor's check the
 // operator asked for runs in the firm its row names, by the domain's own handler, and finishes its row once; and a
-// document a person sent is read with its bytes attached, and its row keeps only what passed the form's checks.
+// document a person sent is read with its bytes attached, and its row keeps only what passed the form's checks; a
+// Word document of the firm goes as its words, and fills what the firm's record lacks (ID-023).
 import { FakeChatProvider } from "@onejur/ai/fake";
 import { FakeObjectStore } from "@onejur/storage/fake";
 import { randomUUID } from "node:crypto";
+import { strToU8, zipSync } from "fflate";
 import { forgetVersions, missingRequired, runTask } from "@onejur/ai";
 import postgres, { type Sql } from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -162,6 +164,22 @@ describe.skipIf(!url)("the AI executor", () => {
       },
       trechos: [],
       observacoes: "",
+      // The same answer read as a paper of the firm: its e-mail is in the paper's words, its telephone is not.
+      do_escritorio: "sim",
+      dados_do_escritorio: {
+        cep: "",
+        logradouro: "",
+        numero: "",
+        complemento: "",
+        bairro: "",
+        cidade: "",
+        uf: "",
+        email: "contato@exemplo.test",
+        telefone: "(62) 3000-0001",
+        oab_sociedade_uf: "GO",
+        oab_sociedade_numero: "1234",
+        cnpj: "",
+      },
     }));
     setAiProviders(() => fake);
     // A firm of its own, so its run counts in no other test's day.
@@ -171,18 +189,23 @@ describe.skipIf(!url)("the AI executor", () => {
     const store = new FakeObjectStore();
     replaceObjectStore(() => store);
     const bytes = new TextEncoder().encode("%PDF-1.4 um documento de teste");
-    const file = async (state: "stored" | "rejected") => {
+    const file = async (
+      state: "stored" | "rejected",
+      reading = "identity",
+      mime = "application/pdf",
+      content: Uint8Array = bytes,
+    ) => {
       const id = randomUUID();
       const path = `org/${firmC}/reading/${id}`;
       await admin`
         insert into docs.files (id, org_id, bucket, path, purpose, name, mime, bytes, sha256, state, measured_at,
           rejected_reason, finished_at)
-        values (${id}, ${firmC}, 'firm-files', ${path}, 'reading', 'rg.pdf', 'application/pdf', ${bytes.length},
+        values (${id}, ${firmC}, 'firm-files', ${path}, 'reading', 'documento', ${mime}, ${content.length},
           ${state === "stored" ? "b".repeat(64) : null}, ${state}, now(),
           ${state === "rejected" ? "type_not_allowed" : null}, now())`;
-      if (state === "stored") store.place(path, bytes, "application/pdf");
+      if (state === "stored") store.place(path, content, mime);
       const [read] = await admin<{ id: string }[]>`
-        insert into ai.document_reads (org_id, file_id, reading) values (${firmC}, ${id}, 'identity') returning id`;
+        insert into ai.document_reads (org_id, file_id, reading) values (${firmC}, ${id}, ${reading}) returning id`;
       await admin`select private.enqueue('ai.document_read', ${read!.id}, ${firmC}, '{}'::jsonb)`;
       return read!.id;
     };
@@ -244,6 +267,35 @@ describe.skipIf(!url)("the AI executor", () => {
     expect(Buffer.from(message?.attachments?.[0]?.dataBase64 ?? "", "base64").toString()).toBe(
       "%PDF-1.4 um documento de teste",
     );
+
+    // A Word document of the firm: its words go in the message, and the answer is checked against them.
+    const word = zipSync({
+      "word/document.xml": strToU8(
+        "<w:document><w:body><w:p><w:r><w:t>contato@exemplo.test</w:t></w:r></w:p></w:body>",
+      ),
+    });
+    const paper = await file(
+      "stored",
+      "firm_paper",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      word,
+    );
+    const read = await until(
+      () => rowOf(paper),
+      (found) => found?.status !== "waiting",
+    );
+    expect(read).toMatchObject({ status: "done", run_task: "escritorio.documento.leitura" });
+    expect(read?.result).toMatchObject({
+      matches: true,
+      office: { email: "contato@exemplo.test", society_uf: "GO", society_number: "1234" },
+    });
+    const asked = fake.calls[1]?.messages[0];
+    expect(asked?.content).toContain("Nome do escritório: Escritório IA Leitura.");
+    expect(asked?.content).toContain("<documento>\ncontato@exemplo.test\n</documento>");
+    expect(asked?.attachments ?? []).toEqual([]);
+    const [filled] = await admin<{ email: string; phone: string | null; fields: string[] }[]>`
+      select email, phone, read -> 'fields' as fields from core.firm_profile where org_id = ${firmC}`;
+    expect(filled).toEqual({ email: "contato@exemplo.test", phone: null, fields: ["email", "society"] });
   });
 
   it("takes at most two trips to the ledger once the version is in memory, and records the run priced by model", async () => {

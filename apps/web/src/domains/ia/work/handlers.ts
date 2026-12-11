@@ -1,5 +1,6 @@
 // The AI layer's handlers (docs/PLANO.md 4.7): the provider's check, the retention of answers, the quota's lines, the
 // executor's check the operator asked for and the reading of a document a person sent to start a registration.
+import { docxText } from "@onejur/documents/docx-text";
 import { readingBriefing, readingOf, READING_TASK, type Reading } from "@onejur/rules/reading";
 import { aiProvider, runForJob } from "../../../infra/ai.ts";
 import { objectReader, storeFailure } from "../../../infra/storage.ts";
@@ -89,15 +90,19 @@ export const handlers: Record<string, Handler> = {
       };
     if (target.file_state === "reserved") throw new DeferError("file_measuring", new Date(Date.now() + 3_000));
     if (target.file_state === "rejected") return finish(false, target.file_rejected ?? "file_rejected", null, null);
-    const kind = ATTACHMENT_KIND[target.mime];
-    if (!kind) return finish(false, "file_not_readable", null, null);
+    const reading = target.reading;
+    const word = reading === "firm_paper" && target.mime === DOCX;
+    const kind = word ? null : ATTACHMENT_KIND[target.mime];
+    if (!kind && !word) return finish(false, "file_not_readable", null, null);
     if (kind === "image" && Number(target.bytes) > IMAGE_MOST_BYTES)
       return finish(false, "image_too_large", null, null);
     const read = await objectReader(target.bucket).read(target.path, ctx.signal);
     if (!read.ok && read.code === "not_found") return finish(false, "file_missing", null, null);
     if (!read.ok) throw storeFailure(read.code);
 
-    const reading = target.reading;
+    // A Word document goes as its words, which the model's answer is then checked against.
+    const words = word ? docxText(read.bytes) : null;
+    if (word && !words) return finish(false, "file_not_readable", null, null);
     const result = await runForJob(ctx, {
       orgId: target.org_id,
       task: READING_TASK[reading],
@@ -105,8 +110,10 @@ export const handlers: Record<string, Handler> = {
       messages: [
         {
           role: "user",
-          content: readingBriefing(reading),
-          attachments: [{ kind, mime: target.mime, dataBase64: Buffer.from(read.bytes).toString("base64") }],
+          content: readingBriefing(reading, target.firm, words),
+          ...(kind
+            ? { attachments: [{ kind, mime: target.mime, dataBase64: Buffer.from(read.bytes).toString("base64") }] }
+            : {}),
         },
       ],
       subjectType: "document_read",
@@ -116,7 +123,7 @@ export const handlers: Record<string, Handler> = {
     if (result.kind === "finished" || result.kind === "replayed") {
       // An answer that waits for a person or only watches is not this reading's: the reading tells nothing then.
       if (result.approval || result.shadow) return finish(false, "reading_held", result.runId, null);
-      return finish(true, null, result.runId, readingOf(reading, result.output, todayInBrasilia()));
+      return finish(true, null, result.runId, readingOf(reading, result.output, todayInBrasilia(), words));
     }
     return finish(false, result.code, "runId" in result ? result.runId : null, null);
   },
@@ -126,6 +133,8 @@ interface ReadTarget {
   org_id: string;
   reading: Reading;
   requested_by: string | null;
+  /** The firm's name, which a paper of it is read against. */
+  firm: string;
   file_state: "reserved" | "stored" | "rejected";
   file_rejected: string | null;
   bucket: string;
@@ -134,6 +143,8 @@ interface ReadTarget {
   bytes: number | string;
   sha256: string | null;
 }
+
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 /** What the model reads of each type a reading takes (the purpose `reading`). */
 const ATTACHMENT_KIND: Record<string, "image" | "document"> = {

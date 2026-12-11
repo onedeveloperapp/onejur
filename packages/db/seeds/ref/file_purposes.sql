@@ -7,7 +7,8 @@ insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hour
    'Um arquivo que uma pessoa do escritório envia.'),
   ('issued', false, 31457280, array['application/pdf'], null,
    'Um documento que a plataforma emite.'),
-  ('reading', true, 10485760, array['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], 24,
+  ('reading', true, 10485760, array['application/pdf', 'image/jpeg', 'image/png', 'image/webp',
+   'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], 24,
    'Um documento que uma pessoa envia para o OneJur ler e preencher um cadastro.')
 on conflict (purpose) do nothing;
 

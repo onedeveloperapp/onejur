@@ -19,6 +19,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('core.bar_registration_removed', array['person'], 'Tirou uma inscrição na OAB.'),
   ('core.firm_renamed', array['person'], 'Mudou o nome do escritório.'),
   ('core.firm_office_set', array['person'], 'Mudou onde o escritório está.'),
+  ('core.firm_office_read', array['system'], 'O OneJur leu os dados do escritório num documento dele e preencheu o que faltava.'),
+  ('core.firm_office_confirmed', array['person'], 'Conferiu os dados do escritório que o OneJur leu.'),
   ('core.logo_set', array['person'], 'Mandou o logo do escritório.'),
   ('core.color_set', array['person'], 'Escolheu a cor do escritório, ou a devolveu ao logo.'),
   ('core.letterhead_set', array['person'], 'Mandou o papel timbrado do escritório.'),

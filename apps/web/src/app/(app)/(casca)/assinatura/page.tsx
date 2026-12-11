@@ -128,11 +128,11 @@ async function payerOf(billing: BillingView, claims: NonNullable<Awaited<ReturnT
     .catch(() => null);
   return {
     name: firm?.name ?? "",
-    document: "",
+    document: firm?.cnpj ?? "",
     email: firm?.email ?? (typeof claims.email === "string" ? claims.email : ""),
     postalCode: firm?.postal_code ?? "",
     addressNumber: firm?.number ?? "",
-    phone: "",
+    phone: firm?.phone ?? "",
   } satisfies PayerValues;
 }
 

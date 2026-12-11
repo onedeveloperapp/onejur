@@ -9,7 +9,6 @@ import type { FirmProfile, ProfileExample } from "@onejur/rules/personality";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
-import { CepField } from "../../../../ui/cep-field.tsx";
 import { ChoiceCard } from "../../../../ui/choice-card.tsx";
 import { Field } from "../../../../ui/field.tsx";
 import { fillTemplate } from "../../../../ui/fill-template.ts";
@@ -21,10 +20,16 @@ import { StateLine } from "../../../../ui/state-line.tsx";
 import { Switch } from "../../../../ui/switch.tsx";
 import { TextAreaField } from "../../../../ui/text-area-field.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
-import { lookupCepAction } from "../settings/escritorio/actions.ts";
 import { BrandCard, type BrandData } from "../settings/escritorio/brand-card.tsx";
 import { confirmLetterheadAction } from "../settings/escritorio/letterhead-actions.ts";
 import { LetterheadCard, type LetterheadData } from "../settings/escritorio/letterhead-card.tsx";
+import {
+  OFFICE_FIELD_OF,
+  OfficeFields,
+  type OfficeField,
+  type OfficeReadGroup,
+  type OfficeValues,
+} from "../settings/escritorio/office-fields.tsx";
 import {
   answerSetupAction,
   approvePersonalityAction,
@@ -54,7 +59,9 @@ export interface SetupData {
     registrations: { uf: string; number: string }[];
     signs: boolean;
   };
-  office: Record<OfficeField, string>;
+  office: OfficeValues;
+  /** What OneJur read of the firm in its papers and nobody confirmed yet. */
+  officeRead: OfficeReadGroup[];
   /** The firm's logo and colour, given in the step "O escritório" (offered, never owed). */
   brand: BrandData;
   /** The firm's letterhead, in the same step (offered, never owed); a copy ready is confirmed by the step's primary. */
@@ -107,27 +114,6 @@ export interface SetupData {
   ufs: string[];
   functions: { value: string; label: string }[];
 }
-
-type OfficeField =
-  | "name"
-  | "postalCode"
-  | "street"
-  | "number"
-  | "complement"
-  | "district"
-  | "city"
-  | "uf"
-  | "email"
-  | "societyUf"
-  | "societyNumber";
-
-const OFFICE_FIELD_OF: Record<string, OfficeField> = {
-  firm_name_invalid: "name",
-  postal_code_invalid: "postalCode",
-  uf_invalid: "uf",
-  email_invalid: "email",
-  society_incomplete: "societyNumber",
-};
 
 const CHANNELS = ["indicacao", "anuncio", "agencia", "carteira", "outro"] as const;
 const MONTHLY = ["ate_20", "ate_100", "ate_500", "mais_500"] as const;
@@ -204,16 +190,6 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
   // Step "Você": whether the person signs, when they choose it.
   const asksSigns = data.me.lawyer && data.me.decides;
   const [signs, setSigns] = useState(data.me.signs);
-
-  // Step "O escritório": the address a CEP fills, editable.
-  const [address, setAddress] = useState({
-    street: data.office.street,
-    district: data.office.district,
-    city: data.office.city,
-    uf: data.office.uf,
-  });
-  const [lookup, setLookup] = useState<"found" | "not_found" | null>(null);
-  const [looking, startLooking] = useTransition();
 
   // Step "Como trabalha": the firm's own areas, and one typed and not yet included.
   const [own, setOwn] = useState<string[]>(data.areas.own);
@@ -376,22 +352,6 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
     return true;
   };
 
-  const findCep = (cep: string) =>
-    startLooking(async () => {
-      const found = await lookupCepAction(cep);
-      if (!found) {
-        setLookup("not_found");
-        return;
-      }
-      setAddress((current) => ({
-        street: found.street || current.street,
-        district: found.district || current.district,
-        city: found.city || current.city,
-        uf: found.uf || current.uf,
-      }));
-      setLookup("found");
-    });
-
   const ufOptions = data.ufs.map((uf) => ({ value: uf, label: uf }));
   const general = (step: SetupStepKey) => {
     const state = refusals[step];
@@ -518,113 +478,20 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
       onLeave: saveOffice,
       content: (
         <>
-          <Field
-            name="name"
-            label={w("firm.field_name")}
-            defaultValue={data.office.name}
-            required
-            maxLength={120}
-            error={officeError("name")}
-          />
-          <Field
-            name="email"
-            type="email"
-            label={w("firm.field_email")}
-            defaultValue={data.office.email}
-            autoComplete="email"
-            maxLength={160}
-            error={officeError("email")}
-          />
-          <fieldset className="flex flex-col gap-4">
-            <Legend>{w("firm.section_address")}</Legend>
-            <CepField
-              name="postalCode"
-              label={w("firm.field_postal")}
-              defaultValue={data.office.postalCode}
-              onComplete={findCep}
-              error={officeError("postalCode")}
-              hint={
-                looking
-                  ? w("firm.looking")
-                  : lookup === "found"
-                    ? w("firm.cep_found")
-                    : lookup === "not_found"
-                      ? w("firm.cep_not_found")
-                      : w("setup.office_blank")
-              }
-            />
-            <Field
-              name="street"
-              label={w("firm.field_street")}
-              value={address.street}
-              onChange={(event) => setAddress({ ...address, street: event.target.value })}
-              autoComplete="address-line1"
-              maxLength={160}
-            />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field name="number" label={w("firm.field_number")} defaultValue={data.office.number} maxLength={20} />
-              <Field
-                name="complement"
-                label={w("firm.field_complement")}
-                defaultValue={data.office.complement}
-                maxLength={80}
-              />
-            </div>
-            <Field
-              name="district"
-              label={w("firm.field_district")}
-              value={address.district}
-              onChange={(event) => setAddress({ ...address, district: event.target.value })}
-              maxLength={80}
-            />
-            <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-              <Field
-                name="city"
-                label={w("firm.field_city")}
-                value={address.city}
-                onChange={(event) => setAddress({ ...address, city: event.target.value })}
-                autoComplete="address-level2"
-                maxLength={80}
-              />
-              <SelectField
-                name="uf"
-                label={w("firm.field_uf")}
-                options={ufOptions}
-                placeholder={w("settings.choose")}
-                value={address.uf}
-                onChange={(event) => setAddress({ ...address, uf: event.target.value })}
-                error={officeError("uf")}
-              />
-            </div>
-          </fieldset>
-          <fieldset className="flex flex-col gap-4">
-            <Legend>{w("firm.section_society")}</Legend>
-            <p className="text-text-secondary-dark text-sm">{w("firm.society_lead")}</p>
-            <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
-              <SelectField
-                name="societyUf"
-                label={w("firm.field_society_uf")}
-                options={ufOptions}
-                placeholder={w("settings.choose")}
-                defaultValue={data.office.societyUf}
-              />
-              <Field
-                name="societyNumber"
-                label={w("firm.field_society_number")}
-                inputMode="numeric"
-                defaultValue={data.office.societyNumber}
-                maxLength={10}
-                error={officeError("societyNumber")}
-              />
-            </div>
-          </fieldset>
-          <BrandCard data={data.brand} words={words.brand} firmName={data.office.name} framed={false} />
           <LetterheadCard
             data={data.letterhead}
             words={words.letterhead}
             framed={false}
             decide={{ on: useLetterhead, set: setUseLetterhead }}
           />
+          <OfficeFields
+            values={data.office}
+            read={data.officeRead}
+            ufs={ufOptions}
+            words={words.office}
+            errorAt={officeError}
+          />
+          <BrandCard data={data.brand} words={words.brand} firmName={data.office.name} framed={false} />
           {general("escritorio")}
         </>
       ),

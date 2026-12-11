@@ -158,10 +158,15 @@ export interface FirmProfile {
   email: string | null;
   society_uf: string | null;
   society_number: string | null;
+  cnpj: string | null;
+  phone: string | null;
+  /** What OneJur read of it in the firm's papers and nobody confirmed yet (ID-023), and from which. */
+  read_fields: string[] | null;
+  read_source: "letterhead" | "document" | null;
   can_edit: boolean;
 }
 
-/** What "Dados do escritório" shows (parity ID-021, ID-022, ID-042). */
+/** What "Dados do escritório" shows (parity ID-021 to ID-023, ID-042). */
 export async function readFirmProfile(claims: Claims): Promise<{
   viewer: Viewer;
   firm: FirmProfile | null;

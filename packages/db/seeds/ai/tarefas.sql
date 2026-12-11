@@ -35,6 +35,7 @@ insert into ai.tasks (key, name, lanes, shadow, revisable, approver_functions) v
   ('conteudo.temas', 'Os temas de conteúdo do atendimento', array['ai-background'], false, false, array['socio', 'advogado']::core.firm_function[]),
   ('equipe.admissao.leitura', 'A leitura do documento de uma admissão', array['ai-interactive', 'ai-background'], false, false, array['socio']::core.firm_function[]),
   ('equipe.folha.leitura', 'A leitura do relatório da folha', array['ai-background'], false, false, array['socio', 'controladoria']::core.firm_function[]),
+  ('escritorio.documento.leitura', 'A leitura dos dados do escritório num documento dele', array['ai-interactive', 'ai-background'], false, false, array['socio']::core.firm_function[]),
   ('escritorio.personalidade', 'O perfil do escritório', array['ai-interactive', 'ai-background'], false, false, array['socio', 'advogado', 'controladoria', 'atendimento']::core.firm_function[]),
   ('escritorio.roteiro', 'O roteiro de uma área do escritório', array['ai-interactive', 'ai-background'], false, false, array['socio', 'advogado', 'controladoria', 'atendimento']::core.firm_function[]),
   ('financeiro.documento.leitura', 'A leitura do documento de uma conta', array['ai-interactive', 'ai-background'], false, false, array['socio', 'controladoria']::core.firm_function[]),

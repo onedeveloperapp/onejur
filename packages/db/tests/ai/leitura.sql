@@ -38,7 +38,8 @@ select tests.keep('fb_pdf', pg_temp.file(tests.id('firm_b'), 'stored', 'applicat
 
 select results_eq(
   $$ select people, max_bytes, take_back_hours, mimes from ref.file_purposes where purpose = 'reading' $$,
-  $$ values (true, 10485760::bigint, 24, array['application/pdf', 'image/jpeg', 'image/png', 'image/webp']) $$,
+  $$ values (true, 10485760::bigint, 24, array['application/pdf', 'image/jpeg', 'image/png', 'image/webp',
+       'application/vnd.openxmlformats-officedocument.wordprocessingml.document']) $$,
   'a person sends a file to be read, of the types the model reads, taken back a day after if nothing names it');
 select is((select value from ref.settings where key = 'document_reads_per_day'), '200'::jsonb,
   'two hundred readings a day per firm');

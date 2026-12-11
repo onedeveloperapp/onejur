@@ -54,6 +54,7 @@ export {
   setFirmColor,
   setFirmLetterhead,
   setFirmLogo,
+  confirmFirmOffice,
   setFirmOffice,
   setMemberFunction,
   setMemberRole,

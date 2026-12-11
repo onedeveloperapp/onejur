@@ -1,4 +1,5 @@
--- What the worker needs to read a document, while its reading waits: the firm, the reading's kind, who asked, and the
+-- What the worker needs to read a document, while its reading waits: the firm (with its name, which a paper of the
+-- firm is read against), the reading's kind, who asked, and the
 -- file (where its bytes are, what it is, whether it was kept, and why not). Null when the reading ended (another try
 -- finished it) or no longer exists.
 create or replace function worker.document_read_target(p_read uuid)
@@ -9,6 +10,7 @@ as $$
     'org_id', r.org_id,
     'reading', r.reading,
     'requested_by', r.requested_by,
+    'firm', (select c.name from core.firms c where c.id = r.org_id),
     'file_state', f.state,
     'file_rejected', f.rejected_reason,
     'bucket', f.bucket,

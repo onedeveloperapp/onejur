@@ -1,7 +1,10 @@
 -- Who manages the firm account says where the firm is, for the power of attorney (parity ID-022; CPC, art. 105, §§ 2º
 -- and 3º, and art. 287): the address whole or none, the professional e-mail and, for a society of lawyers, its
--- registration at the bar. Each refusal names its field. On the record with what was given, never the values.
+-- registration at the bar and its CNPJ, with the firm's telephone. Saving confirms what OneJur read from the firm's
+-- papers (ID-023): the mark and its line leave. Each refusal names its field. On the record with what was given,
+-- never the values.
 -- Returns changed or unchanged.
+drop function if exists api.set_firm_office(text, text, text, text, text, text, text, text, text, text);
 create or replace function api.set_firm_office(
   p_postal_code text,
   p_street text,
@@ -12,7 +15,9 @@ create or replace function api.set_firm_office(
   p_uf text,
   p_email text,
   p_society_uf text,
-  p_society_number text
+  p_society_number text,
+  p_cnpj text default null,
+  p_phone text default null
 ) returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -29,6 +34,8 @@ declare
   email text := nullif(lower(btrim(coalesce(p_email, ''))), '');
   society_uf text := nullif(upper(btrim(coalesce(p_society_uf, ''))), '');
   society_number text := nullif(regexp_replace(coalesce(p_society_number, ''), '\D', '', 'g'), '');
+  cnpj text := nullif(regexp_replace(coalesce(p_cnpj, ''), '\D', '', 'g'), '');
+  phone text := nullif(regexp_replace(coalesce(p_phone, ''), '\D', '', 'g'), '');
   before core.firm_profile;
   after core.firm_profile;
 begin
@@ -58,24 +65,32 @@ begin
      or char_length(coalesce(society_number, '')) > 10 then
     raise exception 'society_incomplete' using errcode = '22023';
   end if;
+  if cnpj is not null and cnpj !~ '^[0-9]{14}$' then
+    raise exception 'cnpj_invalid' using errcode = '22023';
+  end if;
+  if phone is not null and phone !~ '^[0-9]{10,11}$' then
+    raise exception 'phone_invalid' using errcode = '22023';
+  end if;
   select * into before from core.firm_profile fp where fp.org_id = firm for update;
-  if before.org_id is null and num_nonnulls(postal, email, society_uf) = 0 then
+  if before.org_id is null and num_nonnulls(postal, email, society_uf, cnpj, phone) = 0 then
     return 'unchanged';
   end if;
   begin
     insert into core.firm_profile (org_id, postal_code, street, number, complement, district, city, uf, email,
-      society_uf, society_number)
-    values (firm, postal, street, num, complement, district, city, uf, email, society_uf, society_number)
+      society_uf, society_number, cnpj, phone)
+    values (firm, postal, street, num, complement, district, city, uf, email, society_uf, society_number, cnpj, phone)
     on conflict (org_id) do update set
       postal_code = excluded.postal_code, street = excluded.street, number = excluded.number,
       complement = excluded.complement, district = excluded.district, city = excluded.city, uf = excluded.uf,
       email = excluded.email, society_uf = excluded.society_uf, society_number = excluded.society_number,
-      updated_at = now()
-    where (core.firm_profile.postal_code, core.firm_profile.street, core.firm_profile.number,
+      cnpj = excluded.cnpj, phone = excluded.phone, read = null, updated_at = now()
+    where core.firm_profile.read is not null or (core.firm_profile.postal_code, core.firm_profile.street, core.firm_profile.number,
         core.firm_profile.complement, core.firm_profile.district, core.firm_profile.city, core.firm_profile.uf,
-        core.firm_profile.email, core.firm_profile.society_uf, core.firm_profile.society_number)
+        core.firm_profile.email, core.firm_profile.society_uf, core.firm_profile.society_number,
+        core.firm_profile.cnpj, core.firm_profile.phone)
       is distinct from (excluded.postal_code, excluded.street, excluded.number, excluded.complement,
-        excluded.district, excluded.city, excluded.uf, excluded.email, excluded.society_uf, excluded.society_number)
+        excluded.district, excluded.city, excluded.uf, excluded.email, excluded.society_uf, excluded.society_number,
+        excluded.cnpj, excluded.phone)
     returning * into after;
   exception when check_violation then
     raise exception 'office_invalid' using errcode = '22023';
@@ -83,8 +98,12 @@ begin
   if after.org_id is null then
     return 'unchanged';
   end if;
+  if before.read is not null then
+    perform private.attention_close('core.office_confirm', firm, 'firm_office', firm::text);
+  end if;
   perform private.record_audit('core.firm_office_set', firm, 'firm', firm::text, jsonb_build_object(
-    'address', postal is not null, 'email', email is not null, 'society', society_uf is not null));
+    'address', postal is not null, 'email', email is not null, 'society', society_uf is not null,
+    'cnpj', cnpj is not null, 'phone', phone is not null, 'confirmed', before.read is not null));
   return 'changed';
 end
 $$;

@@ -7,12 +7,12 @@ import {
   identityWords as t,
   readFirmProfile,
 } from "../../../../../domains/identidade/index.ts";
-import { readingWords } from "../../../../../domains/ia/index.ts";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { Skeleton } from "../../../../../ui/skeleton.tsx";
 import { OfficeForm, type OfficeWords } from "./office-form.tsx";
+import { officeFieldsWords, officeRead, officeValues } from "./office-words.ts";
 
 const REFUSALS = [
   "firm_name_invalid",
@@ -21,6 +21,8 @@ const REFUSALS = [
   "address_incomplete",
   "email_invalid",
   "society_incomplete",
+  "cnpj_invalid",
+  "phone_invalid",
   "office_invalid",
   "not_allowed",
   "no_firm",
@@ -29,35 +31,11 @@ const REFUSALS = [
 
 function officeWords(): OfficeWords {
   return {
-    fields: {
-      name: t("firm.field_name"),
-      postalCode: t("firm.field_postal"),
-      street: t("firm.field_street"),
-      number: t("firm.field_number"),
-      complement: t("firm.field_complement"),
-      district: t("firm.field_district"),
-      city: t("firm.field_city"),
-      uf: t("firm.field_uf"),
-      email: t("firm.field_email"),
-      societyUf: t("firm.field_society_uf"),
-      societyNumber: t("firm.field_society_number"),
-    },
-    sectionAddress: t("firm.section_address"),
-    sectionSociety: t("firm.section_society"),
-    societyLead: t("firm.society_lead"),
-    choose: t("settings.choose"),
-    looking: t("firm.looking"),
-    found: t("firm.cep_found"),
-    notFound: t("firm.cep_not_found"),
+    fields: officeFieldsWords(),
     save: t("settings.save"),
     saving: t("settings.saving"),
     failed: identityRefusal("failed"),
     errors: identityRefusals(REFUSALS),
-    reading: { choose: t("firm.read_choose"), lead: t("firm.read_lead"), ...readingWords() },
-    readFilled: t("firm.read_filled"),
-    readNotMatch: t("firm.read_not_match"),
-    readNothing: t("firm.read_nothing"),
-    readMark: t("firm.read_mark"),
   };
 }
 
@@ -69,19 +47,8 @@ export async function OfficeBody({ inPanel }: { inPanel: boolean }) {
   if (!firm.can_edit) return <Notice tone="info">{t("firm.only_managers")}</Notice>;
   return (
     <OfficeForm
-      values={{
-        name: firm.name,
-        postalCode: firm.postal_code ?? "",
-        street: firm.street ?? "",
-        number: firm.number ?? "",
-        complement: firm.complement ?? "",
-        district: firm.district ?? "",
-        city: firm.city ?? "",
-        uf: firm.uf ?? "",
-        email: firm.email ?? "",
-        societyUf: firm.society_uf ?? "",
-        societyNumber: firm.society_number ?? "",
-      }}
+      values={officeValues(firm)}
+      read={officeRead(firm)}
       ufs={UFS.map((uf) => ({ value: uf, label: uf }))}
       inPanel={inPanel}
       words={officeWords()}

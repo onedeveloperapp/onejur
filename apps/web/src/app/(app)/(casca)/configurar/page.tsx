@@ -23,6 +23,7 @@ import { shownDay } from "../../../../ui/time.ts";
 import { functionOptions } from "../equipe/team-parts.tsx";
 import { brandData } from "../settings/escritorio/brand-words.ts";
 import { letterheadData } from "../settings/escritorio/letterhead-words.ts";
+import { officeRead, officeValues } from "../settings/escritorio/office-words.ts";
 import { scriptsData } from "./scripts-data.ts";
 import { SetupFlow, type SetupData } from "./setup-flow.tsx";
 import { SETUP_KEYS, type SetupStepKey } from "./setup-steps.ts";
@@ -31,22 +32,6 @@ import { setupWords } from "./setup-words.ts";
 export const metadata = { title: t("setup.title_firm") };
 
 const LAWYER = new Set(["socio", "advogado"]);
-
-function officeOf(firm: FirmProfile | null): SetupData["office"] {
-  return {
-    name: firm?.name ?? "",
-    postalCode: firm?.postal_code ?? "",
-    street: firm?.street ?? "",
-    number: firm?.number ?? "",
-    complement: firm?.complement ?? "",
-    district: firm?.district ?? "",
-    city: firm?.city ?? "",
-    uf: firm?.uf ?? "",
-    email: firm?.email ?? "",
-    societyUf: firm?.society_uf ?? "",
-    societyNumber: firm?.society_number ?? "",
-  };
-}
 
 function operationOf(facts: SetupFacts, registrations: BarRegistration[], firm: FirmProfile | null) {
   const operation = facts.operation;
@@ -131,7 +116,8 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       registrations: read.registrations.map((r) => ({ uf: r.uf, number: r.number })),
       signs: me.signs,
     },
-    office: officeOf(read.firm),
+    office: officeValues(read.firm),
+    officeRead: officeRead(read.firm),
     brand: brandData(read.brand),
     letterhead: letterheadData(read.letterhead, read.brand),
     operation: operationOf(facts, read.registrations, read.firm),

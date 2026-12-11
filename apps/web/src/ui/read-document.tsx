@@ -42,11 +42,14 @@ export interface ReadDocumentWords {
 }
 
 const TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+const WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 /** The longest side and the most bytes a photo goes with: the model reads it as well, and it goes faster. */
 const LONGEST = 2000;
 const MOST_IMAGE_BYTES = 3_500_000;
 const EVERY_MS = 1_500;
 const AT_MOST_MS = 120_000;
+
+const now = () => Date.now();
 
 /** A photo made smaller (a JPEG of 2000 pixels at most) when it is larger than that; anything else as it is. */
 async function smaller(file: File): Promise<Blob> {
@@ -73,12 +76,16 @@ export function ReadDocument({
   actions,
   words,
   onRead,
+  word = false,
 }: {
   actions: ReadDocumentActions;
   words: ReadDocumentWords;
   /** What passed the form's checks: the form fills its fields and answers the sentence the island says. */
   onRead: (result: Record<string, unknown>) => string;
+  /** A Word document is read too. */
+  word?: boolean;
 }) {
+  const types = word ? [...TYPES, WORD] : TYPES;
   const inputId = useId();
   const [step, setStep] = useState<Step>({ at: "idle" });
   const alive = useRef(true);
@@ -94,8 +101,8 @@ export function ReadDocument({
   };
 
   async function wait(reading: string): Promise<void> {
-    const until = Date.now() + AT_MOST_MS;
-    while (alive.current && Date.now() < until) {
+    const until = now() + AT_MOST_MS;
+    while (alive.current && now() < until) {
       await new Promise((resolve) => setTimeout(resolve, EVERY_MS));
       const response = await fetch(`/api/leituras/${reading}`, { cache: "no-store" }).catch(() => null);
       if (!response) continue;
@@ -120,11 +127,13 @@ export function ReadDocument({
   }
 
   async function send(picked: File) {
-    if (!TYPES.includes(picked.type) && !picked.type.startsWith("image/")) return fail("type_not_allowed");
+    // Some browsers say nothing of a Word document's type: its name does.
+    const said = picked.type || (word && /\.docx$/iu.test(picked.name) ? WORD : "");
+    if (!types.includes(said) && !said.startsWith("image/")) return fail("type_not_allowed");
     setStep({ at: "sending" });
     const blob = await smaller(picked);
-    const mime = blob.type || picked.type;
-    if (!TYPES.includes(mime)) return fail("type_not_allowed");
+    const mime = blob === picked ? said : blob.type;
+    if (!types.includes(mime)) return fail("type_not_allowed");
     const name = blob === picked ? picked.name : `${picked.name.replace(/\.[^.]*$/u, "")}.jpg`;
     const started = await actions.start({ name: name.slice(0, 200) || "documento", mime, bytes: blob.size });
     if (!started.ok) return fail(started.code);
@@ -153,7 +162,7 @@ export function ReadDocument({
         <input
           id={inputId}
           type="file"
-          accept={TYPES.join(",")}
+          accept={[...types, ...(word ? [".docx"] : [])].join(",")}
           className="sr-only"
           disabled={busy}
           onChange={(event) => {

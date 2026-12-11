@@ -4,7 +4,8 @@
 -- measured is read once it is kept; a rejected one is refused. The same file asked for the same reading while one
 -- waits or after one was done answers that one, with nothing counted again; one that failed may be asked again. At
 -- most document_reads_per_day a day of Brasília per firm. Never in a support visit. On the record with the reading's
--- kind, never what it read. Returns the reading.
+-- kind, never what it read. A paper of the firm (firm_paper, parity ID-023) is asked by who manages the firm account,
+-- may be a Word document, and what it says of the firm fills what the firm's record lacks. Returns the reading.
 drop function if exists api.read_document(uuid, text);
 create or replace function api.read_document(p_file uuid, p_reading text) returns uuid
 language plpgsql volatile security definer set search_path = ''
@@ -27,8 +28,12 @@ begin
   if not private.aal_ok() then
     raise exception 'factor_due' using errcode = '42501';
   end if;
-  if p_reading is null or p_reading not in ('identity', 'address_proof', 'filing_receipt', 'case_cost') then
+  if p_reading is null or p_reading not in ('identity', 'address_proof', 'filing_receipt', 'case_cost',
+     'firm_paper') then
     raise exception 'reading_unknown' using errcode = '22023';
+  end if;
+  if p_reading = 'firm_paper' and coalesce(private.firm_role()::text, '') not in ('owner', 'admin') then
+    raise exception 'not_allowed' using errcode = '42501';
   end if;
   select * into f from docs.files x where x.id = p_file and x.org_id = v_firm for update;
   if not found or f.deleted_at is not null then
@@ -40,7 +45,9 @@ begin
   if f.state = 'reserved' and f.finished_at is null then
     raise exception 'file_not_sent' using errcode = '22023';
   end if;
-  if f.state = 'stored' and f.mime not in ('application/pdf', 'image/jpeg', 'image/png', 'image/webp') then
+  if f.state = 'stored' and f.mime not in ('application/pdf', 'image/jpeg', 'image/png', 'image/webp')
+     and not (p_reading = 'firm_paper'
+              and f.mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') then
     raise exception 'file_not_readable' using errcode = '22023';
   end if;
 

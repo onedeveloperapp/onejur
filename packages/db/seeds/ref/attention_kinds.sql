@@ -31,7 +31,9 @@ insert into ref.attention_kinds (kind, grp, icon, message_key, for_functions, ne
   ('billing.ceiling', 'conta', 'cobranca', 'escritorio.attention_ceiling', null, array['manages', 'decides'],
     '/settings/plano', 'private.attention_billing_ceiling()'::regprocedure),
   ('core.letterhead_confirm', 'conta', 'configuracao', 'identidade.attention_letterhead_confirm', null,
-    array['manages'], '/settings/escritorio', 'private.attention_letterhead_confirm()'::regprocedure)
+    array['manages'], '/settings/escritorio', 'private.attention_letterhead_confirm()'::regprocedure),
+  ('core.office_confirm', 'conta', 'configuracao', 'identidade.attention_office_confirm', null,
+    array['manages'], '/settings/escritorio', 'private.attention_office_confirm()'::regprocedure)
 on conflict (kind) do update set grp = excluded.grp, icon = excluded.icon, message_key = excluded.message_key,
   for_functions = excluded.for_functions, needs = excluded.needs, place = excluded.place,
   predicate = excluded.predicate;

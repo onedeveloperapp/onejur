@@ -14,10 +14,11 @@
     "./brand": "./src/brand.ts",
     "./letterhead": "./src/letterhead.ts",
     "./letterhead-docx": "./src/letterhead-docx.ts",
+    "./docx-text": "./src/docx-text.ts",
     "./office": "./src/office.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/office.test.ts"
+    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts"
   },
   "dependencies": {
     "fflate": "0.8.4",

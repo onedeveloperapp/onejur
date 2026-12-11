@@ -172,6 +172,8 @@ export const setFirmOffice = action(
     email: officeText,
     societyUf: officeText,
     societyNumber: officeText,
+    cnpj: officeText,
+    phone: officeText,
   }),
   async (input, { tx }) => {
     const [row] = await tx<{ outcome: string }[]>`
@@ -179,11 +181,17 @@ export const setFirmOffice = action(
         p_postal_code => ${input.postalCode}, p_street => ${input.street}, p_number => ${input.number},
         p_complement => ${input.complement}, p_district => ${input.district}, p_city => ${input.city},
         p_uf => ${input.uf}, p_email => ${input.email}, p_society_uf => ${input.societyUf},
-        p_society_number => ${input.societyNumber}
+        p_society_number => ${input.societyNumber}, p_cnpj => ${input.cnpj}, p_phone => ${input.phone}
       ) as outcome`;
     return { changed: row?.outcome === "changed" };
   },
 );
+
+/** What OneJur read of the firm in its papers is right (parity ID-023). Who manages the firm account. */
+export const confirmFirmOffice = action(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.confirm_firm_office() as outcome`;
+  return { changed: row?.outcome === "confirmed" };
+});
 
 const brandColor = z.string().regex(/^#[0-9a-fA-F]{6}$/u);
 
