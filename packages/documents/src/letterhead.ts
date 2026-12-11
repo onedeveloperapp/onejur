@@ -567,14 +567,38 @@ export async function readPdfPaper(
 export type PaperBlock =
   | { kind: "title"; text: string }
   | { kind: "heading"; text: string }
-  | { kind: "paragraph"; text: string; indent?: boolean };
+  | { kind: "paragraph"; text: string; indent?: boolean }
+  /** Where a person signs: room for the signature, a line, and their name under it, with a line of detail. */
+  | { kind: "signature"; name: string; detail?: string };
 
 /** The paper as OneJur keeps it: its PDF (one or two pages) and the measure of its first page and of the others. */
 export type KeptPaper = { pdf: Uint8Array; first: PaperMeasure; rest: PaperMeasure };
 
+/** A4, in points. */
+export const A4 = { width: 595.28, height: 841.89 } as const;
+
+/**
+ * A blank A4 sheet, for a firm that has not given its letterhead yet: what OneJur issues goes on it, with the firm's
+ * name in the stamp at the foot, and never a letterhead drawn in the firm's place.
+ */
+export async function blankPaper(): Promise<KeptPaper> {
+  const pdf = await PDFDocument.create();
+  // White paper drawn on it: a page with no content cannot be laid under another.
+  pdf
+    .addPage([A4.width, A4.height])
+    .drawRectangle({ x: 0, y: 0, width: A4.width, height: A4.height, color: rgb(1, 1, 1) });
+  pdf.setCreationDate(new Date(0));
+  pdf.setModificationDate(new Date(0));
+  const measure: PaperMeasure = { header: 0, footer: 0, margins: { top: 72, bottom: 56, left: 64, right: 64 } };
+  return { pdf: await pdf.save(), first: measure, rest: measure };
+}
+
 const SIZES = { title: 15, heading: 11.5, body: 10.5 } as const;
 const LEADING = 1.42;
 const INDENT = 28;
+/** The room left to sign, and the line's width. */
+const SIGN_ROOM = 44;
+const SIGN_LINE = 240;
 
 /**
  * The text a standard font writes: each character the font cannot encode is left out, never stopping the page. The
@@ -620,7 +644,10 @@ export async function writeOnPaper(
   paper: KeptPaper,
   blocks: readonly PaperBlock[],
   meta: { title: string; producer: string },
+  options: { foot?: number } = {},
 ): Promise<Uint8Array> {
+  // Room kept above each page's bottom margin, for the stamp of what OneJur issues (`@onejur/documents/stamp`).
+  const foot = Math.max(0, options.foot ?? 0);
   const pdf = await PDFDocument.create();
   const source = await PDFDocument.load(paper.pdf, { updateMetadata: false });
   const count = Math.min(source.getPageCount(), 2);
@@ -651,7 +678,7 @@ export async function writeOnPaper(
     const width = page.getWidth() - margins.left - margins.right;
     const step = size * LEADING;
     wrap(font, size, writable(font, text), width, indent).forEach((line, index) => {
-      if (y - step < margins.bottom) newPage();
+      if (y - step < margins.bottom + foot) newPage();
       page.drawText(line, { x: margins.left + (index === 0 ? indent : 0), y: y - size, size, font, color: ink });
       y -= step;
     });
@@ -664,10 +691,34 @@ export async function writeOnPaper(
       y -= SIZES.body * 0.6;
     } else if (block.kind === "heading") {
       // A heading never stays alone at the foot of a page: it goes with two lines of what follows.
-      if (y - (SIZES.heading + SIZES.body * 2) * LEADING - SIZES.body < margins.bottom) newPage();
+      if (y - (SIZES.heading + SIZES.body * 2) * LEADING - SIZES.body < margins.bottom + foot) newPage();
       y -= SIZES.body * 0.7;
       lines(block.text, bold, SIZES.heading);
       y -= SIZES.body * 0.25;
+    } else if (block.kind === "signature") {
+      // Room to sign, the line and the name under it, kept together on one page.
+      const room = SIGN_ROOM + SIZES.body * LEADING * (block.detail ? 2 : 1) + SIZES.body;
+      if (y - room < margins.bottom + foot) newPage();
+      y -= SIGN_ROOM;
+      const center = margins.left + (page.getWidth() - margins.left - margins.right) / 2;
+      page.drawLine({
+        start: { x: center - SIGN_LINE / 2, y },
+        end: { x: center + SIGN_LINE / 2, y },
+        thickness: 0.6,
+        color: ink,
+      });
+      y -= SIZES.body * 0.4;
+      for (const [text, font] of [
+        [block.name, bold],
+        [block.detail ?? "", regular],
+      ] as const) {
+        const line = writable(font, text);
+        if (!line) continue;
+        const width = font.widthOfTextAtSize(line, SIZES.body);
+        page.drawText(line, { x: center - width / 2, y: y - SIZES.body, size: SIZES.body, font, color: ink });
+        y -= SIZES.body * LEADING;
+      }
+      y -= SIZES.body * 0.45;
     } else {
       lines(block.text, regular, SIZES.body, block.indent ? INDENT : 0);
       y -= SIZES.body * 0.45;

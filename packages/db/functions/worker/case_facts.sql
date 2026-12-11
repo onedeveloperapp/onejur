@@ -39,6 +39,15 @@ as $$
                                         from cases.client_link_state l where l.case_id = c.id and l.opened_at is not null
                                         order by l.opened_at limit 1))
                 from cases.needs n where n.case_id = c.id),
+      -- The papers the client signs (parity CA-047), counted by where they stand; a cancelled one counts in none.
+      'papers', (select jsonb_build_object(
+                   'total', count(*) filter (where x.state <> 'cancelled'),
+                   'issuing', count(*) filter (where x.state = 'issuing'),
+                   'incomplete', count(*) filter (where x.state = 'incomplete'),
+                   'failed', count(*) filter (where x.state = 'failed'),
+                   'issued', count(*) filter (where x.state = 'issued'),
+                   'held_since', min(x.state_since) filter (where x.state in ('incomplete', 'failed')))
+                 from docs.case_papers x where x.case_id = c.id),
       'closed', case when c.stage in ('closed', 'refused')
                      then jsonb_build_object('by_one', c.closed_by_one, 'acknowledged', c.close_acked_at is not null)
                 end

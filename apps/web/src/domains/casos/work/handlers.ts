@@ -3,12 +3,83 @@
 import type { ScriptDocumentKind } from "@onejur/rules/area-script";
 import { caseFactsOf, caseState } from "@onejur/rules/caso";
 import { CHECK_TASK, checkBriefing, checkOutcomeOf, type CheckOutcome } from "@onejur/rules/conferencia";
+import { newVerifyCode, verifyUrlFor } from "@onejur/documents/codes";
+import { blankPaper, writeOnPaper, type KeptPaper, type PaperMeasure } from "@onejur/documents/letterhead";
+import { measureFile } from "@onejur/documents/measure";
+import { STAMP_BAND, stampVerification } from "@onejur/documents/stamp";
+import { powerOfAttorney, type Attorney, type Grantor } from "@onejur/rules/papeis";
 import type { TransactionSql } from "postgres";
 import { runForJob } from "../../../infra/ai.ts";
 import { objectReader, storeFailure } from "../../../infra/storage.ts";
 import { DeferError, type Handler } from "../../../infra/worker/types.ts";
 
 export const handlers: Record<string, Handler> = {
+  "cases.advance":
+    async ({ job, log }) =>
+    async (tx) => {
+      const [row] = await tx<{ n: number }[]>`select worker.case_advance(${job.key}::uuid) as n`;
+      if (row && row.n > 0) log("case_advanced", { case: job.key, papers: row.n });
+    },
+
+  // The paper filled by the rule from the record (never the AI's), written on the firm's paper with room at each
+  // page's foot for the stamp, stamped with the code and the address to check it, its place reserved before its bytes
+  // are written, and its measure and its version recorded in the job's last transaction. Nothing of the person reaches
+  // a log: ids and codes only.
+  "docs.papers_issue": async ({ job, sql, signal, log }) => {
+    const id = job.key;
+    const [row] = await sql<{ t: PaperTarget | null }[]>`select worker.paper_target(${id}::uuid) as t`;
+    const target = row?.t;
+    if (!target) return;
+    const notIssued = (missing: string[], problem: string | null) => async (tx: TransactionSql) => {
+      await tx`select worker.paper_not_issued(${id}::uuid, ${missing}::text[], ${problem})`;
+      log("paper_not_issued", { paper: id, missing, problem });
+    };
+    const filled = powerOfAttorney({
+      grantor: target.grantor,
+      attorneys: target.attorneys,
+      firm: target.firm,
+      day: todayInBrasilia(),
+    });
+    if (!filled.ok) return notIssued(filled.missing, null);
+    const origin = process.env.APP_ORIGIN?.trim().replace(/\/+$/u, "");
+    // A document whose code points nowhere is not issued: it waits, failed with the code, for the app's address.
+    if (!origin) return notIssued([], "origin_missing");
+
+    const store = objectReader(target.letterhead?.bucket);
+    let paper: KeptPaper;
+    if (target.letterhead) {
+      const read = await store.read(target.letterhead.path, signal);
+      if (!read.ok) throw storeFailure(read.code);
+      paper = { pdf: read.bytes, first: target.letterhead.first, rest: target.letterhead.rest };
+    } else {
+      paper = await blankPaper();
+    }
+    const code = newVerifyCode();
+    const title = `${filled.title} · Caso ${target.case_number}`;
+    const text = await writeOnPaper(paper, filled.blocks, { title, producer: "OneJur" }, { foot: STAMP_BAND });
+    const pdf = await stampVerification(
+      text,
+      { firm: target.firm.name, code, url: verifyUrlFor(origin, code) },
+      {
+        at: { first: paper.first.margins.bottom, rest: paper.rest.margins.bottom },
+        left: { first: paper.first.margins.left, rest: paper.rest.margins.left },
+      },
+    );
+    const measure = await measureFile(pdf);
+    const [place] = await sql<{ file_id: string; path: string }[]>`
+      select * from worker.paper_reserve(${id}::uuid, ${pdf.byteLength})`;
+    // Cancelled, or issued by another try, while this one wrote.
+    if (!place) return;
+    const wrote = await objectReader().write(place.path, pdf, "application/pdf", signal);
+    if (!wrote.ok) throw storeFailure(wrote.code);
+    log("paper_written", { paper: id, pages: measure.pages, bytes: measure.bytes });
+    return async (tx) => {
+      await tx`select worker.file_measured(${place.file_id}::uuid, ${measure.sha256}, ${measure.bytes},
+        ${measure.detectedMime}, ${measure.pages})`;
+      await tx`select worker.paper_issued(${id}::uuid, ${place.file_id}::uuid, ${code}, ${title})`;
+    };
+  },
+
   "cases.state": async ({ job, sql, log }) => {
     const [row] = await sql<{ f: { org_id: string; rev: string | number; facts: unknown } | null }[]>`
       select worker.case_facts(${job.key}::uuid) as f`;
@@ -168,3 +239,16 @@ const REJECTED: Record<string, string> = {
 /** Today in Brasília, as YYYY-MM-DD. */
 const todayInBrasilia = (now: Date = new Date()): string =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);
+
+/** What the worker issues a paper from (worker.paper_target). */
+interface PaperTarget {
+  org_id: string;
+  case_id: string;
+  case_number: number;
+  kind: string;
+  model: string;
+  firm: { name: string; society: { uf: string; number: string } | null };
+  letterhead: { bucket: string; path: string; first: PaperMeasure; rest: PaperMeasure } | null;
+  grantor: Grantor;
+  attorneys: Attorney[];
+}

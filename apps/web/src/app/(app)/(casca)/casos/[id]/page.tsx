@@ -21,6 +21,7 @@ import {
   casesRefusals,
   casesWords as t,
   readCaseDocuments,
+  readCasePapers,
   readCaseTop,
   type CaseTop,
 } from "../../../../../domains/casos/index.ts";
@@ -35,6 +36,7 @@ import { liveWords } from "../../../../../ui/live-words.ts";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { StateLine } from "../../../../../ui/state-line.tsx";
 import { DocumentsCard } from "./documents-card.tsx";
+import { PapersCard } from "./papers-card.tsx";
 import { LinkCard } from "./link-card.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
 
@@ -270,7 +272,10 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   const top = read.top;
   if (!top) notFound();
   // The documents are their own read: when it fails, only their card says so.
-  const needs = await readCaseDocuments(claims, id).catch(() => null);
+  const [needs, papers] = await Promise.all([
+    readCaseDocuments(claims, id).catch(() => null),
+    readCasePapers(claims, id).catch(() => null),
+  ]);
   const who = top.people
     .filter((p) => p.role === "author")
     .map((p) => p.name)
@@ -295,6 +300,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       <Top top={top} />
       <ClientLink top={top} />
       <DocumentsCard caseId={top.id} needs={needs} />
+      {papers === null || papers.length > 0 || top.state?.why === "documents_done" ? (
+        <PapersCard caseId={top.id} papers={papers} />
+      ) : null}
       <div className="grid gap-6 lg:grid-cols-2">
         <People top={top} />
         <Summary top={top} />

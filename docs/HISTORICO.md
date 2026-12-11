@@ -1885,3 +1885,44 @@ página dizendo que a procuração vem a seguir e o caso passando ao OneJur. Ele
 - o pedido cuja conferência falhou dizia "O OneJur está conferindo" enquanto o arquivo pedia uma decisão: agora espera
   o escritório, contado uma vez só nos fatos do caso, e o cartão não diz que o OneJur pode ter errado onde ele não
   decidiu.
+
+## F3, a procuração no papel timbrado e o código que a confere (0053), 2026-12-11
+
+O quarto corte de F3, a primeira metade do pronto 3 ("a procuração sai no papel timbrado e o cliente assina"): o
+OneJur emite a procuração sozinho, e qualquer pessoa confere o que ele emitiu. A assinatura vem no corte seguinte. O
+que está:
+
+- **O banco** (`0053_os_papeis_do_caso`): `docs.issued_documents`, cada versão do que o OneJur emite, com o código
+  público de 12 caracteres, o hash dos bytes e a versão que ela substitui, nunca apagada (retirada com quem e por quê);
+  `docs.case_papers`, os papéis que o cliente assina, um por pessoa e tipo (por ora a procuração), emitindo, emitido,
+  faltando um dado (com o que falta), não emitido (com o código) ou cancelado, que fica cancelado.
+- **O avanço** (`cases.advance`, `worker.case_advance`): quando todos os documentos essenciais do cliente estão
+  aceitos, uma procuração para cada autor, escrita uma vez; o pedido que mudou de estado pede o avanço; a procuração
+  que esperava um dado é tentada de novo só quando o cadastro já o tem (`private.paper_ready`), e a rede de cada hora
+  pega o caso que ficou para trás.
+- **A emissão** (`docs.papers_issue`, na raia render): a regra `@onejur/rules/papeis` preenche a procuração geral da
+  plataforma com o cadastro (palavras neutras para a pessoa, a cláusula especial só quando o caso diz a ação e contra
+  quem) ou diz o que falta (o CPF, o endereço completo, quem assina pelo escritório com o registro na OAB); o texto vai
+  ao papel timbrado confirmado do escritório (uma folha A4 em branco até ele ter um), com espaço no pé de cada página
+  para o selo, que leva o código, o endereço para conferir e o QR (`@onejur/documents/stamp`); o PDF é guardado pela
+  reserva, como o do timbrado, e a versão gravada com o hash. Sem o endereço do app (`APP_ORIGIN`), a procuração não
+  sai e o cartão diz por quê.
+- **O cartão** "Papéis para assinar" no caso, que aparece quando há papel ou quando os documentos acabaram: o que
+  espera o escritório primeiro (o que falta, com o caminho para a Equipe quando falta quem assina; tentar de novo), o
+  trabalho do OneJur, e a procuração emitida com o PDF, o código e a linha que pede conferir os dados; cancelar pede o
+  motivo.
+- **A regra** `caso-v1` lê os papéis: faltando dado ou não emitido, o caso fica com o escritório; emitindo, com o
+  OneJur; emitida, o envio para assinar vem a seguir.
+- **A página** `/verificar` e `/verificar/[código]`, no layout leve, fora dos buscadores e sem referrer: o escritório
+  que emitiu por meio do OneJur, o tipo, a versão, o dia, se foi retirada ou substituída, e a comparação do arquivo
+  que a pessoa tem, feita no navegador dela, sem o título nem o conteúdo.
+- **O VPS**: o passo `origem` de `scripts/vps/preparar.mjs` dá ao trabalhador de desenvolvimento o `APP_ORIGIN` do
+  `.env.local` (o servidor desta máquina, onde rodam os passeios).
+
+Testes: pgTAP `cases/papeis.sql` (36, com dois escritórios), a regra dos papéis (4) e a do caso (33), o código e o selo
+(`@onejur/documents`, 40 ao todo), a porta dos comandos.
+
+Fica para depois, anotado: os modelos do escritório para a procuração e o contrato (F5, com a biblioteca), as
+declarações de residência e de hipossuficiência, o menor assinando junto, a versão nova de um papel emitido quando o
+cadastro muda, retirar uma versão pela tela, a linha de atenção do papel com dado faltando e o registro no
+`ops.work_ledger`; a procuração geral é provisória até a revisão do curador (D23).

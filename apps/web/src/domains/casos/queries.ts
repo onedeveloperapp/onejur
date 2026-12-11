@@ -202,6 +202,41 @@ export interface CaseNeed {
   documents: CaseDocument[];
 }
 
+export type PaperState = "issuing" | "incomplete" | "issued" | "failed" | "cancelled";
+export type PaperMissing = "grantor_cpf" | "grantor_address" | "attorneys";
+
+/** A paper a client of the case signs (parity CA-047), with the version issued and its public code. */
+export interface CasePaper {
+  id: string;
+  kind: "power_of_attorney";
+  model: string;
+  state: PaperState;
+  state_since: string;
+  missing: PaperMissing[] | null;
+  problem: string | null;
+  person: string;
+  person_id: string;
+  cancelled_by: string | null;
+  cancel_reason: string | null;
+  document: {
+    id: string;
+    code: string;
+    version: number;
+    issued_at: string;
+    state: "issued" | "revoked";
+    file: { name: string; bucket: string; path: string; state: string };
+  } | null;
+}
+
+/** The papers card of a case, in one read. */
+export async function readCasePapers(claims: Claims, id: string): Promise<CasePaper[]> {
+  const { results } = await read(
+    claims,
+    (tx) => [tx<{ papers: CasePaper[] }[]>`select api.case_papers(${id}::uuid) as papers`] as const,
+  );
+  return results[0][0]?.papers ?? [];
+}
+
 /** The documents card of a case: what it asks and what answered, in one read. */
 export async function readCaseDocuments(claims: Claims, id: string): Promise<CaseNeed[]> {
   const { results } = await read(

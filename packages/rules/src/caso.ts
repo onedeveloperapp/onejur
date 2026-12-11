@@ -92,6 +92,20 @@ export const NO_NEEDS: NeedsFacts = {
   dispensableUntil: null,
 };
 
+/** The papers the client signs, counted by where they stand (parity CA-047); a cancelled one counts in none. */
+export interface PapersFacts {
+  total: number;
+  issuing: number;
+  /** Waiting for a fact the record lacks: the firm gives it. */
+  incomplete: number;
+  failed: number;
+  issued: number;
+  /** Since when the oldest paper waits for the firm (incomplete or failed). */
+  heldSince: string | null;
+}
+
+export const NO_PAPERS: PapersFacts = { total: 0, issuing: 0, incomplete: 0, failed: 0, issued: 0, heldSince: null };
+
 /** What the rule reads of a case: ids and instants, never a person's words. */
 export interface CaseFacts {
   stage: CaseStage;
@@ -104,6 +118,8 @@ export interface CaseFacts {
   minors: number;
   link: LinkFacts;
   needs: NeedsFacts;
+  /** Optional for facts read before the papers existed: none. */
+  papers?: PapersFacts;
   /** Set when the case ended: whether OneJur ended it and whether a person of the firm acknowledged it. */
   closed: { byOne: boolean; acknowledged: boolean } | null;
 }
@@ -190,6 +206,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
 
   const lines: CaseLine[] = [];
   const needs = facts.needs;
+  const papers = facts.papers ?? NO_PAPERS;
   const nowMs = Date.parse(now);
   const later = (a: string | null, b: string | null) =>
     a === null ? b : b === null ? a : Date.parse(a) >= Date.parse(b) ? a : b;
@@ -281,6 +298,45 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
     holder = "platform";
     why = "documents_checking";
     since = facts.stageSince;
+  } else if (papers.incomplete > 0 || papers.failed > 0) {
+    // A paper the client signs waits for the firm: a fact the record lacks, or an issue that failed.
+    const incomplete = papers.incomplete > 0;
+    holder = "firm";
+    why = incomplete ? "wait:paper_incomplete" : "wait:paper_failed";
+    since = papers.heldSince ?? facts.stageSince;
+    lines.unshift({
+      kind: "holds",
+      owner: "firm",
+      code: incomplete ? "paper_incomplete" : "paper_failed",
+      tab: "documentos",
+      card: "papeis",
+      since,
+    });
+  } else if (papers.issuing > 0) {
+    holder = "platform";
+    why = "papers_issuing";
+    since = facts.stageSince;
+    lines.push({
+      kind: "doing",
+      owner: "platform",
+      code: "papers_issuing",
+      tab: "documentos",
+      card: "papeis",
+      since: null,
+    });
+  } else if (papers.issued > 0) {
+    // The papers are issued: sending them to be signed is OneJur's next step.
+    holder = "platform";
+    why = "papers_issued";
+    since = facts.stageSince;
+    lines.push({
+      kind: "will",
+      owner: "platform",
+      code: "signature_next",
+      tab: "documentos",
+      card: "papeis",
+      since: null,
+    });
   } else {
     // Everything the case asks is settled: what comes next is OneJur's (the papers the client signs).
     holder = "platform";
@@ -357,7 +413,25 @@ export function caseFactsOf(raw: unknown): CaseFacts | null {
       expiresAt: iso(link.expires_at),
     },
     needs: needsOf(r.needs, iso, count),
+    papers: papersOf(r.papers, iso, count),
     closed: closed ? { byOne: closed.by_one === true, acknowledged: closed.acknowledged === true } : null,
+  };
+}
+
+function papersOf(
+  raw: unknown,
+  iso: (value: unknown) => string | null,
+  count: (value: unknown) => number,
+): PapersFacts {
+  if (!raw || typeof raw !== "object") return NO_PAPERS;
+  const p = raw as Record<string, unknown>;
+  return {
+    total: count(p.total),
+    issuing: count(p.issuing),
+    incomplete: count(p.incomplete),
+    failed: count(p.failed),
+    issued: count(p.issued),
+    heldSince: iso(p.held_since),
   };
 }
 

@@ -4,7 +4,14 @@
 // through the cases' commands, which the database checks again. The token goes back to the person's screen this once
 // and is never kept here.
 import { revalidatePath } from "next/cache";
-import { decideDocument, endClientLink, makeClientLink, markLinkSent } from "../../../../../domains/casos/index.ts";
+import {
+  cancelPaper,
+  decideDocument,
+  endClientLink,
+  makeClientLink,
+  markLinkSent,
+  retryPaper,
+} from "../../../../../domains/casos/index.ts";
 
 export type LinkOutcome<T> = { ok: true; data: T } | { ok: false; code: string };
 
@@ -40,4 +47,20 @@ export async function decideDocumentAction(
   if (!decided.ok) return { ok: false, code: decided.code };
   revalidatePath(`/casos/${caseId}`);
   return { ok: true, data: decided.data };
+}
+
+/** A person asks a paper issued again, after giving what it lacked or after a failure (parity CA-047). */
+export async function retryPaperAction(caseId: string, paper: string): Promise<LinkOutcome<null>> {
+  const done = await retryPaper({ paper });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: null };
+}
+
+/** A person cancels a paper of the case with the reason; it stays cancelled (parity CA-047). */
+export async function cancelPaperAction(caseId: string, paper: string, reason: string): Promise<LinkOutcome<null>> {
+  const done = await cancelPaper({ paper, reason });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: null };
 }

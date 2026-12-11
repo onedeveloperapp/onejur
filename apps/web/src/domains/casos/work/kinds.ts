@@ -40,4 +40,30 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [10, 60, 300],
   },
+  {
+    // What a case's facts make due (docs/PLANO.md 4.5, case-advance; parity CA-047, CA-048): once the client's
+    // essential documents are all accepted, a power of attorney for each claimant, and a paper that waited for a fact
+    // tried again once the record has it (worker.case_advance). Enqueued when a need moves (E); the hourly net asks
+    // again every case left behind. Keyed by the case.
+    kind: "cases.advance",
+    lane: "core",
+    trigger: "E",
+    reconciler: "worker.reconcile_case_advance",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [10, 60, 300],
+  },
+  {
+    // A paper of a case issued on the firm's paper (parity CA-047, CA-058): the platform's model filled by the rule
+    // (@onejur/rules/papeis), or what the record lacks said; written on the firm's letterhead (a blank sheet until it
+    // has one), stamped with its public code on every page, stored, and its version recorded. Keyed by the paper; the
+    // hourly net asks again every paper being issued with no job.
+    kind: "docs.papers_issue",
+    lane: "render",
+    trigger: "E",
+    reconciler: "worker.reconcile_paper_issue",
+    leaseSeconds: 120,
+    maxAttempts: 3,
+    backoffSeconds: [30, 120],
+  },
 ];

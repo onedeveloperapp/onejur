@@ -7,6 +7,7 @@ import {
   caseFactsOf,
   caseState,
   NO_NEEDS,
+  NO_PAPERS,
   type NeedsFacts,
   stepOf,
 } from "./caso.ts";
@@ -154,6 +155,46 @@ describe("caseState", () => {
       line: "papers_next",
     },
     {
+      name: "a paper the record cannot fill waits for the firm",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: { ...NO_PAPERS, total: 1, incomplete: 1, heldSince: day(2) },
+      }),
+      now: day(3),
+      holder: "firm",
+      why: "wait:paper_incomplete",
+      line: "paper_incomplete",
+    },
+    {
+      name: "a paper whose issue failed waits for the firm",
+      facts: facts({ link: openLink, needs: { ...NO_NEEDS, total: 2 }, papers: { ...NO_PAPERS, total: 1, failed: 1 } }),
+      now: day(3),
+      holder: "firm",
+      why: "wait:paper_failed",
+      line: "paper_failed",
+    },
+    {
+      name: "a paper being issued is OneJur's work",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: { ...NO_PAPERS, total: 1, issuing: 1 },
+      }),
+      now: day(3),
+      holder: "platform",
+      why: "papers_issuing",
+      line: "papers_issuing",
+    },
+    {
+      name: "the papers issued: sending them to be signed comes next",
+      facts: facts({ link: openLink, needs: { ...NO_NEEDS, total: 2 }, papers: { ...NO_PAPERS, total: 1, issued: 1 } }),
+      now: day(3),
+      holder: "platform",
+      why: "papers_issued",
+      line: "signature_next",
+    },
+    {
       name: "a case that asks nothing needs no link to go on",
       facts: facts({ needs: NO_NEEDS }),
       now: day(0),
@@ -243,6 +284,7 @@ describe("caseFactsOf", () => {
       minors: 1,
       link: { state: "open", made_at: opened, sent_at: opened, opened_at: null, expires_at: opened },
       needs: { total: 2, essential_owed: 2, owed_since: opened },
+      papers: { total: 1, incomplete: 1, held_since: opened },
       closed: null,
     });
     assert.deepEqual(
@@ -252,6 +294,7 @@ describe("caseFactsOf", () => {
         authors: 2,
         minors: 1,
         link: { state: "open", madeAt: day(0), sentAt: opened, openedAt: null, expiresAt: opened },
+        papers: { ...NO_PAPERS, total: 1, incomplete: 1, heldSince: opened },
       }),
     );
   });

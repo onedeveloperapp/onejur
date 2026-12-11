@@ -1,7 +1,7 @@
 -- The state of a need, from the documents that answer it (parity CA-036, CA-037): accepted once one was accepted; to
 -- decide while one waits for a person, a check that failed included; checking or sending while one is on its way; refused with the newest refusal's
 -- reason when that is all there is; owed, or the not_have the client said, when nothing answers it. Points at the
--- document that gave its state. Moves state_since only when the state changes.
+-- document that gave its state. Moves state_since only when the state changes, and then asks the case's advance.
 create or replace function private.need_sync(p_need uuid) returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -32,6 +32,10 @@ begin
     state_since = case when state is distinct from v_state then now() else state_since end
   where id = n.id and (state, document_id, reason) is distinct from
         (v_state, d.id, case when v_state = 'refused' then d.reason end);
+  -- A need that moved may make the case's papers due (worker.case_advance).
+  if found and v_state is distinct from n.state then
+    perform private.enqueue('cases.advance', n.case_id::text, n.org_id);
+  end if;
   return v_state;
 end
 $$;

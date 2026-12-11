@@ -15,7 +15,7 @@ import {
   type PDFPage,
 } from "pdf-lib";
 
-import { LEAST_MARGIN, readPdfPaper, writeOnPaper, type PaperBlock } from "@onejur/documents/letterhead";
+import { blankPaper, LEAST_MARGIN, readPdfPaper, writeOnPaper, type PaperBlock } from "@onejur/documents/letterhead";
 
 /**
  * The firm's paper copied from a PDF of it (parity ID-033, IA-062): measured, the text of a document taken out of it
@@ -197,5 +197,34 @@ describe("text on the firm's paper", () => {
       { title: "Exemplo", producer: "Escritório Exemplo" },
     );
     assert.equal((await PDFDocument.load(written)).getPageCount(), 1);
+  });
+
+  it("keeps room at the foot of every page for the stamp, so the same text takes more pages", async () => {
+    const read = await readPdfPaper(await paper());
+    assert.ok(read.ok);
+    const kept = { pdf: read.pdf, first: read.first, rest: read.rest };
+    const meta = { title: "Exemplo", producer: "OneJur" };
+    const without = await PDFDocument.load(await writeOnPaper(kept, SAMPLE, meta));
+    const roomy = await PDFDocument.load(await writeOnPaper(kept, SAMPLE, meta, { foot: 300 }));
+    assert.ok(roomy.getPageCount() > without.getPageCount(), `${roomy.getPageCount()} > ${without.getPageCount()}`);
+  });
+
+  it("writes where a person signs, and a firm with no letterhead yet gets a blank A4 sheet", async () => {
+    const blank = await blankPaper();
+    const sheet = await PDFDocument.load(blank.pdf);
+    assert.equal(sheet.getPageCount(), 1);
+    assert.equal(Math.round(sheet.getPage(0).getWidth()), 595);
+    const blocks: PaperBlock[] = [
+      { kind: "title", text: "PROCURAÇÃO" },
+      ...Array.from({ length: 30 }, () => ({ kind: "paragraph" as const, text: PIECE })),
+      { kind: "signature", name: "Maria da Silva Exemplo", detail: "CPF 529.982.247-25" },
+    ];
+    const written = await writeOnPaper(blank, blocks, { title: "Procuração", producer: "OneJur" }, { foot: 56 });
+    const pdf = await PDFDocument.load(written);
+    assert.ok(pdf.getPageCount() >= 1);
+    assert.deepEqual(
+      await writeOnPaper(blank, blocks, { title: "Procuração", producer: "OneJur" }, { foot: 56 }),
+      written,
+    );
   });
 });

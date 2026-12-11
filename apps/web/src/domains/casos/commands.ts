@@ -86,6 +86,23 @@ export const decideDocument = action(
   },
 );
 
+/** A person asks a paper issued again: one that waited for a fact (after giving it) or whose issue failed. */
+export const retryPaper = action(z.object({ paper: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ state: "issuing" }[]>`select api.paper_retry(${input.paper}::uuid) as state`;
+  return { state: row?.state ?? "issuing" };
+});
+
+/** A person cancels a paper of the case, with the reason: it stays cancelled (parity CA-047). */
+export const cancelPaper = action(
+  z.object({ paper: z.uuid(), reason: z.string().trim().max(400) }),
+  async (input, { tx }) => {
+    const [row] = await tx<
+      { state: "cancelled" }[]
+    >`select api.paper_cancel(${input.paper}::uuid, ${input.reason}) as state`;
+    return { state: row?.state ?? "cancelled" };
+  },
+);
+
 // ---------- The client's commands by the link's token (parity CA-071) ----------
 // The app's server role runs them, never a session; the token is resolved once by the database, which answers the
 // same refusal (link_closed) for any token that opens nothing now.

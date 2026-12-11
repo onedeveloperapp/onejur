@@ -37,3 +37,20 @@ grant execute on function
   worker.reconcile_case_document_decided(),
   worker.reconcile_case_document_check()
 to app_worker;
+-- The papers a client signs and what OneJur issues (parity CA-047, CA-058, CA-059): read by a person of the firm
+-- through the card's definer read and under the policies; written only by the worker (the advance and the issue) and
+-- by a person's retry or cancel; checked by anybody through the app's server role.
+grant select on docs.case_papers, docs.issued_documents to authenticated;
+grant execute on function api.case_papers(uuid) to authenticated;
+grant execute on function api.paper_retry(uuid) to authenticated;
+grant execute on function api.paper_cancel(uuid, text) to authenticated;
+grant execute on function api.verify_document(text) to app_server;
+grant execute on function
+  worker.case_advance(uuid),
+  worker.paper_target(uuid),
+  worker.paper_reserve(uuid, bigint),
+  worker.paper_issued(uuid, uuid, text, text),
+  worker.paper_not_issued(uuid, text[], text),
+  worker.reconcile_case_advance(),
+  worker.reconcile_paper_issue()
+to app_worker;

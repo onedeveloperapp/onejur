@@ -90,6 +90,12 @@ const CALLS: Record<string, Call> = {
     kind: "loader",
     run: (d, who) => fn(d, "documentos.readFileToOpen")(who, randomUUID()),
   },
+  "documentos.readVerification": {
+    kind: "loader",
+    run: async (d) => {
+      expect(await fn(d, "documentos.readVerification")("ABCDEFGHJKMN")).toBeNull();
+    },
+  },
   "documentos.reserveUpload": {
     kind: "action",
     run: async (d, _who, made) => {
@@ -1323,6 +1329,24 @@ const CALLS: Record<string, Call> = {
         code?: string;
       };
       expect(decided).toMatchObject({ ok: false, code: "document_not_found" });
+    },
+  },
+  "casos.readCasePapers": { kind: "loader", run: (d, who) => fn(d, "casos.readCasePapers")(who, randomUUID()) },
+  "casos.retryPaper": {
+    kind: "action",
+    run: async (d) => {
+      const tried = (await fn(d, "casos.retryPaper")({ paper: randomUUID() })) as { ok: boolean; code?: string };
+      expect(tried).toMatchObject({ ok: false, code: "paper_not_found" });
+    },
+  },
+  "casos.cancelPaper": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.cancelPaper")({ paper: randomUUID(), reason: "Não é mais preciso." })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "paper_not_found" });
     },
   },
   "casos.startLinkUpload": {

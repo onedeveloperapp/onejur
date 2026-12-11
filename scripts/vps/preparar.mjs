@@ -4,7 +4,7 @@
  * commit of the repository (origin/main unless --ref says otherwise) and never a file of the working tree:
  *
  *   node scripts/vps/preparar.mjs --host 187.53.106.93 [--key ~/.ssh/one_vps] [--ref origin/main] [--env dev]
- *     [--steps base,projeto,onejur,segredos,cofre,ia,chave-ci,entrega]
+ *     [--steps base,projeto,onejur,segredos,cofre,ia,origem,chave-ci,entrega]
  *
  * base      the shared base (infra/vps/preparar.sh base): updates, SSH by key only, the firewall, Docker without root
  * projeto   the user onejur with its own Docker without root (preparar.sh projeto onejur)
@@ -18,6 +18,9 @@
  * ia        the AI providers of the development worker: ANTHROPIC_API_KEY and GEMINI_API_KEY from apps/web/.env.local
  *           where it has them, else AI_FAKE_PROVIDER=1, the stand-in the plan runs every task on until the U7 key
  *           (docs/PLANO.md 4.7); the lines written over worker.env's, then the worker recreated to read them
+ * origem    the address of the app (APP_ORIGIN of apps/web/.env.local), written over worker.env's line, then the worker
+ *           recreated: what OneJur issues prints it with the code to check (parity CA-058) and the e-mails link to it.
+ *           In development it is the machine's own server, where the walks run
  * chave-ci  a new deploy key for the CI's dev job, its public half bound to `receber.sh <env>` for onejur, its private
  *           half and the server's host key written to the repository's secrets, then the private half deleted here
  * entrega   the worker of the commit built here and delivered through receber.sh, as the dev job does after a push
@@ -39,7 +42,7 @@ const key = value("--key", "~/.ssh/one_vps").replace(/^~/u, os.homedir());
 const ref = value("--ref", "origin/main");
 const env = value("--env", "dev");
 const REPO = "onedeveloperapp/onejur";
-const ALL = ["base", "projeto", "onejur", "segredos", "cofre", "ia", "chave-ci", "entrega"];
+const ALL = ["base", "projeto", "onejur", "segredos", "cofre", "ia", "origem", "chave-ci", "entrega"];
 const steps = value("--steps", ALL.join(",")).split(",");
 
 if (!host || !/^[\w.-]+$/u.test(host)) fail("--host is the server's address.");
@@ -210,6 +213,22 @@ if (steps.includes("ia")) {
       `ia: ${keys.length ? keys.map(([n]) => n).join(" and ") : "the stand-in"}; worker.env holds ${names.trim()}; the worker was recreated.`,
     ),
   );
+}
+
+if (steps.includes("origem")) {
+  if (env !== "dev") fail("The address of staging and production is the project's domain: F9 brings it.");
+  const origin = readEnv("APP_ORIGIN").replace(/\/+$/u, "");
+  if (!/^https?:\/\/[\w.-]+(:\d+)?$/u.test(origin))
+    fail("APP_ORIGIN is an address with no path, as http://localhost:3201.");
+  await ssh(
+    `umask 077 && f=${envFile} && { grep -v '^APP_ORIGIN=' "$f" || true; cat; } > "$f.next" && ` +
+      `chown onejur:onejur "$f.next" && chmod 600 "$f.next" && mv "$f.next" "$f" && ` +
+      `cd /opt/onejur/${env} && uid=$(id -u onejur) && runuser -u onejur -- env HOME=/home/onejur XDG_RUNTIME_DIR=/run/user/$uid ` +
+      `docker compose --project-directory /opt/onejur/${env} -f /opt/onejur/${env}/compose.yml up -d --no-deps --force-recreate worker >/dev/null 2>&1 && ` +
+      `cut -d= -f1 "$f" | tr '\\n' ' '`,
+    `APP_ORIGIN=${origin}\n`,
+    { quiet: true },
+  ).then((names) => console.log(`origem: ${origin}; worker.env holds ${names.trim()}; the worker was recreated.`));
 }
 
 if (steps.includes("chave-ci")) {

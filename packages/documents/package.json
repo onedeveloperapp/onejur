@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The firm's files as bytes: what a file is by its first bytes, its measure (hash, size, type, pages of a PDF), the brand's rule and the firm's letterhead copied as its paper.",
+  "description": "The firm's files as bytes: what a file is by its first bytes, its measure (hash, size, type, pages of a PDF), the brand's rule, the firm's letterhead copied as its paper, and the public code and stamp of what OneJur issues.",
   "engines": {
     "node": "24.x"
   },
@@ -15,13 +15,19 @@
     "./letterhead": "./src/letterhead.ts",
     "./letterhead-docx": "./src/letterhead-docx.ts",
     "./docx-text": "./src/docx-text.ts",
-    "./office": "./src/office.ts"
+    "./office": "./src/office.ts",
+    "./codes": "./src/codes.ts",
+    "./stamp": "./src/stamp.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts"
+    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts src/codes.test.ts src/stamp.test.ts"
   },
   "dependencies": {
     "fflate": "0.8.4",
-    "pdf-lib": "1.17.1"
+    "pdf-lib": "1.17.1",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@types/qrcode": "1.5.6"
   }
 }
