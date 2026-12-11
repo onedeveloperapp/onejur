@@ -905,3 +905,19 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
 - **Falta**, na assinatura: a medição de uso com os avisos (ID-054), o aviso de fim de período de um plano anual
   (ID-055), os e-mails de assinatura ativa e cancelada (ID-050), suspender e reativar uma assinatura (OP-032) e a
   rodada no sandbox do Asaas, que espera a conta do usuário.
+
+## 2026-12-10 · F1, os e-mails da assinatura
+
+- **Os dois e-mails** (ID-050), pelo caminho dos avisos: cada pessoa que gerencia a conta do escritório (a titular e
+  os administradores, nunca um membro) recebe um quando o checkout é pago, porque com Pix ninguém do escritório está
+  na tela nessa hora, e um quando a assinatura termina, com o motivo: pedido pelo escritório, na hora ou no fim que ele
+  marcou; o pagamento atrasado, quando o fornecedor encerra uma assinatura em atraso; ou só o fim, quando o fornecedor
+  encerra por outro motivo. Uma renovação não manda nada. `private.billing_mail` reserva um por assinatura, tipo e
+  pessoa; o trabalhador lê de novo `worker.billing_mail_facts` e não escreve a quem deixou de gerenciar o escritório.
+  O do fim diz o que o escritório tem depois: o período já pago que segue, uma cortesia com o último dia, ou o piso.
+  Sem `APP_ORIGIN`, o e-mail sai sem o botão, porque diz por si o que aconteceu. `billing/avisos.sql`, 23 asserções; a
+  costura escreve os dois a partir do banco embutido.
+- **A conferência ao vivo** no projeto de desenvolvimento, com um escritório, uma titular e um plano inventados,
+  apagados no fim: um pagamento e depois o fim pelo fornecedor, chegados como o webhook os guardaria; o trabalhador de
+  desenvolvimento os aplicou e mandou os dois e-mails pelo fornecedor em memória, porque a VPS não tem a chave do
+  Resend.
