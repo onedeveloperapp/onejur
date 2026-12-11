@@ -383,6 +383,7 @@
   "client.now.sign": "Falta assinar. Toque em Assinar e siga os passos na página de assinatura.",
   "client.now.signed": "Recebemos a sua assinatura. O escritório segue com o seu caso.",
   "client.sign_title": "Para assinar",
+  "client.sign_done_title": "Assinado",
   "client.sign.kind.power_of_attorney": "Procuração",
   "client.sign.go": "Assinar",
   "client.sign.how": "A assinatura é feita na página de assinatura do escritório. Leva poucos minutos.",

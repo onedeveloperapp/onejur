@@ -300,13 +300,14 @@ async function Paper({
 }) {
   const url = await openUrl(paper);
   const document = paper.document;
+  const signed = paper.envelope?.state === "signed";
   return (
     <li className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="text-text-primary text-base font-bold">{t(`case.papers.kind.${paper.kind}` as CasosKey)}</span>
         <span className="text-text-muted text-xs">{paper.person}</span>
         <Chip tone={STATE_TONE[paper.state]} className="sm:ml-auto">
-          {t(`case.papers.state.${paper.state}` as CasosKey)}
+          {signed ? t("case.sign.state.signed") : t(`case.papers.state.${paper.state}` as CasosKey)}
         </Chip>
       </div>
       <div className="border-grey-100 flex flex-col gap-2 rounded-md border px-3.5 py-3">
@@ -334,7 +335,7 @@ async function Paper({
             <p className="text-text-primary m-0 text-sm font-semibold">
               {t("case.papers.issued", { day: day(document.issued_at) })}
             </p>
-            <p className="text-text-secondary-dark m-0 text-sm">{t("case.papers.check_it")}</p>
+            {signed ? null : <p className="text-text-secondary-dark m-0 text-sm">{t("case.papers.check_it")}</p>}
             <p className="text-text-muted m-0 flex flex-wrap gap-x-3 gap-y-1 text-xs">
               <span>{t("case.papers.code", { code: formatVerifyCode(document.code) })}</span>
               {document.version > 1 ? <span>{t("case.papers.version", { version: document.version })}</span> : null}

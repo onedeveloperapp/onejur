@@ -1975,3 +1975,15 @@ a costura das portas.
 Fica para depois, anotado: conectar a conta ZapSign ou D4Sign na tela e os webhooks dos dois, a fonte do limite da
 D4Sign, o gov.br e o e-Notariado com a conferência de uma pessoa, o menor assinando ao lado de quem o assiste
 (CA-051, CA-052), o arquivo assinado como documento do caso.
+
+Passeio de 11/12, no projeto de desenvolvimento, com o build de produção e o trabalhador do VPS (`f3d3-viva.mjs`, 37 de
+37, nenhum erro nas páginas): a procuração emitida sem conta de assinatura deixa o caso com o escritório, e o cartão
+diz que falta a conta com o caminho para Conexões; conectado o simulador ali, o OneJur manda sozinho, o envelope não
+guarda contato do cliente e o caso espera o cliente. No celular, o link do cliente, só com a marca do escritório, diz
+que falta assinar e leva ao endereço do próprio cliente; assinado no simulador, o arquivo volta com o hash, o PDF
+aberto pelo cartão é o desse hash, a linha do caso diz que a petição vem a seguir, e o link e `/assinar` dizem que a
+assinatura chegou. Com o escritório pedindo que uma pessoa mande, nada sai sozinho; mandado por ela, recusado pelo
+cliente, o caso volta ao escritório e nada é mandado de novo sozinho; mandado de novo, é um envelope novo; cancelado com
+o motivo, o provedor é avisado e o endereço deixa de assinar. Os envios, a assinatura e o cancelamento estão na
+trilha. O passeio achou dois resquícios, corrigidos no mesmo commit: o papel assinado ainda se dizia emitido e pedia
+conferir antes de o cliente assinar, e a seção do link continuava "Para assinar" com tudo assinado.

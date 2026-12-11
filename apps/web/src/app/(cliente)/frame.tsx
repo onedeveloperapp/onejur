@@ -82,7 +82,7 @@ export function Signatures({ signatures, accent }: { signatures: LinkSignature[]
   if (signatures.length === 0) return null;
   const open = signatures.some((s) => s.state === "open");
   return (
-    <Section title={t("client.sign_title")} accent={open ? accent : undefined}>
+    <Section title={open ? t("client.sign_title") : t("client.sign_done_title")} accent={open ? accent : undefined}>
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {signatures.map((s) => (
           <li key={s.id} className="flex flex-col gap-2">
