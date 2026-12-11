@@ -11,7 +11,7 @@ create table tests.pendencias (org_id uuid not null, id text not null, prazo tim
 create function tests.attention_pendencias() returns setof ops.attention_due
 language sql stable as $$
   select p.org_id, 'pendencia', p.id, null::uuid, p.para, null::timestamptz, p.prazo, null::timestamptz,
-         jsonb_build_object('n', length(p.id))
+         jsonb_build_object('n', length(p.id)), null::core.firm_function[]
   from tests.pendencias p
 $$;
 insert into ref.attention_kinds (kind, grp, icon, message_key, predicate)

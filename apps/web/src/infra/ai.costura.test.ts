@@ -1,8 +1,9 @@
 // The executor end to end against the embedded database (docs/PLANO.md F2, "Testes e orçamentos"; parity IA-001 to
 // IA-008): a run through the worker's store and the stand-in provider takes at most two trips to the ledger once its
 // version is in memory; a new reservation of the same content pays nothing; a job whose provider refused the
-// platform's account is deferred without spending its attempt, the provider marked down and its check asked; and the
-// output contract of every task in force is met by the stand-in's answer (lesson of 0294).
+// platform's account is deferred without spending its attempt, the provider marked down and its check asked; the
+// answer of a firm that has a person decide comes back waiting for one, with its line of attention; and the output
+// contract of every task in force is met by the stand-in's answer (lesson of 0294).
 import { FakeChatProvider } from "@onejur/ai/fake";
 import { forgetVersions, missingRequired, runTask } from "@onejur/ai";
 import postgres, { type Sql } from "postgres";
@@ -150,6 +151,27 @@ describe.skipIf(!url)("the AI executor", () => {
     const [run] = await admin<{ status: string; error_code: string }[]>`
       select status, error_code from ai.runs where org_id = ${firmA} and subject_id = 'doc-2'`;
     expect(run).toEqual({ status: "failed", error_code: "provider_account" });
+  });
+
+  it("brings back an answer that waits for a person where the firm has a person decide, never where OneJur does", async () => {
+    await admin`
+      insert into ai.firm_autonomy (org_id, decision, mode) values (${firmA}, 'document_check', 'approval')
+      on conflict (org_id, decision) do update set mode = excluded.mode`;
+    const deps = { store: new SqlRunStore(work), provider: () => fake };
+    const request = {
+      task: "caso.documento.conferencia",
+      lane: "ai-background" as const,
+      input: { arquivo: "rg-9" },
+      subjectType: "file",
+      subjectId: "f-9",
+    };
+    const waits = await runTask(deps, { ...request, orgId: firmA });
+    const acts = await runTask(deps, { ...request, orgId: firmB });
+    expect(waits.kind === "finished" && typeof waits.approval).toBe("string");
+    expect(acts.kind === "finished" && acts.approval).toBeNull();
+    const [line] = await admin<{ kind: string }[]>`
+      select kind from ops.attention where org_id = ${firmA} and subject_type = 'approval'`;
+    expect(line).toEqual({ kind: "ai.approval_waiting" });
   });
 
   it("meets the output contract of every task in force with the stand-in's answer", async () => {

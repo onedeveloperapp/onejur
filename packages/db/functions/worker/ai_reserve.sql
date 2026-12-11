@@ -1,6 +1,8 @@
 -- The first of the two trips of a run (docs/PLANO.md 4.7; parity IA-001, IA-008): answers, in one statement, what the
 -- run may do. `started` with the run's id and the version's (the worker keeps versions in memory); `replayed` with the
--- answer of a run of the same firm, task, version and input that succeeded, so a new reservation never pays twice;
+-- answer of a run of the same firm, task, version and input that succeeded, so a new reservation never pays twice:
+-- a run of its own at no cost (replay_of), weighed like any answer against how the firm takes the task's decision
+-- (approval names the row that waits for a person, shadow says the task only watches);
 -- `refused` with a code (an unknown task, a lane the task does not allow, a person of another firm, no version in
 -- force, the month's quota where a person waits: the domain passes the work to a person); `wait` with a code and an
 -- instant (the provider down, the quota where nobody waits), which the job takes without spending an attempt.
@@ -54,14 +56,22 @@ begin
     return jsonb_build_object('kind', 'refused', 'code', 'version_missing');
   end if;
 
-  select r.id, r.output into v_done
+  select r.id, r.output, r.model into v_done
   from ai.runs r
   where r.org_id = p_org and r.task = p_task and r.version_id = v.id and r.input_hash = p_input_hash
     and r.status = 'succeeded' and r.output is not null
   order by r.finished_at desc
   limit 1;
   if v_done.id is not null then
-    return jsonb_build_object('kind', 'replayed', 'run_id', v_done.id, 'output', v_done.output);
+    insert into ai.runs (org_id, task, version_id, lane, job_id, case_id, subject_type, subject_id, requested_by,
+                         input_hash, status, output, output_until, model, priced, finished_at, replay_of)
+    values (p_org, p_task, v.id, p_lane, p_job_id, p_case_id, p_subject_type, p_subject_id, p_requested_by,
+            p_input_hash, 'succeeded', v_done.output,
+            now() + make_interval(days => coalesce((private.knobs() ->> 'ai_output_days')::int, 30)),
+            v_done.model, true, now(), v_done.id)
+    returning id into v_run;
+    return jsonb_build_object('kind', 'replayed', 'run_id', v_run, 'replay_of', v_done.id, 'output', v_done.output,
+      'approval', private.ai_wait(v_run), 'shadow', t.shadow);
   end if;
 
   if exists (select 1 from ai.provider_health h where h.provider = v.provider and h.down_since is not null) then

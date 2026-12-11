@@ -32,6 +32,9 @@ interface ReservedRow {
   output?: Record<string, unknown>;
   code?: string;
   until?: string;
+  replay_of?: string;
+  approval?: string | null;
+  shadow?: boolean;
 }
 
 interface VersionRow {
@@ -61,7 +64,16 @@ export class SqlRunStore implements RunStore {
     const r = row?.r;
     if (!r) return { kind: "refused", code: "reserve_failed" };
     if (r.kind === "started") return { kind: "started", runId: r.run_id!, versionId: r.version_id! };
-    if (r.kind === "replayed") return { kind: "replayed", runId: r.run_id!, output: r.output ?? {} };
+    if (r.kind === "replayed") {
+      return {
+        kind: "replayed",
+        runId: r.run_id!,
+        replayOf: r.replay_of!,
+        output: r.output ?? {},
+        approval: r.approval ?? null,
+        shadow: r.shadow === true,
+      };
+    }
     if (r.kind === "wait") return { kind: "wait", code: r.code ?? "wait", until: r.until! };
     return { kind: "refused", code: r.code ?? "refused" };
   }
@@ -84,13 +96,29 @@ export class SqlRunStore implements RunStore {
 
   async finish(input: FinishInput): Promise<Finished> {
     const u = input.usage ?? null;
-    const [row] = await this.sql<{ f: { status: Finished["status"]; cost_usd_micros: number; priced: boolean } }[]>`
+    const [row] = await this.sql<
+      {
+        f: {
+          status: Finished["status"];
+          cost_usd_micros: number;
+          priced: boolean;
+          approval: string | null;
+          shadow: boolean | null;
+        };
+      }[]
+    >`
       select worker.ai_finish(${input.runId}, ${input.status},
         ${input.output ? this.sql.json(input.output as Json) : null}, ${input.errorCode ?? null}, ${u?.model ?? null},
         ${u?.tokensIn ?? null}, ${u?.tokensOut ?? null}, ${u?.cacheReadTokensIn ?? null},
         ${u?.cacheWriteTokensIn ?? null}) as f`;
     const f = row!.f;
-    return { status: f.status, costUsdMicros: Number(f.cost_usd_micros), priced: f.priced };
+    return {
+      status: f.status,
+      costUsdMicros: Number(f.cost_usd_micros),
+      priced: f.priced,
+      approval: f.approval ?? null,
+      shadow: f.shadow === true,
+    };
   }
 }
 

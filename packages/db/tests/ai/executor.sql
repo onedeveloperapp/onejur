@@ -58,7 +58,7 @@ select results_eq(
 select tests.as_worker();
 select is(
   worker.ai_finish(tests.id('run1'), 'succeeded', '{"tipo": "rg"}', null, 'claude-sonnet-5-5', 1000, 500, 2000, 400),
-  '{"status": "succeeded", "priced": true, "cost_usd_micros": 8200}'::jsonb,
+  '{"status": "succeeded", "priced": true, "cost_usd_micros": 8200, "approval": null, "shadow": false}'::jsonb,
   'the end prices input, output, cache read and cache write'
 );
 select is(
@@ -85,9 +85,11 @@ select results_eq(
 
 select tests.as_worker();
 select is(
-  worker.ai_reserve(tests.id('firm_a'), 'caso.documento.leitura', repeat('a', 64), 'ai-background'),
-  jsonb_build_object('kind', 'replayed', 'run_id', tests.id('run1'), 'output', '{"tipo": "rg"}'::jsonb),
-  'the same firm, task, version and input is the first answer, with no call'
+  (select x - 'run_id' || jsonb_build_object('own_run', (x ->> 'run_id')::uuid is distinct from tests.id('run1'))
+   from (select worker.ai_reserve(tests.id('firm_a'), 'caso.documento.leitura', repeat('a', 64), 'ai-background') x) s),
+  jsonb_build_object('kind', 'replayed', 'replay_of', tests.id('run1'), 'output', '{"tipo": "rg"}'::jsonb,
+                     'approval', null, 'shadow', false, 'own_run', true),
+  'the same firm, task, version and input is the first answer, with no call, as a run of its own'
 );
 select is(worker.ai_reserve(tests.id('firm_b'), 'caso.documento.leitura', repeat('a', 64), 'ai-interactive') ->> 'kind',
   'started', 'another firm''s identical input is its own run (D29)');
@@ -95,7 +97,7 @@ select tests.keep('run_fake', (worker.ai_reserve(tests.id('firm_a'), 'caso.docum
   'ai-interactive') ->> 'run_id')::uuid);
 select is(
   worker.ai_finish(tests.id('run_fake'), 'succeeded', '{"tipo": "cnh"}', null, 'fake', 10, 5, 0, 0),
-  '{"status": "succeeded", "priced": false, "cost_usd_micros": 0}'::jsonb,
+  '{"status": "succeeded", "priced": false, "cost_usd_micros": 0, "approval": null, "shadow": false}'::jsonb,
   'a model with no price is unpriced, never free'
 );
 select tests.sign_out();

@@ -3,7 +3,9 @@
 -- provider down (the operators told once, ai.provider_check asked in five minutes). A run already closed (its job's
 -- lease ended while the model answered) keeps its status and its lack of answer: only what the late call consumed is
 -- still recorded. The answer stays on the run until output_until (ai_output_days, 30: D10), for a new reservation of
--- the same content to be answered without paying twice; the domain's row is where it lives.
+-- the same content to be answered without paying twice; the domain's row is where it lives. An answer that closes
+-- its run is weighed against how the firm takes the task's decision (private.ai_wait): approval names the row that
+-- waits for a person, and shadow says the task only watches; either way the domain does not apply it now.
 create or replace function worker.ai_finish(
   p_run uuid,
   p_status text,
@@ -24,6 +26,8 @@ declare
   v_provider text;
   v_days int := coalesce((private.knobs() ->> 'ai_output_days')::int, 30);
   v_was_down boolean;
+  v_closed boolean := false;
+  v_approval uuid;
 begin
   if p_status not in ('succeeded', 'failed', 'blocked') then
     raise exception 'run_status_invalid' using errcode = '22023';
@@ -52,6 +56,7 @@ begin
         finished_at = now()
     where id = r.id
     returning * into r;
+    v_closed := true;
   elsif v_used and r.model is null then
     update ai.runs
     set model = p_model, tokens_in = coalesce(p_tokens_in, 0), tokens_out = coalesce(p_tokens_out, 0),
@@ -89,6 +94,11 @@ begin
     end if;
   end if;
 
-  return jsonb_build_object('status', r.status, 'cost_usd_micros', coalesce(v_cost, 0), 'priced', v_cost is not null);
+  if v_closed and r.status = 'succeeded' then
+    v_approval := private.ai_wait(r.id);
+  end if;
+
+  return jsonb_build_object('status', r.status, 'cost_usd_micros', coalesce(v_cost, 0), 'priced', v_cost is not null,
+    'approval', v_approval, 'shadow', (select t.shadow from ai.tasks t where t.key = r.task));
 end
 $$;

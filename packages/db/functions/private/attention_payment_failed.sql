@@ -4,7 +4,7 @@ create or replace function private.attention_payment_failed() returns setof ops.
 language sql stable security definer set search_path = ''
 as $$
   select s.org_id, 'subscription', s.id::text, null::uuid, null::uuid, null::timestamptz, s.grace_until,
-         null::timestamptz, '{}'::jsonb
+         null::timestamptz, '{}'::jsonb, null::core.firm_function[]
   from billing.subscriptions s
   where s.status = 'past_due'
 $$;

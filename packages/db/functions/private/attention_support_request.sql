@@ -4,7 +4,7 @@ create or replace function private.attention_support_request() returns setof ops
 language sql stable security definer set search_path = ''
 as $$
   select r.org_id, 'firm', r.org_id::text, null::uuid, null::uuid, r.requested_at, null::timestamptz,
-         null::timestamptz, '{}'::jsonb
+         null::timestamptz, '{}'::jsonb, null::core.firm_function[]
   from ops.support_requests r
   where r.closed_at is null
     and not exists (

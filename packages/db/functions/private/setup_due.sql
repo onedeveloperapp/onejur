@@ -4,7 +4,7 @@ create or replace function private.setup_due(p_kind text) returns setof ops.atte
 language sql stable security definer set search_path = ''
 as $$
   select f.id, o.subject_type, o.subject_id, null::uuid, o.for_user, o.shows_from, null::timestamptz, null::timestamptz,
-         '{}'::jsonb
+         '{}'::jsonb, null::core.firm_function[]
   from core.firms f
   cross join lateral private.setup_owed(f.id) o
   where o.kind = p_kind

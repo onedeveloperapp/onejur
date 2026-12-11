@@ -1132,3 +1132,31 @@ provedor. Migração 0028.
 - **Sem a chave da U7**, as tarefas rodam no dublê e nenhuma versão unida é publicada; o Gemini é só um nome até a D26
   (registro do provisório: `ia-no-duble`, `gemini-sem-provedor`). A regra E16 deixou de ler como identificador o texto
   entre cifrões marcados de dado (`$prompt$`, `$note$`, `$schema$`, `$json$`).
+
+## 2026-12-11 · F2, o que o OneJur decide sozinho e as aprovações
+
+Pronto quando (seção 6, F2.2; paridade IA-004, IA-014 a IA-021, IA-023): quem decide pelo escritório escolhe, decisão
+por decisão e com o segundo fator, o que o OneJur decide sozinho, e a resposta de uma tarefa que espera uma pessoa fica
+numa fila com a linha do que espera. Migração 0029.
+
+- **O banco**: `ai.tasks` ganhou o teto do operador (`ceiling`, com a parte quando `sampled`), se é revisável, as
+  funções que aprovam e o trabalho que a decisão enfileira (`on_decided`); `ai.autonomy_decisions` (as 25 decisões por
+  etapa, com a tarefa ligada, os modos, o padrão, o módulo e o ato do advogado como dado, e a trava do operador),
+  `ai.firm_autonomy` (a escolha do escritório, marca `autonomia`) e `ai.approvals` (uma linha por resposta que espera,
+  marca `atencao`). O modo efetivo é o mais restrito entre a trava, o teto e a escolha; a amostra sai de
+  `escritório:tarefa:hash da entrada`, de modo que uma nova tentativa e uma resposta reaproveitada caem do mesmo lado.
+  `worker.ai_finish` pesa a resposta (`private.ai_wait`): em sombra, ou fora da amostra, ela vale; senão abre a
+  aprovação, retira a anterior da mesma tarefa e assunto e abre a atenção `ai.approval_waiting` só para as funções que
+  a tarefa nomeia (o tipo de atenção ganhou `for_functions`, guardado pela conferência de hora em hora). Uma resposta
+  reaproveitada é uma execução própria, de custo zero, pesada como as outras. `api.decide_approval` (aprovar como veio
+  ou corrigida, recusar com motivo, devolver com o que mudar só em tarefa revisável) decide uma vez, fecha a atenção e
+  enfileira `on_decided` no mesmo comando; `api.set_autonomy` e `api.firm_autonomy` para o escritório;
+  `admin.autonomy_hold` e `admin.ai_task_ceiling` para o operador, com nota e auditoria. A resposta aprovada fica os
+  mesmos 30 dias da execução. `ai/autonomia.sql`, 70 asserções, com dois escritórios.
+- **O pacote e a costura**: `runTask` devolve `approval` e `shadow`, e o dublê do armazém os simula; a costura confere
+  que, no escritório que pôs a conferência de documentos com uma pessoa, a resposta volta esperando, e no outro não.
+- **A tela** `/settings/autonomia`: uma leitura, as decisões por etapa e depois as de cada módulo que o escritório tem,
+  cada uma com como está, quem escolheu e quando (ou o padrão), a trava da plataforma, o item 3.1 da Recomendação
+  001/2024 da OAB atrás do "i" dos atos do advogado e "Como o OneJur faz"; "Mudar" abre a gaveta com os modos que a
+  decisão permite e a parte conferida, só para quem decide pelo escritório. A seção da triagem das publicações vem de
+  F6, a tela da fila (`/aprovacoes`) de F7 e a do operador (`/admin/ia`) de F2.4.

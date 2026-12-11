@@ -113,6 +113,12 @@ export class FakeRunStore implements RunStore {
   readonly inForce: Map<string, string>;
   readonly prices: Map<string, FakePrice>;
   readonly down = new Set<AiProviderName>();
+  /** The tasks whose answers wait for a person in every firm (as a firm's choice of approval would have it). */
+  readonly waits = new Set<string>();
+  /** The tasks that only watch. */
+  readonly shadows = new Set<string>();
+  /** The approvals opened, by run. */
+  readonly approvals = new Map<string, string>();
   private sequence = 0;
 
   constructor(versions: RunVersion[], prices: Record<string, FakePrice> = {}) {
@@ -133,15 +139,40 @@ export class FakeRunStore implements RunStore {
         run.status === "succeeded" &&
         run.output,
     );
-    if (done?.output) return { kind: "replayed", runId: done.runId, output: done.output };
+    if (done?.output) {
+      const runId = this.nextId("run");
+      this.runs.push({
+        ...input,
+        runId,
+        versionId,
+        status: "succeeded",
+        output: done.output,
+        usage: null,
+        errorCode: null,
+      });
+      return { kind: "replayed", runId, replayOf: done.runId, output: done.output, ...this.weigh(runId, input.task) };
+    }
     const version = this.versions.get(versionId);
     if (version && this.down.has(version.provider)) {
       return { kind: "wait", code: "provider_down", until: new Date(Date.now() + 300_000).toISOString() };
     }
-    this.sequence += 1;
-    const runId = `run-${this.sequence}`;
+    const runId = this.nextId("run");
     this.runs.push({ ...input, runId, versionId, status: "running", output: null, usage: null, errorCode: null });
     return { kind: "started", runId, versionId };
+  }
+
+  private nextId(prefix: string): string {
+    this.sequence += 1;
+    return `${prefix}-${this.sequence}`;
+  }
+
+  /** Whether an answer that came back waits for a person (worker.ai_finish and private.ai_wait). */
+  private weigh(runId: string, task: string): { approval: string | null; shadow: boolean } {
+    const shadow = this.shadows.has(task);
+    if (shadow || !this.waits.has(task)) return { approval: null, shadow };
+    const approval = this.nextId("approval");
+    this.approvals.set(runId, approval);
+    return { approval, shadow };
   }
 
   async version(id: string): Promise<RunVersion | null> {
@@ -170,7 +201,7 @@ export class FakeRunStore implements RunStore {
         : 0;
     if (run.status !== "running") {
       run.usage ??= usage;
-      return { status: run.status, costUsdMicros: cost, priced: Boolean(price) };
+      return { status: run.status, costUsdMicros: cost, priced: Boolean(price), approval: null, shadow: false };
     }
     if (input.errorCode === "provider_account") {
       const version = this.versions.get(run.versionId);
@@ -182,6 +213,10 @@ export class FakeRunStore implements RunStore {
       usage,
       errorCode: input.status === "succeeded" ? null : (input.errorCode ?? "failed"),
     });
-    return { status: input.status, costUsdMicros: cost, priced: Boolean(price) };
+    const weighed =
+      input.status === "succeeded"
+        ? this.weigh(run.runId, run.task)
+        : { approval: null, shadow: this.shadows.has(run.task) };
+    return { status: input.status, costUsdMicros: cost, priced: Boolean(price), ...weighed };
   }
 }

@@ -19,7 +19,9 @@ insert into ref.attention_kinds (kind, grp, icon, message_key, for_functions, ne
   ('core.my_whatsapp', 'conta', 'configuracao', 'identidade.attention_my_whatsapp', null, '{}',
     '/configurar?passo=voce', 'private.attention_my_whatsapp()'::regprocedure),
   ('core.my_bar', 'conta', 'configuracao', 'identidade.attention_my_bar', null, '{}',
-    '/configurar?passo=voce', 'private.attention_my_bar()'::regprocedure)
+    '/configurar?passo=voce', 'private.attention_my_bar()'::regprocedure),
+  ('ai.approval_waiting', 'trabalho', 'tarefa', 'ia.attention_approval', null, '{}', null,
+    'private.attention_ai_approval()'::regprocedure)
 on conflict (kind) do update set grp = excluded.grp, icon = excluded.icon, message_key = excluded.message_key,
   for_functions = excluded.for_functions, needs = excluded.needs, place = excluded.place,
   predicate = excluded.predicate;

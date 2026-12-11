@@ -41,10 +41,20 @@ export interface ReserveInput {
   requestedBy?: string | null;
 }
 
+/**
+ * What became of an answer that came back, weighed against how the firm takes the task's decision: `approval` names
+ * the row that waits for a person, and `shadow` says the task only watches. Either way the domain does not apply the
+ * answer now: a decided approval brings it back through the kind of work the task names.
+ */
+export interface Weighed {
+  approval: string | null;
+  shadow: boolean;
+}
+
 export type Reserved =
   | { kind: "started"; runId: string; versionId: string }
-  /** A run of the same firm, task, version and input already succeeded: its answer, and nothing is paid again. */
-  | { kind: "replayed"; runId: string; output: Record<string, unknown> }
+  /** A run of the same firm, task, version and input already succeeded: its answer, as a run of its own at no cost. */
+  | ({ kind: "replayed"; runId: string; replayOf: string; output: Record<string, unknown> } & Weighed)
   /** Will not start: an unknown task, no version in force, a lane the task does not allow, the quota for a person. */
   | { kind: "refused"; code: string }
   /** Not now: the provider is down, or the quota is spent for what nobody waits on. Waiting spends no attempt. */
@@ -61,7 +71,7 @@ export interface FinishInput {
   errorCode?: string | null;
 }
 
-export interface Finished {
+export interface Finished extends Weighed {
   /** The status the record kept: not the one asked for, when the run was already closed. */
   status: RunStatus;
   costUsdMicros: number;
@@ -86,8 +96,14 @@ export interface RunRequest extends Omit<ReserveInput, "inputHash"> {
 }
 
 export type RunResult =
-  | { kind: "finished"; runId: string; output: Record<string, unknown>; costUsdMicros: number; priced: boolean }
-  | { kind: "replayed"; runId: string; output: Record<string, unknown> }
+  | ({
+      kind: "finished";
+      runId: string;
+      output: Record<string, unknown>;
+      costUsdMicros: number;
+      priced: boolean;
+    } & Weighed)
+  | ({ kind: "replayed"; runId: string; replayOf: string; output: Record<string, unknown> } & Weighed)
   | { kind: "refused"; code: string }
   | { kind: "wait"; code: string; until: string }
   /** It started and gave no answer; recorded with this code. `retry` says whether another try could work. */
@@ -202,7 +218,15 @@ export async function runTask(deps: RunDeps, request: RunRequest): Promise<RunRe
   const finished = await deps.store.finish({ runId, status: "succeeded", output: answer, usage });
   // Closed while the model answered (the job's lease ended and the run was closed as abandoned): no effect.
   if (finished.status !== "succeeded") return { kind: "failed", runId, code: "run_already_closed", retry: false };
-  return { kind: "finished", runId, output: answer, costUsdMicros: finished.costUsdMicros, priced: finished.priced };
+  return {
+    kind: "finished",
+    runId,
+    output: answer,
+    costUsdMicros: finished.costUsdMicros,
+    priced: finished.priced,
+    approval: finished.approval,
+    shadow: finished.shadow,
+  };
 }
 
 /** For a test: forget the versions read. */

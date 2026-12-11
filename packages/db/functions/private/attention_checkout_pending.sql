@@ -4,7 +4,7 @@ create or replace function private.attention_checkout_pending() returns setof op
 language sql stable security definer set search_path = ''
 as $$
   select s.org_id, 'subscription', s.id::text, null::uuid, null::uuid, s.created_at + interval '1 hour',
-         s.checkout_expires_at, null::timestamptz, '{}'::jsonb
+         s.checkout_expires_at, null::timestamptz, '{}'::jsonb, null::core.firm_function[]
   from billing.subscriptions s
   where s.status = 'checkout'
 $$;

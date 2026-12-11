@@ -74,6 +74,23 @@ describe("a run", () => {
     assert.equal(other.kind, "finished", "another firm's identical input is its own run (D29)");
   });
 
+  it("says when an answer waits for a person or only watches, and a replay is weighed as a run of its own", async () => {
+    store.waits.add(VERSION.task);
+    const first = await runTask({ store, provider: () => provider }, request);
+    assert.equal(first.kind === "finished" && typeof first.approval, "string", "the answer waits: not applied now");
+    const replay = await runTask({ store, provider: () => provider }, request);
+    assert.equal(replay.kind, "replayed");
+    if (replay.kind !== "replayed" || first.kind !== "finished") return;
+    assert.equal(replay.replayOf, first.runId);
+    assert.notEqual(replay.runId, first.runId, "a run of its own");
+    assert.ok(replay.approval && replay.approval !== first.approval, "it waits like any answer");
+
+    store.waits.clear();
+    store.shadows.add(VERSION.task);
+    const watched = await runTask({ store, provider: () => provider }, { ...request, input: { arquivo: "f-9" } });
+    assert.deepEqual(watched.kind === "finished" && [watched.approval, watched.shadow], [null, true]);
+  });
+
   it("prices the cache's reads and writes", async () => {
     await runTask({ store, provider: () => provider }, request);
     await runTask({ store, provider: () => provider }, { ...request, input: { arquivo: "f-3" } });

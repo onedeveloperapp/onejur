@@ -2,8 +2,9 @@
 -- (the schedule's run) it enqueues one job per kind of attention that names a predicate, so each runs, fails and is
 -- recorded on its own; with a kind, it compares the kind's rows with what its predicate says should be open, for every
 -- firm at once, in one statement: it opens what is missing, closes what no longer waits and corrects what changed.
--- `since` is kept: a correction is not a new wait. Any correction means a command missed its row, so the operator
--- hears of it (alert attention_reconciled). Answers how many rows it opened, closed and corrected.
+-- `since` is kept: a correction is not a new wait. The functions a line waits for are the row's when its predicate
+-- names them (an approval waits for who its task named), else the kind's. Any correction means a command missed its
+-- row, so the operator hears of it (alert attention_reconciled). Answers how many rows it opened, closed and corrected.
 create or replace function worker.attention_reconcile(p_kind text) returns int
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -30,7 +31,7 @@ begin
     opened as (
       insert into ops.attention (org_id, kind, subject_type, subject_id, case_id, for_user, for_functions, module_key,
                                  shows_from, due_at, late_at, detail)
-      select d.org_id, $1, d.subject_type, d.subject_id, d.case_id, d.for_user, $2, $3,
+      select d.org_id, $1, d.subject_type, d.subject_id, d.case_id, d.for_user, coalesce(d.for_functions, $2), $3,
              coalesce(d.shows_from, now()), d.due_at, d.late_at, coalesce(d.detail, '{}'::jsonb)
       from due d
       where not exists (
@@ -51,13 +52,14 @@ begin
     ),
     corrected as (
       update ops.attention a
-      set case_id = d.case_id, for_user = d.for_user, shows_from = coalesce(d.shows_from, a.shows_from),
+      set case_id = d.case_id, for_user = d.for_user, for_functions = coalesce(d.for_functions, $2),
+          shows_from = coalesce(d.shows_from, a.shows_from),
           due_at = d.due_at, late_at = d.late_at, detail = coalesce(d.detail, '{}'::jsonb)
       from due d
       where a.kind = $1 and a.org_id = d.org_id and a.subject_type = d.subject_type and a.subject_id = d.subject_id
-        and (a.case_id, a.for_user, a.shows_from, a.due_at, a.late_at, a.detail)
-            is distinct from (d.case_id, d.for_user, coalesce(d.shows_from, a.shows_from), d.due_at, d.late_at,
-                              coalesce(d.detail, '{}'::jsonb))
+        and (a.case_id, a.for_user, a.for_functions, a.shows_from, a.due_at, a.late_at, a.detail)
+            is distinct from (d.case_id, d.for_user, coalesce(d.for_functions, $2), coalesce(d.shows_from, a.shows_from),
+                              d.due_at, d.late_at, coalesce(d.detail, '{}'::jsonb))
       returning 1
     )
     select (select count(*) from opened)::int, (select count(*) from closed)::int, (select count(*) from corrected)::int

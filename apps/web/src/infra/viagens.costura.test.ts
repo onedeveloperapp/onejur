@@ -786,6 +786,28 @@ const CALLS: Record<string, Call> = {
   "operador.operatorRefusal": none("operador.operatorRefusal", "failed"),
   "operador.operatorRefusals": none("operador.operatorRefusals", ["reason_invalid"]),
   "operador.operatorWords": none("operador.operatorWords", "console.title"),
+  // What OneJur decides alone: the firm's owner reads every decision and changes one in one transaction.
+  "ia.readFirmAutonomy": { kind: "loader", run: (d, who) => fn(d, "ia.readFirmAutonomy")(who) },
+  "ia.setAutonomy": {
+    kind: "action",
+    run: async (d) => {
+      const set = (await fn(
+        d,
+        "ia.setAutonomy",
+      )({ decision: "document_check", mode: "sampled", samplePercent: 30 })) as {
+        ok: boolean;
+      };
+      expect(set.ok).toBe(true);
+    },
+  },
+  "ia.groupDecisions": none("ia.groupDecisions", [
+    { stage: "documentos", position: 210, module_key: null, module_name: null },
+  ]),
+  "ia.isAutonomyMode": none("ia.isAutonomyMode", "auto"),
+  "ia.iaHas": none("ia.iaHas", "autonomy.title"),
+  "ia.iaRefusal": none("ia.iaRefusal", "failed"),
+  "ia.iaRefusals": none("ia.iaRefusals", ["mode_invalid"]),
+  "ia.iaWords": none("ia.iaWords", "autonomy.title"),
 };
 
 function budgetOf(name: string, kind: Exclude<Call["kind"], "none">): number {
