@@ -240,3 +240,68 @@ export const endCustody = action(z.object({ connection: z.uuid() }), async (inpu
   const [row] = await tx<{ outcome: "ended" | "unchanged" }[]>`select api.end_custody(${input.connection}) as outcome`;
   return { outcome: row?.outcome ?? "unchanged" };
 });
+
+const UF_LIST = UFS as readonly string[];
+const hour = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/u);
+
+/**
+ * How the firm works and the areas it attends (parity ID-027, the step "Como trabalha"): who manages the firm account.
+ * The database checks each answer again and holds the plan's count of areas. Returns how many areas the firm has.
+ */
+export const saveOperation = action(
+  z.object({
+    states: z.array(z.string().refine((uf) => UF_LIST.includes(uf))).max(27),
+    channels: z.array(z.enum(["indicacao", "anuncio", "agencia", "carteira", "outro"])).max(5),
+    monthlyCases: z.enum(["ate_20", "ate_100", "ate_500", "mais_500"]).nullable(),
+    hoursFrom: hour.nullable(),
+    hoursTo: hour.nullable(),
+    saturdays: z.boolean(),
+    previousSystem: z.enum(["nenhum", "astrea", "advbox", "projuris", "planilha", "outro"]).nullable(),
+    keepsFinance: z.boolean().nullable(),
+    areas: z.array(z.object({ lawArea: z.string().max(40).nullable(), name: z.string().max(80).nullable() })).max(40),
+  }),
+  async (input, { tx }) => {
+    const operation = {
+      states: input.states,
+      channels: input.channels,
+      monthly_cases: input.monthlyCases,
+      hours_from: input.hoursFrom,
+      hours_to: input.hoursTo,
+      saturdays: input.saturdays,
+      previous_system: input.previousSystem,
+      keeps_finance: input.keepsFinance,
+    };
+    const areas = input.areas.map((area) => (area.lawArea ? { law_area: area.lawArea } : { name: area.name }));
+    const [row] = await tx<{ areas: number }[]>`
+      select api.save_operation(${tx.json(operation)}::jsonb, ${tx.json(areas)}::jsonb) as areas`;
+    return { areas: row?.areas ?? 0 };
+  },
+);
+
+/** Whether the firm works alone and whether it has a controladoria (parity ID-027, the step "Equipe"). */
+export const saveTeam = action(
+  z.object({ worksAlone: z.boolean(), controladoria: z.boolean().nullable() }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`
+      select api.save_team(${input.worksAlone}, ${input.controladoria}) as outcome`;
+    return { changed: row?.outcome === "changed" };
+  },
+);
+
+/** Who signs what OneJur prepares for the firm: a partner or who manages the firm account chooses. */
+export const setSigner = action(z.object({ person: z.uuid(), signs: z.boolean() }), async (input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.set_signer(${input.person}, ${input.signs}) as outcome`;
+  return { changed: row?.outcome === "changed" };
+});
+
+/** The firm's setup answered, finished or set aside: who manages the firm account. */
+export const answerSetup = action(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.answer_setup() as outcome`;
+  return { changed: row?.outcome === "changed" };
+});
+
+/** The person's own setup answered, finished or set aside. */
+export const answerMySetup = action(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.answer_my_setup() as outcome`;
+  return { changed: row?.outcome === "changed" };
+});

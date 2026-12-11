@@ -1,7 +1,9 @@
 -- The firm's people (parity ID-019), for every person of the firm: the name, the address, the role, the function and
--- since when. Colleagues read each other here, never through the profiles. The titular first, then the admins, then
--- by name. Empty without a firm or below aal2.
-create or replace function api.my_team()
+-- since when, whether they have a registration at the bar and whether they sign what OneJur prepares for the firm
+-- (core.firm_signers). Colleagues read each other here, never through the profiles. The titular first, then the
+-- admins, then by name. Empty without a firm or below aal2.
+drop function if exists api.my_team();
+create function api.my_team()
 returns table (
   user_id uuid,
   display_name text,
@@ -9,11 +11,15 @@ returns table (
   role core.firm_role,
   firm_function core.firm_function,
   joined_at timestamptz,
-  is_me boolean
+  is_me boolean,
+  registered boolean,
+  signs boolean
 )
 language sql stable security definer set search_path = ''
 as $$
-  select m.user_id, p.display_name, lower(u.email::text), m.role, m.firm_function, m.created_at, m.user_id = auth.uid()
+  select m.user_id, p.display_name, lower(u.email::text), m.role, m.firm_function, m.created_at, m.user_id = auth.uid(),
+    exists (select 1 from core.bar_registrations b where b.user_id = m.user_id),
+    exists (select 1 from core.firm_signers s where s.org_id = m.org_id and s.user_id = m.user_id)
   from core.memberships m
   join core.profiles p on p.id = m.user_id
   left join auth.users u on u.id = m.user_id

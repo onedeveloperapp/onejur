@@ -7,7 +7,19 @@ insert into ref.attention_kinds (kind, grp, icon, message_key, for_functions, ne
   ('billing.payment_failed', 'conta', 'cobranca', 'escritorio.attention_payment_failed', null, array['manages'],
     '/settings/plano', 'private.attention_payment_failed()'::regprocedure),
   ('billing.checkout_pending', 'conta', 'cobranca', 'escritorio.attention_checkout_pending', null, array['manages'],
-    '/assinatura', 'private.attention_checkout_pending()'::regprocedure)
+    '/assinatura', 'private.attention_checkout_pending()'::regprocedure),
+  ('core.setup_signer', 'conta', 'configuracao', 'identidade.attention_setup_signer', null, array['decides'],
+    '/equipe', 'private.attention_setup_signer()'::regprocedure),
+  ('core.setup_office', 'conta', 'configuracao', 'identidade.attention_setup_office', null, array['manages'],
+    '/configurar?passo=escritorio', 'private.attention_setup_office()'::regprocedure),
+  ('core.setup_operation', 'conta', 'configuracao', 'identidade.attention_setup_operation', null, array['manages'],
+    '/configurar?passo=operacao', 'private.attention_setup_operation()'::regprocedure),
+  ('core.setup_team', 'conta', 'configuracao', 'identidade.attention_setup_team', null, array['manages'],
+    '/configurar?passo=equipe', 'private.attention_setup_team()'::regprocedure),
+  ('core.my_whatsapp', 'conta', 'configuracao', 'identidade.attention_my_whatsapp', null, '{}',
+    '/configurar?passo=voce', 'private.attention_my_whatsapp()'::regprocedure),
+  ('core.my_bar', 'conta', 'configuracao', 'identidade.attention_my_bar', null, '{}',
+    '/configurar?passo=voce', 'private.attention_my_bar()'::regprocedure)
 on conflict (kind) do update set grp = excluded.grp, icon = excluded.icon, message_key = excluded.message_key,
   for_functions = excluded.for_functions, needs = excluded.needs, place = excluded.place,
   predicate = excluded.predicate;

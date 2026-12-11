@@ -22,7 +22,14 @@ import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { say } from "../../../../ui/words.ts";
 import { ActsMenu, type ActsWords, type MenuAct } from "../../../../ui/acts-menu.tsx";
-import { removeAction, revokeAction, setFunctionAction, setRoleAction, transferAction } from "./actions.ts";
+import {
+  removeAction,
+  revokeAction,
+  setFunctionAction,
+  setRoleAction,
+  setSignerAction,
+  transferAction,
+} from "./actions.ts";
 import { DAY, functionOptions, refusals, roleWord } from "./team-parts.tsx";
 
 export const metadata = { title: say("frame.menu.equipe") };
@@ -42,6 +49,10 @@ const ACT_CODES = [
   "no_firm",
   "invalid",
   "no_session",
+  "not_member",
+  "not_lawyer",
+  "no_registration",
+  "signer_invalid",
 ] as const;
 
 function menuWords(): ActsWords {
@@ -56,10 +67,31 @@ function menuWords(): ActsWords {
 }
 
 // Leaving the firm is the person's own setting, in Perfil (parity ID-039; "each setting has one home").
-function personActs(mine: "owner" | "admin" | "member", person: TeamPerson): MenuAct[] {
+function personActs(mine: "owner" | "admin" | "member", person: TeamPerson, decides: boolean): MenuAct[] {
   const may = teamActions(mine, person);
   const name = person.display_name ?? t("team.no_name");
   const acts: MenuAct[] = [];
+  // Who signs what OneJur prepares (parity ID-030): among those who advocate with a registration at the bar, chosen
+  // by a partner or by who manages the firm account.
+  if (decides && LAWYER.has(person.firm_function) && person.registered) {
+    acts.push(
+      person.signs
+        ? {
+            key: "unsign",
+            label: t("team.unmake_signer"),
+            title: t("team.unmake_signer_title", { name }),
+            line: t("team.unmake_signer_line", { name }),
+            run: setSignerAction.bind(null, person.user_id, false),
+          }
+        : {
+            key: "sign",
+            label: t("team.make_signer"),
+            title: t("team.make_signer_title", { name }),
+            line: t("team.make_signer_line", { name }),
+            run: setSignerAction.bind(null, person.user_id, true),
+          },
+    );
+  }
   if (may.function) {
     acts.push({
       key: "function",
@@ -108,9 +140,19 @@ function personActs(mine: "owner" | "admin" | "member", person: TeamPerson): Men
   return acts;
 }
 
+const LAWYER = new Set(["socio", "advogado"]);
+
 const MENU_ICON = <DotsThreeIcon size={22} weight="bold" aria-hidden />;
 
-function PersonRow({ person, mine }: { person: TeamPerson; mine: "owner" | "admin" | "member" }) {
+function PersonRow({
+  person,
+  mine,
+  decides,
+}: {
+  person: TeamPerson;
+  mine: "owner" | "admin" | "member";
+  decides: boolean;
+}) {
   const name = person.display_name ?? t("team.no_name");
   return (
     <li className="border-grey-100 flex items-center gap-3 border-t py-3 first:border-t-0 first:pt-0">
@@ -125,9 +167,15 @@ function PersonRow({ person, mine }: { person: TeamPerson; mine: "owner" | "admi
         </div>
         <span className="text-text-secondary-dark text-sm sm:text-right">
           {roleWord(person.role)} · {t(`function.${person.firm_function}`)}
+          {person.signs ? ` · ${t("team.signs")}` : null}
         </span>
       </div>
-      <ActsMenu label={t("team.menu", { name })} icon={MENU_ICON} acts={personActs(mine, person)} words={menuWords()} />
+      <ActsMenu
+        label={t("team.menu", { name })}
+        icon={MENU_ICON}
+        acts={personActs(mine, person, decides)}
+        words={menuWords()}
+      />
     </li>
   );
 }
@@ -180,6 +228,7 @@ export default async function TeamPage() {
   }
   const mine = read.viewer.role;
   const manages = mine === "owner" || mine === "admin";
+  const decides = manages || read.viewer.firm_function === "socio";
   const { seats, people, invitations } = read;
   const used = seats ? seats.members + seats.invitations : people.length;
   const full = seats?.seats_max != null && used >= seats.seats_max;
@@ -210,7 +259,7 @@ export default async function TeamPage() {
         </CardTitle>
         <ul className="flex flex-col">
           {people.map((person) => (
-            <PersonRow key={person.user_id} person={person} mine={mine} />
+            <PersonRow key={person.user_id} person={person} mine={mine} decides={decides} />
           ))}
         </ul>
       </Card>

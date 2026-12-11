@@ -78,7 +78,8 @@ describe.skipIf(!url)("a command through the db module", () => {
     const claims = await signedIn(ids.personB);
     const { viewer, results } = await db.read(
       claims,
-      (tx) => [tx<{ n: number }[]>`select count(*)::int as n from ops.attention`] as const,
+      // The firm has lines of its own (its setup); none of another firm reaches it.
+      (tx) => [tx<{ n: number }[]>`select count(*)::int as n from ops.attention where org_id <> ${ids.firmB}`] as const,
     );
     expect(viewer.code).toBe("ok");
     expect(viewer.org_id).toBe(ids.firmB);

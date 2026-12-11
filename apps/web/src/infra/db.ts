@@ -32,6 +32,12 @@ export interface Viewer {
    */
   visit: string | null;
   visit_ends_at: Date | null;
+  /**
+   * The setup that opens in place of the home (parity ID-027, ID-029): the firm's, for who manages it while it was
+   * never answered or their own WhatsApp is missing; the person's own, for anybody else while their WhatsApp is
+   * missing or they never answered a setup that owes something.
+   */
+  setup: "firm" | "person" | null;
 }
 
 /** A failure the screens say in words by its code; never a message that could carry data. */

@@ -366,6 +366,60 @@ const CALLS: Record<string, Call> = {
       expect(answer.ok).toBe(true);
     },
   },
+  // The setups (parity ID-027 to ID-030): the firm's facts read in one transaction, each step saved in one.
+  "identidade.readSetup": { kind: "loader", run: (d, who) => fn(d, "identidade.readSetup")(who) },
+  "identidade.readSetupFacts": { kind: "loader", run: (d, who) => fn(d, "identidade.readSetupFacts")(who) },
+  "identidade.saveOperation": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(
+        d,
+        "identidade.saveOperation",
+      )({
+        states: ["GO"],
+        channels: ["indicacao"],
+        monthlyCases: "ate_20",
+        hoursFrom: "08:00",
+        hoursTo: "18:00",
+        saturdays: false,
+        previousSystem: "nenhum",
+        keepsFinance: null,
+        areas: [{ lawArea: "civel", name: null }],
+      })) as { ok: boolean };
+      expect(answer.ok).toBe(true);
+    },
+  },
+  "identidade.saveTeam": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.saveTeam")({ worksAlone: true, controladoria: null })) as { ok: boolean };
+      expect(answer.ok).toBe(true);
+    },
+  },
+  "identidade.setSigner": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.setSigner")({ person: randomUUID(), signs: true })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "not_member" });
+    },
+  },
+  "identidade.answerSetup": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.answerSetup")({})) as { ok: boolean };
+      expect(answer.ok).toBe(true);
+    },
+  },
+  "identidade.answerMySetup": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.answerMySetup")({})) as { ok: boolean };
+      expect(answer.ok).toBe(true);
+    },
+  },
   // Each asks first whether the request is a support visit (one read): the sign-in service never runs in one.
   "identidade.myFactor": { kind: "loader", run: (d) => settle(fn(d, "identidade.myFactor")()) },
   "identidade.startNewDevice": { kind: "action", run: (d) => settle(fn(d, "identidade.startNewDevice")()) },
@@ -397,6 +451,7 @@ const CALLS: Record<string, Call> = {
   "identidade.identityRefusal": none("identidade.identityRefusal", "failed"),
   "identidade.identityRefusals": none("identidade.identityRefusals", ["not_allowed"]),
   "identidade.identityWords": none("identidade.identityWords", "sign_out"),
+  "identidade.identityTemplate": none("identidade.identityTemplate", "sign_out"),
   // The firm's own subscription: the titular saves who pays; with no plan on sale the checkout is refused inside its
   // first transaction, and each command that calls the provider reads first and refuses there with nothing to act on.
   "escritorio.readBilling": { kind: "loader", run: (d, who) => fn(d, "escritorio.readBilling")(who) },

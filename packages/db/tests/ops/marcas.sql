@@ -46,7 +46,8 @@ select tests.sign_out();
 update core.firms set name = 'Escritório de Teste A2' where id = tests.id('firm_a');
 select is((select count(*)::int from ops.dirty_firms where org_id = tests.id('firm_a')), 1, 'a write after the fold marks the firm dirty again');
 select tests.sign_in(tests.id('person_a'));
-select is((live.my_marks() -> 'firm' ->> 'configuracao')::int, 2, 'A: the configuration mark moved');
+-- Three: the firm, the team's step of its setup done once others joined (core.firm_setup), and the name.
+select is((live.my_marks() -> 'firm' ->> 'configuracao')::int, 3, 'A: the configuration mark moved');
 select tests.sign_out();
 
 select set_config('tests.platform_before', (select rev::text from ops.platform_rev), true);

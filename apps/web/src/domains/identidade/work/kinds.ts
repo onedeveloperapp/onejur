@@ -70,4 +70,16 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [30, 120, 600],
   },
+  {
+    // The nightly check of the setups (docs/PLANO.md 4.2; parity ID-028): every firm's steps done and lines of what
+    // waits brought up to their facts again. The writes keep them right; time alone moves one (an invitation that
+    // expired takes the team's step back).
+    kind: "core.setup_reconcile",
+    lane: "maintenance",
+    trigger: "P",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [600, 3600],
+    every: "1 day",
+  },
 ];

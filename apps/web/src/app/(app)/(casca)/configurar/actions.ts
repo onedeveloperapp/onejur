@@ -1,0 +1,133 @@
+"use server";
+
+// The acts of the setups (parity ID-027 to ID-029): each step's "Continuar" sends what the step holds through the
+// identity domain's commands, which the database checks again, and says which field a refusal belongs to. A step that
+// saved some of its answers before a refusal keeps them: the next "Continuar" finds them unchanged.
+import { revalidatePath } from "next/cache";
+import {
+  addBarRegistration,
+  answerMySetup,
+  answerSetup,
+  invite,
+  saveOperation,
+  saveTeam,
+  setMyWhatsapp,
+  setSigner,
+} from "../../../../domains/identidade/index.ts";
+import { requestOrigin } from "../../../../infra/session.ts";
+import { saveOfficeAction } from "../settings/escritorio/actions.ts";
+
+export interface StepState {
+  code: string | null;
+  /** The field the refusal belongs to, said beside it; null for the step as a whole. */
+  field: string | null;
+}
+
+const OK: StepState = { code: null, field: null };
+
+function refused(code: string, field: string | null = null): StepState {
+  return { code, field };
+}
+
+function settled() {
+  revalidatePath("/", "layout");
+  return OK;
+}
+
+const WHATSAPP_CODES = new Set(["whatsapp_required", "whatsapp_invalid", "whatsapp_of_colleague"]);
+const REGISTRATION_CODES: Record<string, string> = {
+  state_already_registered: "oabUf",
+  registration_invalid: "oabNumber",
+  registration_in_use: "oabNumber",
+  principal_already_registered: "oabNumber",
+};
+
+/** Step "Você": the person's WhatsApp, their first registration at the bar, and whether they sign. */
+export async function saveYouAction(input: {
+  whatsapp: string;
+  oabUf: string;
+  oabNumber: string;
+  /** The person's own id, when they decide who signs; null when the step does not ask it. */
+  me: string | null;
+  signs: boolean | null;
+}): Promise<StepState> {
+  const phone = await setMyWhatsapp({ phone: input.whatsapp });
+  if (!phone.ok) return refused(phone.code, WHATSAPP_CODES.has(phone.code) ? "whatsapp" : null);
+  if (input.oabUf || input.oabNumber) {
+    if (!input.oabUf) return refused("uf_invalid", "oabUf");
+    const added = await addBarRegistration({ uf: input.oabUf, number: input.oabNumber, kind: "principal" });
+    if (!added.ok) {
+      const code = added.code === "invalid" ? "registration_invalid" : added.code;
+      return refused(code, REGISTRATION_CODES[code] ?? null);
+    }
+  }
+  if (input.me && input.signs !== null) {
+    const signer = await setSigner({ person: input.me, signs: input.signs });
+    if (!signer.ok) return refused(signer.code, "signs");
+  }
+  return settled();
+}
+
+/** Step "O escritório": the firm's name and office, as "Dados do escritório" saves them. */
+export async function saveOfficeStepAction(form: FormData): Promise<StepState> {
+  const state = await saveOfficeAction({ code: null, done: false }, form);
+  if (state.code) return refused(state.code);
+  return settled();
+}
+
+/** Step "Como trabalha": the firm's operation and areas. */
+export async function saveOperationAction(input: {
+  states: string[];
+  channels: string[];
+  monthlyCases: string | null;
+  hoursFrom: string | null;
+  hoursTo: string | null;
+  saturdays: boolean;
+  previousSystem: string | null;
+  keepsFinance: boolean | null;
+  areas: { lawArea: string | null; name: string | null }[];
+}): Promise<StepState> {
+  const saved = await saveOperation(input);
+  if (!saved.ok) {
+    const code = saved.code === "invalid" ? "operation_invalid" : saved.code;
+    return refused(code, code === "operation_invalid" ? null : "areas");
+  }
+  return settled();
+}
+
+export interface InviteOutcome extends StepState {
+  link: string | null;
+  email: string | null;
+}
+
+/** An invitation made inside the step "Equipe": the link comes back to copy, as on the team's page. */
+export async function inviteStepAction(input: { email: string; function: string }): Promise<InviteOutcome> {
+  const email = input.email.trim().toLowerCase();
+  const made = await invite({ email, role: "member", function: input.function });
+  if (!made.ok) return { code: made.code, field: "invite", link: null, email: null };
+  revalidatePath("/", "layout");
+  const link = made.data.token ? `${await requestOrigin()}/convite/${made.data.token}` : null;
+  return { code: null, field: null, link, email };
+}
+
+/** Step "Equipe": whether the firm works alone, its controladoria, and who signs among its lawyers. */
+export async function saveTeamAction(input: {
+  worksAlone: boolean;
+  controladoria: boolean | null;
+  signers: { person: string; signs: boolean }[];
+}): Promise<StepState> {
+  const team = await saveTeam({ worksAlone: input.worksAlone, controladoria: input.controladoria });
+  if (!team.ok) return refused(team.code === "invalid" ? "team_invalid" : team.code, "team");
+  for (const signer of input.signers) {
+    const result = await setSigner(signer);
+    if (!result.ok) return refused(result.code, `signer:${signer.person}`);
+  }
+  return settled();
+}
+
+/** The end of a setup, finished or set aside: the home opens from then on, and reminds of what is left. */
+export async function answerSetupAction(kind: "firm" | "person"): Promise<StepState> {
+  const result = kind === "firm" ? await answerSetup({}) : await answerMySetup({});
+  if (!result.ok) return refused(result.code);
+  return settled();
+}

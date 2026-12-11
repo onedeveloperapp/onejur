@@ -1,0 +1,875 @@
+"use client";
+
+// The setups in steps (parity ID-027 to ID-029; the product rules of a setup): the firm's, for who manages the firm
+// account, and each person's own. Every step keeps what was typed while another is on screen (the kit's wizard keeps
+// its form mounted); "Continuar" saves the step through its act and goes on, or stays and says beside the field what
+// is missing; a forward move by the list and "Continuar depois" save what is complete first. Nothing here leads away
+// from the setup: an invitation is made and its link copied in place, and who signs is chosen in the step that asks.
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { Button } from "../../../../ui/button.tsx";
+import { CepField } from "../../../../ui/cep-field.tsx";
+import { ChoiceCard } from "../../../../ui/choice-card.tsx";
+import { Field } from "../../../../ui/field.tsx";
+import { fillTemplate } from "../../../../ui/fill-template.ts";
+import { Notice } from "../../../../ui/notice.tsx";
+import { PhoneField } from "../../../../ui/phone-field.tsx";
+import { SelectField } from "../../../../ui/select-field.tsx";
+import { SetupWizard, type WizardStep } from "../../../../ui/setup-wizard.tsx";
+import { Switch } from "../../../../ui/switch.tsx";
+import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
+import { lookupCepAction } from "../settings/escritorio/actions.ts";
+import {
+  answerSetupAction,
+  inviteStepAction,
+  saveOfficeStepAction,
+  saveOperationAction,
+  saveTeamAction,
+  saveYouAction,
+  type StepState,
+} from "./actions.ts";
+import type { SetupWord, SetupWords } from "./setup-words.ts";
+
+export type SetupStepKey = "seguranca" | "voce" | "escritorio" | "operacao" | "equipe";
+
+export interface SetupData {
+  kind: "firm" | "person";
+  start: SetupStepKey;
+  done: Record<SetupStepKey, boolean>;
+  me: {
+    id: string;
+    lawyer: boolean;
+    /** Chooses who signs: a partner or who manages the firm account. */
+    decides: boolean;
+    whatsapp: string | null;
+    registrations: { uf: string; number: string }[];
+    signs: boolean;
+  };
+  office: Record<OfficeField, string>;
+  operation: {
+    states: string[];
+    /** The states came from the registrations and the office, not from an answer. */
+    suggested: boolean;
+    channels: string[];
+    monthlyCases: string | null;
+    hoursFrom: string;
+    hoursTo: string;
+    saturdays: boolean;
+    previousSystem: string | null;
+    keepsFinance: boolean | null;
+  };
+  areas: {
+    offered: { key: string; name: string }[];
+    chosen: string[];
+    /** The contracted modules' areas: chosen, and never taken off here. */
+    fixed: string[];
+    own: string[];
+    max: number | null;
+  };
+  team: {
+    worksAlone: boolean | null;
+    controladoria: boolean | null;
+    /** The others who advocate with a registration: who decides chooses whether each signs. */
+    lawyers: { id: string; name: string; signs: boolean }[];
+    people: string[];
+    open: string[];
+  };
+  ufs: string[];
+  functions: { value: string; label: string }[];
+}
+
+type OfficeField =
+  | "name"
+  | "postalCode"
+  | "street"
+  | "number"
+  | "complement"
+  | "district"
+  | "city"
+  | "uf"
+  | "email"
+  | "societyUf"
+  | "societyNumber";
+
+const OFFICE_FIELD_OF: Record<string, OfficeField> = {
+  firm_name_invalid: "name",
+  postal_code_invalid: "postalCode",
+  uf_invalid: "uf",
+  email_invalid: "email",
+  society_incomplete: "societyNumber",
+};
+
+const CHANNELS = ["indicacao", "anuncio", "agencia", "carteira", "outro"] as const;
+const MONTHLY = ["ate_20", "ate_100", "ate_500", "mais_500"] as const;
+const SYSTEMS = ["nenhum", "astrea", "advbox", "projuris", "planilha", "outro"] as const;
+
+function text(data: FormData, name: string): string {
+  const value = data.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function yesNo(data: FormData, name: string): boolean | null {
+  const value = data.get(name);
+  return value === "sim" ? true : value === "nao" ? false : null;
+}
+
+/** A refusal said beside its field, the general words when the code has none of its own. */
+function FieldError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <p className="text-text-primary flex items-center gap-1.5 text-sm">
+      <span aria-hidden className="bg-error size-2 shrink-0 rounded-full" />
+      {message}
+    </p>
+  );
+}
+
+function Legend({ children }: { children: string }) {
+  return <legend className="text-text-primary mb-2 text-base font-bold">{children}</legend>;
+}
+
+function YesNo({ name, label, value, w }: { name: string; label: string; value: boolean | null; w: Say }) {
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="text-text-primary mb-1 text-sm font-semibold">{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        <ChoiceRadio name={name} value="sim" checked={value === true} label={w("setup.yes")} />
+        <ChoiceRadio name={name} value="nao" checked={value === false} label={w("setup.no")} />
+      </div>
+    </fieldset>
+  );
+}
+
+function ChoiceRadio({
+  name,
+  value,
+  checked,
+  label,
+}: {
+  name: string;
+  value: string;
+  checked: boolean;
+  label: string;
+}) {
+  return (
+    <label className="border-grey-200 bg-background-paper text-text-primary has-[:checked]:border-primary has-[:checked]:bg-primary-tint has-[:focus-visible]:outline-primary inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border px-4 text-sm font-semibold has-[:focus-visible]:outline-2">
+      <input type="radio" name={name} value={value} defaultChecked={checked} className="accent-primary size-4" />
+      {label}
+    </label>
+  );
+}
+
+type Say = (key: SetupWord, values?: Readonly<Record<string, string | number>>) => string;
+
+export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords }) {
+  const router = useRouter();
+  const w: Say = (key, values) => (values ? fillTemplate(words.say[key], values) : words.say[key]);
+  const firm = data.kind === "firm";
+  const keys: SetupStepKey[] = firm ? ["seguranca", "voce", "escritorio", "operacao", "equipe"] : ["seguranca", "voce"];
+  const [index, setIndex] = useState(() => Math.max(0, keys.indexOf(data.start)));
+  const [refusals, setRefusals] = useState<Partial<Record<SetupStepKey, StepState>>>({});
+  const [savedWhatsapp, setSavedWhatsapp] = useState(false);
+
+  // Step "Você": whether the person signs, when they choose it.
+  const asksSigns = data.me.lawyer && data.me.decides;
+  const [signs, setSigns] = useState(data.me.signs);
+
+  // Step "O escritório": the address a CEP fills, editable.
+  const [address, setAddress] = useState({
+    street: data.office.street,
+    district: data.office.district,
+    city: data.office.city,
+    uf: data.office.uf,
+  });
+  const [lookup, setLookup] = useState<"found" | "not_found" | null>(null);
+  const [looking, startLooking] = useTransition();
+
+  // Step "Como trabalha": the firm's own areas, and one typed and not yet included.
+  const [own, setOwn] = useState<string[]>(data.areas.own);
+  const [ownDraft, setOwnDraft] = useState("");
+
+  // Step "Equipe": the answer that opens the rest, and an invitation made in place.
+  const [worksAlone, setWorksAlone] = useState<boolean | null>(data.team.worksAlone);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteFunction, setInviteFunction] = useState("");
+  const [invited, setInvited] = useState<{ email: string; link: string | null } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [inviting, startInviting] = useTransition();
+
+  const hasWhatsapp = data.me.whatsapp !== null || savedWhatsapp;
+  const messageOf = (state: StepState | undefined) => (state?.code ? (words.errors[state.code] ?? words.failed) : null);
+  const refusalAt = (step: SetupStepKey, field: string | null) => {
+    const state = refusals[step];
+    return state?.code && state.field === field ? messageOf(state) : null;
+  };
+  const settle = (step: SetupStepKey, state: StepState): boolean => {
+    setRefusals((current) => ({ ...current, [step]: state.code ? state : undefined }));
+    if (state.code) return false;
+    router.refresh();
+    return true;
+  };
+  const refuse = (step: SetupStepKey, code: string, field: string | null) => settle(step, { code, field }) && false;
+
+  // Step "Você".
+  const saveYou = async (form: HTMLFormElement, leaving: boolean): Promise<boolean> => {
+    const sent = new FormData(form);
+    const whatsapp = text(sent, "whatsapp");
+    const oabUf = text(sent, "oabUf");
+    const oabNumber = text(sent, "oabNumber");
+    if (leaving && !whatsapp && !oabUf && !oabNumber) return true;
+    const registered = data.me.registrations.length > 0 || (oabUf !== "" && oabNumber !== "");
+    if (asksSigns && signs && !registered) return refuse("voce", "signs_needs_oab", "signs");
+    const state = await saveYouAction({
+      whatsapp,
+      oabUf,
+      oabNumber,
+      me: asksSigns && signs !== data.me.signs ? data.me.id : null,
+      signs: asksSigns && signs !== data.me.signs ? signs : null,
+    });
+    if (!state.code || ["oabUf", "oabNumber", "signs"].includes(state.field ?? "")) setSavedWhatsapp(true);
+    return settle("voce", state);
+  };
+
+  // Step "O escritório".
+  const saveOffice = async (form: HTMLFormElement): Promise<boolean> =>
+    settle("escritorio", await saveOfficeStepAction(new FormData(form)));
+
+  // Step "Como trabalha".
+  const saveOperation = async (form: HTMLFormElement, leaving: boolean): Promise<boolean> => {
+    const sent = new FormData(form);
+    const lawAreas = [...new Set([...data.areas.fixed, ...sent.getAll("area").map(String)])];
+    const owned = [...own, ...(ownDraft.trim() ? [ownDraft.trim()] : [])];
+    if (lawAreas.length + owned.length === 0) return leaving ? true : refuse("operacao", "no_areas", "areas");
+    const hoursFrom = text(sent, "hoursFrom");
+    const hoursTo = text(sent, "hoursTo");
+    if (Boolean(hoursFrom) !== Boolean(hoursTo)) return refuse("operacao", "hours_both", "hours");
+    if (hoursFrom && hoursFrom >= hoursTo) return refuse("operacao", "hours_order", "hours");
+    const state = await saveOperationAction({
+      states: sent.getAll("states").map(String),
+      channels: sent.getAll("channels").map(String),
+      monthlyCases: text(sent, "monthly") || null,
+      hoursFrom: hoursFrom || null,
+      hoursTo: hoursTo || null,
+      saturdays: sent.get("saturdays") === "on",
+      previousSystem: text(sent, "system") || null,
+      keepsFinance: yesNo(sent, "finance"),
+      areas: [
+        ...lawAreas.map((lawArea) => ({ lawArea, name: null })),
+        ...owned.map((name) => ({ lawArea: null, name })),
+      ],
+    });
+    if (!state.code) {
+      setOwn(owned);
+      setOwnDraft("");
+    }
+    return settle("operacao", state);
+  };
+
+  // Step "Equipe".
+  const sendInvite = async (): Promise<boolean> => {
+    if (!inviteFunction) return refuse("equipe", "function_required", "invite");
+    const made = await inviteStepAction({ email: inviteEmail, function: inviteFunction });
+    if (made.code) return settle("equipe", made);
+    setInvited({ email: made.email ?? inviteEmail, link: made.link });
+    setCopied(false);
+    setInviteEmail("");
+    return settle("equipe", made);
+  };
+  const saveTeam = async (form: HTMLFormElement, leaving: boolean): Promise<boolean> => {
+    if (worksAlone === null) return leaving ? true : refuse("equipe", "team_choose", "team");
+    if (inviteEmail.trim() && !(await sendInvite())) return false;
+    const sent = new FormData(form);
+    const chosen = new Set(sent.getAll("signer").map(String));
+    const signers = data.team.lawyers
+      .filter((lawyer) => chosen.has(lawyer.id) !== lawyer.signs)
+      .map((lawyer) => ({ person: lawyer.id, signs: chosen.has(lawyer.id) }));
+    return settle("equipe", await saveTeamAction({ worksAlone, controladoria: yesNo(sent, "controladoria"), signers }));
+  };
+
+  const finish = async () => {
+    if (!hasWhatsapp) {
+      setIndex(keys.indexOf("voce"));
+      refuse("voce", "whatsapp_required", "whatsapp");
+      return;
+    }
+    const state = await answerSetupAction(data.kind);
+    if (state.code) {
+      setRefusals((current) => ({ ...current, [keys[keys.length - 1] as SetupStepKey]: state }));
+      return;
+    }
+    router.push("/inicio");
+  };
+
+  const findCep = (cep: string) =>
+    startLooking(async () => {
+      const found = await lookupCepAction(cep);
+      if (!found) {
+        setLookup("not_found");
+        return;
+      }
+      setAddress((current) => ({
+        street: found.street || current.street,
+        district: found.district || current.district,
+        city: found.city || current.city,
+        uf: found.uf || current.uf,
+      }));
+      setLookup("found");
+    });
+
+  const ufOptions = data.ufs.map((uf) => ({ value: uf, label: uf }));
+  const general = (step: SetupStepKey) => {
+    const state = refusals[step];
+    if (!state?.code || state.field) return null;
+    if (step === "escritorio" && OFFICE_FIELD_OF[state.code]) return null;
+    return <Notice tone="error">{messageOf(state)}</Notice>;
+  };
+  const officeError = (field: OfficeField) => {
+    const state = refusals.escritorio;
+    return state?.code && OFFICE_FIELD_OF[state.code] === field ? messageOf(state) : null;
+  };
+  // A refusal the island said itself (signs_needs_oab, hours_order) has its words in the step's own catalog.
+  const localWords: Record<string, SetupWord> = {
+    signs_needs_oab: "setup.signs_needs_oab",
+    hours_order: "setup.hours_order",
+    hours_both: "setup.hours_both",
+    team_choose: "setup.team_choose",
+    function_required: "setup.invite_function",
+  };
+  const said = (step: SetupStepKey, field: string) => {
+    const state = refusals[step];
+    if (!state?.code || state.field !== field) return null;
+    const local = localWords[state.code];
+    return local ? w(local) : refusalAt(step, field);
+  };
+
+  const stepOf: Record<SetupStepKey, WizardStep> = {
+    seguranca: {
+      key: "seguranca",
+      label: w("setup.step.seguranca"),
+      title: w("setup.security_title"),
+      hint: w("setup.security_hint"),
+      done: true,
+      content: <p className="text-text-secondary-dark text-sm">{w("setup.security_line")}</p>,
+    },
+    voce: {
+      key: "voce",
+      label: w("setup.step.voce"),
+      title: data.me.lawyer ? w("setup.you_title_lawyer") : w("setup.you_title"),
+      hint: w("setup.you_hint"),
+      done: data.done.voce,
+      busyLabel: w("setup.working"),
+      onPrimary: (form) => saveYou(form, false),
+      onLeave: (form) => saveYou(form, true),
+      content: (
+        <>
+          <PhoneField
+            name="whatsapp"
+            label={w("profile.whatsapp_field")}
+            hint={w("setup.whatsapp_hint")}
+            defaultValue={data.me.whatsapp}
+            required
+            error={said("voce", "whatsapp")}
+          />
+          {data.me.lawyer ? (
+            <fieldset className="flex flex-col gap-3">
+              <Legend>{w("setup.oab_legend")}</Legend>
+              {data.me.registrations.length > 0 ? (
+                <>
+                  {data.me.registrations.map((registration) => (
+                    <p key={`${registration.uf}${registration.number}`} className="text-text-primary text-sm">
+                      {w("setup.oab_have", registration)}
+                    </p>
+                  ))}
+                  <p className="text-text-muted text-sm">{w("setup.oab_more")}</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-text-secondary-dark text-sm">{w("setup.oab_lead")}</p>
+                  <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+                    <SelectField
+                      name="oabUf"
+                      label={w("practice.field_uf")}
+                      options={ufOptions}
+                      placeholder={w("settings.choose")}
+                      error={said("voce", "oabUf")}
+                    />
+                    <Field
+                      name="oabNumber"
+                      label={w("practice.field_number")}
+                      autoComplete="off"
+                      maxLength={20}
+                      error={said("voce", "oabNumber")}
+                    />
+                  </div>
+                </>
+              )}
+              {asksSigns ? (
+                <Switch
+                  label={w("setup.signs")}
+                  hint={w("setup.signs_hint")}
+                  checked={signs}
+                  onChange={(event) => setSigns(event.target.checked)}
+                  error={said("voce", "signs")}
+                />
+              ) : (
+                <p className="text-text-muted text-sm">{w("setup.signs_chosen_by")}</p>
+              )}
+            </fieldset>
+          ) : null}
+          {general("voce")}
+        </>
+      ),
+    },
+    escritorio: {
+      key: "escritorio",
+      label: w("setup.step.escritorio"),
+      title: w("setup.office_title"),
+      hint: w("setup.office_hint"),
+      done: data.done.escritorio,
+      busyLabel: w("setup.working"),
+      onPrimary: saveOffice,
+      onLeave: saveOffice,
+      content: (
+        <>
+          <Field
+            name="name"
+            label={w("firm.field_name")}
+            defaultValue={data.office.name}
+            required
+            maxLength={120}
+            error={officeError("name")}
+          />
+          <Field
+            name="email"
+            type="email"
+            label={w("firm.field_email")}
+            defaultValue={data.office.email}
+            autoComplete="email"
+            maxLength={160}
+            error={officeError("email")}
+          />
+          <fieldset className="flex flex-col gap-4">
+            <Legend>{w("firm.section_address")}</Legend>
+            <CepField
+              name="postalCode"
+              label={w("firm.field_postal")}
+              defaultValue={data.office.postalCode}
+              onComplete={findCep}
+              error={officeError("postalCode")}
+              hint={
+                looking
+                  ? w("firm.looking")
+                  : lookup === "found"
+                    ? w("firm.cep_found")
+                    : lookup === "not_found"
+                      ? w("firm.cep_not_found")
+                      : w("setup.office_blank")
+              }
+            />
+            <Field
+              name="street"
+              label={w("firm.field_street")}
+              value={address.street}
+              onChange={(event) => setAddress({ ...address, street: event.target.value })}
+              autoComplete="address-line1"
+              maxLength={160}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field name="number" label={w("firm.field_number")} defaultValue={data.office.number} maxLength={20} />
+              <Field
+                name="complement"
+                label={w("firm.field_complement")}
+                defaultValue={data.office.complement}
+                maxLength={80}
+              />
+            </div>
+            <Field
+              name="district"
+              label={w("firm.field_district")}
+              value={address.district}
+              onChange={(event) => setAddress({ ...address, district: event.target.value })}
+              maxLength={80}
+            />
+            <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+              <Field
+                name="city"
+                label={w("firm.field_city")}
+                value={address.city}
+                onChange={(event) => setAddress({ ...address, city: event.target.value })}
+                autoComplete="address-level2"
+                maxLength={80}
+              />
+              <SelectField
+                name="uf"
+                label={w("firm.field_uf")}
+                options={ufOptions}
+                placeholder={w("settings.choose")}
+                value={address.uf}
+                onChange={(event) => setAddress({ ...address, uf: event.target.value })}
+                error={officeError("uf")}
+              />
+            </div>
+          </fieldset>
+          <fieldset className="flex flex-col gap-4">
+            <Legend>{w("firm.section_society")}</Legend>
+            <p className="text-text-secondary-dark text-sm">{w("firm.society_lead")}</p>
+            <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+              <SelectField
+                name="societyUf"
+                label={w("firm.field_society_uf")}
+                options={ufOptions}
+                placeholder={w("settings.choose")}
+                defaultValue={data.office.societyUf}
+              />
+              <Field
+                name="societyNumber"
+                label={w("firm.field_society_number")}
+                inputMode="numeric"
+                defaultValue={data.office.societyNumber}
+                maxLength={10}
+                error={officeError("societyNumber")}
+              />
+            </div>
+          </fieldset>
+          {general("escritorio")}
+        </>
+      ),
+    },
+    operacao: {
+      key: "operacao",
+      label: w("setup.step.operacao"),
+      title: w("setup.operation_title"),
+      hint: w("setup.operation_hint"),
+      done: data.done.operacao,
+      busyLabel: w("setup.working"),
+      onPrimary: (form) => saveOperation(form, false),
+      onLeave: (form) => saveOperation(form, true),
+      content: (
+        <>
+          <fieldset className="flex flex-col gap-3">
+            <Legend>{w("setup.areas_legend")}</Legend>
+            <p className="text-text-secondary-dark text-sm">{w("setup.areas_lead")}</p>
+            <div className="flex flex-wrap gap-2">
+              {data.areas.offered.map((area) =>
+                data.areas.fixed.includes(area.key) ? (
+                  <ToggleChip key={area.key} name="fixed" value={area.key} checked disabled readOnly>
+                    {area.name} · {w("setup.area_module")}
+                  </ToggleChip>
+                ) : (
+                  <ToggleChip
+                    key={area.key}
+                    name="area"
+                    value={area.key}
+                    defaultChecked={data.areas.chosen.includes(area.key)}
+                  >
+                    {area.name}
+                  </ToggleChip>
+                ),
+              )}
+              {own.map((name) => (
+                <span
+                  key={name}
+                  className="border-primary bg-primary-tint text-text-primary inline-flex h-9 items-center gap-1 rounded-full border pr-1 pl-3.5 text-sm font-semibold"
+                >
+                  {name}
+                  <button
+                    type="button"
+                    aria-label={w("setup.area_remove", { area: name })}
+                    onClick={() => setOwn(own.filter((item) => item !== name))}
+                    className="text-text-muted hover:text-text-primary hover:bg-grey-50 inline-flex size-7 items-center justify-center rounded-full"
+                  >
+                    <span aria-hidden>×</span>
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-end gap-2">
+              <Field
+                name="ownArea"
+                label={w("setup.area_own")}
+                hint={w("setup.area_own_hint")}
+                value={ownDraft}
+                onChange={(event) => setOwnDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  const name = ownDraft.trim();
+                  if (name && !own.includes(name)) setOwn([...own, name]);
+                  setOwnDraft("");
+                }}
+                maxLength={80}
+                className="min-w-0 flex-1"
+              />
+              <Button
+                variant="outline"
+                className="mb-6"
+                disabled={!ownDraft.trim()}
+                onClick={() => {
+                  const name = ownDraft.trim();
+                  if (name && !own.includes(name)) setOwn([...own, name]);
+                  setOwnDraft("");
+                }}
+              >
+                {w("setup.area_add")}
+              </Button>
+            </div>
+            {data.areas.max !== null ? (
+              <p className="text-text-muted text-sm">{w("setup.areas_max", { max: data.areas.max })}</p>
+            ) : null}
+            <FieldError message={said("operacao", "areas")} />
+          </fieldset>
+          <fieldset className="flex flex-col gap-4">
+            <Legend>{w("setup.where_legend")}</Legend>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="text-text-primary mb-1 text-sm font-semibold">{w("setup.states")}</legend>
+              {data.operation.suggested ? (
+                <p className="text-text-muted text-sm">{w("setup.states_from_oab")}</p>
+              ) : null}
+              <div className="flex flex-wrap gap-1.5">
+                {data.ufs.map((uf) => (
+                  <ToggleChip key={uf} name="states" value={uf} defaultChecked={data.operation.states.includes(uf)}>
+                    {uf}
+                  </ToggleChip>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="text-text-primary mb-1 text-sm font-semibold">{w("setup.hours")}</legend>
+              <div className="grid max-w-sm grid-cols-2 gap-4">
+                <Field
+                  name="hoursFrom"
+                  type="time"
+                  label={w("setup.hours_from")}
+                  defaultValue={data.operation.hoursFrom}
+                />
+                <Field name="hoursTo" type="time" label={w("setup.hours_to")} defaultValue={data.operation.hoursTo} />
+              </div>
+              <label className="text-text-primary flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="saturdays"
+                  defaultChecked={data.operation.saturdays}
+                  className="accent-primary size-4"
+                />
+                {w("setup.saturdays")}
+              </label>
+              <FieldError message={said("operacao", "hours")} />
+            </fieldset>
+          </fieldset>
+          <fieldset className="flex flex-col gap-4">
+            <Legend>{w("setup.clients_legend")}</Legend>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="text-text-primary mb-1 text-sm font-semibold">{w("setup.channels")}</legend>
+              <div className="flex flex-wrap gap-2">
+                {CHANNELS.map((channel) => (
+                  <ToggleChip
+                    key={channel}
+                    name="channels"
+                    value={channel}
+                    defaultChecked={data.operation.channels.includes(channel)}
+                  >
+                    {w(`setup.channel.${channel}`)}
+                  </ToggleChip>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="text-text-primary mb-1 text-sm font-semibold">{w("setup.monthly")}</legend>
+              <div className="flex flex-wrap gap-2">
+                {MONTHLY.map((band) => (
+                  <ChoiceRadio
+                    key={band}
+                    name="monthly"
+                    value={band}
+                    checked={data.operation.monthlyCases === band}
+                    label={w(`setup.monthly.${band}`)}
+                  />
+                ))}
+              </div>
+            </fieldset>
+            <SelectField
+              name="system"
+              label={w("setup.system")}
+              options={SYSTEMS.map((system) => ({ value: system, label: w(`setup.system.${system}`) }))}
+              placeholder={w("settings.choose")}
+              defaultValue={data.operation.previousSystem ?? ""}
+              className="max-w-sm"
+            />
+          </fieldset>
+          <fieldset className="flex flex-col gap-4">
+            <Legend>{w("setup.works_legend")}</Legend>
+            <YesNo name="finance" label={w("setup.finance")} value={data.operation.keepsFinance} w={w} />
+          </fieldset>
+          {general("operacao")}
+        </>
+      ),
+    },
+    equipe: {
+      key: "equipe",
+      label: w("setup.step.equipe"),
+      title: w("setup.team_title"),
+      hint: w("setup.team_hint"),
+      done: data.done.equipe,
+      busyLabel: w("setup.working"),
+      onPrimary: (form) => saveTeam(form, false),
+      onLeave: (form) => saveTeam(form, true),
+      content: (
+        <>
+          <fieldset className="flex flex-col gap-2">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ChoiceCard
+                name="team"
+                value="alone"
+                title={w("setup.team_alone")}
+                line={w("setup.team_alone_line")}
+                checked={worksAlone === true}
+                onChange={() => setWorksAlone(true)}
+              />
+              <ChoiceCard
+                name="team"
+                value="with"
+                title={w("setup.team_with")}
+                line={w("setup.team_with_line")}
+                checked={worksAlone === false}
+                onChange={() => setWorksAlone(false)}
+              />
+            </div>
+            <FieldError message={said("equipe", "team")} />
+          </fieldset>
+          {data.team.people.length > 0 || data.team.open.length > 0 ? (
+            <div className="flex flex-col gap-1">
+              <p className="text-text-primary text-sm font-semibold">{w("setup.team_now")}</p>
+              <ul className="text-text-secondary-dark flex flex-col gap-0.5 text-sm">
+                {data.team.people.map((name, position) => (
+                  <li key={`p${position}`}>{name || w("team.no_name")}</li>
+                ))}
+                {data.team.open.map((email) => (
+                  <li key={email}>
+                    {email} · {w("setup.team_open")}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {worksAlone === false ? (
+            <>
+              <fieldset className="flex flex-col gap-3">
+                <Legend>{w("setup.invite_legend")}</Legend>
+                <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
+                  <Field
+                    name="inviteEmail"
+                    type="email"
+                    label={w("team.field_email")}
+                    hint={w("setup.invite_hint")}
+                    autoComplete="off"
+                    maxLength={254}
+                    value={inviteEmail}
+                    onChange={(event) => setInviteEmail(event.target.value)}
+                  />
+                  <SelectField
+                    name="inviteFunction"
+                    label={w("team.field_function")}
+                    options={data.functions}
+                    placeholder={w("settings.choose")}
+                    value={inviteFunction}
+                    onChange={(event) => setInviteFunction(event.target.value)}
+                  />
+                </div>
+                <FieldError message={said("equipe", "invite")} />
+                <Button
+                  variant="outline"
+                  className="self-start"
+                  disabled={inviting || !inviteEmail.trim()}
+                  onClick={() => startInviting(async () => void (await sendInvite()))}
+                >
+                  {inviting ? w("team.inviting") : w("setup.invite")}
+                </Button>
+                {invited ? (
+                  <div className="flex flex-col gap-2">
+                    <Notice tone="success">{w("team.invited", { email: invited.email })}</Notice>
+                    {invited.link ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <code className="bg-grey-50 text-text-primary min-w-0 flex-1 rounded-md px-3 py-2 font-mono text-xs break-all">
+                          {invited.link}
+                        </code>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            void navigator.clipboard.writeText(invited.link ?? "").then(() => setCopied(true));
+                          }}
+                        >
+                          {copied ? w("team.copied") : w("team.copy")}
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </fieldset>
+              <YesNo name="controladoria" label={w("setup.controladoria")} value={data.team.controladoria} w={w} />
+            </>
+          ) : null}
+          {data.me.decides ? (
+            <fieldset className="flex flex-col gap-3">
+              <Legend>{w("setup.signers_legend")}</Legend>
+              <p className="text-text-secondary-dark text-sm">{w("setup.signers_lead")}</p>
+              {data.team.lawyers.length === 0 ? (
+                <p className="text-text-muted text-sm">{w("setup.signers_none")}</p>
+              ) : (
+                data.team.lawyers.map((lawyer) => (
+                  <Switch
+                    key={lawyer.id}
+                    name="signer"
+                    value={lawyer.id}
+                    defaultChecked={lawyer.signs}
+                    label={w("setup.signer_switch", { name: lawyer.name || w("team.no_name") })}
+                    error={said("equipe", `signer:${lawyer.id}`)}
+                  />
+                ))
+              )}
+            </fieldset>
+          ) : null}
+          {general("equipe")}
+        </>
+      ),
+    },
+  };
+
+  const hasLater = hasWhatsapp;
+  return (
+    <SetupWizard
+      steps={keys.map((key) => stepOf[key])}
+      index={index}
+      onIndexChange={(next) => {
+        setIndex(next);
+        window.scrollTo({ top: 0 });
+      }}
+      onComplete={finish}
+      later={
+        hasLater
+          ? {
+              label: w("setup.later"),
+              run: async () => {
+                const state = await answerSetupAction(data.kind);
+                if (state.code) {
+                  setRefusals((current) => ({ ...current, [keys[index] as SetupStepKey]: state }));
+                  return;
+                }
+                router.push("/inicio");
+              },
+            }
+          : undefined
+      }
+      words={{
+        stepOf: w("setup.step_of"),
+        stepNext: w("setup.step_next"),
+        steps: w("setup.steps"),
+        stepDone: w("setup.step_done"),
+        back: w("setup.back"),
+        continue: w("setup.continue"),
+        finish: w("setup.finish"),
+        working: w("setup.working"),
+      }}
+    />
+  );
+}

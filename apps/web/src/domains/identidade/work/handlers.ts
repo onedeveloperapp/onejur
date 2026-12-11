@@ -26,6 +26,14 @@ export const handlers: Record<string, Handler> = {
       await tx`select worker.connection_expire(${job.key})`;
     },
 
+  // The nightly check of the setups: every firm's steps and lines of what waits, brought up to their facts.
+  "core.setup_reconcile":
+    async ({ log }) =>
+    async (tx) => {
+      const [row] = await tx<{ firms: number }[]>`select worker.setup_reconcile() as firms`;
+      if (row) log("setup_reconciled", { firms: row.firms });
+    },
+
   "custody.code_expire":
     async ({ job }) =>
     async (tx) => {

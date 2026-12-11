@@ -58,6 +58,10 @@ export interface TeamPerson {
   firm_function: FirmFunction;
   joined_at: Date;
   is_me: boolean;
+  /** Whether they have a registration at the bar. */
+  registered: boolean;
+  /** Whether they sign what OneJur prepares for the firm (core.firm_signers). */
+  signs: boolean;
 }
 
 export interface TeamInvitation {
@@ -242,4 +246,96 @@ export async function readFirmConnections(
     (tx) => [tx<{ view: FirmConnections }[]>`select api.firm_connections_view() as view`] as const,
   );
   return { viewer, connections: results[0][0]?.view ?? null };
+}
+
+/** A step of the firm's setup that a fact of the database decides (private.setup_owed). */
+export type FirmSetupStep = "assina" | "escritorio" | "operacao" | "equipe";
+
+export interface FirmOperation {
+  states: string[];
+  channels: string[];
+  monthly_cases: string | null;
+  hours_from: string | null;
+  hours_to: string | null;
+  saturdays: boolean;
+  previous_system: string | null;
+  keeps_finance: boolean | null;
+  answered_at: string | null;
+  works_alone: boolean | null;
+  controladoria: boolean | null;
+  team_answered_at: string | null;
+}
+
+export interface FirmArea {
+  id: string;
+  law_area: string | null;
+  name: string;
+  source: "module" | "xray" | "person";
+}
+
+export interface LawArea {
+  key: string;
+  name: string;
+  covers: string;
+  module: string | null;
+}
+
+export interface SetupFacts {
+  manages: boolean;
+  decides: boolean;
+  firm_answered_at: Date | null;
+  my_answered_at: Date | null;
+  /** When each step of the firm's setup became done. */
+  done: Partial<Record<FirmSetupStep, string>>;
+  operation: FirmOperation | null;
+  areas: FirmArea[];
+  law_areas: LawArea[];
+  signers: string[];
+  areas_max: number | null;
+}
+
+/**
+ * What the setups read (parity ID-027 to ID-029), in one transaction: their own facts, the person's profile and
+ * registrations, the firm's office, its people and open invitations, and its seats.
+ */
+export async function readSetup(claims: Claims): Promise<{
+  viewer: Viewer;
+  facts: SetupFacts | null;
+  profile: MyProfile | null;
+  registrations: BarRegistration[];
+  firm: FirmProfile | null;
+  people: TeamPerson[];
+  invitations: TeamInvitation[];
+  seats: Seats | null;
+}> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) =>
+      [
+        tx<SetupFacts[]>`select * from api.setup_view()`,
+        tx<MyProfile[]>`select * from api.my_profile()`,
+        tx<BarRegistration[]>`select * from api.my_bar_registrations()`,
+        tx<FirmProfile[]>`select * from api.firm_profile_view()`,
+        tx<TeamPerson[]>`select * from api.my_team()`,
+        tx<TeamInvitation[]>`select * from api.team_invitations()`,
+        tx<Seats[]>`select * from api.my_seats()`,
+      ] as const,
+  );
+  const [facts, profile, registrations, firm, people, invitations, seats] = results;
+  return {
+    viewer,
+    facts: facts[0] ?? null,
+    profile: profile[0] ?? null,
+    registrations,
+    firm: firm[0] ?? null,
+    people,
+    invitations,
+    seats: seats[0] ?? null,
+  };
+}
+
+/** What the home's list "Deixe o escritório pronto" reads (parity ID-028): the setup's own facts alone. */
+export async function readSetupFacts(claims: Claims): Promise<{ viewer: Viewer; facts: SetupFacts | null }> {
+  const { viewer, results } = await read(claims, (tx) => [tx<SetupFacts[]>`select * from api.setup_view()`] as const);
+  return { viewer, facts: results[0][0] ?? null };
 }

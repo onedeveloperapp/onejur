@@ -9,6 +9,7 @@ import {
   revokeInvitation,
   setMemberFunction,
   setMemberRole,
+  setSigner,
   transferOwnership,
 } from "../../../../domains/identidade/index.ts";
 import { requestOrigin } from "../../../../infra/session.ts";
@@ -59,4 +60,12 @@ export async function removeAction(person: string): Promise<ActState> {
 
 export async function transferAction(person: string): Promise<ActState> {
   return settle(await transferOwnership({ person }));
+}
+
+/** Who signs what OneJur prepares for the firm: a partner or who manages the firm account chooses (parity ID-030). */
+export async function setSignerAction(person: string, signs: boolean): Promise<ActState> {
+  const result = await setSigner({ person, signs });
+  if (!result.ok) return { code: result.code };
+  revalidatePath("/", "layout");
+  return { code: null };
 }

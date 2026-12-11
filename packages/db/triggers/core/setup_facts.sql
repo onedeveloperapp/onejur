@@ -1,0 +1,26 @@
+-- The facts of the setups (private.setup_owed) follow every write of the tables they read: each refreshes its firm's
+-- lines of what waits and the steps done (private.setup_changed), in the same transaction.
+drop trigger if exists firm_profile_setup on core.firm_profile;
+create trigger firm_profile_setup after insert or update or delete on core.firm_profile
+  for each row execute function private.setup_changed();
+drop trigger if exists firm_operation_setup on core.firm_operation;
+create trigger firm_operation_setup after insert or update or delete on core.firm_operation
+  for each row execute function private.setup_changed();
+drop trigger if exists firm_areas_setup on core.firm_areas;
+create trigger firm_areas_setup after insert or update or delete on core.firm_areas
+  for each row execute function private.setup_changed();
+drop trigger if exists firm_signers_setup on core.firm_signers;
+create trigger firm_signers_setup after insert or update or delete on core.firm_signers
+  for each row execute function private.setup_changed();
+drop trigger if exists memberships_setup on core.memberships;
+create trigger memberships_setup after insert or delete or update of firm_function, role on core.memberships
+  for each row execute function private.setup_changed();
+drop trigger if exists invitations_setup on core.invitations;
+create trigger invitations_setup after insert or update or delete on core.invitations
+  for each row execute function private.setup_changed();
+drop trigger if exists bar_registrations_setup on core.bar_registrations;
+create trigger bar_registrations_setup after insert or update or delete on core.bar_registrations
+  for each row execute function private.setup_changed();
+drop trigger if exists person_settings_setup on core.person_settings;
+create trigger person_settings_setup after insert or update of whatsapp or delete on core.person_settings
+  for each row execute function private.setup_changed();

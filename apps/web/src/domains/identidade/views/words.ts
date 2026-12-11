@@ -1,4 +1,5 @@
 // The words of the door's screens, from the identity domain's catalog, said on the server.
+import { withBrand } from "@onejur/content";
 import { fill } from "../../../infra/catalog.ts";
 import messages from "../messages.pt-BR.json" with { type: "json" };
 
@@ -24,4 +25,9 @@ const ANY_COMMAND = ["in_visit", "no_session", "no_firm", "invalid"] as const;
 /** The words of the codes a screen's acts may be refused with, the ones every command may answer included. */
 export function refusals(codes: readonly string[] = []): Record<string, string> {
   return Object.fromEntries([...ANY_COMMAND, ...codes].map((code) => [code, refusal(code)]));
+}
+
+/** A text for an island: the product's name in place, its other {names} kept for the island to fill. */
+export function template(key: IdentidadeKey): string {
+  return withBrand(messages[key]);
 }

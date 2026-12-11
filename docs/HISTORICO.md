@@ -1055,3 +1055,34 @@ o login depois de escolher a forma de protocolar, o lote e a extensão) é de F6
   palavra do sistema, chega pela marca com o que fazer; o outro advogado não lê nenhuma; a página cabe no celular. Um
   limite visto, que é da casca de F0 e não desta peça: o número do sino conta o que espera a pessoa, e um aviso novo
   aparece na gaveta sem mudar esse número.
+
+## 2026-12-11 · F1, o passo a passo do escritório e o de cada pessoa
+
+Os passos a passo do núcleo (parity ID-027 a ID-029, ID-031; docs/PLANO.md 4.2 e 4.6), com os passos que o F1 já tem:
+Segurança, Você, O escritório, Como trabalha e Equipe. Protocolo (F6), Perfil e Roteiros (depois do executor da IA, F2),
+Canais (F4), a marca e o papel timbrado entram nos seus encaixes quando forem feitos.
+
+- **No banco** (0027): `ref.law_areas`, as 12 áreas que o OneJur conhece (a do passageiro só com o módulo);
+  `core.firm_areas`, as do escritório, conhecidas ou com o nome dele, tiradas sem apagar, com o teto `areas_max` da
+  faixa; `core.firm_operation`, como o escritório trabalha (estados, como chegam os clientes, casos por mês, horário,
+  sábados, sistema anterior, se o OneJur cuida do financeiro, se trabalha sozinho, controladoria); `core.firm_signers`,
+  quem assina o que o OneJur prepara, só sócio ou advogado com inscrição, escolhido por um sócio ou por quem gerencia, e
+  que sai quando a pessoa deixa de advogar; `core.firm_setup`, quando cada passo ficou feito. Cada passo é feito por um
+  fato do banco, nunca por um clique: os gatilhos em perfil, operação, áreas, quem assina, convites, pessoas, inscrições
+  e WhatsApp recalculam o que falta (`private.setup_refresh`), que vira linha de atenção com o seu lugar
+  (`/configurar?passo=`), escondida até o passo a passo ser respondido; o conferente `core.setup_reconcile` refaz uma
+  vez por dia. Um módulo dado ao escritório traz a sua área. `my_viewer` diz qual passo a passo abre no lugar do início:
+  o do escritório para quem gerencia enquanto nunca foi respondido ou falta o próprio WhatsApp, o da pessoa enquanto
+  falta o WhatsApp ou a inscrição de quem advoga. `core/passo_a_passo.sql`, 63 asserções, com dois escritórios; a suíte
+  inteira, 1085.
+- **A tela** `/configurar`: o `SetupWizard` do kit, com os passos nomeados ao lado do cartão (o seguinte nomeado em cima,
+  no celular), o que foi digitado guardado ao ir e voltar, "Continuar" que salva o passo ou diz ao lado do campo o que
+  falta, e "Continuar depois" (escondido enquanto falta o WhatsApp). Você: o WhatsApp, a primeira inscrição na OAB de
+  quem advoga e "Eu assino o que o OneJur prepara" para quem decide. O escritório: nome, e-mail, endereço pelo CEP e a
+  inscrição da sociedade. Como trabalha: as áreas (as do módulo presas, uma do escritório incluída na hora ou pelo
+  Continuar), os estados marcados pelas inscrições e pelo endereço, horário, clientes, sistema anterior, financeiro.
+  Equipe: sozinho ou com equipe, o convite feito e o link copiado ali, a controladoria e quem assina entre os advogados.
+  Quem não gerencia tem o seu: Segurança e Você. O kit ganhou `SetupWizard`, `ToggleChip` e `Switch`.
+- **O início**: para quem gerencia, "Deixe o escritório pronto" com o progresso, cada passo que falta levando ao seu
+  passo e, no fim, "O OneJur espera o primeiro caso", dito como trabalho do OneJur; a lista ao lado não repete essas
+  linhas. Em `/equipe`, quem decide marca ou tira quem assina na linha da pessoa, que mostra "Assina".

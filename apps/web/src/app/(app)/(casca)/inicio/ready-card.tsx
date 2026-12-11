@@ -1,0 +1,69 @@
+// "Deixe o escritório pronto" on the home (parity ID-028; the owner, 2026-11-03): for who manages the firm account,
+// the firm's steps that a fact of the database decides, the done ones marked and each owed one opening its step of
+// the setup, then what OneJur does by itself, said as its own work: it waits for the first case. A person's own items
+// (their WhatsApp, their registration) stay in "Esperando por você", where every member sees theirs. Until cases
+// arrive (F3), the last line stays once every step is done.
+import { CheckIcon, HourglassIcon, ListChecksIcon } from "@phosphor-icons/react/ssr";
+import { identityWords as t, type FirmSetupStep, type SetupFacts } from "../../../../domains/identidade/index.ts";
+import { AttentionList, type AttentionItem } from "../../../../ui/attention-list.tsx";
+import { Card, CardTitle } from "../../../../ui/card.tsx";
+
+const STEPS: readonly FirmSetupStep[] = ["assina", "escritorio", "operacao", "equipe"];
+
+/** The kinds of attention this card already shows, left out of the list beside it so nothing is said twice. */
+export const READY_KINDS = ["core.setup_signer", "core.setup_office", "core.setup_operation", "core.setup_team"];
+
+/** Where each owed step is answered: who signs in the person's own step when they advocate, else in the team's. */
+function placeOf(step: FirmSetupStep, lawyer: boolean): string {
+  if (step === "assina") return lawyer ? "/configurar?passo=voce" : "/configurar?passo=equipe";
+  return `/configurar?passo=${step}`;
+}
+
+export function ReadyCard({ facts, lawyer }: { facts: SetupFacts; lawyer: boolean }) {
+  const done = STEPS.filter((step) => facts.done[step]);
+  if (done.length === STEPS.length) {
+    return (
+      <Card>
+        <CardTitle icon={<HourglassIcon size={20} />}>{t("ready.waits")}</CardTitle>
+        <p className="text-text-secondary-dark text-sm">{t("ready.waits_line")}</p>
+      </Card>
+    );
+  }
+  const items: AttentionItem[] = [
+    ...STEPS.map((step): AttentionItem => {
+      const isDone = Boolean(facts.done[step]);
+      return isDone
+        ? { id: step, title: t(`ready.${step}_done`), tone: "success", icon: <CheckIcon size={18} weight="bold" /> }
+        : {
+            id: step,
+            title: t(`ready.${step}`),
+            href: placeOf(step, lawyer),
+            tone: "primary",
+            icon: <ListChecksIcon size={18} />,
+          };
+    }),
+    {
+      id: "waits",
+      title: t("ready.waits"),
+      line: t("ready.waits_line"),
+      tone: "neutral",
+      icon: <HourglassIcon size={18} />,
+    },
+  ];
+  return (
+    <Card>
+      <CardTitle aside={t("ready.progress", { done: done.length, total: STEPS.length })}>{t("ready.title")}</CardTitle>
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={STEPS.length}
+        aria-valuenow={done.length}
+        aria-label={t("ready.title")}
+        className="bg-grey-50 h-1.5 overflow-hidden rounded-full"
+      >
+        <div className="bg-primary h-full rounded-full" style={{ width: `${(done.length / STEPS.length) * 100}%` }} />
+      </div>
+      <AttentionList items={items} />
+    </Card>
+  );
+}

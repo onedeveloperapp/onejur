@@ -6,6 +6,7 @@ insert into ops.job_kinds (kind, lane, trigger, reconciler, source, module_key, 
   ('billing.expire_checkout', 'external', 'I', 'worker.reconcile_billing_expire_checkout()'::regprocedure, null, null, 60, 6, '{60,300,900,3600}', null),
   ('billing.settle', 'external', 'I', 'worker.reconcile_billing_settle()'::regprocedure, null, null, 60, 6, '{60,300,900,3600}', null),
   ('core.connection_expire', 'maintenance', 'I', 'worker.reconcile_connection_expire()'::regprocedure, null, null, 30, 5, '{60,300,900}', null),
+  ('core.setup_reconcile', 'maintenance', 'P', null, null, null, 300, 3, '{600,3600}', null),
   ('core.support_access_lapse', 'maintenance', 'I', 'worker.reconcile_support_access_lapse()'::regprocedure, null, null, 30, 5, '{60,300,900}', null),
   ('core.support_request', 'core', 'E', 'worker.reconcile_support_request()'::regprocedure, null, null, 30, 5, '{30,120,600}', null),
   ('custody.code_expire', 'maintenance', 'I', 'worker.reconcile_custody_code_expire()'::regprocedure, null, null, 30, 5, '{30,120,600}', null),
@@ -25,6 +26,7 @@ on conflict (kind) do update set lane = excluded.lane, trigger = excluded.trigge
   lease_seconds = excluded.lease_seconds, max_attempts = excluded.max_attempts,
   backoff_seconds = excluded.backoff_seconds, per_firm_cap = excluded.per_firm_cap;
 insert into ops.schedules (kind, cadence) values
+  ('core.setup_reconcile', interval '1 day'),
   ('ops.attention_reconcile', interval '1 hour'),
   ('ops.health_probe', interval '10 minutes'),
   ('ops.partitions', interval '1 day'),

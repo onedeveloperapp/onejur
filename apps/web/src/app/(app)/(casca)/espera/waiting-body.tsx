@@ -7,14 +7,24 @@ import { Skeleton } from "../../../../ui/skeleton.tsx";
 import { say } from "../../../../ui/words.ts";
 import { BellSeen } from "./bell-seen.tsx";
 
-export async function WaitingBody({ notices = true }: { notices?: boolean }) {
+export async function WaitingBody({
+  notices = true,
+  leaveOut = [],
+}: {
+  notices?: boolean;
+  /** Kinds another card of the same screen already shows (the home's "Deixe o escritório pronto"). */
+  leaveOut?: readonly string[];
+}) {
   const claims = await currentClaims();
   if (!claims) return null;
   const read = await readWaiting(claims).catch(() => null);
   if (!read || !read.viewer.ok) return <CardFailed what={say("waiting.what")} className="border-0 p-0" />;
   return (
     <>
-      <Waiting attention={read.attention} bell={notices ? read.bell : []} />
+      <Waiting
+        attention={read.attention.filter((row) => !leaveOut.includes(row.kind))}
+        bell={notices ? read.bell : []}
+      />
       {notices && read.bell.some((n) => n.is_new) ? <BellSeen /> : null}
     </>
   );
