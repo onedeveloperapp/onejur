@@ -47,6 +47,12 @@ export const handlers: Record<string, Handler> = {
       await tx`select worker.support_visit_lapse(${job.key})`;
     },
 
+  "core.data_request_due":
+    async ({ job }) =>
+    async (tx) => {
+      await tx`select worker.data_request_due(${job.key})`;
+    },
+
   "core.connection_expire":
     async ({ job }) =>
     async (tx) => {

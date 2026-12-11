@@ -1,7 +1,7 @@
 // Perfil (parity ID-039): the person's name and time zone, their e-mail and the way to a new password, their own
 // WhatsApp (required: by it a hearing is linked to them, the owner, 2026-11-14), whether the platform's news reach
-// them by e-mail, and leaving the firm. Each card saves its own part. A photo, a change of e-mail and the person's own
-// data (export and erasure) come with their parts of F1.
+// them by e-mail, and leaving the firm. Each card saves its own part. Their own data (export and erasure) has its
+// page beside this one; a photo and a change of e-mail come with their parts of F1.
 import { BellSimpleIcon, SignOutIcon, UserCircleIcon, WhatsappLogoIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 import {

@@ -23,7 +23,8 @@ export interface JobsConsole {
     ended_at: string | null;
   }[];
   nets: { net: string; kind: string; times: number; last_at: string }[];
-  runs: {
+  day: { kind: string; done: number; failed: number; ms: number | null; last_at: string }[];
+  failures: {
     id: number;
     kind: string;
     firm: string | null;
@@ -31,7 +32,6 @@ export interface JobsConsole {
     code: string | null;
     attempt: number;
     at: string;
-    ms: number | null;
   }[];
 }
 

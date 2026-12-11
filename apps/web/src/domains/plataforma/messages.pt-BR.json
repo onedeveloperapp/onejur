@@ -39,5 +39,15 @@
   "waiting.empty_title": "Nada espera você agora",
   "waiting.empty_line": "Quando algo precisar de você, o {brand} põe aqui e conta no sino.",
   "waiting.unknown": "Algo espera você.",
-  "waiting.notice_unknown": "Um aviso do {brand}."
+  "waiting.notice_unknown": "Um aviso do {brand}.",
+  "email.alert.deletion_asked.subject": "{brand}: pedido de exclusão de conta, responder {where}",
+  "email.alert.deletion_asked.heading": "Uma pessoa pediu a exclusão da conta",
+  "email.alert.deletion_asked.body_one": "O pedido precisa de resposta {where}.",
+  "email.alert.deletion_asked.body_many": "São {count} pedidos, com resposta {where}.",
+  "email.alert.deletion_asked.hint": "Estão em Pedidos, no console: lá se exclui a conta ou se responde por que não.",
+  "email.alert.deletion_due.subject": "{brand}: um pedido de exclusão de conta vence {where}",
+  "email.alert.deletion_due.heading": "Um pedido de exclusão de conta está perto do prazo",
+  "email.alert.deletion_due.body_one": "Ninguém respondeu ainda. O prazo é {where}.",
+  "email.alert.deletion_due.body_many": "Ninguém respondeu ainda a {count} pedidos. O prazo é {where}.",
+  "email.alert.deletion_due.hint": "Estão em Pedidos, no console: lá se exclui a conta ou se responde por que não."
 }

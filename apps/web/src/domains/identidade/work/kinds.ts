@@ -122,4 +122,15 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [60, 300],
   },
+  {
+    // A person's request to delete their account nears its day unanswered (I: core.person_data_requests.remind_at,
+    // written with the request; parity ID-A13): the operators hear of it once more. Keyed by the request.
+    kind: "core.data_request_due",
+    lane: "maintenance",
+    trigger: "I",
+    reconciler: "worker.reconcile_data_request_due",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [60, 300, 900],
+  },
 ];

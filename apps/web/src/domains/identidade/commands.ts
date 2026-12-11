@@ -424,3 +424,33 @@ export const acceptTerms = action(
   },
   { allow: ["no_firm", "ok"] },
 );
+
+/** Everything OneJur keeps of the person, for them to take away (parity ID-A13), with a firm or without. */
+export const exportMyData = action(
+  z.object({}),
+  async (_input, { tx }) => {
+    const [row] = await tx<{ data: Record<string, unknown> }[]>`select api.my_data() as data`;
+    return { data: row?.data ?? {} };
+  },
+  { allow: ["no_firm", "ok"] },
+);
+
+/** The person asks for their account to be deleted; the operator carries it out or says why not. */
+export const askMyDeletion = action(
+  z.object({ note: z.string().max(600) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`select api.ask_my_deletion(${input.note}) as outcome`;
+    return { asked: row?.outcome === "asked" };
+  },
+  { allow: ["no_firm", "ok"] },
+);
+
+/** The person gives up the deletion they asked for. */
+export const withdrawMyDeletion = action(
+  z.object({}),
+  async (_input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`select api.withdraw_my_deletion() as outcome`;
+    return { withdrawn: row?.outcome === "withdrawn" };
+  },
+  { allow: ["no_firm", "ok"] },
+);

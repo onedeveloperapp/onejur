@@ -5,7 +5,8 @@
 -- 30 days that were not returned. The counts of subscriptions take every one, as the list of firms does, so the warning
 -- and the list it opens agree. A firm entered when someone of its team signed in in the last 7 days; a support visit is
 -- the operator's own session, so it never counts. People are every account but the operators'; the accounts with no
--- firm are counted as their list counts them (an operator belongs to no firm, so it is among them).
+-- firm are counted as their list counts them (an operator belongs to no firm, so it is among them). The requests to
+-- delete an account that wait for an answer are a warning, with the nearest day (parity OP-A18).
 create or replace function admin.platform_numbers() returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -40,7 +41,9 @@ begin
     'without_firm', (select count(*) from auth.users u
                      where not exists (select 1 from core.memberships m where m.user_id = u.id)),
     'invitations', (select count(*) from core.invitations i
-                    where i.accepted_at is null and i.revoked_at is null and i.expires_at > now())
+                    where i.accepted_at is null and i.revoked_at is null and i.expires_at > now()),
+    'data_requests', (select count(*) from core.person_data_requests q where q.state = 'open'),
+    'data_due', (select min(q.due_at) from core.person_data_requests q where q.state = 'open')
   );
 end
 $$;

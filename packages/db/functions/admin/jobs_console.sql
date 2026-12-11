@@ -1,7 +1,8 @@
 -- The queue in the operator's console (parity OP-053), in one value and with nothing of what a job carries (never its
 -- key or its payload): the jobs that died, by kind and error; the late ones (due for five minutes, or with a lease
 -- that ended) and the ones waiting to try again; the periodic kinds with their next run and how the last one ended;
--- what the hourly nets had to correct in seven days; the last runs; and the worker's beat with its lanes.
+-- what the hourly nets had to correct in seven days; what ran in a day, by kind, and the failures of a week; and the
+-- worker's beat with its lanes.
 create or replace function admin.jobs_console() returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -83,13 +84,29 @@ begin
         group by 1, 2
       ) a
     ),
-    'runs', (
-      select coalesce(jsonb_agg(jsonb_build_object(
-               'id', r.id, 'kind', r.kind, 'firm', f.name, 'outcome', r.outcome, 'code', r.error_code,
-               'attempt', r.attempt, 'at', r.finished_at,
-               'ms', round(extract(epoch from r.finished_at - r.started_at) * 1000)::bigint)
-               order by r.finished_at desc, r.id desc), '[]'::jsonb)
-      from (select * from ops.job_runs x order by x.finished_at desc, x.id desc limit 30) r
+    'day', (
+      select coalesce(jsonb_agg(jsonb_build_object('kind', d.kind, 'done', d.done, 'failed', d.failed, 'ms', d.ms,
+                                                   'last_at', d.last_at) order by d.last_at desc), '[]'::jsonb)
+      from (
+        select x.kind, count(*) filter (where x.outcome = 'done')::int as done,
+               count(*) filter (where x.outcome in ('retry', 'dead', 'lease_expired'))::int as failed,
+               round(percentile_cont(0.5) within group (
+                 order by extract(epoch from x.finished_at - x.started_at) * 1000))::bigint as ms,
+               max(x.finished_at) as last_at
+        from ops.job_runs x
+        where x.finished_at > now() - interval '24 hours'
+        group by x.kind
+      ) d
+    ),
+    'failures', (
+      select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'kind', r.kind, 'firm', f.name, 'outcome', r.outcome,
+                                                   'code', r.error_code, 'attempt', r.attempt, 'at', r.finished_at)
+                                order by r.finished_at desc, r.id desc), '[]'::jsonb)
+      from (
+        select * from ops.job_runs x
+        where x.outcome in ('retry', 'dead', 'lease_expired') and x.finished_at > now() - interval '7 days'
+        order by x.finished_at desc, x.id desc limit 20
+      ) r
       left join core.firms f on f.id = r.org_id
     )
   );

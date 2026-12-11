@@ -12,6 +12,8 @@ const ALERTS = [
   "attention_reconciled",
   "ai_provider_down",
   "ai_provider_up",
+  "deletion_asked",
+  "deletion_due",
 ] as const;
 type AlertKind = (typeof ALERTS)[number];
 

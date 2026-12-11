@@ -606,3 +606,29 @@ export async function readLegalText(key: string): Promise<LegalText | null> {
   const rows = await asServer((tx) => tx<LegalText[]>`select * from api.legal_text(${key})`);
   return rows[0] ?? null;
 }
+
+/** Where the person's request to delete their account stands, and what a deletion would take (parity ID-A13). */
+export interface MyDataRequest {
+  request: {
+    state: "open" | "declined";
+    asked_at: string;
+    due_at: string;
+    closed_at: string | null;
+    answer: string | null;
+  } | null;
+  /** The most days a request waits for its answer. */
+  days: number;
+  firm: string | null;
+  /** The firm goes with the person: they are its only one. */
+  goes: boolean;
+  /** They are the titular of a firm with other people, and hand it over first. */
+  owns_others: boolean;
+}
+
+export async function readMyDataRequest(claims: Claims): Promise<{ viewer: Viewer; data: MyDataRequest | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ data: MyDataRequest }[]>`select api.my_data_request() as data`] as const,
+  );
+  return { viewer, data: results[0][0]?.data ?? null };
+}

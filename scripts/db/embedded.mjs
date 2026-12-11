@@ -269,10 +269,14 @@ try {
   const known = (await admin`select datname from pg_database where left(datname, 4) = 'tpl_'`).map((r) => r.datname);
   if (flag("--fresh") || !known.includes(template)) {
     if (known.includes(template)) await admin.unsafe(`drop database ${template} with (force)`);
+    // Built under another name and renamed once whole, so a run stopped halfway never leaves a half template to reuse.
+    const building = `building_${template}`;
+    await admin.unsafe(`drop database if exists ${building} with (force)`);
     try {
-      await buildTemplate(admin, template);
+      await buildTemplate(admin, building);
+      await admin.unsafe(`alter database ${building} rename to ${template}`);
     } catch (error) {
-      await admin.unsafe(`drop database if exists ${template} with (force)`);
+      await admin.unsafe(`drop database if exists ${building} with (force)`);
       throw error;
     }
   } else {

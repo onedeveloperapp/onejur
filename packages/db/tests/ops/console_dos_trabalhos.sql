@@ -1,7 +1,7 @@
 -- The queue in the operator's console (parity OP-053) and the retention (OP-042, OP-A19), with two firms: what died, is
 -- late or waits is read by the operator alone and with nothing of what a job carries; the acts on the dead ones, with
 -- the trail; a dead row that leaves when its subject is done; and each class erasing only what is past its term.
-select plan(31);
+select plan(32);
 
 select tests.two_firms();
 select tests.operator();
@@ -23,6 +23,8 @@ insert into ops.jobs (kind, lane, key, run_at, attempts, last_error_code) values
 insert into ops.job_runs (job_id, kind, lane, org_id, key, attempt, outcome, started_at) values
   (1, 'tests.periodico', 'maintenance', null, '', 1, 'done', now() - interval '2 seconds'),
   (2, 'tests.eco', 'core', tests.id('firm_a'), 'segredo:9', 1, 'done', now());
+insert into ops.job_runs (job_id, kind, lane, org_id, key, attempt, outcome, error_code, started_at) values
+  (3, 'tests.eco', 'core', tests.id('firm_a'), 'segredo:9', 1, 'retry', 'vendor_down', now());
 select private.alert_count('work_reconciled', 'tests.eco', '2');
 
 select tests.as_operator('aal1');
@@ -64,7 +66,17 @@ select is(
   (select (n ->> 'times')::int from kept, jsonb_array_elements(v -> 'nets') n where k = 'before' and n ->> 'kind' = 'tests.eco'),
   1, 'and what a net corrected'
 );
-select is((select jsonb_array_length(v -> 'runs') from kept where k = 'before'), 2, 'the last runs are there');
+select results_eq(
+  $$ select d ->> 'kind', (d ->> 'done')::int, (d ->> 'failed')::int
+     from kept, jsonb_array_elements(v -> 'day') d where k = 'before' and d ->> 'kind' like 'tests.%' order by 1 $$,
+  $$ values ('tests.eco', 1, 1), ('tests.periodico', 1, 0) $$,
+  'what ran in a day is counted by kind'
+);
+select results_eq(
+  $$ select f ->> 'code', f ->> 'outcome' from kept, jsonb_array_elements(v -> 'failures') f where k = 'before' $$,
+  $$ values ('vendor_down', 'retry') $$,
+  'and each failure of the week is told'
+);
 select ok((select v::text not like '%segredo%' from kept where k = 'before'), 'nothing of what a job carries is read');
 
 -- ---------- The acts on what died ----------
@@ -140,7 +152,7 @@ select is(
   0, 'the sweeps of a class ask for no other'
 );
 select tests.as_worker();
-select is(worker.retention(''), 8, 'the schedule''s run asks for one job per class with a term');
+select is(worker.retention(''), 9, 'the schedule''s run asks for one job per class with a term');
 select tests.sign_out();
 
 select * from finish();

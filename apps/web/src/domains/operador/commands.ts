@@ -305,3 +305,12 @@ export const discardDeadJobs = operatorAction(
     return { count: row?.count ?? 0 };
   },
 );
+
+/** Answers a person's request to delete their account without deleting it (parity OP-A18). */
+export const declineDeletion = operatorAction(
+  z.object({ request: z.uuid(), answer: z.string().max(600) }),
+  async (input, { tx }) => {
+    await tx`select admin.decline_deletion(${input.request}, ${input.answer})`;
+    return null;
+  },
+);

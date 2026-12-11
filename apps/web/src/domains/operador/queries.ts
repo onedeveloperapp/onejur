@@ -367,6 +367,9 @@ export interface PlatformNumbers {
   people_new: number;
   without_firm: number;
   invitations: number;
+  /** The requests to delete an account that wait for an answer, and the nearest day. */
+  data_requests: number;
+  data_due: string | null;
 }
 
 /** The days the console's card of the platform's use shows. */
@@ -505,4 +508,43 @@ export async function readJobs(
   const jobs = results[0][0]?.jobs;
   if (!jobs) throw new Error("jobs_missing");
   return { viewer, jobs, retention: results[1] };
+}
+
+/** A person's request to delete their account (parity OP-A18); who asked is null once the account is gone. */
+export interface DataRequestRow {
+  id: string;
+  user_id: string | null;
+  name: string | null;
+  email: string | null;
+  firm_id: string | null;
+  firm_name: string | null;
+  /** The firm goes with the person: they are its only one. */
+  goes: boolean;
+  note: string | null;
+  state: "open" | "declined" | "done";
+  asked_at: Date;
+  due_at: Date;
+  closed_at: Date | null;
+  answer: string | null;
+}
+
+/** An open request past its day, or with three days or fewer to it. */
+export type DataRequestUrgency = "late" | "near" | null;
+
+const NEAR_MS = 3 * 86_400_000;
+
+export async function readDataRequests(
+  claims: Claims,
+): Promise<{ viewer: Viewer; requests: readonly (DataRequestRow & { urgency: DataRequestUrgency })[] }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) => [tx<DataRequestRow[]>`select * from admin.data_requests()`] as const,
+  );
+  const now = Date.now();
+  const urgency = (one: DataRequestRow): DataRequestUrgency => {
+    const left = one.due_at.getTime() - now;
+    if (one.state !== "open" || left >= NEAR_MS) return null;
+    return left < 0 ? "late" : "near";
+  };
+  return { viewer, requests: results[0].map((one) => ({ ...one, urgency: urgency(one) })) };
 }

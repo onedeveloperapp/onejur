@@ -238,6 +238,29 @@ const CALLS: Record<string, Call> = {
   },
   // The settings: the person's own account, their registrations at the bar and, as titular, the firm's data.
   "identidade.readProfile": { kind: "loader", run: (d, who) => fn(d, "identidade.readProfile")(who) },
+  "identidade.readMyDataRequest": { kind: "loader", run: (d, who) => fn(d, "identidade.readMyDataRequest")(who) },
+  "identidade.exportMyData": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "identidade.exportMyData")({})) as { ok: boolean };
+      expect(done.ok).toBe(true);
+    },
+  },
+  "identidade.askMyDeletion": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "identidade.askMyDeletion")({ note: "" })) as { ok: boolean; code?: string };
+      // Alone in the firm, the titular asks; with other people in it, the firm is handed over first (pgTAP).
+      expect(done.ok).toBe(true);
+    },
+  },
+  "identidade.withdrawMyDeletion": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "identidade.withdrawMyDeletion")({});
+      expect(done).toMatchObject({ ok: true, data: { withdrawn: true } });
+    },
+  },
   "identidade.readPractice": { kind: "loader", run: (d, who) => fn(d, "identidade.readPractice")(who) },
   "identidade.readFirmProfile": { kind: "loader", run: (d, who) => fn(d, "identidade.readFirmProfile")(who) },
   "identidade.readSupportAccess": { kind: "loader", run: (d, who) => fn(d, "identidade.readSupportAccess")(who) },
@@ -702,6 +725,17 @@ const CALLS: Record<string, Call> = {
     run: async (d) => {
       const revoked = (await fn(d, "operador.revokeFounding")({ invitation: randomUUID() })) as { ok: boolean };
       expect(revoked.ok).toBe(false);
+    },
+  },
+  "operador.readDataRequests": { kind: "loader", run: (d, who) => settle(fn(d, "operador.readDataRequests")(who)) },
+  "operador.declineDeletion": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(
+        d,
+        "operador.declineDeletion",
+      )({ request: randomUUID(), answer: "Falta encerrar a assinatura." });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
   "operador.readJobs": { kind: "loader", run: (d, who) => settle(fn(d, "operador.readJobs")(who)) },

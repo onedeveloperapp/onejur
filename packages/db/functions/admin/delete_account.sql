@@ -11,7 +11,8 @@
 -- the trail of entries stays for its keep (D10), and the platform's trail keeps the act with the reason and the
 -- counts, the e-mail only as a hash, which answers "was this address deleted?" without keeping it.
 -- Returns {outcome: 'end_subscription', subscription} or {outcome: 'deleted', firm, files}, the firm 'deleted', 'kept'
--- or 'none'.
+-- or 'none'. A request of the person's still open (core.person_data_requests) closes as done, with nothing of them on
+-- it, and the person is told by e-mail, whose address leaves the notice once it is sent (worker.notice_done).
 create or replace function admin.delete_account(p_user uuid, p_email text, p_reason text, p_ended uuid default null)
 returns jsonb
 language plpgsql volatile security definer set search_path = ''
@@ -24,6 +25,8 @@ declare
   sub jsonb;
   files integer := 0;
   counts jsonb := '{}'::jsonb;
+  request uuid;
+  notice bigint;
 begin
   if not private.operator_ok() then
     raise exception 'not_operator' using errcode = '42501';
@@ -72,6 +75,15 @@ begin
     perform set_config('app.erasure', 'off', true);
   elsif firm is not null then
     perform private.mark_firm(firm, 'equipe');
+  end if;
+  update core.person_data_requests q
+  set state = 'done', closed_at = now(), closed_by = auth.uid(), note = null
+  where q.user_id = p_user and q.state = 'open'
+  returning q.id into request;
+  if request is not null then
+    notice := private.notice_reserve('core.account_deleted', null, 'email', 'data_request', request::text, 'person', '',
+      jsonb_build_object('to', facts ->> 'email'));
+    perform private.enqueue('ops.email_send', notice::text, null);
   end if;
   delete from auth.users u where u.id = p_user;
 

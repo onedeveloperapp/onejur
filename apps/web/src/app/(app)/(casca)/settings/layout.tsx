@@ -1,5 +1,5 @@
 // The settings (parity ID-038; the product rule "each setting has one home", the owner, 2026-11-11): "Sua conta" is
-// the person's (Perfil, Segurança, Atuação profissional), "Escritório" the firm's (Dados do escritório, Roteiros
+// the person's (Perfil, Segurança, Atuação profissional, Seus dados), "Escritório" the firm's (Dados do escritório, Roteiros
 // das áreas, Plano e pagamentos, Módulos, parity ID-044, Conexões, parity ID-045, O que o OneJur decide, parity IA-018,
 // Acesso do suporte, parity OP-018; the team has its own page in the main menu). The groups that come with their parts
 // (Mensagens ao cliente, a module's own) join this menu with their pages: a link to a page that does not exist would be a dead end. On a phone
@@ -17,6 +17,7 @@ const GROUPS = [
       { href: "/settings", label: t("settings.profile"), exact: true },
       { href: "/settings/seguranca", label: t("settings.security") },
       { href: "/settings/atuacao", label: t("settings.practice") },
+      { href: "/settings/seus-dados", label: t("settings.data") },
     ],
   },
   {

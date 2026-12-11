@@ -94,7 +94,8 @@ export default async function DeleteAccount({
   if (!UUID.test(id)) notFound();
   const { de } = await searchParams;
   const fromFirm = typeof de === "string" && /^\/admin\/escritorios\/[0-9a-f-]{36}$/u.test(de);
-  const back = fromFirm ? de : "/admin/contas";
+  const fromRequests = de === "/admin/pedidos";
+  const back = fromFirm || fromRequests ? de : "/admin/contas";
   const claims = await currentClaims();
   if (!claims) return null;
   const read = await readAccountDeletion(claims, id).catch(() => null);
@@ -133,7 +134,9 @@ export default async function DeleteAccount({
             // A template the panel fills with the count the deletion answers.
             doneFiles: t("deletion.done_files", { count: "{count}" }),
             doneFilesOne: t("deletion.done_files_one"),
-            back: fromFirm ? t("deletion.back_firm") : t("deletion.back_accounts"),
+            back: t(
+              fromFirm ? "deletion.back_firm" : fromRequests ? "deletion.back_requests" : "deletion.back_accounts",
+            ),
             failed: t("error.failed"),
             errors: operatorRefusals(CODES),
           }}

@@ -1,7 +1,7 @@
 // The platform's configuration the operator changes by the console (parity OP-025; rule 4): each number with its
 // range, in the groups the page shows. A key out of this list changes by a migration, beside the code that reads it.
 
-export const SETTING_GROUPS = ["invitations", "support", "billing", "ai", "alerts"] as const;
+export const SETTING_GROUPS = ["invitations", "support", "people", "billing", "ai", "alerts"] as const;
 export type SettingGroup = (typeof SETTING_GROUPS)[number];
 
 export interface NumberSetting {
@@ -17,6 +17,7 @@ export const NUMBER_SETTINGS = [
   { key: "invitations_per_day", group: "invitations", min: 1, max: 500 },
   { key: "support_visit_minutes", group: "support", min: 5, max: 480 },
   { key: "support_access_max_hours", group: "support", min: 1, max: 168 },
+  { key: "person_request_days", group: "people", min: 4, max: 15 },
   { key: "billing_grace_days", group: "billing", min: 0, max: 60 },
   { key: "checkout_hours", group: "billing", min: 1, max: 168 },
   { key: "ai_output_days", group: "ai", min: 1, max: 365 },
@@ -25,6 +26,8 @@ export const NUMBER_SETTINGS = [
   { key: "alert_job_dead", group: "alerts", min: 1, max: 1000 },
   { key: "alert_work_reconciled", group: "alerts", min: 1, max: 1000 },
   { key: "alert_attention_reconciled", group: "alerts", min: 1, max: 1000 },
+  { key: "alert_deletion_asked", group: "alerts", min: 1, max: 1000 },
+  { key: "alert_deletion_due", group: "alerts", min: 1, max: 1000 },
   { key: "alert_billing", group: "alerts", min: 1, max: 1000 },
 ] as const satisfies readonly NumberSetting[];
 

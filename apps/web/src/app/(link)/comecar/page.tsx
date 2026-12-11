@@ -10,7 +10,7 @@ import {
   type FirmFunction,
 } from "../../../domains/identidade/index.ts";
 import { currentClaims } from "../../../infra/session.ts";
-import { Button } from "../../../ui/button.tsx";
+import { Button, ButtonLink } from "../../../ui/button.tsx";
 import { Card } from "../../../ui/card.tsx";
 import { Logo } from "../../../ui/logo.tsx";
 import { Notice } from "../../../ui/notice.tsx";
@@ -100,11 +100,16 @@ export default async function StartPage() {
           <p className="text-text-secondary-dark">{t("start.none_line")}</p>
         </div>
       ) : null}
-      <form action={signOutAction}>
-        <Button type="submit" variant="text" size="sm">
-          {t("sign_out")}
-        </Button>
-      </form>
+      <div className="flex items-center gap-2">
+        <form action={signOutAction}>
+          <Button type="submit" variant="text" size="sm">
+            {t("sign_out")}
+          </Button>
+        </form>
+        <ButtonLink href="/comecar/seus-dados" variant="text" size="sm">
+          {t("data.link")}
+        </ButtonLink>
+      </div>
     </div>
   );
 }

@@ -1582,3 +1582,18 @@ tela lia).
   acabou a última; o que a conferência de hora em hora corrigiu em sete dias; as últimas execuções; as raias; e o que se
   guarda. A chave e o que um trabalho carrega nunca aparecem.
 - **Na fila**: um trabalho parado que outra execução fez depois sai sozinho; antes ele ficava na lista para sempre.
+
+## 2026-12-11 · F1, os dados da pessoa e o pedido de exclusão
+
+- **O banco** (`0043_os_dados_da_pessoa_e_o_pedido_de_exclusao`): `core.person_data_requests` guarda o pedido de uma
+  pessoa para apagar a conta, um em aberto por vez, com o dia até quando se responde (`person_request_days`, 15). O
+  operador é avisado na hora e três dias antes do fim. Um pedido respondido some depois de 5 anos, pela retenção. pgTAP
+  `core/dados_da_pessoa.sql`, 46 provas.
+- **`/settings/seus-dados` e `/comecar/seus-dados`** (ID-A13, para quem tem escritório e para quem não tem): baixar
+  tudo o que se guarda da pessoa, num arquivo, na hora; pedir a exclusão e desistir dela. O titular com mais gente no
+  escritório passa a titularidade antes.
+- **`/admin/pedidos`** (OP-A18): os pedidos em aberto, o prazo de cada um, e as duas saídas: excluir a conta, que fecha
+  o pedido e avisa por e-mail, ou responder sem excluir, com o motivo que a pessoa lê.
+- **No console dos trabalhos**: as últimas execuções deram lugar às de 24 horas por tipo e às falhas de 7 dias.
+- **No banco de teste**: o modelo só recebe o nome quando está inteiro, então uma execução interrompida não deixa um
+  modelo pela metade para a próxima.

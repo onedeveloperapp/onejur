@@ -56,6 +56,42 @@ export const emails: Record<string, EmailRenderer> = {
     };
   },
 
+  // The answer to a request to delete an account, without deleting it (parity OP-A18): the operator's own words.
+  "core.deletion_declined": async ({ sql, notice }) => {
+    const origin = process.env.APP_ORIGIN?.replace(/\/+$/u, "");
+    if (!origin) return null;
+    const [row] = await sql<{ email: string; answer: string }[]>`
+      select * from worker.data_request_email(${notice.subject_id}::uuid)`;
+    if (!row) return null;
+    return {
+      to: [row.email],
+      subject: text("email.deletion_declined.subject"),
+      content: {
+        preview: text("email.deletion_declined.preview"),
+        heading: text("email.deletion_declined.heading"),
+        paragraphs: [text("email.deletion_declined.body"), row.answer, text("email.deletion_declined.how")],
+        action: { label: text("email.deletion_declined.action"), href: `${origin}/settings/seus-dados` },
+        notes: [],
+      },
+    };
+  },
+
+  // The account is gone: the address is on the notice alone, until it is sent (worker.notice_done).
+  "core.account_deleted": async ({ notice }) => {
+    const to = notice.params.to;
+    if (typeof to !== "string" || !to) return null;
+    return {
+      to: [to],
+      subject: text("email.account_deleted.subject"),
+      content: {
+        preview: text("email.account_deleted.preview"),
+        heading: text("email.account_deleted.heading"),
+        paragraphs: [text("email.account_deleted.body")],
+        notes: [text("email.account_deleted.note")],
+      },
+    };
+  },
+
   "core.invitation": async ({ sql, notice }) => {
     const origin = process.env.APP_ORIGIN?.replace(/\/+$/u, "");
     if (!origin) return null;

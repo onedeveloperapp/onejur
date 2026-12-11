@@ -85,3 +85,11 @@ on conflict (key) do nothing;
 -- left out while the owner has not given it: the menu shows only what is here.
 insert into ref.settings (key, value, is_public) values ('support', '{}'::jsonb, true)
 on conflict (key) do nothing;
+
+-- The person's rights over their data (parity ID-A13; D10): the days the operator has to answer a request, and the two
+-- alerts about one (asked, and three days before its day).
+insert into ref.settings (key, value) values
+  ('person_request_days', '15'::jsonb),
+  ('alert_deletion_asked', '1'::jsonb),
+  ('alert_deletion_due', '1'::jsonb)
+on conflict (key) do nothing;

@@ -1,5 +1,6 @@
 // The one door of the operator's domain (docs/PLANO.md 5.1): another domain, a page or a route imports only this.
 export {
+  declineDeletion,
   deleteAccount,
   discardDeadJobs,
   endCourtesy,
@@ -33,6 +34,7 @@ export {
   readAuditEvents,
   readBillingPlans,
   readConsentTerms,
+  readDataRequests,
   readFirmAccount,
   readFirmModules,
   readFirms,
@@ -54,6 +56,8 @@ export {
   type BillingCoupon,
   type BillingPlan,
   type ConsentTermRow,
+  type DataRequestRow,
+  type DataRequestUrgency,
   type FirmAccount,
   type FirmFilter,
   type FirmModule,

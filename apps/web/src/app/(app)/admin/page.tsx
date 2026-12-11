@@ -22,6 +22,7 @@ const reais = (cents: number) => MONEY.format(cents / 100);
 const CONSOLES = [
   { href: "/admin/escritorios", name: "console.firms", line: "overview.go.firms" },
   { href: "/admin/contas", name: "console.accounts", line: "overview.go.accounts" },
+  { href: "/admin/pedidos", name: "console.requests", line: "overview.go.requests" },
   { href: "/admin/convites", name: "console.invitations", line: "overview.go.invitations" },
   { href: "/admin/cobranca", name: "console.billing", line: "overview.go.billing" },
   { href: "/admin/modulos", name: "console.modules", line: "overview.go.modules" },
@@ -44,6 +45,24 @@ function Late({ count }: { count: number }) {
           className="text-primary hover:text-primary-dark text-sm font-semibold"
         >
           {t("overview.late_action")}
+        </Link>
+      </span>
+    </Notice>
+  );
+}
+
+const DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short" });
+
+/** Who asked for their account to be deleted and waits for an answer (parity OP-A18). */
+function Requests({ count, due }: { count: number; due: string | null }) {
+  if (count === 0 || !due) return null;
+  const day = DAY.format(new Date(due));
+  return (
+    <Notice tone="warning" icon={<WarningIcon size={18} />}>
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {count === 1 ? t("overview.requests_one", { day }) : t("overview.requests", { count, day })}
+        <Link href="/admin/pedidos" className="text-primary hover:text-primary-dark text-sm font-semibold">
+          {t("overview.requests_action")}
         </Link>
       </span>
     </Notice>
@@ -104,6 +123,7 @@ export default async function Overview() {
       {read ? (
         <>
           <Late count={read.numbers.past_due} />
+          <Requests count={read.numbers.data_requests} due={read.numbers.data_due} />
           <Numbers numbers={read.numbers} />
           <UsageCard days={read.usage} />
         </>

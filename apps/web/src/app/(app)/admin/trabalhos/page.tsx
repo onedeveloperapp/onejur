@@ -1,6 +1,6 @@
 // Trabalhos, what OneJur does by itself (parity OP-053, OP-042): whether the worker is alive, the jobs that died with
-// the acts on them, what is late or waits to try again, the schedules, what the hourly nets corrected, the last runs,
-// the lanes, and what is kept and for how long. Never what a job carries.
+// the acts on them, what is late or waits to try again, the schedules, what the hourly nets corrected, the failures of
+// the week and what ran in a day, the lanes, and what is kept and for how long. Never what a job carries.
 import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 import {
@@ -257,27 +257,52 @@ function Nets({ nets }: Pick<JobsConsole, "nets">) {
   );
 }
 
-function Runs({ runs }: Pick<JobsConsole, "runs">) {
+function Failures({ failures }: Pick<JobsConsole, "failures">) {
   return (
     <Card>
-      <CardTitle>{t("jobs.runs")}</CardTitle>
-      {runs.length === 0 ? (
-        <Quiet>{t("jobs.runs_none")}</Quiet>
+      <CardTitle>{t("jobs.failures")}</CardTitle>
+      {failures.length === 0 ? (
+        <Quiet>{t("jobs.failures_none")}</Quiet>
       ) : (
         <ul className="flex flex-col">
-          {runs.map((one) => (
+          {failures.map((one) => (
             <Row
               key={one.id}
               title={jobName(one.kind)}
-              line={joined(
-                when(one.at),
-                one.firm,
-                lasted(one.ms),
-                one.attempt > 1 ? t("jobs.attempt", { count: one.attempt }) : null,
-                one.code,
-              )}
+              line={joined(when(one.at), one.firm, t("jobs.attempt", { count: one.attempt }), one.code)}
               aside={<Chip tone={TONE[one.outcome]}>{t(`jobs.outcome.${one.outcome}`)}</Chip>}
             />
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function Day({ day }: Pick<JobsConsole, "day">) {
+  return (
+    <Card>
+      <CardTitle>{t("jobs.day")}</CardTitle>
+      {day.length === 0 ? (
+        <Quiet>{t("jobs.day_none")}</Quiet>
+      ) : (
+        <ul className="grid gap-x-8 sm:grid-cols-2">
+          {day.map((one) => (
+            <li key={one.kind} className="border-grey-100 flex flex-col border-b py-2 text-sm">
+              <span className="text-text-primary font-semibold">{jobName(one.kind)}</span>
+              <span className="text-text-muted">
+                {joined(
+                  one.done === 1 ? t("jobs.times_one") : t("jobs.times", { count: one.done }),
+                  one.failed === 0
+                    ? null
+                    : one.failed === 1
+                      ? t("jobs.failed_one")
+                      : t("jobs.failed", { count: one.failed }),
+                  lasted(one.ms),
+                  t("jobs.last", { time: when(one.last_at) }),
+                )}
+              </span>
+            </li>
           ))}
         </ul>
       )}
@@ -359,7 +384,8 @@ export default async function JobsPage() {
       <Late late={jobs.late} retrying={jobs.retrying} />
       <Schedules schedules={jobs.schedules} />
       <Nets nets={jobs.nets} />
-      <Runs runs={jobs.runs} />
+      <Failures failures={jobs.failures} />
+      <Day day={jobs.day} />
       <Lanes lanes={jobs.lanes} />
       <Kept retention={retention} />
     </>
