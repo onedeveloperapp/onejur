@@ -130,7 +130,8 @@ export default async function DeleteAccount({
               kept: t("deletion.done_kept"),
               none: t("deletion.done_none"),
             },
-            doneFiles: t("deletion.done_files"),
+            // A template the panel fills with the count the deletion answers.
+            doneFiles: t("deletion.done_files", { count: "{count}" }),
             doneFilesOne: t("deletion.done_files_one"),
             back: fromFirm ? t("deletion.back_firm") : t("deletion.back_accounts"),
             failed: t("error.failed"),
