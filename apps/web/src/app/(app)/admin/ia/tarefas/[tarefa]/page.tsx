@@ -21,14 +21,15 @@ import { Chip } from "../../../../../../ui/chip.tsx";
 import { Notice } from "../../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../../ui/page-header.tsx";
 import { TextForm, type TextFormWords } from "./text-form.tsx";
+import { LOCALE } from "@onejur/content";
 
-const DAY = new Intl.DateTimeFormat("pt-BR", {
+const DAY = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
 });
-const COUNT = new Intl.NumberFormat("pt-BR");
+const COUNT = new Intl.NumberFormat(LOCALE);
 const CODES = [
   "not_operator",
   "task_unknown",

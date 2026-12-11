@@ -21,10 +21,11 @@ import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { CouponForm, type CouponFormWords, type CouponValues } from "./coupon-form.tsx";
 import { PlanForm, type PlanFormWords, type PlanValues } from "./plan-form.tsx";
+import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("billing.title") };
 
-const MONEY = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const MONEY = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "BRL" });
 const reais = (cents: number) => MONEY.format(cents / 100);
 /** Cents as the form takes them back: "499,00". */
 const typed = (cents: number | null) => (cents ? (cents / 100).toFixed(2).replace(".", ",") : "");
@@ -121,7 +122,7 @@ function couponWords(): CouponFormWords {
 
 /** A moment as the day it falls on in Brasília, as a date field takes it: "2027-01-31". */
 const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" });
-const SHOWN_DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short" });
+const SHOWN_DAY = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", dateStyle: "short" });
 
 function couponValuesOf(coupon: BillingCoupon | null): CouponValues {
   if (!coupon) {

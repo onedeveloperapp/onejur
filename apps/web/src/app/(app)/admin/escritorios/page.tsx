@@ -19,10 +19,11 @@ import { cn } from "../../../../ui/cn.ts";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { NumberCard } from "../../../../ui/number-card.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
+import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("console.firms") };
 
-const DAY = new Intl.DateTimeFormat("pt-BR", {
+const DAY = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
   month: "2-digit",
@@ -40,7 +41,7 @@ function address(filter: FirmFilter, search: string, page = 1): string {
   return text ? `/admin/escritorios?${text}` : "/admin/escritorios";
 }
 
-const MONEY = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const MONEY = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "BRL" });
 const reais = (cents: number) => MONEY.format(cents / 100);
 /** A day the database wrote with no hour, at noon so no time zone moves it. */
 const date = (iso: string) => DAY.format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));

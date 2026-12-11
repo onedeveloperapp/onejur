@@ -1703,3 +1703,24 @@ teste, quem decide por ele apaga o trabalho do escritório para testar de novo.
 - **Fica para quando houver**: os bytes dos arquivos de um caso apagado vão pela fila (`ops.storage_remove`) quando os
   casos tiverem arquivos (F3); CA-A15 (nenhuma contagem de módulo num escritório sem ele) fica atendida pelo desenho,
   já que só aparece tópico com registro, e ganha o teste com o módulo em F13.
+
+O passeio da 0048 no projeto de desenvolvimento: num escritório que não é de teste o cartão não aparece; marcado como
+de teste e com duas importações, o cartão contou "2 registros de trabalho para apagar: casos e importações"; o
+advogado leu o cartão sem o botão; a sócia abriu o diálogo, o botão esperou a palavra, e com "apagar" as importações
+saíram, o cartão disse quantas e que não há mais nada; a página coube no celular; nenhum erro nas páginas.
+
+## 2026-12-11 · F1, os itens miúdos de plataforma e site
+
+- **SP-043**: o pgTAP `ops/regras_de_texto.sql` passa as regras de texto (sem travessão, ponto de exclamação, emoji ou
+  as palavras proibidas) em toda coluna de texto que o banco semeia nos esquemas `ref`, `msg` e `billing`; nenhum texto
+  de hoje as fere. O catálogo e as literais já eram conferidos desde F0.
+- **SP-048**: `LOCALES` como lista de um em `@onejur/content`, com `Locale` e `LOCALE`; as três raízes, as datas, os
+  números e os catálogos dos domínios leem dali, e os catálogos são um `Record` sobre `Locale`.
+- **PL-025**: o que mudou há pouco fica marcado por seis segundos (`ui/fresh.ts`, puro e testado, e `ui/use-fresh.ts`);
+  o primeiro uso é o cartão de cada área no passo Roteiros, que o OneJur muda sozinho.
+- **ID-A16**, em parte: o orçamento de JavaScript do convite (`/convite` com um token que não abre nada, 179,7 kB de
+  190) entra no conferir; o das configurações precisa de sessão e vem com as jornadas no Playwright.
+- **ID-030** adiado para F13 com a razão escrita na paridade: sem um módulo que tenha passo a passo, o encaixe não teria
+  o que testar.
+- **SP-037** fica aberto para o dono: o ONE escrevia o texto em Mulish e os títulos em Urbanist; o F0 seguiu o canvas
+  aprovado só com a Urbanist. Os tipos só mudam quando o dono pede.

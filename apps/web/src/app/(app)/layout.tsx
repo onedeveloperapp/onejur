@@ -7,11 +7,12 @@ import type { ReactNode } from "react";
 import { rootClass } from "../../ui/font.ts";
 import { THEME_COOKIE, themeFrom } from "../../ui/theme.ts";
 import "../globals.css";
+import { LOCALE } from "@onejur/content";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const dark = themeFrom((await cookies()).get(THEME_COOKIE)?.value) === "dark";
   return (
-    <html lang="pt-BR" className={dark ? `${rootClass} dark` : rootClass}>
+    <html lang={LOCALE} className={dark ? `${rootClass} dark` : rootClass}>
       <body className="min-h-dvh">{children}</body>
     </html>
   );

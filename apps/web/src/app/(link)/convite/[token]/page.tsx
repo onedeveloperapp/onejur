@@ -16,11 +16,12 @@ import { Logo } from "../../../../ui/logo.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { signOutAction } from "../../../actions/sign-out.ts";
 import { CreateAccountForm, type CreateWords } from "./create-account-form.tsx";
+import { LOCALE } from "@onejur/content";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 
-const day = new Intl.DateTimeFormat("pt-BR", {
+const day = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
   month: "2-digit",

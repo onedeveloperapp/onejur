@@ -22,6 +22,7 @@ import { Chip } from "../../../../ui/chip.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { StateLine } from "../../../../ui/state-line.tsx";
 import { Switch } from "../../../../ui/switch.tsx";
+import { useFresh } from "../../../../ui/use-fresh.ts";
 import { TextAreaField } from "../../../../ui/text-area-field.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
 import {
@@ -260,6 +261,8 @@ export function useScriptsStep({
   const [editing, setEditing] = useState<string | null>(null);
   const [edited, setEdited] = useState<{ id: string; script: AreaScript; over: AreaScript } | null>(null);
   const [acting, startActing] = useTransition();
+  // A card whose state OneJur changed (a draft arrived, a writing failed) is marked for a few seconds.
+  const fresh = useFresh(Object.fromEntries(data.areas.map((area) => [area.id, stateOf(area)])));
 
   const papersWords = {
     title: w("setup.scripts_papers_title"),
@@ -370,7 +373,9 @@ export function useScriptsStep({
       <section
         key={area.id}
         aria-label={area.name}
-        className="border-grey-200 bg-background-paper flex flex-col gap-4 rounded-lg border p-4"
+        className={`bg-background-paper flex flex-col gap-4 rounded-lg border p-4 transition-colors duration-700 ${
+          fresh(area.id) ? "border-primary ring-primary-light ring-2" : "border-grey-200"
+        }`}
       >
         <header className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-2">

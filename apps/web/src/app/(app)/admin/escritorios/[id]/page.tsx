@@ -56,15 +56,16 @@ import {
   setTestAction,
   suspendAction,
 } from "./actions.ts";
+import { LOCALE } from "@onejur/content";
 
-const DAY = new Intl.DateTimeFormat("pt-BR", {
+const DAY = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
 });
 const day = (value: string | Date) => DAY.format(new Date(value));
-const TIME = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+const TIME = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 const MENU_ICON = <DotsThreeIcon size={22} weight="bold" aria-hidden />;
@@ -205,7 +206,7 @@ function AccountCard({ account }: { account: FirmAccount }) {
   );
 }
 
-const MONEY = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const MONEY = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "BRL" });
 const COURTESY_DAYS = [30, 90, 365, 0] as const;
 
 /**
@@ -734,8 +735,8 @@ async function ModulesCard({ firm, name }: { firm: string; name: string }) {
   );
 }
 
-const SHORT = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", day: "2-digit", month: "2-digit" });
-const LONG = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
+const SHORT = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", day: "2-digit", month: "2-digit" });
+const LONG = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
 const calendar = (iso: string, format = LONG) => format.format(new Date(`${iso}T12:00:00Z`));
 
 /** The firm's AI in the month (parity IA-071; D7, D43): the cost and the calls, the share of its quota, by day. */

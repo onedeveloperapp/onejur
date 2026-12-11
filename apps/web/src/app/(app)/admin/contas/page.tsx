@@ -23,10 +23,11 @@ import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { NumberCard } from "../../../../ui/number-card.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { resetAccountFactorsAction, setBlockedAccountAction, setOperatorAction } from "./actions.ts";
+import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("console.accounts") };
 
-const DAY = new Intl.DateTimeFormat("pt-BR", {
+const DAY = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
   month: "2-digit",

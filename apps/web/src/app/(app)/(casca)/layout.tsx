@@ -27,6 +27,7 @@ import { switchThemeAction } from "../../actions/theme.ts";
 import { Announcements } from "./announcements.tsx";
 import { Bell } from "./bell.tsx";
 import { Menu } from "./menu.tsx";
+import { LOCALE } from "@onejur/content";
 
 /** The topics the frame shows: the bell's count, the firm's name and the person's. */
 const FRAME_TOPICS = ["atencao", "cobranca", "configuracao", "equipe", "sino"] as const;
@@ -86,7 +87,7 @@ function PlanIndicator({ name, source }: { name: string; source: string | null }
   );
 }
 
-const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+const TIME = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 
 /**
  * The band of a support visit (parity OP-017), on every page while it lasts: whose account, that nothing is saved,

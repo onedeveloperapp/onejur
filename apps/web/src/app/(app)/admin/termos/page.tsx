@@ -16,10 +16,11 @@ import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { TermForm } from "./term-form.tsx";
+import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("terms.title") };
 
-const DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short" });
+const DAY = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", dateStyle: "short" });
 
 function accepted(count: number): string {
   if (count === 0) return t("terms.accepted_none");

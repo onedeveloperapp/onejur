@@ -15,10 +15,11 @@ import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { NumberForm, SupportForm, type SettingWords } from "./setting-forms.tsx";
+import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("config.title") };
 
-const DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short" });
+const DAY = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", dateStyle: "short" });
 
 function words(): SettingWords {
   return {

@@ -5,8 +5,9 @@
 import { fill } from "../../../infra/catalog.ts";
 import type { EmailRenderer } from "../../../infra/notices.ts";
 import messages from "../messages.pt-BR.json" with { type: "json" };
+import { LOCALE } from "@onejur/content";
 
-const day = new Intl.DateTimeFormat("pt-BR", {
+const day = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
   month: "2-digit",

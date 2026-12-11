@@ -3,10 +3,11 @@
 import type { ReactNode } from "react";
 import { rootClass } from "../../ui/font.ts";
 import "../globals.css";
+import { LOCALE } from "@onejur/content";
 
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={rootClass}>
+    <html lang={LOCALE} className={rootClass}>
       <body className="bg-background-paper min-h-dvh">{children}</body>
     </html>
   );

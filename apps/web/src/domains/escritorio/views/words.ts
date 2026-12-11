@@ -2,6 +2,7 @@
 // days as a person in Brazil reads them.
 import { fill } from "../../../infra/catalog.ts";
 import messages from "../messages.pt-BR.json" with { type: "json" };
+import { LOCALE } from "@onejur/content";
 
 export type EscritorioKey = keyof typeof messages;
 
@@ -28,14 +29,14 @@ export function refusals(codes: readonly string[] = []): Record<string, string> 
   return Object.fromEntries([...ANY_COMMAND, ...codes].map((code) => [code, refusal(code)]));
 }
 
-const MONEY = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const MONEY = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "BRL" });
 
 /** "R$ 199,00". */
 export function money(cents: number): string {
   return MONEY.format(cents / 100).replace(/\u00a0/gu, " ");
 }
 
-const DATE = new Intl.DateTimeFormat("pt-BR", {
+const DATE = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
   month: "2-digit",
@@ -59,7 +60,7 @@ export function lastDay(end: string): string {
   return DATE.format(new Date(new Date(end).getTime() - 1));
 }
 
-const MOMENT = new Intl.DateTimeFormat("pt-BR", {
+const MOMENT = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
   month: "2-digit",

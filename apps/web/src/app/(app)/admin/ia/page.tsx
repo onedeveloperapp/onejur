@@ -47,6 +47,7 @@ import type { Tone } from "../../../../ui/tone.ts";
 import { RetryButton } from "../../../../ui/retry-button.tsx";
 import { ceilingAction, checkAction, holdAction } from "./actions.ts";
 import { PriceForm, RateForm, type ConsoleFormWords } from "./console-forms.tsx";
+import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("console.title") };
 
@@ -73,18 +74,18 @@ const CEILING_TONE: Record<ConsoleTask["ceiling"], Tone> = {
   approval: "primary",
 };
 
-const DAY = new Intl.DateTimeFormat("pt-BR", {
+const DAY = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
 });
-const SHORT = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", day: "2-digit", month: "2-digit" });
-const LONG = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
-const TIME = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-const COUNT = new Intl.NumberFormat("pt-BR");
-const PRICE = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD", maximumFractionDigits: 4 });
-const RATE = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 4 });
+const SHORT = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", day: "2-digit", month: "2-digit" });
+const LONG = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
+const TIME = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+const COUNT = new Intl.NumberFormat(LOCALE);
+const PRICE = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", maximumFractionDigits: 4 });
+const RATE = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "BRL", maximumFractionDigits: 4 });
 
 /** A moment, as a day in Brasília. */
 const day = (at: string) => DAY.format(new Date(at));
@@ -194,7 +195,7 @@ function checkLine(check: ExecutorCheck): string | null {
   return t("console.check_result", {
     model: check.model,
     cost: check.priced === false ? t("console.check_unpriced") : dollars(check.cost ?? 0),
-    seconds: ((check.ms ?? 0) / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }),
+    seconds: ((check.ms ?? 0) / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 1 }),
   });
 }
 

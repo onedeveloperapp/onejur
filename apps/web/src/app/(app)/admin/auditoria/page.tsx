@@ -19,12 +19,13 @@ import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
 import { cn } from "../../../../ui/cn.ts";
 import { PageHeader } from "../../../../ui/page-header.tsx";
+import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("console.trails") };
 
 const ZONE = "America/Sao_Paulo";
-const DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: ZONE, day: "2-digit", month: "2-digit", year: "numeric" });
-const TIME = new Intl.DateTimeFormat("pt-BR", { timeZone: ZONE, hour: "2-digit", minute: "2-digit" });
+const DAY = new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, day: "2-digit", month: "2-digit", year: "numeric" });
+const TIME = new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, hour: "2-digit", minute: "2-digit" });
 const when = (value: string) => {
   const at = new Date(value);
   return t("trails.when", { day: DAY.format(at), time: TIME.format(at) });

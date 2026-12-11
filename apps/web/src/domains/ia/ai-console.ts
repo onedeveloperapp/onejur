@@ -3,6 +3,7 @@
 // it says them: a cost in micros of a dollar in dollars and, with the operator's exchange rate, in reais; the days of
 // a window with the days that cost nothing filled in; the share of a task's answers approved as they came.
 
+import { LOCALE } from "@onejur/content";
 export interface SpendDay {
   day: string;
   cost: number;
@@ -304,8 +305,8 @@ export function readFirmMonth(value: unknown): FirmAiMonth {
   };
 }
 
-const USD = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD" });
-const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const USD = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD" });
+const BRL = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "BRL" });
 
 /** A cost in micros of a dollar, in dollars; a cost under a cent is said as such, never as zero. */
 export function dollars(micros: number): string {

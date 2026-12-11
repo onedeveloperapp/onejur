@@ -3,6 +3,7 @@
 import { readingWords } from "../../../../../domains/ia/index.ts";
 import { identityRefusals, identityWords as t, type FirmProfile } from "../../../../../domains/identidade/index.ts";
 import type { OfficeFieldsWords, OfficeReadGroup, OfficeValues } from "./office-fields.tsx";
+import { LOCALE } from "@onejur/content";
 
 const REFUSALS = ["not_allowed"] as const;
 
@@ -79,5 +80,5 @@ export function officeReadWords(read: readonly OfficeReadGroup[]): string {
     society: t("firm.read_society"),
     cnpj: t("firm.read_cnpj"),
   };
-  return new Intl.ListFormat("pt-BR", { type: "conjunction" }).format(read.map((group) => names[group]));
+  return new Intl.ListFormat(LOCALE, { type: "conjunction" }).format(read.map((group) => names[group]));
 }

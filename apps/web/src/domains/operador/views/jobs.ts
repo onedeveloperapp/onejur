@@ -2,6 +2,7 @@
 // admin.retention answer, the name of a kind of work, a cadence, how long a run took and how long a class is kept.
 import { t, type OperadorKey } from "./words.ts";
 import messages from "../messages.pt-BR.json" with { type: "json" };
+import { LOCALE } from "@onejur/content";
 
 export type JobOutcome = "done" | "retry" | "dead" | "lease_expired" | "merged";
 
@@ -68,7 +69,7 @@ export function cadence(seconds: number): string {
 export function lasted(ms: number | null): string | null {
   if (ms === null || ms < 0) return null;
   if (ms < 1000) return t("jobs.took_ms", { count: ms });
-  return t("jobs.took_s", { count: (ms / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) });
+  return t("jobs.took_s", { count: (ms / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) });
 }
 
 /** The firms a failure touched: up to three by name, the rest counted. */

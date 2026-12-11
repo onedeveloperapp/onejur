@@ -7,8 +7,9 @@ import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { revokeFoundingAction } from "./actions.ts";
 import { InviteFounderForm } from "./invite-form.tsx";
+import { LOCALE } from "@onejur/content";
 
-const day = new Intl.DateTimeFormat("pt-BR", {
+const day = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
   month: "2-digit",

@@ -4,6 +4,7 @@ import { fill } from "../../../infra/catalog.ts";
 import { operatorAddresses } from "../../../infra/email.ts";
 import type { EmailRenderer } from "../../../infra/notices.ts";
 import messages from "../messages.pt-BR.json" with { type: "json" };
+import { LOCALE } from "@onejur/content";
 
 const ALERTS = [
   "app_failure",
@@ -17,8 +18,8 @@ const ALERTS = [
 ] as const;
 type AlertKind = (typeof ALERTS)[number];
 
-const time = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-const day = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+const time = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+const day = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
 
 const text = (key: string): string => {
   const value = (messages as Record<string, string>)[key];

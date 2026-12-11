@@ -13,10 +13,11 @@ import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { Skeleton } from "../../../../ui/skeleton.tsx";
 import { InviteForm } from "./invite-form.tsx";
+import { LOCALE } from "@onejur/content";
 
 export const FUNCTIONS: readonly FirmFunction[] = ["socio", "advogado", "controladoria", "atendimento"];
 
-export const DAY = new Intl.DateTimeFormat("pt-BR", {
+export const DAY = new Intl.DateTimeFormat(LOCALE, {
   day: "2-digit",
   month: "2-digit",
   year: "numeric",

@@ -15,3 +15,12 @@ export const BRAND = {
 export function withBrand(text: string): string {
   return text.split("{brand}").join(BRAND.name);
 }
+
+/**
+ * The languages of the product (docs/PLANO.md 4.6; parity SP-048): one, as a list, so a second language is a change of
+ * data that the compiler walks through (every table by language is a Record over Locale), never a fork of the code.
+ */
+export const LOCALES = ["pt-BR"] as const;
+export type Locale = (typeof LOCALES)[number];
+/** The language every page, date and number is written in while the product has one. */
+export const LOCALE: Locale = LOCALES[0];

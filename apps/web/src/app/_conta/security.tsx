@@ -23,10 +23,11 @@ import { Chip } from "../../ui/chip.tsx";
 import { Notice } from "../../ui/notice.tsx";
 import { removeDeviceAction } from "../actions/account.ts";
 import { DeviceChange, type DeviceWords } from "./device-change.tsx";
+import { LOCALE } from "@onejur/content";
 
 const ZONE = "America/Sao_Paulo";
-const DAY = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: ZONE });
-const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: ZONE });
+const DAY = new Intl.DateTimeFormat(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: ZONE });
+const TIME = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", timeZone: ZONE });
 
 function Entry({ entry }: { entry: AccessTrail["rows"][number] }) {
   const at = new Date(entry.at);

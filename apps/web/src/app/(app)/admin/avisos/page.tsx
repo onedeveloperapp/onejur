@@ -17,11 +17,12 @@ import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { withdrawAnnouncementAction } from "./actions.ts";
 import { AnnouncementForm, type AnnouncementFormWords, type AnnouncementValues } from "./announcement-form.tsx";
+import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("announce.title") };
 
 const ZONE = "America/Sao_Paulo";
-const WHEN = new Intl.DateTimeFormat("pt-BR", { timeZone: ZONE, dateStyle: "short", timeStyle: "short" });
+const WHEN = new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, dateStyle: "short", timeStyle: "short" });
 const PARTS = new Intl.DateTimeFormat("sv-SE", { timeZone: ZONE, dateStyle: "short", timeStyle: "short" });
 /** An instant as the field takes it: the day and hour of Brasília. */
 const typed = (at: Date | null) => (at ? PARTS.format(at).replace(" ", "T") : "");

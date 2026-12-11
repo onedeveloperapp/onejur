@@ -14,10 +14,11 @@ import { NumberCard } from "../../../ui/number-card.tsx";
 import { PageHeader } from "../../../ui/page-header.tsx";
 import { ProvisionalCard } from "./provisional-card.tsx";
 import { UsageCard } from "./usage-card.tsx";
+import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("overview.title") };
 
-const MONEY = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const MONEY = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "BRL" });
 const reais = (cents: number) => MONEY.format(cents / 100);
 
 const CONSOLES = [
@@ -53,7 +54,7 @@ function Late({ count, what }: { count: number; what: "past_due" | "suspended" }
   );
 }
 
-const DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short" });
+const DAY = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", dateStyle: "short" });
 
 /** Who asked for their account to be deleted and waits for an answer (parity OP-A18). */
 function Requests({ count, due }: { count: number; due: string | null }) {

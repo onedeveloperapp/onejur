@@ -1,12 +1,13 @@
 // A person by their photo or, with none, by their initials (docs/PLANO.md 4.6). The name is said to a reader; the
 // picture and the initials are only drawn. The initials stay under the photo, so one that does not open leaves them.
 import { cn } from "./cn.ts";
+import { LOCALE } from "@onejur/content";
 
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/u).filter(Boolean);
   const first = words[0]?.[0] ?? "";
   const last = words.length > 1 ? (words[words.length - 1]?.[0] ?? "") : "";
-  return (first + last).toLocaleUpperCase("pt-BR");
+  return (first + last).toLocaleUpperCase(LOCALE);
 }
 
 export function Avatar({ name, src, className }: { name: string; src?: string | null; className?: string }) {

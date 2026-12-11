@@ -14,11 +14,12 @@ import { currentClaims } from "../../../../../../infra/session.ts";
 import { CardFailed } from "../../../../../../ui/card-failed.tsx";
 import { PageHeader } from "../../../../../../ui/page-header.tsx";
 import { DeletionPanel } from "./deletion-panel.tsx";
+import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("deletion.title_short") };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
-const DAY = new Intl.DateTimeFormat("pt-BR", {
+const DAY = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
   month: "2-digit",

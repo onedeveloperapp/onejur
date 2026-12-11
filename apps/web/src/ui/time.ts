@@ -1,14 +1,15 @@
 // Times as a person in Brazil reads them: the clock and the day in São Paulo's time, the same on the server and in the
 // browser, so a time rendered by one is the time the other hydrates.
-const CLOCK = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+import { LOCALE } from "@onejur/content";
+const CLOCK = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Sao_Paulo",
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
 });
-const SHORT = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
-const SHOWN = new Intl.DateTimeFormat("pt-BR", {
+const SHORT = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+const SHOWN = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Sao_Paulo",
   day: "2-digit",
   month: "2-digit",

@@ -2,10 +2,11 @@
 import type { ReactNode } from "react";
 import { rootClass } from "../../ui/font.ts";
 import "../globals.css";
+import { LOCALE } from "@onejur/content";
 
 export default function LinkLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={rootClass}>
+    <html lang={LOCALE} className={rootClass}>
       <body className="min-h-dvh">
         <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6">{children}</main>
       </body>

@@ -21,12 +21,13 @@ import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { declineSupportAction, endSupportAction } from "./actions.ts";
 import { SupportForm } from "./support-form.tsx";
+import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("settings.support") };
 
 const ZONE = "America/Sao_Paulo";
-const DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: ZONE, day: "2-digit", month: "2-digit", year: "numeric" });
-const TIME = new Intl.DateTimeFormat("pt-BR", { timeZone: ZONE, hour: "2-digit", minute: "2-digit" });
+const DAY = new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, day: "2-digit", month: "2-digit", year: "numeric" });
+const TIME = new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, hour: "2-digit", minute: "2-digit" });
 const HOURS = [1, 4, 24, 72, 168] as const;
 const CODES = ["hours_invalid", "note_invalid", "not_allowed"];
 

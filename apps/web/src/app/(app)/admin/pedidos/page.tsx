@@ -18,10 +18,11 @@ import { Chip } from "../../../../ui/chip.tsx";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { declineDeletionAction } from "./actions.ts";
+import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("requests.title") };
 
-const DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short" });
+const DAY = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", dateStyle: "short" });
 
 function Row({
   title,

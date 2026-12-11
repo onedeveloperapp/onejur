@@ -2,6 +2,7 @@
 // the server.
 import { fill } from "../../../infra/catalog.ts";
 import messages from "../messages.pt-BR.json" with { type: "json" };
+import { LOCALE } from "@onejur/content";
 
 export type IaKey = keyof typeof messages;
 
@@ -54,8 +55,8 @@ const READING_CODES = [
   "lost",
 ] as const;
 
-const DOWN_DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
-const DOWN_TIME = new Intl.DateTimeFormat("pt-BR", {
+const DOWN_DAY = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+const DOWN_TIME = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Sao_Paulo",
   hour: "2-digit",
   minute: "2-digit",
