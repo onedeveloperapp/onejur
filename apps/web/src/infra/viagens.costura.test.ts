@@ -704,6 +704,24 @@ const CALLS: Record<string, Call> = {
       expect(revoked.ok).toBe(false);
     },
   },
+  "operador.readJobs": { kind: "loader", run: (d, who) => settle(fn(d, "operador.readJobs")(who)) },
+  "operador.retryDeadJobs": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "operador.retryDeadJobs")({ kind: "ops.email_send", code: "" });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.discardDeadJobs": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(
+        d,
+        "operador.discardDeadJobs",
+      )({ kind: "ops.email_send", code: "", reason: "Já foi refeito" });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
   "operador.readFirms": {
     kind: "loader",
     run: (d, who) => settle(fn(d, "operador.readFirms")(who, { filter: "all", search: "", page: 1 })),
@@ -965,6 +983,11 @@ const CALLS: Record<string, Call> = {
   },
   "operador.operatorRefusal": none("operador.operatorRefusal", "failed"),
   "operador.usageTotals": none("operador.usageTotals", []),
+  "operador.cadence": none("operador.cadence", 3600),
+  "operador.firmsLine": none("operador.firmsLine", ["Um escritório"]),
+  "operador.jobName": none("operador.jobName", "ops.email_send"),
+  "operador.keptFor": none("operador.keptFor", { months: 12, days: null }),
+  "operador.lasted": none("operador.lasted", 40),
   "operador.usageName": none("operador.usageName", "conta.criada", "Uma conta"),
   "operador.operatorRefusals": none("operador.operatorRefusals", ["reason_invalid"]),
   "operador.operatorWords": none("operador.operatorWords", "console.title"),

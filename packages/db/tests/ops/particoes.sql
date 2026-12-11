@@ -57,8 +57,10 @@ select throws_ok(
 create table tests.registro (at timestamptz not null) partition by range (at);
 create table tests.registro_velho partition of tests.registro
   for values from ('2000-01-01 00:00+00') to ('2000-02-01 00:00+00');
-insert into ref.partitions (table_name, months_ahead, keep, description)
-values ('tests.registro', 2, interval '30 days', 'Uma tabela de teste.');
+insert into ops.retention_policies (class, domain, name, keep, action, basis, applied_by)
+values ('tests_registro', 'testes', 'Uma classe de teste', interval '30 days', 'drop_month', 'Um teste.', 'ops.partitions');
+insert into ref.partitions (table_name, months_ahead, retention_class, description)
+values ('tests.registro', 2, 'tests_registro', 'Uma tabela de teste.');
 select tests.as_worker();
 select is(worker.partitions(), '{"created": 3, "dropped": 1}'::jsonb, 'it makes the current month and two ahead, and drops the month past its keep');
 select is(worker.partitions(), '{"created": 0, "dropped": 0}'::jsonb, 'run again, it changes nothing');

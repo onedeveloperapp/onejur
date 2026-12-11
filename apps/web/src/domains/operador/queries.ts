@@ -2,6 +2,7 @@
 // anyone who is not an operator at aal2. The account of a firm and its counts, never its content (D43).
 import { refusalCode } from "../../infra/action.ts";
 import { operatorRead, type Claims, type Viewer } from "../../infra/db.ts";
+import type { JobsConsole, RetentionClass } from "./views/jobs.ts";
 import type { UsageDay } from "./views/usage.ts";
 
 export interface FoundingInvitation {
@@ -487,4 +488,21 @@ export async function readConsentTerms(claims: Claims): Promise<{ viewer: Viewer
     (tx) => [tx<ConsentTermRow[]>`select * from admin.consent_terms()`] as const,
   );
   return { viewer, terms: results[0] };
+}
+
+/** The queue and what OneJur keeps, for the console of jobs (parity OP-053, OP-042), in one trip. */
+export async function readJobs(
+  claims: Claims,
+): Promise<{ viewer: Viewer; jobs: JobsConsole; retention: readonly RetentionClass[] }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) =>
+      [
+        tx<{ jobs: JobsConsole }[]>`select admin.jobs_console() as jobs`,
+        tx<RetentionClass[]>`select * from admin.retention()`,
+      ] as const,
+  );
+  const jobs = results[0][0]?.jobs;
+  if (!jobs) throw new Error("jobs_missing");
+  return { viewer, jobs, retention: results[1] };
 }

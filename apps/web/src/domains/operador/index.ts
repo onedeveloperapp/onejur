@@ -1,6 +1,7 @@
 // The one door of the operator's domain (docs/PLANO.md 5.1): another domain, a page or a route imports only this.
 export {
   deleteAccount,
+  discardDeadJobs,
   endCourtesy,
   endVisit,
   giveCourtesy,
@@ -9,6 +10,7 @@ export {
   publishConsentTerm,
   requestSupportAccess,
   resetFactors,
+  retryDeadJobs,
   revokeFounding,
   saveAnnouncement,
   saveCoupon,
@@ -35,6 +37,7 @@ export {
   readFirmModules,
   readFirms,
   readFoundingInvitations,
+  readJobs,
   readPlatformNumbers,
   readSettings,
   USAGE_DAYS,
@@ -61,6 +64,16 @@ export {
   type PlatformNumbers,
   type SettingRow,
 } from "./queries.ts";
+export {
+  cadence,
+  firmsLine,
+  jobName,
+  keptFor,
+  lasted,
+  type JobOutcome,
+  type JobsConsole,
+  type RetentionClass,
+} from "./views/jobs.ts";
 export {
   NUMBER_SETTINGS,
   SETTING_GROUPS,

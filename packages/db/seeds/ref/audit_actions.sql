@@ -94,6 +94,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('admin.announcement_withdrawn', array['operator'], 'Tirou do ar um aviso aos escritórios.'),
   ('admin.consent_term_published', array['operator'], 'Publicou a versão nova de um texto legal.'),
   ('core.terms_accepted', array['person'], 'Aceitou os textos legais em vigor.'),
+  ('admin.jobs_retried', array['operator'], 'Mandou tentar de novo os trabalhos que pararam.'),
+  ('admin.jobs_discarded', array['operator'], 'Descartou os trabalhos que pararam.'),
   ('admin.setting_saved', array['operator'], 'Mudou uma configuração da plataforma.'),
   ('admin.account_deleted', array['operator'], 'Excluiu a conta de uma pessoa, a pedido dela.'),
   ('core.member_account_deleted', array['operator'], 'A conta de uma pessoa do escritório foi excluída a pedido dela.'),

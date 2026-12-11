@@ -1569,3 +1569,16 @@ tela lia).
   eram. Uma versão nova é pedida na página seguinte (`/aceite`), antes de tudo, nunca numa visita nem ao operador; sem
   texto publicado, nada é pedido e a página do convite não diz nada. `/legal/termos`, `/legal/privacidade` e
   `/legal/cookies` leem o texto em vigor, fora do índice até o site da F8.
+
+## 2026-12-11 · F1, os trabalhos no console e o que se guarda e por quanto tempo
+
+- **O banco** (`0042_a_fila_no_console_e_a_guarda_dos_dados`): `ops.retention_policies` diz, num só lugar, cada classe
+  do que se guarda, com o domínio, o prazo, o que acontece no fim, a base e o trabalho que aplica; `ops.retention_runs`
+  guarda cada passada e quanto saiu. O prazo das tabelas por mês saiu de `ref.partitions` para lá. O tipo novo
+  `ops.retention`, diário, abre um trabalho por classe, e cada um apaga o que venceu pelo dado da hora. Treze classes
+  nasceram: a trilha do que foi feito segue sem prazo até D10. pgTAP `ops/console_dos_trabalhos.sql`, 31 provas.
+- **`/admin/trabalhos`** (OP-053): se o trabalhador está vivo; o que parou, por tipo e erro, com tentar de novo ou
+  descartar com motivo, na trilha; o que está atrasado ou espera outra tentativa; as agendas, com a próxima vez e como
+  acabou a última; o que a conferência de hora em hora corrigiu em sete dias; as últimas execuções; as raias; e o que se
+  guarda. A chave e o que um trabalho carrega nunca aparecem.
+- **Na fila**: um trabalho parado que outra execução fez depois sai sozinho; antes ele ficava na lista para sempre.

@@ -81,4 +81,16 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 6,
     backoffSeconds: [60, 300, 900, 3600],
   },
+  {
+    // What OneJur keeps past its term leaves (parity OP-042): the schedule's run enqueues one per class of
+    // ops.retention_policies that has a term (keyed by the class), and each erases what is older in the transaction
+    // that ends it (worker.retention).
+    kind: "ops.retention",
+    lane: "maintenance",
+    trigger: "P",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [600, 3600],
+    every: "1 day",
+  },
 ];

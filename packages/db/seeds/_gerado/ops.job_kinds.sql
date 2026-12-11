@@ -29,6 +29,7 @@ insert into ops.job_kinds (kind, lane, trigger, reconciler, source, module_key, 
   ('ops.health_probe', 'maintenance', 'P', null, null, null, 30, 3, '{30,120}', null),
   ('ops.partitions', 'maintenance', 'P', null, null, null, 60, 5, '{300,1800,7200}', null),
   ('ops.reconcile', 'maintenance', 'P', null, null, null, 120, 3, '{300,900}', null),
+  ('ops.retention', 'maintenance', 'P', null, null, null, 300, 3, '{600,3600}', null),
   ('ops.storage_remove', 'maintenance', 'E', 'worker.reconcile_storage_remove()'::regprocedure, null, null, 60, 6, '{60,300,900,3600}', null),
   ('ops.support_visit_lapse', 'maintenance', 'I', 'worker.reconcile_support_visit_lapse()'::regprocedure, null, null, 30, 5, '{60,300,900}', null)
 on conflict (kind) do update set lane = excluded.lane, trigger = excluded.trigger, reconciler = excluded.reconciler,
@@ -44,5 +45,6 @@ insert into ops.schedules (kind, cadence) values
   ('ops.attention_reconcile', interval '1 hour'),
   ('ops.health_probe', interval '10 minutes'),
   ('ops.partitions', interval '1 day'),
-  ('ops.reconcile', interval '1 hour')
+  ('ops.reconcile', interval '1 hour'),
+  ('ops.retention', interval '1 day')
 on conflict (kind) do update set cadence = excluded.cadence;

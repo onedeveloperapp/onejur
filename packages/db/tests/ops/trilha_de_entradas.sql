@@ -61,7 +61,8 @@ select throws_ok($$ delete from ops.access_events where session_id = tests.id('s
 select tests.sign_in(tests.id('person_a'));
 select throws_ok($$ select count(*) from ops.access_events $$, '42501', null, 'a person of a firm reads no table of it');
 select tests.sign_out();
-select is((select keep from ref.partitions where table_name = 'ops.access_events'), interval '12 months',
+select is((select c.keep from ref.partitions p join ops.retention_policies c on c.class = p.retention_class
+   where p.table_name = 'ops.access_events'), interval '12 months',
   'a month of the trail leaves whole after 12 months (D10)');
 
 -- ---------- What the person reads ----------

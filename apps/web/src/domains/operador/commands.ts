@@ -287,3 +287,21 @@ export const publishConsentTerm = operatorAction(
     return { version: row?.version ?? null };
   },
 );
+
+const deadJobs = z.object({ kind: z.string().max(80), code: z.string().max(64) });
+
+/** Puts every job of a kind that died with the same error back in the queue, due now (parity OP-053). */
+export const retryDeadJobs = operatorAction(deadJobs, async (input, { tx }) => {
+  const [row] = await tx<{ count: number }[]>`select admin.retry_dead_jobs(${input.kind}, ${input.code}) as count`;
+  return { count: row?.count ?? 0 };
+});
+
+/** Takes them out of the queue, with the reason the trail keeps. */
+export const discardDeadJobs = operatorAction(
+  deadJobs.extend({ reason: z.string().max(600) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ count: number }[]>`
+      select admin.discard_dead_jobs(${input.kind}, ${input.code}, ${input.reason}) as count`;
+    return { count: row?.count ?? 0 };
+  },
+);

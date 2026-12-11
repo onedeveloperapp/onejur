@@ -36,6 +36,14 @@ export const handlers: Record<string, Handler> = {
       if (row && (row.months.created || row.months.dropped)) log("partitions", row.months);
     },
 
+  // What is kept past its term leaves, a class a job (parity OP-042); the operator sees each sweep in the console.
+  "ops.retention":
+    async ({ job, log }) =>
+    async (tx) => {
+      const [row] = await tx<{ count: number }[]>`select worker.retention(${job.key}) as count`;
+      if (job.key && row?.count) log("retention", { class: job.key, count: row.count });
+    },
+
   // The usage events of the last days of Brasília, folded into the summary the operator reads (parity OP-035).
   "analytics.usage_rollup":
     async ({ log }) =>
