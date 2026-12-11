@@ -3,7 +3,9 @@
 -- step of the firm became done (core.firm_setup), how the firm works, its areas, the areas of law it may choose (a
 -- module's only where the firm has the module: 0361 of ONE), who signs for it, the most areas its plan allows, and
 -- where its profile stands (ID-035): a draft to approve, a writing that failed, OneJur writing it, approved, or waiting
--- for the firm to say how it works.
+-- for the firm to say how it works; and where the scripts of its own areas stand (ID-036): a draft to check, a writing
+-- that failed, OneJur writing one, an own area with none (one withdrawn), each with one in force, no own area at all
+-- (the module's areas are set up in the module's setup), or waiting for the profile.
 drop function if exists api.setup_view();
 create or replace function api.setup_view()
 returns table (
@@ -17,7 +19,8 @@ returns table (
   law_areas jsonb,
   signers uuid[],
   areas_max integer,
-  profile_state text
+  profile_state text,
+  scripts_state text
 )
 language sql stable security definer set search_path = ''
 as $$
@@ -60,6 +63,30 @@ as $$
       when exists (select 1 from core.personality_writings w where w.org_id = f.id and w.status = 'failed')
         then 'failed'
       else 'waits_operation'
+    end,
+    case
+      when not exists (select 1 from core.firm_personalities p where p.org_id = f.id and p.status = 'approved')
+        then 'waits_profile'
+      when not exists (
+        select 1 from core.firm_areas a left join ref.law_areas l on l.key = a.law_area
+        where a.org_id = f.id and a.removed_at is null and l.module_key is null)
+        then 'none'
+      when exists (
+        select 1 from core.area_scripts s join core.firm_areas a on a.id = s.area_id and a.removed_at is null
+        where s.org_id = f.id and s.status = 'draft')
+        then 'draft'
+      when exists (
+        select 1 from core.area_script_writings w join core.firm_areas a on a.id = w.area_id and a.removed_at is null
+        where w.org_id = f.id and w.status = 'failed')
+        then 'failed'
+      when exists (select 1 from core.area_script_writings w where w.org_id = f.id and w.status = 'waiting')
+        then 'writing'
+      when exists (
+        select 1 from core.firm_areas a left join ref.law_areas l on l.key = a.law_area
+        where a.org_id = f.id and a.removed_at is null and l.module_key is null
+          and not exists (select 1 from core.area_scripts s where s.area_id = a.id and s.status = 'published'))
+        then 'missing'
+      else 'published'
     end
   from core.memberships m
   join core.firms f on f.id = m.org_id

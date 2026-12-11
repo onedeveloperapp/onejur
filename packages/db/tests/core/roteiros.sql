@@ -4,7 +4,7 @@
 -- draft, OneJur's work recorded); who manages the firm asks again, corrects, publishes, withdraws with a reason and
 -- copies, nobody else; a published version never changes; the setup's step and its line; the job's net; and nothing
 -- across firms.
-select plan(69);
+select plan(75);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -33,6 +33,7 @@ select results_eq(
   $$ values ('Consumidor', true, true, true), ('Direito Digital', false, true, true) $$,
   'the step reads both own areas, with what the known one covers, and nothing written before the profile'
 );
+select is((select scripts_state from api.setup_view()), 'waits_profile', 'the setup says the scripts wait for the profile');
 select tests.sign_out();
 select tests.keep('area_consumo', (select id from core.firm_areas where org_id = tests.id('firm_a') and law_area = 'consumidor'));
 select tests.keep('area_digital', (select id from core.firm_areas where org_id = tests.id('firm_a') and name = 'Direito Digital'));
@@ -80,6 +81,7 @@ select tests.sign_in(tests.id('person_a'));
 select is((select treatment from api.area_scripts_view() limit 1), 'senhor', 'the step reads the profile''s treatment');
 select is((select writing ->> 'status' from api.area_scripts_view() where area_id = tests.id('area_consumo')), 'waiting',
   'and that OneJur writes');
+select is((select scripts_state from api.setup_view()), 'writing', 'and the setup says OneJur writes them');
 select tests.sign_out();
 
 -- The worker's target: the area, the firm and its profile, never another firm's.
@@ -145,12 +147,14 @@ select is(worker.area_script_target(tests.id('area_digital')) ->> 'change', 'Inc
   'the target carries the words');
 select tests.sign_in(tests.id('person_b'));
 select is((select count(*)::int from api.area_scripts_view()), 0, 'B reads nothing of A''s areas');
+select is((select scripts_state from api.setup_view()), 'waits_profile', 'nor its scripts'' state');
 select throws_ok(format('select api.ask_area_script(%L, null)', tests.id('area_consumo')), 'P0002', 'area_not_found',
   'B cannot ask a script of A''s area');
 select throws_ok(format('select api.publish_area_script(%L)', tests.id('draft_1')), 'P0002', 'script_not_found',
   'nor publish A''s draft');
 select tests.sign_out();
 select tests.sign_in(tests.id('lawyer_a'));
+select is((select scripts_state from api.setup_view()), 'draft', 'the setup says a draft waits to be checked');
 select ok((select draft is not null and not manages from api.area_scripts_view() where area_id = tests.id('area_consumo')),
   'a lawyer of A reads the draft');
 select throws_ok(format('select api.publish_area_script(%L)', tests.id('draft_1')), '42501', 'not_allowed',
@@ -191,6 +195,9 @@ select api.publish_area_script(tests.id('draft_digital'));
 select tests.sign_out();
 select ok(exists (select 1 from core.firm_setup where org_id = tests.id('firm_a') and step = 'roteiros'),
   'every own area with a script in force: the step is done');
+select tests.sign_in(tests.id('person_a'));
+select is((select scripts_state from api.setup_view()), 'published', 'and the setup says every script is in force');
+select tests.sign_out();
 select is(
   (select count(*)::int from ops.attention where org_id = tests.id('firm_a') and kind = 'core.setup_area_scripts'), 0,
   'and the line is gone'
@@ -214,6 +221,7 @@ select is(api.withdraw_area_script(tests.id('draft_1'), 'A pergunta da triagem f
   'the owner withdraws the script in force, with why');
 select is((select published from api.area_scripts_view() where area_id = tests.id('area_consumo')), null,
   'the area has no script in force');
+select is((select scripts_state from api.setup_view()), 'draft', 'the copy still waits to be checked');
 select tests.sign_out();
 select ok(not exists (select 1 from core.firm_setup where org_id = tests.id('firm_a') and step = 'roteiros'),
   'the step is owed again');

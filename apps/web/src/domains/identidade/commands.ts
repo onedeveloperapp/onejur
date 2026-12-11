@@ -2,6 +2,7 @@
 // (they allow no_firm, and the database answers already_in_firm to anyone else); inviting and revoking, for who
 // manages the firm. A page's "use server" file calls these.
 import { UFS } from "@onejur/fields";
+import { SCRIPT_CHANGE_MOST, WITHDRAW_REASON_MOST } from "@onejur/rules/area-script";
 import { CHANGE_MOST, SITE_MOST } from "@onejur/rules/personality";
 import { z } from "zod";
 import { action } from "../../infra/action.ts";
@@ -315,6 +316,39 @@ export const askPersonality = action(
 export const approvePersonality = action(z.object({ version: z.uuid() }), async (input, { tx }) => {
   await tx`select api.approve_personality(${input.version}::uuid)`;
   return { approved: true };
+});
+
+/**
+ * Who manages the firm account asks OneJur to write the script of an own area again (ID-036): after a failure, or with
+ * their words on what to change. OneJur writes on its own lane and the step follows the database.
+ */
+export const askAreaScript = action(
+  z.object({ area: z.uuid(), change: z.string().max(SCRIPT_CHANGE_MOST).nullable() }),
+  async (input, { tx }) => {
+    await tx`select api.ask_area_script(${input.area}::uuid, ${input.change})`;
+    return { asked: true };
+  },
+);
+
+/** The draft of an area's script the person read is published: the area's script in force. */
+export const publishAreaScript = action(z.object({ version: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.publish_area_script(${input.version}::uuid)`;
+  return { published: true };
+});
+
+/** The script in force of an area is withdrawn, with the person's reason; the one published before it, if any, holds. */
+export const withdrawAreaScript = action(
+  z.object({ version: z.uuid(), reason: z.string().max(WITHDRAW_REASON_MOST) }),
+  async (input, { tx }) => {
+    await tx`select api.withdraw_area_script(${input.version}::uuid, ${input.reason})`;
+    return { withdrawn: true };
+  },
+);
+
+/** The script in force of an area is copied into a draft to correct (the draft there already, if any). */
+export const copyAreaScript = action(z.object({ version: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ draft: string }[]>`select api.copy_area_script(${input.version}::uuid) as draft`;
+  return { draft: row?.draft ?? null };
 });
 
 /** The firm's setup answered, finished or set aside: who manages the firm account. */

@@ -432,6 +432,46 @@ const CALLS: Record<string, Call> = {
       expect(answer).toMatchObject({ ok: false, code: "personality_not_found" });
     },
   },
+  "identidade.askAreaScript": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.askAreaScript")({ area: randomUUID(), change: null })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "area_not_found" });
+    },
+  },
+  "identidade.publishAreaScript": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.publishAreaScript")({ version: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "script_not_found" });
+    },
+  },
+  "identidade.withdrawAreaScript": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(
+        d,
+        "identidade.withdrawAreaScript",
+      )({ version: randomUUID(), reason: "Ficou errado." })) as { ok: boolean; code?: string };
+      expect(answer).toMatchObject({ ok: false, code: "script_not_found" });
+    },
+  },
+  "identidade.copyAreaScript": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.copyAreaScript")({ version: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(answer).toMatchObject({ ok: false, code: "script_not_found" });
+    },
+  },
   "identidade.answerMySetup": {
     kind: "action",
     run: async (d) => {

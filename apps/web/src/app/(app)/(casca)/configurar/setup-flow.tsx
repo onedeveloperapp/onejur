@@ -34,6 +34,7 @@ import {
   type StepState,
 } from "./actions.ts";
 import { ProfileView } from "./setup-profile.tsx";
+import { useScriptsStep, type ScriptsData } from "./setup-scripts.tsx";
 import { SETUP_KEYS, type SetupStepKey } from "./setup-steps.ts";
 import type { SetupWord, SetupWords } from "./setup-words.ts";
 
@@ -95,6 +96,7 @@ export interface SetupData {
     /** OneJur read the firm's site already: the field is not offered again. */
     siteRead: boolean;
   };
+  scripts: ScriptsData;
   ufs: string[];
   functions: { value: string; label: string }[];
 }
@@ -398,6 +400,14 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
     const local = localWords[state.code];
     return local ? w(local) : refusalAt(step, field);
   };
+
+  // Step "Roteiros": its typed state lives here, with the flow's.
+  const scripts = useScriptsStep({
+    data: data.scripts,
+    w,
+    settle: (state) => settle("roteiros", state),
+    said: (field) => said("roteiros", field),
+  });
 
   const stepOf: Record<SetupStepKey, WizardStep> = {
     seguranca: {
@@ -993,6 +1003,24 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
             )
           ) : null}
           {general("perfil")}
+        </>
+      ),
+    },
+    roteiros: {
+      key: "roteiros",
+      label: w("setup.step.roteiros"),
+      title: w("setup.scripts_title"),
+      hint: w("setup.scripts_hint"),
+      done: data.done.roteiros,
+      primaryLabel: scripts.primaryLabel(ends("roteiros")),
+      busyLabel: scripts.busyLabel,
+      canAdvance: scripts.canAdvance,
+      onPrimary: async () => (await scripts.save(false)) && (ends("roteiros") ? finish(hasWhatsapp) : true),
+      onLeave: () => scripts.save(true),
+      content: (
+        <>
+          {scripts.content}
+          {general("roteiros")}
         </>
       ),
     },

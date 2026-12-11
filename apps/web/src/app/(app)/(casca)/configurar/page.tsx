@@ -2,11 +2,13 @@
 // first (the gate already asked it); anybody else answers their own. The home opens here while the setup was never
 // answered; "Continuar depois" and "Concluir" open the home, which reminds of what is left. "?passo=" opens a step,
 // as each reminder of the home and of the bell does. The page follows the database (configuracao, equipe): the step
-// "Perfil" shows OneJur's writing of the firm's profile as it goes, and the draft once it is there.
+// "Perfil" shows OneJur's writing of the firm's profile as it goes, and the draft once it is there, and the step
+// "Roteiros" the scripts of the firm's own areas the same way.
 import { UFS } from "@onejur/fields";
 import {
   identityWords as t,
   readSetup,
+  type AreaScripts,
   type BarRegistration,
   type FirmProfile,
   type Personality,
@@ -82,6 +84,35 @@ function profileOf(facts: SetupFacts, personality: Personality | null): SetupDat
   };
 }
 
+function scriptsOf(facts: SetupFacts, scripts: AreaScripts[]): SetupData["scripts"] {
+  return {
+    waits: facts.scripts_state === "waits_profile" ? "profile" : facts.scripts_state === "none" ? "none" : null,
+    treatment: scripts[0]?.treatment ?? "voce",
+    areas: scripts.map((area) => ({
+      id: area.areaId,
+      name: area.name,
+      covers: area.covers,
+      draft: area.draft
+        ? {
+            id: area.draft.id,
+            version: area.draft.version,
+            script: area.draft.script,
+            change: area.draft.requestedChange,
+          }
+        : null,
+      published: area.published
+        ? {
+            id: area.published.id,
+            version: area.published.version,
+            script: area.published.script,
+            day: shownDay(area.published.at),
+          }
+        : null,
+      writing: area.writing?.status ?? null,
+    })),
+  };
+}
+
 function startOf(asked: string | undefined, keys: readonly SetupStepKey[], done: SetupData["done"]): SetupStepKey {
   if (asked && (keys as readonly string[]).includes(asked)) return asked as SetupStepKey;
   return keys.find((key) => !done[key]) ?? keys[1] ?? "seguranca";
@@ -111,6 +142,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     operacao: Boolean(facts.done.operacao),
     equipe: Boolean(facts.done.equipe),
     perfil: Boolean(facts.done.perfil),
+    roteiros: Boolean(facts.done.roteiros),
   };
   const lawAreas = new Map(facts.law_areas.map((area) => [area.key, area]));
   const active = facts.areas;
@@ -145,6 +177,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       open: read.invitations.map((invitation) => invitation.email),
     },
     profile: profileOf(facts, read.personality),
+    scripts: scriptsOf(facts, read.scripts),
     ufs: [...UFS],
     functions: functionOptions(),
   };

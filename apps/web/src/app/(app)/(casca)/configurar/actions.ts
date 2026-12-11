@@ -9,12 +9,16 @@ import {
   answerMySetup,
   answerSetup,
   approvePersonality,
+  askAreaScript,
   askPersonality,
+  copyAreaScript,
   invite,
+  publishAreaScript,
   saveOperation,
   saveTeam,
   setMyWhatsapp,
   setSigner,
+  withdrawAreaScript,
 } from "../../../../domains/identidade/index.ts";
 import { requestOrigin } from "../../../../infra/session.ts";
 import { saveOfficeAction } from "../settings/escritorio/actions.ts";
@@ -141,6 +145,49 @@ export async function askPersonalityAction(input: { change: string | null; site:
 export async function approvePersonalityAction(version: string): Promise<StepState> {
   const approved = await approvePersonality({ version });
   if (!approved.ok) return refused(approved.code);
+  return settled();
+}
+
+/**
+ * Step "Roteiros": OneJur is asked to write an area's script again, after a failure, with nothing typed, or with the
+ * change typed; a refusal of the words is said beside the area's field.
+ */
+export async function askAreaScriptAction(input: { area: string; change: string | null }): Promise<StepState> {
+  const asked = await askAreaScript(input);
+  if (!asked.ok) {
+    const code = asked.code === "invalid" ? "change_invalid" : asked.code;
+    return refused(code, code === "change_invalid" ? `change:${input.area}` : `area:${input.area}`);
+  }
+  return settled();
+}
+
+/** Step "Roteiros": the drafts the person read and left marked are published, one by one, stopping at a refusal. */
+export async function publishAreaScriptsAction(input: { area: string; version: string }[]): Promise<StepState> {
+  for (const draft of input) {
+    const published = await publishAreaScript({ version: draft.version });
+    if (!published.ok) return refused(published.code, `area:${draft.area}`);
+  }
+  return settled();
+}
+
+/** Step "Roteiros": the script in force of an area leaves use, with the person's reason. */
+export async function withdrawAreaScriptAction(input: {
+  area: string;
+  version: string;
+  reason: string;
+}): Promise<StepState> {
+  const withdrawn = await withdrawAreaScript({ version: input.version, reason: input.reason });
+  if (!withdrawn.ok) {
+    const code = withdrawn.code === "invalid" ? "reason_invalid" : withdrawn.code;
+    return refused(code, code === "reason_invalid" ? `reason:${input.area}` : `area:${input.area}`);
+  }
+  return settled();
+}
+
+/** Step "Roteiros": the script in force of an area is copied into a draft to correct. */
+export async function copyAreaScriptAction(input: { area: string; version: string }): Promise<StepState> {
+  const copied = await copyAreaScript({ version: input.version });
+  if (!copied.ok) return refused(copied.code, `area:${input.area}`);
   return settled();
 }
 

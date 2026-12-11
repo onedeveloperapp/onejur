@@ -1,5 +1,6 @@
 // Every read of the identity domain (docs/PLANO.md 5.1): the invitation a link opens, read by the server's own role
 // before anyone signs in, and the invitations addressed to the person, in the one transaction of read().
+import { scriptOf, type AreaScript } from "@onejur/rules/area-script";
 import {
   examplesOf,
   profileOf,
@@ -255,10 +256,17 @@ export async function readFirmConnections(
 }
 
 /** A step of the firm's setup that a fact of the database decides (private.setup_owed). */
-export type FirmSetupStep = "assina" | "escritorio" | "operacao" | "equipe" | "perfil";
+export type FirmSetupStep = "assina" | "escritorio" | "operacao" | "equipe" | "perfil" | "roteiros";
 
 /** Where the firm's profile stands (ID-035), for the home and the setup. */
 export type ProfileState = "writing" | "draft" | "approved" | "failed" | "waits_operation";
+
+/**
+ * Where the scripts of the firm's own areas stand (ID-036), for the home and the setup: a draft to check, a writing
+ * that failed, OneJur writing one, an own area with none, each with one in force, no own area, or waiting for the
+ * profile.
+ */
+export type ScriptsState = "draft" | "failed" | "writing" | "missing" | "published" | "none" | "waits_profile";
 
 export interface FirmOperation {
   states: string[];
@@ -302,6 +310,7 @@ export interface SetupFacts {
   signers: string[];
   areas_max: number | null;
   profile_state: ProfileState;
+  scripts_state: ScriptsState;
 }
 
 /** A version of the firm's profile, its texts kept within the rules of writing. */
@@ -346,6 +355,64 @@ function versionOf(raw: RawVersion | null): PersonalityVersion | null {
   return { id: raw.id, version: raw.version, profile, examples: examplesOf(raw.examples), at: raw.at };
 }
 
+/** A version of an area's script, kept in the shape of the rules. */
+export interface AreaScriptVersion {
+  id: string;
+  version: number;
+  script: AreaScript;
+  at: string;
+}
+
+/** One own area of the firm on the step "Roteiros" (ID-036): its draft, the version in force and OneJur's writing. */
+export interface AreaScripts {
+  areaId: string;
+  name: string;
+  covers: string | null;
+  manages: boolean;
+  treatment: "voce" | "senhor";
+  draft: (AreaScriptVersion & { requestedChange: string | null }) | null;
+  published: AreaScriptVersion | null;
+  writing: { status: "waiting" | "failed"; code: string | null; at: string } | null;
+}
+
+interface AreaScriptsRow {
+  area_id: string;
+  name: string;
+  covers: string | null;
+  manages: boolean;
+  treatment: string | null;
+  draft: (RawScript & { requested_change: string | null }) | null;
+  published: RawScript | null;
+  writing: AreaScripts["writing"];
+}
+
+interface RawScript {
+  id: string;
+  version: number;
+  script: unknown;
+  at: string;
+}
+
+function scriptVersionOf(raw: RawScript | null): AreaScriptVersion | null {
+  const script = raw ? scriptOf(raw.script) : null;
+  if (!raw || !script) return null;
+  return { id: raw.id, version: raw.version, script, at: raw.at };
+}
+
+function areaScriptsOf(row: AreaScriptsRow): AreaScripts {
+  const draft = scriptVersionOf(row.draft);
+  return {
+    areaId: row.area_id,
+    name: row.name,
+    covers: row.covers,
+    manages: row.manages,
+    treatment: row.treatment === "senhor" ? "senhor" : "voce",
+    draft: draft ? { ...draft, requestedChange: row.draft?.requested_change ?? null } : null,
+    published: scriptVersionOf(row.published),
+    writing: row.writing,
+  };
+}
+
 function personalityOf(row: PersonalityRow | undefined): Personality | null {
   if (!row) return null;
   return {
@@ -359,7 +426,8 @@ function personalityOf(row: PersonalityRow | undefined): Personality | null {
 
 /**
  * What the setups read (parity ID-027 to ID-029), in one transaction: their own facts, the person's profile and
- * registrations, the firm's office, its people and open invitations, its seats, and its profile.
+ * registrations, the firm's office, its people and open invitations, its seats, its profile and the scripts of its own
+ * areas.
  */
 export async function readSetup(claims: Claims): Promise<{
   viewer: Viewer;
@@ -371,6 +439,7 @@ export async function readSetup(claims: Claims): Promise<{
   invitations: TeamInvitation[];
   seats: Seats | null;
   personality: Personality | null;
+  scripts: AreaScripts[];
 }> {
   const { viewer, results } = await read(
     claims,
@@ -384,9 +453,10 @@ export async function readSetup(claims: Claims): Promise<{
         tx<TeamInvitation[]>`select * from api.team_invitations()`,
         tx<Seats[]>`select * from api.my_seats()`,
         tx<PersonalityRow[]>`select * from api.personality_view()`,
+        tx<AreaScriptsRow[]>`select * from api.area_scripts_view()`,
       ] as const,
   );
-  const [facts, profile, registrations, firm, people, invitations, seats, personality] = results;
+  const [facts, profile, registrations, firm, people, invitations, seats, personality, scripts] = results;
   return {
     viewer,
     facts: facts[0] ?? null,
@@ -397,6 +467,7 @@ export async function readSetup(claims: Claims): Promise<{
     invitations,
     seats: seats[0] ?? null,
     personality: personalityOf(personality[0]),
+    scripts: scripts.map(areaScriptsOf),
   };
 }
 

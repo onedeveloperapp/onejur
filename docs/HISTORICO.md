@@ -1359,3 +1359,21 @@ Roteiros em `/configurar` vem na próxima.
   conversas de exemplo).
 - **Os testes**: `core/roteiros.sql`, 69 asserções com dois escritórios; `roteiro.costura.test.ts`, o trabalhador com o
   dublê escrevendo o rascunho e falhando a resposta sem tipo de caso; 43 testes nas regras.
+
+## 2026-12-11 · F1, o passo Roteiros (0035)
+
+- **A tela**: o passo Roteiros em `/configurar`, depois de Perfil, e o fim do passo a passo passou a ele. Um cartão por
+  área própria diz onde o roteiro está: o OneJur escrevendo, para conferir, não deu certo (com "Tentar de novo"), em
+  uso desde o dia, ou sem roteiro. O rascunho se lê inteiro (os casos aceitos com documentos e peças, as perguntas com
+  para onde vai cada resposta, as etapas, o trabalho fora do processo, honorários, dúvidas, recusa, tribunais, dados
+  sensíveis) com as conversas de exemplo no tratamento do perfil, e "Confira: o OneJur pode errar". Cada rascunho tem
+  a chave "Publicar este roteiro", e o botão que segue diz "Publicar 2 roteiros e continuar" (ou concluir); uma
+  mudança escrita o vira em "Pedir ao OneJur". O roteiro em uso se copia para corrigir ou sai de uso com o motivo,
+  cada ato dizendo no cartão o que deu. Antes do perfil aprovado, o passo diz que o OneJur espera por ele; sem área
+  própria, que o roteiro vem com o módulo.
+- **O início**: a linha dos roteiros diz o trabalho do OneJur enquanto ele escreve ou espera o perfil, e só vira tarefa
+  do escritório com um rascunho a conferir, uma escrita que falhou ou uma área sem roteiro em uso;
+  `api.setup_view` diz onde os roteiros estão (`scripts_state`).
+- **Fica para depois**: o painel lateral para corrigir o roteiro à mão (`api.save_area_script` já existe), os
+  documentos do escritório e os processos do último ano, e os limites de ID-A09.
+

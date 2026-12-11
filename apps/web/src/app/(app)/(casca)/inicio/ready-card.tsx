@@ -3,13 +3,14 @@
 // the setup, then what OneJur does by itself, said as its own work: it waits for the first case. A person's own items
 // (their WhatsApp, their registration) stay in "Esperando por você", where every member sees theirs. Until cases
 // arrive (F3), the last line stays once every step is done. The profile (ID-035) is OneJur's to write: its line is the
-// firm's only when a draft waits for approval or the writing failed, and says OneJur's work while it writes.
+// firm's only when a draft waits for approval or the writing failed, and says OneJur's work while it writes; the
+// scripts of the firm's own areas (ID-036) the same way, and the firm's when an area has none in force.
 import { CheckIcon, HourglassIcon, ListChecksIcon } from "@phosphor-icons/react/ssr";
 import { identityWords as t, type FirmSetupStep, type SetupFacts } from "../../../../domains/identidade/index.ts";
 import { AttentionList, type AttentionItem } from "../../../../ui/attention-list.tsx";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
 
-const STEPS: readonly FirmSetupStep[] = ["assina", "escritorio", "operacao", "equipe", "perfil"];
+const STEPS: readonly FirmSetupStep[] = ["assina", "escritorio", "operacao", "equipe", "perfil", "roteiros"];
 
 /** The kinds of attention this card already shows, left out of the list beside it so nothing is said twice. */
 export const READY_KINDS = [
@@ -18,6 +19,7 @@ export const READY_KINDS = [
   "core.setup_operation",
   "core.setup_team",
   "core.setup_personality",
+  "core.setup_area_scripts",
 ];
 
 /** Where each owed step is answered: who signs in the person's own step when they advocate, else in the team's. */
@@ -54,9 +56,29 @@ export function ReadyCard({ facts, lawyer }: { facts: SetupFacts; lawyer: boolea
       if (step === "perfil" && facts.profile_state === "waits_operation") {
         return { id: step, title: t("ready.perfil_waits"), tone: "neutral", icon: <HourglassIcon size={18} /> };
       }
+      if (step === "roteiros" && facts.scripts_state === "writing") {
+        const line = t("ready.roteiros_writing_line");
+        return {
+          id: step,
+          title: t("ready.roteiros_writing"),
+          line,
+          tone: "neutral",
+          icon: <HourglassIcon size={18} />,
+        };
+      }
+      if (step === "roteiros" && (facts.scripts_state === "waits_profile" || facts.scripts_state === "none")) {
+        return { id: step, title: t("ready.roteiros_waits"), tone: "neutral", icon: <HourglassIcon size={18} /> };
+      }
       return {
         id: step,
-        title: step === "perfil" && facts.profile_state === "failed" ? t("ready.perfil_failed") : t(`ready.${step}`),
+        title:
+          step === "perfil" && facts.profile_state === "failed"
+            ? t("ready.perfil_failed")
+            : step === "roteiros" && facts.scripts_state === "failed"
+              ? t("ready.roteiros_failed")
+              : step === "roteiros" && facts.scripts_state === "missing"
+                ? t("ready.roteiros_missing")
+                : t(`ready.${step}`),
         href: placeOf(step, lawyer),
         tone: "primary",
         icon: <ListChecksIcon size={18} />,
