@@ -14,7 +14,7 @@ import { currentClaims } from "../../../../../infra/session.ts";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { Skeleton } from "../../../../../ui/skeleton.tsx";
-import { dayOf } from "../../../../../ui/time.ts";
+import { shownDay } from "../../../../../ui/time.ts";
 import { ChoiceForm, type ChoiceWords } from "./choice-form.tsx";
 
 /** A decision's name and what OneJur does in it; a decision the catalog has no words for is named by its key. */
@@ -33,7 +33,7 @@ export function nowLine(decision: Pick<AutonomyRow, "mode" | "sample_percent">):
 /** Who chose and when, or that it is the platform's default. */
 export function chosenLine(decision: Pick<AutonomyRow, "chosen" | "changed_by_name" | "changed_at">): string {
   if (!decision.chosen || !decision.changed_at) return t("autonomy.default");
-  const day = dayOf(decision.changed_at);
+  const day = shownDay(decision.changed_at);
   return decision.changed_by_name
     ? t("autonomy.changed", { name: decision.changed_by_name, day })
     : t("autonomy.changed_unnamed", { day });

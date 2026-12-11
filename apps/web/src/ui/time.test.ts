@@ -1,7 +1,7 @@
 // Times as a person in Brazil reads them, the same on the server and in the browser.
 import { describe, expect, it } from "vitest";
 import { initials } from "./avatar.tsx";
-import { clock, dayOf, daysFromToday, shortDay } from "./time.ts";
+import { clock, dayOf, daysFromToday, shortDay, shownDay } from "./time.ts";
 import { ago } from "./words.ts";
 
 describe("the kit's times", () => {
@@ -10,6 +10,7 @@ describe("the kit's times", () => {
     expect(clock(at)).toBe("10:42");
     expect(dayOf(new Date("2026-12-11T02:30:00Z"))).toBe("2026-12-10");
     expect(shortDay(at)).toBe("10/12");
+    expect(shownDay(new Date("2026-12-11T02:30:00Z"))).toBe("10/12/2026");
   });
 
   it("counts calendar days in São Paulo, not 24-hour spans", () => {

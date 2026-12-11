@@ -254,6 +254,7 @@ export function OfficeForm({
             placeholder={words.choose}
             value={address.uf}
             onChange={(event) => write("uf", event.target.value)}
+            hint={markOf("uf")}
             error={errorAt("uf")}
           />
         </div>

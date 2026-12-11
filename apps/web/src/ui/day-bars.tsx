@@ -27,6 +27,9 @@ export function DayBars({
   className?: string;
 }) {
   const max = Math.max(0, ...bars.map((bar) => bar.value));
+  // Every day at zero draws an empty plot: nothing is shown, and the caller's sentence says why (no call, or calls of
+  // an unknown cost).
+  if (max === 0) return null;
   const first = bars[0];
   const last = bars.at(-1);
   return (

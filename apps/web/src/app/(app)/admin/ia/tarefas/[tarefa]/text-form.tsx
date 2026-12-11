@@ -74,7 +74,7 @@ export function TextForm({
   const [provider, setProvider] = useState(values.provider);
   const error = state.code
     ? state.code === "schema_lost" && state.lost.length
-      ? words.lost.replace("{paths}", state.lost.join(", "))
+      ? words.lost.replace("{paths}", state.lost.map((path) => `“${path}”`).join(", "))
       : (words.errors[state.code] ?? words.failed)
     : null;
   const at = state.code ? FIELD_OF[state.code] : undefined;

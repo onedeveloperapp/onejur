@@ -8,6 +8,12 @@ const DAY = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 const SHORT = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+const SHOWN = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
 
 /**
  * The moment of a server render. A server component renders once per request, so the time it renders at is a value
@@ -25,6 +31,11 @@ export function clock(at: Date | string | number): string {
 /** "2026-12-10", the calendar day in São Paulo. */
 export function dayOf(at: Date | string | number): string {
   return DAY.format(new Date(at));
+}
+
+/** "10/12/2026", the day as a person reads it; `dayOf` is the day as a key. */
+export function shownDay(at: Date | string | number): string {
+  return SHOWN.format(new Date(at));
 }
 
 /** "10/12". */

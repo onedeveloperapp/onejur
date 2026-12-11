@@ -1264,3 +1264,28 @@ são puras e testadas; a transcrição tem o seu provedor. Migração 0033.
   raciocínio contados; o contrato roda com respostas gravadas. A transcrição e a cronologia já estavam semeadas; o uso
   de ambas é de F3. O Gemini 3.6 Flash não tem preço de áudio à parte, e o áudio entra como entrada.
 - **Espera o dono**: a D26, a chave do Gemini (`GEMINI_API_KEY`) no ambiente do trabalhador.
+
+
+## 2026-12-11 · F2, o passeio do build de produção
+
+Pronto quando (seção 6: uma fase termina com o passeio de um build de produção): o operador e um sócio inventados
+andam pelas telas de F2 num build de produção ligado ao banco de desenvolvimento e ao trabalhador do VPS, no
+computador e no celular, e o que o passeio achou foi corrigido. 33 conferências passaram ao fim, sem erro nas páginas.
+
+- **O que foi andado**: em `/admin/ia`, o custo de 30 dias, os provedores, as tarefas por área, as decisões com os
+  atos, os preços e o câmbio; a checagem do executor pedida pela tela, rodada pelo trabalhador e lida no cartão e no
+  custo por escritório; a página de uma tarefa, com a recusa de um esquema que perdeu chaves, sem versão escrita; em
+  `/admin/modulos`, a versão preparada e descartada; no dossiê, "IA no mês". Do sócio: `/settings/autonomia`, a escolha
+  "Uma pessoa decide" gravada com o segundo fator e lida na lista, a lista no celular sem passar da largura; em "Dados
+  do escritório", o comprovante enviado pela ilha até a resposta do dublê, e o preenchimento com cada campo marcado.
+- **O trabalhador de desenvolvimento no dublê**: o passo `ia` de `scripts/vps/preparar.mjs` escreve no ambiente do
+  trabalhador as chaves de IA de `.env.local`, ou `AI_FAKE_PROVIDER=1` sem elas, e recria só o trabalhador. Até a U7,
+  o desenvolvimento roda a IA no dublê, modelo `fake`, sem preço.
+- **O que o passeio achou e foi corrigido**: a checagem do executor recusada como de outro escritório (roda agora sem
+  quem pediu, porque o operador não é de escritório nenhum); a página da tarefa, que o papel do operador não abria
+  (lê o esquema `ai` só por `admin.*`, e `operador.costura.test.ts` chama cada leitura do console com um operador de
+  verdade) e que caía num valor de catálogo faltando (`catalog-values.test.ts` acha agora uma frase com valor chamada
+  sem ele); "1 tarefas" e as outras contagens de um, no singular; a checagem sem preço, que dizia US$ 0,00 e agora diz
+  "sem preço"; o dia de quem escolheu na autonomia, que saía como 2026-12-11 (`shownDay`, em `ui/time.ts`); o estado
+  lido do comprovante, sem a marca de lido (`SelectField` ganhou a dica); o gráfico de custo com todo dia em zero, que
+  desenhava um quadro vazio e agora some, a frase dizendo por quê; e as chaves que um esquema perdeu, entre aspas.
