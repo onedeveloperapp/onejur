@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
 import { openSecret, parseKeyring, sealSecret, VaultOpenError, type Keyring } from "./crypto.ts";
+import { Custody } from "./custody.ts";
 import { FakeVaultStore } from "./fake.ts";
 import { checkPayload, hasCredentialKey, isCredentialName, Vault } from "./vault.ts";
 
@@ -188,21 +189,32 @@ test("a failure is reported as a code and a success brings the account back", as
 test("a custody is never read by the general read nor resealed by a rotation; its own door opens it in its place", async () => {
   const store = new FakeVaultStore();
   const vault = new Vault(store, keyring(`1:${K1}`));
-  const id = store.begin("firm-a", "psc.simulador", "advogada-1", true);
+  const id = store.begin("firm-a", "psc.simulador", "advogada-1", "cloud_signature");
   const where = { orgId: "firm-a", connectionId: id };
-  await vault.seal(where, { access_token: TOKEN });
+  assert.deepEqual(await vault.seal(where, { access_token: TOKEN }), { kind: "refused", code: "custody" });
+  const custody = new Custody(store, { vault: keyring(`1:${K1}`) });
+  const until = new Date(Date.now() + 3_600_000).toISOString();
+  assert.deepEqual(
+    await custody.sealCloudSignature({ ...where, ownerId: "lawyer-1" }, { access_token: TOKEN }, until),
+    {
+      kind: "sealed",
+      replaced: false,
+    },
+  );
   assert.deepEqual(await vault.open(where, "custody.sign"), { kind: "refused", code: "custody" });
   const rotated = new Vault(store, keyring(`2:${K2},1:${K1}`));
   assert.deepEqual(await rotated.rewrap(), { rewrapped: 0, skipped: 0, discarded: [] });
-  const held = store.connections.get(id)!.envelope!;
+  const held = store.connections.get(id)!.sealed!;
+  assert.equal(held.scheme, "vault");
+  if (held.scheme !== "vault") return;
   const answer = {
     ok: true as const,
     orgId: "firm-a",
     provider: "psc.simulador",
     externalId: "advogada-1",
     status: "connected" as const,
-    expiresAt: null,
-    envelope: held,
+    expiresAt: until,
+    envelope: held.envelope,
   };
   const opened = rotated.openAnswer(where, answer);
   assert.equal(opened.kind === "opened" && opened.payload.access_token, TOKEN);

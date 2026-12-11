@@ -223,6 +223,8 @@ export interface FirmConnection {
   mine: boolean | null;
   connected_at: string | null;
   disconnected_at: string | null;
+  /** Whoever reads may end it: an account, who manages; a custody, its lawyer, a sócio or who manages. */
+  can_end: boolean;
 }
 
 export interface FirmConnections {

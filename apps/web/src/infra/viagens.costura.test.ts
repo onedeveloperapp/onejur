@@ -243,6 +243,30 @@ const CALLS: Record<string, Call> = {
       expect(ended).toMatchObject({ ok: false, code: "not_found" });
     },
   },
+  "identidade.beginCustody": {
+    kind: "action",
+    run: async (d) => {
+      const started = (await fn(
+        d,
+        "identidade.beginCustody",
+      )({
+        custody: "cloud_signature",
+        provider: "psc.simulador",
+        label: "Simulador",
+      })) as { ok: boolean };
+      expect(started.ok).toBe(true);
+    },
+  },
+  "identidade.endCustody": {
+    kind: "action",
+    run: async (d) => {
+      const ended = (await fn(d, "identidade.endCustody")({ connection: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(ended).toMatchObject({ ok: false, code: "not_found" });
+    },
+  },
   "identidade.grantSupportAccess": {
     kind: "action",
     run: async (d) => {

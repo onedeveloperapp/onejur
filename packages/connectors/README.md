@@ -1,6 +1,7 @@
 # @onejur/connectors
 
-The vault of the firms' vendor tokens (parity ID-058; docs/PLANO.md 4.2). A firm connects its accounts at its vendors
+The vault of the firms' vendor tokens (parity ID-058; docs/PLANO.md 4.2), and the two custodies of a lawyer (ID-059,
+ID-060). A firm connects its accounts at its vendors
 (its WhatsApp Business account, its signature platform, its calendar), and OneJur needs a vendor's API token to act on
 each of them. This package seals those tokens, opens them for a piece of work, and reseals them when the key rotates.
 
@@ -34,19 +35,44 @@ version seals; every listed version opens. To rotate:
 A token sealed by a key that is no longer listed cannot be opened by anything; the rotation reports it instead of
 skipping it in silence. A custody is never resealed: a key taken away ends it, and the lawyer gives it again.
 
+## The two custodies of a lawyer
+
+What an automation of OneJur needs of a lawyer (parity ID-059, ID-060; the owner, 2026-10-14 and 2026-11-20) is kept as
+a connection of that lawyer, through `Custody` (`src/custody.ts`) and the doors `worker.custody_*` and
+`worker.batch_code_*`, never through `Vault`:
+
+- **The cloud signature**: the token of a signature session the lawyer's PSC hands back, sealed with `VAULT_KEYS` for at
+  most 7 days. Never the certificate, its key or the factors that unlock it. Opened to test it once, within 15 minutes
+  of the seal (`authorization.check`), or to sign the files of a package, named by their SHA-256 (`filing.package`).
+- **The court login**: a login and a password, nothing else (`checkCourtLogin`), sealed with the browser's public key
+  (`COURT_LOGIN_PUBLIC_KEYS`, `src/court.ts`: X25519 with a key made for each seal, HKDF-SHA256, AES-256-GCM with the
+  place as authenticated data). The app that takes it cannot read it back; only OneJur's browser process holds
+  `COURT_LOGIN_KEYS` and opens it, to test it (`login.check`) or for a batch the lawyer approved (`filing.batch`). The
+  court's code of a batch is typed by the lawyer each time, sealed to that batch, handed once and gone in two minutes.
+  A private key taken out ends the logins it opened: they are never resealed.
+- **Every opening is declared in the same call and kept** (`core.custody_uses`), with what came of it (`finish`). A
+  seal nothing opens ends the custody; so do the PSC's or the court's refusal (`end`), the lawyer, a sócio or who
+  manages the firm, and the lawyer leaving the firm or ceasing to be one of its lawyers.
+- **The server seals only for the lawyer it acts for** (`OwnedPlace`): a seal under another person's custody is not
+  found.
+
 ## Files
 
-| File            | What it holds                                                                        |
-| --------------- | ------------------------------------------------------------------------------------ |
-| `src/crypto.ts` | `parseKeyring`, `sealSecret`, `openSecret`, `generateKey`                            |
-| `src/vault.ts`  | `Vault` (seal, open, openAnswer, report, rewrap), `checkPayload`, `isCredentialName` |
-| `src/types.ts`  | `Envelope`, `SecretPayload`, the `VaultStore` interface                              |
-| `src/fake.ts`   | `FakeVaultStore`: the store in memory, with the rules of the database's              |
+| File             | What it holds                                                                                |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `src/crypto.ts`  | `parseKeyring`, `sealSecret`, `openSecret`, `generateKey`                                    |
+| `src/vault.ts`   | `Vault` (seal, open, openAnswer, report, rewrap), `checkPayload`, `isCredentialName`         |
+| `src/types.ts`   | `Envelope`, `CourtEnvelope`, `SecretPayload`, the `VaultStore` and `CustodyStore` interfaces |
+| `src/court.ts`   | `parseCourtKeyring`, `generateCourtKeyPair`, `sealForCourt`, `openFromCourt`                 |
+| `src/custody.ts` | `Custody` (the two custodies' doors), `checkUse`, `checkCourtLogin`                          |
+| `src/fake.ts`    | `FakeVaultStore`: the store in memory, with the rules of the database's, custodies too       |
 
-The store over the database is `apps/web/src/infra/vault.ts`, the one way to a vault in the app and the worker.
+The stores over the database are `apps/web/src/infra/vault.ts` and `apps/web/src/infra/custody.ts`, the one way to a
+vault or a custody in the app and the worker.
 
 ## Tests
 
 `npm run test:adapters`: sealing and opening, binding to the place, tampering, the refusal of credential names, the
-keyring, rotation, validity, custodies apart, and the record of every read. No key and no database. The database side
-is `packages/db/tests/core/conexoes.sql`.
+keyring, rotation, validity, custodies apart, the record of every read, and the custodies' own rules (the court seal,
+the declared use, the 7 days, the test once, the batch's code once in two minutes, the end of a seal nothing opens). No
+key and no database. The database side is `packages/db/tests/core/conexoes.sql` and `custodias.sql`.

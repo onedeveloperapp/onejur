@@ -17,3 +17,19 @@ grant execute on function
   worker.vault_key_seen(integer),
   worker.connection_expire(uuid)
 to app_worker;
+-- The two custodies of a lawyer (parity ID-059, ID-060): the lawyer starts one for themself, the lawyer, a sócio or
+-- who manages the firm ends it; the server seals it and keeps a batch's code; only the worker opens one, for a use it
+-- declares, and takes a batch's code; both may end one by the system's word. core.custody_uses is read through
+-- api.firm_connections_view alone.
+grant execute on function api.begin_custody(text, text, text), api.end_custody(uuid) to authenticated;
+grant execute on function
+  worker.custody_store(uuid, uuid, uuid, text, integer, text, text, text, text, timestamptz),
+  worker.batch_code_store(uuid, uuid, uuid, uuid, integer, text, text, text, text),
+  worker.custody_end(uuid, uuid, text)
+to app_server, app_worker;
+grant execute on function
+  worker.custody_open(uuid, uuid, text, uuid, uuid, text[]),
+  worker.custody_finish(uuid, uuid, uuid, boolean, integer, text),
+  worker.batch_code_take(uuid, uuid, uuid),
+  worker.batch_code_expire(uuid)
+to app_worker;

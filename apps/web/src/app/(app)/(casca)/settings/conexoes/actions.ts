@@ -1,12 +1,20 @@
 "use server";
 
-// The act of "Conexões" (parity ID-045): ending an account of the firm at a vendor, through the identity domain's
-// command, which the database checks again (who manages the firm account, at aal2).
+// The acts of "Conexões" (parity ID-045, ID-059, ID-060): ending an account of the firm at a vendor, or a lawyer's
+// custody, through the identity domain's commands, which the database checks again (an account: who manages the firm
+// account, at aal2; a custody: its lawyer, a sócio or who manages).
 import { revalidatePath } from "next/cache";
-import { disconnectConnection } from "../../../../../domains/identidade/index.ts";
+import { disconnectConnection, endCustody } from "../../../../../domains/identidade/index.ts";
 
 export async function disconnectAction(connection: string): Promise<{ code: string | null }> {
   const ended = await disconnectConnection({ connection });
+  if (!ended.ok) return { code: ended.code };
+  revalidatePath("/settings/conexoes");
+  return { code: null };
+}
+
+export async function endCustodyAction(connection: string): Promise<{ code: string | null }> {
+  const ended = await endCustody({ connection });
   if (!ended.ok) return { code: ended.code };
   revalidatePath("/settings/conexoes");
   return { code: null };

@@ -971,6 +971,7 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   O projeto hospedado aceitou apagar a conta do login por SQL. A caminhada achou dois defeitos, corrigidos: a página
   não abria, porque o catálogo do servidor recusa um modelo sem o valor que o painel preenche no navegador; e "O
   escritório Escritório Sozinho" repetia a palavra.
+
 - **Fica em aberto**: a D10 guarda a auditoria 5 anos depois que o escritório deixa de ser cliente, mas um escritório
   excluído a pedido leva a trilha com ele, como 0003 decidiu. Se o jurídico quiser a trilha guardada, a mudança é a
   mesma de 0014: o escritório vira um id solto na trilha.
@@ -1010,3 +1011,39 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   chegando pela marca, sem recarregar, cada uma com o seu estado; nenhum selo na página; desligar uma conta, com o selo
   apagado e o ato na trilha; o advogado lendo só a própria autorização; a página num celular. A caminhada mostrou as
   contas em ordem alfabética, com a vencida antes da que falhou; a ordem passou a pôr primeiro o que pede um ato.
+
+## 2026-12-11 · F1, as duas custódias do advogado
+
+O mecanismo das duas custódias (parity ID-059, ID-060; docs/PLANO.md 4.2 e 4.5), o que o F1 leva delas: selar, abrir
+para um uso dito antes, guardar o que deu e encerrar, com o simulador. O resto (declarar o CPF, autorizar no PSC, dar
+o login depois de escolher a forma de protocolar, o lote e a extensão) é de F6.
+
+- **No pacote** (`@onejur/connectors`): `Custody`, a porta das duas. A assinatura em nuvem é o token da sessão de
+  assinatura que o PSC devolve, selado com `VAULT_KEYS` por no máximo 7 dias; nunca o certificado, a chave ou os fatores.
+  O login no tribunal é só login e senha (`checkCourtLogin` recusa qualquer outro campo), selado com a chave pública do
+  navegador (`court.ts`: X25519 com uma chave feita para cada selo, HKDF-SHA256 e AES-256-GCM com o lugar como dado
+  autenticado), de modo que o app que recebe o login não consegue lê-lo de volta; só o processo do navegador do OneJur,
+  com `COURT_LOGIN_KEYS`, abre. O código do tribunal de cada lote é selado ao lote, entregue uma vez e some em dois
+  minutos. Cada abertura diz antes para que é; um selo que nada abre encerra a custódia, para o advogado dar de novo. O
+  servidor só sela para o advogado por quem age. 24 testes do pacote, com o armazém em memória.
+- **No banco** (0026): `core.custody_uses`, cada abertura com o propósito, o pacote ou o lote, os SHA-256 dos arquivos e
+  o que deu; `custody.batch_codes`, num esquema que nenhum papel alcança. `api.begin_custody`: um sócio ou advogado,
+  para si, com o segundo fator. `worker.custody_store`, pelo servidor, no esquema da custódia e só para o advogado dela.
+  `worker.custody_open`, só pelo trabalhador: o teste da autorização uma vez por selo e em até 15 minutos dele, a
+  assinatura de um pacote pelos arquivos, o login para um lote nomeado; quem deixou de ser advogado do escritório
+  encerra ali. `api.end_custody`, sem pedir o segundo fator, pelo advogado, por um sócio ou por quem gerencia;
+  `worker.custody_end`, pela palavra do sistema (o PSC recusou ou mudou de endereço, o certificado sumiu, o tribunal
+  recusou, a chave saiu); um gatilho em `core.memberships` encerra as custódias de quem sai ou deixa de ser advogado. O
+  advogado é avisado no sino quando outra pessoa ou o sistema encerra, enquanto está no escritório. O código de um lote
+  que ninguém usou some no seu instante (`custody.code_expire`). `core/custodias.sql`, 73 asserções, com dois
+  escritórios; a suíte inteira, 1022.
+- **A tela** `/settings/conexoes`: o cartão das autorizações dos advogados diz o que elas são, mostra cada uma com o
+  tribunal ou o provedor e "Encerrar" para quem pode, com a pergunta e o que acontece; uma que o escritório ou o sistema
+  encerrou fica na lista do próprio advogado, Encerrada, com o motivo, porque o sino o manda para lá.
+- **A jornada** contra o banco embutido (`infra/custody.costura.test.ts`): uma advogada começa as duas, o app sela e não
+  abre o login, o trabalhador abre a assinatura para os arquivos que declara, só as chaves do navegador abrem o login
+  para um lote, o código é entregue uma vez, o tribunal recusa e o login acaba com o sino, uma sócia encerra a
+  assinatura, e a saída do escritório encerra o login dado de novo. O contador de viagens leva os dois atos.
+- **O par de chaves de desenvolvimento**: `preparar.mjs --steps cofre` faz, uma vez, o par do login no tribunal; a
+  metade privada vai primeiro para `navegador.env` no servidor, que o processo do trabalhador não lê, e a pública para
+  `apps/web/.env.local`.

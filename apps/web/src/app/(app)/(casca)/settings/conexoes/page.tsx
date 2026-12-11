@@ -1,6 +1,7 @@
 // Conexões (parity ID-045, ID-058): the firm's accounts at its vendors, each with its state in words, for who manages
 // the firm account, who may end one (its token is discarded at once); and the lawyers' authorizations (ID-059,
-// ID-060), each read by its own lawyer, the sócios and who manages. The cards that connect an account come with their
+// ID-060), each read and ended by its own lawyer, the sócios and who manages; one the firm or the system ended stays
+// in its lawyer's list with why, since the bell sends them here. The cards that connect an account come with their
 // domains (WhatsApp in F4, signatures in F3, the calendar in F6), so until then the page says what will show here.
 // The page follows the database (the mark conexoes): a token that expires or fails shows at once.
 import { PlugsConnectedIcon, PlugsIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
@@ -20,7 +21,7 @@ import { Chip } from "../../../../../ui/chip.tsx";
 import { EmptyState } from "../../../../../ui/empty-state.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
-import { disconnectAction } from "./actions.ts";
+import { disconnectAction, endCustodyAction } from "./actions.ts";
 
 export const metadata = { title: t("settings.connections") };
 
@@ -36,9 +37,32 @@ const TONE: Record<FirmConnection["status"], Tone> = {
   disconnected: "neutral",
 };
 
+const at = (iso: string) => ({ day: DAY.format(new Date(iso)), time: TIME.format(new Date(iso)) });
+
+/** Why a custody ended, for its lawyer, when somebody else or the system ended it. */
+function endedLine(c: FirmConnection): string {
+  const when = at(c.disconnected_at ?? new Date().toISOString());
+  switch (c.last_error) {
+    case "by_firm":
+    case "psc_refused":
+    case "psc_moved":
+    case "certificate_missing":
+    case "court_refused":
+    case "not_lawyer":
+      return t(`connections.custody_ended_${c.last_error}`, when);
+    case "key_retired":
+    case "key_lost":
+    case "seal_broken":
+      return t("connections.custody_ended_sealed_lost", when);
+    default:
+      return t("connections.custody_ended_other", when);
+  }
+}
+
 /** What the state of an account means for the firm, in one line. */
 function stateLine(c: FirmConnection): string {
-  const at = (iso: string) => ({ day: DAY.format(new Date(iso)), time: TIME.format(new Date(iso)) });
+  if (c.custody && c.status === "pending") return t("connections.custody_line_pending");
+  if (c.custody && c.status === "disconnected") return endedLine(c);
   switch (c.status) {
     case "pending":
       return t("connections.line_pending");
@@ -63,7 +87,11 @@ function Account({ c, end }: { c: FirmConnection; end: ReactNode }) {
       <span className="flex min-w-0 flex-col gap-1">
         <span className="flex flex-wrap items-center gap-2">
           <span className="text-text-primary font-semibold">{c.label}</span>
-          <Chip tone={TONE[c.status]}>{t(`connections.status_${c.status}`)}</Chip>
+          <Chip tone={TONE[c.status]}>
+            {c.custody && c.status === "disconnected"
+              ? t("connections.custody_status_ended")
+              : t(`connections.status_${c.status}`)}
+          </Chip>
         </span>
         <span className="text-text-secondary-dark text-sm">{stateLine(c)}</span>
       </span>
@@ -87,7 +115,10 @@ export default async function ConnectionsPage() {
     );
   }
   const accounts = view.connections.filter((c) => c.custody === null);
-  const custodies = view.connections.filter((c) => c.custody !== null && c.status !== "disconnected");
+  // A custody ended by its own lawyer leaves the list; one the firm or the system ended stays in its lawyer's, with why.
+  const custodies = view.connections.filter(
+    (c) => c.custody !== null && (c.status !== "disconnected" || (c.mine === true && c.last_error !== null)),
+  );
   const words = {
     back: t("settings.back"),
     confirm: t("settings.confirm"),
@@ -121,7 +152,7 @@ export default async function ConnectionsPage() {
                 key={c.id}
                 c={c}
                 end={
-                  c.status === "disconnected" || c.status === "expired" ? null : (
+                  !c.can_end || c.status === "disconnected" || c.status === "expired" ? null : (
                     <ConfirmButton
                       act={{
                         key: `end-${c.id}`,
@@ -144,21 +175,36 @@ export default async function ConnectionsPage() {
           <CardTitle icon={<ShieldCheckIcon size={22} aria-hidden />} aside={String(custodies.length)}>
             {t("connections.custodies")}
           </CardTitle>
+          <p className="text-text-secondary-dark mb-2 text-sm">{t("connections.custodies_line")}</p>
           <ul className="flex flex-col">
-            {custodies.map((c) => (
-              <Account
-                key={c.id}
-                c={{
-                  ...c,
-                  label: c.mine
-                    ? t(`connections.custody_${c.custody ?? "cloud_signature"}_mine`)
-                    : t(`connections.custody_${c.custody ?? "cloud_signature"}`, {
-                        name: c.owner ?? t("connections.owner_gone"),
-                      }),
-                }}
-                end={null}
-              />
-            ))}
+            {custodies.map((c) => {
+              const label = c.mine
+                ? t(`connections.custody_${c.custody ?? "cloud_signature"}_mine`, { label: c.label })
+                : t(`connections.custody_${c.custody ?? "cloud_signature"}`, {
+                    name: c.owner ?? t("connections.owner_gone"),
+                    label: c.label,
+                  });
+              return (
+                <Account
+                  key={c.id}
+                  c={{ ...c, label }}
+                  end={
+                    c.can_end && c.status !== "disconnected" ? (
+                      <ConfirmButton
+                        act={{
+                          key: `end-${c.id}`,
+                          label: t("connections.custody_end"),
+                          title: t("connections.custody_end_title"),
+                          line: t("connections.custody_end_line", { label }),
+                          run: endCustodyAction.bind(null, c.id),
+                        }}
+                        words={words}
+                      />
+                    ) : null
+                  }
+                />
+              );
+            })}
           </ul>
         </Card>
       ) : null}

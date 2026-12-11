@@ -216,3 +216,27 @@ export const disconnectConnection = action(z.object({ connection: z.uuid() }), a
     select api.disconnect_connection(${input.connection}) as outcome`;
   return { outcome: row?.outcome ?? "unchanged" };
 });
+
+/**
+ * A lawyer starts a custody of their own (parity ID-059, ID-060), at aal2: the authorization of their cloud signature
+ * at a PSC, or their login at a court's system. Returns the connection the server then seals under, for that lawyer
+ * alone (infra/custody.ts); starting again for the same PSC or court reuses it.
+ */
+export const beginCustody = action(
+  z.object({
+    custody: z.enum(["cloud_signature", "court_login"]),
+    provider: z.string().trim().min(5).max(40),
+    label: z.string().max(200).nullish(),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ started: { connection_id: string; org_id: string; outcome: "started" | "existing" } }[]>`
+      select api.begin_custody(${input.custody}, ${input.provider}, ${input.label ?? null}) as started`;
+    return { connectionId: row!.started.connection_id, orgId: row!.started.org_id, outcome: row!.started.outcome };
+  },
+);
+
+/** Ends a lawyer's custody at once: by the lawyer, a sócio or who manages the firm (parity ID-059, ID-060). */
+export const endCustody = action(z.object({ connection: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ outcome: "ended" | "unchanged" }[]>`select api.end_custody(${input.connection}) as outcome`;
+  return { outcome: row?.outcome ?? "unchanged" };
+});

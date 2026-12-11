@@ -13,7 +13,8 @@
  *           of apps/web/.env.local added to worker.env (mode 600, the user onejur's), through ssh's input
  * cofre     the vault's key of the environment (VAULT_KEYS, parity ID-058): made in apps/web/.env.local when it has
  *           none, then written over the line of worker.env, so the app and the worker open the same seals; a new
- *           worker reads it at its next delivery
+ *           worker reads it at its next delivery. Also, once, the court logins' pair (ID-060): the public half to
+ *           apps/web/.env.local, the private half to navegador.env, for OneJur's browser alone
  * chave-ci  a new deploy key for the CI's dev job, its public half bound to `receber.sh <env>` for onejur, its private
  *           half and the server's host key written to the repository's secrets, then the private half deleted here
  * entrega   the worker of the commit built here and delivered through receber.sh, as the dev job does after a push
@@ -148,6 +149,37 @@ if (steps.includes("cofre")) {
     `VAULT_KEYS=${keys}\n`,
     { quiet: true },
   ).then((names) => console.log(`worker.env holds ${names.trim()}.`));
+
+  // The court logins' pair (custody 2, parity ID-060): the public half seals in the app (COURT_LOGIN_PUBLIC_KEYS in
+  // apps/web/.env.local), the private half opens in OneJur's browser alone (COURT_LOGIN_KEYS in navegador.env, which
+  // the worker's own process never reads). Made once: a pair already in .env.local is never replaced here, since a new
+  // private half would leave every login sealed before it unopened.
+  let courtPublic = null;
+  try {
+    courtPublic = readEnv("COURT_LOGIN_PUBLIC_KEYS");
+  } catch {
+    // none yet
+  }
+  if (courtPublic) {
+    console.log("cofre: COURT_LOGIN_PUBLIC_KEYS is already in apps/web/.env.local; navegador.env is left as it is.");
+  } else {
+    const pair = crypto.generateKeyPairSync("x25519");
+    const raw = (k, type) => k.export({ format: "der", type }).subarray(-32).toString("base64");
+    const browserFile = `/opt/onejur/${env}/navegador.env`;
+    // The private half reaches the server first: a public half with no private one would seal logins nothing opens.
+    await ssh(
+      `umask 077 && f=${browserFile} && touch "$f" && { grep -v '^COURT_LOGIN_KEYS=' "$f" || true; cat; } > "$f.next" && ` +
+        `chown onejur:onejur "$f.next" && chmod 600 "$f.next" && mv "$f.next" "$f" && cut -d= -f1 "$f" | tr '\\n' ' '`,
+      `COURT_LOGIN_KEYS=1:${raw(pair.privateKey, "pkcs8")}\n`,
+      { quiet: true },
+    ).then((names) => console.log(`cofre: a court pair was made; navegador.env holds ${names.trim()}.`));
+    const local = path.join(ROOT, "apps", "web", ".env.local");
+    const text = fs.readFileSync(local, "utf8");
+    fs.appendFileSync(
+      local,
+      `${text.endsWith("\n") ? "" : "\n"}COURT_LOGIN_PUBLIC_KEYS=1:${raw(pair.publicKey, "spki")}\n`,
+    );
+  }
 }
 
 if (steps.includes("chave-ci")) {

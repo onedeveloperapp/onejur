@@ -59,4 +59,15 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 4,
     backoffSeconds: [300, 900, 3600],
   },
+  {
+    // The court's code a lawyer typed for a batch reached its two minutes (I: custody.batch_codes.expires_at, written
+    // with the code): nobody took it, so it is discarded. Keyed by the batch.
+    kind: "custody.code_expire",
+    lane: "maintenance",
+    trigger: "I",
+    reconciler: "worker.reconcile_custody_code_expire",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [30, 120, 600],
+  },
 ];

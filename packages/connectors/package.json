@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The vault of the firms' vendor tokens: AES-256-GCM with VAULT_KEYS outside the database, each seal bound to its firm and connection, the refusal of a credential's name, key rotation, and the store it keeps sealed tokens in.",
+  "description": "The vault of the firms' vendor tokens: AES-256-GCM with VAULT_KEYS outside the database, each seal bound to its firm and connection, the refusal of a credential's name, key rotation, the store it keeps sealed tokens in, and the two custodies of a lawyer (a cloud signature's authorization and a court login sealed for OneJur's browser alone).",
   "engines": {
     "node": "24.x"
   },
@@ -12,9 +12,11 @@
     "./types": "./src/types.ts",
     "./crypto": "./src/crypto.ts",
     "./vault": "./src/vault.ts",
+    "./court": "./src/court.ts",
+    "./custody": "./src/custody.ts",
     "./fake": "./src/fake.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/vault.test.ts"
+    "test": "node --experimental-strip-types --test src/vault.test.ts src/custody.test.ts"
   }
 }

@@ -66,5 +66,12 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('core.vault_sealed', array['system'], 'O cofre guardou, selado, o token de uma conta do escritório.'),
   ('core.vault_read', array['system'], 'O cofre abriu o token de uma conta do escritório para um trabalho dito.'),
   ('core.vault_rewrapped', array['system'], 'O cofre selou de novo um token com a chave nova.'),
-  ('core.vault_discarded', array['system'], 'O cofre descartou um token que nenhuma chave abre mais.')
+  ('core.vault_discarded', array['system'], 'O cofre descartou um token que nenhuma chave abre mais.'),
+  ('custody.started', array['person'], 'Um advogado começou a dar ao OneJur uma custódia sua: a assinatura em nuvem ou o acesso a um tribunal.'),
+  ('custody.sealed', array['system'], 'O cofre guardou, selada, a custódia de um advogado.'),
+  ('custody.opened', array['system'], 'O cofre abriu a custódia de um advogado para um uso dito antes.'),
+  ('custody.used', array['system'], 'O uso de uma custódia terminou, com o que deu.'),
+  ('custody.ended', array['person', 'operator', 'system'], 'A custódia de um advogado acabou; o que estava selado foi descartado.'),
+  ('custody.code_given', array['system'], 'Um advogado digitou o código do tribunal para um lote; ele vive dois minutos.'),
+  ('custody.code_taken', array['system'], 'O navegador do OneJur usou o código do tribunal de um lote.')
 on conflict (action) do update set actor_types = excluded.actor_types, description = excluded.description;

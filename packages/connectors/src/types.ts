@@ -64,3 +64,71 @@ export interface VaultStore {
    */
   discard(place: SealedPlace, code: "key_lost" | "seal_broken"): Promise<void>;
 }
+
+/** A court login sealed for OneJur's browser (custody 2): the exchange's key made for this seal travels with it. */
+export interface CourtEnvelope {
+  keyVersion: number;
+  ephemeralKey: string;
+  iv: string;
+  ciphertext: string;
+  tag: string;
+}
+
+/** The two custodies of a lawyer (parity ID-059, ID-060; the owner, 2026-10-14). */
+export type CustodyKind = "cloud_signature" | "court_login";
+
+/**
+ * What a custody is opened for, declared before it opens and kept with what came of it (core.custody_uses):
+ *   authorization.check  the test of a cloud signature that just arrived: one text, once;
+ *   filing.package       the files of a filing package, by their SHA-256;
+ *   login.check          the test of a court login that was just given;
+ *   filing.batch         a batch of filings the lawyer approved, in its run.
+ */
+export type CustodyPurpose = "authorization.check" | "filing.package" | "login.check" | "filing.batch";
+
+export interface CustodyUse {
+  purpose: CustodyPurpose;
+  /** The package or the batch the use is for. */
+  subjectId?: string | null;
+  caseId?: string | null;
+  /** The SHA-256 of each document to be signed, in hexadecimal (a cloud signature only). */
+  documents?: readonly string[] | null;
+}
+
+/** A custody's place and the lawyer it is of: the server seals only for the person it acts for. */
+export interface OwnedPlace extends SealedPlace {
+  ownerId: string;
+}
+
+export type CustodySealed = { scheme: "vault"; envelope: Envelope } | { scheme: "court"; envelope: CourtEnvelope };
+
+export type CustodyOpenAnswer = ({ ok: true; useId: string } & CustodySealed) | { ok: false; code: string };
+
+/**
+ * The custodies' doors of the store: in the app and the worker, the definer functions worker.custody_* and
+ * worker.batch_code_*; in tests, the fake. A custody is never read by the general read (VaultStore.read) nor resealed
+ * by the rotation.
+ */
+export interface CustodyStore {
+  /** Seals a custody the lawyer started for themself; a cloud signature lasts at most 7 days. */
+  storeCustody(input: { place: OwnedPlace; sealed: CustodySealed; expiresAt: string | null }): Promise<StoreAnswer>;
+  /** Opens a custody for a use declared in the same call, which is kept with the seal it opened. */
+  openCustody(place: SealedPlace, use: CustodyUse): Promise<CustodyOpenAnswer>;
+  /** What came of a use: done, or failed with a short code. */
+  finishUse(
+    place: SealedPlace,
+    useId: string,
+    ok: boolean,
+    count?: number | null,
+    errorCode?: string | null,
+  ): Promise<void>;
+  /**
+   * Ends a custody by the system: the PSC or the court refused it, its certificate is gone, or nothing opens its seal
+   * any more. The seal is discarded at once.
+   */
+  endCustody(place: SealedPlace, reason: string): Promise<void>;
+  /** Keeps the court's code a lawyer typed for a batch, sealed to the batch, for two minutes. */
+  storeBatchCode(input: { place: OwnedPlace; batchId: string; envelope: CourtEnvelope }): Promise<StoreAnswer>;
+  /** Hands the batch's code once and forgets it; null when there is none or its two minutes ended. */
+  takeBatchCode(place: SealedPlace, batchId: string): Promise<CourtEnvelope | null>;
+}

@@ -29,3 +29,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0023   | onejur    | a assinatura do escritorio                                                                | 2026-12-10 |
 | 0024   | onejur    | os cupons da assinatura                                                                   | 2026-12-10 |
 | 0025 | onejur | o cofre e as conexoes do escritorio | 2026-12-11 |
+| 0026 | onejur | as custodias do advogado | 2026-12-11 |

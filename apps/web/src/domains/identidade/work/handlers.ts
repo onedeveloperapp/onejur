@@ -26,6 +26,12 @@ export const handlers: Record<string, Handler> = {
       await tx`select worker.connection_expire(${job.key})`;
     },
 
+  "custody.code_expire":
+    async ({ job }) =>
+    async (tx) => {
+      await tx`select worker.batch_code_expire(${job.key})`;
+    },
+
   // Each batch commits on its own (worker.vault_rewrap), so a stop halfway keeps what was resealed; the job ends when a
   // batch finds nothing left to do, or its lease runs short and the reconciler brings the rest back.
   "custody.rekey": async ({ sql, signal, log }) => {
