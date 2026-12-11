@@ -2,6 +2,7 @@
 // worker/build.mjs; its environment comes from worker.env, which only this service reads.
 import os from "node:os";
 import postgres from "postgres";
+import { announceAiKeys } from "../src/infra/ai.ts";
 import { announceVaultKey } from "../src/infra/vault.ts";
 import { registry } from "../src/infra/worker/registry.ts";
 import { startWorker } from "../src/infra/worker/runtime.ts";
@@ -54,6 +55,11 @@ log("started", { lanes: LANES, kinds: registry().length, commit: process.env.COM
 await announceVaultKey(work)
   .then((enqueued) => log("vault_key", { rekey: enqueued }))
   .catch((error: unknown) => log("vault_key_failed", { name: (error as Error)?.name ?? "error" }));
+
+// Which providers' keys this worker holds, in production (never the keys): the console refuses a version without one.
+await announceAiKeys(work)
+  .then((reported) => log("ai_keys", { reported }))
+  .catch((error: unknown) => log("ai_keys_failed", { name: (error as Error)?.name ?? "error" }));
 
 let stopping = false;
 for (const signal of ["SIGTERM", "SIGINT"] as const) {

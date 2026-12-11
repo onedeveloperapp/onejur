@@ -80,6 +80,8 @@ begin
         cache_read_tokens = s.cache_read_tokens + excluded.cache_read_tokens,
         cache_write_tokens = s.cache_write_tokens + excluded.cache_write_tokens,
         cost_usd_micros = s.cost_usd_micros + excluded.cost_usd_micros;
+    -- The month's share of the AI the firm's plan includes: the line at 80%, in this same step.
+    perform private.ai_quota_check(r.org_id);
   end if;
 
   if p_error_code = 'provider_account' and r.status <> 'succeeded' then

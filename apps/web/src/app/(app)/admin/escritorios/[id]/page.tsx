@@ -3,9 +3,11 @@
 // given or taken and the test mark set with a note that goes to the trail. Whether the firm lets the support in, and
 // the support's last request (OP-019), asked here with its reason when it does not; each person's menu (OP-013) enters
 // as them (OP-017), zeroes their second factor (OP-015) or blocks the account (OP-014), never another operator's. What
-// the firm pays, with the courtesy given or ended (ID-056). The account, never what the firm keeps (D43). The modules
-// and the plans are reads of their own, each failing alone.
+// the firm pays, with the courtesy given or ended (ID-056). Its AI in the month, by day, with the share of the quota
+// its plan includes (IA-071, D7). The account, never what the firm keeps (D43). The modules, the plans and the AI are
+// reads of their own, each failing alone.
 import {
+  CpuIcon,
   DotsThreeIcon,
   PuzzlePieceIcon,
   ReceiptIcon,
@@ -26,11 +28,13 @@ import {
   type FirmAccount,
   type FirmPerson,
 } from "../../../../../domains/operador/index.ts";
+import { dollars, everyDay, iaWords, reais, readFirmAiMonth } from "../../../../../domains/ia/index.ts";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { ActsMenu, ConfirmButton, type ActsWords, type MenuAct, type MenuLink } from "../../../../../ui/acts-menu.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
+import { DayBars } from "../../../../../ui/day-bars.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { Skeleton } from "../../../../../ui/skeleton.tsx";
 import {
@@ -506,6 +510,62 @@ async function ModulesCard({ firm, name }: { firm: string; name: string }) {
   );
 }
 
+const SHORT = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", day: "2-digit", month: "2-digit" });
+const LONG = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
+const calendar = (iso: string, format = LONG) => format.format(new Date(`${iso}T12:00:00Z`));
+
+/** The firm's AI in the month (parity IA-071; D7, D43): the cost and the calls, the share of its quota, by day. */
+async function AiMonthCard({ firm }: { firm: string }) {
+  const claims = await currentClaims();
+  const month = claims ? await readFirmAiMonth(claims, firm).catch(() => null) : null;
+  if (!month) return <CardFailed title={iaWords("console.month")} what={iaWords("console.month_what")} />;
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const inReais = reais(month.cost, month.usdBrl);
+  return (
+    <Card>
+      <CardTitle icon={<CpuIcon size={22} aria-hidden />}>{iaWords("console.month")}</CardTitle>
+      {month.calls === 0 ? (
+        <p className="text-text-muted text-sm">{iaWords("console.month_empty")}</p>
+      ) : (
+        <>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-text-primary-dark text-3xl font-extrabold tabular-nums">{dollars(month.cost)}</span>
+            {inReais ? <span className="text-text-muted text-sm">{inReais}</span> : null}
+            <span className="text-text-secondary-dark text-sm">
+              {[
+                iaWords("console.calls", { calls: month.calls }),
+                month.unpriced ? iaWords("console.unpriced", { count: month.unpriced }) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </div>
+          <DayBars
+            label={iaWords("console.month")}
+            words={{
+              show: iaWords("console.table_show"),
+              day: iaWords("console.table_day"),
+              value: iaWords("console.table_cost"),
+            }}
+            bars={everyDay(month.days, month.month, today).map((d) => ({
+              key: d.day,
+              short: calendar(d.day, SHORT),
+              day: calendar(d.day),
+              value: d.cost,
+              said: dollars(d.cost),
+            }))}
+          />
+        </>
+      )}
+      <p className="text-text-muted text-sm">
+        {month.share === null
+          ? iaWords("console.month_no_quota")
+          : iaWords("console.month_share", { percent: month.share })}
+      </p>
+    </Card>
+  );
+}
+
 function ModulesSkeleton() {
   return (
     <Card aria-busy="true">
@@ -555,6 +615,9 @@ export default async function FirmDossier({ params }: { params: Promise<{ id: st
               </Suspense>
               <Suspense fallback={<ModulesSkeleton />}>
                 <ModulesCard firm={account.id} name={account.name} />
+              </Suspense>
+              <Suspense fallback={<ModulesSkeleton />}>
+                <AiMonthCard firm={account.id} />
               </Suspense>
             </div>
             <div className="flex flex-col gap-6">

@@ -1,6 +1,8 @@
 // The reads of the AI domain: what OneJur decides alone in the reader's firm (parity IA-018, IA-023), one call; and,
-// for the operator, the modules with their versions (parity IA-025, IA-031).
+// for the operator, the modules with their versions (parity IA-025, IA-031), the console of AI with the cost of the
+// last days (parity IA-071 to IA-073), and one firm's month for its dossier.
 import { operatorRead, read, type Claims, type Viewer } from "../../infra/db.ts";
+import { readConsole, readFirmMonth, readSpend, type AiConsole, type AiSpend, type FirmAiMonth } from "./ai-console.ts";
 import { readModules, type ModuleVersions } from "./module-versions.ts";
 import type { AutonomyMode } from "./rules.ts";
 
@@ -41,4 +43,29 @@ export async function readModuleVersions(claims: Claims): Promise<{ viewer: View
     (tx) => [tx<{ modules: unknown }[]>`select admin.module_versions() as modules`] as const,
   );
   return { viewer, modules: readModules(results[0][0]?.modules) };
+}
+
+/** The console of AI and what it cost over the last `days` days, for the operator, in one transaction. */
+export async function readAiConsole(
+  claims: Claims,
+  days = 30,
+): Promise<{ viewer: Viewer; console: AiConsole; spend: AiSpend }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) =>
+      [
+        tx<{ console: unknown }[]>`select admin.ai_console() as console`,
+        tx<{ spend: unknown }[]>`select admin.ai_spend(${days}) as spend`,
+      ] as const,
+  );
+  return { viewer, console: readConsole(results[0][0]?.console), spend: readSpend(results[1][0]?.spend) };
+}
+
+/** One firm's AI in the month, for its dossier. */
+export async function readFirmAiMonth(claims: Claims, firm: string): Promise<FirmAiMonth> {
+  const { results } = await operatorRead(
+    claims,
+    (tx) => [tx<{ month: unknown }[]>`select admin.firm_ai_month(${firm}) as month`] as const,
+  );
+  return readFirmMonth(results[0][0]?.month);
 }

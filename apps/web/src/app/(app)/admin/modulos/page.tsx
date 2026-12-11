@@ -22,11 +22,19 @@ import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
-import { dayOf } from "../../../../ui/time.ts";
 import type { Tone } from "../../../../ui/tone.ts";
 import { discardAction, draftAction, publishAction, withdrawAction } from "./actions.ts";
 
 export const metadata = { title: t("modules.title") };
+
+const DAY = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+/** A moment, as a day in Brasília ("11/12/2026"). */
+const dayOf = (at: Date | string) => DAY.format(new Date(at));
 
 const MENU_ICON = <DotsThreeIcon size={22} weight="bold" aria-hidden />;
 const CODES = [

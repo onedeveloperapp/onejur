@@ -21,7 +21,9 @@ insert into ref.attention_kinds (kind, grp, icon, message_key, for_functions, ne
   ('core.my_bar', 'conta', 'configuracao', 'identidade.attention_my_bar', null, '{}',
     '/configurar?passo=voce', 'private.attention_my_bar()'::regprocedure),
   ('ai.approval_waiting', 'trabalho', 'tarefa', 'ia.attention_approval', null, '{}', null,
-    'private.attention_ai_approval()'::regprocedure)
+    'private.attention_ai_approval()'::regprocedure),
+  ('ai.quota_high', 'conta', 'cobranca', 'ia.attention_quota', null, array['manages'], '/settings/plano',
+    'private.attention_ai_quota()'::regprocedure)
 on conflict (kind) do update set grp = excluded.grp, icon = excluded.icon, message_key = excluded.message_key,
   for_functions = excluded.for_functions, needs = excluded.needs, place = excluded.place,
   predicate = excluded.predicate;

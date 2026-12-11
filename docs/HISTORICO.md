@@ -1183,3 +1183,31 @@ caso de teste criado pela fixture a carimba. Migração 0030.
   testada (`manifestChanges`). Quantos casos cada versão leva entra com F3.
 - **O rascunho parado** não virou linha de atenção: `ops.attention` é de escritório, e o console diz quem preparou o
   rascunho e quando.
+
+## 2026-12-11 · F2, o custo de IA por escritório e o console de IA
+
+Pronto quando (seção 6, F2.4, a primeira parte; paridade IA-016, IA-017, IA-020, IA-071 a IA-073): o custo de IA de
+cada escritório aparece por dia. Migração 0031.
+
+- **O banco**: `ai.provider_health` ganhou `has_key` e `key_seen_at`, que o trabalhador da produção escreve ao começar
+  (`worker.ai_provider_keys`, chamado por `announceAiKeys` em `worker/main.ts`, só em produção, com o que tem e nunca
+  a chave). Para o operador em AAL2: `admin.ai_spend(dias)` (o custo por dia da plataforma e de cada escritório, por
+  tarefa e por modelo, as chamadas sem preço à parte), `admin.firm_ai_month` (o mês de um escritório, para o dossiê,
+  com a parte da cota), `admin.ai_console()` (os provedores, as tarefas com teto e versões em vigor, as decisões com a
+  trava, a medida de 90 dias e os preços), `admin.set_ai_usd_brl` e `admin.set_ai_price` (cada um com nota de 8 a 500,
+  auditado, o preço com a página em que foi lido). `ai/console.sql`, 41 asserções, com dois escritórios.
+- **A cota a 80%**: `ia_cota_mes_micros` nos limites de `core.firm_entitlements`, nenhuma por padrão (os números são
+  da D7). A linha `ai.quota_high`, para quem administra o escritório, abre no passo que soma o custo da execução que
+  passou de 80% (`private.ai_quota_check` em `worker.ai_finish`) e fecha a cada hora, quando o mês vira ou a parte cai
+  (`ai.quota_lines`). O predicado da checagem da hora (`private.attention_ai_quota`) abre o que um comando perdeu e
+  mantém as abertas para o fechamento, porque toda correção da checagem avisa o operador como defeito: fechar na virada
+  do mês pela checagem seria um aviso falso por escritório. A linha não leva a porcentagem, que mudaria a cada execução.
+- **A tela** `/admin/ia`: o custo de 30 dias com as barras por dia (uma cor, o dia e o valor ao passar o ponteiro, a
+  tabela atrás de "Ver como tabela"), por escritório, por tarefa e por modelo; cada provedor no ar ou fora e se a
+  produção tem a chave; as tarefas por área, cada uma com o teto e o ato de mudá-lo, a versão geral e os textos de
+  módulo em vigor e a medida; as decisões com o ato de segurar ou liberar; os preços e o câmbio, cada um com o seu
+  formulário. No dossiê do escritório, o cartão "IA no mês". As barras são `ui/day-bars.tsx`; o que a tela diz é puro e
+  testado (`domains/ia/ai-console.ts`). `/admin/modulos` passou a dizer os dias como `11/12/2026`.
+- **Fica para F2.4b**: escrever uma versão nova de um texto, geral ou de módulo, com a recusa do provedor sem chave e
+  do esquema que perdeu chaves (IA-029), e a checagem do executor (IA-011). O limite da cota na reserva espera a D7.
+

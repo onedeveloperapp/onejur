@@ -3,6 +3,7 @@
 insert into ops.job_kinds (kind, lane, trigger, reconciler, source, module_key, lease_seconds, max_attempts, backoff_seconds, per_firm_cap) values
   ('ai.output_retention', 'maintenance', 'P', null, null, null, 300, 3, '{600,3600}', null),
   ('ai.provider_check', 'maintenance', 'E', 'worker.reconcile_ai_provider_check()'::regprocedure, null, null, 60, 3, '{60,300}', null),
+  ('ai.quota_lines', 'maintenance', 'P', null, null, null, 120, 3, '{600,3600}', null),
   ('billing.coupon_end', 'external', 'E', 'worker.reconcile_billing_coupon_end()'::regprocedure, null, null, 60, 6, '{60,300,900,3600}', null),
   ('billing.event', 'core', 'E', 'worker.reconcile_billing_event()'::regprocedure, null, null, 30, 8, '{20,60,300,900}', null),
   ('billing.expire_checkout', 'external', 'I', 'worker.reconcile_billing_expire_checkout()'::regprocedure, null, null, 60, 6, '{60,300,900,3600}', null),
@@ -29,6 +30,7 @@ on conflict (kind) do update set lane = excluded.lane, trigger = excluded.trigge
   backoff_seconds = excluded.backoff_seconds, per_firm_cap = excluded.per_firm_cap;
 insert into ops.schedules (kind, cadence) values
   ('ai.output_retention', interval '1 day'),
+  ('ai.quota_lines', interval '1 hour'),
   ('core.setup_reconcile', interval '1 day'),
   ('ops.attention_reconcile', interval '1 hour'),
   ('ops.health_probe', interval '10 minutes'),

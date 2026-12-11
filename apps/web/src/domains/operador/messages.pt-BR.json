@@ -431,5 +431,6 @@
   "error.owner_with_others": "A titular de um escritório com outras pessoas passa a titularidade antes.",
   "error.provider_refused": "O Asaas não encerrou a assinatura, e nada foi apagado. Tente de novo em alguns minutos.",
   "error.subscription_changed": "A assinatura mudou enquanto a exclusão corria, e nada foi apagado. Tente de novo.",
-  "console.modules": "Módulos"
+  "console.modules": "Módulos",
+  "console.ai": "IA"
 }

@@ -1,5 +1,7 @@
-// The commands of the AI domain (docs/PLANO.md 4.3): who decides for the firm changes how OneJur takes a decision, and
-// the operator prepares, publishes, withdraws and discards a module's versions. The database checks again who may.
+// The commands of the AI domain (docs/PLANO.md 4.3): who decides for the firm changes how OneJur takes a decision; the
+// operator prepares, publishes, withdraws and discards a module's versions, and in the console of AI sets a task's
+// ceiling, holds or releases a decision for every firm, and writes the exchange rate and a model's price. The
+// database checks again who may.
 import { z } from "zod";
 import { action, operatorAction } from "../../infra/action.ts";
 import { AUTONOMY_MODES } from "./rules.ts";
@@ -53,3 +55,61 @@ export const discardModuleVersion = operatorAction(z.object({ version: z.uuid() 
   const [row] = await tx<{ version: number }[]>`select admin.discard_module_version(${input.version}) as version`;
   return { version: row?.version ?? null };
 });
+
+// ---------- The console of AI, for the operator (parity IA-016, IA-017, IA-020, IA-073) ----------
+
+const note = z.string().max(500);
+const outcome = (row: { r: string } | undefined) => ({ changed: row?.r === "changed" });
+
+/** The ceiling of a task in every firm: autonomous, sampled with its share, or approval. */
+export const setTaskCeiling = operatorAction(
+  z.object({
+    task: z.string().regex(/^[a-z][a-z0-9_.]{2,80}$/u),
+    ceiling: z.enum(["autonomous", "sampled", "approval"]),
+    percent: z.number().int().min(1).max(100).nullable(),
+    note,
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ r: string }[]>`
+      select admin.ai_task_ceiling(${input.task}, ${input.ceiling}, ${input.percent}, ${input.note}) as r`;
+    return outcome(row);
+  },
+);
+
+/** Holds a decision for every firm, a person deciding it whatever each firm chose, or releases it. */
+export const holdDecision = operatorAction(
+  z.object({ decision: z.string().regex(/^[a-z][a-z_]{2,40}$/u), hold: z.boolean(), note }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ r: string }[]>`
+      select admin.autonomy_hold(${input.decision}, ${input.hold}, ${input.note}) as r`;
+    return outcome(row);
+  },
+);
+
+/** The exchange rate the console says the cost in reais by. */
+export const setUsdBrl = operatorAction(
+  z.object({ rate: z.number().positive().max(1000), note }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ r: string }[]>`select admin.set_ai_usd_brl(${input.rate}, ${input.note}) as r`;
+    return outcome(row);
+  },
+);
+
+/** One model's prices, in dollars per million tokens, with the page they were read on. */
+export const setAiPrice = operatorAction(
+  z.object({
+    model: z.string().regex(/^[a-z0-9][a-z0-9.-]{1,60}$/u),
+    in: z.number().min(0).max(1000),
+    out: z.number().min(0).max(1000),
+    cacheRead: z.number().min(0).max(1000).nullable(),
+    cacheWrite: z.number().min(0).max(1000).nullable(),
+    source: z.string().max(300),
+    note,
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ r: string }[]>`
+      select admin.set_ai_price(${input.model}, ${input.in}, ${input.out}, ${input.cacheRead}, ${input.cacheWrite},
+                                ${input.source}, ${input.note}) as r`;
+    return outcome(row);
+  },
+);

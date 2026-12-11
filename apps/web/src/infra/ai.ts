@@ -20,7 +20,7 @@ import {
 import { FakeChatProvider } from "@onejur/ai/fake";
 import { AnthropicProvider } from "@onejur/ai/providers/anthropic";
 import type { Sql } from "postgres";
-import { standIn } from "./stand-in.ts";
+import { isProduction, standIn } from "./stand-in.ts";
 import { DeferError, type JobContext } from "./worker/types.ts";
 
 type Json = Parameters<Sql["json"]>[0];
@@ -151,6 +151,18 @@ export function aiProvider(name: AiProviderName): ChatProvider | null {
   }
   // Gemini waits for D26: no provider is built for it.
   return null;
+}
+
+/**
+ * Tells the database which providers' keys the worker of production holds (never the keys): the console says it
+ * beside each provider's health and refuses a version of a provider production has no key for. Elsewhere it says
+ * nothing, so a machine with no key blocks nobody. Answers whether it reported.
+ */
+export async function announceAiKeys(sql: Sql): Promise<boolean> {
+  if (!isProduction()) return false;
+  const keys = { anthropic: Boolean(process.env.ANTHROPIC_API_KEY?.trim()), gemini: false };
+  await sql`select worker.ai_provider_keys(${sql.json(keys)}::jsonb)`;
+  return true;
 }
 
 export type JobRunRequest = Omit<RunRequest, "lane" | "jobId" | "signal" | "orgId"> & { orgId?: string };

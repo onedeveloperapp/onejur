@@ -31,6 +31,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('admin.module_version_published', array['operator'], 'Publicou uma versão de um módulo.'),
   ('admin.module_version_withdrawn', array['operator'], 'Retirou uma versão de um módulo por defeito.'),
   ('admin.module_version_discarded', array['operator'], 'Descartou o rascunho de uma versão de um módulo.'),
+  ('admin.ai_usd_brl', array['operator'], 'Mudou o câmbio do custo de IA.'),
+  ('admin.ai_price', array['operator'], 'Mudou o preço de um modelo de IA.'),
   ('admin.module_given', array['operator'], 'Deu um módulo contratado a um escritório.'),
   ('admin.module_taken', array['operator'], 'Tirou um módulo de um escritório.'),
   ('admin.test_firm_marked', array['operator'], 'Marcou um escritório como de teste.'),

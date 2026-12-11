@@ -1,4 +1,4 @@
-// The AI layer's handlers (docs/PLANO.md 4.7): the provider's check and the retention of answers.
+// The AI layer's handlers (docs/PLANO.md 4.7): the provider's check, the retention of answers and the quota's lines.
 import { aiProvider } from "../../../infra/ai.ts";
 import { PermanentError, type Handler } from "../../../infra/worker/types.ts";
 
@@ -31,5 +31,12 @@ export const handlers: Record<string, Handler> = {
     async (tx) => {
       const [row] = await tx<{ n: number }[]>`select worker.ai_output_retention() as n`;
       if (row?.n) log("ai_outputs_dropped", { count: row.n });
+    },
+
+  "ai.quota_lines":
+    async ({ log }) =>
+    async (tx) => {
+      const [row] = await tx<{ n: number }[]>`select worker.ai_quota_lines() as n`;
+      if (row?.n) log("ai_quota_lines_closed", { count: row.n });
     },
 };

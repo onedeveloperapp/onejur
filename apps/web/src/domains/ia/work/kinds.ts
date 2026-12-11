@@ -25,4 +25,15 @@ export const kinds: readonly KindDeclaration[] = [
     backoffSeconds: [600, 3600],
     every: "1 day",
   },
+  {
+    // The lines of a firm that used 80% of the AI its plan includes leave once the month turns or the share falls; a
+    // line opens in the step that sums a run's cost (D7, parity IA-072).
+    kind: "ai.quota_lines",
+    lane: "maintenance",
+    trigger: "P",
+    leaseSeconds: 120,
+    maxAttempts: 3,
+    backoffSeconds: [600, 3600],
+    every: "1 hour",
+  },
 ];

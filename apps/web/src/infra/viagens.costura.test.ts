@@ -846,6 +846,67 @@ const CALLS: Record<string, Call> = {
   "ia.draftOf": none("ia.draftOf", { versions: [] }),
   "ia.latestPublished": none("ia.latestPublished", { versions: [] }),
   "ia.manifestChanges": none("ia.manifestChanges", null, { documents: {}, prompts: {}, pieces: {} }),
+  // The console of AI: a person of a firm is refused by admin; the operator's acts refuse anyone else.
+  "ia.readAiConsole": { kind: "loader", run: (d, who) => settle(fn(d, "ia.readAiConsole")(who)) },
+  "ia.readFirmAiMonth": { kind: "loader", run: (d, who) => settle(fn(d, "ia.readFirmAiMonth")(who, randomUUID())) },
+  "ia.setTaskCeiling": {
+    kind: "action",
+    run: async (d) => {
+      const set = (await fn(
+        d,
+        "ia.setTaskCeiling",
+      )({
+        task: "caso.documento.leitura",
+        ceiling: "approval",
+        percent: null,
+        note: "Uma medida que caiu",
+      })) as { ok: boolean; code?: string };
+      expect(set).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "ia.holdDecision": {
+    kind: "action",
+    run: async (d) => {
+      const held = (await fn(
+        d,
+        "ia.holdDecision",
+      )({
+        decision: "documento_conferencia",
+        hold: true,
+        note: "Uma medida que caiu",
+      })) as { ok: boolean };
+      expect(held.ok).toBe(false);
+    },
+  },
+  "ia.setUsdBrl": {
+    kind: "action",
+    run: async (d) => {
+      const set = (await fn(d, "ia.setUsdBrl")({ rate: 5.4, note: "O câmbio do dia" })) as { ok: boolean };
+      expect(set.ok).toBe(false);
+    },
+  },
+  "ia.setAiPrice": {
+    kind: "action",
+    run: async (d) => {
+      const set = (await fn(
+        d,
+        "ia.setAiPrice",
+      )({
+        model: "claude-haiku-5-5",
+        in: 1,
+        out: 5,
+        cacheRead: null,
+        cacheWrite: null,
+        source: "https://exemplo.test/precos",
+        note: "O preço do dia",
+      })) as { ok: boolean };
+      expect(set.ok).toBe(false);
+    },
+  },
+  "ia.approvedAsCame": none("ia.approvedAsCame", { task: "x", approved: 1, edited: 0, rejected: 0, returned: 0 }),
+  "ia.dollars": none("ia.dollars", 1_000_000),
+  "ia.reais": none("ia.reais", 1_000_000, 5.4),
+  "ia.everyDay": none("ia.everyDay", [], "2026-12-01", "2026-12-02"),
 };
 
 function budgetOf(name: string, kind: Exclude<Call["kind"], "none">): number {
