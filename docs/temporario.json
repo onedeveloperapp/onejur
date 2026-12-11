@@ -70,6 +70,18 @@
         "paths": ["packages/db/seeds/billing/plans.sql"],
         "notes": "A linha da Cortesia muda de limites ou passa a ser só a cortesia do operador; o teto de assentos e a leitura deles ficam."
       }
+    },
+    {
+      "id": "cobranca-no-duble",
+      "what": "A assinatura do OneJur roda no dublê do Asaas (BILLING_FAKE=1, com o pagamento simulado na tela) e o cliente do Asaas foi escrito pela referência sem rodar no sandbox; o fim marcado desfeito com endDate nulo, o endereço de volta recusado, a lista de chaves Pix e o código do CPF inválido vieram do ONE.",
+      "owner": "usuario",
+      "decision": "D6",
+      "ends_when": "Uma conta de sandbox do Asaas com ASAAS_API_KEY e ASAAS_WEBHOOK_TOKEN no ambiente: o primeiro checkout roda lá e as respostas entram no contrato do pacote.",
+      "review_on": "2027-01-15",
+      "leaves_with": {
+        "paths": ["packages/billing/README.md"],
+        "notes": "O parágrafo do README que diz o que não rodou sai; o dublê e a simulação ficam para os ensaios."
+      }
     }
   ]
 }

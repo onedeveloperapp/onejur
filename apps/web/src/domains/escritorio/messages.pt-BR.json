@@ -1,0 +1,7 @@
+{
+  "cycle.monthly": "mensal",
+  "cycle.yearly": "anual",
+  "invoice_description": "{brand}, plano {plan}, {cycle}",
+  "attention_payment_failed": "Uma cobrança da assinatura venceu sem pagamento",
+  "attention_checkout_pending": "A assinatura começada ainda espera o pagamento"
+}

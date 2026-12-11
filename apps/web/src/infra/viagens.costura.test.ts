@@ -353,6 +353,89 @@ const CALLS: Record<string, Call> = {
   "identidade.identityRefusal": none("identidade.identityRefusal", "failed"),
   "identidade.identityRefusals": none("identidade.identityRefusals", ["not_allowed"]),
   "identidade.identityWords": none("identidade.identityWords", "sign_out"),
+  // The firm's own subscription: the titular saves who pays; with no plan on sale the checkout is refused inside its
+  // first transaction, and each command that calls the provider reads first and refuses there with nothing to act on.
+  "escritorio.readBilling": { kind: "loader", run: (d, who) => fn(d, "escritorio.readBilling")(who) },
+  "escritorio.saveBillingProfile": {
+    kind: "action",
+    run: async (d) => {
+      const saved = (await fn(
+        d,
+        "escritorio.saveBillingProfile",
+      )({
+        name: "Escritório Viagens A",
+        document: "529.982.247-25",
+        email: "pagar@viagens.test",
+      })) as { ok: boolean };
+      expect(saved.ok).toBe(true);
+    },
+  },
+  "escritorio.startCheckout": {
+    kind: "action",
+    run: async (d) => {
+      const started = (await fn(
+        d,
+        "escritorio.startCheckout",
+      )({
+        plan: "cortesia",
+        cycle: "monthly",
+        method: "pix",
+      })) as { ok: boolean; code?: string };
+      expect(started).toMatchObject({ ok: false, code: "plan_not_for_sale" });
+    },
+  },
+  "escritorio.simulateBilling": {
+    kind: "action",
+    run: async (d) => {
+      const simulated = (await fn(d, "escritorio.simulateBilling")({ act: "pay" })) as { ok: boolean; code?: string };
+      expect(simulated).toMatchObject({ ok: false, code: "no_subscription" });
+    },
+  },
+  "escritorio.changePlan": {
+    kind: "action",
+    run: async (d) => {
+      const changed = (await fn(d, "escritorio.changePlan")({ plan: "cortesia" })) as { ok: boolean; code?: string };
+      expect(changed).toMatchObject({ ok: false, code: "no_subscription" });
+    },
+  },
+  "escritorio.cancelSubscription": {
+    kind: "action",
+    run: async (d) => {
+      const canceled = (await fn(d, "escritorio.cancelSubscription")({ reason: "price" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(canceled).toMatchObject({ ok: false, code: "no_subscription" });
+    },
+  },
+  "escritorio.undoCancel": {
+    kind: "action",
+    run: async (d) => {
+      const undone = (await fn(d, "escritorio.undoCancel")({})) as { ok: boolean; code?: string };
+      expect(undone).toMatchObject({ ok: false, code: "no_subscription" });
+    },
+  },
+  "escritorio.abandonCheckout": {
+    kind: "action",
+    run: async (d) => {
+      const abandoned = (await fn(d, "escritorio.abandonCheckout")({})) as { ok: boolean; code?: string };
+      expect(abandoned).toMatchObject({ ok: false, code: "no_subscription" });
+    },
+  },
+  // The provider's webhook, kept by the server's role: an event of a subscription no firm has, kept once.
+  "escritorio.receiveBillingEvent": {
+    kind: "action",
+    run: (d) =>
+      fn(d, "escritorio.receiveBillingEvent")("fake", "PAYMENT_CREATED", {
+        kind: "ignored",
+        id: `evt_viagens_${randomUUID()}`,
+        event: "PAYMENT_CREATED",
+      }),
+  },
+  "escritorio.readPixCode": none("escritorio.readPixCode", "fake", "pay_viagens"),
+  "escritorio.lastChargeDay": none("escritorio.lastChargeDay", "2099-04-10"),
+  "escritorio.priceIn": none("escritorio.priceIn", { monthly_cents: 100, yearly_cents: null }, "monthly"),
+  "escritorio.todayInBrasilia": none("escritorio.todayInBrasilia"),
   // The operator's: refused by admin for a person who is not an operator, inside the one transaction.
   "operador.readFoundingInvitations": {
     kind: "loader",

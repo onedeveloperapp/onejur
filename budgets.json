@@ -64,6 +64,31 @@
     "about": "Transactions a function of a domain's door opens through the db module (docs/PLANO.md 4.3, the budget by kind of request): a loader 1 (who looks and every read it needs, pipelined), an action 1 (the command; its reread is the GET of the same loader). An exception names the function, its count and why. Held by apps/web/src/infra/viagens.costura.test.ts, which fails when a door exports a function it does not call.",
     "perLoader": 1,
     "perAction": 1,
-    "exceptions": {}
+    "exceptions": {
+      "escritorio.startCheckout": {
+        "transactions": 2,
+        "why": "Calls the provider between two transactions, never inside one: what the database holds first, then what the provider answered (docs/PLANO.md 4.5)."
+      },
+      "escritorio.abandonCheckout": {
+        "transactions": 2,
+        "why": "Calls the provider between two transactions, never inside one: what the database holds first, then what the provider answered (docs/PLANO.md 4.5)."
+      },
+      "escritorio.cancelSubscription": {
+        "transactions": 2,
+        "why": "Calls the provider between two transactions, never inside one: what the database holds first, then what the provider answered (docs/PLANO.md 4.5)."
+      },
+      "escritorio.undoCancel": {
+        "transactions": 2,
+        "why": "Calls the provider between two transactions, never inside one: what the database holds first, then what the provider answered (docs/PLANO.md 4.5)."
+      },
+      "escritorio.changePlan": {
+        "transactions": 2,
+        "why": "Calls the provider between two transactions, never inside one: what the database holds first, then what the provider answered (docs/PLANO.md 4.5)."
+      },
+      "escritorio.simulateBilling": {
+        "transactions": 2,
+        "why": "Calls the provider between two transactions, never inside one: what the database holds first, then what the provider answered (docs/PLANO.md 4.5)."
+      }
+    }
   }
 }

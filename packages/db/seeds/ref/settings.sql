@@ -32,3 +32,14 @@ insert into ref.settings (key, value) values
   ('support_visit_minutes', '30'::jsonb),
   ('support_access_max_hours', '168'::jsonb)
 on conflict (key) do nothing;
+
+-- OneJur's own subscription (parity ID-048, ID-053; D6): the days a firm keeps its plan after a charge's day passes
+-- unpaid; the hours a checkout waits for its first payment before it is abandoned (and the subscription ended at the
+-- provider); and the plan of a firm with no subscription and no courtesy, until the owner gives the commercial terms
+-- (D7) the same courtesy a founded firm gets.
+insert into ref.settings (key, value) values
+  ('billing_grace_days', '7'::jsonb),
+  ('checkout_hours', '24'::jsonb),
+  ('floor_plan', '"cortesia"'::jsonb),
+  ('alert_billing', '1'::jsonb)
+on conflict (key) do nothing;

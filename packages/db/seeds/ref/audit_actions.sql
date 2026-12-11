@@ -39,5 +39,19 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('docs.file_stored', array['system'], 'Mediu um arquivo e o guardou.'),
   ('docs.file_rejected', array['system'], 'Mediu um arquivo e o recusou.'),
   ('docs.file_expired', array['system'], 'Encerrou a reserva de um arquivo que não chegou.'),
-  ('docs.file_taken_back', array['system'], 'Devolveu um arquivo que nada usou.')
+  ('docs.file_taken_back', array['system'], 'Devolveu um arquivo que nada usou.'),
+  ('billing.profile_saved', array['person'], 'Gravou os dados de cobrança do escritório.'),
+  ('billing.checkout_started', array['person'], 'Começou a assinatura de um plano.'),
+  ('billing.checkout_abandoned', array['person', 'system'], 'Desistiu de uma assinatura que não foi paga.'),
+  ('billing.payment_received', array['system'], 'Recebeu o pagamento de uma cobrança da assinatura.'),
+  ('billing.subscription_active', array['system'], 'A assinatura passou a valer com o pagamento.'),
+  ('billing.payment_failed', array['system'], 'Uma cobrança da assinatura venceu sem pagamento.'),
+  ('billing.payment_reverted', array['system'], 'Um pagamento da assinatura foi devolvido ou contestado.'),
+  ('billing.subscription_ended', array['person', 'system'], 'A assinatura terminou.'),
+  ('billing.cancel_scheduled', array['person'], 'Cancelou a assinatura para o fim do período pago.'),
+  ('billing.cancel_undone', array['person'], 'Desfez o cancelamento da assinatura.'),
+  ('billing.plan_changed', array['person'], 'Mudou o plano da assinatura.'),
+  ('admin.courtesy_given', array['operator'], 'Deu cortesia de um plano a um escritório.'),
+  ('admin.courtesy_ended', array['operator'], 'Encerrou a cortesia de um escritório.'),
+  ('admin.plan_saved', array['operator'], 'Gravou um plano.')
 on conflict (action) do update set actor_types = excluded.actor_types, description = excluded.description;

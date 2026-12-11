@@ -3,12 +3,18 @@
 // catalog has, or a value the text asks and the row lacks, answers null, and the screen says it in general words: a
 // "{name}" never reaches a person. Each domain with a catalog is listed here (the one file the lint lets read a
 // domain's catalog), and a test holds the list to the catalogs that exist.
+import escritorio from "../domains/escritorio/messages.pt-BR.json" with { type: "json" };
 import identidade from "../domains/identidade/messages.pt-BR.json" with { type: "json" };
 import operador from "../domains/operador/messages.pt-BR.json" with { type: "json" };
 import plataforma from "../domains/plataforma/messages.pt-BR.json" with { type: "json" };
 import { fill } from "./catalog.ts";
 
-const CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>> = { identidade, operador, plataforma };
+const CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  escritorio,
+  identidade,
+  operador,
+  plataforma,
+};
 
 export const CATALOG_DOMAINS = Object.keys(CATALOGS);
 

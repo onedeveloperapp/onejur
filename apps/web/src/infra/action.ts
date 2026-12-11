@@ -83,3 +83,42 @@ export function operatorAction<S extends z.ZodType, R>(
     }
   };
 }
+
+export interface StepsContext {
+  /** One write of the command (the same transaction action() opens); the vendor is called between two of them. */
+  run: <T>(work: (tx: TransactionSql, viewer: Viewer) => Promise<T>) => Promise<T>;
+}
+
+/**
+ * A command that calls a vendor (docs/PLANO.md 4.5: an external call never inside a transaction): what the database
+ * holds first, the vendor, then what it answered, each run its own transaction through the db module, the marks of
+ * every run given back together. A vendor's refusal is thrown as a DatabaseRefusal with its code, as the database's own are said.
+ */
+export function stepsAction<S extends z.ZodType, R>(
+  schema: S,
+  handler: (input: z.infer<S>, context: StepsContext) => Promise<R>,
+  options: ActionOptions = {},
+): (input: unknown) => Promise<Envelope<R>> {
+  return async (input) => {
+    const parsed = schema.safeParse(input);
+    if (!parsed.success) {
+      const fields: Record<string, string> = {};
+      for (const issue of parsed.error.issues) fields[issue.path.join(".") || "_"] ??= issue.code;
+      return { ok: false, code: "invalid", fields };
+    }
+    const claims = await currentClaims();
+    if (!claims) return { ok: false, code: "no_session" };
+    const marks: Record<string, number> = {};
+    const run: StepsContext["run"] = async (work) => {
+      const done = await write(claims, work, options.allow);
+      Object.assign(marks, done.marks);
+      return done.result;
+    };
+    try {
+      const result = await handler(parsed.data, { run });
+      return { ok: true, data: result, marks };
+    } catch (error) {
+      return { ok: false, code: refusalCode(error) };
+    }
+  };
+}

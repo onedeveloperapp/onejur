@@ -1,0 +1,86 @@
+// The reads of the firm's own subscription (parity ID-055, ID-057): one transaction, the viewer and api.billing_view
+// pipelined; the Pix code of an open charge comes from the provider, with no transaction.
+import type { PixCode } from "@onejur/billing";
+import { providerFor } from "../../infra/billing.ts";
+import { read, type Claims, type Viewer } from "../../infra/db.ts";
+import type { Cycle, Method } from "./rules.ts";
+
+export interface PlanNow {
+  key: string;
+  name: string;
+  source: "founding" | "courtesy" | "subscription";
+  limits: Record<string, unknown>;
+  valid_until: string | null;
+  grace_until: string | null;
+}
+
+export interface SubscriptionNow {
+  id: string;
+  plan_key: string;
+  plan_name: string;
+  cycle: Cycle;
+  method: Method;
+  value_cents: number;
+  status: "checkout" | "active" | "past_due";
+  first_due: string;
+  paid_through: string | null;
+  plan_end: string | null;
+  cancel_at: string | null;
+  checkout_expires_at: string | null;
+  created_at: string;
+  provider: "asaas" | "fake";
+  provider_subscription_id: string | null;
+}
+
+export interface Charge {
+  id: string;
+  provider_charge_id?: string;
+  value_cents: number;
+  due_date: string;
+  status: "pending" | "paid" | "overdue" | "refunded" | "chargeback";
+  method: Method | null;
+  paid_on?: string | null;
+  invoice_url: string | null;
+}
+
+export interface PlanOnSale {
+  key: string;
+  name: string;
+  monthly_cents: number | null;
+  yearly_cents: number | null;
+  limits: Record<string, unknown>;
+}
+
+export interface BillingProfile {
+  name: string;
+  document: string;
+  email: string;
+  postal_code: string | null;
+  address_number: string | null;
+  phone: string | null;
+}
+
+export interface BillingView {
+  can_manage: boolean;
+  plan: PlanNow | null;
+  subscription?: SubscriptionNow | null;
+  ended?: { id: string; plan_key: string; ends_at: string } | null;
+  open_charge?: Charge | null;
+  invoices?: Charge[];
+  profile?: BillingProfile | null;
+  plans?: PlanOnSale[];
+}
+
+/** The firm's plan and, for who manages it, its subscription, charges, profile and the plans on sale. */
+export async function readBilling(claims: Claims): Promise<{ viewer: Viewer; billing: BillingView | null }> {
+  const { viewer, results } = await read(claims, (tx) => [
+    tx<{ view: BillingView }[]>`select api.billing_view() as view`,
+  ]);
+  return { viewer, billing: results[0][0]?.view ?? null };
+}
+
+/** The Pix code of a charge still open, from the provider the subscription was made with; null when it has none. */
+export async function readPixCode(provider: string, chargeId: string): Promise<PixCode | null> {
+  const answer = await providerFor(provider).pixCode(chargeId);
+  return answer.ok ? answer.pix : null;
+}
