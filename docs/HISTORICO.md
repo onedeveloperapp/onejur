@@ -1870,3 +1870,18 @@ Fica para depois, anotado: a medida da foto na chegada (CA-038), a normalizaçã
 das provas (CA-043), o envio pelo escritório no cartão, a linha de atenção do documento parado, a escolha do escritório
 sobre a conta em nome de outro (CA-044) e a leitura do HEIC, que espera a normalização. A conferência não tem teste da
 porta com o armazenamento: o passeio a cobre.
+
+O passeio no projeto de desenvolvimento, com o build de produção e o trabalhador do VPS conferindo com o provedor de
+teste (a chave U7 ainda não existe), passou inteiro na quarta volta: o caso aberto à mão pedindo a identidade e o
+comprovante da autora; a página no celular com o que falta, o dispensável marcado "Se tiver" e a linha da hora
+registrada; a foto da identidade e o PDF da conta chegando, a página dizendo que o escritório confere; cada arquivo
+medido e conferido numa corrida registrada da IA, a identidade aceita pelo OneJur e a conta sem data lida deixada ao
+escritório; uma foto HEIC esperando uma pessoa; no cartão, a sócia aceitando a foto, recusando a conta com o motivo e
+o cliente lendo o motivo sob o pedido e mandando outra; o "Não tenho" de um dispensável; e, com tudo resolvido, a
+página dizendo que a procuração vem a seguir e o caso passando ao OneJur. Ele achou e corrigiu:
+
+- a foto HEIC e a foto acima dos 5 MB do modelo eram recusadas ao cliente, a segunda com "de até 30 MB": agora esperam
+  uma pessoa, e o cartão diz por quê;
+- o pedido cuja conferência falhou dizia "O OneJur está conferindo" enquanto o arquivo pedia uma decisão: agora espera
+  o escritório, contado uma vez só nos fatos do caso, e o cartão não diz que o OneJur pode ter errado onde ele não
+  decidiu.
