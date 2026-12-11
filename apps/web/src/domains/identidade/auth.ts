@@ -3,7 +3,7 @@
 // a code the screen says in words, never a message of the service.
 import { authClient, currentClaims, requestOrigin } from "../../infra/session.ts";
 import { readInvitation, readViewer } from "./queries.ts";
-import { nameOk, passwordMissing } from "./rules.ts";
+import { nameOk, passwordMissing, safeNext } from "./rules.ts";
 
 /** The issuer the authenticator app shows beside the code (docs/PLANO.md 2). */
 const ISSUER = "OneJur";
@@ -155,29 +155,46 @@ export async function confirmFactor(factorId: string, code: string): Promise<{ c
   return { code: serviceCode(error) };
 }
 
-/** The person's verified factor (parity ID-040): when it was registered, or null when the service cannot say. */
-export async function myFactor(): Promise<{ code: Code; since: Date | null }> {
-  if (await inVisit()) return { code: "in_visit", since: null };
-  const client = await authClient();
-  if (!client) return { code: "unavailable", since: null };
-  const listed = await client.auth.mfa.listFactors();
-  if (listed.error) return { code: serviceCode(listed.error), since: null };
-  const verified = listed.data.totp.filter((f) => f.status === "verified");
-  const newest = verified.map((f) => new Date(f.created_at)).sort((a, b) => b.getTime() - a.getTime())[0];
-  return { code: null, since: newest ?? null };
+/** A device whose authenticator app opens the account. */
+export interface Device {
+  id: string;
+  since: Date;
 }
+
+/** How many devices open an account (D4): losing one leaves the other. */
+const DEVICES = 2;
+
+/** The person's devices (parity ID-007, ID-040; D4), the oldest first; none when the service cannot say. */
+export async function myDevices(): Promise<{ code: Code; devices: Device[] }> {
+  if (await inVisit()) return { code: "in_visit", devices: [] };
+  const client = await authClient();
+  if (!client) return { code: "unavailable", devices: [] };
+  const listed = await client.auth.mfa.listFactors();
+  if (listed.error) return { code: serviceCode(listed.error), devices: [] };
+  const devices = listed.data.totp
+    .filter((f) => f.status === "verified")
+    .map((f) => ({ id: f.id, since: new Date(f.created_at) }))
+    .sort((a, b) => a.since.getTime() - b.since.getTime());
+  return { code: null, devices };
+}
+
+/** A new device in place of the one of today, or beside it (D4). */
+export type DeviceMode = "swap" | "add";
 
 /**
  * Starts the factor of a new device (parity ID-007, ID-040): the person's factor of today keeps working until the new
  * one is confirmed, so the account is never without one (D3). A start never confirmed is removed first; the name is
  * unique to the minute, as the service asks of two factors of one person.
  */
-export async function startNewDevice(): Promise<{ code: Code; start: FactorStart | null }> {
+export async function startNewDevice(mode: DeviceMode): Promise<{ code: Code; start: FactorStart | null }> {
   if (await inVisit()) return { code: "in_visit", start: null };
   const client = await authClient();
   if (!client) return { code: "unavailable", start: null };
   const listed = await client.auth.mfa.listFactors();
   if (listed.error) return { code: serviceCode(listed.error), start: null };
+  if (mode === "add" && listed.data.totp.filter((f) => f.status === "verified").length >= DEVICES) {
+    return { code: "devices_full", start: null };
+  }
   for (const factor of listed.data.all) {
     if (factor.status !== "verified") await client.auth.mfa.unenroll({ factorId: factor.id });
   }
@@ -191,16 +208,16 @@ export async function startNewDevice(): Promise<{ code: Code; start: FactorStart
 }
 
 /**
- * Confirms the new device with its first code, then removes every other factor of the person: from then on only the
- * new device's codes open the account.
+ * Confirms the new device with its first code. In place of the one of today, every other factor of the person is then
+ * removed: from then on only the new device's codes open the account. Beside it, both do (D4).
  */
-export async function confirmNewDevice(factorId: string, code: string): Promise<{ code: Code }> {
+export async function confirmNewDevice(factorId: string, code: string, mode: DeviceMode): Promise<{ code: Code }> {
   if (!/^\d{6}$/u.test(code)) return { code: "wrong_code" };
   if (await inVisit()) return { code: "in_visit" };
   const client = await authClient();
   if (!client) return { code: "unavailable" };
   const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code });
-  if (error) return { code: serviceCode(error) };
+  if (error || mode === "add") return { code: serviceCode(error) };
   const listed = await client.auth.mfa.listFactors();
   if (listed.error) return { code: serviceCode(listed.error) };
   for (const factor of listed.data.all) {
@@ -211,16 +228,37 @@ export async function confirmNewDevice(factorId: string, code: string): Promise<
   return { code: null };
 }
 
-/** The challenge at sign in (parity ID-008): the code of the person's verified factor raises the session to aal2. */
+/** Takes one of the person's devices away (parity ID-007; D4), never the last: the account is never without one. */
+export async function removeDevice(factorId: string): Promise<{ code: Code }> {
+  if (await inVisit()) return { code: "in_visit" };
+  const client = await authClient();
+  if (!client) return { code: "unavailable" };
+  const listed = await client.auth.mfa.listFactors();
+  if (listed.error) return { code: serviceCode(listed.error) };
+  const verified = listed.data.totp.filter((f) => f.status === "verified");
+  if (!verified.some((f) => f.id === factorId)) return { code: null };
+  if (verified.length < 2) return { code: "last_device" };
+  const { error } = await client.auth.mfa.unenroll({ factorId });
+  return { code: serviceCode(error) };
+}
+
+/**
+ * The challenge at sign in (parity ID-008): the code of any of the person's devices raises the session to aal2. The
+ * person does not say which device they hold, so each is tried.
+ */
 export async function answerChallenge(code: string): Promise<{ code: Code }> {
   if (!/^\d{6}$/u.test(code)) return { code: "wrong_code" };
   const client = await authClient();
   if (!client) return { code: "unavailable" };
   const listed = await client.auth.mfa.listFactors();
-  const factor = listed.data?.totp.find((f) => f.status === "verified");
-  if (listed.error || !factor) return { code: listed.error ? serviceCode(listed.error) : "factor_missing" };
-  const { error } = await client.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
-  return { code: serviceCode(error) };
+  if (listed.error) return { code: serviceCode(listed.error) };
+  let answer: Code = "factor_missing";
+  for (const factor of listed.data.totp.filter((f) => f.status === "verified")) {
+    const { error } = await client.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+    answer = serviceCode(error);
+    if (answer !== "wrong_code") break;
+  }
+  return { code: answer };
 }
 
 /**
@@ -246,6 +284,27 @@ export async function setNewPassword(password: string): Promise<{ code: Code }> 
   if (!client) return { code: "unavailable" };
   const { error } = await client.auth.updateUser({ password });
   return { code: serviceCode(error) };
+}
+
+/**
+ * Asks to sign in with another address (parity ID-039): the service sends a link to it and one to the address of today,
+ * and the account keeps the address of today until both are opened. `back` is where the links return to.
+ */
+export async function askNewEmail(email: string, back: string): Promise<{ code: Code }> {
+  const wanted = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(wanted) || wanted.length > 254) return { code: "email_invalid" };
+  if (await inVisit()) return { code: "in_visit" };
+  const client = await authClient();
+  if (!client) return { code: "unavailable" };
+  const claims = await currentClaims();
+  if (claims?.email === wanted) return { code: "email_same" };
+  const origin = await requestOrigin();
+  const { error } = await client.auth.updateUser(
+    { email: wanted },
+    { emailRedirectTo: `${origin}/entrar/retorno?next=${encodeURIComponent(safeNext(back, "/settings"))}` },
+  );
+  const code = serviceCode(error);
+  return { code: code === "already_registered" ? "email_taken" : code };
 }
 
 /** Signs out on this device only (parity ID-012). */

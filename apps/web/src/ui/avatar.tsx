@@ -1,4 +1,5 @@
-// A person by their initials (docs/PLANO.md 4.6). The name is said to a reader; the initials are only drawn.
+// A person by their photo or, with none, by their initials (docs/PLANO.md 4.6). The name is said to a reader; the
+// picture and the initials are only drawn. The initials stay under the photo, so one that does not open leaves them.
 import { cn } from "./cn.ts";
 
 export function initials(name: string): string {
@@ -8,15 +9,20 @@ export function initials(name: string): string {
   return (first + last).toLocaleUpperCase("pt-BR");
 }
 
-export function Avatar({ name, className }: { name: string; className?: string }) {
+export function Avatar({ name, src, className }: { name: string; src?: string | null; className?: string }) {
   return (
     <span
       className={cn(
-        "bg-grey-50 text-text-primary inline-flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold",
+        "bg-grey-50 text-text-primary relative inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-bold",
         className,
       )}
     >
       <span aria-hidden>{initials(name)}</span>
+      {src ? (
+        // The photo is a file of the firm, opened by a short signed address: no image optimizer in between.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
+      ) : null}
       <span className="sr-only">{name}</span>
     </span>
   );

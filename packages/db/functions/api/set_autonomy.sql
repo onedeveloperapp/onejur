@@ -1,4 +1,4 @@
--- Who decides for the firm (a partner, or who manages the firm account) chooses how OneJur takes one decision (parity
+-- Who decides for the firm (private.decides) chooses how OneJur takes one decision (parity
 -- IA-019): OneJur decides alone, OneJur decides and a share waits for a person (20% unless said), or a person decides
 -- every one. Only among the modes the decision allows, only a decision of the core or of a module the firm has, in a
 -- session with the second factor; it holds from then on. Returns changed or unchanged.
@@ -16,7 +16,7 @@ begin
   if uid is null or firm is null or not private.aal_ok() then
     raise exception 'no_firm' using errcode = '42501';
   end if;
-  if not (private.firm_role() in ('owner', 'admin') or private.firm_function() = 'socio') then
+  if not private.decides() then
     raise exception 'not_allowed' using errcode = '42501';
   end if;
   select * into d from ai.autonomy_decisions x where x.key = p_decision;

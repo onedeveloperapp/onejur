@@ -156,7 +156,7 @@ function PersonRow({
   const name = person.display_name ?? t("team.no_name");
   return (
     <li className="border-grey-100 flex items-center gap-3 border-t py-3 first:border-t-0 first:pt-0">
-      <Avatar name={name} />
+      <Avatar name={name} src={person.photo_file_id ? `/api/arquivos/${person.photo_file_id}` : null} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="text-text-primary truncate font-semibold">
@@ -228,8 +228,10 @@ export default async function TeamPage() {
   }
   const mine = read.viewer.role;
   const manages = mine === "owner" || mine === "admin";
-  const decides = manages || read.viewer.firm_function === "socio";
   const { seats, people, invitations } = read;
+  // Who decides for the firm (parity ID-016): a sócio, or who manages it where nobody is one.
+  const decides =
+    read.viewer.firm_function === "socio" || (manages && !people.some((p) => p.firm_function === "socio"));
   const used = seats ? seats.members + seats.invitations : people.length;
   const full = seats?.seats_max != null && used >= seats.seats_max;
   return (

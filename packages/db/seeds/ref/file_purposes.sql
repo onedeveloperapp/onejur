@@ -29,6 +29,12 @@ insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hour
    'O papel timbrado que o OneJur copiou do arquivo do escritório.')
 on conflict (purpose) do nothing;
 
+-- A person's photo (parity ID-039): a PNG of at most 256 by 256 the browser cut; one not set within a day is taken back.
+insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hours, max_width, max_height, description)
+values ('photo', true, 393216, array['image/png'], 24, 256, 256,
+  'A foto de uma pessoa do escritório, como PNG que cabe em 256 por 256.')
+on conflict (purpose) do nothing;
+
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('firm-files', 'firm-files', false, (select max(max_bytes) from ref.file_purposes))
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;

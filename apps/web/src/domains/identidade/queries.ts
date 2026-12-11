@@ -70,6 +70,8 @@ export interface TeamPerson {
   registered: boolean;
   /** Whether they sign what OneJur prepares for the firm (core.firm_signers). */
   signs: boolean;
+  /** Their photo, once kept. */
+  photo_file_id: string | null;
 }
 
 export interface TeamInvitation {
@@ -113,6 +115,13 @@ export interface MyProfile {
   whatsapp: string | null;
   time_zone: string;
   news_by_email: boolean;
+  /** The photo of the person in the firm, with the state of its file. */
+  photo_file_id: string | null;
+  photo_state: "reserved" | "stored" | "rejected" | null;
+  photo_reason: string | null;
+  /** The address they sign in with, and the one they asked to change to, not confirmed yet. */
+  email: string | null;
+  email_pending: string | null;
 }
 
 /** What "Perfil" shows of the person (parity ID-039). */

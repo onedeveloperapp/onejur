@@ -34,8 +34,8 @@ export function NewPasswordForm({
   from,
   words,
 }: {
-  /** "perfil" when the person came from Perfil, which the new password goes back to. */
-  from?: "perfil";
+  /** Where the person came from, and goes back to: Perfil, or the console's "Sua conta". */
+  from?: "perfil" | "conta";
   words: Words & { password: string; hint: string; save: string; saving: string };
 }) {
   const { state, pending, form } = useKeptForm(newPasswordAction, { code: null });

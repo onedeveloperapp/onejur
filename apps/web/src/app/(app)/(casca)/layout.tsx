@@ -5,7 +5,7 @@
 // a real redirect: who is not signed in or whose session ended to sign in, a factor to use to its challenge and back,
 // a factor to register to its page, a person in no firm to the start, an operator to the console.
 import { BellIcon, ClockIcon, LifebuoyIcon } from "@phosphor-icons/react/ssr";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -15,46 +15,53 @@ import { readFrame, type Frame } from "../../../domains/plataforma/index.ts";
 import { LiveRoot } from "../../../infra/live/live-root.tsx";
 import { authClient, browserConfig, currentClaims } from "../../../infra/session.ts";
 import { Avatar } from "../../../ui/avatar.tsx";
-import { Badge } from "../../../ui/badge.tsx";
 import { Logo } from "../../../ui/logo.tsx";
 import { Notice } from "../../../ui/notice.tsx";
 import { Shell } from "../../../ui/shell.tsx";
+import { THEME_COOKIE, themeFrom } from "../../../ui/theme.ts";
 import { renderedNow } from "../../../ui/time.ts";
-import { say } from "../../../ui/words.ts";
+import { say, template } from "../../../ui/words.ts";
 import { endVisitAction } from "../../actions/end-visit.ts";
 import { signOutAction } from "../../actions/sign-out.ts";
+import { switchThemeAction } from "../../actions/theme.ts";
 import { Announcements } from "./announcements.tsx";
+import { Bell } from "./bell.tsx";
 import { Menu } from "./menu.tsx";
 
 /** The topics the frame shows: the bell's count, the firm's name and the person's. */
-const FRAME_TOPICS = ["atencao", "cobranca", "configuracao", "equipe"] as const;
+const FRAME_TOPICS = ["atencao", "cobranca", "configuracao", "equipe", "sino"] as const;
 
 function Header({
   firmName,
   personName,
+  personPhoto,
   waiting,
+  bellNew,
   support,
 }: {
   firmName: string | null;
   personName: string | null;
+  personPhoto: string | null;
   waiting: number;
+  bellNew: number;
   support: Frame["support"];
 }) {
-  const label = waiting > 0 ? say("frame.bell", { count: waiting }) : say("frame.bell_none");
   return (
     <header className="border-grey-100 bg-background-paper flex items-center justify-between gap-4 border-b px-4 py-3 md:px-8 md:py-4">
       <span className="text-text-muted min-w-0 truncate text-base">{firmName}</span>
       <div className="flex shrink-0 items-center gap-3">
-        <Link
-          href="/espera"
-          prefetch={false}
-          aria-label={label}
-          className="border-grey-200 bg-background-paper text-text-primary hover:bg-grey-25 hover:text-text-primary relative inline-flex size-11 items-center justify-center rounded-md border"
-        >
-          <BellIcon size={20} aria-hidden />
-          <Badge count={waiting} corner />
-        </Link>
-        {personName ? <UserMenu name={personName} support={support} /> : null}
+        <Bell
+          key={bellNew}
+          waiting={waiting}
+          unseen={bellNew}
+          icon={<BellIcon size={20} aria-hidden />}
+          words={{
+            waiting: template("frame.bell"),
+            unseen: template("frame.bell_new"),
+            none: template("frame.bell_none"),
+          }}
+        />
+        {personName ? <UserMenu name={personName} photo={personPhoto} support={support} /> : null}
       </div>
     </header>
   );
@@ -116,20 +123,29 @@ const MENU_LINK =
   "text-text-primary hover:bg-grey-25 hover:text-text-primary flex h-10 w-full items-center rounded-md px-2 text-left text-sm font-semibold no-underline";
 
 /**
- * The person's menu (parity ID-012): their name, where OneJur's own people answer when the platform gave a channel
- * (ID-069), and signing out on this device; a native disclosure, no script.
+ * The person's menu (parity ID-012): their name, their profile, the light or the dark, where OneJur's own people answer
+ * when the platform gave a channel (ID-069), and signing out on this device; a native disclosure, no script.
  */
-function UserMenu({ name, support }: { name: string; support: Frame["support"] }) {
+async function UserMenu({ name, photo, support }: { name: string; photo: string | null; support: Frame["support"] }) {
+  const dark = themeFrom((await cookies()).get(THEME_COOKIE)?.value) === "dark";
   return (
     <details className="relative">
       <summary
         aria-label={say("frame.account")}
         className="flex cursor-pointer list-none rounded-full [&::-webkit-details-marker]:hidden"
       >
-        <Avatar name={name} />
+        <Avatar name={name} src={photo ? `/api/arquivos/${photo}` : null} />
       </summary>
       <div className="border-grey-100 bg-background-paper absolute right-0 z-20 mt-2 flex w-56 flex-col gap-2 rounded-md border p-3 shadow-lg">
         <span className="text-text-primary truncate text-sm font-semibold">{name}</span>
+        <Link href="/settings" className={MENU_LINK}>
+          {say("frame.profile")}
+        </Link>
+        <form action={switchThemeAction}>
+          <button type="submit" className={MENU_LINK}>
+            {say(dark ? "frame.light" : "frame.dark")}
+          </button>
+        </form>
         {support.whatsapp ? (
           <a href={`https://wa.me/${support.whatsapp}`} target="_blank" rel="noreferrer" className={MENU_LINK}>
             {say("frame.support_whatsapp")}
@@ -183,7 +199,9 @@ export default async function CascaLayout({ children, gaveta }: { children: Reac
           <Header
             firmName={read?.frame.firmName ?? null}
             personName={read?.frame.personName ?? null}
+            personPhoto={read?.frame.personPhoto ?? null}
             waiting={viewer?.waiting ?? 0}
+            bellNew={read?.frame.bellNew ?? 0}
             support={read?.frame.support ?? {}}
           />
         }

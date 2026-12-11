@@ -1,13 +1,13 @@
 "use client";
 
-// "Trocar o aparelho" in place (parity ID-007, ID-040): the button starts the new device's factor and the card shows
+// "Trocar o aparelho" and "Cadastrar um segundo aparelho", each in place (parity ID-007, ID-040; D4): the button starts the new device's factor and the card shows
 // its code to read, its key to type and the field of its first six digits; confirming says the change where the
 // person acted, and "Voltar" leaves the device of today as it is. Nothing starts before the person asks.
 import { useState, useTransition } from "react";
-import { Button } from "../../../../../ui/button.tsx";
-import { CodeField } from "../../../../../ui/code-field.tsx";
-import { Notice } from "../../../../../ui/notice.tsx";
-import { confirmDeviceAction, startDeviceAction } from "./actions.ts";
+import { Button } from "../../ui/button.tsx";
+import { CodeField } from "../../ui/code-field.tsx";
+import { Notice } from "../../ui/notice.tsx";
+import { confirmDeviceAction, startDeviceAction } from "../actions/account.ts";
 
 export interface DeviceWords {
   change: string;
@@ -29,7 +29,7 @@ export interface DeviceWords {
 
 type Start = { factorId: string; qr: string; secret: string };
 
-export function DeviceChange({ words }: { words: DeviceWords }) {
+export function DeviceChange({ mode, words }: { mode: "swap" | "add"; words: DeviceWords }) {
   const [start, setStart] = useState<Start | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -47,11 +47,11 @@ export function DeviceChange({ words }: { words: DeviceWords }) {
           onClick={() =>
             run(async () => {
               setDone(false);
-              const answer = await startDeviceAction();
+              const answer = await startDeviceAction(mode);
               if (answer.start) {
                 setError(null);
                 setStart(answer.start);
-              } else setError(words.startFailed);
+              } else setError(words.errors[answer.code ?? ""] ?? words.startFailed);
             })
           }
         >
@@ -68,7 +68,7 @@ export function DeviceChange({ words }: { words: DeviceWords }) {
         event.preventDefault();
         const code = String(new FormData(event.currentTarget).get("code") ?? "");
         run(async () => {
-          const answer = await confirmDeviceAction(start.factorId, code);
+          const answer = await confirmDeviceAction(mode, start.factorId, code);
           if (answer.code) setError(words.errors[answer.code] ?? words.failed);
           else {
             setError(null);

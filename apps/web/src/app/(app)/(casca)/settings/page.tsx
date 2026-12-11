@@ -1,56 +1,25 @@
-// Perfil (parity ID-039): the person's name and time zone, their e-mail and the way to a new password, their own
-// WhatsApp (required: by it a hearing is linked to them, the owner, 2026-11-14), whether the platform's news reach
-// them by e-mail, and leaving the firm. Each card saves its own part. Their own data (export and erasure) has its
-// page beside this one; a photo and a change of e-mail come with their parts of F1.
-import { BellSimpleIcon, SignOutIcon, UserCircleIcon, WhatsappLogoIcon } from "@phosphor-icons/react/ssr";
-import type { ReactNode } from "react";
+// Perfil (parity ID-039): the person's photo, name and time zone, their e-mail and the way to a new password
+// (app/_conta/profile-card.tsx), their own WhatsApp (required: by it a hearing is linked to them, the owner,
+// 2026-11-14), whether the platform's news reach them by e-mail, and leaving the firm. Each card saves its own part.
+// Their own data (export and erasure) has its page beside this one.
+import { BellSimpleIcon, SignOutIcon, WhatsappLogoIcon } from "@phosphor-icons/react/ssr";
 import {
   identityRefusal,
   identityRefusals,
   identityWords as t,
   readProfile,
-  type IdentidadeKey,
 } from "../../../../domains/identidade/index.ts";
 import { currentClaims } from "../../../../infra/session.ts";
 import { ConfirmButton, type ActsWords } from "../../../../ui/acts-menu.tsx";
-import { ButtonLink } from "../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { leaveAction } from "./actions.ts";
-import { NewsSwitch, ProfileForm, WhatsappForm, type SaveWords } from "./profile-forms.tsx";
+import { AccountSaid, ProfileCard, saveWords } from "../../../_conta/profile-card.tsx";
+import { NewsSwitch, WhatsappForm } from "./profile-forms.tsx";
 
 export const metadata = { title: t("settings.profile") };
-
-/** The zones of Brazil, by how far each is from Brasília; a zone the person has from elsewhere is kept as its name. */
-const ZONES = ["America/Sao_Paulo", "America/Manaus", "America/Rio_Branco", "America/Noronha"] as const;
-
-function zoneOptions(current: string) {
-  const options = ZONES.map((zone) => ({ value: zone, label: t(`profile.zone.${zone}` as IdentidadeKey) }));
-  return (ZONES as readonly string[]).includes(current) ? options : [...options, { value: current, label: current }];
-}
-
-const SAVE_CODES = [
-  "name_short",
-  "time_zone_invalid",
-  "whatsapp_required",
-  "whatsapp_invalid",
-  "whatsapp_of_colleague",
-  "invalid",
-  "no_session",
-] as const;
-
-function saveWords(): SaveWords {
-  return {
-    save: t("settings.save"),
-    saving: t("settings.saving"),
-    saved: t("settings.saved"),
-    unchanged: t("settings.unchanged"),
-    failed: identityRefusal("failed"),
-    errors: identityRefusals(SAVE_CODES),
-  };
-}
 
 function actsWords(): ActsWords {
   return {
@@ -63,17 +32,12 @@ function actsWords(): ActsWords {
   };
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-text-muted text-sm">{label}</span>
-      <span className="text-text-primary">{children}</span>
-    </div>
-  );
-}
-
-export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ senha?: string }> }) {
-  const newPassword = (await searchParams).senha === "nova";
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ senha?: string; email?: string }>;
+}) {
+  const { senha, email } = await searchParams;
   const claims = await currentClaims();
   if (!claims) return null;
   const read = await readProfile(claims).catch(() => null);
@@ -91,27 +55,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   return (
     <>
       {header}
-      {newPassword ? <Notice tone="success">{t("profile.password_saved")}</Notice> : null}
-      <Card>
-        <CardTitle icon={<UserCircleIcon size={22} aria-hidden />}>{t("profile.data")}</CardTitle>
-        <ProfileForm
-          name={profile.display_name ?? ""}
-          timeZone={profile.time_zone}
-          zones={zoneOptions(profile.time_zone)}
-          labels={{ name: t("profile.field_name"), zone: t("profile.field_zone") }}
-          words={saveWords()}
-        />
-        <div className="border-grey-100 mt-2 grid gap-4 border-t pt-4 sm:grid-cols-2">
-          {typeof claims.email === "string" && claims.email ? (
-            <Fact label={t("profile.email")}>{claims.email}</Fact>
-          ) : null}
-          <Fact label={t("profile.password")}>
-            <ButtonLink href="/senha/nova?de=perfil" variant="text" size="sm" className="-ml-2">
-              {t("profile.change_password")}
-            </ButtonLink>
-          </Fact>
-        </div>
-      </Card>
+      <AccountSaid senha={senha} email={email} pending={profile.email_pending} />
+      <ProfileCard profile={profile} photo from="perfil" back="/settings?email=novo" />
       <Card>
         <CardTitle icon={<WhatsappLogoIcon size={22} aria-hidden />} hint={t("profile.whatsapp_hint")}>
           {t("profile.whatsapp")}

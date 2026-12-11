@@ -23,6 +23,7 @@ begin
   perform private.record_audit('core.invitation_accepted', inv.org_id, 'invitation', inv.id::text,
     jsonb_build_object('role', inv.role, 'function', inv.firm_function));
   perform private.usage_event('convite.aceito', inv.org_id);
+  perform private.welcome(inv.org_id);
   return inv.org_id;
 end
 $$;

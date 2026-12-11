@@ -1,19 +1,18 @@
--- Who signs what OneJur prepares for the firm (the actions and the pieces), chosen by a partner or by who manages the
--- firm account (docs/PLANO.md 1.2): a partner or a lawyer of the firm, with a registration at the bar to sign. On the
+-- Who signs what OneJur prepares for the firm (the actions and the pieces), chosen by who decides for the firm
+-- (private.decides; docs/PLANO.md 1.2): a partner or a lawyer of the firm, with a registration at the bar to sign. On the
 -- record with who. Returns changed or unchanged.
 create or replace function api.set_signer(p_person uuid, p_signs boolean) returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare
   firm uuid := private.firm();
-  mine core.firm_role := private.firm_role();
   uid uuid := auth.uid();
   fn core.firm_function;
 begin
   if uid is null or firm is null or not private.aal_ok() then
     raise exception 'no_firm' using errcode = '42501';
   end if;
-  if not (mine in ('owner', 'admin') or private.firm_function() = 'socio') then
+  if not private.decides() then
     raise exception 'not_allowed' using errcode = '42501';
   end if;
   if p_signs is null then

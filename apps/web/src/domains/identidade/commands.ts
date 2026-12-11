@@ -103,7 +103,21 @@ export const setMyProfile = action(
     >`select api.set_my_profile(${input.name}, ${input.timeZone}) as outcome`;
     return { changed: row?.outcome === "changed" };
   },
+  // An operator has no firm, and a name of their own all the same (the console's "Sua conta").
+  { allow: ["ok", "no_firm"] },
 );
+
+/** The person's photo in the firm (parity ID-039): a file they sent, of the purpose photo. */
+export const setMyPhoto = action(z.object({ file: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.set_my_photo(${input.file}) as outcome`;
+  return { changed: row?.outcome === "set" };
+});
+
+/** The person's initials again in place of their photo. */
+export const removeMyPhoto = action(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.remove_my_photo() as outcome`;
+  return { changed: row?.outcome === "removed" };
+});
 
 /** The person's own WhatsApp (parity ID-039; the owner, 2026-11-14). */
 export const setMyWhatsapp = action(z.object({ phone: z.string().max(40) }), async (input, { tx }) => {

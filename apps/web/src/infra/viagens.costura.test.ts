@@ -575,11 +575,33 @@ const CALLS: Record<string, Call> = {
     },
   },
   // Each asks first whether the request is a support visit (one read): the sign-in service never runs in one.
-  "identidade.myFactor": { kind: "loader", run: (d) => settle(fn(d, "identidade.myFactor")()) },
-  "identidade.startNewDevice": { kind: "action", run: (d) => settle(fn(d, "identidade.startNewDevice")()) },
+  "identidade.myDevices": { kind: "loader", run: (d) => settle(fn(d, "identidade.myDevices")()) },
+  "identidade.startNewDevice": { kind: "action", run: (d) => settle(fn(d, "identidade.startNewDevice")("add")) },
+  "identidade.removeDevice": {
+    kind: "action",
+    run: (d) => settle(fn(d, "identidade.removeDevice")(randomUUID())),
+  },
+  "identidade.askNewEmail": {
+    kind: "action",
+    run: (d) => settle(fn(d, "identidade.askNewEmail")("nova@exemplo.test", "/settings")),
+  },
+  "identidade.setMyPhoto": {
+    kind: "action",
+    run: async (d) => {
+      const answer = await fn(d, "identidade.setMyPhoto")({ file: randomUUID() });
+      expect(answer).toMatchObject({ ok: false, code: "file_not_found" });
+    },
+  },
+  "identidade.removeMyPhoto": {
+    kind: "action",
+    run: async (d) => {
+      const answer = await fn(d, "identidade.removeMyPhoto")({});
+      expect(answer).toMatchObject({ ok: true, data: { changed: false } });
+    },
+  },
   "identidade.confirmNewDevice": {
     kind: "action",
-    run: (d) => settle(fn(d, "identidade.confirmNewDevice")(randomUUID(), "123456")),
+    run: (d) => settle(fn(d, "identidade.confirmNewDevice")(randomUUID(), "123456", "swap")),
   },
   "identidade.teamActions": none("identidade.teamActions", "owner", { role: "member", is_me: false }),
   "identidade.answerChallenge": none("identidade.answerChallenge", "123456"),

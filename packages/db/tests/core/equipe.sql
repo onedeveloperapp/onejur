@@ -2,7 +2,7 @@
 -- manages it reads its open invitations and changes the team, the plan's seats hold at invite and at accept, the
 -- titular is never removed and leaves only after transferring, who manages is told on the bell, and firm B neither
 -- reads nor changes anything of A.
-select plan(42);
+select plan(47);
 
 select tests.two_firms();
 select tests.keep('admin_a', tests.person('admin.a'));
@@ -62,6 +62,19 @@ select is(
   api.accept_invitation(tests.id('newcomer_inv')),
   tests.id('firm_a'),
   'with the seat back, the invited person joins'
+);
+-- The welcome (parity ID-013): in their bell, new until they look, and one e-mail, once.
+select is((select bell_new from api.my_frame()), 1, 'their bell rings once: the welcome');
+select lives_ok($$ select api.bell_seen() $$, 'they look at the bell');
+select is((select bell_new from api.my_frame()), 0, 'and nothing in it is new any more');
+select tests.sign_out();
+select is((select count(*)::int from ops.outbound_notices where kind = 'core.welcome' and recipient = tests.id('newcomer')::text
+  and org_id = tests.id('firm_a')), 1, 'the welcome''s e-mail is reserved, once');
+select tests.as_worker();
+select results_eq(
+  format('select email, firm_name, founded from worker.welcome_email(%L)', tests.id('newcomer')),
+  $$ values ('nova.pessoa@exemplo.test', 'Escritório de Teste A', false) $$,
+  'and reads who joined and where'
 );
 select tests.sign_out();
 

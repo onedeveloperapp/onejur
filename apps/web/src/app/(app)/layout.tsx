@@ -1,13 +1,17 @@
-// The root layout of the logged area (docs/PLANO.md 4.6): the document, the face and the palette. The frame (menu,
+// The root layout of the logged area (docs/PLANO.md 4.6): the document, the face and the palette, light or dark as the
+// person chose on this device (parity ID-012). The frame (menu,
 // header with the bell and the drawer of what waits, the line "o OneJur está atrasado") is the layout of (casca), so
 // the kit's page, which is not published, can draw the frame with invented data and no session.
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { rootClass } from "../../ui/font.ts";
+import { THEME_COOKIE, themeFrom } from "../../ui/theme.ts";
 import "../globals.css";
 
-export default function AppLayout({ children }: { children: ReactNode }) {
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  const dark = themeFrom((await cookies()).get(THEME_COOKIE)?.value) === "dark";
   return (
-    <html lang="pt-BR" className={rootClass}>
+    <html lang="pt-BR" className={dark ? `${rootClass} dark` : rootClass}>
       <body className="min-h-dvh">{children}</body>
     </html>
   );

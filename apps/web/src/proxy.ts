@@ -14,6 +14,22 @@ import { NextResponse, type NextRequest } from "next/server";
 const LOGGED =
   /^\/(inicio|espera|casos|equipe|configurar|settings|assinatura|admin|comecar|aceite|fator|entrar\/fator)(\/|$)/u;
 
+/** A renewal answers in two seconds or the session is said unconfirmed: the service's own retries may take thirty. */
+const RENEWAL_MS = 2000;
+
+async function withinTime<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error("renewal_timeout")), RENEWAL_MS);
+  });
+  work.catch(() => {});
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function proxy(request: NextRequest) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -35,9 +51,10 @@ export async function proxy(request: NextRequest) {
   let signedIn = false;
   let unconfirmed: boolean;
   try {
-    const { data, error } = await supabase.auth.getClaims();
+    const { data, error } = await withinTime(supabase.auth.getClaims());
     signedIn = Boolean(data?.claims?.sub) && !error;
-    unconfirmed = Boolean(error) && /fetch|network|timeout/iu.test(String(error?.message ?? ""));
+    // A service that fails (a 5xx, the network) leaves the session unconfirmed; only its refusal is a sign-out.
+    unconfirmed = Boolean(error) && (error?.name === "AuthRetryableFetchError" || (error?.status ?? 0) >= 500);
   } catch {
     unconfirmed = true;
   }

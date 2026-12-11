@@ -1,10 +1,12 @@
 // The one door of the identity domain (docs/PLANO.md 5.1): another domain, a page or a route imports only this.
 export {
   answerChallenge,
+  askNewEmail,
   confirmFactor,
   confirmNewDevice,
-  myFactor,
+  myDevices,
   openLink,
+  removeDevice,
   resendFromInvitation,
   sendPasswordLink,
   setNewPassword,
@@ -12,6 +14,8 @@ export {
   signUpFromInvitation,
   startFactor,
   startNewDevice,
+  type Device,
+  type DeviceMode,
   type FactorStart,
 } from "./auth.ts";
 export {
@@ -42,6 +46,7 @@ export {
   removeBarRegistration,
   removeFirmLetterhead,
   removeMember,
+  removeMyPhoto,
   renameFirm,
   revokeInvitation,
   saveOperation,
@@ -53,6 +58,7 @@ export {
   setMemberFunction,
   setMemberRole,
   setMyNews,
+  setMyPhoto,
   setMyProfile,
   setMyWhatsapp,
   setSigner,

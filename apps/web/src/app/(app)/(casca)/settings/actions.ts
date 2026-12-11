@@ -14,7 +14,10 @@ export interface SaveState {
 
 function settled(result: { ok: true; data: { changed: boolean } } | { ok: false; code: string }): SaveState {
   if (!result.ok) return { code: result.code, outcome: null };
-  if (result.data.changed) revalidatePath("/settings", "layout");
+  if (result.data.changed) {
+    revalidatePath("/settings", "layout");
+    revalidatePath("/admin/conta");
+  }
   return { code: null, outcome: result.data.changed ? "changed" : "unchanged" };
 }
 

@@ -27,6 +27,7 @@ begin
   perform private.record_audit('core.firm_founded', firm, 'firm', firm::text,
     jsonb_build_object('invitation', inv.id, 'function', p_function));
   perform private.usage_event('escritorio.criado', firm);
+  perform private.welcome(firm);
   return firm;
 end
 $$;

@@ -23,6 +23,10 @@ export interface Announcement {
 export interface Frame {
   firmName: string | null;
   personName: string | null;
+  /** The person's photo in the firm, once kept (parity ID-039). */
+  personPhoto: string | null;
+  /** How many of the bell's notices are new since the person last looked (OP-036). */
+  bellNew: number;
   /** The plan the firm has now and where it comes from (parity ID-057). */
   planName: string | null;
   planSource: "founding" | "courtesy" | "subscription" | null;
@@ -53,6 +57,8 @@ export async function readFrame(claims: Claims): Promise<{ viewer: Viewer; frame
           {
             firm_name: string | null;
             person_name: string | null;
+            person_photo: string | null;
+            bell_new: number | null;
             plan_name: string | null;
             plan_source: "founding" | "courtesy" | "subscription" | null;
             announcements: Announcement[] | null;
@@ -68,6 +74,8 @@ export async function readFrame(claims: Claims): Promise<{ viewer: Viewer; frame
     frame: {
       firmName: names?.firm_name ?? null,
       personName: names?.person_name ?? null,
+      personPhoto: names?.person_photo ?? null,
+      bellNew: names?.bell_new ?? 0,
       planName: names?.plan_name ?? null,
       planSource: names?.plan_source ?? null,
       announcements: names?.announcements ?? [],

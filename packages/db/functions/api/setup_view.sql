@@ -26,7 +26,7 @@ language sql stable security definer set search_path = ''
 as $$
   select
     m.role in ('owner', 'admin'),
-    m.role in ('owner', 'admin') or m.firm_function = 'socio',
+    private.decides(),
     f.setup_answered_at,
     m.setup_answered_at,
     coalesce((select jsonb_object_agg(s.step, s.done_at) from core.firm_setup s where s.org_id = f.id), '{}'::jsonb),

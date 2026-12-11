@@ -47,3 +47,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0041 | onejur | os modulos do escritorio os termos e as versoes das linhas | 2026-12-11 |
 | 0042 | onejur | a fila no console e a guarda dos dados | 2026-12-11 |
 | 0043 | onejur | os dados da pessoa e o pedido de exclusao | 2026-12-11 |
+| 0044 | onejur | a foto da pessoa no escritorio | 2026-12-11 |

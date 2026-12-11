@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function NewPasswordPage({ searchParams }: { searchParams: Promise<{ de?: string }> }) {
-  const from = (await searchParams).de === "perfil" ? "perfil" : undefined;
+  const { de } = await searchParams;
+  const from = de === "perfil" || de === "conta" ? de : undefined;
   const claims = await currentClaims();
   return (
     <div className="flex flex-col gap-6 py-10">

@@ -56,6 +56,30 @@ export const emails: Record<string, EmailRenderer> = {
     };
   },
 
+  // The welcome of a person who founded a firm or joined one (parity ID-013).
+  "core.welcome": async ({ sql, notice }) => {
+    const origin = process.env.APP_ORIGIN?.replace(/\/+$/u, "");
+    if (!origin) return null;
+    const [row] = await sql<{ email: string; firm_name: string; founded: boolean }[]>`
+      select * from worker.welcome_email(${notice.subject_id}::uuid)`;
+    if (!row) return null;
+    const firm = row.firm_name;
+    return {
+      to: [row.email],
+      subject: text("email.welcome.subject"),
+      content: {
+        preview: text("email.welcome.preview", { firm }),
+        heading: text("email.welcome.heading"),
+        paragraphs: [
+          text(row.founded ? "email.welcome.founded" : "email.welcome.joined", { firm }),
+          text("email.welcome.how"),
+        ],
+        action: { label: text("email.welcome.action"), href: `${origin}/inicio` },
+        notes: [],
+      },
+    };
+  },
+
   // The answer to a request to delete an account, without deleting it (parity OP-A18): the operator's own words.
   "core.deletion_declined": async ({ sql, notice }) => {
     const origin = process.env.APP_ORIGIN?.replace(/\/+$/u, "");

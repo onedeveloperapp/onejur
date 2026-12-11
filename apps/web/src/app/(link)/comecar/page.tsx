@@ -28,6 +28,7 @@ const ERRORS = [
   "invitation_revoked",
   "invitation_expired",
   "invitation_other_email",
+  "seats_full",
   "email_not_confirmed",
   "factor_required",
   "firm_name_invalid",

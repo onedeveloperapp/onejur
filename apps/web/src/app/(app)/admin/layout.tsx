@@ -3,17 +3,19 @@
 // says, above every loading boundary; an operator in a support visit goes to the firm's pages, where the visit's band
 // ends it; anyone else who is not an operator gets a 404 (parity OP-002). The fence is the
 // database: every function of admin refuses whoever is not an operator at aal2.
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { gateFor, readViewer } from "../../../domains/identidade/index.ts";
 import { operatorWords as t } from "../../../domains/operador/index.ts";
 import { currentClaims } from "../../../infra/session.ts";
-import { Button } from "../../../ui/button.tsx";
+import { Button, ButtonLink } from "../../../ui/button.tsx";
 import { Logo } from "../../../ui/logo.tsx";
 import { NavLink } from "../../../ui/nav-link.tsx";
+import { THEME_COOKIE, themeFrom } from "../../../ui/theme.ts";
 import { say } from "../../../ui/words.ts";
 import { signOutAction } from "../../actions/sign-out.ts";
+import { switchThemeAction } from "../../actions/theme.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     if (viewer.code === "no_firm" || viewer.code === "ok") notFound();
     redirect(gateFor(viewer, (await headers()).get("x-path") ?? "/admin") ?? "/entrar");
   }
+  const dark = themeFrom((await cookies()).get(THEME_COOKIE)?.value) === "dark";
   return (
     <div className="bg-background min-h-dvh">
       <header className="border-grey-100 bg-background-paper flex items-center justify-between gap-4 border-b px-4 py-3 md:px-8">
@@ -35,11 +38,21 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <Logo />
           <span className="text-text-muted text-sm font-semibold">{t("console.title")}</span>
         </div>
-        <form action={signOutAction}>
-          <Button type="submit" variant="text" size="sm">
-            {say("frame.sign_out")}
-          </Button>
-        </form>
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          <ButtonLink href="/admin/conta" variant="text" size="sm">
+            {t("console.account")}
+          </ButtonLink>
+          <form action={switchThemeAction}>
+            <Button type="submit" variant="text" size="sm">
+              {say(dark ? "frame.light" : "frame.dark")}
+            </Button>
+          </form>
+          <form action={signOutAction}>
+            <Button type="submit" variant="text" size="sm">
+              {say("frame.sign_out")}
+            </Button>
+          </form>
+        </div>
       </header>
       <nav aria-label={t("console.menu")} className="border-grey-100 bg-background-paper border-b px-4 py-2 md:px-8">
         <ul className="mx-auto flex max-w-5xl flex-wrap gap-1">

@@ -2,8 +2,8 @@
 -- the modules the firm has (with the module's name), each with its stage and order, the modes it allows, the
 -- platform's default, what the firm chose (with who and when), how it is taken now (a decision the operator holds, or
 -- whose task the operator keeps in approval, is a person's: held says so, never the operator's reason), the share a
--- person checks, whether it is a lawyer's own act, and whether the reader may change it (a partner, or who manages
--- the firm account).
+-- person checks, whether it is a lawyer's own act, and whether the reader may change it (who decides for the
+-- firm: private.decides).
 drop function if exists api.firm_autonomy();
 create or replace function api.firm_autonomy()
 returns table (
@@ -29,7 +29,7 @@ as $$
          case when m.mode = 'sampled' then m.sample_percent else coalesce(f.sample_percent, 20) end,
          d.held or coalesce(t.ceiling = 'approval', false),
          p.display_name, f.changed_at,
-         (select private.firm_role()) in ('owner', 'admin') or (select private.firm_function()) = 'socio'
+         (select private.decides())
   from ai.autonomy_decisions d
   left join ai.firm_autonomy f on f.org_id = (select private.firm()) and f.decision = d.key
   left join ai.tasks t on t.key = d.task

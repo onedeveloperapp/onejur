@@ -1597,3 +1597,19 @@ tela lia).
 - **No console dos trabalhos**: as últimas execuções deram lugar às de 24 horas por tipo e às falhas de 7 dias.
 - **No banco de teste**: o modelo só recebe o nome quando está inteiro, então uma execução interrompida não deixa um
   modelo pela metade para a próxima.
+
+## 2026-12-11 · F1, a conta da pessoa, as boas-vindas e quem decide
+
+- **O banco** (`0044_a_foto_da_pessoa_no_escritorio`): a foto é da pessoa naquele escritório
+  (`core.memberships.photo_file_id`), um PNG de até 256 pontos; ao sair da equipe, o arquivo é recolhido. Trocar o
+  e-mail de entrada fica na trilha, sem os endereços. pgTAP `core/foto_e_email.sql`, 29 provas.
+- **O perfil e a segurança** (ID-039, ID-007, ID-010, ID-012, ID-038): nome, foto, e-mail de entrada (confirmado no
+  endereço novo e no atual) e senha numa página; até dois aparelhos do segundo fator, nunca tirando o último, e a
+  entrada aceita o código de qualquer um. O operador tem a sua em `/admin/conta`.
+- **O modo escuro** pelo menu da pessoa, no escritório e no console (o cookie `tema`).
+- **As boas-vindas** (ID-013): um aviso no sino e um e-mail, uma vez por pessoa, ao fundar ou entrar num escritório.
+- **O sino** (OP-036): o número soma o que espera a pessoa e os avisos novos, e acompanha os avisos que chegam.
+- **Quem decide pelo escritório** (ID-016; o dono, 2026-10-30): `private.decides()` é a única regra: um sócio, ou quem
+  gerencia onde ninguém é sócio. Vale para quem assina e para o que o OneJur decide sozinho. Antes, quem gerencia
+  decidia sempre. O acesso do suporte segue de quem gerencia ou decide. pgTAP `core/quem_decide.sql`, 17 provas.
+- **A sessão**: uma renovação que falha por rede não derruba a pessoa.
