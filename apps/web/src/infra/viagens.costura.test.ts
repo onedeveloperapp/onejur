@@ -436,6 +436,15 @@ const CALLS: Record<string, Call> = {
   "escritorio.lastChargeDay": none("escritorio.lastChargeDay", "2099-04-10"),
   "escritorio.priceIn": none("escritorio.priceIn", { monthly_cents: 100, yearly_cents: null }, "monthly"),
   "escritorio.todayInBrasilia": none("escritorio.todayInBrasilia"),
+  "escritorio.billingSimulated": none("escritorio.billingSimulated", "fake"),
+  "escritorio.billingDay": none("escritorio.billingDay", "2099-04-10"),
+  "escritorio.billingHas": none("escritorio.billingHas", "plan.title"),
+  "escritorio.billingLastDay": none("escritorio.billingLastDay", "2099-04-10T03:00:00Z"),
+  "escritorio.billingMoment": none("escritorio.billingMoment", "2099-04-10T12:00:00Z"),
+  "escritorio.money": none("escritorio.money", 19900),
+  "escritorio.billingRefusal": none("escritorio.billingRefusal", "failed"),
+  "escritorio.billingRefusals": none("escritorio.billingRefusals", ["not_allowed"]),
+  "escritorio.billingWords": none("escritorio.billingWords", "plan.title"),
   // The operator's: refused by admin for a person who is not an operator, inside the one transaction.
   "operador.readFoundingInvitations": {
     kind: "loader",

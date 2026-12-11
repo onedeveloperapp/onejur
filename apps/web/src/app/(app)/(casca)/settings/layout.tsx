@@ -1,10 +1,11 @@
 // The settings (parity ID-038; the product rule "each setting has one home", the owner, 2026-11-11): "Sua conta" is
-// the person's (Perfil, Segurança, Atuação profissional), "Escritório" the firm's (Dados do escritório, Acesso do
-// suporte, parity OP-018; the team has its own page in the main menu). The groups that come with their parts (O que o
-// OneJur decide, Mensagens ao cliente, Conexões, Plano e pagamentos, Módulos, a module's own) join this menu with
+// the person's (Perfil, Segurança, Atuação profissional), "Escritório" the firm's (Dados do escritório, Plano e
+// pagamentos, Acesso do suporte, parity OP-018; the team has its own page in the main menu). The groups that come with
+// their parts (O que o OneJur decide, Mensagens ao cliente, Conexões, Módulos, a module's own) join this menu with
 // their pages: a link to a page that does not exist would be a dead end. On a phone each group is a line over the
 // page, its links wrapping, so the page the person is on is always in sight.
 import type { ReactNode } from "react";
+import { billingWords } from "../../../../domains/escritorio/index.ts";
 import { identityWords as t } from "../../../../domains/identidade/index.ts";
 import { NavLink } from "../../../../ui/nav-link.tsx";
 
@@ -21,6 +22,7 @@ const GROUPS = [
     title: t("settings.group_firm"),
     links: [
       { href: "/settings/escritorio", label: t("settings.firm") },
+      { href: "/settings/plano", label: billingWords("plan.title") },
       { href: "/settings/suporte", label: t("settings.support") },
     ],
   },

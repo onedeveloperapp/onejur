@@ -20,9 +20,11 @@ export interface MenuAct {
   title: string;
   /** What follows from the act, read before confirming. */
   line?: string;
+  /** The words of the dialog's primary, when "Confirmar" or "Salvar" would not say the act. */
+  confirm?: string;
   /** A choice to make in the dialog, sent to run. */
   choose?: { label: string; options: { value: string; label: string }[]; value: string };
-  /** A note the act asks for, written in the dialog and sent to run. */
+  /** A note the act asks for, written in the dialog and sent to run; with a minLength of 0 it may be left blank. */
   note?: { label: string; hint?: string; minLength: number; maxLength: number };
   run: (value?: string, note?: string) => Promise<{ code: string | null }>;
   /** Where the act takes the person once done, with a whole new page (the operator's visit opens the firm's pages). */
@@ -82,7 +84,7 @@ function ActDialog({ state, words }: { state: ReturnType<typeof useAct>; words: 
               onClick={asks ? undefined : () => run(open)}
               disabled={pending}
             >
-              {pending ? words.working : open.choose ? words.save : words.confirm}
+              {pending ? words.working : (open.confirm ?? (open.choose ? words.save : words.confirm))}
             </Button>
           </>
         ) : null
@@ -117,9 +119,9 @@ function ActDialog({ state, words }: { state: ReturnType<typeof useAct>; words: 
               name="note"
               label={open.note.label}
               hint={open.note.hint}
-              minLength={open.note.minLength}
+              minLength={open.note.minLength || undefined}
               maxLength={open.note.maxLength}
-              required
+              required={open.note.minLength > 0}
             />
           ) : null}
         </form>

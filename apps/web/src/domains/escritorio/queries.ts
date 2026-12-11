@@ -1,7 +1,7 @@
 // The reads of the firm's own subscription (parity ID-055, ID-057): one transaction, the viewer and api.billing_view
 // pipelined; the Pix code of an open charge comes from the provider, with no transaction.
 import type { PixCode } from "@onejur/billing";
-import { providerFor } from "../../infra/billing.ts";
+import { fakeBilling, providerFor } from "../../infra/billing.ts";
 import { read, type Claims, type Viewer } from "../../infra/db.ts";
 import type { Cycle, Method } from "./rules.ts";
 
@@ -83,4 +83,12 @@ export async function readBilling(claims: Claims): Promise<{ viewer: Viewer; bil
 export async function readPixCode(provider: string, chargeId: string): Promise<PixCode | null> {
   const answer = await providerFor(provider).pixCode(chargeId);
   return answer.ok ? answer.pix : null;
+}
+
+/**
+ * Whether what the person would do at the provider can be played here (BILLING_FAKE=1): only for a subscription made
+ * with the provider in memory, on a machine that allows it. Its invoices then point nowhere and are not offered.
+ */
+export function billingSimulated(provider: string): boolean {
+  return provider === "fake" && fakeBilling() !== null;
 }

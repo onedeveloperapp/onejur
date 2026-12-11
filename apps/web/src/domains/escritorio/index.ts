@@ -10,6 +10,7 @@ export {
   undoCancel,
 } from "./commands.ts";
 export {
+  billingSimulated,
   readBilling,
   readPixCode,
   type BillingProfile,
@@ -30,3 +31,14 @@ export {
   type Cycle,
   type Method,
 } from "./rules.ts";
+export {
+  day as billingDay,
+  has as billingHas,
+  lastDay as billingLastDay,
+  moment as billingMoment,
+  money,
+  refusal as billingRefusal,
+  refusals as billingRefusals,
+  t as billingWords,
+  type EscritorioKey,
+} from "./views/words.ts";
