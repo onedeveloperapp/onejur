@@ -1679,3 +1679,27 @@ OneJur escreve o roteiro de novo lendo-os.
   vez; uma foto diminui no navegador); enquanto o OneJur escreve, o cartão diz quais está lendo. O mesmo cartão está no
   passo Roteiros e em "Roteiros das áreas".
 - **Falta de ID-036**: só a leitura dos processos do último ano, que vem com as publicações (F5).
+
+O passeio da 0047 no projeto de desenvolvimento, com o trabalhador já no código novo: um escritório inventado com o
+perfil aprovado recebeu o primeiro rascunho da área; mandados um Word e um PDF no cartão, o cartão disse "O OneJur está
+lendo: procuracao.docx · lista.pdf" e "escrevendo de novo"; a versão 2 chegou, os papéis saíram da área e os arquivos
+ficaram para devolver; a trilha teve o envio; o passo coube no celular; nenhum erro nas páginas.
+
+## 2026-12-11 · F1, apagar os dados de teste (0048)
+
+Pronto quando (paridade ID-046, OP-043, OP-A14; D44, aceita em 2026-12-10): num escritório que o operador marcou como de
+teste, quem decide por ele apaga o trabalho do escritório para testar de novo.
+
+- **O banco**: `ops.mark_sources.test_data` declara, tabela por tabela, o que é trabalho de teste (hoje só
+  `ops.import_batches`; casos, clientes, conversas, publicações, prazos e audiências se declaram na fase que os cria,
+  na mesma migração). `api.test_data_view` lê se o escritório é de teste, se quem lê decide e as contagens por tópico;
+  `api.clear_test_data` exige o escritório de teste, quem decide, o segundo fator, nada de visita e a palavra "apagar"
+  conferida no banco, trava a linha do escritório, apaga as linhas do escritório em cada tabela declarada e fica na
+  trilha só com as contagens. `core/dados_de_teste.sql`, 14 asserções, com dois escritórios e a conferência de que toda
+  tabela declarada tem a coluna do escritório.
+- **A tela**: o cartão "Dados de teste" no fim de "Dados do escritório", só num escritório de teste, na mesma leitura
+  da página: o que seria apagado contado por tópico, o que fica, e "Apagar os dados de teste" num diálogo que pede a
+  palavra; quem não decide lê o cartão sem o botão.
+- **Fica para quando houver**: os bytes dos arquivos de um caso apagado vão pela fila (`ops.storage_remove`) quando os
+  casos tiverem arquivos (F3); CA-A15 (nenhuma contagem de módulo num escritório sem ele) fica atendida pelo desenho,
+  já que só aparece tópico com registro, e ganha o teste com o módulo em F13.

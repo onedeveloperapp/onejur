@@ -3,7 +3,12 @@
 // The acts of "Dados do escritório" (parity ID-021, ID-022): the address of a CEP, asked from OneJur's server, and the
 // firm's name and office, each through the identity domain's command, which the database checks again.
 import { revalidatePath } from "next/cache";
-import { confirmFirmOffice, renameFirm, setFirmOffice } from "../../../../../domains/identidade/index.ts";
+import {
+  clearTestData,
+  confirmFirmOffice,
+  renameFirm,
+  setFirmOffice,
+} from "../../../../../domains/identidade/index.ts";
 import { lookupAddress } from "../../../../../infra/address.ts";
 
 export interface FoundAddress {
@@ -58,6 +63,15 @@ export async function saveOfficeAction(_previous: OfficeState, form: FormData): 
 }
 
 /** "Está certo": what OneJur read of the firm in its papers is confirmed as it stands. */
+/** "Dados de teste": who decides for a test firm erases its work, the word typed; answers how many rows went. */
+export async function clearTestDataAction(word: string): Promise<{ code: string | null; count: number }> {
+  const cleared = await clearTestData({ word: typeof word === "string" ? word : "" });
+  if (!cleared.ok) return { code: cleared.code === "invalid" ? "word_invalid" : cleared.code, count: 0 };
+  revalidatePath("/settings/escritorio");
+  const count = Object.values(cleared.data.counts).reduce((sum, n) => sum + Number(n), 0);
+  return { code: null, count };
+}
+
 export async function confirmOfficeAction(): Promise<{ code: string | null }> {
   const confirmed = await confirmFirmOffice({});
   if (!confirmed.ok) return { code: confirmed.code };

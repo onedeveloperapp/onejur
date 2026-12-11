@@ -172,6 +172,7 @@ export async function readFirmProfile(claims: Claims): Promise<{
   firm: FirmProfile | null;
   brand: FirmBrand | null;
   letterhead: FirmLetterhead | null;
+  testData: TestData | null;
 }> {
   const { viewer, results } = await read(
     claims,
@@ -180,6 +181,7 @@ export async function readFirmProfile(claims: Claims): Promise<{
         tx<FirmProfile[]>`select * from api.firm_profile_view()`,
         tx<FirmBrand[]>`select * from api.firm_brand_view()`,
         tx<FirmLetterhead[]>`select * from api.firm_letterhead_view()`,
+        tx<TestData[]>`select * from api.test_data_view()`,
       ] as const,
   );
   return {
@@ -187,7 +189,15 @@ export async function readFirmProfile(claims: Claims): Promise<{
     firm: results[0][0] ?? null,
     brand: results[1][0] ?? null,
     letterhead: results[2][0] ?? null,
+    testData: results[3][0] ?? null,
   };
+}
+
+/** A test firm's work a test would erase (parity ID-046): whether it is one, who decides, the counts by topic. */
+export interface TestData {
+  is_test: boolean;
+  decides: boolean;
+  counts: Record<string, number | string>;
 }
 
 /** The firm's letterhead alone: what the page of example writes over (parity ID-033). */

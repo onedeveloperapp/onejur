@@ -388,6 +388,13 @@ const CALLS: Record<string, Call> = {
       expect(answer.ok).toBe(true);
     },
   },
+  "identidade.clearTestData": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.clearTestData")({ word: "outra" })) as { ok: boolean; code?: string };
+      expect(answer.ok).toBe(false);
+    },
+  },
   "identidade.confirmFirmOffice": {
     kind: "action",
     run: async (d) => {

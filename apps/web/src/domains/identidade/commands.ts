@@ -193,6 +193,15 @@ export const confirmFirmOffice = action(z.object({}), async (_input, { tx }) => 
   return { changed: row?.outcome === "confirmed" };
 });
 
+/**
+ * Who decides for a test firm erases its work to test again (parity ID-046; D44), the word "apagar" typed; the
+ * database checks the mark, the person and the word again. Answers how many rows went, by topic.
+ */
+export const clearTestData = action(z.object({ word: z.string().max(40) }), async (input, { tx }) => {
+  const [row] = await tx<{ counts: Record<string, number> }[]>`select api.clear_test_data(${input.word}) as counts`;
+  return { counts: row?.counts ?? {} };
+});
+
 const brandColor = z.string().regex(/^#[0-9a-fA-F]{6}$/u);
 
 /**

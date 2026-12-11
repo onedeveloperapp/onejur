@@ -26,6 +26,7 @@ import { LetterheadCard } from "./letterhead-card.tsx";
 import { letterheadData, letterheadWords } from "./letterhead-words.ts";
 import { OfficeRead } from "./office-read.tsx";
 import { officeRead, officeReadWords } from "./office-words.ts";
+import { TestDataCard } from "./test-data-card.tsx";
 
 export const metadata = { title: t("settings.firm") };
 
@@ -48,6 +49,39 @@ function addressLines(firm: FirmProfile): [string, string] | null {
   return [first, second];
 }
 
+/** A test firm's card "Dados de teste" (parity ID-046), with what a test would erase counted by topic. */
+function TestData({ decides, counts }: { decides: boolean; counts: Record<string, number | string> }) {
+  const topics = Object.entries(counts).filter(([, n]) => Number(n) > 0);
+  const total = topics.reduce((sum, [, n]) => sum + Number(n), 0);
+  const topicWords = topics
+    .map(([topic]) => t(`test_data.topic.${topic}` as Parameters<typeof t>[0]) ?? topic)
+    .join(" · ");
+  return (
+    <TestDataCard
+      decides={decides}
+      total={total}
+      words={{
+        title: t("test_data.title"),
+        hint: t("test_data.hint"),
+        counted: total > 0 ? t("test_data.counted", { count: total, topics: topicWords }) : null,
+        nothing: t("test_data.nothing"),
+        keeps: t("test_data.keeps"),
+        only: t("test_data.only"),
+        erase: t("test_data.erase"),
+        dialogTitle: t("test_data.dialog_title"),
+        dialogLine: t("test_data.dialog_line"),
+        word: t("test_data.word"),
+        wordHint: t("test_data.word_hint"),
+        back: t("settings.back"),
+        erasing: t("test_data.erasing"),
+        erased: t("test_data.erased", { count: "{count}" }),
+        failed: identityRefusal("failed"),
+        errors: identityRefusals(["not_allowed", "in_visit", "not_test_firm", "word_invalid", "factor_due"]),
+      }}
+    />
+  );
+}
+
 export default async function FirmPage() {
   const claims = await currentClaims();
   if (!claims) return null;
@@ -55,6 +89,7 @@ export default async function FirmPage() {
   const firm = read?.viewer.ok ? read.firm : null;
   const brand = read?.viewer.ok ? read.brand : null;
   const letterhead = read?.viewer.ok ? read.letterhead : null;
+  const testData = read?.viewer.ok ? read.testData : null;
   const header = (
     <PageHeader
       title={t("settings.firm")}
@@ -122,7 +157,8 @@ export default async function FirmPage() {
       ) : (
         <CardFailed title={t("letterhead.title")} what={t("letterhead.what")} />
       )}
-      <LiveTopics topics={["configuracao", "documentos"]} />
+      {testData?.is_test ? <TestData decides={testData.decides} counts={testData.counts} /> : null}
+      <LiveTopics topics={["configuracao", "documentos", "casos"]} />
     </>
   );
 }
