@@ -21,6 +21,8 @@ export interface TaskVersion {
   active: boolean;
   createdAt: string;
   runs: number;
+  /** The answers the ceiling cut (IA-A20). */
+  cut: number;
 }
 
 export interface AiTaskPage {
@@ -81,6 +83,7 @@ export function readTaskPage(value: unknown): AiTaskPage {
       active: v.active === true,
       createdAt: str(v.created_at),
       runs: num(v.runs),
+      cut: num(v.cut),
     })),
   };
 }

@@ -313,6 +313,8 @@
   "task.version_line_no_effort": "{model} · até {tokens} tokens · {runs}",
   "task.runs": "{count} execuções",
   "task.runs_one": "1 execução",
+  "task.cut": "{count} cortadas pelo teto ({percent}%)",
+  "task.cut_one": "1 cortada pelo teto ({percent}%)",
   "task.written": "Escrita em {day}",
   "task.show_text": "Ver o texto e o esquema",
   "task.text": "Texto",

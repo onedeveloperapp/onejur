@@ -86,6 +86,22 @@ describe("the copy a person reads", () => {
     expect(found).toEqual([]);
   });
 
+  it("names the product OneJur in the platform's data: the AI's instructions and the seeds' words (IA-A18)", () => {
+    // A comment may cite the product the platform came from; the text a model or a person reads may not.
+    const seeds = files(path.resolve(src, "..", "..", "..", "packages", "db", "seeds"), (n) => n.endsWith(".sql"));
+    expect(seeds.length).toBeGreaterThan(3);
+    const found: string[] = [];
+    for (const file of seeds) {
+      fs.readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, index) => {
+          const text = line.replace(/--.*$/u, "");
+          if (WRONG_NAMES.test(text)) found.push(`${path.basename(file)}:${index + 1}`);
+        });
+    }
+    expect(found).toEqual([]);
+  });
+
   it("writes the name through {brand}", () => {
     expect(withBrand("O {brand} leva cada caso.")).toBe("O OneJur leva cada caso.");
     expect(problems(withBrand(BRAND.description))).toEqual([]);

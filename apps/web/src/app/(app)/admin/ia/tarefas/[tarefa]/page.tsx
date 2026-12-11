@@ -54,7 +54,14 @@ function effortWord(effort: string | null): string {
 }
 
 function VersionRow({ version }: { version: TaskVersion }) {
-  const runs = version.runs === 1 ? t("task.runs_one") : t("task.runs", { count: COUNT.format(version.runs) });
+  const counted = version.runs === 1 ? t("task.runs_one") : t("task.runs", { count: COUNT.format(version.runs) });
+  const percent = version.runs ? Math.round((version.cut / version.runs) * 100) : 0;
+  const cut = !version.cut
+    ? null
+    : version.cut === 1
+      ? t("task.cut_one", { percent })
+      : t("task.cut", { count: COUNT.format(version.cut), percent });
+  const runs = cut ? `${counted} · ${cut}` : counted;
   const line = version.effort
     ? t("task.version_line", {
         model: version.model,

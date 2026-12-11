@@ -4,7 +4,7 @@
 -- next version; a provider production has no key for is refused; a person of a firm writes nothing; the check runs in
 -- the firm the operator chose, one waiting at a time, its job carrying no firm, finished once, and its net enqueues
 -- what has no job and closes as lost what waited a day.
-select plan(34);
+select plan(35);
 
 select tests.two_firms();
 select tests.operator();
@@ -100,6 +100,15 @@ select is(
 select is(jsonb_array_length(current_setting('tests.task')::jsonb -> 'versions'),
   (select count(*)::int from ai.prompt_versions where task = 'caso.relato.cronologia'), 'the task''s page reads every version');
 select is(current_setting('tests.task')::jsonb -> 'modules' -> 0 ->> 'key', 'passageiro', 'and the modules that pin it');
+insert into ai.runs (org_id, task, version_id, lane, input_hash, status, error_code, finished_at)
+select tests.id('firm_a'), 'caso.relato.cronologia', v.id, 'ai-background', repeat('c', 64), 'failed', 'output_truncated', now()
+from ai.prompt_versions v where v.task = 'caso.relato.cronologia' and v.module_key is null and v.is_active;
+select tests.as_operator();
+select is(
+  (select (v ->> 'cut')::int from jsonb_array_elements(admin.ai_task('caso.relato.cronologia') -> 'versions') v
+   where (v ->> 'active')::boolean and v ->> 'module' is null),
+  1, 'each version says how many of its answers the ceiling cut');
+select tests.sign_out();
 select ok(exists (select 1 from ops.audit_events where action = 'admin.prompt_version_written'), 'each in the trail');
 
 update ai.provider_health set has_key = false where provider = 'gemini';

@@ -36,7 +36,9 @@ begin
         'id', v.id, 'module', v.module_key, 'version', v.version, 'provider', v.provider, 'model', v.model,
         'effort', v.effort, 'max_tokens', v.max_tokens, 'system_prompt', v.system_prompt,
         'output_schema', v.output_schema, 'note', v.note, 'active', v.is_active, 'created_at', v.created_at,
-        'runs', (select count(*) from ai.runs r where r.version_id = v.id)
+        'runs', (select count(*) from ai.runs r where r.version_id = v.id),
+        -- The answers the version's ceiling cut (IA-A20): charged as any other, and the reason to raise the ceiling.
+        'cut', (select count(*) from ai.runs r where r.version_id = v.id and r.error_code = 'output_truncated')
       ) order by v.module_key nulls first, v.version desc)
       from ai.prompt_versions v where v.task = t.key
     ), '[]'::jsonb)
