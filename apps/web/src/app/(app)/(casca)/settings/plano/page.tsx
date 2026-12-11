@@ -298,6 +298,8 @@ function invoiceState(charge: Charge): { tone: Tone; word: string } {
       return { tone: "neutral", word: t("invoice.refunded") };
     case "chargeback":
       return { tone: "error", word: t("invoice.chargeback") };
+    case "canceled":
+      return { tone: "neutral", word: t("invoice.canceled") };
     default:
       return { tone: "info", word: t("invoice.pending") };
   }
@@ -331,7 +333,7 @@ function InvoicesCard({ invoices, simulated }: { invoices: Charge[]; simulated: 
                 </span>
                 <span className="flex items-center gap-3">
                   <Chip tone={state.tone}>{state.word}</Chip>
-                  {charge.invoice_url && !simulated ? (
+                  {charge.invoice_url && !simulated && charge.status !== "canceled" ? (
                     <ButtonLink
                       href={charge.invoice_url}
                       target="_blank"

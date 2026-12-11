@@ -41,13 +41,15 @@ export function CardTitle({
   if (hint && hint.length > HINT_LIMIT) throw new Error("hint_too_long");
   const Heading = level === 2 ? "h2" : "h3";
   return (
-    <div className="flex items-center justify-between gap-3">
+    // What sits beside the title goes under it, to the right, when both do not fit (a state and its menu on a phone),
+    // never over the title.
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <div className="flex min-w-0 items-center gap-2.5">
         {icon ? <span className="text-primary flex shrink-0 items-center">{icon}</span> : null}
         <Heading className="text-text-primary text-lg font-bold">{children}</Heading>
         {hint ? <InfoHint text={hint} openLabel={say("info.open")} closeLabel={say("info.close")} /> : null}
       </div>
-      {aside ? <span className="text-text-muted shrink-0 text-xs">{aside}</span> : null}
+      {aside ? <span className="text-text-muted ml-auto shrink-0 text-xs">{aside}</span> : null}
     </div>
   );
 }

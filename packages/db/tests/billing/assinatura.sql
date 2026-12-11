@@ -3,7 +3,7 @@
 -- kept once by its event; the worker applies each event in any order (paid, failed, returned, ended), moves what the
 -- firm may (the subscription, else the courtesy, else the floor) and settles it again at each end; a change of plan, a
 -- cancellation at the end of the paid time and its undoing; an abandoned checkout; and each firm sees only its own.
-select plan(75);
+select plan(78);
 
 -- The inbox row of an event, read in any role.
 create function tests.inbox(p_event text) returns bigint
@@ -261,6 +261,20 @@ select is(worker.billing_checkout_expire(tests.id('sub_b2')), 'abandoned', 'and 
 select tests.sign_out();
 select ok(exists (select 1 from ops.audit_events where action = 'billing.checkout_abandoned'
                   and entity_id = tests.id('sub_b2')::text), 'on the record');
+insert into billing.invoices (org_id, subscription_id, provider_charge_id, value_cents, due_date, status, method)
+values (tests.id('firm_b'), tests.id('sub_b2'), 'pay_b2', 19900, current_date, 'pending', 'pix');
+select tests.keep('inv_b2', (select id from billing.invoices where provider_charge_id = 'pay_b2'));
+select tests.keep('inv_b1', (select id from billing.invoices where provider_charge_id = 'pay_b1'));
+select tests.sign_in(tests.id('person_b'));
+select is((select i ->> 'status' from jsonb_array_elements(api.billing_view() -> 'invoices') i
+           where i ->> 'id' = tests.id('inv_b2')::text), 'canceled',
+  'the charge of a checkout given up is said cancelled, never owed');
+select is((select i ->> 'status' from jsonb_array_elements(api.billing_view() -> 'invoices') i
+           where i ->> 'id' = tests.id('inv_b1')::text), 'chargeback',
+  'a charge that was settled keeps its state after the subscription ended');
+select tests.sign_out();
+select is((select status from billing.invoices where id = tests.id('inv_b2')), 'pending',
+  'the mirror keeps what the provider said, so a payment that still arrives is applied');
 
 -- The operator's courtesy holds the firm while no subscription does.
 insert into billing.courtesies (org_id, plan_key, until, note, given_by)

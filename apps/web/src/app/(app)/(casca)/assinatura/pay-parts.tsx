@@ -95,7 +95,7 @@ export async function PayPanel({ sub, charge }: { sub: SubscriptionNow; charge: 
           {t("pay.invoice")}
         </ButtonLink>
       ) : null}
-      <Notice tone="info">{t("pay.waiting")}</Notice>
+      <Notice tone="info">{t(sub.status === "past_due" ? "pay.waiting_late" : "pay.waiting")}</Notice>
       {simulated ? <Simulate words={simulateWords()} /> : null}
     </div>
   );

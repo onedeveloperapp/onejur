@@ -37,7 +37,8 @@ export interface Charge {
   provider_charge_id?: string;
   value_cents: number;
   due_date: string;
-  status: "pending" | "paid" | "overdue" | "refunded" | "chargeback";
+  /** canceled: unpaid when its subscription ended, so cancelled at the provider with it (said by billing_view). */
+  status: "pending" | "paid" | "overdue" | "refunded" | "chargeback" | "canceled";
   method: Method | null;
   paid_on?: string | null;
   invoice_url: string | null;

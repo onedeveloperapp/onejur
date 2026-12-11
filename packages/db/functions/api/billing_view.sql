@@ -52,12 +52,18 @@ begin
       where i.subscription_id = s.id and i.status in ('overdue', 'pending')
       order by (i.status = 'overdue') desc, i.due_date, i.id
       limit 1),
+    -- An unpaid charge of a subscription that ended (a checkout given up or expired, a subscription cancelled) was
+    -- cancelled at the provider with it: the list says so, never that the firm still owes it. The mirror keeps what
+    -- the provider said, so a payment that still arrives is applied as before.
     'invoices', coalesce((
       select jsonb_agg(jsonb_build_object('id', i.id, 'value_cents', i.value_cents, 'due_date', i.due_date,
-                                          'status', i.status, 'method', i.method, 'paid_on', i.paid_on,
-                                          'invoice_url', i.invoice_url)
+                                          'status', case when i.status in ('pending', 'overdue') and o.status in
+                                                               ('abandoned', 'canceled') then 'canceled'
+                                                         else i.status end,
+                                          'method', i.method, 'paid_on', i.paid_on, 'invoice_url', i.invoice_url)
                        order by i.due_date desc, i.id)
-      from (select * from billing.invoices x where x.org_id = firm order by x.due_date desc, x.id limit 24) i),
+      from (select * from billing.invoices x where x.org_id = firm order by x.due_date desc, x.id limit 24) i
+      join billing.subscriptions o on o.id = i.subscription_id),
       '[]'::jsonb),
     'profile', (
       select jsonb_build_object('name', b.name, 'document', b.document, 'email', b.email,
