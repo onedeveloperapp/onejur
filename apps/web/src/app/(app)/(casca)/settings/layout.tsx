@@ -1,8 +1,8 @@
 // The settings (parity ID-038; the product rule "each setting has one home", the owner, 2026-11-11): "Sua conta" is
 // the person's (Perfil, Segurança, Atuação profissional), "Escritório" the firm's (Dados do escritório, Roteiros
-// das áreas, Plano e pagamentos, Conexões, parity ID-045, O que o OneJur decide, parity IA-018, Acesso do suporte, parity OP-018; the team
-// has its own page in the main menu). The groups that come with their parts (Mensagens ao cliente, Módulos, a
-// module's own) join this menu with their pages: a link to a page that does not exist would be a dead end. On a phone
+// das áreas, Plano e pagamentos, Módulos, parity ID-044, Conexões, parity ID-045, O que o OneJur decide, parity IA-018,
+// Acesso do suporte, parity OP-018; the team has its own page in the main menu). The groups that come with their parts
+// (Mensagens ao cliente, a module's own) join this menu with their pages: a link to a page that does not exist would be a dead end. On a phone
 // each group is a line over the page, its links wrapping, so the page the person is on is always in sight.
 import type { ReactNode } from "react";
 import { billingWords } from "../../../../domains/escritorio/index.ts";
@@ -25,6 +25,7 @@ const GROUPS = [
       { href: "/settings/escritorio", label: t("settings.firm") },
       { href: "/settings/roteiros", label: t("settings.scripts") },
       { href: "/settings/plano", label: billingWords("plan.title") },
+      { href: "/settings/modulos", label: billingWords("modules.title") },
       { href: "/settings/conexoes", label: t("settings.connections") },
       { href: "/settings/autonomia", label: iaWords("autonomy.title") },
       { href: "/settings/suporte", label: t("settings.support") },

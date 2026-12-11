@@ -1552,3 +1552,20 @@ tela lia).
   que lê. Os canais do suporte (ID-069) ficam ali até `/admin/site`, da F8.
 - **Na casca**: a faixa do aviso no alto de todas as páginas, com o x que só aparece fora da visita de suporte, e os
   canais do suporte no menu da pessoa, escondidos enquanto não há nenhum.
+
+
+## 2026-12-11 · F1, os módulos do escritório, os textos legais e as versões das linhas
+
+- **O banco** (`0041_os_modulos_do_escritorio_os_termos_e_as_versoes_das_linhas`): cada módulo ganhou uma linha do que
+  cobre. `ref.consent_kinds` diz quais textos legais existem e quais uma pessoa aceita; `core.consent_terms` guarda
+  cada versão, congelada depois de publicada; `core.consent_acceptances` guarda quem aceitou qual versão e onde, uma
+  vez, e só muda para ser revogado. `ops.record_versions` guarda como a linha era antes de cada mudança, nos aceites,
+  nas assinaturas e nas faturas. pgTAP `core/termos.sql`, 34 provas.
+- **`/settings/modulos`** (ID-044): os módulos do escritório com desde quando, os que ele pode contratar e os que vêm.
+  Nada se compra ali. Nenhum módulo está pronto ainda, então todo escritório lê "Nenhum módulo contratado".
+- **`/admin/termos`** (OP-024, OP-A07): o operador escreve, vê como as pessoas vão ler e só então publica; as versões
+  anteriores ficam com quantas pessoas as aceitaram. O código não escreve nenhum texto legal (D9).
+- **O aceite** (ID-A01): quem cria a conta aceita os textos em vigor que a página mostrou, e o banco confere quais
+  eram. Uma versão nova é pedida na página seguinte (`/aceite`), antes de tudo, nunca numa visita nem ao operador; sem
+  texto publicado, nada é pedido e a página do convite não diz nada. `/legal/termos`, `/legal/privacidade` e
+  `/legal/cookies` leem o texto em vigor, fora do índice até o site da F8.

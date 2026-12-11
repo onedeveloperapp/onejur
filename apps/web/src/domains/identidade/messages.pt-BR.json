@@ -25,7 +25,7 @@
   "invitation.creating": "Criando a conta",
   "invitation.have_account": "Já tem conta com este e-mail?",
   "invitation.sign_in": "Entrar",
-  "invitation.terms": "Ao criar a conta, você aceita os Termos de Uso e a Política de Privacidade do {brand}.",
+  "invitation.terms": "Ao criar a conta, você aceita:",
   "invitation.signed_in": "Você está na conta deste convite.",
   "invitation.continue": "Continuar",
   "invitation.other_account": "Você está na conta de outro e-mail. Este convite é para {email}.",
@@ -854,5 +854,17 @@
   "error.no_letterhead": "O escritório não tem papel timbrado.",
   "error.paper_not_ready": "O {brand} ainda está copiando o timbrado. Confira a página de exemplo quando a cópia ficar pronta.",
   "letterhead.confirming": "Confirmando",
-  "setup.office_use_letterhead": "Usar o timbrado e continuar"
+  "setup.office_use_letterhead": "Usar o timbrado e continuar",
+  "legal.version": "Versão {version}, de {day}",
+  "legal.unpublished": "Este texto ainda não foi publicado.",
+  "legal.unreadable": "Não foi possível abrir o texto agora. Tente de novo em instantes.",
+  "terms.title": "Os textos do {brand} mudaram",
+  "terms.title_one": "Um texto do {brand} mudou",
+  "terms.lead": "Para continuar, leia e aceite. Seus dados e o seu trabalho seguem como estavam.",
+  "terms.open": "Abrir em outra aba",
+  "terms.agree": "Li e aceito estes textos",
+  "terms.agree_one": "Li e aceito este texto",
+  "terms.accept": "Aceitar e continuar",
+  "terms.accepting": "Guardando",
+  "terms.changed": "O texto mudou enquanto você lia. Veja a versão nova."
 }

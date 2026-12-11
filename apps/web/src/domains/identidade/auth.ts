@@ -55,6 +55,7 @@ export async function signUpFromInvitation(
   token: string,
   name: string,
   password: string,
+  terms: readonly string[],
 ): Promise<{ code: Code; confirm: boolean }> {
   if (!nameOk(name)) return { code: "name_short", confirm: false };
   if (passwordMissing(password).length > 0) return { code: "password_weak", confirm: false };
@@ -67,7 +68,9 @@ export async function signUpFromInvitation(
     email: invitation.email,
     password,
     options: {
-      data: { display_name: name.trim() },
+      // The legal texts the page showed, accepted by creating the account (parity ID-A01): the database records the
+      // ones in force among them.
+      data: { display_name: name.trim(), ...(terms.length > 0 ? { accepted_terms: terms.slice(0, 10) } : {}) },
       emailRedirectTo: `${origin}/entrar/retorno?next=${encodeURIComponent("/fator")}`,
     },
   });

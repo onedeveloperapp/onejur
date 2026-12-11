@@ -127,3 +127,20 @@ export async function readPixCode(provider: string, chargeId: string): Promise<P
 export function billingSimulated(provider: string): boolean {
   return provider === "fake" && fakeBilling() !== null;
 }
+
+/** A module of OneJur for the firm (parity ID-044, PX-007): what it covers, whether it is out and since when the firm has it. */
+export interface FirmModuleLine {
+  key: string;
+  name: string;
+  covers: string | null;
+  state: "available" | "coming_soon";
+  given_at: Date | null;
+}
+
+export async function readModules(claims: Claims): Promise<{ viewer: Viewer; modules: readonly FirmModuleLine[] }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<FirmModuleLine[]>`select * from api.my_modules()`] as const,
+  );
+  return { viewer, modules: results[0] };
+}

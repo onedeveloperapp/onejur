@@ -16,6 +16,7 @@ export {
 } from "./auth.ts";
 export {
   acceptInvitation,
+  acceptTerms,
   addBarRegistration,
   answerMySetup,
   answerSetup,
@@ -62,6 +63,7 @@ export {
   readFirmLetterhead,
   readFirmProfile,
   readInvitation,
+  readLegalText,
   readMyInvitations,
   readPractice,
   readProfile,
@@ -70,6 +72,8 @@ export {
   readSetupFacts,
   readSupportAccess,
   readTeam,
+  readTermsAsked,
+  readTermsOwed,
   readViewer,
   type AccessTrail,
   type AreaScripts,
@@ -92,12 +96,14 @@ export {
   type FirmProfile,
   type FirmRole,
   type InvitationPreview,
+  type LegalText,
   type MyInvitation,
   type MyProfile,
   type Seats,
   type SupportAccess,
   type TeamInvitation,
   type TeamPerson,
+  type TermAsked,
 } from "./queries.ts";
 export {
   deviceOf,
@@ -113,6 +119,7 @@ export {
   type TeamActions,
 } from "./rules.ts";
 export {
+  day as identityDay,
   refusal as identityRefusal,
   refusals as identityRefusals,
   t as identityWords,

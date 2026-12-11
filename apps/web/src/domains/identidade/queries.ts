@@ -566,3 +566,43 @@ export async function readSetupFacts(claims: Claims): Promise<{ viewer: Viewer; 
   const { viewer, results } = await read(claims, (tx) => [tx<SetupFacts[]>`select * from api.setup_view()`] as const);
   return { viewer, facts: results[0][0] ?? null };
 }
+
+/** A legal text in force that a person accepts to use OneJur (parity ID-A01). */
+export interface TermAsked {
+  id: string;
+  key: string;
+  /** What the text is ("Termos de uso"). */
+  name: string;
+  version: number;
+  title: string;
+  body: string;
+  /** Whoever reads already accepted this very version. */
+  accepted: boolean;
+}
+
+/** The legal texts an account is created under, in force today: none until the company publishes them (D9). */
+export async function readTermsAsked(): Promise<readonly Pick<TermAsked, "id" | "key" | "name">[]> {
+  return asServer((tx) => tx<Pick<TermAsked, "id" | "key" | "name">[]>`select id, key, name from api.terms_asked()`);
+}
+
+/** The legal texts in force, with which ones the person accepted, and who reads. */
+export async function readTermsOwed(claims: Claims): Promise<{ viewer: Viewer; terms: readonly TermAsked[] }> {
+  const { viewer, results } = await read(claims, (tx) => [tx<TermAsked[]>`select * from api.terms_asked()`] as const);
+  return { viewer, terms: results[0] };
+}
+
+/** A legal text as its public page reads it (parity OP-024); with no version yet, its name alone. */
+export interface LegalText {
+  key: string;
+  name: string;
+  version: number | null;
+  title: string | null;
+  body: string | null;
+  published_at: Date | null;
+}
+
+export async function readLegalText(key: string): Promise<LegalText | null> {
+  if (!/^[a-z][a-z-]{1,30}$/u.test(key)) return null;
+  const rows = await asServer((tx) => tx<LegalText[]>`select * from api.legal_text(${key})`);
+  return rows[0] ?? null;
+}

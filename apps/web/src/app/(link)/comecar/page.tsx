@@ -40,7 +40,9 @@ export default async function StartPage() {
   const claims = await currentClaims();
   if (!claims) redirect("/entrar?next=%2Fcomecar");
   const read = await readMyInvitations(claims).catch(() => null);
-  if (read && read.viewer.code !== "no_firm") redirect(gateFor(read.viewer, "/comecar") ?? "/inicio");
+  if (read && (read.viewer.code !== "no_firm" || read.viewer.terms_due)) {
+    redirect(gateFor(read.viewer, "/comecar") ?? "/inicio");
+  }
   if (read?.viewer.operator) redirect("/admin");
   const errors = Object.fromEntries(ERRORS.map((code) => [code, t(`error.${code}`)]));
   const failed = t("error.failed");

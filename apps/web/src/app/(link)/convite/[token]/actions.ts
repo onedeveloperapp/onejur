@@ -11,7 +11,13 @@ export interface CreateState {
 }
 
 export async function createAccount(token: string, _previous: CreateState, form: FormData): Promise<CreateState> {
-  const result = await signUpFromInvitation(token, String(form.get("name") ?? ""), String(form.get("password") ?? ""));
+  const terms = form.getAll("term").filter((value): value is string => typeof value === "string");
+  const result = await signUpFromInvitation(
+    token,
+    String(form.get("name") ?? ""),
+    String(form.get("password") ?? ""),
+    terms,
+  );
   if (result.code) return { code: result.code, sent: false };
   // Signed in already (the service asks no confirmation): the second factor comes next, on the server, so the page
   // that re-renders with the new session never shows in between.

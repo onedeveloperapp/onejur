@@ -240,5 +240,15 @@
   "usage.task_runs_one": "1 vez",
   "usage.task_failed": "{failed} sem resultado",
   "usage.tasks_empty": "A IA ainda não trabalhou para o escritório neste mês.",
-  "usage.what": "o consumo da faixa"
+  "usage.what": "o consumo da faixa",
+  "modules.title": "Módulos",
+  "modules.hint": "Cada módulo prepara o {brand} para um tipo de causa. Ele entra na assinatura do escritório, e quem o dá é a equipe do {brand}.",
+  "modules.what": "os módulos",
+  "modules.has": "Do escritório",
+  "modules.since": "Desde {day}",
+  "modules.none": "Nenhum módulo contratado",
+  "modules.none_line": "O escritório trabalha com as áreas que já atende. Um módulo soma o que é próprio de um tipo de causa.",
+  "modules.out": "Que o escritório pode contratar",
+  "modules.out_line": "Para somar um destes, fale com a equipe do {brand}.",
+  "modules.soon": "Em breve"
 }

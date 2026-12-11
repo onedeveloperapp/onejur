@@ -39,6 +39,8 @@ export interface Viewer {
    * missing or they never answered a setup that owes something.
    */
   setup: "firm" | "person" | null;
+  /** The person owes the acceptance of a legal text in force (parity ID-A01): asked before anything else. */
+  terms_due: boolean | null;
 }
 
 /** A failure the screens say in words by its code; never a message that could carry data. */

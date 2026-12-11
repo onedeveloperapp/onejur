@@ -9,8 +9,9 @@
 -- visit and visit_ends_at say so (parity OP-017); the operator in a visit is no operator. setup says which setup opens
 -- in place of the home (parity ID-027, ID-029): firm, for who manages the firm, while the firm's setup was never
 -- answered or their own WhatsApp is missing; person, for anybody else, while their WhatsApp is missing (required: the
--- owner, 2026-11-14) or they never answered their own setup and something of it is owed. Later parts of F1 add the
--- modules, the books' level and the tier.
+-- owner, 2026-11-14) or they never answered their own setup and something of it is owed. terms_due says the person
+-- owes the acceptance of a legal text in force (parity ID-A01; never asked of an operator, nor in a visit). Later
+-- parts add the modules, the books' level and the tier.
 drop function if exists api.my_viewer();
 create function api.my_viewer()
 returns table (
@@ -26,7 +27,8 @@ returns table (
   waiting int,
   visit uuid,
   visit_ends_at timestamptz,
-  setup text
+  setup text,
+  terms_due boolean
 )
 language plpgsql volatile
 as $$
@@ -40,18 +42,18 @@ declare
 begin
   if uid is null then
     return query select false, 'no_session', null::uuid, null::uuid, null::core.firm_role, null::core.firm_function,
-      null::text, null::boolean, null::boolean, null::int, null::uuid, null::timestamptz, null::text;
+      null::text, null::boolean, null::boolean, null::int, null::uuid, null::timestamptz, null::text, null::boolean;
     return;
   end if;
   if not private.session_alive() then
     return query select false, 'session_ended', uid, null::uuid, null::core.firm_role, null::core.firm_function,
-      level, null::boolean, null::boolean, null::int, visit_id, ends, null::text;
+      level, null::boolean, null::boolean, null::int, visit_id, ends, null::text, null::boolean;
     return;
   end if;
   if level <> 'aal2' then
     return query select false, case when private.has_verified_factor() then 'factor_due' else 'factor_missing' end,
       uid, null::uuid, null::core.firm_role, null::core.firm_function, level, true, null::boolean, null::int,
-      visit_id, ends, null::text;
+      visit_id, ends, null::text, null::boolean;
     return;
   end if;
   select ms.org_id, ms.role, ms.firm_function, ms.setup_answered_at,
@@ -62,7 +64,8 @@ begin
   where ms.user_id = uid;
   if not found then
     return query select true, 'no_firm', uid, null::uuid, null::core.firm_role, null::core.firm_function, level,
-      false, visit_id is null and private.is_operator(), 0, visit_id, ends, null::text;
+      false, visit_id is null and private.is_operator(), 0, visit_id, ends, null::text,
+      visit_id is null and not private.is_operator() and private.terms_owed(uid);
     return;
   end if;
   perform set_config('app.firm', m.org_id::text, true);
@@ -76,6 +79,7 @@ begin
   end;
   -- The count the header shows, from the same rows as the list (api.my_attention).
   return query select true, 'ok', uid, m.org_id, m.role, m.firm_function, level, false, false,
-    (select count(*)::int from api.my_attention()), visit_id, ends, v_setup;
+    (select count(*)::int from api.my_attention()), visit_id, ends, v_setup,
+    visit_id is null and private.terms_owed(uid);
 end
 $$;

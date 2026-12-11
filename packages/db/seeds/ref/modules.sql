@@ -3,16 +3,19 @@
 -- passengers, D42), and this line turns it available in the same commit. Previdenciário and Trabalhista are shown as
 -- coming soon, and no firm can have them until they are out. version_tasks are the AI tasks a module's version pins
 -- (parity IA-026; ONE's 0212, 0246, 0249, 0367): the passenger module's 14; the others have none yet.
-insert into ref.modules (key, name, state, position, version_tasks) values
-  ('passageiro', 'Direito do Passageiro', 'coming_soon', 1, array[
+insert into ref.modules (key, name, state, position, covers, version_tasks) values
+  ('passageiro', 'Direito do Passageiro', 'coming_soon', 1,
+   'Ações de passageiros contra companhias aéreas: atraso, cancelamento, embarque negado e bagagem.', array[
     'atendimento.conversa', 'atendimento.entrada', 'atendimento.entrevista.resposta', 'atendimento.arquivo.tipo',
     'atendimento.duvida', 'caso.documento.leitura', 'caso.documento.conferencia', 'caso.peca.minuta',
     'caso.peca.fatos_cliente', 'caso.relato.transcricao', 'caso.relato.cronologia', 'audiencia.resultado',
     'audiencia.preparo', 'parceiro.documento.leitura']),
-  ('previdenciario', 'Direito Previdenciário', 'coming_soon', 2, '{}'),
-  ('trabalhista', 'Direito Trabalhista', 'coming_soon', 3, '{}')
+  ('previdenciario', 'Direito Previdenciário', 'coming_soon', 2,
+   'Ações de benefícios do INSS em volume: salário-maternidade, auxílios, aposentadorias e revisões.', '{}'),
+  ('trabalhista', 'Direito Trabalhista', 'coming_soon', 3,
+   'Reclamações trabalhistas em volume: verbas rescisórias, horas extras e vínculo de emprego.', '{}')
 on conflict (key) do update set name = excluded.name, state = excluded.state, position = excluded.position,
-  version_tasks = excluded.version_tasks;
+  covers = excluded.covers, version_tasks = excluded.version_tasks;
 
 -- The areas of law OneJur knows (ref.law_areas; rule 4), from ONE's 0256: what each covers, in the words the setup
 -- shows and the routing of a new contact reads, and the module that serves it. A module's area is offered only to a

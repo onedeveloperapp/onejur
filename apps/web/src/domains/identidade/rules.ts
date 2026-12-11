@@ -41,14 +41,15 @@ export function safeNext(next: string | null | undefined, fallback = "/inicio"):
 /**
  * Where the gate sends a viewer who cannot see the logged area yet (parity ID-025; D3): signed out to sign in, a
  * factor to use to its challenge (back to where they were), a factor to register to its page, a person in no firm to
- * start (an operator to the console); and a setup never answered to itself, in place of the home. The gate is
- * guidance; the fence is the database.
+ * start (an operator to the console); a legal text not accepted yet to its page, before anything else (parity ID-A01);
+ * and a setup never answered to itself, in place of the home. The gate is guidance; the fence is the database.
  */
 export function gateFor(
-  viewer: (Pick<Viewer, "code" | "operator"> & Partial<Pick<Viewer, "setup">>) | null,
+  viewer: (Pick<Viewer, "code" | "operator"> & Partial<Pick<Viewer, "setup" | "terms_due">>) | null,
   path: string,
 ): string | null {
   if (!viewer) return null;
+  if (viewer.terms_due) return `/aceite?next=${encodeURIComponent(safeNext(path))}`;
   switch (viewer.code) {
     case "ok":
       // A setup never answered opens in place of the home (parity ID-027, ID-029); every other page stays reachable.

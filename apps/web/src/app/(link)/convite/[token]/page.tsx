@@ -7,6 +7,7 @@ import {
   identityWords as t,
   maskEmail,
   readInvitation,
+  readTermsAsked,
   type InvitationPreview,
 } from "../../../../domains/identidade/index.ts";
 import { currentClaims } from "../../../../infra/session.ts";
@@ -124,9 +125,11 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
       </>
     );
   } else {
+    // A text that cannot be read now is asked at the first entry instead.
+    const terms = await readTermsAsked().catch(() => []);
     body = (
       <>
-        <CreateAccountForm token={token} words={createWords(email)} />
+        <CreateAccountForm token={token} terms={terms} words={createWords(email)} />
         <p className="text-text-secondary-dark text-sm">
           {t("invitation.have_account")}{" "}
           <Link href={`/entrar?next=${encodeURIComponent(here)}`} className="font-semibold">

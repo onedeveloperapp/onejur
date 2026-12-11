@@ -463,3 +463,28 @@ export async function readSettings(claims: Claims): Promise<{ viewer: Viewer; se
   );
   return { viewer, settings: results[0] };
 }
+
+/** A version of a legal text as the console lists it (parity OP-024); a kind with none yet has one row with no id. */
+export interface ConsentTermRow {
+  key: string;
+  name: string;
+  /** Whether a person accepts it to use OneJur. */
+  asked: boolean;
+  id: string | null;
+  version: number | null;
+  title: string | null;
+  body: string | null;
+  published_at: Date | null;
+  published_by_name: string | null;
+  retired_at: Date | null;
+  /** How many people accepted this version. */
+  accepted: number;
+}
+
+export async function readConsentTerms(claims: Claims): Promise<{ viewer: Viewer; terms: readonly ConsentTermRow[] }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) => [tx<ConsentTermRow[]>`select * from admin.consent_terms()`] as const,
+  );
+  return { viewer, terms: results[0] };
+}

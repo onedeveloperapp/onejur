@@ -411,3 +411,16 @@ export const answerMySetup = action(z.object({}), async (_input, { tx }) => {
   const [row] = await tx<{ outcome: string }[]>`select api.answer_my_setup() as outcome`;
   return { changed: row?.outcome === "changed" };
 });
+
+/**
+ * The person accepts the legal texts they read (parity ID-A01; D9), each in its version. owed says a text in force is
+ * still not accepted: one that changed while they read.
+ */
+export const acceptTerms = action(
+  z.object({ terms: z.array(z.uuid()).max(10) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ owed: boolean }[]>`select api.accept_terms(${input.terms}::uuid[]) as owed`;
+    return { owed: row?.owed ?? true };
+  },
+  { allow: ["no_firm", "ok"] },
+);

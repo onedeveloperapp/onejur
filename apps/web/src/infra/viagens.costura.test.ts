@@ -74,6 +74,18 @@ const CALLS: Record<string, Call> = {
       expect(gone).toMatchObject({ ok: true });
     },
   },
+  "identidade.readTermsAsked": { kind: "loader", run: (d) => settle(fn(d, "identidade.readTermsAsked")()) },
+  "identidade.readTermsOwed": { kind: "loader", run: (d, who) => settle(fn(d, "identidade.readTermsOwed")(who)) },
+  "identidade.readLegalText": { kind: "loader", run: (d) => settle(fn(d, "identidade.readLegalText")("termos")) },
+  "identidade.acceptTerms": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "identidade.acceptTerms")({ terms: [] });
+      expect(done).toMatchObject({ ok: true, data: { owed: false } });
+    },
+  },
+  "identidade.identityDay": none("identidade.identityDay", new Date(0)),
+  "escritorio.readModules": { kind: "loader", run: (d, who) => settle(fn(d, "escritorio.readModules")(who)) },
   "documentos.readFileToOpen": {
     kind: "loader",
     run: (d, who) => fn(d, "documentos.readFileToOpen")(who, randomUUID()),
@@ -940,6 +952,17 @@ const CALLS: Record<string, Call> = {
   },
   "operador.settingRange": none("operador.settingRange", "invitation_days"),
   "operador.supportNumber": none("operador.supportNumber", ""),
+  "operador.readConsentTerms": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readConsentTerms")(who)),
+  },
+  "operador.publishConsentTerm": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "operador.publishConsentTerm")({ key: "termos", title: "Termos", body: "x".repeat(60) });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
   "operador.operatorRefusal": none("operador.operatorRefusal", "failed"),
   "operador.usageTotals": none("operador.usageTotals", []),
   "operador.usageName": none("operador.usageName", "conta.criada", "Uma conta"),

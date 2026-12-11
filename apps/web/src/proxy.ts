@@ -11,7 +11,8 @@ import { NextResponse, type NextRequest } from "next/server";
  * takes signed in (the start, the second factor, its challenge). The site and the other pages of (link) pass, and so
  * does the kit's page, which answers only where KIT_PAGE=on and draws invented data.
  */
-const LOGGED = /^\/(inicio|espera|casos|equipe|configurar|configuracoes|admin|comecar|fator|entrar\/fator)(\/|$)/u;
+const LOGGED =
+  /^\/(inicio|espera|casos|equipe|configurar|settings|assinatura|admin|comecar|aceite|fator|entrar\/fator)(\/|$)/u;
 
 export async function proxy(request: NextRequest) {
   const url = process.env.SUPABASE_URL;

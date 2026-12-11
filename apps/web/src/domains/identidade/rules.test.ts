@@ -37,6 +37,14 @@ describe("the door's rules", () => {
     expect(gateFor({ code: "no_firm", operator: true }, "/inicio")).toBe("/admin");
   });
 
+  it("asks for a legal text in force before anything else", () => {
+    expect(gateFor({ code: "ok", operator: false, setup: "firm", terms_due: true }, "/equipe")).toBe(
+      "/aceite?next=%2Fequipe",
+    );
+    expect(gateFor({ code: "no_firm", operator: false, terms_due: true }, "/comecar")).toBe("/aceite?next=%2Fcomecar");
+    expect(gateFor({ code: "ok", operator: false, terms_due: false }, "/equipe")).toBeNull();
+  });
+
   it("opens a setup never answered in place of the home, and only of the home", () => {
     expect(gateFor({ code: "ok", operator: false, setup: "firm" }, "/inicio")).toBe("/configurar");
     expect(gateFor({ code: "ok", operator: false, setup: "person" }, "/inicio?x=1")).toBe("/configurar");

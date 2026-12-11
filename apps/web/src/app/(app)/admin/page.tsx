@@ -27,6 +27,7 @@ const CONSOLES = [
   { href: "/admin/modulos", name: "console.modules", line: "overview.go.modules" },
   { href: "/admin/ia", name: "console.ai", line: "overview.go.ai" },
   { href: "/admin/avisos", name: "console.announcements", line: "overview.go.announcements" },
+  { href: "/admin/termos", name: "console.terms", line: "overview.go.terms" },
   { href: "/admin/auditoria", name: "console.trails", line: "overview.go.trails" },
   { href: "/admin/configuracoes", name: "console.settings", line: "overview.go.settings" },
 ] as const;

@@ -31,3 +31,10 @@ export function refusals(codes: readonly string[] = []): Record<string, string> 
 export function template(key: IdentidadeKey): string {
   return withBrand(messages[key]);
 }
+
+const DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short" });
+
+/** An instant as its day in Brasília: "11/12/2026". */
+export function day(at: Date): string {
+  return DAY.format(at);
+}

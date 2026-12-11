@@ -15,6 +15,7 @@ export interface CreateWords {
   passwordHint: string;
   create: string;
   creating: string;
+  /** Before the links of the legal texts the account is created under. */
   terms: string;
   sentTitle: string;
   sentLine: string;
@@ -27,7 +28,22 @@ export interface CreateWords {
 
 const WAIT = 60;
 
-export function CreateAccountForm({ token, words }: { token: string; words: CreateWords }) {
+/** A legal text in force, accepted by creating the account (parity ID-A01). */
+export interface CreateTerm {
+  id: string;
+  key: string;
+  name: string;
+}
+
+export function CreateAccountForm({
+  token,
+  terms,
+  words,
+}: {
+  token: string;
+  terms: readonly CreateTerm[];
+  words: CreateWords;
+}) {
   const { state, pending, form } = useKeptForm(createAccount.bind(null, token), {
     code: null,
     sent: false,
@@ -80,7 +96,20 @@ export function CreateAccountForm({ token, words }: { token: string; words: Crea
         hint={words.passwordHint}
       />
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <p className="text-text-muted text-xs">{words.terms}</p>
+      {terms.length > 0 ? (
+        <p className="text-text-muted text-sm">
+          {words.terms}{" "}
+          {terms.map((term, index) => (
+            <span key={term.id}>
+              {index > 0 ? " · " : null}
+              <a href={`/legal/${term.key}`} target="_blank" rel="noreferrer">
+                {term.name}
+              </a>
+              <input type="hidden" name="term" value={term.id} />
+            </span>
+          ))}
+        </p>
+      ) : null}
       <Button type="submit" disabled={pending}>
         {pending ? words.creating : words.create}
       </Button>

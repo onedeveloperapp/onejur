@@ -46,7 +46,7 @@ export function NumberForm({
   return (
     <form
       {...form}
-      className="border-grey-100 grid items-start gap-x-4 gap-y-3 border-t py-4 first:border-t-0 first:pt-0 last:pb-0 sm:grid-cols-[1fr_auto]"
+      className="border-grey-100 flex flex-col gap-3 border-t py-4 first:border-t-0 first:pt-0 last:pb-0 sm:flex-row sm:items-start"
     >
       <Field
         id={`config-${settingKey}`}
@@ -59,13 +59,13 @@ export function NumberForm({
         hint={hint}
         defaultValue={value}
         error={state.code ? (words.errors[state.code] ?? words.failed) : null}
-        className="[&_input]:max-w-36"
+        className="sm:w-96 [&_input]:max-w-36"
       />
-      <div className="flex flex-row-reverse items-center justify-end gap-3 sm:mt-6.5 sm:flex-row">
-        <Outcome state={state} pending={pending} words={words} />
+      <div className="flex items-center gap-3 sm:mt-6.5">
         <Button type="submit" variant="outline" disabled={pending}>
           {pending ? words.saving : words.save}
         </Button>
+        <Outcome state={state} pending={pending} words={words} />
       </div>
     </form>
   );

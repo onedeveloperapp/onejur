@@ -277,3 +277,13 @@ export const saveSupportChannels = operatorAction(
     return { changed: row?.outcome === "changed" };
   },
 );
+
+/** Publishes a version of a legal text (parity OP-024, OP-049; D9), frozen and in force at once. Answers its number. */
+export const publishConsentTerm = operatorAction(
+  z.object({ key: z.string().max(40), title: z.string().max(400), body: z.string().max(200_000) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ version: number }[]>`
+      select admin.publish_consent_term(${input.key}, ${input.title}, ${input.body}) as version`;
+    return { version: row?.version ?? null };
+  },
+);
