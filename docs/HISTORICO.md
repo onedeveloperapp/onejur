@@ -1775,3 +1775,17 @@ A primeira fatia de F3 põe de pé o caso, as pessoas e a regra que diz com quem
   pelo documento que o deu.
 
 Testes: pgTAP `cases/caso.sql` (48, com dois escritórios), a costura do trabalho `cases.state` e a regra (16 casos).
+
+O passeio no projeto de desenvolvimento, com o build de produção, passou inteiro: a lista vazia que diz que o OneJur
+espera o primeiro caso; o painel sobre a lista, que pergunta a área e começa pela identidade, lida e marcada campo a
+campo; o caso aberto com o número 1, quem o abriu respondendo por ele e o estado calculado pelo trabalhador do VPS
+chegando ao topo; a lista com a busca por parte do CPF; o mesmo CPF digitado à mão abrindo o caso 2 para a mesma
+pessoa, só completando a cidade; e as três telas no celular. Ele achou e corrigiu:
+
+- a marca do que o OneJur leu era validada como um registro de todas as chaves (o `z.record` do Zod 4 sobre um enum é
+  exaustivo), e todo caso aberto pela leitura voltava "Confira os campos marcados": agora `z.partialRecord`, e o teste
+  da porta manda uma marca só;
+- a busca ia no endereço, contra a regra da paridade (CA-081): agora vai por POST, fica num cookie curto só de
+  `/casos`, e o endereço leva só `busca=1`;
+- a chave das partes para a pessoa era conferida no meio da cascata, e um escritório com casos não podia ser apagado:
+  a 0050 a confere no fim da transação, e uma pessoa que ainda é parte de um caso que fica continua recusada.

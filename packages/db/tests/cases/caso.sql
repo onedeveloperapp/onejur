@@ -4,7 +4,7 @@
 -- read marked only where a document of the firm gave the value; the case's top, the list and its counts read the
 -- state the worker stored; the state saved only when newer and different; the net enqueues what has no state; and
 -- nothing across firms.
-select plan(48);
+select plan(51);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -203,5 +203,21 @@ select is((select count(*)::int from api.cases_list('abertos', null, null, 1, 20
 select is((select count(*)::int from cases.cases), 1, 'and reads only its own cases');
 select is((select count(*)::int from core.people), 1, 'and only its own people');
 select tests.sign_out();
+
+-- ---------- A firm that goes ----------
+
+create function pg_temp.drop_person(p uuid) returns void language plpgsql as $$
+begin
+  delete from core.people where id = p;
+  set constraints all immediate;
+end
+$$;
+select throws_ok(format('select pg_temp.drop_person(%L)', tests.id('maria')), '23503', null,
+  'a person who is a party of a case that stays is never deleted');
+set constraints all deferred;
+select set_config('app.erasure', 'on', true);
+select lives_ok(format('delete from core.firms where id = %L', tests.id('firm_b')),
+  'a firm that goes takes its cases and its people with it');
+select is((select count(*)::int from core.people where org_id = tests.id('firm_b')), 0, 'and nothing of it stays');
 
 select * from finish();

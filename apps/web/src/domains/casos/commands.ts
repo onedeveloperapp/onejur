@@ -30,7 +30,7 @@ export const openCase = action(
       city: text(120),
       uf: text(2),
     }),
-    read: z.record(z.enum(READ_PERSON_FIELDS), mark).optional(),
+    read: z.partialRecord(z.enum(READ_PERSON_FIELDS), mark).optional(),
     note: text(2000),
   }),
   async (input, { tx }) => {

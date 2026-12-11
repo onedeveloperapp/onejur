@@ -3,6 +3,7 @@
 // name, CPF or number, and a page at a time. Each row says with whom the case is, as the case's own top says it.
 // OneJur opens the cases; opening one by hand is the exception, a quiet link beside the title.
 import { BriefcaseIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import {
   CASE_VIEWS,
@@ -25,6 +26,8 @@ import { liveWords } from "../../../../ui/live-words.ts";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
 import { say } from "../../../../ui/words.ts";
+import { searchCasesAction } from "./actions.ts";
+import { SEARCH_COOKIE, SEARCH_MARK, SEARCH_MAX } from "./search.ts";
 
 export const metadata = { title: say("frame.menu.casos") };
 
@@ -50,7 +53,7 @@ function hrefOf(
   const merged: Record<string, string | null> = {
     ver: current.view === "abertos" ? null : current.view,
     area: current.area,
-    busca: current.query,
+    busca: current.query ? SEARCH_MARK : null,
     ...change,
   };
   for (const [key, value] of Object.entries(merged)) if (value) next.set(key, value);
@@ -68,7 +71,10 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const view = (CASE_VIEWS as readonly string[]).includes(one(params.ver)) ? (one(params.ver) as CaseView) : "abertos";
   const area = UUID.test(one(params.area)) ? one(params.area) : null;
-  const query = one(params.busca).trim().slice(0, 80) || null;
+  const searching = one(params.busca) === SEARCH_MARK;
+  const query = searching
+    ? ((await cookies()).get(SEARCH_COOKIE)?.value ?? "").trim().slice(0, SEARCH_MAX) || null
+    : null;
   const page = Math.max(1, Number.parseInt(one(params.pagina), 10) || 1);
   const current = { view, area, query };
 
@@ -137,7 +143,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
         </nav>
         {openLink}
       </div>
-      <form action="/casos" className="flex flex-wrap items-end gap-3">
+      <form action={searchCasesAction} className="flex flex-wrap items-end gap-3">
         {view === "abertos" ? null : <input type="hidden" name="ver" value={view} />}
         {choices.length > 1 ? (
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -162,7 +168,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
             type="search"
             name="busca"
             defaultValue={query ?? ""}
-            maxLength={80}
+            maxLength={SEARCH_MAX}
             className="border-grey-200 bg-background-paper h-11 rounded-md border px-3 text-base font-normal"
           />
         </label>

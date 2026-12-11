@@ -53,3 +53,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0047 | onejur | os documentos do roteiro de uma area | 2026-12-11 |
 | 0048 | onejur | apagar os dados de teste | 2026-12-11 |
 | 0049 | onejur | o caso e as pessoas | 2026-12-11 |
+| 0050 | onejur | partes verificadas no fim | 2026-12-11 |

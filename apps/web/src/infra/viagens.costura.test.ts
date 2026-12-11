@@ -1283,6 +1283,8 @@ const CALLS: Record<string, Call> = {
       )({
         area: randomUUID(),
         person: { full_name: "Viagens Exemplo" },
+        // One field read, as the form sends it: a mark of some fields only, never of all.
+        read: { full_name: { document: randomUUID(), kind: "identity" } },
       })) as { ok: boolean; code?: string };
       expect(opened).toMatchObject({ ok: false, code: "area_not_found" });
     },

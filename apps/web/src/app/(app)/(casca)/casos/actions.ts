@@ -5,12 +5,14 @@
 // through the cases' command, which the database checks again, and the person goes to the case.
 import { READ_PERSON_FIELDS } from "@onejur/rules/reading";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { openCase } from "../../../../domains/casos/index.ts";
 import { finishUpload, startUpload } from "../../../../domains/documentos/index.ts";
 import { requestReading } from "../../../../domains/ia/index.ts";
 import { lookupAddress } from "../../../../infra/address.ts";
 import type { Outcome } from "../../../../ui/read-document.tsx";
+import { SEARCH_COOKIE, SEARCH_MARK, SEARCH_MAX, SEARCH_SECONDS } from "./search.ts";
 
 export async function startCaseReadingAction(file: {
   name: string;
@@ -82,4 +84,32 @@ export async function openCaseAction(_previous: OpenState, form: FormData): Prom
   }
   revalidatePath("/casos");
   redirect(`/casos/${opened.data.id}`);
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+const VIEW = /^(?:escritorio|cliente|parados|encerrados)$/u;
+
+/** The list's filter: the view and the area go in the address, what is searched in a cookie of /casos (parity CA-081). */
+export async function searchCasesAction(form: FormData): Promise<void> {
+  const store = await cookies();
+  const query = text(form, "busca").trim().slice(0, SEARCH_MAX);
+  const next = new URLSearchParams();
+  const view = text(form, "ver");
+  const area = text(form, "area");
+  if (VIEW.test(view)) next.set("ver", view);
+  if (UUID.test(area)) next.set("area", area);
+  if (query) {
+    store.set(SEARCH_COOKIE, query, {
+      path: "/casos",
+      maxAge: SEARCH_SECONDS,
+      sameSite: "strict",
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+    });
+    next.set("busca", SEARCH_MARK);
+  } else {
+    store.delete({ name: SEARCH_COOKIE, path: "/casos" });
+  }
+  const address = next.toString();
+  redirect(address ? `/casos?${address}` : "/casos");
 }
