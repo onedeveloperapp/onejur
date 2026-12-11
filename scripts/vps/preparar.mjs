@@ -200,7 +200,7 @@ if (steps.includes("ia")) {
   await ssh(
     `umask 077 && f=${envFile} && { grep -vE '^(ANTHROPIC_API_KEY|GEMINI_API_KEY|AI_FAKE_PROVIDER)=' "$f" || true; cat; } > "$f.next" && ` +
       `chown onejur:onejur "$f.next" && chmod 600 "$f.next" && mv "$f.next" "$f" && ` +
-      `uid=$(id -u onejur) && runuser -u onejur -- env HOME=/home/onejur XDG_RUNTIME_DIR=/run/user/$uid ` +
+      `cd /opt/onejur/${env} && uid=$(id -u onejur) && runuser -u onejur -- env HOME=/home/onejur XDG_RUNTIME_DIR=/run/user/$uid ` +
       `docker compose --project-directory /opt/onejur/${env} -f /opt/onejur/${env}/compose.yml up -d --no-deps --force-recreate worker >/dev/null 2>&1 && ` +
       `cut -d= -f1 "$f" | tr '\\n' ' '`,
     lines.join("\n") + "\n",
