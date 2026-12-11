@@ -1976,8 +1976,8 @@ Fica para depois, anotado: conectar a conta ZapSign ou D4Sign na tela e os webho
 D4Sign, o gov.br e o e-Notariado com a conferência de uma pessoa, o menor assinando ao lado de quem o assiste
 (CA-051, CA-052), o arquivo assinado como documento do caso.
 
-Passeio de 11/12, no projeto de desenvolvimento, com o build de produção e o trabalhador do VPS (`f3d3-viva.mjs`, 37 de
-37, nenhum erro nas páginas): a procuração emitida sem conta de assinatura deixa o caso com o escritório, e o cartão
+Passeio de 11/12, no projeto de desenvolvimento, com o build de produção e o trabalhador do VPS (`f3d3-viva.mjs`, 34 de
+34, nenhum erro nas páginas): a procuração emitida sem conta de assinatura deixa o caso com o escritório, e o cartão
 diz que falta a conta com o caminho para Conexões; conectado o simulador ali, o OneJur manda sozinho, o envelope não
 guarda contato do cliente e o caso espera o cliente. No celular, o link do cliente, só com a marca do escritório, diz
 que falta assinar e leva ao endereço do próprio cliente; assinado no simulador, o arquivo volta com o hash, o PDF
