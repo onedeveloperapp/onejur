@@ -822,3 +822,51 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
   operador recusa porque há um operador; a página aberta do console vai à entrada; com a senha, a plataforma pede um
   aparelho novo e o console abre; a trilha tem a linha do sistema, com o motivo e `postgres`. D4 segue esperando a
   segunda conta de operador, que o dono indica.
+
+## 2026-12-10 · F1, a assinatura do escritório, o console de cobrança e o indicador do plano
+
+- **O fornecedor.** `@onejur/billing`: a assinatura recorrente em reais (mensal ou anual, Pix ou cartão, dinheiro em
+  centavos), o Asaas pela API v3 escrita à mão e o dublê em memória, que também faz o lado do fornecedor (pagar,
+  vencer, estornar, renovar, apagar, cada um devolvendo o corpo do webhook). O Asaas não documenta chave de
+  idempotência, então uma chamada repetida adota o que a primeira fez. Escrito da referência do Asaas, lida em
+  2026-12-10; nada rodou ainda no sandbox (ID-A03).
+- **O banco (0023).** Quem paga (`billing.billing_profiles`), a assinatura desde o checkout (em checkout, ativa,
+  atrasada, cancelada, abandonada, uma em curso por escritório), as cobranças, os eventos do fornecedor uma vez pelo id
+  (`billing.webhook_inbox`) e a cortesia do operador (`billing.courtesies`); um plano pode ter preço anual.
+  `private.billing_settle` regrava o que o escritório pode a partir da assinatura que ainda segura o plano (com a
+  carência de `billing_grace_days`), senão a cortesia, senão o piso, e enfileira o próximo instante em que muda. A rota
+  do webhook confere o token em tempo constante, grava o evento e enfileira `billing.event` na mesma transação, e
+  responde 503 com o banco fora; o trabalhador aplica os eventos em qualquer ordem e abandona o checkout que ninguém
+  pagou depois de `checkout_hours`. O provedor do app é o Asaas com `ASAAS_API_KEY`, ou o dublê onde
+  `BILLING_FAKE=1`; sem nenhum, nada começa. `billing/assinatura.sql`, 78 asserções.
+- **As telas do escritório.** `/assinatura`, fora das configurações: o plano (o primeiro à venda já escolhido), o
+  período quando há os dois, Pix ou cartão e quem paga (o CPF ou CNPJ conferido enquanto se digita), e o pagamento: o
+  código Pix com a imagem e o copia e cola, ou a página segura do cartão; o checkout aberto espera no cartão dele, com
+  o prazo em que se desfaz sozinho e o jeito de desistir. "Plano e pagamentos" (`/settings/plano`): o plano de agora e
+  de onde vem, os limites, a assinatura com o estado, a mudança de plano e o cancelamento com o motivo num menu,
+  desfazer o cancelamento, a cobrança atrasada com o jeito de pagar, as cobranças e quem paga, mudado num painel ao
+  lado. Com o dublê, o pagamento é simulado ali mesmo, dito como simulado, e as faturas dele, que não levam a lugar
+  nenhum, não aparecem. As duas seguem a marca `cobranca`.
+- **O console.** `/admin/cobranca`: os planos com o preço por mês e por ano, se estão à venda, os lugares e quantos
+  escritórios e assinaturas têm; o plano é escrito ou mudado no formulário ao lado, e um limite novo chega na hora aos
+  escritórios do plano. O dossiê ganha a cobrança: a assinatura e a cortesia, dar uma cortesia (um plano por 30, 90 ou
+  365 dias, ou sem fim, com o motivo) e encerrá-la; com assinatura em curso, a cortesia não é oferecida e o dossiê diz
+  por quê. `admin.billing_plans`, `save_plan`, `give_courtesy` e `end_courtesy`, cada ato na trilha;
+  `billing/console.sql`, 38 asserções.
+- **O indicador do plano** fecha o menu: "Plano {nome}", que abre "Plano e pagamentos", e, enquanto o escritório não
+  compra, "Ver os planos". O nome vem com `api.my_frame`, por chave em `private.plan_name`, porque uma pessoa não lê
+  tabela de `billing`; `core/moldura.sql`, 11 asserções.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com o dublê no app e o trabalhador de desenvolvimento
+  aplicando os eventos, um operador, dois escritórios e três pessoas inventados, apagados no fim com os planos, 63
+  conferências: o operador grava dois planos à venda; um advogado lê que só quem gerencia assina e vê o indicador; a
+  titular abre um checkout por cartão e desiste, abre outro por Pix, copia o código, deixa a cobrança vencer, paga, e
+  a tela muda sozinha para o plano comprado, com o indicador; muda quem paga no painel, muda de plano, cancela e
+  desfaz; uma renovação vence como chegaria do fornecedor e a página muda sozinha para o atraso; as duas telas cabem num
+  celular; o operador lê a assinatura atrasada no dossiê, dá uma cortesia a outro escritório e a encerra. Nenhum erro
+  de página. Ela achou três defeitos, corrigidos: a cobrança do checkout desistido seguia "Em aberto", como se o
+  escritório devesse (o `billing_view` diz "Cancelada" a cobrança não paga de uma assinatura que terminou, e o espelho
+  guarda o que o fornecedor disse); no atraso, a linha de espera dizia "o plano começa"; e num celular o estado da
+  assinatura cobria o título do cartão (a cabeça de um cartão quebra a linha).
+- **Falta**, na assinatura: os cupons (D6), a medição de uso com os avisos (ID-054), o aviso de fim de período de um
+  plano anual (ID-055), os e-mails de assinatura ativa e cancelada (ID-050) e a rodada no sandbox do Asaas, que espera a
+  conta do usuário.
