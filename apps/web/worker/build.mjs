@@ -1,6 +1,6 @@
 // Bundles the worker's entries with esbuild 0.28.2 into dist/worker/, with a manifest of each file's hash and the
 // commit (docs/PLANO.md 4.5): what receber.sh accepts on the VPS, and nothing else.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -26,10 +26,24 @@ await build({
   format: "esm",
   sourcemap: true,
   legalComments: "none",
-  // A bundled dependency that calls require() finds it.
-  banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+  // A bundled dependency that calls require() finds it; under a name of its own, since one may import createRequire
+  // itself (fflate does).
+  banner: {
+    js: "import { createRequire as requireOfBundle } from 'node:module'; const require = requireOfBundle(import.meta.url);",
+  },
   logLevel: "warning",
 });
+// What was bundled loads: with no database named it stops at that, and at nothing before it (a name declared twice, a
+// module that is not in the bundle), which only a run shows.
+const tried = spawnSync(process.execPath, [path.join(out, "main.mjs")], {
+  env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot },
+  encoding: "utf8",
+  timeout: 60_000,
+});
+if (!/DATABASE_URL is not set/u.test(tried.stderr)) {
+  console.error(`The worker's bundle does not load:\n${tried.stderr}`);
+  process.exit(1);
+}
 const files = fs.readdirSync(out).sort();
 const manifest = {
   commit,

@@ -3,7 +3,8 @@
 # input (a tar holding main.mjs, main.mjs.map and manifest.json, as apps/web/worker/build.mjs makes them) for one
 # environment, refuses anything else, checks every file against the manifest's hash, installs it as
 # releases/<commit>, points the environment at it and recreates the worker service alone; the office suite beside it is
-# started when it is not running (its image pinned by the compose file, never by the package). The compose file and the
+# started when it is not running (its image pinned by the compose file, never by the package). A worker that does not
+# stay up is refused and the one before it comes back; the last ten releases are kept. The compose file and the
 # env files reach the server only by the preparation step, checked by hash, never through here: a package can bring
 # no compose file, Dockerfile or volume, so the key that delivers it is worth no more than the app's own code.
 #
@@ -82,10 +83,37 @@ else
   chmod 644 "$incoming/main.mjs" "$incoming/main.mjs.map" "$incoming/manifest.json"
   mv "$incoming" "$root/releases/$commit"
 fi
-printf 'COMMIT=%s\n' "$commit" >"$root/.env.next"
-mv "$root/.env.next" "$root/.env"
-docker compose --project-directory "$root" -f "$root/compose.yml" up -d --no-deps worker
-if docker compose --project-directory "$root" -f "$root/compose.yml" config --services | grep -qx office; then
-  docker compose --project-directory "$root" -f "$root/compose.yml" up -d --no-deps office
+before="$(sed -n 's/^COMMIT=//p' "$root/.env" 2>/dev/null || true)"
+compose() { docker compose --project-directory "$root" -f "$root/compose.yml" "$@"; }
+
+# Points the environment at a release and says whether its worker stayed up: running ten seconds later, with no restart
+# of its own in between.
+run_release() {
+  printf 'COMMIT=%s\n' "$1" >"$root/.env.next"
+  mv "$root/.env.next" "$root/.env"
+  compose up -d --no-deps worker
+  local id restarts
+  id="$(compose ps -aq worker)"
+  restarts="$(docker inspect -f '{{.RestartCount}}' "$id")"
+  sleep 10
+  [ "$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' "$id")" = "running $restarts" ]
+}
+
+if ! run_release "$commit"; then
+  if [ -n "$before" ] && [ "$before" != "$commit" ] && [ -d "$root/releases/$before" ]; then
+    run_release "$before" || true
+    echo "refused: the worker of $commit does not stay up; $env_name is back at $before" >&2
+  else
+    echo "refused: the worker of $commit does not stay up" >&2
+  fi
+  rm -rf "${root:?}/releases/$commit"
+  exit 1
 fi
+if compose config --services | grep -qx office; then
+  compose up -d --no-deps office
+fi
+# The ten latest releases stay, the running one always among them.
+ls -1t "$root/releases" | tail -n +11 | while read -r old; do
+  [ "$old" = "$commit" ] || rm -rf "${root:?}/releases/${old:?}"
+done
 echo "the worker of $env_name now runs $commit"
