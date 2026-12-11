@@ -14,7 +14,7 @@ import { billing, fakeBilling, providerFor } from "../../infra/billing.ts";
 import { asServer, DatabaseRefusal } from "../../infra/db.ts";
 import { message } from "../../infra/messages.ts";
 import { requestOrigin } from "../../infra/session.ts";
-import type { BillingView, SubscriptionNow } from "./queries.ts";
+import type { BillingView, CouponCheck, SubscriptionNow } from "./queries.ts";
 import { CANCEL_REASONS, CYCLES, lastChargeDay, METHODS, priceIn, providerRefusal, todayInBrasilia } from "./rules.ts";
 
 const digits = (value: string) => value.replace(/\D/gu, "");
@@ -93,12 +93,18 @@ interface Begun {
  * when a first try lost its answer), then their ids and the first charge kept. The person pays on the next screen.
  */
 export const startCheckout = stepsAction(
-  z.object({ plan: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/u), cycle: z.enum(CYCLES), method: z.enum(METHODS) }),
+  z.object({
+    plan: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/u),
+    cycle: z.enum(CYCLES),
+    method: z.enum(METHODS),
+    coupon: z.string().trim().max(40).optional(),
+  }),
   async (input, { run }) => {
     const provider = billing();
     const begun = await run(async (tx, viewer) => {
       const [row] = await tx<{ begun: Begun }[]>`
-        select api.checkout_begin(${input.plan}, ${input.cycle}, ${input.method}, ${provider.name}) as begun`;
+        select api.checkout_begin(${input.plan}, ${input.cycle}, ${input.method}, ${provider.name},
+                                  ${input.coupon || null}) as begun`;
       return { begun: row!.begun, firm: viewer.org_id! };
     });
     const { firm } = begun;
@@ -135,6 +141,15 @@ export const startCheckout = stepsAction(
     return { subscription: made.subscription_id };
   },
 );
+
+/**
+ * Tries a coupon before buying (D6; parity ID-049): what it takes off and each plan's price with it. Nothing is kept;
+ * the checkout takes the coupon again, held, when it begins.
+ */
+export const checkCoupon = action(z.object({ code: z.string().trim().min(1).max(40) }), async (input, { tx }) => {
+  const [row] = await tx<{ coupon: CouponCheck }[]>`select api.coupon_check(${input.code}) as coupon`;
+  return row!.coupon;
+});
 
 /** Gives up a checkout nobody paid (parity ID-053): ended at the provider, then here. */
 export const abandonCheckout = stepsAction(z.object({}), async (_input, { run }) => {

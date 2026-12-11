@@ -1,6 +1,7 @@
 // The work of the firm's own subscription. The provider is called before the transaction that keeps what follows; a
 // subscription made with the provider in memory (a rehearsal) has nothing at a real provider to end.
 import { providerFor } from "../../../infra/billing.ts";
+import { message } from "../../../infra/messages.ts";
 import { PermanentError, type Handler } from "../../../infra/worker/types.ts";
 
 async function endAtProvider(provider: string, id: string): Promise<void> {
@@ -27,6 +28,40 @@ export const handlers: Record<string, Handler> = {
     for (const end of ends) await endAtProvider(end.provider, end.provider_subscription_id);
     return async (tx) => {
       await tx`select worker.billing_settle(${job.key}::uuid)`;
+    };
+  },
+
+  "billing.coupon_end": async ({ job, sql }) => {
+    const [row] = await sql<
+      {
+        due: {
+          due: boolean;
+          provider: string;
+          provider_subscription_id: string | null;
+          list_cents: number;
+          cycle: "monthly" | "yearly";
+          plan_name: string;
+        } | null;
+      }[]
+    >`
+      select worker.billing_coupon_due(${job.key}::uuid) as due`;
+    const due = row?.due;
+    if (due?.due && due.provider_subscription_id && due.provider !== "fake") {
+      const done = await providerFor(due.provider).changeValue(
+        due.provider_subscription_id,
+        due.list_cents,
+        message("escritorio.invoice_description", {
+          plan: due.plan_name,
+          cycle: message(`escritorio.cycle.${due.cycle}`) ?? due.cycle,
+        }) ?? due.plan_name,
+      );
+      if (!done.ok) {
+        if (done.code === "refused") throw new PermanentError(`provider_${done.detail ?? "refused"}`);
+        throw new Error(`provider_${done.code}`);
+      }
+    }
+    return async (tx) => {
+      await tx`select worker.billing_coupon_end(${job.key}::uuid)`;
     };
   },
 

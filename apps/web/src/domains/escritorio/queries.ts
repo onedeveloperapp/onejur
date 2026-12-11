@@ -30,6 +30,25 @@ export interface SubscriptionNow {
   created_at: string;
   provider: "asaas" | "fake";
   provider_subscription_id: string | null;
+  /** The coupon it took while its discount runs (D6), else null. */
+  coupon: CouponNow | null;
+}
+
+export interface CouponNow {
+  code: string;
+  /** The plan's price without the coupon, which comes back when the discount ends. */
+  list_cents: number;
+  /** The discounted charges still to come: null for every one, 0 for none (the plan's price from the next charge). */
+  charges_left: number | null;
+}
+
+/** A coupon tried at the checkout (D6): what it takes off, for how many charges, and each plan's price with it. */
+export interface CouponCheck {
+  code: string;
+  percent: number | null;
+  amount_cents: number | null;
+  charges: number | null;
+  plans: { key: string; monthly_cents: number | null; yearly_cents: number | null }[];
 }
 
 export interface Charge {

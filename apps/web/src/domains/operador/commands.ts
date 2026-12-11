@@ -143,6 +143,32 @@ export const savePlan = operatorAction(
   },
 );
 
+/**
+ * Writes a coupon (D6; parity ID-056): its code, a percent or an amount in cents off, the plans it names (none: every
+ * plan), the charges it holds for, the most uses, the moment it ends (each none: no limit), whether it is switched on,
+ * and why.
+ */
+export const saveCoupon = operatorAction(
+  z.object({
+    code: z.string().trim().min(1).max(40),
+    percent: z.number().int().min(1).max(99).nullable(),
+    amount: cents,
+    plans: z.array(z.string().regex(/^[a-z][a-z0-9_]{1,30}$/u)).max(50),
+    charges: z.number().int().min(1).max(60).nullable(),
+    maxUses: z.number().int().min(1).max(100_000).nullable(),
+    until: z.iso.datetime({ offset: true }).nullable(),
+    active: z.boolean(),
+    note,
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`
+      select admin.save_coupon(${input.code}, ${input.percent}, ${input.amount}, ${input.plans}::text[],
+                               ${input.charges}, ${input.maxUses}, ${input.until}, ${input.active},
+                               ${input.note}) as outcome`;
+    return { outcome: row?.outcome ?? "unchanged" };
+  },
+);
+
 /** Gives a firm a plan as a courtesy, until a moment or with no end, with a note (parity ID-056; D5). */
 export const giveCourtesy = operatorAction(
   z.object({

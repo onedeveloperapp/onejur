@@ -246,6 +246,11 @@ async function BillingCard({ account }: { account: FirmAccount }) {
                   {t("dossier.sub_paid_through", { day: day(`${sub.paid_through}T12:00:00Z`) })}
                 </span>
               ) : null}
+              {sub.coupon_code ? (
+                <span className="text-text-muted block text-sm">
+                  {t("dossier.sub_coupon", { code: sub.coupon_code })}
+                </span>
+              ) : null}
               {sub.provider === "fake" ? (
                 <span className="text-text-muted block text-sm">{t("dossier.sub_simulated")}</span>
               ) : null}

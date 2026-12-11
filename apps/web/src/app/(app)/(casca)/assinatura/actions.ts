@@ -9,11 +9,14 @@ import {
   abandonCheckout,
   cancelSubscription,
   changePlan,
+  checkCoupon,
   saveBillingProfile,
   simulateBilling,
   startCheckout,
   undoCancel,
+  billingWords as t,
 } from "../../../../domains/escritorio/index.ts";
+import { couponDiscount, couponSpan, pricePer } from "./plan-words.ts";
 
 function text(form: FormData, name: string): string {
   const value = form.get(name);
@@ -56,6 +59,46 @@ async function saveProfile(form: FormData): Promise<string | null> {
   return saved.code;
 }
 
+/** A coupon tried at the checkout, said as the form shows it: what it gives and each plan's price with it. */
+export interface CouponState {
+  code: string | null;
+  coupon: {
+    code: string;
+    summary: string;
+    /** The price with the coupon of each plan it covers, by cycle ("R$ 449,10 por mês"); a plan it misses is absent. */
+    prices: Record<string, { monthly: string | null; yearly: string | null }>;
+    /** Whether the discount ends after some charges, so the plan's own price is said after it. */
+    limited: boolean;
+  } | null;
+}
+
+/** Tries a coupon before buying (D6): nothing is kept, the checkout takes it again when it begins. */
+export async function checkCouponAction(code: string): Promise<CouponState> {
+  const checked = await checkCoupon({ code });
+  if (!checked.ok) return { code: checked.code === "invalid" ? "coupon_not_found" : checked.code, coupon: null };
+  const c = checked.data;
+  const prices: Record<string, { monthly: string | null; yearly: string | null }> = {};
+  for (const plan of c.plans) {
+    prices[plan.key] = {
+      monthly: plan.monthly_cents ? pricePer(plan.monthly_cents, "monthly") : null,
+      yearly: plan.yearly_cents ? pricePer(plan.yearly_cents, "yearly") : null,
+    };
+  }
+  return {
+    code: null,
+    coupon: {
+      code: c.code,
+      summary: t("coupon.summary", {
+        code: c.code,
+        discount: couponDiscount(c.percent, c.amount_cents),
+        span: couponSpan(c.charges),
+      }),
+      prices,
+      limited: c.charges !== null,
+    },
+  };
+}
+
 /** Who pays, from the side panel of "Plano e pagamentos". */
 export async function savePayerAction(_previous: FormState, form: FormData): Promise<FormState> {
   const code = await saveProfile(form);
@@ -72,6 +115,7 @@ export async function checkoutAction(_previous: FormState, form: FormData): Prom
     plan: text(form, "plan"),
     cycle: text(form, "cycle"),
     method: text(form, "method"),
+    coupon: text(form, "coupon").trim() || undefined,
   });
   fresh();
   if (!started.ok) return { code: started.code === "invalid" ? "choose_plan" : started.code, done: false };

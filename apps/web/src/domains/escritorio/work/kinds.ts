@@ -38,4 +38,15 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 6,
     backoffSeconds: [60, 300, 900, 3600],
   },
+  {
+    // A coupon gave all its discounted charges (E: worker.billing_event, when the last of them is paid; D6): the plan's
+    // price is given to the provider for the next charges, then kept here. Keyed by the subscription.
+    kind: "billing.coupon_end",
+    lane: "external",
+    trigger: "E",
+    reconciler: "worker.reconcile_billing_coupon_end",
+    leaseSeconds: 60,
+    maxAttempts: 6,
+    backoffSeconds: [60, 300, 900, 3600],
+  },
 ];

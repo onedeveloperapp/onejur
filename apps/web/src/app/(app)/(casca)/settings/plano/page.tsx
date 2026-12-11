@@ -20,6 +20,7 @@ import {
   type BillingView,
   type Charge,
   type PlanNow,
+  type CouponNow,
   type SubscriptionNow,
 } from "../../../../../domains/escritorio/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
@@ -123,7 +124,12 @@ function subscriptionActs(sub: SubscriptionNow, billing: BillingView): MenuAct[]
         key: "change",
         label: t("sub.change"),
         title: t("sub.change_title"),
-        line: t("sub.change_line", { date: billingDay(sub.paid_through) }),
+        line: [
+          t("sub.change_line", { date: billingDay(sub.paid_through) }),
+          sub.coupon ? t("sub.change_coupon", { code: sub.coupon.code }) : null,
+        ]
+          .filter(Boolean)
+          .join(" "),
         choose: { label: t("sub.change_choose"), options: others, value: others[0]!.value },
         confirm: t("sub.change"),
         run: changePlanAction,
@@ -150,11 +156,27 @@ function subscriptionActs(sub: SubscriptionNow, billing: BillingView): MenuAct[]
   return acts;
 }
 
+/** The coupon a subscription runs with (D6), by the discounted charges still to come. */
+function couponFact(coupon: CouponNow): string {
+  const left = coupon.charges_left;
+  if (left === null) return t("sub.coupon_all", { code: coupon.code });
+  if (left === 0) return t("sub.coupon_none", { code: coupon.code });
+  return left === 1
+    ? t("sub.coupon_one", { code: coupon.code })
+    : t("sub.coupon_many", { code: coupon.code, count: left });
+}
+
 function SubscriptionFacts({ sub }: { sub: SubscriptionNow }) {
   return (
     <dl className="grid gap-4 sm:grid-cols-2">
       <Fact label={t("sub.plan")}>{sub.plan_name}</Fact>
       <Fact label={t("sub.value")}>{pricePer(sub.value_cents, sub.cycle)}</Fact>
+      {sub.coupon ? (
+        <>
+          <Fact label={t("sub.coupon")}>{couponFact(sub.coupon)}</Fact>
+          <Fact label={t("sub.list")}>{pricePer(sub.coupon.list_cents, sub.cycle)}</Fact>
+        </>
+      ) : null}
       <Fact label={t("sub.method")}>{t(`method.${sub.method}`)}</Fact>
       {sub.status === "active" && !sub.cancel_at && sub.paid_through ? (
         <Fact label={t("sub.next")}>{billingDay(sub.paid_through)}</Fact>

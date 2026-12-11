@@ -165,6 +165,8 @@ export interface FirmAccount {
       cancel_at: string | null;
       provider: "asaas" | "fake";
       created_at: string;
+      /** The coupon it runs with while its discount lasts (D6). */
+      coupon_code: string | null;
     } | null;
     courtesy: { plan_key: string; until: string | null; note: string; given_at: string } | null;
   };
@@ -313,11 +315,33 @@ export interface BillingPlan {
   floor: boolean;
 }
 
-/** Every plan, on sale or not, as the operator writes them (parity ID-047, ID-056). */
-export async function readBillingPlans(claims: Claims): Promise<{ viewer: Viewer; plans: BillingPlan[] }> {
+/** A coupon as the operator writes it (D6; parity ID-056), with how many uses it has. */
+export interface BillingCoupon {
+  code: string;
+  percent: number | null;
+  amount_cents: number | null;
+  /** The plans it names, or null for every plan. */
+  plans: string[] | null;
+  charges: number | null;
+  max_uses: number | null;
+  valid_until: string | null;
+  active: boolean;
+  note: string;
+  created_at: string;
+  uses: number;
+}
+
+/** Every plan, on sale or not, and every coupon, as the operator writes them (parity ID-047, ID-056; D6). */
+export async function readBillingPlans(
+  claims: Claims,
+): Promise<{ viewer: Viewer; plans: BillingPlan[]; coupons: BillingCoupon[] }> {
   const { viewer, results } = await operatorRead(
     claims,
-    (tx) => [tx<{ plans: BillingPlan[] }[]>`select admin.billing_plans() as plans`] as const,
+    (tx) =>
+      [
+        tx<{ plans: BillingPlan[] }[]>`select admin.billing_plans() as plans`,
+        tx<{ coupons: BillingCoupon[] }[]>`select admin.billing_coupons() as coupons`,
+      ] as const,
   );
-  return { viewer, plans: results[0][0]?.plans ?? [] };
+  return { viewer, plans: results[0][0]?.plans ?? [], coupons: results[1][0]?.coupons ?? [] };
 }

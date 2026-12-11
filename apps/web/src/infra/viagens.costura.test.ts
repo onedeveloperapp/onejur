@@ -384,6 +384,13 @@ const CALLS: Record<string, Call> = {
       expect(started).toMatchObject({ ok: false, code: "plan_not_for_sale" });
     },
   },
+  "escritorio.checkCoupon": {
+    kind: "action",
+    run: async (d) => {
+      const checked = (await fn(d, "escritorio.checkCoupon")({ code: "NAOEXISTE" })) as { ok: boolean; code?: string };
+      expect(checked).toMatchObject({ ok: false, code: "coupon_not_found" });
+    },
+  },
   "escritorio.simulateBilling": {
     kind: "action",
     run: async (d) => {
@@ -606,6 +613,26 @@ const CALLS: Record<string, Call> = {
         onSale: true,
         limits: { assentos_max: 2 },
         position: 1,
+      })) as { ok: boolean; code?: string };
+      expect(saved).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.saveCoupon": {
+    kind: "action",
+    run: async (d) => {
+      const saved = (await fn(
+        d,
+        "operador.saveCoupon",
+      )({
+        code: "ENSAIO10",
+        percent: 10,
+        amount: null,
+        plans: [],
+        charges: 3,
+        maxUses: null,
+        until: null,
+        active: true,
+        note: "Cupom de ensaio",
       })) as { ok: boolean; code?: string };
       expect(saved).toMatchObject({ ok: false, code: "not_operator" });
     },

@@ -27,7 +27,7 @@ import { PageHeader } from "../../../../ui/page-header.tsx";
 import { abandonAction } from "./actions.ts";
 import { CheckoutForm, type CheckoutPlan, type CheckoutWords, type PayerValues } from "./checkout-form.tsx";
 import { PayPanel } from "./pay-parts.tsx";
-import { limitsOf, pricePer } from "./plan-words.ts";
+import { couponSpan, limitsOf, pricePer } from "./plan-words.ts";
 
 export const metadata = { title: t("checkout.title") };
 
@@ -44,6 +44,11 @@ const PAYER_CODES = [
   "already_subscribed",
   "checkout_open",
   "conflict",
+  "coupon_not_found",
+  "coupon_expired",
+  "coupon_used_up",
+  "coupon_no_plan",
+  "coupon_not_for_plan",
   "provider_unavailable",
   "provider_refused",
   "provider_not_found",
@@ -73,6 +78,14 @@ function checkoutWords(): CheckoutWords {
       phone: t("payer.phone"),
     },
     documentInvalid: t("error.document_invalid"),
+    coupon: {
+      label: t("checkout.coupon"),
+      apply: t("checkout.coupon_apply"),
+      applying: t("checkout.coupon_applying"),
+      remove: t("checkout.coupon_remove"),
+      notHere: t("coupon.not_here"),
+      then: t("coupon.then", { price: "{price}" }),
+    },
     go: t("checkout.go"),
     going: t("checkout.going"),
     failed: t("error.failed"),
@@ -139,6 +152,17 @@ function Waiting({ sub, billing }: { sub: SubscriptionNow; billing: BillingView 
           per: t(`per.${sub.cycle}`),
         })}
       </p>
+      {sub.coupon ? (
+        <p className="text-text-secondary-dark -mt-2 text-sm">
+          {sub.coupon.charges_left === null
+            ? t("pay.coupon", { code: sub.coupon.code, span: couponSpan(null) })
+            : t("pay.coupon_then", {
+                code: sub.coupon.code,
+                span: couponSpan(sub.coupon.charges_left),
+                price: pricePer(sub.coupon.list_cents, sub.cycle),
+              })}
+        </p>
+      ) : null}
       <PayPanel sub={sub} charge={billing.open_charge ?? null} />
       <div className="border-grey-100 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         {sub.checkout_expires_at ? (

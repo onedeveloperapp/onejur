@@ -3,7 +3,7 @@
 // The operator writes a plan (parity ID-047, ID-056): the prices typed in reais ("499,00") become cents here, the
 // limits the form does not show are kept as they were, and admin refuses anyone who is not an operator at aal2.
 import { revalidatePath } from "next/cache";
-import { savePlan } from "../../../../domains/operador/index.ts";
+import { saveCoupon, savePlan } from "../../../../domains/operador/index.ts";
 
 export interface PlanFormState {
   code: string | null;
@@ -50,6 +50,54 @@ export async function savePlanAction(_previous: PlanFormState, form: FormData): 
     onSale: form.get("onSale") === "on",
     limits: { ...kept, assentos_max: seats },
     position,
+  });
+  if (!saved.ok) return { code: saved.code, outcome: null };
+  revalidatePath("/admin/cobranca");
+  return { code: null, outcome: saved.data.outcome };
+}
+
+/**
+ * The operator writes a coupon (D6; parity ID-056): a percent or reais off, the plans ticked (none: every plan), the
+ * charges it holds for, the most uses and the last day (each blank: no limit), whether it is on, and why. The last day
+ * is a day in Brasília, kept to its last second.
+ */
+export async function saveCouponAction(_previous: PlanFormState, form: FormData): Promise<PlanFormState> {
+  const kind = text(form, "kind");
+  const value = text(form, "value");
+  let percent: number | null = null;
+  let amount: number | null = null;
+  if (kind === "percent") {
+    const typedPercent = value.replace(/%|\s/gu, "");
+    if (!/^\d{1,2}$/u.test(typedPercent) || Number(typedPercent) < 1)
+      return { code: "discount_invalid", outcome: null };
+    percent = Number(typedPercent);
+  } else {
+    const typedAmount = cents(value);
+    if (!typedAmount) return { code: "discount_invalid", outcome: null };
+    amount = typedAmount;
+  }
+  const charges = text(form, "charges");
+  const chargesCount = charges === "" ? null : whole(charges);
+  if (chargesCount === undefined || chargesCount === 0 || (chargesCount ?? 0) > 60) {
+    return { code: "charges_invalid", outcome: null };
+  }
+  const uses = text(form, "maxUses").replace(/\./gu, "");
+  const usesCount = uses === "" ? null : whole(uses);
+  if (usesCount === undefined || usesCount === 0 || (usesCount ?? 0) > 100_000) {
+    return { code: "uses_invalid", outcome: null };
+  }
+  const day = text(form, "until");
+  if (day !== "" && !/^\d{4}-\d{2}-\d{2}$/u.test(day)) return { code: "until_invalid", outcome: null };
+  const saved = await saveCoupon({
+    code: text(form, "code").toUpperCase(),
+    percent,
+    amount,
+    plans: form.getAll("plans").filter((plan): plan is string => typeof plan === "string"),
+    charges: chargesCount,
+    maxUses: usesCount,
+    until: day === "" ? null : `${day}T23:59:59-03:00`,
+    active: form.get("active") === "on",
+    note: text(form, "note"),
   });
   if (!saved.ok) return { code: saved.code, outcome: null };
   revalidatePath("/admin/cobranca");
