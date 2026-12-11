@@ -62,8 +62,11 @@ export function SetupWizard({
   /** The step on screen, the flow's own: the flow opens where something is missing. */
   index: number;
   onIndexChange: (next: number) => void;
-  /** After the last step's primary went through. */
-  onComplete: () => void | Promise<void>;
+  /**
+   * After the last step's primary went through. A flow whose last step ends it in its own act (it saves and then answers,
+   * with what that save returned in hand) leaves this out.
+   */
+  onComplete?: () => void | Promise<void>;
   /** "Continuar depois": it saves what is complete in the step, then the flow sets the setup aside. */
   later?: { label: string; run: () => void | Promise<void> };
   words: WizardWords;
@@ -103,6 +106,7 @@ export function SetupWizard({
     if (acting || !canAdvance) return;
     if (!(await run(step.onPrimary))) return;
     if (isLast) {
+      if (!onComplete) return;
       setActing(true);
       try {
         await onComplete();

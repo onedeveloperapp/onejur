@@ -187,6 +187,12 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
   // Step "Como trabalha": the firm's own areas, and one typed and not yet included.
   const [own, setOwn] = useState<string[]>(data.areas.own);
   const [ownDraft, setOwnDraft] = useState("");
+  // The states follow what the page reads (the registrations and the office saved in the steps before, then the
+  // answer) until the person changes one; from then on they are the person's.
+  const [states, setStates] = useState<string[] | null>(null);
+  const shownStates = states ?? data.operation.states;
+  const toggleState = (uf: string, on: boolean) =>
+    setStates(on ? [...new Set([...shownStates, uf])] : shownStates.filter((item) => item !== uf));
 
   // Step "Equipe": the answer that opens the rest, and an invitation made in place.
   const [worksAlone, setWorksAlone] = useState<boolean | null>(data.team.worksAlone);
@@ -286,18 +292,20 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
     return settle("equipe", await saveTeamAction({ worksAlone, controladoria: yesNo(sent, "controladoria"), signers }));
   };
 
-  const finish = async () => {
-    if (!hasWhatsapp) {
+  // The end of the setup, run by the last step's own press right after its save: it is told whether the WhatsApp is
+  // in place by that save, never by the screen as it was when the press began.
+  const finish = async (whatsapp: boolean): Promise<boolean> => {
+    if (!whatsapp) {
       setIndex(keys.indexOf("voce"));
-      refuse("voce", "whatsapp_required", "whatsapp");
-      return;
+      return refuse("voce", "whatsapp_required", "whatsapp");
     }
     const state = await answerSetupAction(data.kind);
     if (state.code) {
       setRefusals((current) => ({ ...current, [keys[keys.length - 1] as SetupStepKey]: state }));
-      return;
+      return false;
     }
     router.push("/inicio");
+    return true;
   };
 
   const findCep = (cep: string) =>
@@ -358,7 +366,8 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
       hint: w("setup.you_hint"),
       done: data.done.voce,
       busyLabel: w("setup.working"),
-      onPrimary: (form) => saveYou(form, false),
+      // A successful save of this step put the WhatsApp in place: when it is the last step, it ends the setup.
+      onPrimary: async (form) => (await saveYou(form, false)) && (firm ? true : finish(true)),
       onLeave: (form) => saveYou(form, true),
       content: (
         <>
@@ -622,12 +631,18 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
             <Legend>{w("setup.where_legend")}</Legend>
             <fieldset className="flex flex-col gap-2">
               <legend className="text-text-primary mb-1 text-sm font-semibold">{w("setup.states")}</legend>
-              {data.operation.suggested ? (
+              {data.operation.suggested && states === null ? (
                 <p className="text-text-muted text-sm">{w("setup.states_from_oab")}</p>
               ) : null}
               <div className="flex flex-wrap gap-1.5">
                 {data.ufs.map((uf) => (
-                  <ToggleChip key={uf} name="states" value={uf} defaultChecked={data.operation.states.includes(uf)}>
+                  <ToggleChip
+                    key={uf}
+                    name="states"
+                    value={uf}
+                    checked={shownStates.includes(uf)}
+                    onChange={(event) => toggleState(uf, event.target.checked)}
+                  >
                     {uf}
                   </ToggleChip>
                 ))}
@@ -711,7 +726,7 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
       hint: w("setup.team_hint"),
       done: data.done.equipe,
       busyLabel: w("setup.working"),
-      onPrimary: (form) => saveTeam(form, false),
+      onPrimary: async (form) => (await saveTeam(form, false)) && finish(hasWhatsapp),
       onLeave: (form) => saveTeam(form, true),
       content: (
         <>
@@ -844,7 +859,6 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
         setIndex(next);
         window.scrollTo({ top: 0 });
       }}
-      onComplete={finish}
       later={
         hasLater
           ? {

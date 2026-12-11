@@ -1086,3 +1086,13 @@ Canais (F4), a marca e o papel timbrado entram nos seus encaixes quando forem fe
 - **O início**: para quem gerencia, "Deixe o escritório pronto" com o progresso, cada passo que falta levando ao seu
   passo e, no fim, "O OneJur espera o primeiro caso", dito como trabalho do OneJur; a lista ao lado não repete essas
   linhas. Em `/equipe`, quem decide marca ou tira quem assina na linha da pessoa, que mostra "Assina".
+- **A caminhada ao vivo** no projeto de desenvolvimento, uma titular, um advogado e uma atendente inventados, apagados no
+  fim, 38 conferências: o início abre o passo a passo no passo que falta; o WhatsApp em branco é recusado ao lado do
+  campo; o Continuar grava o WhatsApp, a OAB e quem assina; voltar e andar pela lista não perdem nada; o CEP preenche a
+  rua; os estados vêm marcados pela OAB e pelo endereço; as áreas, a digitada e a tirada, e a operação gravadas; o
+  convite feito no passo com o link para copiar; o Concluir pede a resposta da equipe e abre o início, que diz que o
+  OneJur espera o primeiro caso; um endereço tirado depois volta à lista com "3 de 4 prontos" e abre o seu passo; em
+  `/equipe` a titular tira o advogado de quem assina; o advogado responde o seu no celular, sem rolar para o lado; a
+  atendente tem o número errado recusado. Ela achou dois defeitos, corrigidos antes do fim: os estados ficavam em
+  branco quando a OAB e o endereço eram dados nos passos de antes, e quem dava o WhatsApp no último passo voltava a ele
+  com "Escreva o número"; a lição geral foi para a skill `product-screen`.
