@@ -936,6 +936,20 @@ const CALLS: Record<string, Call> = {
       expect(asked.ok).toBe(false);
     },
   },
+  // The reading of a document: a file that does not exist is refused inside the command's one transaction; the
+  // reading of another firm (or none) is read in the loader's one.
+  "ia.requestReading": {
+    kind: "action",
+    run: async (d) => {
+      const asked = (await fn(d, "ia.requestReading")({ fileId: randomUUID(), reading: "identity" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(asked).toMatchObject({ ok: false, code: "file_not_found" });
+    },
+  },
+  "ia.readDocumentRead": { kind: "loader", run: (d, who) => fn(d, "ia.readDocumentRead")(who, randomUUID()) },
+  "ia.readingWords": none("ia.readingWords"),
   "ia.inForce": none("ia.inForce", { versions: [] }, null),
   "ia.schemaLost": none("ia.schemaLost", { type: "object" }, { type: "object" }),
   "ia.lostAgainstInForce": none("ia.lostAgainstInForce", { versions: [] }, { type: "object" }),

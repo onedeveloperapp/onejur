@@ -14,7 +14,8 @@
     "./schema": "./src/schema.ts",
     "./run": "./src/run.ts",
     "./fake": "./src/fake.ts",
-    "./providers/anthropic": "./src/providers/anthropic.ts"
+    "./providers/anthropic": "./src/providers/anthropic.ts",
+    "./providers/gemini": "./src/providers/gemini.ts"
   },
   "scripts": {
     "test": "node --experimental-strip-types --test src/contract.test.ts src/run.test.ts"

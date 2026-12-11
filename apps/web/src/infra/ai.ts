@@ -1,8 +1,9 @@
 // The AI layer's executor in the app (docs/PLANO.md 4.7; parity IA-001 to IA-003): @onejur/ai's run, with its store
 // over the database's definer functions (worker.ai_reserve, worker.ai_version, worker.ai_finish; grants/ai/executor.sql)
-// and its providers: Anthropic with ANTHROPIC_API_KEY, or, where AI_FAKE_PROVIDER=1 outside production, the stand-in
-// that answers every task from its version's schema, recorded under the model "fake". A version whose provider this
-// environment does not have fails recorded as provider_not_configured: another provider is never put in its place.
+// and its providers: Anthropic with ANTHROPIC_API_KEY, Gemini with GEMINI_API_KEY (what a model hears, D26), or, where
+// AI_FAKE_PROVIDER=1 outside production, the stand-in that answers every task from its version's schema, recorded
+// under the model "fake". A version whose provider this environment does not have fails recorded as
+// provider_not_configured: another provider is never put in its place.
 // This module alone reads the key and never hands it out; the run is never given a database client (rule 5).
 import {
   type AiProviderName,
@@ -19,6 +20,7 @@ import {
 } from "@onejur/ai";
 import { FakeChatProvider } from "@onejur/ai/fake";
 import { AnthropicProvider } from "@onejur/ai/providers/anthropic";
+import { GeminiProvider } from "@onejur/ai/providers/gemini";
 import type { Sql } from "postgres";
 import { isProduction, standIn } from "./stand-in.ts";
 import { DeferError, type JobContext } from "./worker/types.ts";
@@ -124,6 +126,7 @@ export class SqlRunStore implements RunStore {
 
 const shared = globalThis as typeof globalThis & { __onejurFakeAi?: FakeChatProvider };
 let anthropic: AnthropicProvider | null = null;
+let gemini: GeminiProvider | null = null;
 
 /** The stand-in, one per process, or null where it is not allowed. */
 export function fakeAi(): FakeChatProvider | null {
@@ -149,8 +152,10 @@ export function aiProvider(name: AiProviderName): ChatProvider | null {
     anthropic ??= new AnthropicProvider({ apiKey });
     return anthropic;
   }
-  // Gemini waits for D26: no provider is built for it.
-  return null;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  gemini ??= new GeminiProvider({ apiKey });
+  return gemini;
 }
 
 /**
@@ -160,7 +165,10 @@ export function aiProvider(name: AiProviderName): ChatProvider | null {
  */
 export async function announceAiKeys(sql: Sql): Promise<boolean> {
   if (!isProduction()) return false;
-  const keys = { anthropic: Boolean(process.env.ANTHROPIC_API_KEY?.trim()), gemini: false };
+  const keys = {
+    anthropic: Boolean(process.env.ANTHROPIC_API_KEY?.trim()),
+    gemini: Boolean(process.env.GEMINI_API_KEY?.trim()),
+  };
   await sql`select worker.ai_provider_keys(${sql.json(keys)}::jsonb)`;
   return true;
 }

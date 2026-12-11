@@ -11,6 +11,7 @@
     "documents/src/**/*.ts",
     "email/src/**/*.ts",
     "fields/src/**/*.ts",
+    "rules/src/**/*.ts",
     "storage/src/**/*.ts"
   ]
 }

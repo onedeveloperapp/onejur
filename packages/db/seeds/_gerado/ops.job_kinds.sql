@@ -2,6 +2,7 @@
 -- declarations, never this file. A kind no longer declared stays in the table; the worker never reserves it.
 insert into ops.job_kinds (kind, lane, trigger, reconciler, source, module_key, lease_seconds, max_attempts, backoff_seconds, per_firm_cap) values
   ('ai.check', 'ai-interactive', 'E', 'worker.reconcile_ai_check()'::regprocedure, null, null, 120, 2, '{60}', null),
+  ('ai.document_read', 'ai-interactive', 'E', 'worker.reconcile_document_read()'::regprocedure, null, null, 120, 3, '{5,30}', null),
   ('ai.output_retention', 'maintenance', 'P', null, null, null, 300, 3, '{600,3600}', null),
   ('ai.provider_check', 'maintenance', 'E', 'worker.reconcile_ai_provider_check()'::regprocedure, null, null, 60, 3, '{60,300}', null),
   ('ai.quota_lines', 'maintenance', 'P', null, null, null, 120, 3, '{600,3600}', null),

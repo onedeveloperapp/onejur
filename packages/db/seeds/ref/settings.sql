@@ -71,3 +71,7 @@ insert into ref.settings (key, value) values
   ('alert_ai_provider_down', '1'::jsonb),
   ('alert_ai_provider_up', '1'::jsonb)
 on conflict (key) do nothing;
+
+-- The reading of a document to start a registration (parity IA-064): how many a firm asks in a day of Brasília.
+insert into ref.settings (key, value) values ('document_reads_per_day', '200'::jsonb)
+on conflict (key) do nothing;

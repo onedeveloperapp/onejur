@@ -4,13 +4,17 @@
 // platform's account is deferred without spending its attempt, the provider marked down and its check asked; the
 // answer of a firm that has a person decide comes back waiting for one, with its line of attention; and the output
 // contract of every task in force is met by the stand-in's answer (lesson of 0294); and the executor's check the
-// operator asked for runs in the firm its row names, by the domain's own handler, and finishes its row once.
+// operator asked for runs in the firm its row names, by the domain's own handler, and finishes its row once; and a
+// document a person sent is read with its bytes attached, and its row keeps only what passed the form's checks.
 import { FakeChatProvider } from "@onejur/ai/fake";
+import { FakeObjectStore } from "@onejur/storage/fake";
+import { randomUUID } from "node:crypto";
 import { forgetVersions, missingRequired, runTask } from "@onejur/ai";
 import postgres, { type Sql } from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { handlers as iaHandlers } from "../domains/ia/work/handlers.ts";
 import { runForJob, setAiProviders, SqlRunStore } from "./ai.ts";
+import { replaceObjectStore } from "./storage.ts";
 import { startWorker, type RunningWorker } from "./worker/runtime.ts";
 import type { WorkerKind } from "./worker/types.ts";
 
@@ -52,8 +56,9 @@ describe.skipIf(!url)("the AI executor", () => {
   afterEach(async () => {
     for (const worker of running.splice(0)) await worker.stop(5_000).catch(() => {});
     setAiProviders(null);
+    replaceObjectStore(null);
     await admin`update ai.provider_health set down_since = null, last_code = null`;
-    await admin`delete from ops.jobs where kind in ('tests.leitura', 'ai.provider_check', 'ai.check')`;
+    await admin`delete from ops.jobs where kind in ('tests.leitura', 'ai.provider_check', 'ai.check', 'ai.document_read')`;
   });
 
   afterAll(async () => {
@@ -126,6 +131,114 @@ describe.skipIf(!url)("the AI executor", () => {
     );
     expect(row).toEqual({ status: "done", run_org: firmB, run_task: "plataforma.verificacao" });
     expect(fake.calls.length).toBe(1);
+  });
+
+  it("reads a document with its bytes attached, and keeps only what passed the form's checks", async () => {
+    const handler = iaHandlers["ai.document_read"];
+    if (!handler) throw new Error("ai.document_read has no handler");
+    // An invented person: the CPF's check digit is wrong on purpose, so the rule leaves it out.
+    fake = new FakeChatProvider("anthropic", () => ({
+      confere_tipo: "sim",
+      tipo_identificado: "RG",
+      legivel: true,
+      nome_no_documento: "MARIA DA SILVA",
+      dados_lidos: {
+        nome_completo: "Maria da Silva",
+        cpf: "529.982.247-24",
+        data_nascimento: "1990-04-30",
+        nacionalidade: "Brasileira",
+        cep: "",
+        logradouro: "",
+        numero: "",
+        complemento: "",
+        bairro: "",
+        cidade: "",
+        uf: "",
+      },
+      trechos: [],
+      observacoes: "",
+    }));
+    setAiProviders(() => fake);
+    // A firm of its own, so its run counts in no other test's day.
+    const [person] = await admin<{ id: string }[]>`select tests.person('ia.leitura') as id`;
+    const [firm] = await admin<{ id: string }[]>`select tests.firm('Escritório IA Leitura', ${person!.id}) as id`;
+    const firmC = firm!.id;
+    const store = new FakeObjectStore();
+    replaceObjectStore(() => store);
+    const bytes = new TextEncoder().encode("%PDF-1.4 um documento de teste");
+    const file = async (state: "stored" | "rejected") => {
+      const id = randomUUID();
+      const path = `org/${firmC}/reading/${id}`;
+      await admin`
+        insert into docs.files (id, org_id, bucket, path, purpose, name, mime, bytes, sha256, state, measured_at,
+          rejected_reason, finished_at)
+        values (${id}, ${firmC}, 'firm-files', ${path}, 'reading', 'rg.pdf', 'application/pdf', ${bytes.length},
+          ${state === "stored" ? "b".repeat(64) : null}, ${state}, now(),
+          ${state === "rejected" ? "type_not_allowed" : null}, now())`;
+      if (state === "stored") store.place(path, bytes, "application/pdf");
+      const [read] = await admin<{ id: string }[]>`
+        insert into ai.document_reads (org_id, file_id, reading) values (${firmC}, ${id}, 'identity') returning id`;
+      await admin`select private.enqueue('ai.document_read', ${read!.id}, ${firmC}, '{}'::jsonb)`;
+      return read!.id;
+    };
+    running.push(
+      await startWorker({
+        process: "t-ia-leitura",
+        lanes: ["ai-interactive"],
+        kinds: [
+          {
+            kind: "ai.document_read",
+            lane: "ai-interactive",
+            trigger: "E",
+            leaseSeconds: 60,
+            maxAttempts: 3,
+            backoffSeconds: [1],
+            handler,
+          },
+        ],
+        work,
+        session,
+        tickMs: 60_000,
+      }),
+    );
+    const good = await file("stored");
+    const bad = await file("rejected");
+    const rowOf = async (id: string) => {
+      const [found] = await admin<
+        {
+          status: string;
+          code: string | null;
+          result: { person?: unknown; matches?: boolean } | null;
+          run_task: string | null;
+          subject: string | null;
+        }[]
+      >`
+        select d.status, d.code, d.result, r.task as run_task, r.subject_type as subject
+        from ai.document_reads d left join ai.runs r on r.id = d.run_id where d.id = ${id}`;
+      return found;
+    };
+    const done = await until(
+      () => rowOf(good),
+      (found) => found?.status !== "waiting",
+    );
+    expect(done).toMatchObject({ status: "done", code: null, run_task: TASK, subject: "document_read" });
+    expect(done?.result?.matches).toBe(true);
+    expect(done?.result?.person).toEqual({
+      values: { full_name: "Maria da Silva", birth_date: "1990-04-30", nationality: "brasileira" },
+      read: ["full_name", "birth_date", "nationality"],
+    });
+    const failed = await until(
+      () => rowOf(bad),
+      (found) => found?.status !== "waiting",
+    );
+    expect(failed).toMatchObject({ status: "failed", code: "type_not_allowed", run_task: null });
+    expect(fake.calls.length).toBe(1);
+    const [message] = fake.calls[0]!.messages;
+    expect(message?.content).toMatch(/^Tipo de documento que foi dito: documento de identidade/u);
+    expect(message?.attachments?.[0]).toMatchObject({ kind: "document", mime: "application/pdf" });
+    expect(Buffer.from(message?.attachments?.[0]?.dataBase64 ?? "", "base64").toString()).toBe(
+      "%PDF-1.4 um documento de teste",
+    );
   });
 
   it("takes at most two trips to the ledger once the version is in memory, and records the run priced by model", async () => {

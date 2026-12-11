@@ -7,6 +7,7 @@ import {
   identityWords as t,
   readFirmProfile,
 } from "../../../../../domains/identidade/index.ts";
+import { readingWords } from "../../../../../domains/ia/index.ts";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
@@ -52,6 +53,11 @@ function officeWords(): OfficeWords {
     saving: t("settings.saving"),
     failed: identityRefusal("failed"),
     errors: identityRefusals(REFUSALS),
+    reading: { choose: t("firm.read_choose"), lead: t("firm.read_lead"), ...readingWords() },
+    readFilled: t("firm.read_filled"),
+    readNotMatch: t("firm.read_not_match"),
+    readNothing: t("firm.read_nothing"),
+    readMark: t("firm.read_mark"),
   };
 }
 

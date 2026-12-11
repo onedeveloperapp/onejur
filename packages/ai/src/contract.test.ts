@@ -1,11 +1,13 @@
-// What any ChatProvider must do (rule 3): the stand-in and the Anthropic provider, the latter against answers recorded
-// in the shape of the Messages API, through the client's own fetch. No network, no key.
+// What any ChatProvider must do (rule 3): the stand-in, the Anthropic provider against answers recorded in the shape
+// of the Messages API, through the client's own fetch, and the Gemini provider against answers recorded in the shape
+// of generateContent. No network, no key.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { classifyAiError, providerFailureCode, StructuredOutputError } from "./errors.ts";
 import { FAKE_MODEL, FakeChatProvider } from "./fake.ts";
 import { AnthropicProvider } from "./providers/anthropic.ts";
+import { GEMINI_BASE, GeminiProvider, REASONING_ROOM } from "./providers/gemini.ts";
 import { inRequiredOrder, sampleOf, toAnthropicJsonSchema } from "./schema.ts";
 import type { CallConfig, ChatProvider, ChatUsage } from "./types.ts";
 
@@ -105,6 +107,70 @@ const anthropic = (reply: Reply) => {
   return { provider: new AnthropicProvider({ apiKey: "sk-test", fetch }), sent };
 };
 
+type GeminiReply = {
+  text?: string;
+  thought?: string;
+  finishReason?: string;
+  blockReason?: string;
+  status?: number;
+  error?: string;
+  stream?: string[];
+};
+
+const GEMINI_USAGE = {
+  promptTokenCount: 40,
+  cachedContentTokenCount: 30,
+  candidatesTokenCount: 5,
+  thoughtsTokenCount: 7,
+};
+
+/** A fetch that answers like the Gemini API, recording the address, the headers and the body it was sent. */
+function gemini(reply: GeminiReply) {
+  const sent: { url: string; key: string | null; method: string; body: Record<string, unknown> | null }[] = [];
+  const fake = (async (url: unknown, init?: RequestInit) => {
+    const headers = new Headers(init?.headers);
+    sent.push({
+      url: String(url),
+      key: headers.get("x-goog-api-key"),
+      method: init?.method ?? "GET",
+      body: init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null,
+    });
+    if (reply.status && reply.status >= 400) {
+      return new Response(JSON.stringify({ error: { code: reply.status, message: reply.error ?? "erro" } }), {
+        status: reply.status,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    if (reply.stream) {
+      const events = reply.stream.map((text, index) => {
+        const last = index === reply.stream!.length - 1;
+        const event = {
+          candidates: [{ content: { parts: [{ text }] }, ...(last ? { finishReason: "STOP" } : {}) }],
+          ...(last ? { usageMetadata: GEMINI_USAGE } : {}),
+        };
+        return `data: ${JSON.stringify(event)}\r\n\r\n`;
+      });
+      return new Response(events.join(""), { headers: { "content-type": "text/event-stream" } });
+    }
+    const parts = [
+      ...(reply.thought ? [{ text: reply.thought, thought: true }] : []),
+      ...(reply.text === undefined ? [] : [{ text: reply.text }]),
+    ];
+    return new Response(
+      JSON.stringify({
+        candidates: reply.blockReason ? [] : [{ content: { parts }, finishReason: reply.finishReason ?? "STOP" }],
+        ...(reply.blockReason ? { promptFeedback: { blockReason: reply.blockReason } } : {}),
+        usageMetadata: GEMINI_USAGE,
+        modelVersion: "gemini-3.6-flash",
+      }),
+      { headers: { "content-type": "application/json" } },
+    );
+  }) as typeof fetch;
+  return { provider: new GeminiProvider({ apiKey: "chave-de-teste", fetch: fake }), sent };
+}
+
+const geminiConfig: CallConfig = { ...config, model: "gemini-3.6-flash", effort: null };
+
 async function structured(
   provider: ChatProvider,
   cfg: CallConfig = config,
@@ -127,6 +193,7 @@ describe("any provider", () => {
   for (const [name, make] of [
     ["the stand-in", () => new FakeChatProvider()],
     ["anthropic", () => anthropic({ text: '{"tipo":"rg","certeza":0.9}' }).provider],
+    ["gemini", () => gemini({ text: '{"tipo":"rg","certeza":0.9}' }).provider],
   ] as const) {
     it(`${name}: answers an object of the schema and reports what it consumed, cache included`, async () => {
       const { answer, usage, error } = await structured(make());
@@ -217,6 +284,114 @@ describe("the Anthropic provider", () => {
     const key = await anthropic({ status: 401, error: "invalid x-api-key" }).provider.check("claude-haiku-5-5");
     assert.deepEqual(key, { ok: false, code: "provider_account" });
     assert.deepEqual(await anthropic({ text: "ok" }).provider.check("claude-haiku-5-5"), { ok: true });
+  });
+});
+
+describe("the Gemini provider", () => {
+  it("sends the key in a header, the files before the text, and the schema with room for its thinking", async () => {
+    const { provider, sent } = gemini({ text: '{"tipo":"rg","certeza":1}' });
+    const answer = await provider.generateStructured(
+      geminiConfig,
+      [
+        {
+          role: "user",
+          content: "Transcreva o áudio.",
+          attachments: [{ kind: "audio", mime: "audio/ogg", dataBase64: "T2dnUw==" }],
+        },
+      ],
+      OUTPUT,
+      () => {},
+    );
+    assert.deepEqual(answer, { tipo: "rg", certeza: 1 });
+    const call = sent[0]!;
+    assert.equal(call.url, `${GEMINI_BASE}/gemini-3.6-flash:generateContent`);
+    assert.equal(call.key, "chave-de-teste");
+    assert.ok(!call.url.includes("chave-de-teste"), "the key never goes in the address");
+    assert.deepEqual(call.body!.systemInstruction, {
+      parts: [{ text: config.systemPrompt }, { text: config.firmPrefix }],
+    });
+    assert.deepEqual(call.body!.contents, [
+      {
+        role: "user",
+        parts: [{ inlineData: { mimeType: "audio/ogg", data: "T2dnUw==" } }, { text: "Transcreva o áudio." }],
+      },
+    ]);
+    assert.deepEqual(call.body!.generationConfig, {
+      maxOutputTokens: config.maxTokens + REASONING_ROOM,
+      responseMimeType: "application/json",
+      responseJsonSchema: OUTPUT.schema,
+    });
+    assert.equal(provider.supportsAudio(), true);
+  });
+
+  it("reports the thinking as output and what the implicit cache served as a read", async () => {
+    const { usage } = await structured(
+      gemini({ text: '{"tipo":"rg","certeza":1}', thought: "pensando" }).provider,
+      geminiConfig,
+    );
+    assert.deepEqual(usage, {
+      tokensIn: 10,
+      tokensOut: 12,
+      cacheReadTokensIn: 30,
+      cacheWriteTokensIn: 0,
+      model: "gemini-3.6-flash",
+    });
+  });
+
+  it("reads only the answer, never the thinking, and fails a cut, a refusal, an empty or a broken answer by its reason", async () => {
+    const { answer } = await structured(
+      gemini({ text: '{"tipo":"cnh","certeza":0}', thought: "{nao e a resposta" }).provider,
+      geminiConfig,
+    );
+    assert.deepEqual(answer, { tipo: "cnh", certeza: 0 });
+    for (const [reply, failure] of [
+      [{ text: '{"tipo":', finishReason: "MAX_TOKENS" }, "truncated"],
+      [{ text: "", finishReason: "SAFETY" }, "blocked"],
+      [{ blockReason: "PROHIBITED_CONTENT" }, "blocked"],
+      [{}, "empty"],
+      [{ text: "não é json" }, "invalid_json"],
+    ] as const) {
+      const { usage, error } = await structured(gemini(reply).provider, geminiConfig);
+      assert.ok(error instanceof StructuredOutputError, failure);
+      assert.equal((error as StructuredOutputError).failure, failure);
+      assert.equal(usage?.tokensOut, 12, "what it consumed is reported before the failure");
+    }
+  });
+
+  it("streams text for an answer a person watches, and reports its usage at the end", async () => {
+    const { provider, sent } = gemini({ stream: ["Olá, ", "tudo certo."] });
+    let usage: ChatUsage | null = null;
+    let text = "";
+    for await (const piece of provider.streamText(geminiConfig, [{ role: "user", content: "oi" }], (u) => (usage = u)))
+      text += piece;
+    assert.equal(text, "Olá, tudo certo.");
+    assert.equal(sent[0]!.url, `${GEMINI_BASE}/gemini-3.6-flash:streamGenerateContent?alt=sse`);
+    assert.equal((usage as ChatUsage | null)?.tokensOut, 12);
+  });
+
+  it("checks the account by the model's record, with nothing generated, and tells the account refused apart", async () => {
+    const ok = gemini({ text: "" });
+    assert.deepEqual(await ok.provider.check("gemini-3.6-flash"), { ok: true });
+    assert.equal(ok.sent[0]!.method, "GET");
+    assert.equal(ok.sent[0]!.url, `${GEMINI_BASE}/gemini-3.6-flash`);
+    assert.deepEqual(
+      await gemini({ status: 400, error: "API key not valid. Please pass a valid API key." }).provider.check(
+        "gemini-3.6-flash",
+      ),
+      { ok: false, code: "provider_account" },
+    );
+    assert.deepEqual(await gemini({ status: 403, error: "Permission denied" }).provider.check("gemini-3.6-flash"), {
+      ok: false,
+      code: "provider_account",
+    });
+    assert.deepEqual(await gemini({ status: 503, error: "overloaded" }).provider.check("gemini-3.6-flash"), {
+      ok: false,
+      code: "provider_unavailable",
+    });
+    assert.deepEqual(await gemini({ status: 404, error: "model not found" }).provider.check("gemini-9"), {
+      ok: false,
+      code: "provider_rejected",
+    });
   });
 });
 

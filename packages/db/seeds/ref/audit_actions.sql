@@ -24,6 +24,7 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('core.my_setup_answered', array['person'], 'Respondeu o próprio passo a passo.'),
   ('ai.autonomy_changed', array['person'], 'Mudou o que o OneJur decide sozinho numa decisão.'),
   ('ai.approval_decided', array['person'], 'Decidiu uma resposta da IA que esperava uma pessoa.'),
+  ('ai.document_read_asked', array['person'], 'Pediu ao OneJur a leitura de um documento para preencher um cadastro.'),
   ('admin.autonomy_held', array['operator'], 'Segurou uma decisão do OneJur para todos os escritórios.'),
   ('admin.autonomy_released', array['operator'], 'Soltou uma decisão do OneJur segurada para todos os escritórios.'),
   ('admin.ai_task_ceiling', array['operator'], 'Mudou o teto de uma tarefa de IA.'),

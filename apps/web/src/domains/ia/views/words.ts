@@ -27,3 +27,46 @@ const ANY_COMMAND = ["in_visit", "no_session", "no_firm", "invalid", "not_allowe
 export function refusals(codes: readonly string[] = []): Record<string, string> {
   return Object.fromEntries([...ANY_COMMAND, ...codes].map((code) => [code, refusal(code)]));
 }
+
+/** The codes a reading of a document may end with, from the upload to the model, each with its words. */
+const READING_CODES = [
+  "type_not_allowed",
+  "too_large",
+  "size_invalid",
+  "name_invalid",
+  "storage_unavailable",
+  "storage_refused",
+  "upload_failed",
+  "reservation_expired",
+  "file_not_found",
+  "file_rejected",
+  "file_not_sent",
+  "file_not_readable",
+  "reading_unknown",
+  "reading_limit",
+  "reading_not_found",
+  "image_too_large",
+  "file_missing",
+  "empty",
+  "quota_reached",
+  "provider_not_configured",
+  "reading_held",
+  "lost",
+] as const;
+
+/** The words of the island that reads a document for a form, but the two the form says (its button and its line). */
+export function readingWords(): {
+  sending: string;
+  reading: string;
+  slow: string;
+  failed: string;
+  errors: Record<string, string>;
+} {
+  return {
+    sending: t("reading.sending"),
+    reading: t("reading.reading"),
+    slow: t("reading.slow"),
+    failed: t("reading.failed"),
+    errors: { ...refusals(READING_CODES), failed: t("reading.failed") },
+  };
+}

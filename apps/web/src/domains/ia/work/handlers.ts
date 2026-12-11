@@ -1,7 +1,10 @@
-// The AI layer's handlers (docs/PLANO.md 4.7): the provider's check, the retention of answers, the quota's lines and
-// the executor's check the operator asked for.
+// The AI layer's handlers (docs/PLANO.md 4.7): the provider's check, the retention of answers, the quota's lines, the
+// executor's check the operator asked for and the reading of a document a person sent to start a registration.
+import { readingBriefing, readingOf, READING_TASK, type Reading } from "@onejur/rules/reading";
 import { aiProvider, runForJob } from "../../../infra/ai.ts";
-import { PermanentError, type Handler } from "../../../infra/worker/types.ts";
+import { objectReader, storeFailure } from "../../../infra/storage.ts";
+import { DeferError, PermanentError, type Handler } from "../../../infra/worker/types.ts";
+import type { TransactionSql } from "postgres";
 
 const PROVIDERS = new Set(["anthropic", "gemini"]);
 
@@ -65,4 +68,82 @@ export const handlers: Record<string, Handler> = {
       ctx.log("ai_check", { outcome: ok ? "done" : "failed", code });
     };
   },
+
+  // The file's bytes go to the model attached, with only what the document was said to be; the input that is hashed
+  // is the kind and the file's hash, so the same file read again is the same run (nothing paid twice). What the model
+  // answered is read by the rule of its kind, and only what passes the form's checks is kept. A file still being
+  // measured waits a few seconds; one rejected, missing or too large for the model ends the reading with its code.
+  "ai.document_read": async (ctx) => {
+    const id = ctx.job.key;
+    const [row] = await ctx.sql<{ t: ReadTarget | null }[]>`select worker.document_read_target(${id}::uuid) as t`;
+    const target = row?.t;
+    if (!target) return;
+    const finish =
+      (ok: boolean, code: string | null, runId: string | null, result: unknown) => async (tx: TransactionSql) => {
+        await tx`select worker.document_read_done(${id}::uuid, ${runId}::uuid, ${ok}, ${code}, ${
+          result === null ? null : tx.json(result as never)
+        }::jsonb)`;
+        ctx.log("document_read", { outcome: ok ? "done" : "failed", reading: target.reading, code });
+      };
+    if (target.file_state === "reserved") throw new DeferError("file_measuring", new Date(Date.now() + 3_000));
+    if (target.file_state === "rejected") return finish(false, target.file_rejected ?? "file_rejected", null, null);
+    const kind = ATTACHMENT_KIND[target.mime];
+    if (!kind) return finish(false, "file_not_readable", null, null);
+    if (kind === "image" && Number(target.bytes) > IMAGE_MOST_BYTES)
+      return finish(false, "image_too_large", null, null);
+    const read = await objectReader(target.bucket).read(target.path, ctx.signal);
+    if (!read.ok && read.code === "not_found") return finish(false, "file_missing", null, null);
+    if (!read.ok) throw storeFailure(read.code);
+
+    const reading = target.reading;
+    const result = await runForJob(ctx, {
+      orgId: target.org_id,
+      task: READING_TASK[reading],
+      input: { leitura: reading, arquivo: target.sha256 },
+      messages: [
+        {
+          role: "user",
+          content: readingBriefing(reading),
+          attachments: [{ kind, mime: target.mime, dataBase64: Buffer.from(read.bytes).toString("base64") }],
+        },
+      ],
+      subjectType: "document_read",
+      subjectId: id,
+      requestedBy: target.requested_by,
+    });
+    if (result.kind === "finished" || result.kind === "replayed") {
+      // An answer that waits for a person or only watches is not this reading's: the reading tells nothing then.
+      if (result.approval || result.shadow) return finish(false, "reading_held", result.runId, null);
+      return finish(true, null, result.runId, readingOf(reading, result.output, todayInBrasilia()));
+    }
+    return finish(false, result.code, "runId" in result ? result.runId : null, null);
+  },
 };
+
+interface ReadTarget {
+  org_id: string;
+  reading: Reading;
+  requested_by: string | null;
+  file_state: "reserved" | "stored" | "rejected";
+  file_rejected: string | null;
+  bucket: string;
+  path: string;
+  mime: string;
+  bytes: number | string;
+  sha256: string | null;
+}
+
+/** What the model reads of each type a reading takes (the purpose `reading`). */
+const ATTACHMENT_KIND: Record<string, "image" | "document"> = {
+  "application/pdf": "document",
+  "image/jpeg": "image",
+  "image/png": "image",
+  "image/webp": "image",
+};
+
+/** The largest image the model takes (Anthropic's 5 MB); the form makes a photo smaller before sending it. */
+const IMAGE_MOST_BYTES = 5 * 1024 * 1024;
+
+/** Today in Brasília, as YYYY-MM-DD: a birth or a payment is never after it. */
+const todayInBrasilia = (now: Date = new Date()): string =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);

@@ -1,6 +1,8 @@
 // The reads of the AI domain: what OneJur decides alone in the reader's firm (parity IA-018, IA-023), one call; and,
 // for the operator, the modules with their versions (parity IA-025, IA-031), the console of AI with the cost of the
-// last days (parity IA-071 to IA-073), and one firm's month for its dossier.
+// last days (parity IA-071 to IA-073), and one firm's month for its dossier; and a reading of a document a person of
+// the firm asked for (parity IA-064), as its form waits for it.
+import type { Reading } from "@onejur/rules/reading";
 import { operatorRead, read, type Claims, type Viewer } from "../../infra/db.ts";
 import { readConsole, readFirmMonth, readSpend, type AiConsole, type AiSpend, type FirmAiMonth } from "./ai-console.ts";
 import { readTaskPage, type AiTaskPage } from "./ai-task.ts";
@@ -84,4 +86,28 @@ export async function readAiTask(claims: Claims, task: string): Promise<AiTaskPa
   );
   const page = results[0][0]?.page;
   return page ? readTaskPage(page) : null;
+}
+
+/** A reading of a document as its form reads it: what passed the form's checks once done, the code once failed. */
+export interface DocumentRead {
+  status: "waiting" | "done" | "failed";
+  reading: Reading;
+  result: Record<string, unknown> | null;
+  code: string | null;
+}
+
+/** A reading of the reader's firm, under the policies: one of another firm is not found. */
+export async function readDocumentRead(
+  claims: Claims,
+  id: string,
+): Promise<{ viewer: Viewer; read: DocumentRead | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) =>
+      [
+        tx<DocumentRead[]>`
+          select status, reading, result, code from ai.document_reads where id = ${id}`,
+      ] as const,
+  );
+  return { viewer, read: viewer.ok ? (results[0][0] ?? null) : null };
 }

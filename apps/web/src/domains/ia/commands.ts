@@ -2,6 +2,7 @@
 // operator prepares, publishes, withdraws and discards a module's versions, and in the console of AI sets a task's
 // ceiling, holds or releases a decision for every firm, and writes the exchange rate and a model's price. The
 // database checks again who may.
+import { READINGS } from "@onejur/rules/reading";
 import { z } from "zod";
 import { action, operatorAction } from "../../infra/action.ts";
 import { EFFORTS } from "./ai-task.ts";
@@ -18,6 +19,18 @@ export const setAutonomy = action(
     const [row] = await tx<{ r: "changed" | "unchanged" }[]>`
       select api.set_autonomy(${input.decision}, ${input.mode}, ${input.samplePercent}) as r`;
     return { changed: row?.r === "changed" };
+  },
+);
+
+/**
+ * A person asks OneJur to read a file of their firm for a form (parity IA-064): the reading runs in the worker while
+ * they wait, and the form reads it by its id. The same file and kind answers the reading already asked.
+ */
+export const requestReading = action(
+  z.object({ fileId: z.uuid(), reading: z.enum(READINGS) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`select api.read_document(${input.fileId}, ${input.reading}) as id`;
+    return { reading: row?.id ?? null };
   },
 );
 

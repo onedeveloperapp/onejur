@@ -47,4 +47,16 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 2,
     backoffSeconds: [60],
   },
+  {
+    // A document a person sent to start a registration, read while they wait (IA-064): the task of its kind, with the
+    // file attached; the reading rule of @onejur/rules keeps what passes the form's checks in ai.document_reads. A
+    // file still being measured defers the job a few seconds. Keyed by the reading.
+    kind: "ai.document_read",
+    lane: "ai-interactive",
+    trigger: "E",
+    reconciler: "worker.reconcile_document_read",
+    leaseSeconds: 120,
+    maxAttempts: 3,
+    backoffSeconds: [5, 30],
+  },
 ];

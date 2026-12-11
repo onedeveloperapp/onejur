@@ -24,6 +24,7 @@ export {
   holdDecision,
   publishModuleVersion,
   requestAiCheck,
+  requestReading,
   setAiPrice,
   setAutonomy,
   setTaskCeiling,
@@ -54,10 +55,19 @@ export {
 export {
   readAiConsole,
   readAiTask,
+  readDocumentRead,
   readFirmAiMonth,
   readFirmAutonomy,
   readModuleVersions,
   type AutonomyRow,
+  type DocumentRead,
 } from "./queries.ts";
 export { AUTONOMY_MODES, groupDecisions, isAutonomyMode, type AutonomyMode, type Grouped } from "./rules.ts";
-export { has as iaHas, refusal as iaRefusal, refusals as iaRefusals, t as iaWords, type IaKey } from "./views/words.ts";
+export {
+  has as iaHas,
+  readingWords,
+  refusal as iaRefusal,
+  refusals as iaRefusals,
+  t as iaWords,
+  type IaKey,
+} from "./views/words.ts";

@@ -6,7 +6,9 @@ insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hour
    array['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'], null,
    'Um arquivo que uma pessoa do escritório envia.'),
   ('issued', false, 31457280, array['application/pdf'], null,
-   'Um documento que a plataforma emite.')
+   'Um documento que a plataforma emite.'),
+  ('reading', true, 10485760, array['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], 24,
+   'Um documento que uma pessoa envia para o OneJur ler e preencher um cadastro.')
 on conflict (purpose) do nothing;
 
 insert into storage.buckets (id, name, public, file_size_limit)

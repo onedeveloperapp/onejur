@@ -20,6 +20,7 @@
     "@onejur/documents": "0.1.0",
     "@onejur/email": "0.1.0",
     "@onejur/fields": "0.1.0",
+    "@onejur/rules": "0.1.0",
     "@onejur/storage": "0.1.0",
     "@phosphor-icons/react": "2.1.10",
     "@supabase/realtime-js": "2.120.0",

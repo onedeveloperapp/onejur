@@ -1209,7 +1209,7 @@ cada escritório aparece por dia. Migração 0031.
   formulário. No dossiê do escritório, o cartão "IA no mês". As barras são `ui/day-bars.tsx`; o que a tela diz é puro e
   testado (`domains/ia/ai-console.ts`). `/admin/modulos` passou a dizer os dias como `11/12/2026`.
 - **Fica para F2.4b**: escrever uma versão nova de um texto, geral ou de módulo, com a recusa do provedor sem chave e
-  do esquema que perdeu chaves (IA-029), e a checagem do executor (IA-011). O limite da cota na reserva espera a D7.
+  do esquema que perdeu chaves (IA-029), e a checagem do executor (IA-011). O limite da cota na reserva já é de 0028 (o que uma pessoa espera passa a uma pessoa, o resto aguarda o mês seguinte); os números esperam a D7.
 
 ## 2026-12-11 · F2, o texto novo pelo console e a checagem do executor
 
@@ -1235,3 +1235,32 @@ texto de uma tarefa e roda a checagem do executor num escritório. Migração 00
   ele perdeu (`schemaLost`, o espelho testado da função do banco). O cartão "Checagem do executor" fica ao lado dos
   provedores, com a escolha do escritório, os de teste primeiro.
 
+
+## 2026-12-11 · F2, ler um documento para preencher, as regras puras e o provedor Gemini
+
+Pronto quando (seção 6, F2.5; paridade IA-064 a IA-070): uma pessoa manda um documento e o OneJur lê e preenche o
+cadastro, cada campo marcado como lido até alguém escrever; as regras da leitura, da publicidade e da resposta da IA
+são puras e testadas; a transcrição tem o seu provedor. Migração 0033.
+
+- **A leitura**: `ai.document_reads` guarda o pedido, o estado e o resultado; a chave estrangeira com o arquivo apaga a
+  leitura junto, então uma leitura nunca segura um arquivo que a pessoa tirou. `api.read_document` confere a sessão, o
+  segundo fator, o tipo, o arquivo enviado e legível e o limite do dia (`document_reads_per_day`, 200, em
+  `ref.settings`), devolve a leitura que já existe do mesmo arquivo e tipo, enfileira `ai.document_read` e audita. O
+  handler, na raia `ai-interactive`, espera o arquivo medido, recusa a foto acima de 5 MB, anexa os bytes (PDF como
+  documento, foto como imagem) e roda a tarefa do tipo; o que volta passa por `readingOf`, que guarda só o que passa nas
+  checagens dos campos. Uma resposta que a autonomia segura para uma pessoa fecha a leitura como `reading_held`, porque
+  quem espera na tela não é quem aprova. A rede da hora enfileira a leitura sem tarefa e fecha a perdida.
+  `ai/leitura.sql`, 37 asserções, e o caso da costura com um CPF que não confere.
+- **A ilha**: `ui/read-document.tsx` diminui a foto no navegador, envia pelo endereço assinado, pede a leitura e
+  pergunta por `/api/leituras/[id]` até dois minutos; as ações do servidor chegam por propriedade, então a ilha serve a
+  qualquer domínio. O primeiro uso é "Dados do escritório": o endereço pelo comprovante, cada campo lido marcado até a
+  pessoa escrever nele, o que o documento deixou em branco mantido como estava.
+- **`@onejur/rules`**: o número do CNJ (levado do ONE), a leitura (`reading`: os campos de uma pessoa, o recibo do
+  protocolo e o custo, o endereço só inteiro), a publicidade (`publicity`: `checkMessage` e `checkTemplate`, a pressão
+  para decidir agora também nos modelos) e a resposta (`reply`: `cleanReply`, sem travessão, exclamação nem emoji, com
+  o teto). 19 testes.
+- **O provedor Gemini** (`@onejur/ai/providers/gemini`), por REST e sem dependência nova: saída estruturada com o
+  esquema, os anexos antes do texto, o stream por SSE, o bloqueio e o corte como falhas próprias, o uso com o cache e o
+  raciocínio contados; o contrato roda com respostas gravadas. A transcrição e a cronologia já estavam semeadas; o uso
+  de ambas é de F3. O Gemini 3.6 Flash não tem preço de áudio à parte, e o áudio entra como entrada.
+- **Espera o dono**: a D26, a chave do Gemini (`GEMINI_API_KEY`) no ambiente do trabalhador.
