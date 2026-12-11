@@ -239,7 +239,8 @@ export function useScriptsStep({
   const [changes, setChanges] = useState<Record<string, string>>({});
   const [left, setLeft] = useState<Record<string, boolean>>({});
   const [reasons, setReasons] = useState<Record<string, string | null>>({});
-  const [withdrawn, setWithdrawn] = useState<Record<string, boolean>>({});
+  // The version each area had withdrawn here: its outcome is said once the card shows another state.
+  const [withdrawn, setWithdrawn] = useState<Record<string, string>>({});
   const [busyArea, setBusyArea] = useState<string | null>(null);
   const [acting, startActing] = useTransition();
 
@@ -389,7 +390,9 @@ export function useScriptsStep({
 
         {state === "published" && area.published ? (
           <>
-            {withdrawn[area.id] ? <Notice tone="success">{w("setup.scripts_withdrawn")}</Notice> : null}
+            {withdrawn[area.id] && withdrawn[area.id] !== area.published.id ? (
+              <Notice tone="success">{w("setup.scripts_withdrawn")}</Notice>
+            ) : null}
             <Notice tone="success">{w("setup.scripts_in_force", { day: area.published.day })}</Notice>
             <details className="group flex flex-col gap-3">
               <summary className="text-primary cursor-pointer text-sm font-semibold">{w("setup.scripts_show")}</summary>
@@ -448,7 +451,7 @@ export function useScriptsStep({
                           }),
                         () => {
                           setReasons((current) => ({ ...current, [area.id]: null }));
-                          setWithdrawn((current) => ({ ...current, [area.id]: true }));
+                          setWithdrawn((current) => ({ ...current, [area.id]: area.published!.id }));
                         },
                       )
                     }

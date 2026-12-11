@@ -162,3 +162,14 @@ describe("the triage's texts", () => {
     assert.equal(verdict.outcome, "person");
   });
 });
+
+it("the client's first message of an example ends with one period, whatever the kind's name ends with", () => {
+  const script = scriptOf({
+    tipos: [{ chave: "divorcio", nome: "Divórcio consensual.", documentos: [], pecas: [] }],
+    perguntas: [],
+    recusa: "",
+  });
+  assert.ok(script);
+  const [conversation] = exampleConversations(script, "Família", "voce");
+  assert.equal(conversation?.mensagens[0]?.texto, "Oi, preciso de ajuda com divórcio consensual.");
+});

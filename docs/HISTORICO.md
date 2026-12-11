@@ -1374,6 +1374,15 @@ Roteiros em `/configurar` vem na próxima.
 - **O início**: a linha dos roteiros diz o trabalho do OneJur enquanto ele escreve ou espera o perfil, e só vira tarefa
   do escritório com um rascunho a conferir, uma escrita que falhou ou uma área sem roteiro em uso;
   `api.setup_view` diz onde os roteiros estão (`scripts_state`).
+- **O passeio**, contra o banco de desenvolvimento com o trabalhador no dublê, com um escritório inventado de perfil
+  aprovado no "senhor" e duas áreas próprias: os dois rascunhos chegam sozinhos, cada um lido inteiro com a conversa de
+  exemplo no tratamento do perfil; desligar uma chave tira o rascunho do botão que segue e religar devolve; o início
+  pede para conferir; uma mudança pedida com palavras vira a versão seguinte daquela área com as palavras; publicar
+  conclui no início com os roteiros publicados; o roteiro em uso diz desde quando, a cópia vira a versão 2 para
+  conferir, e tirar de uso com motivo deixa a área sem roteiro e diz o que deu; no celular cabe na largura. O passeio
+  achou duas coisas, corrigidas: o cartão dizia "O roteiro saiu de uso" ainda ao lado de "Em uso desde" até a tela
+  se atualizar (agora diz só depois que a versão mudou), e a primeira mensagem de exemplo repetia o ponto final do
+  nome do tipo de caso.
 - **Fica para depois**: o painel lateral para corrigir o roteiro à mão (`api.save_area_script` já existe), os
   documentos do escritório e os processos do último ano, e os limites de ID-A09.
 

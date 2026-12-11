@@ -379,7 +379,10 @@ export function exampleConversations(
   const triage = triageScriptOf(script);
   const type = script.tipos[0];
   if (!type) return [];
-  const opening: ExampleMessage = { quem: "cliente", texto: `Oi, preciso de ajuda com ${type.nome.toLowerCase()}.` };
+  const opening: ExampleMessage = {
+    quem: "cliente",
+    texto: `Oi, preciso de ajuda com ${type.nome.replace(/[\s.!?;:,]+$/u, "").toLowerCase()}.`,
+  };
 
   const walk = (choose: (question: ScriptQuestion) => string | null): ExampleMessage[] => {
     const mensagens: ExampleMessage[] = [opening];

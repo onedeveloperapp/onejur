@@ -10,10 +10,11 @@
   "exports": {
     "./types": "./src/types.ts",
     "./detect": "./src/detect.ts",
-    "./measure": "./src/measure.ts"
+    "./measure": "./src/measure.ts",
+    "./brand": "./src/brand.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/detect.test.ts src/measure.test.ts"
+    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts"
   },
   "dependencies": {
     "pdf-lib": "1.17.1"
