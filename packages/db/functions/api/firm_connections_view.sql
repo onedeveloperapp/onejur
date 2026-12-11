@@ -1,7 +1,8 @@
 -- What "Conexões" shows (parity ID-045): the firm's accounts at its vendors with the state of each, for who manages the
 -- firm account; and the lawyers' custodies (ID-059, ID-060), each read by its own lawyer, by the sócios and by who
 -- manages. Never a token: the seals are in custody.secrets, which this does not read. A person with no part in any of
--- it reads an empty list, and `manages` says whether they may connect or end an account.
+-- it reads an empty list, and `manages` says whether they may connect or end an account. What asks for an act comes
+-- first: a failure, then an end of validity, then what is starting, what works and what was ended.
 create or replace function api.firm_connections_view() returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -23,7 +24,9 @@ begin
         'metadata', c.metadata, 'expires_at', c.expires_at, 'last_used_at', c.last_used_at,
         'last_error', c.last_error, 'custody', c.custody, 'owner', p.display_name, 'mine', c.owner_id = auth.uid(),
         'connected_at', c.connected_at, 'disconnected_at', c.disconnected_at
-      ) order by c.custody nulls first, c.status = 'disconnected', c.label, c.created_at)
+      ) order by c.custody nulls first,
+        case c.status when 'error' then 0 when 'expired' then 1 when 'pending' then 2 when 'connected' then 3 else 4 end,
+        c.label, c.created_at)
       from core.connections c
       left join core.profiles p on p.id = c.owner_id
       where c.org_id = firm

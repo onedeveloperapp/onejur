@@ -974,3 +974,39 @@ A primeira parte de F1 (`docs/PLANO.md` 6), sobre as decisões D3, D4 e D5 aceit
 - **Fica em aberto**: a D10 guarda a auditoria 5 anos depois que o escritório deixa de ser cliente, mas um escritório
   excluído a pedido leva a trilha com ele, como 0003 decidiu. Se o jurídico quiser a trilha guardada, a mudança é a
   mesma de 0014: o escritório vira um id solto na trilha.
+
+## 2026-12-11 · F1, o cofre dos tokens e as conexões do escritório
+
+- **O cofre** (ID-058; 4.2): `packages/connectors` (`@onejur/connectors`) sela o token de um fornecedor com AES-256-GCM
+  e `VAULT_KEYS`, que nunca entra no banco, com o escritório e a conexão como dado autenticado, então um selo levado
+  para outra conta não abre. Recusa pelo nome, antes de selar, a senha, o PIN, o código de uso único, a semente, o
+  certificado e a chave privada; a mesma regra está no banco (`private.is_credential_name`), num gatilho que recusa o
+  nome nos detalhes da conta, e num teste gerado que recusa uma coluna com esse nome em qualquer esquema. Treze testes
+  do pacote, com o armazém em memória.
+- **No banco** (0025): `core.connections`, a conta com o estado, a validade e os detalhes que não são segredo, e
+  `custody.secrets`, os selos, num esquema que nenhum papel alcança, nem o do servidor nem o do trabalhador: só as
+  funções de definidor entram. Quem gerencia o escritório começa e desliga uma conta com o segundo fator, e o token sai
+  na hora. O servidor sela, lê para um propósito que fica na trilha (`simulador.send`) e relata como foi a chamada; uma
+  falha é um código curto, registrado uma vez. A validade é um instante guardado (`core.connection_expire`), e a leitura
+  que a encontra também descarta o token. Quando o trabalhador começa com uma versão nova de `VAULT_KEYS`,
+  `custody.rekey` sela de novo o que a chave velha selou, um lote por vez; o que só uma chave retirada abria é
+  descartado e a conta diz isso, para o escritório ligar de novo. As duas custódias do advogado (ID-059, ID-060) ficam
+  marcadas na própria conexão, com o advogado; as portas gerais nunca as leem nem as selam de novo, e o mecanismo delas
+  é a próxima peça. `core/conexoes.sql`, 72 asserções, com dois escritórios; a visita conta como recusada a tabela de
+  um esquema que nenhum papel alcança.
+- **A tela** `/settings/conexoes`, no grupo Escritório: cada conta com o estado em palavras (Ligada, Com falha, Vencida,
+  Começando, Desligada) e o que fazer, as que pedem um ato primeiro, e "Desligar" com a pergunta e o que acontece. As
+  autorizações dos advogados aparecem para o próprio advogado, os sócios e quem gerencia. Quem não gerencia lê só que
+  as contas são de quem gerencia. Sem conta, o estado vazio diz o que vai aparecer ali; os cartões que ligam cada
+  fornecedor chegam com os seus domínios (o WhatsApp em F4, as assinaturas em F3, a agenda em F6). A tela segue a marca
+  `conexoes`.
+- **A jornada** contra o banco embutido (`infra/vault.costura.test.ts`): começar, selar, abrir só para o próprio
+  escritório, relatar, vencer pelo trabalhador no instante, selar de novo com a chave 2, descartar quando a chave sai e
+  desligar. O contador de viagens leva a leitura e os dois atos.
+- **A chave de desenvolvimento**: `node scripts/vps/preparar.mjs --host 187.53.106.93 --steps cofre` faz a chave em
+  `apps/web/.env.local` quando não há, e a escreve no `worker.env` do servidor pela entrada do ssh, sem mostrá-la.
+- **A caminhada ao vivo** no projeto de desenvolvimento, com o trabalhador de lá dobrando as marcas, um escritório, uma
+  titular e um advogado inventados, apagados no fim, 21 conferências: o estado vazio; as contas seladas pelo servidor
+  chegando pela marca, sem recarregar, cada uma com o seu estado; nenhum selo na página; desligar uma conta, com o selo
+  apagado e o ato na trilha; o advogado lendo só a própria autorização; a página num celular. A caminhada mostrou as
+  contas em ordem alfabética, com a vencida antes da que falhou; a ordem passou a pôr primeiro o que pede um ato.
