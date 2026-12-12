@@ -2310,3 +2310,8 @@ O que está:
   texto no campo.
 
 Testes: pgTAP `msg/notas.sql` (13), a costura das portas.
+
+Passeio de 12/12 (`f4c-viva.mjs`, 13 de 13, nenhum erro nas páginas): com o simulador ligado e uma cliente escrevendo,
+Respostas prontas começa dizendo para que servem, e a sócia guarda "/horario"; na conversa, a nota interna diz que nunca
+vai ao cliente, fica na conversa em outra cor com quem a escreveu e não sai; em Responder, "/hor" mostra a resposta
+pronta, que entra no campo e sai como resposta.
