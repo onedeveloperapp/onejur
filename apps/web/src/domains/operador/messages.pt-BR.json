@@ -821,5 +821,6 @@
   "job.cases.account_order": "Organizar os fatos do relato de um caso",
   "job.cases.account_decided": "Levar ao caso a ordem dos fatos que uma pessoa decidiu",
   "job.msg.send": "Mandar uma mensagem do WhatsApp do escritório",
-  "job.msg.turn": "Responder uma conversa do WhatsApp pelo assistente do escritório"
+  "job.msg.turn": "Responder uma conversa do WhatsApp pelo assistente do escritório",
+  "job.msg.client_notice": "Mandar os avisos do processo de um caso aos clientes"
 }

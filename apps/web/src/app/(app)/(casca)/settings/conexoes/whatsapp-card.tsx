@@ -16,7 +16,7 @@ import { ConfirmButton } from "../../../../../ui/acts-menu.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
-import { connectWhatsappSimulatorAction, disconnectWhatsappAction } from "./actions.ts";
+import { acceptWebRiskAction, connectWhatsappSimulatorAction, disconnectWhatsappAction } from "./actions.ts";
 
 const DAY = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short" });
 
@@ -29,7 +29,7 @@ export async function WhatsappCard({
 }) {
   const read = await readWhatsapp(claims).catch(() => null);
   if (!read || !read.viewer.ok || !read.view) return <CardFailed title={t("wa.title")} what={t("wa.title")} />;
-  const { manages, number } = read.view;
+  const { manages, number, web_risk: risk } = read.view;
   const active = number?.state === "active" ? number : null;
   const simulator = standIn("WHATSAPP_SIMULATOR");
   const acts = { ...words, errors: atendimentoRefusals(["number_in_use", "simulator_off", "number_not_found"]) };
@@ -74,7 +74,9 @@ export async function WhatsappCard({
             />
           ) : null}
         </div>
-      ) : (
+      ) : null}
+      {active ? <WebRisk provider={active.provider} risk={risk} manages={manages} acts={acts} /> : null}
+      {active ? null : (
         <div className="flex flex-col gap-2">
           <p className="text-text-secondary-dark m-0 text-sm">
             {number?.disconnected_at
@@ -106,5 +108,63 @@ export async function WhatsappCard({
         </div>
       )}
     </Card>
+  );
+}
+
+/**
+ * The process notices out of the 24 hours a client's message opens (D34, D55): through the official API they wait for
+ * the templates the Meta app brings; through WhatsApp Web (the simulator stands for it) they go once who manages the
+ * firm accepts the risk, said in full before they accept, and taken back the same way.
+ */
+function WebRisk({
+  provider,
+  risk,
+  manages,
+  acts,
+}: {
+  provider: "meta" | "openwa" | "simulator";
+  risk: { accepted_at: string; accepted_by: string | null } | null;
+  manages: boolean;
+  acts: Parameters<typeof ConfirmButton>[0]["words"];
+}) {
+  if (provider === "meta") {
+    return <p className="text-text-muted m-0 text-sm">{t("wa.risk_meta")}</p>;
+  }
+  return (
+    <div className="border-grey-100 flex flex-wrap items-start justify-between gap-3 border-t pt-3">
+      <span className="flex flex-col gap-1">
+        <span className="text-text-primary text-sm font-semibold">{t("wa.risk_title")}</span>
+        <span className="text-text-secondary-dark text-sm">
+          {risk
+            ? t("wa.risk_accepted", {
+                name: risk.accepted_by ?? t("wa.risk_someone"),
+                day: DAY.format(new Date(risk.accepted_at)),
+              })
+            : t("wa.risk_waiting")}
+        </span>
+      </span>
+      {manages ? (
+        <ConfirmButton
+          act={
+            risk
+              ? {
+                  key: "wa-risk-withdraw",
+                  label: t("wa.risk_withdraw"),
+                  title: t("wa.risk_withdraw"),
+                  line: t("wa.risk_withdraw_line"),
+                  run: acceptWebRiskAction.bind(null, false),
+                }
+              : {
+                  key: "wa-risk-accept",
+                  label: t("wa.risk_accept"),
+                  title: t("wa.risk_accept_title"),
+                  line: t("wa.risk_line"),
+                  run: acceptWebRiskAction.bind(null, true),
+                }
+          }
+          words={acts}
+        />
+      ) : null}
+    </div>
   );
 }

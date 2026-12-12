@@ -32,6 +32,15 @@ export const disconnectWhatsapp = action(z.object({ number: z.uuid() }), async (
   return { done: row?.done === true };
 });
 
+/**
+ * Who manages the firm accepts the risk of WhatsApp Web for the process notices out of the 24 hours, or takes the
+ * acceptance back (D34, D55): recorded in the firm and in the audit.
+ */
+export const acceptWebRisk = action(z.object({ accept: z.boolean() }), async (input, { tx }) => {
+  const [row] = await tx<{ accepted: boolean }[]>`select api.web_risk_accept(${input.accept}) as accepted`;
+  return { accepted: row?.accepted === true };
+});
+
 /** A person of the firm writes to a client (AT-013, AT-020): reserved in the outbox, sent by the worker. */
 export const sendMessage = action(
   z.object({ conversation: z.uuid(), body: z.string().trim().max(4096) }),

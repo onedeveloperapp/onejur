@@ -16,6 +16,8 @@ begin
   select * into n from msg.numbers x where x.id = m.number_id;
   if n.state <> 'active' then
     update msg.messages set state = 'failed', error_code = 'number_disconnected', updated_at = now() where id = m.id;
+    update ops.outbound_notices set state = 'failed', reason = 'number_disconnected'
+    where id = m.notice_id and state = 'sending';
     return null;
   end if;
   select * into c from msg.conversations x where x.id = m.conversation_id;

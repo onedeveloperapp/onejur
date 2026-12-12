@@ -9,7 +9,11 @@ import {
   disconnectConnection,
   endCustody,
 } from "../../../../../domains/identidade/index.ts";
-import { connectWhatsappSimulator, disconnectWhatsapp } from "../../../../../domains/atendimento/index.ts";
+import {
+  acceptWebRisk,
+  connectWhatsappSimulator,
+  disconnectWhatsapp,
+} from "../../../../../domains/atendimento/index.ts";
 
 export async function disconnectAction(connection: string): Promise<{ code: string | null }> {
   const ended = await disconnectConnection({ connection });
@@ -44,6 +48,14 @@ export async function connectWhatsappSimulatorAction(): Promise<{ code: string |
 /** Disconnects the firm's WhatsApp (parity AT-009). */
 export async function disconnectWhatsappAction(number: string): Promise<{ code: string | null }> {
   const done = await disconnectWhatsapp({ number });
+  if (!done.ok) return { code: done.code };
+  revalidatePath("/settings/conexoes");
+  return { code: null };
+}
+
+/** Accepts the risk of WhatsApp Web for the process notices out of the 24 hours, or takes it back (D34, D55). */
+export async function acceptWebRiskAction(accept: boolean): Promise<{ code: string | null }> {
+  const done = await acceptWebRisk({ accept });
   if (!done.ok) return { code: done.code };
   revalidatePath("/settings/conexoes");
   return { code: null };

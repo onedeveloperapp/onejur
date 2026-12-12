@@ -2333,3 +2333,36 @@ Passeio de 12/12 (`f4d-viva.mjs`, 8 de 8, nenhum erro nas páginas): sem salas, 
 cria "Prazos da semana" com um advogado e escreve citando-o, que é avisado no sino; no celular, ele vê o que espera por
 ele, abre a sala, que fica lida, e responde; a sócia arquiva com o motivo, e a sala guarda as mensagens sem o campo de
 escrever.
+
+## F4, os avisos do processo ao cliente (0064), 2026-12-12
+
+Com a D55 aceita (o app da Meta começado já e, até ele, o WhatsApp Web com o risco aceito), o pronto 4 de F4.
+
+O que está:
+
+- **Os avisos dos fatos de F3** (AT-058): o documento recusado, dito na hora com o motivo e de novo depois dos dias da
+  configuração se ainda estiver recusado; todos os documentos recebidos, com o que vem pela etapa do caso; e as
+  perguntas do relato que faltam, uma vez por rodada. Cada caso calcula o que deve do próprio registro
+  (`private.notice_candidates`), a todo autor adulto e a quem responde por um menor, uma vez por pessoa, tipo e
+  ocorrência, e um telefone uma vez por família; um menor sem responsável no caso não é avisado.
+- **As palavras** vêm do catálogo do atendimento, preenchidas do registro e nunca escritas pela IA, no nome do
+  escritório e nunca no da plataforma, cada uma com "Para não receber mais estes avisos, responda SAIR."; SAIR para os
+  avisos, e VOLTAR os traz de volta.
+- **O trabalho** `msg.client_notice` (raia send), acordado pelos fatos do caso (`private.need_sync`,
+  `private.order_questions`) e pelo instante do próximo aviso devido, com o conciliador como rede; o trabalhador escreve
+  as palavras, e o banco confere cada aviso de novo e o grava numa transação (`worker.client_notice_write`): a reserva em
+  `ops.outbound_notices`, a mensagem do OneJur na conversa da pessoa (aberta quando não há, nunca contada como não
+  lida) e o envio pela fila de saída; o aviso fica como a mensagem fica (`worker.message_sent`).
+- **Fora das 24 horas** (D55): pelo WhatsApp Web, e pelo simulador, que está no lugar dele, o aviso vai só depois que
+  quem administra o escritório aceita o risco em Conexões (`msg.web_risks`, `api.web_risk_accept`, com o registro);
+  pela API oficial, espera os modelos que o app da Meta traz. O horário dos avisos no fuso do estado da pessoa e o
+  limite do dia por escritório seguram o aviso até a hora (configuração `notices`); num caso de teste, sem esperar.
+- **Na tela**: o cartão "Avisos ao cliente" na página do caso, só quando há o que dizer, com o que foi, para quem,
+  quando, como está no WhatsApp e o texto, e o que falta ir, quando vai ou o que segura (sem WhatsApp, SAIR, sem número,
+  a janela), com o caminho para Conexões; em Conexões, o aceite do risco com o texto inteiro antes, e a retirada.
+
+Testes: pgTAP `msg/avisos_do_processo.sql` (24), as palavras (`notice.test.ts`), a costura das portas.
+
+Fica para depois: os avisos de audiência e de protocolo, com os fatos de F6; o andamento a cada 15 dias, com os
+andamentos; o alerta contra o golpe, com a D18 e o financeiro; os modelos aprovados pela Meta, com o app; parar os avisos
+pelo link do cliente ou pedindo ao escritório.

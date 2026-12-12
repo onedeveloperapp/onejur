@@ -21,6 +21,13 @@ begin
                         then left(lower(regexp_replace(coalesce(p_code, 'failed'), '[^a-zA-Z0-9_]', '_', 'g')), 63) end,
       updated_at = now()
   where id = m.id;
+  -- A process notice stands as its message does (parity AT-058).
+  if m.notice_id is not null then
+    update ops.outbound_notices
+    set state = p_outcome, sent_at = case when p_outcome = 'sent' then now() end,
+        reason = case when p_outcome = 'failed' then left(coalesce(p_code, 'failed'), 63) end
+    where id = m.notice_id and state = 'sending';
+  end if;
   return p_outcome;
 end
 $$;

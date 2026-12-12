@@ -126,3 +126,9 @@ on conflict (key) do nothing;
 -- sócio or an advogado decides to go on without the answers (parity CA-032).
 insert into ref.settings (key, value) values ('account_question_rounds', '3'::jsonb)
 on conflict (key) do nothing;
+
+-- The process notices to clients (parity AT-058; D55): daily_max, the most a firm sends in 24 hours; from_hour and
+-- until_hour, the hours of the client's place they go in; again_days, the days after a refused document is asked again.
+insert into ref.settings (key, value) values
+  ('notices', '{"daily_max": 300, "from_hour": 8, "until_hour": 20, "again_days": 7}'::jsonb)
+on conflict (key) do nothing;

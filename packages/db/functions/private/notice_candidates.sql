@@ -1,0 +1,60 @@
+-- The process notices a case owes its people, from the case's own record (parity AT-058; D55): a refused document asked
+-- again at once and, if still refused, again after the days of the setting; every document received, with what comes
+-- next; and the questions of the client's account still unanswered, once per round. One per person, kind and occurrence,
+-- and one phone once per family (the first by position); what was already reserved is owed no more. due_at says when
+-- each is due; a closed or refused case owes nothing.
+create or replace function private.notice_candidates(p_case uuid)
+returns table (kind text, occurrence text, person_id uuid, first_name text, wa_id text, uf text, due_at timestamptz,
+               params jsonb)
+language sql stable security definer set search_path = ''
+as $$
+  with c as (
+    select x.id, x.org_id, x.stage from cases.cases x where x.id = p_case and x.stage not in ('closed', 'refused')
+  ),
+  r as (select * from private.notice_recipients(p_case)),
+  facts as (
+    -- A refused document, at once and again after the days of the setting.
+    select k.kind, n.id::text || ':' || floor(extract(epoch from n.state_since))::bigint as occurrence, n.party_id,
+           n.state_since + case when k.kind = 'notice.document_again'
+             then make_interval(days => coalesce(((select private.knobs()) -> 'notices' ->> 'again_days')::int, 7))
+             else interval '0' end as due_at,
+           jsonb_build_object('document', n.name, 'document_kind', n.kind, 'reason', n.reason) as params
+    from cases.needs n
+    join c on c.id = n.case_id
+    cross join (values ('notice.document_refused'), ('notice.document_again')) k (kind)
+    where n.state = 'refused'
+    union all
+    -- Every essential document received.
+    select 'notice.case_received', '', null::uuid,
+           (select max(n.state_since) from cases.needs n where n.case_id = c.id),
+           jsonb_build_object('stage', c.stage)
+    from c
+    where exists (select 1 from cases.needs n where n.case_id = c.id and n.essential)
+      and not exists (select 1 from cases.needs n where n.case_id = c.id and n.essential
+                      and n.state not in ('accepted', 'not_have'))
+    union all
+    -- The questions of the account's latest round still unanswered.
+    select 'notice.case_questions', 'round:' || q.round, null::uuid, q.asked_at, jsonb_build_object('count', q.open)
+    from c
+    cross join lateral (
+      select a.round, max(a.created_at) as asked_at, count(*) filter (where a.answer is null) as open
+      from cases.answers a where a.case_id = c.id
+      group by a.round order by a.round desc limit 1
+    ) q
+    where q.open > 0
+  ),
+  owed as (
+    select distinct on (f.kind, f.occurrence, coalesce(r.wa_id, r.person_id::text))
+           f.kind, f.occurrence, r.person_id, r.first_name, r.wa_id, r.uf, f.due_at, f.params, r.seat
+    from facts f
+    join r on f.party_id is null or r.for_party = f.party_id
+    order by f.kind, f.occurrence, coalesce(r.wa_id, r.person_id::text), r.seat, r.person_id
+  )
+  select distinct on (o.kind, o.occurrence, o.person_id)
+         o.kind, o.occurrence, o.person_id, o.first_name, o.wa_id, o.uf, o.due_at, o.params
+  from owed o
+  where not exists (select 1 from ops.outbound_notices s
+                    where s.kind = o.kind and s.subject_type = 'case' and s.subject_id = p_case::text
+                      and s.recipient = o.person_id::text and s.occurrence = o.occurrence)
+  order by o.kind, o.occurrence, o.person_id
+$$;

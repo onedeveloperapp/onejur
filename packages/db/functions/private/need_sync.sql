@@ -35,6 +35,11 @@ begin
   -- A need that moved may make the case's papers due (worker.case_advance).
   if found and v_state is distinct from n.state then
     perform private.enqueue('cases.advance', n.case_id::text, n.org_id);
+    -- A refused document, or the last one received, is told to the client (parity AT-058), a minute later so the
+    -- documents decided together are told together.
+    if v_state in ('refused', 'accepted', 'not_have') then
+      perform private.enqueue('msg.client_notice', n.case_id::text, n.org_id, '{}'::jsonb, now() + interval '1 minute');
+    end if;
   end if;
   return v_state;
 end

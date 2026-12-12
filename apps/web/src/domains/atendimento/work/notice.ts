@@ -1,0 +1,82 @@
+// The process notices of a case to its clients (parity AT-058; D55, 2026-12-12). The database says which are due and
+// may go now (worker.client_notice_target); their words come from the catalog, filled from the case's record and
+// never written by the AI, in the firm's name, never OneJur's; the database checks each one again and writes it to the
+// outbox (worker.client_notice_write).
+import type { Handler } from "../../../infra/worker/types.ts";
+import { has, t, type AtendimentoKey } from "../views/words.ts";
+
+interface NoticeItem {
+  kind: string;
+  occurrence: string;
+  person_id: string;
+  first_name: string;
+  params: Record<string, unknown>;
+}
+
+interface NoticeTarget {
+  org_id: string;
+  firm: string;
+  items: NoticeItem[];
+  later: string | null;
+}
+
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+/** What a document is called to the client: its own name in the case, or the words of its kind. */
+function documentName(params: Record<string, unknown>): string {
+  const name = text(params.document);
+  if (name) return t("notice.document.named", { name });
+  const key = `notice.document.${text(params.document_kind)}`;
+  return has(key) ? t(key) : t("notice.document.other");
+}
+
+/** What comes after every document is in, by the case's stage. */
+function nextStep(stage: string): string {
+  const key = `notice.next.${stage}`;
+  return has(key) ? t(key as AtendimentoKey) : t("notice.next.other");
+}
+
+/** The words of one notice, its footer with SAIR included; null for a kind the catalog does not know. */
+export function noticeBody(firm: string, item: NoticeItem): string | null {
+  const name = item.first_name || t("notice.no_name");
+  const head = t("notice.head", { name, firm });
+  let body: string;
+  switch (item.kind) {
+    case "notice.document_refused":
+      body = t("notice.document_refused", {
+        document: documentName(item.params),
+        reason: text(item.params.reason).replace(/[.\s]+$/u, ""),
+      });
+      break;
+    case "notice.document_again":
+      body = t("notice.document_again", { document: documentName(item.params) });
+      break;
+    case "notice.case_received":
+      body = `${t("notice.case_received")} ${nextStep(text(item.params.stage))}`;
+      break;
+    case "notice.case_questions":
+      body = Number(item.params.count) === 1 ? t("notice.case_questions_one") : t("notice.case_questions");
+      break;
+    default:
+      return null;
+  }
+  return `${head} ${body}\n\n${t("notice.footer")}`;
+}
+
+export const clientNotice: Handler = async (ctx) => {
+  const [row] = await ctx.sql<
+    { t: NoticeTarget | null }[]
+  >`select worker.client_notice_target(${ctx.job.key}::uuid) as t`;
+  const target = row?.t;
+  if (!target) return;
+  const items = target.items.flatMap((item) => {
+    const body = noticeBody(target.firm, item);
+    return body ? [{ kind: item.kind, occurrence: item.occurrence, person_id: item.person_id, body }] : [];
+  });
+  return async (tx) => {
+    const [done] = await tx<{ n: number }[]>`
+      select worker.client_notice_write(${ctx.job.key}::uuid, ${tx.json(items as never)}::jsonb,
+                                        ${target.later}::timestamptz) as n`;
+    ctx.log("client_notices_written", { written: done?.n ?? 0, later: target.later !== null });
+  };
+};

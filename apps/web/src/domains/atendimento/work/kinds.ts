@@ -25,4 +25,17 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [15, 60],
   },
+  {
+    // The process notices of a case to its clients (parity AT-058; D55): woken by the facts of the case (a document
+    // refused or the last one received, the account's questions) and at the moment the next one comes due (a refused
+    // document's second word, the opening of the hours, the daily ceiling); written to the outbox in one transaction,
+    // each reserved once per person, kind and occurrence. Keyed by the case.
+    kind: "msg.client_notice",
+    lane: "send",
+    trigger: "E",
+    reconciler: "worker.reconcile_client_notice",
+    leaseSeconds: 60,
+    maxAttempts: 5,
+    backoffSeconds: [30, 120, 300, 900],
+  },
 ];

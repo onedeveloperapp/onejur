@@ -24,6 +24,8 @@ begin
         on conflict (case_id, round, code) do nothing;
       end if;
     end loop;
+    -- The questions are told to the client (parity AT-058).
+    perform private.enqueue('msg.client_notice', o.case_id::text, o.org_id, '{}'::jsonb, now());
   end if;
   perform private.account_attention(p_case);
 end

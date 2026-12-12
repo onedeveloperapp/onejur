@@ -158,6 +158,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('msg.room_archived', array['person'], 'Arquivou uma sala da equipe, ou a trouxe de volta.'),
   ('msg.number_connected', array['person'], 'Ligou o WhatsApp do escritório.'),
   ('msg.number_disconnected', array['person'], 'Desligou o WhatsApp do escritório.'),
+  ('msg.web_risk_accepted', array['person'], 'Aceitou o risco do WhatsApp Web para os avisos do processo fora das 24 horas.'),
+  ('msg.web_risk_withdrawn', array['person'], 'Retirou o aceite do risco do WhatsApp Web para os avisos do processo.'),
   ('cases.import_started', array['person'], 'Começou a importar a carteira de uma planilha.'),
   ('cases.import_written', array['person'], 'Abriu os casos de uma carteira importada.'),
   ('cases.import_reverted', array['person'], 'Desfez a importação de uma carteira, menos os casos em que alguém já tinha mexido.'),

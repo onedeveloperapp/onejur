@@ -1754,6 +1754,17 @@ const CALLS: Record<string, Call> = {
       expect(done.ok).toBe(true);
     },
   },
+  "atendimento.acceptWebRisk": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.acceptWebRisk")({ accept: false })) as { ok: boolean };
+      expect(done).toHaveProperty("ok");
+    },
+  },
+  "atendimento.readCaseNotices": {
+    kind: "loader",
+    run: (d, who) => fn(d, "atendimento.readCaseNotices")(who, randomUUID()),
+  },
   "atendimento.atendimentoWords": none("atendimento.atendimentoWords", "inbox.title"),
   "atendimento.atendimentoHas": none("atendimento.atendimentoHas", "inbox.title"),
   "atendimento.atendimentoRefusals": none("atendimento.atendimentoRefusals", ["window_closed"]),

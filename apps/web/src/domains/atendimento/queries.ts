@@ -19,6 +19,21 @@ export interface WhatsAppNumber {
 export interface WhatsAppView {
   manages: boolean;
   number: WhatsAppNumber | null;
+  /** The firm's acceptance of the risk of WhatsApp Web for the process notices (D34, D55), or null. */
+  web_risk: { accepted_at: string; accepted_by: string | null } | null;
+}
+
+export interface CaseNotices {
+  sent: {
+    id: number;
+    kind: string;
+    person: string | null;
+    at: string;
+    state: string;
+    error: string | null;
+    body: string | null;
+  }[];
+  due: { kind: string; person: string; due_at: string; later: boolean; blocker: string | null }[];
 }
 
 export const INBOX_VIEWS = ["todas", "equipe", "onejur"] as const;
@@ -180,4 +195,13 @@ export async function readRooms(
     (tx) => [tx<{ v: RoomsView | null }[]>`select api.rooms_view(${room}::uuid) as v`] as const,
   );
   return { viewer, view: results[0][0]?.v ?? null };
+}
+
+/** The process notices of a case, for its page (parity AT-058): what went and what is owed, with what holds it. */
+export async function readCaseNotices(claims: Claims, caseId: string): Promise<CaseNotices | null> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ n: CaseNotices | null }[]>`select api.case_notices(${caseId}::uuid) as n`] as const,
+  );
+  return viewer.ok ? (results[0][0]?.n ?? null) : null;
 }

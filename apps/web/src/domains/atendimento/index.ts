@@ -1,5 +1,6 @@
 // The one door of the attendance (docs/PLANO.md 5.1): another domain, a page or a route imports only this.
 export {
+  acceptWebRisk,
   addNote,
   archiveRoom,
   connectWhatsappSimulator,
@@ -16,11 +17,13 @@ export {
 } from "./commands.ts";
 export {
   INBOX_VIEWS,
+  readCaseNotices,
   readInbox,
   readQuickReplies,
   readRooms,
   readWhatsapp,
   readWhatsappSimulator,
+  type CaseNotices,
   type ConversationRow,
   type InboxView,
   type QuickReplies,

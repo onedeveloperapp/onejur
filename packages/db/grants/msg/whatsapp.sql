@@ -32,3 +32,13 @@ grant execute on function api.room_archive(uuid, boolean, text) to authenticated
 grant execute on function api.room_post(uuid, text, uuid[]) to authenticated;
 grant execute on function api.rooms_view(uuid) to authenticated;
 grant execute on function api.room_read(uuid) to authenticated;
+-- The process notices to clients (parity AT-058; D55): the firm's acceptance of the risk of WhatsApp Web, read with the
+-- number and given by who manages the firm; the notices of a case read on its page; written and sent by the worker.
+grant select on msg.web_risks to authenticated;
+grant execute on function api.web_risk_accept(boolean) to authenticated;
+grant execute on function api.case_notices(uuid) to authenticated;
+grant execute on function
+  worker.client_notice_target(uuid),
+  worker.client_notice_write(uuid, jsonb, timestamptz),
+  worker.reconcile_client_notice()
+to app_worker;
