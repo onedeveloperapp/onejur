@@ -346,14 +346,14 @@ export default async function AttendantPage({
           </span>
         </div>
       </Card>
-      <nav aria-label={t("attendant.tabs")} className="border-grey-100 flex gap-1 border-b">
+      <nav aria-label={t("attendant.tabs")} className="border-grey-100 flex gap-1 overflow-x-auto border-b">
         {TABS.filter((name) => name !== "teste" || view.manages).map((name) => (
           <Link
             key={name}
             href={`/atendimento/atendente?aba=${name}`}
             aria-current={tab === name ? "page" : undefined}
             className={cn(
-              "-mb-px border-b-2 px-3 py-2 text-sm font-semibold no-underline",
+              "-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap no-underline",
               tab === name ? "border-primary text-text-primary" : "text-text-secondary-dark border-transparent",
             )}
           >

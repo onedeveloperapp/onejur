@@ -157,7 +157,7 @@ export function TestPhone({
 
   const lastAnswer = messages.map((m) => m.de).lastIndexOf("onejur");
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex max-w-xl flex-col gap-4">
       {test === null ? (
         <SelectField
           name="como"

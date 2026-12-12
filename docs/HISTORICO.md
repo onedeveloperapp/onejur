@@ -2788,3 +2788,10 @@ cliente escreveria e lê o que o atendente responderia, com a IA do escritório.
 
 Testes: pgTAP `msg/celular_de_teste.sql` (16), a suíte inteira de novo (2.596), o que o atendente faria
 (`attendant-test.test.ts`, 3), as portas novas na costura.
+
+Passeio de 12/12 (`f4u-viva.mjs`, 9 de 9, nenhum erro nas páginas): a sócia abre o celular de teste; escreve como um
+novo contato e lê a resposta, com o que o atendente faria numa conversa de verdade; começa de novo como a cliente de
+um caso aberto e lê a resposta a uma cliente; nenhuma mensagem saiu, nenhum caso foi aberto, e as duas execuções da IA
+ficaram registradas sobre o teste; um advogado não vê a aba; cabe no celular. O passeio achou que a sexta aba passava
+da largura do celular: a fileira de abas passou a rolar de lado, cada aba numa linha só; e o celular ficou com a
+largura de um telefone no computador.
