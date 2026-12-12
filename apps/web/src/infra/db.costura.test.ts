@@ -2,7 +2,7 @@
 // opens what waits for a person, records what OneJur did and enqueues a job, and answers with the marks that moved.
 // Against the embedded database (npm run test:costura), with the fixture's kinds and two firms.
 import postgres, { type Sql } from "postgres";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const url = process.env.EMBEDDED_DB_URL;
 
@@ -26,26 +26,6 @@ describe.skipIf(!url)("a command through the db module", () => {
 
   afterAll(async () => {
     await admin.end({ timeout: 5 });
-  });
-
-  // What the server is doing while a command waits, said when one fails (a command that stopped answering only on
-  // CI, 2026-12-12).
-  afterEach(async (context) => {
-    if (context.task.result?.state !== "fail") return;
-    const probe = postgres(url ?? "", { max: 1, prepare: false, onnotice: () => {} });
-    const rows = await probe`
-      select pid, backend_type, state, wait_event_type, wait_event, left(query, 160) as query,
-             now() - query_start as running
-      from pg_stat_activity where pid <> pg_backend_pid() and state is distinct from 'idle'`;
-    console.error(JSON.stringify(rows));
-    const parts = await probe`
-      select c.relnamespace::regnamespace || '.' || c.relname as parent, count(*) as partitions
-      from pg_inherits i join pg_class c on c.oid = i.inhparent group by 1 order by 2 desc limit 8`;
-    console.error(JSON.stringify(parts));
-    const big = await probe`
-      select schemaname || '.' || relname as t, n_live_tup from pg_stat_user_tables order by n_live_tup desc limit 10`;
-    console.error(JSON.stringify(big));
-    await probe.end({ timeout: 5 });
   });
 
   const signedIn = async (person: string) => {

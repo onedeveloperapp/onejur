@@ -253,9 +253,7 @@ const server = new EmbeddedPostgres({
   port,
   persistent: true,
   initdbFlags: ["--encoding=UTF8", "--locale-provider=builtin", "--builtin-locale=C.UTF-8", "--locale=C"],
-  // A server for tests only, which nothing keeps: no JIT (the Linux build of CI has it, the Windows one does not), and
-  // no wait for the disk at each commit or checkpoint. On CI, about 15 s into the seam, after the copy of the template,
-  // one statement after another stopped answering for 25 s (2026-12-12); the tests measure the SQL, never the disk.
+  // A server for tests only, which nothing keeps: no JIT, and no wait for the disk at each commit or checkpoint.
   postgresFlags: ["-c", "jit=off", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"],
   onLog: () => {},
   onError: (message) => {
@@ -348,14 +346,21 @@ try {
 
   if (value("--then", null)) {
     await copyOf(admin, template, "then_db");
-    const { execSync } = await import("node:child_process");
-    try {
-      execSync(value("--then"), {
+    // Spawned and awaited, never execSync: this process must keep reading the server's log while the command runs.
+    // Blocked in execSync, it read nothing, the pipe filled (64 KB on Linux) with the errors the tests provoke, and
+    // every backend that then wrote to the log stopped there, on CPU and waiting on nothing (CI, 2026-12-12).
+    const { spawn } = await import("node:child_process");
+    const code = await new Promise((resolve) => {
+      const child = spawn(value("--then"), {
         cwd: ROOT,
         stdio: "inherit",
+        shell: true,
         env: { ...process.env, EMBEDDED_DB_URL: `postgres://postgres:postgres@127.0.0.1:${port}/then_db` },
       });
-    } catch {
+      child.on("error", () => resolve(1));
+      child.on("close", (status) => resolve(status ?? 1));
+    });
+    if (code !== 0) {
       console.error(`COMMAND FAILED ${value("--then")}`);
       exitCode = 1;
     }

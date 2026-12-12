@@ -2579,3 +2579,14 @@ AT-026, e a aba Mensagens da página Atendente.
 - **No turno**, o texto em vigor do escritório substitui o da plataforma, com os mesmos valores.
 
 Testes: pgTAP `msg/palavras.sql` (12), a costura das portas.
+
+## A costura que parava só na CI, 2026-12-12
+
+Depois de e8cbbda, a costura parava na CI por volta dos 15 s, numa leitura ou num comando qualquer, por 25 s, e passava
+nesta máquina. O diagnóstico na própria CI mostrou o processo do banco ativo, na CPU e sem esperar nada, numa consulta
+que responde em milissegundos. A causa estava no `scripts/db/embedded.mjs`: o `--then` rodava a suíte com `execSync`,
+que bloqueia o laço de eventos do Node, e enquanto isso ninguém lia a saída do servidor, onde vão os erros que os testes
+provocam de propósito. No Linux o canal enche nos 64 KB, e o processo do banco que escreve no log seguinte fica parado
+ali. A entrada nova da costura (uma recusa a mais) passou do limite. Agora o comando é lançado com `spawn` e esperado,
+e o servidor de teste roda sem JIT e sem esperar o disco. O código das palavras do escritório foi tirado e posto de
+volta, em partes, para achar o ponto; a migração 0069 ficou no lugar.
