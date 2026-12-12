@@ -2715,3 +2715,21 @@ produção e o trabalhador do VPS: num caso aberto à mão, a cliente escreve; o
 documento de identidade na conversa; a cliente manda uma foto pelo simulador; o trabalhador a busca, guarda entre os
 arquivos do escritório e junta ao caso como o documento pedido, em conferência; o OneJur diz que recebeu e pede o
 comprovante de residência; a página do caso mostra o documento.
+
+## F4, a conferência dos dados na conversa (0074), 2026-12-12
+
+AT-042: o OneJur confere com o cliente, pelo WhatsApp, o que leu dos documentos, e pergunta o que nenhum documento traz.
+
+- **Quando começa** (`msg.data_check`, `worker.data_check_target`): quando o documento de identidade é aceito e o caso
+  não deve mais nenhum documento essencial, ou quando o OneJur diz na conversa que recebeu o último; nunca duas vezes
+  (`core.people.data_checked_at`).
+- **Os passos** (`work/data-check.ts`, puros): uma mensagem com o nome, o CPF, a data de nascimento e o endereço lidos,
+  e "1. Está tudo certo / 2. Corrigir algo"; a correção do nome, do CPF ou da data é lida e conferida aqui (o CPF pelos
+  dígitos, a data no calendário, o nome com sobrenome) e mostrada de novo; a do endereço chama uma pessoa do escritório,
+  com o motivo na atenção. Depois, uma de cada vez: a nacionalidade, o estado civil e a profissão, que as peças pedem.
+  Uma resposta que não se entende é pedida de novo. Um menor não é perguntado.
+- **Um passo de cada vez** (`msg.conversation_flow.chat_step`): enquanto um passo espera, a resposta do cliente vai para
+  a conferência, nunca para o turno; o que ele diz entra no cadastro (`worker.data_check_apply`), e só o que o cadastro
+  aceita.
+
+Testes: pgTAP `msg/conferencia_dos_dados.sql` (11), os passos (`data-check.test.ts`, 8), os testes vizinhos de novo.

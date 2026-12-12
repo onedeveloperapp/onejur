@@ -1,0 +1,52 @@
+-- One step of the check of a client's data, applied in one transaction (msg.data_check; parity AT-042): the fields the
+-- client confirmed or corrected written over the record (only the name, the CPF, the birth date, the nationality, the
+-- marital status and the profession, each checked as the record checks it), the step kept or ended, the record marked
+-- as checked by the client, the message written to the outbox, and a person called when the step asks one.
+create or replace function worker.data_check_apply(p_conversation uuid, p_result jsonb) returns boolean
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  c msg.conversations;
+  u jsonb := coalesce(p_result -> 'person', '{}'::jsonb);
+  v_body text := nullif(btrim(coalesce(p_result ->> 'reply', '')), '');
+  v_message uuid;
+  v_team text := nullif(left(btrim(coalesce(p_result ->> 'call_team', '')), 300), '');
+begin
+  select * into c from msg.conversations x where x.id = p_conversation for update;
+  if not found or c.person_id is null or c.holder = 'person' or c.last_inbound_at <= now() - interval '24 hours'
+     or exists (select 1 from msg.stops s where s.org_id = c.org_id and s.wa_id = c.wa_id) then
+    return false;
+  end if;
+  update core.people p
+  set full_name = coalesce(nullif(left(btrim(u ->> 'full_name'), 160), ''), p.full_name),
+      cpf = case when u ->> 'cpf' ~ '^[0-9]{11}$' then u ->> 'cpf' else p.cpf end,
+      birth_date = case when u ->> 'birth_date' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then (u ->> 'birth_date')::date
+                        else p.birth_date end,
+      nationality = coalesce(nullif(left(btrim(u ->> 'nationality'), 60), ''), p.nationality),
+      marital_status = coalesce(nullif(left(btrim(u ->> 'marital_status'), 40), ''), p.marital_status),
+      profession = coalesce(nullif(left(btrim(u ->> 'profession'), 120), ''), p.profession),
+      data_checked_at = case when (p_result ->> 'checked')::boolean then now() else p.data_checked_at end,
+      updated_at = now()
+  where p.id = c.person_id;
+  insert into msg.conversation_flow (conversation_id, org_id, chat_step)
+  values (c.id, c.org_id, case when jsonb_typeof(p_result -> 'step') = 'object'
+                               then (p_result -> 'step') || jsonb_build_object('at', now()) end)
+  on conflict (conversation_id) do update set chat_step = excluded.chat_step, updated_at = now();
+  if v_body is not null then
+    insert into msg.messages (org_id, conversation_id, number_id, direction, kind, body, state, author)
+    values (c.org_id, c.id, c.number_id, 'out', 'text', left(v_body, 4096), 'queued', 'onejur')
+    returning id into v_message;
+    update msg.conversations
+    set last_message_at = now(), last_preview = left(v_body, 200), last_direction = 'out', updated_at = now()
+    where id = c.id;
+    perform private.enqueue('msg.send', v_message::text, c.org_id, '{}'::jsonb, now());
+  end if;
+  if v_team is not null then
+    update msg.conversation_flow
+    set waits_team_since = coalesce(waits_team_since, now()), waits_reason = v_team, chat_step = null
+    where conversation_id = c.id;
+    perform private.attention_open('msg.waits_team', c.org_id, 'conversation', c.id::text);
+  end if;
+  return true;
+end
+$$;

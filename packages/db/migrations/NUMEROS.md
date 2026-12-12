@@ -77,3 +77,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0071 | onejur | o apagamento de uma pessoa | 2026-12-12 |
 | 0072 | onejur | os links para assinar na conversa | 2026-12-12 |
 | 0073 | onejur | os documentos pela conversa | 2026-12-12 |
+| 0074 | onejur | a conferencia dos dados na conversa | 2026-12-12 |

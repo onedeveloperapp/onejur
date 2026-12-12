@@ -8,6 +8,7 @@ import { whatsappSender, type WhatsAppTarget } from "../../../infra/whatsapp.ts"
 import type { Handler } from "../../../infra/worker/types.ts";
 import { meetingReminder, meetingWord } from "./meeting.ts";
 import { clientLink } from "./link.ts";
+import { dataCheck } from "./data-check.ts";
 import { fetchMedia } from "./media.ts";
 import { paperAsk } from "./papers.ts";
 import { clientNotice } from "./notice.ts";
@@ -31,6 +32,7 @@ export const handlers: Record<string, Handler> = {
   "msg.signature_link": signatureLink,
   "msg.fetch_media": fetchMedia,
   "msg.paper_ask": paperAsk,
+  "msg.data_check": dataCheck,
   "msg.send": async ({ job, sql, log }) => {
     const [row] = await sql.begin(
       (tx) => tx<{ t: SendTarget | null }[]>`select worker.message_send_claim(${job.key}::uuid) as t`,

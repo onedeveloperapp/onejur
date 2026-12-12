@@ -29,6 +29,10 @@ begin
   on conflict (conversation_id) do update
   set paper_asked = excluded.paper_asked, paper_asked_at = excluded.paper_asked_at, updated_at = now();
   perform private.enqueue('msg.send', v_message::text, c.org_id, '{}'::jsonb, now());
+  -- Nothing more asked: the check of the client's data may begin (AT-042).
+  if p_need is null then
+    perform private.enqueue('msg.data_check', c.id::text, c.org_id, '{}'::jsonb, now() + interval '30 seconds');
+  end if;
   return true;
 end
 $$;

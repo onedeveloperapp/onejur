@@ -69,6 +69,9 @@ begin
         on conflict (org_id, wa_id) do nothing;
       elsif v_word = 'back' then
         delete from msg.stops s where s.org_id = n.org_id and s.wa_id = v_wa and s.source = 'keyword';
+      elsif exists (select 1 from msg.conversation_flow w where w.conversation_id = c.id and w.chat_step is not null) then
+        -- An answer to the check of the client's data: its own step reads it, not the turn (AT-042).
+        perform private.enqueue('msg.data_check', c.id::text, n.org_id, '{}'::jsonb, now() + interval '3 seconds');
       elsif e ->> 'kind' in ('image', 'document') and jsonb_typeof(e -> 'media') = 'object'
             and exists (select 1 from msg.conversation_flow w where w.conversation_id = c.id and w.paper_asked is not null) then
         -- A file that answers the document OneJur asked: the documents' own word answers it, not the turn (AT-040).

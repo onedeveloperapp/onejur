@@ -106,3 +106,5 @@ grant execute on function
   worker.paper_ask_write(uuid, text, uuid),
   worker.reconcile_paper_ask()
 to app_worker;
+-- The check of a client's data in the conversation (AT-042).
+grant execute on function worker.data_check_target(uuid), worker.data_check_apply(uuid, jsonb), worker.reconcile_data_check() to app_worker;

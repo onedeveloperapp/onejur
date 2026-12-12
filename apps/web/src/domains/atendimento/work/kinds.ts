@@ -117,4 +117,15 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [30, 120],
   },
+  {
+    // The check of a client's data in the conversation (parity AT-042; docs/PLANO.md 4.5, line 17): begun when the
+    // identity is accepted and nothing more is asked, and going on with each answer. Keyed by the conversation.
+    kind: "msg.data_check",
+    lane: "send",
+    trigger: "E",
+    reconciler: "worker.reconcile_data_check",
+    leaseSeconds: 45,
+    maxAttempts: 3,
+    backoffSeconds: [20, 60],
+  },
 ];

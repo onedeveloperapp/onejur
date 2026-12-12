@@ -40,6 +40,12 @@ begin
     if v_state in ('refused', 'accepted', 'not_have') then
       perform private.enqueue('msg.client_notice', n.case_id::text, n.org_id, '{}'::jsonb, now() + interval '1 minute');
     end if;
+    -- An identity accepted may begin the check of the client's data in the conversation (AT-042).
+    if v_state = 'accepted' and n.kind = 'identity' then
+      perform private.enqueue('msg.data_check', v.id::text, v.org_id, '{}'::jsonb, now() + interval '30 seconds')
+      from msg.conversations v join cases.parties x on x.person_id = v.person_id
+      where x.case_id = n.case_id and v.org_id = n.org_id;
+    end if;
   end if;
   return v_state;
 end
