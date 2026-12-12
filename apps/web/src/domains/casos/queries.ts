@@ -223,7 +223,22 @@ export type LinkView =
       signatures: LinkSignature[];
       /** How many more files the link takes. */
       files_left: number;
+      /** The client's account: asked once the papers are signed, and the order of its facts to confirm. */
+      account: LinkAccount;
     };
+
+/** The client's account as their page shows it (parity CA-073). */
+export interface LinkAccount {
+  asked: boolean;
+  sent: number;
+  transcribing: number;
+  order: {
+    state: "ordering" | "to_approve" | "ready" | "failed" | "rejected";
+    answer: "confirmed" | "contested" | null;
+    /** Only once it is the case's (ready). */
+    chronology: string | null;
+  } | null;
+}
 
 /** A paper the client signs, as their page shows it (parity CA-072). */
 export interface LinkSignature {
@@ -634,4 +649,53 @@ export async function readKnownLawsuits(claims: Claims, cnjs: string[]): Promise
     (tx) => [tx<{ known: string[] | null }[]>`select api.import_known(${clean}::text[]) as known`] as const,
   );
   return { viewer, known: results[0][0]?.known ?? [] };
+}
+
+/** One account of the client: who sent it, its text, where it stands. */
+export interface CaseAccount {
+  id: string;
+  source: "link" | "firm" | "chat";
+  kind: "audio" | "text";
+  file_id: string | null;
+  file: { name: string; mime: string; bucket: string; path: string; state: "reserved" | "stored" | "rejected" } | null;
+  text: string | null;
+  state: "transcribing" | "ready" | "failed";
+  failed_code: string | null;
+  created_at: string;
+  ready_at: string | null;
+  by: string | null;
+  person: string | null;
+}
+
+/** The order of the case's facts OneJur wrote from the accounts. */
+export interface AccountOrder {
+  state: "ordering" | "to_approve" | "ready" | "failed" | "rejected";
+  state_since: string;
+  chronology: string | null;
+  missing: string[];
+  questions: string[];
+  opponent: { nome: string; tipo?: "empresa" | "orgao" | "pessoa"; documento?: string } | null;
+  place: { cidade: string; uf: string } | null;
+  failed_code: string | null;
+  approval_id: string | null;
+  decided_how: "onejur" | "person" | null;
+  rounds: number;
+  client_answer: "confirmed" | "contested" | null;
+  client_note: string | null;
+  client_at: string | null;
+}
+
+export interface CaseAccounts {
+  accounts: CaseAccount[];
+  order: AccountOrder | null;
+  answers: { round: number; code: string; question: string; answer: string | null; answered_by: string | null }[];
+}
+
+/** The account of a case, for its card; null for a case not of the reader's firm. */
+export async function readCaseAccounts(claims: Claims, id: string): Promise<CaseAccounts | null> {
+  const { results } = await read(
+    claims,
+    (tx) => [tx<{ a: CaseAccounts | null }[]>`select api.case_accounts(${id}::uuid) as a`] as const,
+  );
+  return results[0][0]?.a ?? null;
 }

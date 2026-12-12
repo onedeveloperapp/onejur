@@ -105,3 +105,25 @@ grant execute on function api.import_revert(uuid) to authenticated;
 grant execute on function api.import_discard(uuid) to authenticated;
 grant execute on function api.import_lines(uuid) to authenticated;
 grant execute on function worker.import_expire(uuid), worker.reconcile_import_expire() to app_worker;
+-- The client's account (parity CA-030 to CA-032, CA-073): sent by the client through the link's commands, held by the
+-- app's server role; written or sent by a person of the firm; transcribed and put in order by the worker.
+grant select on cases.accounts, cases.account_order, cases.answers to authenticated;
+grant execute on function api.link_account_write(text, text) to app_server;
+grant execute on function api.link_account_reserve(text, text, text, bigint) to app_server;
+grant execute on function api.link_account_finish(text, uuid) to app_server;
+grant execute on function api.link_order_answer(text, text, text) to app_server;
+grant execute on function api.account_write(uuid, text) to authenticated;
+grant execute on function api.account_audio_reserve(uuid, text, text, bigint) to authenticated;
+grant execute on function api.account_audio_finish(uuid) to authenticated;
+grant execute on function api.case_accounts(uuid) to authenticated;
+grant execute on function api.order_decide(uuid, text, text) to authenticated;
+grant execute on function
+  worker.account_transcribe_target(uuid),
+  worker.account_transcribed(uuid, text, uuid, text, text),
+  worker.account_order_target(uuid),
+  worker.account_ordered(uuid, text, uuid, uuid, text, jsonb),
+  worker.account_order_decided(uuid),
+  worker.reconcile_account_transcribe(),
+  worker.reconcile_account_order(),
+  worker.reconcile_account_decided()
+to app_worker;

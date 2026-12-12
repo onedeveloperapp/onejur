@@ -7,6 +7,7 @@ import {
   caseFactsOf,
   caseState,
   NO_NEEDS,
+  NO_ACCOUNT,
   NO_PAPERS,
   type NeedsFacts,
   stepOf,
@@ -15,6 +16,7 @@ import {
 const opened = "2099-03-02T12:00:00.000Z";
 /** A new case: the identity and the proof of address of its claimant, owed since it opened. */
 const owing: NeedsFacts = { ...NO_NEEDS, total: 2, essentialOwed: 2, owedSince: opened };
+const signedPapers = { ...NO_PAPERS, total: 1, issued: 1, signed: 1, account: true, sendAuto: true };
 const facts = (over: Partial<CaseFacts> = {}): CaseFacts => ({
   stage: "documents",
   stageSince: opened,
@@ -267,11 +269,89 @@ describe("caseState", () => {
       line: "signature_stuck",
     },
     {
-      name: "every paper signed: the piece comes next",
+      name: "every paper signed and no account yet: the client tells what happened",
       facts: facts({
         link: openLink,
         needs: { ...NO_NEEDS, total: 2 },
-        papers: { ...NO_PAPERS, total: 1, issued: 1, signed: 1, account: true, sendAuto: true },
+        papers: signedPapers,
+      }),
+      now: day(5),
+      holder: "client",
+      why: "wait:client_account",
+      line: "client_account",
+    },
+    {
+      name: "the account came: OneJur puts its facts in order",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: signedPapers,
+        account: { ...NO_ACCOUNT, total: 1, transcribing: 1 },
+      }),
+      now: day(5),
+      holder: "platform",
+      why: "account_ordering",
+      line: "account_ordering",
+    },
+    {
+      name: "the order waits for a person of the firm to check it",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: signedPapers,
+        account: { ...NO_ACCOUNT, total: 1, ready: 1, order: "to_approve", since: day(5) },
+      }),
+      now: day(5),
+      holder: "firm",
+      why: "wait:account_to_approve",
+      line: "account_to_approve",
+    },
+    {
+      name: "the order OneJur could not write waits for the firm",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: signedPapers,
+        account: { ...NO_ACCOUNT, total: 1, failed: 1, order: "failed" },
+      }),
+      now: day(5),
+      holder: "firm",
+      why: "wait:account_failed",
+      line: "account_failed",
+    },
+    {
+      name: "the order is ready: the client confirms it on the link",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: signedPapers,
+        account: { ...NO_ACCOUNT, total: 1, ready: 1, order: "ready" },
+      }),
+      now: day(5),
+      holder: "client",
+      why: "wait:client_confirms_order",
+      line: "client_confirms_order",
+    },
+    {
+      name: "said wrong past the rounds: a person of the firm reads what the client said",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: signedPapers,
+        account: { ...NO_ACCOUNT, total: 1, ready: 1, order: "ready", clientAnswer: "contested" },
+      }),
+      now: day(5),
+      holder: "firm",
+      why: "wait:order_contested",
+      line: "order_contested",
+    },
+    {
+      name: "confirmed by the client: the piece comes next",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: signedPapers,
+        account: { ...NO_ACCOUNT, total: 1, ready: 1, order: "ready", clientAnswer: "confirmed" },
       }),
       now: day(5),
       holder: "platform",
@@ -402,6 +482,7 @@ describe("caseFactsOf", () => {
           account: false,
           sendAuto: false,
         },
+        account: NO_ACCOUNT,
       }),
     );
   });

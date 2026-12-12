@@ -122,6 +122,33 @@ export interface PapersFacts {
 
 export const NO_PAPERS: PapersFacts = { total: 0, issuing: 0, incomplete: 0, failed: 0, issued: 0, heldSince: null };
 
+/**
+ * The client's account of what happened and the order of its facts (parity CA-030, CA-031): how many accounts came,
+ * how many are being transcribed, are ready or could not be transcribed; where the order OneJur writes from them stands
+ * (none yet, being written, waiting for a person of the firm to check it, ready, failed, or refused by the firm); and
+ * whether the client confirmed it or said something is wrong. It comes after the papers are signed (CA-048).
+ */
+export interface AccountFacts {
+  total: number;
+  transcribing: number;
+  ready: number;
+  failed: number;
+  order: "none" | "ordering" | "to_approve" | "ready" | "failed" | "rejected";
+  clientAnswer: "confirmed" | "contested" | null;
+  /** Since when the order stands where it is. */
+  since: string | null;
+}
+
+export const NO_ACCOUNT: AccountFacts = {
+  total: 0,
+  transcribing: 0,
+  ready: 0,
+  failed: 0,
+  order: "none",
+  clientAnswer: null,
+  since: null,
+};
+
 /** What the rule reads of a case: ids and instants, never a person's words. */
 export interface CaseFacts {
   stage: CaseStage;
@@ -136,6 +163,8 @@ export interface CaseFacts {
   needs: NeedsFacts;
   /** Optional for facts read before the papers existed: none. */
   papers?: PapersFacts;
+  /** Optional for facts read before the account existed: none. */
+  account?: AccountFacts;
   /** Set when the case ended: whether OneJur ended it and whether a person of the firm acknowledged it. */
   closed: { byOne: boolean; acknowledged: boolean } | null;
 }
@@ -235,7 +264,12 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
   // until its days end after that.
   const dispensableWaits =
     needs.dispensableOwed > 0 && (needs.dispensableUntil === null || Date.parse(needs.dispensableUntil) > nowMs);
-  const clientOwes = needs.essentialOwed > 0 || dispensableWaits;
+  const docsOwed = needs.essentialOwed > 0 || dispensableWaits;
+  const account = facts.account ?? NO_ACCOUNT;
+  const papersSigned = papers.issued > 0 && (papers.signed ?? 0) >= papers.issued;
+  // Once the papers are signed, the client tells what happened (CA-048): with no account yet, the client owes it.
+  const accountOwed = !docsOwed && papersSigned && account.total === 0;
+  const clientOwes = docsOwed || accountOwed;
 
   if (needs.toDecide > 0) {
     lines.push({
@@ -298,6 +332,11 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
     why = "wait:link_not_opened";
     since = facts.link.sentAt ?? facts.openedAt;
     lines.unshift({ kind: "holds", owner: "client", code: "link_not_opened", tab: "cliente", card: "link", since });
+  } else if (accountOwed) {
+    holder = "client";
+    why = "wait:client_account";
+    since = later(facts.link.openedAt, facts.stageSince) ?? facts.openedAt;
+    lines.unshift({ kind: "holds", owner: "client", code: "client_account", tab: "cliente", card: "relato", since });
   } else if (clientOwes) {
     holder = "client";
     const essential = needs.essentialOwed > 0;
@@ -399,8 +438,50 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       card: "papeis",
       since,
     });
-  } else if (papers.issued > 0 && (papers.signed ?? 0) >= papers.issued) {
-    // Every paper is signed: what comes next is OneJur's (the piece, in a later phase).
+  } else if (papersSigned && (account.transcribing > 0 || account.order === "ordering" || account.order === "none")) {
+    // The account came: OneJur transcribes it and puts its facts in order.
+    holder = "platform";
+    why = "account_ordering";
+    since = account.since ?? facts.stageSince;
+    lines.push({ kind: "doing", owner: "platform", code: "account_ordering", tab: "cliente", card: "relato", since });
+  } else if (papersSigned && account.order === "to_approve") {
+    holder = "firm";
+    why = "wait:account_to_approve";
+    since = account.since ?? facts.stageSince;
+    lines.unshift({ kind: "holds", owner: "firm", code: "account_to_approve", tab: "cliente", card: "relato", since });
+  } else if (papersSigned && (account.order === "failed" || account.order === "rejected")) {
+    holder = "firm";
+    why = account.order === "failed" ? "wait:account_failed" : "wait:account_rejected";
+    since = account.since ?? facts.stageSince;
+    lines.unshift({
+      kind: "holds",
+      owner: "firm",
+      code: account.order === "failed" ? "account_failed" : "account_rejected",
+      tab: "cliente",
+      card: "relato",
+      since,
+    });
+  } else if (papersSigned && account.clientAnswer === "contested") {
+    // The client said the order is wrong past the rounds the firm allows: a person of the firm reads what they said.
+    holder = "firm";
+    why = "wait:order_contested";
+    since = account.since ?? facts.stageSince;
+    lines.unshift({ kind: "holds", owner: "firm", code: "order_contested", tab: "cliente", card: "relato", since });
+  } else if (papersSigned && account.clientAnswer === null && facts.link.state === "open") {
+    // The order is ready: the client confirms it, or says what is wrong, on the link.
+    holder = "client";
+    why = "wait:client_confirms_order";
+    since = account.since ?? facts.stageSince;
+    lines.unshift({
+      kind: "holds",
+      owner: "client",
+      code: "client_confirms_order",
+      tab: "cliente",
+      card: "relato",
+      since,
+    });
+  } else if (papersSigned) {
+    // Every paper is signed and the account is in order: what comes next is OneJur's (the piece, in a later phase).
     holder = "platform";
     why = "papers_signed";
     since = facts.stageSince;
@@ -502,7 +583,36 @@ export function caseFactsOf(raw: unknown): CaseFacts | null {
     },
     needs: needsOf(r.needs, iso, count),
     papers: papersOf(r.papers, iso, count),
+    account: accountOf(r.account, iso, count),
     closed: closed ? { byOne: closed.by_one === true, acknowledged: closed.acknowledged === true } : null,
+  };
+}
+
+const ORDER_STATES: readonly AccountFacts["order"][] = [
+  "none",
+  "ordering",
+  "to_approve",
+  "ready",
+  "failed",
+  "rejected",
+];
+
+function accountOf(
+  raw: unknown,
+  iso: (value: unknown) => string | null,
+  count: (value: unknown) => number,
+): AccountFacts {
+  if (!raw || typeof raw !== "object") return NO_ACCOUNT;
+  const a = raw as Record<string, unknown>;
+  const order = (ORDER_STATES as readonly unknown[]).includes(a.order) ? (a.order as AccountFacts["order"]) : "none";
+  return {
+    total: count(a.total),
+    transcribing: count(a.transcribing),
+    ready: count(a.ready),
+    failed: count(a.failed),
+    order,
+    clientAnswer: a.client_answer === "confirmed" || a.client_answer === "contested" ? a.client_answer : null,
+    since: iso(a.since),
   };
 }
 

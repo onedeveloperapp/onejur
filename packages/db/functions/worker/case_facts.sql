@@ -64,6 +64,16 @@ as $$
                                     where y.paper_id = x.id and y.document_id = x.document_id
                                     order by y.created_at desc limit 1) e on true
                  where x.case_id = c.id),
+      -- The client's account and the order of its facts (parity CA-030, CA-031).
+      'account', (select jsonb_build_object(
+                    'total', count(*) filter (where a.state <> 'sending'),
+                    'transcribing', count(*) filter (where a.state = 'transcribing'),
+                    'ready', count(*) filter (where a.state = 'ready'),
+                    'failed', count(*) filter (where a.state = 'failed'),
+                    'order', coalesce((select o.state from cases.account_order o where o.case_id = c.id), 'none'),
+                    'client_answer', (select o.client_answer from cases.account_order o where o.case_id = c.id),
+                    'since', (select o.state_since from cases.account_order o where o.case_id = c.id))
+                  from cases.accounts a where a.case_id = c.id),
       'closed', case when c.stage in ('closed', 'refused')
                      then jsonb_build_object('by_one', c.closed_by_one, 'acknowledged', c.close_acked_at is not null)
                 end

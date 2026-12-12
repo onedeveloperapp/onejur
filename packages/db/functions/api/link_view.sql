@@ -94,6 +94,22 @@ begin
                                                where z ->> 'party_id' = s.party_id::text limit 1) w(sg) on true
                             where x.case_id = s.case_id and x.party_id = s.party_id and x.state = 'issued'
                               and e.state in ('open', 'signed')), '[]'::jsonb),
+    -- The client's account (parity CA-073): whether the case asks it now (its papers signed), how many came and where
+    -- they stand, and the order of the facts to confirm, only once it is the case's (ready) and while not answered.
+    'account', (select jsonb_build_object(
+                  'asked', exists (select 1 from docs.case_papers x where x.case_id = s.case_id and x.state = 'issued')
+                           and not exists (select 1 from docs.case_papers x
+                                           left join lateral (select y.state from docs.signature_envelopes y
+                                                              where y.paper_id = x.id and y.document_id = x.document_id
+                                                              order by y.created_at desc limit 1) e on true
+                                           where x.case_id = s.case_id and x.state = 'issued'
+                                             and e.state is distinct from 'signed'),
+                  'sent', (select count(*) from cases.accounts w where w.case_id = s.case_id and w.state <> 'sending'),
+                  'transcribing', (select count(*) from cases.accounts w where w.case_id = s.case_id
+                                   and w.state = 'transcribing'),
+                  'order', (select jsonb_build_object('state', o.state, 'answer', o.client_answer,
+                                                      'chronology', case when o.state = 'ready' then o.chronology end)
+                            from cases.account_order o where o.case_id = s.case_id))),
     'files_left', greatest(0, coalesce(((select private.knobs()) ->> 'link_files_max')::int, 60)
                               - (select count(*) from docs.case_documents d where d.link_id = s.id))
   );

@@ -101,3 +101,5 @@ on conflict (key) do update set stage = excluded.stage, position = excluded.posi
 -- a document of a case, to the document (parity CA-040).
 update ai.tasks set on_decided = 'docs.check_decided'
 where key = 'caso.documento.conferencia' and on_decided is distinct from 'docs.check_decided';
+update ai.tasks set on_decided = 'cases.account_decided'
+where key = 'caso.relato.cronologia' and on_decided is distinct from 'cases.account_decided';

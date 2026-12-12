@@ -2148,3 +2148,34 @@ tribunal, a vara e a comarca, a classe e o dia da distribuição; o histórico m
 cada coisa e os mais antigos por um link; a lista e o caso cabem no celular. O passeio pediu três ajustes, feitos no
 mesmo dia: o número do caso numa linha só, a busca com largura própria no celular e o rótulo da busca dizendo que acha
 o processo.
+
+## F3, o relato do cliente e a ordem dos fatos (0058), 2026-12-11
+
+O que está:
+
+- **O relato** (`0058_o_relato_do_cliente`, `cases.accounts`): o que o cliente conta que aconteceu, escrito no link
+  (`api.link_account_write`) ou num áudio gravado no celular (`api.link_account_reserve` e `link_account_finish`, o
+  propósito `account_audio`), ou o que uma pessoa do escritório registra do que o cliente contou, escrito ou em áudio
+  (`api.account_write`, `account_audio_reserve`, `account_audio_finish`). Vários relatos por caso, até `accounts_max`.
+- **A transcrição** (`cases.account_transcribe`, raia `ai-interactive`, `caso.relato.transcricao`): espera a medida do
+  áudio, guarda o texto palavra por palavra e, quando não ouve, diz por quê e espera o escritório.
+- **A ordem dos fatos** (`cases.account_order`, `caso.relato.cronologia`, a decisão `chronology`): escrita de todos os
+  relatos prontos, com o que ainda falta e as perguntas, a parte contrária e o lugar dos fatos; o OneJur sozinho por
+  padrão; quando o escritório quer conferir, espera no cartão "O relato" (aprovar, pedir uma mudança, que a escreve de
+  novo com o pedido, ou recusar), também pela aprovação da tarefa (`cases.account_decided`, o `on_decided`).
+- **O cliente confere** no link a ordem que já é do caso: "Está certo", ou "Tem algo errado" com o quê, que a escreve de
+  novo, até `account_rounds` vezes; passadas, espera o escritório ler o que o cliente disse.
+- **A regra do estado do caso** com o relato depois da assinatura (CA-048): sem relato, o cliente conta pelo link;
+  transcrevendo ou organizando, é do OneJur; ordem a conferir, recusada ou que falhou, é do escritório; ordem pronta, o
+  cliente confere; contestada depois das rodadas, o escritório lê; confirmada, a peça vem a seguir.
+- **As telas**: o cartão "O relato" no caso, com cada relato, o áudio para ouvir, o texto, a ordem dos fatos com a linha
+  de que o OneJur pode errar e o que ainda falta; no link do cliente, "Conte o que aconteceu" e "Confira a ordem dos
+  fatos", na marca do escritório. Os passos novos no histórico do caso.
+
+Testes: pgTAP `cases/relato.sql` (39), a regra do estado do caso em tabela, a costura das portas.
+
+Fica para depois, anotado: as rodadas de perguntas do que falta, respondidas no link e na conversa, com "seguir sem as
+respostas" por sócio ou advogado e "relato sem respostas" em `ops.attention` (CA-032), a entrevista uma pergunta por
+vez (CA-033), os cinco pontos do caso de área (CA-034, já no texto da instrução), completar o relato pelo topo (CA-035)
+e gravar o áudio na própria página. A transcrição usa o Gemini, que espera a chave do dono (D26); até lá, a instrução
+de reserva responde no desenvolvimento.

@@ -39,6 +39,7 @@ import { LiveLine } from "../../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../../ui/live-words.ts";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { StateLine } from "../../../../../ui/state-line.tsx";
+import { AccountCard } from "./account-card.tsx";
 import { DocumentsCard } from "./documents-card.tsx";
 import { PapersCard } from "./papers-card.tsx";
 import { LinkCard } from "./link-card.tsx";
@@ -402,6 +403,11 @@ export default async function CasePage({
       {papers === null || papers.length > 0 || top.state?.why === "documents_done" ? (
         <PapersCard caseId={top.id} papers={papers} setup={papersRead?.setup ?? null} />
       ) : null}
+      <AccountCard
+        caseId={top.id}
+        claims={claims}
+        asked={top.state?.lines.some((line) => line.card === "relato") ?? false}
+      />
       <div className="grid gap-6 lg:grid-cols-2">
         <People top={top} />
         <Summary top={top} />

@@ -2,9 +2,13 @@
 export {
   addImportLines,
   answerSimulator,
+  answerLinkOrder,
   cancelPaper,
   commitImport,
+  decideOrder,
   discardImport,
+  finishAccountAudio,
+  finishLinkAccountAudio,
   cancelSignature,
   decideDocument,
   endClientLink,
@@ -20,8 +24,12 @@ export {
   sayNotHave,
   sendForSignature,
   setPersonMarketing,
+  startAccountAudio,
   startImport,
+  startLinkAccountAudio,
   startLinkUpload,
+  writeAccount,
+  writeLinkAccount,
   type ImportProgress,
   type LinkUpload,
 } from "./commands.ts";
@@ -62,10 +70,12 @@ export {
   type CaseRow,
   type CaseTop,
   type CaseView,
+  type LinkAccount,
   type LinkFirm,
   type LinkView,
   type StoredState,
 } from "./queries.ts";
+export { readCaseAccounts, type AccountOrder, type CaseAccount, type CaseAccounts } from "./queries.ts";
 export {
   readImport,
   readImportLines,

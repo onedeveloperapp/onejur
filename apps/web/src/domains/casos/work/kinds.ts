@@ -113,4 +113,36 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [60, 300, 900],
   },
+  {
+    // An audio of an account transcribed (parity CA-030): the client or the firm sent it; on the interactive lane, which
+    // waits for its measure. Keyed by the account.
+    kind: "cases.account_transcribe",
+    lane: "ai-interactive",
+    trigger: "E",
+    reconciler: "worker.reconcile_account_transcribe",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [30, 120],
+  },
+  {
+    // The order of a case's facts written from every account ready (parity CA-031, CA-032): by an account that came, a
+    // transcription done, the client saying it is wrong, or a person returning it. Keyed by the case.
+    kind: "cases.account_order",
+    lane: "ai-interactive",
+    trigger: "E",
+    reconciler: "worker.reconcile_account_order",
+    leaseSeconds: 240,
+    maxAttempts: 3,
+    backoffSeconds: [30, 120],
+  },
+  {
+    // An order that waited for a person, decided (the task's on_decided): it acts on the case. Keyed by the approval.
+    kind: "cases.account_decided",
+    lane: "core",
+    trigger: "E",
+    reconciler: "worker.reconcile_account_decided",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [10, 60, 300],
+  },
 ];

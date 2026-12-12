@@ -14,6 +14,7 @@ import { runForJob } from "../../../infra/ai.ts";
 import { objectReader, storeFailure } from "../../../infra/storage.ts";
 import { DeferError, type Handler, PermanentError } from "../../../infra/worker/types.ts";
 import { providerFor } from "../../../infra/signatures.ts";
+import { accountDecided, orderAccount, transcribeAccount } from "./accounts.ts";
 import { signatureTarget } from "./signatures.ts";
 
 export const handlers: Record<string, Handler> = {
@@ -170,6 +171,10 @@ export const handlers: Record<string, Handler> = {
     const held = Boolean(result.approval) || Boolean(result.shadow) || outcome.hold !== null;
     return finish(held ? "held" : "decided", result.runId, result.approval ?? null, null, answerOf(outcome));
   },
+
+  "cases.account_transcribe": transcribeAccount,
+  "cases.account_order": orderAccount,
+  "cases.account_decided": accountDecided,
 
   "ops.import_expire":
     async ({ job }) =>

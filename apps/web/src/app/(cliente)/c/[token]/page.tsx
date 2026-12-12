@@ -15,6 +15,7 @@ import {
 import { Closed, Frame, INK, logoOf, PREVIEW_ROBOT, Section, Signatures } from "../../frame.tsx";
 import { Follow } from "./follow.tsx";
 import { SendDocument, type SendWords } from "./send-document.tsx";
+import { AnswerOrder, TellAccount, type OrderWords, type TellWords } from "./tell-account.tsx";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -40,6 +41,40 @@ function sendWords(): SendWords {
     sent: t("client.need.sent"),
     failed: t("client.need.failed"),
     errors: Object.fromEntries(CLIENT_CODES.map((code) => [code, t(`client.error.${code}`)])),
+  };
+}
+
+const ACCOUNT_CODES = ["too_many_accounts", "account_text_invalid", "link_closed"] as const;
+const ORDER_CODES = ["note_required", "order_not_ready", "link_closed"] as const;
+
+function tellWords(): TellWords {
+  return {
+    label: t("client.account.label"),
+    hint: t("client.account.hint"),
+    send: t("client.account.send"),
+    audio: t("client.account.audio"),
+    sending: t("client.account.sending"),
+    sent: t("client.account.sent"),
+    audioSent: t("client.account.audio_sent"),
+    short: t("client.account.short"),
+    failed: t("client.need.failed"),
+    errors: {
+      ...Object.fromEntries(ACCOUNT_CODES.map((code) => [code, t(`client.error.${code}`)])),
+      type_not_allowed: t("client.error.audio_type"),
+      too_large: t("client.error.audio_large"),
+    },
+  };
+}
+
+function orderWords(): OrderWords {
+  return {
+    right: t("client.order.right"),
+    wrong: t("client.order.wrong"),
+    wrongLabel: t("client.order.wrong_label"),
+    wrongSend: t("client.order.wrong_send"),
+    cancel: t("client.order.cancel"),
+    failed: t("client.need.failed"),
+    errors: Object.fromEntries(ORDER_CODES.map((code) => [code, t(`client.error.${code}`)])),
   };
 }
 
@@ -99,19 +134,31 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
   const essentialOwed = owed.some((need) => need.essential);
   const signatures = closed ? [] : view.signatures;
   const signing = signatures.some((s) => s.state === "open");
+  const account = closed ? null : view.account;
+  const accountAsked = account?.asked === true;
+  const order = account?.order ?? null;
+  const toConfirm = accountAsked && order?.state === "ready" && order.answer === null && order.chronology !== null;
+  const organizing =
+    accountAsked && ((account?.transcribing ?? 0) > 0 || order?.state === "ordering" || order?.state === "to_approve");
   const now = closed
     ? t("client.now.closed")
     : signing
       ? t("client.now.sign")
-      : signatures.length > 0 && owed.length === 0
-        ? t("client.now.signed")
-        : owed.length > 0
-          ? t("client.now.documents")
-          : checking
-            ? t("client.now.checking")
-            : needs.length > 0
-              ? t("client.now.done")
-              : t("client.now.firm");
+      : toConfirm
+        ? t("client.now.order")
+        : accountAsked && (account?.sent ?? 0) === 0
+          ? t("client.now.account")
+          : organizing
+            ? t("client.now.organizing")
+            : signatures.length > 0 && owed.length === 0
+              ? t("client.now.signed")
+              : owed.length > 0
+                ? t("client.now.documents")
+                : checking
+                  ? t("client.now.checking")
+                  : needs.length > 0
+                    ? t("client.now.done")
+                    : t("client.now.firm");
   const words = sendWords();
   return (
     <Frame firm={view.firm} logo={logo}>
@@ -129,6 +176,37 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
         <p className="text-text-primary-dark m-0 text-base leading-relaxed">{now}</p>
       </Section>
       <Signatures signatures={signatures} accent={accent} />
+      {toConfirm && order?.chronology ? (
+        <Section title={t("client.order.title")} accent={accent}>
+          <p className="text-text-secondary-dark m-0 text-sm">{t("client.order.hint")}</p>
+          <ol className="m-0 flex list-none flex-col gap-2 p-0">
+            {order.chronology
+              .split("\n")
+              .map((line) => line.trim())
+              .filter(Boolean)
+              .map((line, index) => (
+                <li key={index} className="text-text-primary flex items-start gap-3 text-base">
+                  <span aria-hidden className="mt-2 size-2 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
+                  {line}
+                </li>
+              ))}
+          </ol>
+          <AnswerOrder token={token} accent={accent} words={orderWords()} />
+        </Section>
+      ) : null}
+      {accountAsked ? (
+        <Section
+          title={(account?.sent ?? 0) === 0 ? t("client.account.title") : t("client.account.more_title")}
+          accent={(account?.sent ?? 0) === 0 ? accent : undefined}
+        >
+          {(account?.sent ?? 0) > 0 ? (
+            <p className="text-text-secondary-dark m-0 text-sm">
+              {order?.answer === "confirmed" ? t("client.account.confirmed") : t("client.account.received")}
+            </p>
+          ) : null}
+          <TellAccount token={token} accent={accent} words={tellWords()} />
+        </Section>
+      ) : null}
       {owed.length > 0 ? (
         <Section title={t("client.docs_title")} accent={essentialOwed ? accent : undefined}>
           <ul className="m-0 flex list-none flex-col gap-5 p-0">
@@ -175,7 +253,7 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
         <p className="text-text-primary-dark m-0 text-base">{t("client.doubts")}</p>
       </Section>
       <p className="text-text-muted m-0 text-sm">{t("client.until", { day: day(view.expires_at) })}</p>
-      {checking || signing ? <Follow /> : null}
+      {checking || signing || organizing ? <Follow /> : null}
     </Frame>
   );
 }

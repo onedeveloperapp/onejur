@@ -114,3 +114,10 @@ on conflict (key) do nothing;
 insert into ref.settings (key, value) values
   ('import', '{"max_rows": 20000, "rows_per_call": 200, "oldest_filed_on": "1990-01-01", "days_kept": 7}'::jsonb)
 on conflict (key) do nothing;
+
+-- The client's account (parity CA-030 to CA-032): accounts_max, the most accounts a case takes; account_rounds, how many
+-- times the order of the facts is written again when the client says it is wrong before a person of the firm reads it.
+insert into ref.settings (key, value) values
+  ('accounts_max', '20'::jsonb),
+  ('account_rounds', '3'::jsonb)
+on conflict (key) do nothing;

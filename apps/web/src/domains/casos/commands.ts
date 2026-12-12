@@ -351,3 +351,111 @@ export const discardImport = action(z.object({ batch: z.uuid() }), async (input,
   await tx`select api.import_discard(${input.batch}::uuid)`;
   return null;
 });
+
+const audioInput = z.object({
+  name: z.string().trim().min(1).max(200),
+  mime: z.string().max(120),
+  bytes: z.number().int().positive(),
+});
+
+/** The client writes what happened on the link (parity CA-073): ready at once, and OneJur orders its facts. */
+export async function writeLinkAccount(token: string, text: unknown): Promise<Answer<{ id: string }>> {
+  const parsed = z.string().trim().min(1).max(30000).safeParse(text);
+  if (!parsed.success) return { ok: false, code: "account_text_invalid" };
+  return byToken(token, async (tx) => {
+    const [row] = await tx<{ id: string }[]>`select api.link_account_write(${token}, ${parsed.data}) as id`;
+    if (!row) throw new Error("account_not_written");
+    return { id: row.id };
+  });
+}
+
+/** The client sends an audio of what happened on the link: reserved, then sent straight to storage. */
+export async function startLinkAccountAudio(token: string, input: unknown): Promise<Answer<LinkUpload>> {
+  const parsed = audioInput.safeParse(input);
+  if (!parsed.success) return { ok: false, code: "invalid" };
+  const reserved = await byToken(token, async (tx) => {
+    const [row] = await tx<{ file_id: string; bucket: string; path: string }[]>`
+      select file_id, bucket, path from api.link_account_reserve(${token}, ${parsed.data.name}, ${parsed.data.mime},
+        ${parsed.data.bytes})`;
+    if (!row) throw new Error("reserve_empty");
+    return row;
+  });
+  if (!reserved.ok) return reserved;
+  const signed = await objectStore(reserved.data.bucket).signUpload(reserved.data.path);
+  if (!signed.ok) return { ok: false, code: signed.code === "unavailable" ? "storage_unavailable" : "storage_refused" };
+  return { ok: true, data: { fileId: reserved.data.file_id, uploadUrl: signed.url } };
+}
+
+/** The audio's bytes reached their address: OneJur measures and transcribes it. */
+export async function finishLinkAccountAudio(token: string, fileId: unknown): Promise<Answer<{ state: string }>> {
+  const parsed = z.uuid().safeParse(fileId);
+  if (!parsed.success) return { ok: false, code: "invalid" };
+  return byToken(token, async (tx) => {
+    const [row] = await tx<
+      { state: string }[]
+    >`select api.link_account_finish(${token}, ${parsed.data}::uuid) as state`;
+    return { state: row?.state ?? "transcribing" };
+  });
+}
+
+/** The client confirms the order of the facts, or says what is wrong in it (parity CA-031). */
+export async function answerLinkOrder(token: string, input: unknown): Promise<Answer<{ answer: string }>> {
+  const parsed = z
+    .object({ answer: z.enum(["confirmed", "contested"]), note: z.string().trim().max(2000).optional().default("") })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, code: "invalid" };
+  return byToken(token, async (tx) => {
+    const [row] = await tx<{ answer: string }[]>`
+      select api.link_order_answer(${token}, ${parsed.data.answer}, ${parsed.data.note || null}) as answer`;
+    return { answer: row?.answer ?? parsed.data.answer };
+  });
+}
+
+/** A person of the firm writes what the client told them (parity CA-030, CA-032). */
+export const writeAccount = action(
+  z.object({ case: z.uuid(), text: z.string().trim().max(30000) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`select api.account_write(${input.case}::uuid, ${input.text}) as id`;
+    if (!row) throw new Error("account_not_written");
+    return { id: row.id };
+  },
+);
+
+/** A person of the firm sends an audio of the client's account: reserved, then sent straight to storage. */
+export const startAccountAudio = action(
+  z.object({
+    case: z.uuid(),
+    name: z.string().trim().min(1).max(200),
+    mime: z.string().max(120),
+    bytes: z.number().int().positive(),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ file_id: string; bucket: string; path: string }[]>`
+      select file_id, bucket, path from api.account_audio_reserve(${input.case}::uuid, ${input.name}, ${input.mime},
+        ${input.bytes})`;
+    if (!row) throw new Error("reserve_empty");
+    const signed = await objectStore(row.bucket).signUpload(row.path);
+    if (!signed.ok) throw new Error(signed.code === "unavailable" ? "storage_unavailable" : "storage_refused");
+    return { fileId: row.file_id, uploadUrl: signed.url };
+  },
+);
+
+/** The bytes of the firm's audio reached their address: OneJur measures and transcribes it. */
+export const finishAccountAudio = action(z.object({ file: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ state: string }[]>`select api.account_audio_finish(${input.file}::uuid) as state`;
+  return { state: row?.state ?? "transcribing" };
+});
+
+/** A person of the firm decides the order of the facts that waits for them (parity CA-031). */
+export const decideOrder = action(
+  z.object({
+    case: z.uuid(),
+    verdict: z.enum(["approved", "returned", "rejected"]),
+    note: z.string().trim().max(2000).optional().default(""),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ verdict: string }[]>`
+      select api.order_decide(${input.case}::uuid, ${input.verdict}, ${input.note || null}) as verdict`;
+    return { verdict: row?.verdict ?? input.verdict };
+  },
+);

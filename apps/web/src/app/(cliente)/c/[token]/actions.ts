@@ -1,9 +1,17 @@
 "use server";
 
-// The client's acts on their link (parity CA-071): send a document the case asks, or say they do not have one that is
-// not essential. The token comes with each call and the database resolves it again; nothing of the client is kept here.
+// The client's acts on their link (parity CA-071, CA-073): send a document the case asks, or say they do not have one
+// that is not essential; tell what happened, written or in an audio; confirm the order of the facts or say what is wrong. The token comes with each call and the database resolves it again; nothing of the client is kept here.
 import { revalidatePath } from "next/cache";
-import { finishLinkUpload, sayNotHave, startLinkUpload } from "../../../../domains/casos/index.ts";
+import {
+  answerLinkOrder,
+  finishLinkAccountAudio,
+  finishLinkUpload,
+  sayNotHave,
+  startLinkAccountAudio,
+  startLinkUpload,
+  writeLinkAccount,
+} from "../../../../domains/casos/index.ts";
 
 export type ClientOutcome<T> = { ok: true; data: T } | { ok: false; code: string };
 
@@ -22,6 +30,34 @@ export async function finishUploadAction(token: string, fileId: string): Promise
 
 export async function notHaveAction(token: string, need: string): Promise<ClientOutcome<{ state: string }>> {
   const done = await sayNotHave(token, need);
+  if (done.ok) revalidatePath(`/c/${token}`);
+  return done;
+}
+
+export async function writeAccountAction(token: string, text: string): Promise<ClientOutcome<{ id: string }>> {
+  const done = await writeLinkAccount(token, text);
+  if (done.ok) revalidatePath(`/c/${token}`);
+  return done;
+}
+
+export async function startAudioAction(
+  token: string,
+  input: { name: string; mime: string; bytes: number },
+): Promise<ClientOutcome<{ fileId: string; uploadUrl: string }>> {
+  return startLinkAccountAudio(token, input);
+}
+
+export async function finishAudioAction(token: string, fileId: string): Promise<ClientOutcome<{ state: string }>> {
+  const done = await finishLinkAccountAudio(token, fileId);
+  if (done.ok) revalidatePath(`/c/${token}`);
+  return done;
+}
+
+export async function answerOrderAction(
+  token: string,
+  input: { answer: "confirmed" | "contested"; note?: string },
+): Promise<ClientOutcome<{ answer: string }>> {
+  const done = await answerLinkOrder(token, input);
   if (done.ok) revalidatePath(`/c/${token}`);
   return done;
 }

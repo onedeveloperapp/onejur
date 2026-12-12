@@ -8,6 +8,10 @@ import {
   cancelPaper,
   cancelSignature,
   decideDocument,
+  decideOrder,
+  finishAccountAudio,
+  startAccountAudio,
+  writeAccount,
   endClientLink,
   makeClientLink,
   markLinkSent,
@@ -91,6 +95,39 @@ export async function cancelSignatureAction(
   reason: string,
 ): Promise<LinkOutcome<null>> {
   const done = await cancelSignature({ envelope, reason });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: null };
+}
+
+export async function writeAccountAction(caseId: string, text: string): Promise<LinkOutcome<null>> {
+  const done = await writeAccount({ case: caseId, text });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: null };
+}
+
+export async function startAccountAudioAction(
+  caseId: string,
+  input: { name: string; mime: string; bytes: number },
+): Promise<LinkOutcome<{ fileId: string; uploadUrl: string }>> {
+  const done = await startAccountAudio({ case: caseId, ...input });
+  return done.ok ? { ok: true, data: done.data } : { ok: false, code: done.code };
+}
+
+export async function finishAccountAudioAction(caseId: string, file: string): Promise<LinkOutcome<null>> {
+  const done = await finishAccountAudio({ file });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: null };
+}
+
+export async function decideOrderAction(
+  caseId: string,
+  verdict: "approved" | "returned" | "rejected",
+  note: string,
+): Promise<LinkOutcome<null>> {
+  const done = await decideOrder({ case: caseId, verdict, note });
   if (!done.ok) return { ok: false, code: done.code };
   revalidatePath(`/casos/${caseId}`);
   return { ok: true, data: null };

@@ -1528,6 +1528,90 @@ const CALLS: Record<string, Call> = {
       expect(done).toMatchObject({ ok: false, code: "link_closed" });
     },
   },
+  "casos.writeLinkAccount": {
+    kind: "loader",
+    run: async (d) => {
+      const done = (await fn(d, "casos.writeLinkAccount")(TOKEN, "Um relato de quem não tem link.")) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "link_closed" });
+    },
+  },
+  "casos.startLinkAccountAudio": {
+    kind: "loader",
+    run: async (d) => {
+      const started = (await fn(d, "casos.startLinkAccountAudio")(TOKEN, {
+        name: "relato.ogg",
+        mime: "audio/ogg",
+        bytes: 1000,
+      })) as { ok: boolean; code?: string };
+      expect(started).toMatchObject({ ok: false, code: "link_closed" });
+    },
+  },
+  "casos.finishLinkAccountAudio": {
+    kind: "loader",
+    run: async (d) => {
+      const done = (await fn(d, "casos.finishLinkAccountAudio")(TOKEN, randomUUID())) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "link_closed" });
+    },
+  },
+  "casos.answerLinkOrder": {
+    kind: "loader",
+    run: async (d) => {
+      const done = (await fn(d, "casos.answerLinkOrder")(TOKEN, { answer: "confirmed" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "link_closed" });
+    },
+  },
+  "casos.readCaseAccounts": { kind: "loader", run: (d, who) => fn(d, "casos.readCaseAccounts")(who, randomUUID()) },
+  "casos.writeAccount": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "casos.writeAccount",
+      )({ case: randomUUID(), text: "Um relato de um caso que não existe." })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "case_not_found" });
+    },
+  },
+  "casos.startAccountAudio": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "casos.startAccountAudio",
+      )({
+        case: randomUUID(),
+        name: "relato.ogg",
+        mime: "audio/ogg",
+        bytes: 1000,
+      })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "case_not_found" });
+    },
+  },
+  "casos.finishAccountAudio": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.finishAccountAudio")({ file: randomUUID() })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "file_not_found" });
+    },
+  },
+  "casos.decideOrder": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.decideOrder")({ case: randomUUID(), verdict: "approved" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "case_not_found" });
+    },
+  },
   "casos.casesWords": none("casos.casesWords", "cases.title"),
   "casos.casesHas": none("casos.casesHas", "line.link_to_send"),
   "casos.casesRefusal": none("casos.casesRefusal", "cpf_invalid"),
