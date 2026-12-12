@@ -1566,6 +1566,36 @@ const CALLS: Record<string, Call> = {
       expect(done).toMatchObject({ ok: false, code: "link_closed" });
     },
   },
+  "casos.answerLinkQuestion": {
+    kind: "loader",
+    run: async (d) => {
+      const done = (await fn(d, "casos.answerLinkQuestion")(TOKEN, { question: randomUUID(), text: "Banco" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "link_closed" });
+    },
+  },
+  "casos.answerForClient": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "casos.answerForClient",
+      )({ case: randomUUID(), question: randomUUID(), text: "Banco" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "case_not_found" });
+    },
+  },
+  "casos.goOnWithoutAnswers": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.goOnWithoutAnswers")({ case: randomUUID() })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "case_not_found" });
+    },
+  },
   "casos.readCaseAccounts": { kind: "loader", run: (d, who) => fn(d, "casos.readCaseAccounts")(who, randomUUID()) },
   "casos.writeAccount": {
     kind: "action",

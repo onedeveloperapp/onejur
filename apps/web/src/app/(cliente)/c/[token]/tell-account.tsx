@@ -8,7 +8,13 @@ import { putSigned } from "@onejur/storage/put";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { AUDIO_ACCEPT, audioType } from "../../../../ui/audio-type.ts";
-import { answerOrderAction, finishAudioAction, startAudioAction, writeAccountAction } from "./actions.ts";
+import {
+  answerOrderAction,
+  answerQuestionAction,
+  finishAudioAction,
+  startAudioAction,
+  writeAccountAction,
+} from "./actions.ts";
 
 export interface TellWords {
   more: string;
@@ -243,6 +249,72 @@ export function AnswerOrder({ token, accent, words }: { token: string; accent: s
           {words.wrong}
         </button>
       </div>
+      <Said said={said} />
+    </div>
+  );
+}
+
+export interface QuestionWords {
+  send: string;
+  sending: string;
+  failed: string;
+  errors: Record<string, string>;
+}
+
+/** One question about what the account lacks, the first still open, answered in the client's own words (CA-032). */
+export function AnswerQuestion({
+  token,
+  accent,
+  question,
+  place,
+  words,
+}: {
+  token: string;
+  accent: string;
+  question: { id: string; question: string };
+  place: string;
+  words: QuestionWords;
+}) {
+  const router = useRouter();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<{ text: string; error: boolean } | null>(null);
+  const [, start] = useTransition();
+
+  const send = async () => {
+    setBusy(true);
+    setSaid(null);
+    const done = await answerQuestionAction(token, { question: question.id, text }).catch(() => null);
+    setBusy(false);
+    if (!done) return setSaid({ text: words.failed, error: true });
+    if (!done.ok) return setSaid({ text: words.errors[done.code] ?? words.failed, error: true });
+    setText("");
+    start(() => router.refresh());
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <span className="text-text-muted text-sm">{place}</span>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-text-primary text-base font-bold">{question.question}</span>
+        <textarea
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          rows={3}
+          maxLength={4000}
+          disabled={busy}
+          className="border-grey-200 bg-background-paper text-text-primary rounded-lg border p-3 text-base"
+        />
+      </label>
+      <button
+        type="button"
+        onClick={() => void send()}
+        disabled={busy || text.trim().length === 0}
+        className="inline-flex h-12 items-center justify-center self-start rounded-lg px-5 text-base font-bold text-white"
+        style={{ backgroundColor: accent, opacity: busy || text.trim().length === 0 ? 0.6 : 1 }}
+      >
+        {busy ? words.sending : words.send}
+      </button>
       <Said said={said} />
     </div>
   );

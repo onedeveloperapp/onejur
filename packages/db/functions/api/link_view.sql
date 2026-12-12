@@ -107,6 +107,11 @@ begin
                   'sent', (select count(*) from cases.accounts w where w.case_id = s.case_id and w.state <> 'sending'),
                   'transcribing', (select count(*) from cases.accounts w where w.case_id = s.case_id
                                    and w.state = 'transcribing'),
+                  -- The questions about what the account lacks, still open, in the order they were asked.
+                  'questions', coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'question', n.question)
+                                                          order by n.round, n.created_at)
+                                         from cases.answers n where n.case_id = s.case_id and n.answer is null),
+                                        '[]'::jsonb),
                   'order', (select jsonb_build_object('state', o.state, 'answer', o.client_answer,
                                                       'chronology', case when o.state = 'ready' then o.chronology end)
                             from cases.account_order o where o.case_id = s.case_id))),

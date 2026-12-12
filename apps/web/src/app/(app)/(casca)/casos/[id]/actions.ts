@@ -8,7 +8,9 @@ import {
   cancelPaper,
   cancelSignature,
   decideDocument,
+  answerForClient,
   decideOrder,
+  goOnWithoutAnswers,
   finishAccountAudio,
   startAccountAudio,
   writeAccount,
@@ -128,6 +130,24 @@ export async function decideOrderAction(
   note: string,
 ): Promise<LinkOutcome<null>> {
   const done = await decideOrder({ case: caseId, verdict, note });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: null };
+}
+
+export async function answerForClientAction(
+  caseId: string,
+  question: string,
+  text: string,
+): Promise<LinkOutcome<null>> {
+  const done = await answerForClient({ case: caseId, question, text });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: null };
+}
+
+export async function goOnWithoutAnswersAction(caseId: string): Promise<LinkOutcome<null>> {
+  const done = await goOnWithoutAnswers({ case: caseId });
   if (!done.ok) return { ok: false, code: done.code };
   revalidatePath(`/casos/${caseId}`);
   return { ok: true, data: null };

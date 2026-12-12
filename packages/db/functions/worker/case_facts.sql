@@ -72,7 +72,9 @@ as $$
                     'failed', count(*) filter (where a.state = 'failed'),
                     'order', coalesce((select o.state from cases.account_order o where o.case_id = c.id), 'none'),
                     'client_answer', (select o.client_answer from cases.account_order o where o.case_id = c.id),
-                    'since', (select o.state_since from cases.account_order o where o.case_id = c.id))
+                    'since', (select o.state_since from cases.account_order o where o.case_id = c.id),
+                    'questions_open', (select count(*) from cases.answers n where n.case_id = c.id and n.answer is null),
+                    'unanswered', private.account_unanswered(c.id))
                   from cases.accounts a where a.case_id = c.id),
       'closed', case when c.stage in ('closed', 'refused')
                      then jsonb_build_object('by_one', c.closed_by_one, 'acknowledged', c.close_acked_at is not null)

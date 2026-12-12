@@ -15,7 +15,14 @@ import {
 import { Closed, Frame, INK, logoOf, PREVIEW_ROBOT, Section, Signatures } from "../../frame.tsx";
 import { Follow } from "./follow.tsx";
 import { SendDocument, type SendWords } from "./send-document.tsx";
-import { AnswerOrder, TellAccount, type OrderWords, type TellWords } from "./tell-account.tsx";
+import {
+  AnswerOrder,
+  AnswerQuestion,
+  TellAccount,
+  type OrderWords,
+  type QuestionWords,
+  type TellWords,
+} from "./tell-account.tsx";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -63,6 +70,20 @@ function tellWords(): TellWords {
       ...Object.fromEntries(ACCOUNT_CODES.map((code) => [code, t(`client.error.${code}`)])),
       type_not_allowed: t("client.error.audio_type"),
       too_large: t("client.error.audio_large"),
+    },
+  };
+}
+
+function questionWords(): QuestionWords {
+  return {
+    send: t("client.question.send"),
+    sending: t("client.account.sending"),
+    failed: t("client.need.failed"),
+    errors: {
+      answer_invalid: t("client.error.answer_invalid"),
+      question_answered: t("client.error.question_answered"),
+      question_not_found: t("client.error.question_answered"),
+      link_closed: t("client.error.link_closed"),
     },
   };
 }
@@ -138,28 +159,36 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
   const account = closed ? null : view.account;
   const accountAsked = account?.asked === true;
   const order = account?.order ?? null;
-  const toConfirm = accountAsked && order?.state === "ready" && order.answer === null && order.chronology !== null;
+  const questions = accountAsked ? (account?.questions ?? []) : [];
+  const toConfirm =
+    accountAsked &&
+    questions.length === 0 &&
+    order?.state === "ready" &&
+    order.answer === null &&
+    order.chronology !== null;
   const organizing =
     accountAsked && ((account?.transcribing ?? 0) > 0 || order?.state === "ordering" || order?.state === "to_approve");
   const now = closed
     ? t("client.now.closed")
     : signing
       ? t("client.now.sign")
-      : toConfirm
-        ? t("client.now.order")
-        : accountAsked && (account?.sent ?? 0) === 0
-          ? t("client.now.account")
-          : organizing
-            ? t("client.now.organizing")
-            : signatures.length > 0 && owed.length === 0
-              ? t("client.now.signed")
-              : owed.length > 0
-                ? t("client.now.documents")
-                : checking
-                  ? t("client.now.checking")
-                  : needs.length > 0
-                    ? t("client.now.done")
-                    : t("client.now.firm");
+      : questions.length > 0
+        ? t("client.now.questions")
+        : toConfirm
+          ? t("client.now.order")
+          : accountAsked && (account?.sent ?? 0) === 0
+            ? t("client.now.account")
+            : organizing
+              ? t("client.now.organizing")
+              : signatures.length > 0 && owed.length === 0
+                ? t("client.now.signed")
+                : owed.length > 0
+                  ? t("client.now.documents")
+                  : checking
+                    ? t("client.now.checking")
+                    : needs.length > 0
+                      ? t("client.now.done")
+                      : t("client.now.firm");
   const words = sendWords();
   return (
     <Frame firm={view.firm} logo={logo}>
@@ -177,6 +206,18 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
         <p className="text-text-primary-dark m-0 text-base leading-relaxed">{now}</p>
       </Section>
       <Signatures signatures={signatures} accent={accent} />
+      {questions[0] ? (
+        <Section title={t("client.question.title")} accent={accent}>
+          <AnswerQuestion
+            key={questions[0].id}
+            token={token}
+            accent={accent}
+            question={questions[0]}
+            place={t("client.question.of", { left: questions.length })}
+            words={questionWords()}
+          />
+        </Section>
+      ) : null}
       {toConfirm && order?.chronology ? (
         <Section title={t("client.order.title")} accent={accent}>
           <p className="text-text-secondary-dark m-0 text-sm">{t("client.order.hint")}</p>

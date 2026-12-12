@@ -2,7 +2,9 @@
 export {
   addImportLines,
   answerSimulator,
+  answerForClient,
   answerLinkOrder,
+  answerLinkQuestion,
   cancelPaper,
   commitImport,
   decideOrder,
@@ -13,6 +15,7 @@ export {
   decideDocument,
   endClientLink,
   finishLinkUpload,
+  goOnWithoutAnswers,
   makeClientLink,
   markLinkSent,
   openCase,

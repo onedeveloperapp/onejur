@@ -5,6 +5,7 @@
 import { revalidatePath } from "next/cache";
 import {
   answerLinkOrder,
+  answerLinkQuestion,
   finishLinkAccountAudio,
   finishLinkUpload,
   sayNotHave,
@@ -58,6 +59,15 @@ export async function answerOrderAction(
   input: { answer: "confirmed" | "contested"; note?: string },
 ): Promise<ClientOutcome<{ answer: string }>> {
   const done = await answerLinkOrder(token, input);
+  if (done.ok) revalidatePath(`/c/${token}`);
+  return done;
+}
+
+export async function answerQuestionAction(
+  token: string,
+  input: { question: string; text: string },
+): Promise<ClientOutcome<{ complete: boolean }>> {
+  const done = await answerLinkQuestion(token, input);
   if (done.ok) revalidatePath(`/c/${token}`);
   return done;
 }

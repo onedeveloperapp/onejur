@@ -30,6 +30,9 @@ begin
     perform private.record_event('case', o.case_id::text, o.org_id,
       case when p_outcome = 'ready' then 'case.order_written' else 'case.order_to_approve' end,
       jsonb_build_object('round', o.rounds + 1));
+    if p_outcome = 'ready' then
+      perform private.order_questions(o.case_id);
+    end if;
   else
     update cases.account_order
     set state = 'failed', state_since = now(), failed_code = coalesce(nullif(p_code, ''), 'order_failed'),

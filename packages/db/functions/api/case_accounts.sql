@@ -21,10 +21,13 @@ as $$
                 'state', o.state, 'state_since', o.state_since, 'chronology', o.chronology, 'missing', o.missing,
                 'questions', o.questions, 'opponent', o.opponent, 'place', o.place, 'failed_code', o.failed_code,
                 'approval_id', o.approval_id, 'decided_how', o.decided_how, 'rounds', o.rounds,
-                'client_answer', o.client_answer, 'client_note', o.client_note, 'client_at', o.client_at)
+                'client_answer', o.client_answer, 'client_note', o.client_note, 'client_at', o.client_at,
+                'go_on_at', o.go_on_at,
+                'go_on_by', (select p.display_name from core.profiles p where p.id = o.go_on_by),
+                'unanswered', private.account_unanswered(o.case_id))
               from cases.account_order o where o.case_id = c.id),
     'answers', coalesce((select jsonb_agg(jsonb_build_object(
-                 'round', n.round, 'code', n.code, 'question', n.question, 'answer', n.answer,
+                 'id', n.id, 'round', n.round, 'code', n.code, 'question', n.question, 'answer', n.answer,
                  'answered_by', n.answered_by, 'answered_at', n.answered_at)
                  order by n.round, n.created_at)
                from cases.answers n where n.case_id = c.id), '[]'::jsonb))

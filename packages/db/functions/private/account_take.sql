@@ -14,5 +14,6 @@ begin
   set state = 'ordering', state_since = now(), failed_code = null, approval_id = null, decided_how = null,
       updated_at = now();
   perform private.enqueue('cases.account_order', p_case::text, v_org, '{}'::jsonb, now());
+  perform private.account_attention(p_case);
 end
 $$;

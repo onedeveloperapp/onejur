@@ -230,6 +230,8 @@ export type LinkView =
 /** The client's account as their page shows it (parity CA-073). */
 export interface LinkAccount {
   asked: boolean;
+  /** Questions about what the account lacks, still open. */
+  questions: { id: string; question: string }[];
   sent: number;
   transcribing: number;
   order: {
@@ -683,12 +685,23 @@ export interface AccountOrder {
   client_answer: "confirmed" | "contested" | null;
   client_note: string | null;
   client_at: string | null;
+  go_on_at: string | null;
+  go_on_by: string | null;
+  /** Still lacking past the rounds of questions: a sócio or an advogado goes on. */
+  unanswered: boolean;
 }
 
 export interface CaseAccounts {
   accounts: CaseAccount[];
   order: AccountOrder | null;
-  answers: { round: number; code: string; question: string; answer: string | null; answered_by: string | null }[];
+  answers: {
+    id: string;
+    round: number;
+    code: string;
+    question: string;
+    answer: string | null;
+    answered_by: "client" | "firm" | null;
+  }[];
 }
 
 /** The account of a case, for its card; null for a case not of the reader's firm. */

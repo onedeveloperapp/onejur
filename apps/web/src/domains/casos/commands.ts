@@ -459,3 +459,30 @@ export const decideOrder = action(
     return { verdict: row?.verdict ?? input.verdict };
   },
 );
+
+/** The client answers on the link a question about what the account lacks (parity CA-032). */
+export async function answerLinkQuestion(token: string, input: unknown): Promise<Answer<{ complete: boolean }>> {
+  const parsed = z.object({ question: z.uuid(), text: z.string().trim().min(1).max(4000) }).safeParse(input);
+  if (!parsed.success) return { ok: false, code: "answer_invalid" };
+  return byToken(token, async (tx) => {
+    const [row] = await tx<{ done: boolean }[]>`
+      select api.link_answer(${token}, ${parsed.data.question}::uuid, ${parsed.data.text}) as done`;
+    return { complete: row?.done === true };
+  });
+}
+
+/** A person of the firm answers for the client a question about what the account lacks (parity CA-032). */
+export const answerForClient = action(
+  z.object({ case: z.uuid(), question: z.uuid(), text: z.string().trim().max(4000) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ done: boolean }[]>`
+      select api.answer_for_client(${input.case}::uuid, ${input.question}::uuid, ${input.text}) as done`;
+    return { complete: row?.done === true };
+  },
+);
+
+/** A sócio or an advogado goes on without the answers (parity CA-032). */
+export const goOnWithoutAnswers = action(z.object({ case: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.account_go_on(${input.case}::uuid)`;
+  return null;
+});

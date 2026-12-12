@@ -2191,3 +2191,26 @@ relato dela, a ordem com a linha de que o OneJur pode errar e a confirmação; o
 escreve a ordem de novo para a cliente conferir; um áudio mandado pelo escritório é transcrito ou o cartão diz por que
 não, com o áudio para ouvir; os passos da ordem estão no histórico do caso. O passeio pediu um ajuste, feito em
 2f529fc: o formulário de contar mais fechado depois do primeiro relato.
+
+## F3, o que falta no relato (0059), 2026-12-11
+
+O que está:
+
+- **As perguntas em rodadas** (`private.order_questions`, `cases.answers`): a ordem dos fatos que é do caso e ainda não
+  diz algo pergunta ao cliente, uma pergunta por ponto, na rodada dela, até `account_question_rounds` rodadas (3).
+- **As respostas**: o cliente responde no link, uma pergunta por vez (`api.link_answer`), ou uma pessoa do escritório
+  responde por ele o que ele contou (`api.answer_for_client`), cada resposta com quem a deu; respondida a rodada, a
+  ordem é escrita de novo com as respostas, e o que ainda faltar volta a ser perguntado na rodada seguinte.
+- **Seguir sem as respostas** (`api.account_go_on`, só sócio ou advogado): o relato que ainda não diz tudo depois das
+  rodadas, ou enquanto o cliente não responde, segue como está, guardado com quem e quando; as perguntas abertas saem.
+- **Relato sem respostas** em `ops.attention` (`cases.account_unanswered`, para sócio e advogado), aberto e fechado pelo
+  fato que diz e conferido de hora em hora.
+- **A regra do estado do caso**: com perguntas abertas, o cliente responde; sem respostas depois das rodadas, o
+  escritório decide; respondido ou seguido, o cliente confere a ordem.
+- **As telas**: no link, "O escritório precisa saber mais", uma pergunta por vez, antes da ordem dos fatos; no cartão "O
+  relato", as perguntas com as respostas e quem as deu, "Responder pelo cliente" e "Seguir sem as respostas".
+
+Testes: pgTAP `cases/relato_perguntas.sql` (21), a regra do estado do caso em tabela, a costura das portas.
+
+Fica para depois: perguntar também na conversa do WhatsApp (`cases.account_ask`, F4) e a reescrita da peça quando o
+relato muda depois dela (`lawsuits.piece_revise`, F5).

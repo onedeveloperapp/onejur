@@ -148,6 +148,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('cases.need_not_have', array['client'], 'Disse que não tem um documento que o caso pede e que não é essencial.'),
   ('cases.account_sent', array['person', 'client'], 'Mandou um relato do que aconteceu no caso, escrito ou em áudio.'),
   ('cases.order_decided', array['person'], 'Decidiu a ordem dos fatos que o OneJur escreveu do relato.'),
+  ('cases.question_answered', array['person', 'client'], 'Respondeu a uma pergunta sobre o que faltava no relato.'),
+  ('cases.account_go_on', array['person'], 'Seguiu com o caso sem as respostas do que faltava no relato.'),
   ('cases.order_answered', array['client'], 'Confirmou a ordem dos fatos do caso, ou disse o que está errado nela.'),
   ('cases.import_started', array['person'], 'Começou a importar a carteira de uma planilha.'),
   ('cases.import_written', array['person'], 'Abriu os casos de uma carteira importada.'),

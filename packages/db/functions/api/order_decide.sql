@@ -31,6 +31,7 @@ begin
     update cases.account_order set state = 'ready', state_since = now(), decided_how = 'person', updated_at = now()
     where case_id = o.case_id;
     perform private.record_event('case', o.case_id::text, o.org_id, 'case.order_approved', '{}'::jsonb);
+    perform private.order_questions(o.case_id);
   elsif p_verdict = 'rejected' then
     update cases.account_order set state = 'rejected', state_since = now(), decided_how = 'person', updated_at = now()
     where case_id = o.case_id;

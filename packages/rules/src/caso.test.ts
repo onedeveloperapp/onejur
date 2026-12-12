@@ -333,6 +333,32 @@ describe("caseState", () => {
       line: "client_confirms_order",
     },
     {
+      name: "the order says what the account lacks: the client answers it",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: signedPapers,
+        account: { ...NO_ACCOUNT, total: 1, ready: 1, order: "ready", questionsOpen: 2 },
+      }),
+      now: day(5),
+      holder: "client",
+      why: "wait:client_answers",
+      line: "client_answers",
+    },
+    {
+      name: "still lacking past the rounds: a sócio or an advogado goes on",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: signedPapers,
+        account: { ...NO_ACCOUNT, total: 1, ready: 1, order: "ready", unanswered: true },
+      }),
+      now: day(5),
+      holder: "firm",
+      why: "wait:account_unanswered",
+      line: "account_unanswered",
+    },
+    {
       name: "said wrong past the rounds: a person of the firm reads what the client said",
       facts: facts({
         link: openLink,

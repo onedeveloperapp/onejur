@@ -127,3 +127,8 @@ grant execute on function
   worker.reconcile_account_order(),
   worker.reconcile_account_decided()
 to app_worker;
+-- What the account lacks (parity CA-032): answered by the client through the link, or by a person of the firm for them;
+-- a sócio or an advogado goes on without the answers.
+grant execute on function api.link_answer(text, uuid, text) to app_server;
+grant execute on function api.answer_for_client(uuid, uuid, text) to authenticated;
+grant execute on function api.account_go_on(uuid) to authenticated;

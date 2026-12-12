@@ -137,6 +137,10 @@ export interface AccountFacts {
   clientAnswer: "confirmed" | "contested" | null;
   /** Since when the order stands where it is. */
   since: string | null;
+  /** Questions about what the account lacks that the client has not answered yet (CA-032). */
+  questionsOpen?: number;
+  /** The account still lacks something past the rounds of questions: a sócio or an advogado goes on or completes it. */
+  unanswered?: boolean;
 }
 
 export const NO_ACCOUNT: AccountFacts = {
@@ -461,6 +465,17 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       card: "relato",
       since,
     });
+  } else if (papersSigned && (account.questionsOpen ?? 0) > 0) {
+    // The order says what the account lacks: the client answers it on the link (or a person of the firm for them).
+    holder = "client";
+    why = "wait:client_answers";
+    since = account.since ?? facts.stageSince;
+    lines.unshift({ kind: "holds", owner: "client", code: "client_answers", tab: "cliente", card: "relato", since });
+  } else if (papersSigned && account.unanswered === true) {
+    holder = "firm";
+    why = "wait:account_unanswered";
+    since = account.since ?? facts.stageSince;
+    lines.unshift({ kind: "holds", owner: "firm", code: "account_unanswered", tab: "cliente", card: "relato", since });
   } else if (papersSigned && account.clientAnswer === "contested") {
     // The client said the order is wrong past the rounds the firm allows: a person of the firm reads what they said.
     holder = "firm";
@@ -613,6 +628,8 @@ function accountOf(
     order,
     clientAnswer: a.client_answer === "confirmed" || a.client_answer === "contested" ? a.client_answer : null,
     since: iso(a.since),
+    questionsOpen: count(a.questions_open),
+    unanswered: a.unanswered === true,
   };
 }
 

@@ -19,7 +19,15 @@ import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
-import { AccountActions, OrderDecision, type AccountWords, type OrderDecisionWords } from "./account-actions.tsx";
+import {
+  AccountActions,
+  AnswerFor,
+  GoOn,
+  OrderDecision,
+  type AccountWords,
+  type AnswerForWords,
+  type OrderDecisionWords,
+} from "./account-actions.tsx";
 
 const OPEN_SECONDS = 600;
 
@@ -73,6 +81,27 @@ function decisionWords(): OrderDecisionWords {
     saving: t("case.account.saving"),
     failed: t("error.failed"),
     errors: casesRefusals(["note_required", "order_not_waiting", "not_your_decision", "verdict_invalid"]),
+  };
+}
+
+function answerForWords(): AnswerForWords {
+  return {
+    open: t("case.order.answer_for"),
+    label: t("case.order.answer_label"),
+    send: t("case.order.answer_send"),
+    cancel: t("case.account.cancel"),
+    saving: t("case.account.saving"),
+    failed: t("error.failed"),
+    errors: casesRefusals(["answer_invalid", "question_answered", "question_not_found", "case_not_found"]),
+  };
+}
+
+function goOnWords() {
+  return {
+    label: t("case.order.go_on"),
+    saving: t("case.account.saving"),
+    failed: t("error.failed"),
+    errors: casesRefusals(["not_your_decision", "nothing_missing", "case_not_found"]),
   };
 }
 
@@ -156,7 +185,31 @@ function Order({ caseId, data }: { caseId: string; data: CaseAccounts }) {
           ) : null}
         </dl>
       ) : null}
-      {questions.length > 0 ? (
+      {data.answers.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <span className="text-text-primary text-sm font-semibold">{t("case.order.answers")}</span>
+          <ul className="flex flex-col gap-3">
+            {data.answers.map((answer) => (
+              <li key={answer.id} className="flex flex-col gap-0.5 text-sm">
+                <span className="text-text-primary">{answer.question}</span>
+                {answer.answer ? (
+                  <>
+                    <span className="text-text-secondary-dark whitespace-pre-line">{answer.answer}</span>
+                    <span className="text-text-muted text-xs">
+                      {answer.answered_by === "firm" ? t("case.order.by_firm_answer") : t("case.order.by_client")}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-text-muted text-xs">{t("case.order.open")}</span>
+                    <AnswerFor caseId={caseId} question={answer.id} words={answerForWords()} />
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : questions.length > 0 ? (
         <div className="flex flex-col gap-1.5">
           <span className="text-text-primary text-sm font-semibold">{t("case.order.missing")}</span>
           <ul className="flex flex-col gap-1">
@@ -166,6 +219,16 @@ function Order({ caseId, data }: { caseId: string; data: CaseAccounts }) {
               </li>
             ))}
           </ul>
+        </div>
+      ) : null}
+      {order.go_on_at ? (
+        <p className="text-text-secondary-dark text-sm">
+          {t("case.order.went_on", { name: order.go_on_by ?? "", day: day(order.go_on_at) })}
+        </p>
+      ) : order.unanswered ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-text-secondary-dark text-sm">{t("case.order.unanswered")}</p>
+          <GoOn caseId={caseId} words={goOnWords()} />
         </div>
       ) : null}
       {order.client_answer === "confirmed" ? (

@@ -10,7 +10,14 @@ import { useRef, useState, useTransition } from "react";
 import { AUDIO_ACCEPT, audioType } from "../../../../../ui/audio-type.ts";
 import { Button } from "../../../../../ui/button.tsx";
 import { TextAreaField } from "../../../../../ui/text-area-field.tsx";
-import { decideOrderAction, finishAccountAudioAction, startAccountAudioAction, writeAccountAction } from "./actions.ts";
+import {
+  answerForClientAction,
+  decideOrderAction,
+  finishAccountAudioAction,
+  goOnWithoutAnswersAction,
+  startAccountAudioAction,
+  writeAccountAction,
+} from "./actions.ts";
 
 export interface AccountWords {
   open: string;
@@ -206,6 +213,99 @@ export function OrderDecision({ caseId, words }: { caseId: string; words: OrderD
           {words.reject}
         </Button>
       </div>
+      <Said said={said} />
+    </div>
+  );
+}
+
+export interface AnswerForWords {
+  open: string;
+  label: string;
+  send: string;
+  cancel: string;
+  saving: string;
+  failed: string;
+  errors: Record<string, string>;
+}
+
+/** A person of the firm answers for the client a question the client was asked, as the client told them (CA-032). */
+export function AnswerFor({ caseId, question, words }: { caseId: string; question: string; words: AnswerForWords }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<{ text: string; error: boolean } | null>(null);
+  const [, start] = useTransition();
+
+  const send = async () => {
+    setBusy(true);
+    setSaid(null);
+    const done = await answerForClientAction(caseId, question, text).catch(() => null);
+    setBusy(false);
+    if (!done) return setSaid({ text: words.failed, error: true });
+    if (!done.ok) return setSaid({ text: words.errors[done.code] ?? words.failed, error: true });
+    setOpen(false);
+    setText("");
+    start(() => router.refresh());
+  };
+
+  if (open === false) {
+    return (
+      <Button size="sm" variant="text" className="self-start px-0" onClick={() => setOpen(true)}>
+        {words.open}
+      </Button>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <TextAreaField
+        name={`resposta-${question}`}
+        label={words.label}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        rows={2}
+        maxLength={4000}
+        disabled={busy}
+      />
+      <div className="flex flex-wrap gap-3">
+        <Button size="sm" onClick={() => void send()} disabled={busy || text.trim().length === 0}>
+          {busy ? words.saving : words.send}
+        </Button>
+        <Button size="sm" variant="text" onClick={() => setOpen(false)} disabled={busy}>
+          {words.cancel}
+        </Button>
+      </div>
+      <Said said={said} />
+    </div>
+  );
+}
+
+/** A sócio or an advogado goes on without the answers (CA-032). */
+export function GoOn({
+  caseId,
+  words,
+}: {
+  caseId: string;
+  words: { label: string; saving: string; failed: string; errors: Record<string, string> };
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<{ text: string; error: boolean } | null>(null);
+  const [, start] = useTransition();
+  const go = async () => {
+    setBusy(true);
+    setSaid(null);
+    const done = await goOnWithoutAnswersAction(caseId).catch(() => null);
+    setBusy(false);
+    if (!done) return setSaid({ text: words.failed, error: true });
+    if (!done.ok) return setSaid({ text: words.errors[done.code] ?? words.failed, error: true });
+    start(() => router.refresh());
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <Button size="sm" variant="outline" className="self-start" onClick={() => void go()} disabled={busy}>
+        {busy ? words.saving : words.label}
+      </Button>
       <Said said={said} />
     </div>
   );

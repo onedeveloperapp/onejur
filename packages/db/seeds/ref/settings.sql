@@ -121,3 +121,8 @@ insert into ref.settings (key, value) values
   ('accounts_max', '20'::jsonb),
   ('account_rounds', '3'::jsonb)
 on conflict (key) do nothing;
+
+-- account_question_rounds: how many rounds of questions OneJur asks the client about what the account lacks before a
+-- sócio or an advogado decides to go on without the answers (parity CA-032).
+insert into ref.settings (key, value) values ('account_question_rounds', '3'::jsonb)
+on conflict (key) do nothing;
