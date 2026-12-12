@@ -87,7 +87,8 @@ export async function openCaseAction(_previous: OpenState, form: FormData): Prom
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
-const VIEW = /^(?:escritorio|cliente|parados|encerrados)$/u;
+const VIEW = /^(?:escritorio|cliente|tribunal|parados|encerrados|novos_mes|ajuizados_mes|encerrados_mes)$/u;
+const SIZE = /^(?:50|100)$/u;
 
 /** The list's filter: the view and the area go in the address, what is searched in a cookie of /casos (parity CA-081). */
 export async function searchCasesAction(form: FormData): Promise<void> {
@@ -98,6 +99,10 @@ export async function searchCasesAction(form: FormData): Promise<void> {
   const area = text(form, "area");
   if (VIEW.test(view)) next.set("ver", view);
   if (UUID.test(area)) next.set("area", area);
+  const type = text(form, "tipo").trim().slice(0, 80);
+  if (type) next.set("tipo", type);
+  const size = text(form, "por");
+  if (SIZE.test(size)) next.set("por", size);
   if (query) {
     store.set(SEARCH_COOKIE, query, {
       path: "/casos",

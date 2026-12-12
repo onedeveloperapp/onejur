@@ -1,15 +1,19 @@
--- The firm's cases, a page at a time, for a person of the firm at aal2 (parity CA-017, CA-081; docs/PLANO.md 4.6: the
--- list is a table on the server): by view (the open ones; with the firm; with the client; stopped; ended), by area,
--- and by a search over the number, the name and the CPF of who the case is for; the newest first. Each row with the
--- state the rule stored, so the list and the case's top say the same. `total` counts every row of the filter.
+-- The firm's cases, a page at a time, for a person of the firm at aal2 (parity CA-017, CA-081, CA-083; docs/PLANO.md
+-- 4.6: the list is a table on the server): by view (private.case_view_ok, the rule its counts share), by area, by kind
+-- of case, and by a search over the case's number, the lawsuit's number, the name and the CPF of who the case is for;
+-- the newest first. Each row with the state the rule stored, so the list and the case's top say the same, and the
+-- number of its lawsuit when it has one. `total` counts every row of the filter.
 drop function if exists api.cases_list(text, uuid, text, int, int);
-create or replace function api.cases_list(p_view text, p_area uuid, p_query text, p_page int, p_size int)
+drop function if exists api.cases_list(text, uuid, text, text, int, int);
+create or replace function api.cases_list(p_view text, p_area uuid, p_type text, p_query text, p_page int, p_size int)
 returns table (
   id uuid,
   number int,
   people text,
   area text,
   module_key text,
+  case_type text,
+  lawsuit text,
   stage text,
   holder text,
   why text,
@@ -33,7 +37,9 @@ as $$
       (select string_agg(p.full_name, ', ' order by x.position, x.added_at)
        from cases.parties x join core.people p on p.id = x.person_id
        where x.case_id = c.id and x.role = 'author') as people,
-      a.name as area, c.module_key, c.stage, s.holder, s.why,
+      a.name as area, c.module_key, c.case_type,
+      (select l.cnj from lawsuits.lawsuits l where l.case_id = c.id order by l.created_at limit 1) as lawsuit,
+      c.stage, s.holder, s.why,
       coalesce(s.stagnant_after <= now(), false) as stagnant,
       r.display_name as responsible, c.opened_at
     from me
@@ -43,16 +49,12 @@ as $$
     left join core.profiles r on r.id = c.responsible_id
     cross join q
     where (p_area is null or c.area_id = p_area)
-      and case coalesce(p_view, 'abertos')
-            when 'abertos' then c.stage not in ('closed', 'refused')
-            when 'escritorio' then c.stage not in ('closed', 'refused') and s.holder = 'firm'
-            when 'cliente' then c.stage not in ('closed', 'refused') and s.holder = 'client'
-            when 'parados' then c.stage not in ('closed', 'refused') and s.stagnant_after <= now()
-            when 'encerrados' then c.stage in ('closed', 'refused')
-            else true
-          end
+      and (nullif(p_type, '') is null or c.case_type = p_type)
+      and private.case_view_ok(p_view, c.id, c.stage, c.origin, c.opened_at, c.stage_since, s.holder, s.stagnant_after)
       and (q.text is null
            or c.number::text = q.digits
+           or (char_length(q.digits) >= 9
+               and exists (select 1 from lawsuits.lawsuits l where l.case_id = c.id and l.cnj like '%' || q.digits || '%'))
            or exists (select 1 from cases.parties x join core.people p on p.id = x.person_id
                       where x.case_id = c.id
                         and (p.full_name ilike '%' || q.text || '%' or (q.digits is not null and char_length(q.digits) >= 3

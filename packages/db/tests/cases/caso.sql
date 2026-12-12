@@ -181,25 +181,25 @@ select results_eq(
 select is((select updating from api.case_top(tests.id('case_2'))), true, 'a case with no state yet says it is updating');
 select is((select count(*)::int from api.case_top(tests.id('case_b'))), 0, 'another firm''s case reads nothing');
 select results_eq(
-  $$ select number, people, holder, total from api.cases_list('abertos', null, null, 1, 20) $$,
+  $$ select number, people, holder, total from api.cases_list('abertos', null, null, null, 1, 20) $$,
   $$ values (3, 'João Teste', null::text, 3::bigint), (2, 'Maria da Silva Teste', null, 3), (1, 'Maria da Silva Teste', 'firm', 3) $$,
   'the list: the firm''s open cases, the newest first, with who they are for and the stored holder'
 );
-select is((select count(*)::int from api.cases_list('escritorio', null, null, 1, 20)), 1, 'with the firm: the one whose state says so');
-select is((select count(*)::int from api.cases_list('abertos', tests.id('modulo_a'), null, 1, 20)), 1, 'by area');
-select results_eq($$ select number from api.cases_list('abertos', null, '456.789', 1, 20) order by number $$,
+select is((select count(*)::int from api.cases_list('escritorio', null, null, null, 1, 20)), 1, 'with the firm: the one whose state says so');
+select is((select count(*)::int from api.cases_list('abertos', tests.id('modulo_a'), null, null, 1, 20)), 1, 'by area');
+select results_eq($$ select number from api.cases_list('abertos', null, null, '456.789', 1, 20) order by number $$,
   $$ values (1), (2) $$, 'a search by part of the CPF');
-select results_eq($$ select number from api.cases_list('abertos', null, 'joão', 1, 20) $$, $$ values (3) $$,
+select results_eq($$ select number from api.cases_list('abertos', null, null, 'joão', 1, 20) $$, $$ values (3) $$,
   'by the name, case ignored');
-select results_eq($$ select number from api.cases_list('abertos', null, '2', 1, 20) $$, $$ values (2) $$, 'by the number');
-select results_eq($$ select number, total from api.cases_list('abertos', null, null, 2, 2) $$, $$ values (1, 3::bigint) $$,
+select results_eq($$ select number from api.cases_list('abertos', null, null, '2', 1, 20) $$, $$ values (2) $$, 'by the number');
+select results_eq($$ select number, total from api.cases_list('abertos', null, null, null, 2, 2) $$, $$ values (1, 3::bigint) $$,
   'a page at a time, with the total of the filter');
-select results_eq($$ select abertos, escritorio, cliente, parados, encerrados from api.cases_counts(null) $$,
+select results_eq($$ select abertos, escritorio, cliente, parados, encerrados from api.cases_counts(null, null) $$,
   $$ values (3::bigint, 1::bigint, 0::bigint, 0::bigint, 0::bigint) $$, 'the counts say what the list holds');
 select tests.sign_out();
 
 select tests.sign_in(tests.id('person_b'));
-select is((select count(*)::int from api.cases_list('abertos', null, null, 1, 20)), 1, 'firm B lists its own case only');
+select is((select count(*)::int from api.cases_list('abertos', null, null, null, 1, 20)), 1, 'firm B lists its own case only');
 select is((select count(*)::int from cases.cases), 1, 'and reads only its own cases');
 select is((select count(*)::int from core.people), 1, 'and only its own people');
 select tests.sign_out();

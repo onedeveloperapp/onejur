@@ -5,6 +5,7 @@
 import {
   ArrowLeftIcon,
   ClipboardTextIcon,
+  ClockCounterClockwiseIcon,
   CompassIcon,
   HourglassIcon,
   LinkSimpleIcon,
@@ -12,6 +13,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import type { CaseLine, CaseStep } from "@onejur/rules/caso";
 import { CASE_STEPS } from "@onejur/rules/caso";
+import { formatCnj } from "@onejur/rules/cnj";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -22,7 +24,9 @@ import {
   casesWords as t,
   readCaseDocuments,
   readCasePapers,
+  readCaseTimeline,
   readCaseTop,
+  type CaseEvent,
   type CaseTop,
 } from "../../../../../domains/casos/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
@@ -237,6 +241,31 @@ function Summary({ top }: { top: CaseTop }) {
           </div>
         ))}
       </dl>
+      {top.lawsuits.map((lawsuit) => (
+        <dl key={lawsuit.cnj} className="border-grey-100 grid gap-x-6 gap-y-3 border-t pt-3 sm:grid-cols-3">
+          <div className="flex flex-col gap-0.5 sm:col-span-3">
+            <dt className="text-text-muted text-xs">{t("case.lawsuit")}</dt>
+            <dd className="text-text-primary text-sm font-semibold tabular-nums">
+              {formatCnj(lawsuit.cnj) ?? lawsuit.cnj}
+            </dd>
+          </div>
+          {(
+            [
+              [t("case.lawsuit_court"), lawsuit.court],
+              [t("case.lawsuit_unit"), [lawsuit.unit, lawsuit.comarca].filter(Boolean).join(" · ")],
+              [t("case.lawsuit_class"), lawsuit.class_name ?? ""],
+              [t("case.lawsuit_filed"), lawsuit.filed_on ? day(`${lawsuit.filed_on}T12:00:00Z`) : ""],
+            ] as const
+          )
+            .filter(([, value]) => value)
+            .map(([label, value]) => (
+              <div key={label} className="flex flex-col gap-0.5">
+                <dt className="text-text-muted text-xs">{label}</dt>
+                <dd className="text-text-primary text-sm">{value}</dd>
+              </div>
+            ))}
+        </dl>
+      ))}
       {top.note ? (
         <div className="flex flex-col gap-0.5">
           <span className="text-text-muted text-xs">
@@ -249,8 +278,77 @@ function Summary({ top }: { top: CaseTop }) {
   );
 }
 
-export default async function CasePage({ params }: { params: Promise<{ id: string }> }) {
+const WHEN = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  dateStyle: "short",
+  timeStyle: "short",
+});
+
+function kindWords(kind: string): string {
+  const key = `timeline.kind.${kind}`;
+  return casesHas(key) ? t(key) : t("timeline.kind.other");
+}
+
+function actorOf(event: CaseEvent): string {
+  if (event.actor_type === "person") return event.actor ?? t("timeline.actor.person");
+  return t(`timeline.actor.${event.actor_type}`);
+}
+
+/** The timeline of the case (parity CA-026): what happened in it, the newest first, twenty at a time. */
+async function Timeline({ caseId, before }: { caseId: string; before: string | null }) {
+  const claims = await currentClaims();
+  const read = claims ? await readCaseTimeline(claims, caseId, before).catch(() => null) : null;
+  if (!read || !read.viewer.ok) return <CardFailed title={t("timeline.title")} what={t("timeline.what")} />;
+  const last = read.events.at(-1);
+  return (
+    <Card id="historico">
+      <CardTitle icon={<ClockCounterClockwiseIcon size={22} aria-hidden />}>{t("timeline.title")}</CardTitle>
+      {read.events.length === 0 ? (
+        <p className="text-text-muted text-sm">{t("timeline.empty")}</p>
+      ) : (
+        <ol className="flex flex-col">
+          {read.events.map((event) => (
+            <li
+              key={event.id}
+              className="border-grey-100 flex flex-col gap-0.5 border-t py-2.5 first:border-t-0 sm:flex-row sm:items-baseline sm:gap-4"
+            >
+              <span className="text-text-muted w-32 shrink-0 text-xs tabular-nums">
+                {WHEN.format(new Date(event.at))}
+              </span>
+              <span className="text-text-primary text-sm">{kindWords(event.kind)}</span>
+              <span className="text-text-muted text-xs sm:ml-auto">{actorOf(event)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {before || (last && read.events.length >= 20) ? (
+        <p className="flex flex-wrap gap-4 text-sm">
+          {before ? (
+            <Link href={`/casos/${caseId}#historico`} className="text-primary font-semibold">
+              {t("timeline.newest")}
+            </Link>
+          ) : null}
+          {last && read.events.length >= 20 ? (
+            <Link href={`/casos/${caseId}?antes=${last.id}#historico`} className="text-primary font-semibold">
+              {t("timeline.older")}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+    </Card>
+  );
+}
+
+export default async function CasePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
+  const rawBefore = (await searchParams).antes;
+  const before = typeof rawBefore === "string" && /^[0-9]{1,18}$/u.test(rawBefore) ? rawBefore : null;
   if (!UUID.test(id)) notFound();
   const claims = await currentClaims();
   if (!claims) return null;
@@ -309,6 +407,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         <Summary top={top} />
       </div>
       <Path top={top} />
+      <Timeline caseId={top.id} before={before} />
       <LiveTopics topics={["casos", "documentos"]} />
     </>
   );

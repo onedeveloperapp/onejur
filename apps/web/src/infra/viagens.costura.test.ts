@@ -1298,7 +1298,11 @@ const CALLS: Record<string, Call> = {
   "casos.readCases": {
     kind: "loader",
     run: (d, who) =>
-      fn(d, "casos.readCases")(who, { view: "abertos", area: null, query: "Viagens", page: 1, size: 25 }),
+      fn(d, "casos.readCases")(who, { view: "abertos", area: null, type: null, query: "Viagens", page: 1, size: 25 }),
+  },
+  "casos.readCaseTimeline": {
+    kind: "loader",
+    run: (d, who) => fn(d, "casos.readCaseTimeline")(who, randomUUID(), null),
   },
   "casos.readCaseTop": { kind: "loader", run: (d, who) => fn(d, "casos.readCaseTop")(who, randomUUID()) },
   "casos.readPeople": {

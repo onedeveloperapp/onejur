@@ -11,8 +11,23 @@ export interface CaseChoice {
   module_key: string | null;
 }
 
-export const CASE_VIEWS = ["abertos", "escritorio", "cliente", "parados", "encerrados"] as const;
+/** The views of the list: the ones its tabs show, then the month's, which its numbers open. */
+export const CASE_VIEWS = [
+  "abertos",
+  "escritorio",
+  "cliente",
+  "tribunal",
+  "parados",
+  "encerrados",
+  "novos_mes",
+  "ajuizados_mes",
+  "encerrados_mes",
+] as const;
 export type CaseView = (typeof CASE_VIEWS)[number];
+/** The views the list's tabs show. */
+export const CASE_TAB_VIEWS = ["abertos", "escritorio", "cliente", "tribunal", "parados", "encerrados"] as const;
+/** The month's numbers: each opens its view. */
+export const CASE_MONTH = ["abertos", "novos_mes", "ajuizados_mes", "encerrados_mes"] as const;
 
 export interface CaseRow {
   id: string;
@@ -20,6 +35,9 @@ export interface CaseRow {
   people: string | null;
   area: string | null;
   module_key: string | null;
+  case_type: string | null;
+  /** The number of its lawsuit, 20 digits, when it has one. */
+  lawsuit: string | null;
   stage: CaseStage;
   holder: Holder | null;
   why: string | null;
@@ -29,7 +47,38 @@ export interface CaseRow {
   total: string;
 }
 
-export type CaseCounts = Record<CaseView, number>;
+export type CaseCounts = Record<CaseView, number> & {
+  /** The same days of the month before. */
+  before: Record<(typeof CASE_MONTH)[number], number>;
+};
+
+/** A kind of case the firm's cases are of, with how many. */
+export interface CaseType {
+  case_type: string;
+  cases: string;
+}
+
+/** A lawsuit of a case, as the court writes it. */
+export interface CaseLawsuit {
+  cnj: string;
+  court: string;
+  kind: "juizado" | "comum" | null;
+  unit: string | null;
+  comarca: string | null;
+  class_name: string | null;
+  filed_on: string | null;
+  origin: "import" | "filing" | "djen";
+}
+
+/** One thing that happened in a case: ids and numbers, never words. */
+export interface CaseEvent {
+  id: string;
+  kind: string;
+  actor_type: "person" | "support" | "system" | "ai" | "client";
+  actor: string | null;
+  detail: Record<string, unknown>;
+  at: string;
+}
 
 export interface CasePerson {
   id: string;
@@ -75,6 +124,7 @@ export interface CaseTop {
   link: CaseLink | null;
   /** The firm's name, said to the client in the link's message. */
   firm: string;
+  lawsuits: CaseLawsuit[];
 }
 
 export interface CaseLink {
@@ -102,6 +152,8 @@ export async function readCaseChoices(claims: Claims): Promise<{ viewer: Viewer;
 export interface CaseListQuery {
   view: CaseView;
   area: string | null;
+  /** The kind of case, as the cases write it. */
+  type: string | null;
   query: string | null;
   page: number;
   size: number;
@@ -110,19 +162,42 @@ export interface CaseListQuery {
 export async function readCases(
   claims: Claims,
   q: CaseListQuery,
-): Promise<{ viewer: Viewer; rows: CaseRow[]; counts: CaseCounts; choices: CaseChoice[] }> {
+): Promise<{ viewer: Viewer; rows: CaseRow[]; counts: CaseCounts; choices: CaseChoice[]; types: CaseType[] }> {
   const { viewer, results } = await read(
     claims,
     (tx) =>
       [
-        tx<CaseRow[]>`select * from api.cases_list(${q.view}, ${q.area}::uuid, ${q.query}, ${q.page}, ${q.size})`,
-        tx<Record<CaseView, string>[]>`select * from api.cases_counts(${q.area}::uuid)`,
+        tx<CaseRow[]>`
+          select * from api.cases_list(${q.view}, ${q.area}::uuid, ${q.type}, ${q.query}, ${q.page}, ${q.size})`,
+        tx<Record<string, string>[]>`select * from api.cases_counts(${q.area}::uuid, ${q.type})`,
         tx<CaseChoice[]>`select * from api.case_choices()`,
+        tx<CaseType[]>`select * from api.case_types(${q.area}::uuid)`,
       ] as const,
   );
   const raw = results[1][0];
-  const counts = Object.fromEntries(CASE_VIEWS.map((v) => [v, Number(raw?.[v] ?? 0)])) as CaseCounts;
-  return { viewer, rows: results[0], counts, choices: results[2] };
+  const counts = {
+    ...Object.fromEntries(CASE_VIEWS.map((v) => [v, Number(raw?.[v] ?? 0)])),
+    before: {
+      abertos: Number(raw?.abertos_antes ?? 0),
+      novos_mes: Number(raw?.novos_antes ?? 0),
+      ajuizados_mes: Number(raw?.ajuizados_antes ?? 0),
+      encerrados_mes: Number(raw?.encerrados_antes ?? 0),
+    },
+  } as CaseCounts;
+  return { viewer, rows: results[0], counts, choices: results[2], types: results[3] };
+}
+
+/** The timeline of a case, the newest first, a page at a time (the events before `before`). */
+export async function readCaseTimeline(
+  claims: Claims,
+  id: string,
+  before: string | null,
+): Promise<{ viewer: Viewer; events: CaseEvent[] }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<CaseEvent[]>`select * from api.case_timeline(${id}::uuid, ${before}::bigint, 20)`] as const,
+  );
+  return { viewer, events: [...results[0]] };
 }
 
 export async function readCaseTop(claims: Claims, id: string): Promise<{ viewer: Viewer; top: CaseTop | null }> {

@@ -26,8 +26,11 @@ export {
   type LinkUpload,
 } from "./commands.ts";
 export {
+  CASE_MONTH,
+  CASE_TAB_VIEWS,
   CASE_VIEWS,
   readCaseChoices,
+  readCaseTimeline,
   readCaseDocuments,
   readCasePapers,
   readCases,
@@ -36,6 +39,9 @@ export {
   readSimulator,
   type CaseChoice,
   type CaseEnvelope,
+  type CaseEvent,
+  type CaseLawsuit,
+  type CaseType,
   type EnvelopeState,
   type LinkSignature,
   type SignatureMethod,

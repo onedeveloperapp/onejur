@@ -2116,3 +2116,24 @@ tela cabe no celular. O passeio pediu um ajuste, feito em cf54476: o resultado d
 depois de a conferência dizer 1, porque o lote só guardava as linhas que viravam casos; agora toda linha vai ao lote,
 com o motivo da que não entra, e as contas são as mesmas em toda a tela. O cartão das colunas fechado diz que abre, e
 a área que falta é dita como dica antes de a pessoa agir.
+
+## F3, a lista com os números do mês e o histórico do caso, 2026-12-11
+
+O que está:
+
+- **As visões numa regra só** (`private.case_view_ok`): a lista (`api.cases_list`) e as contagens (`api.cases_counts`)
+  leem a mesma regra, e cada contagem abre uma lista do tamanho que diz. Entra a visão "No tribunal" (o caso com o
+  tribunal, como a ação que a importação trouxe) e as três do mês (novos, ajuizados e encerrados no mês, em Brasília),
+  que nunca contam o que uma importação trouxe como novo nem a ação que ela trouxe já encerrada como encerrada no mês.
+- **Os números do mês** em `/casos`: em andamento, novos, ajuizados e encerrados, cada um contra os mesmos dias do mês
+  anterior (o em andamento contra há um mês), cada cartão abrindo a sua lista. Ajuizados conta a ação que o escritório
+  protocolou (`lawsuits.lawsuits` de origem `filing`), que F6 escreve.
+- **O tipo de caso** como filtro ao lado da área (`api.case_types`, os tipos que os casos do escritório têm), a coluna
+  do processo (o número como o tribunal escreve), a busca pelo número do processo (a partir do número e dos dígitos de
+  controle, nove dígitos) e 25, 50 ou 100 por página.
+- **O processo no Resumo do caso** (`api.case_top` com as ações): o número, o tribunal, a vara e a comarca, a classe e
+  o dia da distribuição.
+- **O histórico do caso** (`api.case_timeline`, sobre `ops.entity_events`): tudo o que aconteceu no caso, o mais novo
+  primeiro, vinte por vez, com quem fez (uma pessoa do escritório, o suporte, o cliente, o OneJur, a IA); só cresce.
+
+Testes: pgTAP `cases/lista.sql` (23), `cases/caso.sql` na assinatura nova, a costura das portas.

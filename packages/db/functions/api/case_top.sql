@@ -1,6 +1,7 @@
 -- The top of a case, in one read (docs/PLANO.md F3: "o topo numa transação"; parity CA-016, CA-021), for a person of the
 -- firm at aal2: its number, area, origin, stage and since when, who answers for it, the firm's note, the people it is
--- for, and the state the rule stored, with whether it is being computed again (no state yet, or a fact moved after it).
+-- for, the state the rule stored, with whether it is being computed again (no state yet, or a fact moved after it), and
+-- its lawsuits.
 -- Null for a case that is not of the reader's firm.
 drop function if exists api.case_top(uuid);
 create or replace function api.case_top(p_case uuid)
@@ -23,7 +24,8 @@ returns table (
   state jsonb,
   updating boolean,
   link jsonb,
-  firm text
+  firm text,
+  lawsuits jsonb
 )
 language sql stable security definer set search_path = ''
 as $$
@@ -50,7 +52,13 @@ as $$
      join core.people p on p.id = x.person_id
      where l.case_id = c.id
      order by (l.ended_at is null) desc, l.made_at desc limit 1),
-    (select f.name from core.firms f where f.id = c.org_id)
+    (select f.name from core.firms f where f.id = c.org_id),
+    -- The lawsuits of the case, as the court writes them (parity CA-096: the number as the court writes it).
+    coalesce((select jsonb_agg(jsonb_build_object('cnj', l.cnj, 'court', l.court, 'kind', l.kind, 'unit', l.unit,
+                                                  'comarca', l.comarca, 'class_name', l.class_name,
+                                                  'filed_on', l.filed_on, 'origin', l.origin)
+                               order by l.created_at)
+              from lawsuits.lawsuits l where l.case_id = c.id), '[]'::jsonb)
   from core.memberships m
   join cases.cases c on c.org_id = m.org_id and c.id = p_case
   left join core.firm_areas a on a.id = c.area_id

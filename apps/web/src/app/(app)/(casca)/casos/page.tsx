@@ -5,7 +5,10 @@
 import { BriefcaseIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { formatCnj } from "@onejur/rules/cnj";
 import {
+  CASE_MONTH,
+  CASE_TAB_VIEWS,
   CASE_VIEWS,
   casesDay as day,
   casesWords as t,
@@ -22,6 +25,7 @@ import { Chip } from "../../../../ui/chip.tsx";
 import { cn } from "../../../../ui/cn.ts";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { LiveLine } from "../../../../ui/live-line.tsx";
+import { NumberCard } from "../../../../ui/number-card.tsx";
 import { liveWords } from "../../../../ui/live-words.ts";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
@@ -31,7 +35,14 @@ import { SEARCH_COOKIE, SEARCH_MARK, SEARCH_MAX } from "./search.ts";
 
 export const metadata = { title: say("frame.menu.casos") };
 
-const SIZE = 25;
+const SIZES = [25, 50, 100] as const;
+const MONTH = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", month: "long" });
+
+/** The name of the month before, in Brasília: what the month's numbers are compared with. */
+function monthBefore(): string {
+  const now = new Date();
+  return MONTH.format(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15)));
+}
 const HOLDER_TONE: Record<string, Tone> = {
   client: "info",
   firm: "warning",
@@ -46,14 +57,16 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 /** The address of the list with one thing changed, the others kept. */
 function hrefOf(
-  current: { view: CaseView; area: string | null; query: string | null },
+  current: { view: CaseView; area: string | null; type: string | null; query: string | null; size: number },
   change: Record<string, string | null>,
 ) {
   const next = new URLSearchParams();
   const merged: Record<string, string | null> = {
     ver: current.view === "abertos" ? null : current.view,
     area: current.area,
+    tipo: current.type,
     busca: current.query ? SEARCH_MARK : null,
+    por: current.size === SIZES[0] ? null : String(current.size),
     ...change,
   };
   for (const [key, value] of Object.entries(merged)) if (value) next.set(key, value);
@@ -76,14 +89,16 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
     ? ((await cookies()).get(SEARCH_COOKIE)?.value ?? "").trim().slice(0, SEARCH_MAX) || null
     : null;
   const page = Math.max(1, Number.parseInt(one(params.pagina), 10) || 1);
-  const current = { view, area, query };
+  const type = one(params.tipo).trim().slice(0, 80) || null;
+  const size = SIZES.find((s) => String(s) === one(params.por)) ?? SIZES[0];
+  const current = { view, area, type, query, size };
 
   const header = (
     <PageHeader title={t("cases.title")} hint={t("cases.hint")} aside={<LiveLine words={liveWords()} />} />
   );
   const claims = await currentClaims();
   if (!claims) return null;
-  const read = await readCases(claims, { view, area, query, page, size: SIZE }).catch(() => null);
+  const read = await readCases(claims, { view, area, type, query, page, size }).catch(() => null);
   if (!read || !read.viewer.ok) {
     return (
       <>
@@ -92,9 +107,13 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
       </>
     );
   }
-  const { rows, counts, choices } = read;
+  const { rows, counts, choices, types } = read;
   const total = Number(rows[0]?.total ?? 0);
-  const pages = Math.max(1, Math.ceil(total / SIZE));
+  const pages = Math.max(1, Math.ceil(total / size));
+  const before = monthBefore();
+  const tabs: readonly CaseView[] = (CASE_TAB_VIEWS as readonly CaseView[]).includes(view)
+    ? CASE_TAB_VIEWS
+    : [...CASE_TAB_VIEWS, view];
   const firmHasNone = CASE_VIEWS.every((v) => counts[v] === 0) && !query;
   const openLink = (
     <span className="flex flex-wrap gap-2">
@@ -107,7 +126,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
     </span>
   );
 
-  if (firmHasNone && area === null) {
+  if (firmHasNone && area === null && type === null) {
     return (
       <>
         {header}
@@ -127,9 +146,24 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
   return (
     <>
       {header}
+      <section aria-label={t("cases.month_title")} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {CASE_MONTH.map((v) => (
+          <NumberCard
+            key={v}
+            title={t(`cases.month.${v}`)}
+            value={counts[v]}
+            href={hrefOf(current, { ver: v === "abertos" ? null : v, pagina: null })}
+            line={
+              v === "abertos"
+                ? t("cases.month.before_open", { count: counts.before[v] })
+                : t("cases.month.before", { count: counts.before[v], month: before })
+            }
+          />
+        ))}
+      </section>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label={t("cases.views")} className="flex flex-wrap gap-2">
-          {CASE_VIEWS.map((v) => (
+          {tabs.map((v) => (
             <Link
               key={v}
               href={hrefOf(current, { ver: v === "abertos" ? null : v })}
@@ -150,6 +184,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
       </div>
       <form action={searchCasesAction} className="flex flex-wrap items-end gap-3">
         {view === "abertos" ? null : <input type="hidden" name="ver" value={view} />}
+        {size === SIZES[0] ? null : <input type="hidden" name="por" value={size} />}
         {choices.length > 1 ? (
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
             {t("cases.area")}
@@ -162,6 +197,23 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
               {choices.map((c) => (
                 <option key={c.area_id} value={c.area_id}>
                   {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {types.length > 0 ? (
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            {t("cases.type")}
+            <select
+              name="tipo"
+              defaultValue={type ?? ""}
+              className="border-grey-200 bg-background-paper h-11 max-w-60 rounded-md border px-3 text-base font-normal"
+            >
+              <option value="">{t("cases.type_all")}</option>
+              {types.map((kind) => (
+                <option key={kind.case_type} value={kind.case_type}>
+                  {kind.case_type}
                 </option>
               ))}
             </select>
@@ -199,7 +251,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[44rem] text-left text-sm">
+            <table className="w-full min-w-[56rem] text-left text-sm">
               <thead className="text-text-muted border-grey-100 border-b text-xs">
                 <tr>
                   <th scope="col" className="px-5 py-3 font-semibold">
@@ -207,6 +259,9 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
                   </th>
                   <th scope="col" className="px-3 py-3 font-semibold">
                     {t("cases.col.people")}
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-semibold">
+                    {t("cases.col.lawsuit")}
                   </th>
                   <th scope="col" className="px-3 py-3 font-semibold">
                     {t("cases.col.area")}
@@ -233,7 +288,15 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
                         </Link>
                       </td>
                       <td className="text-text-primary px-3 py-3">{row.people ?? t("cases.no_people")}</td>
-                      <td className="text-text-secondary-dark px-3 py-3">{row.area ?? ""}</td>
+                      <td className="text-text-secondary-dark px-3 py-3 whitespace-nowrap tabular-nums">
+                        {row.lawsuit ? (formatCnj(row.lawsuit) ?? row.lawsuit) : ""}
+                      </td>
+                      <td className="text-text-secondary-dark px-3 py-3">
+                        <span className="flex flex-col">
+                          <span>{row.area ?? ""}</span>
+                          {row.case_type ? <span className="text-text-muted text-xs">{row.case_type}</span> : null}
+                        </span>
+                      </td>
                       <td className="px-3 py-3">
                         <span className="flex flex-wrap items-center gap-2">
                           <Chip tone={holder.tone}>{holder.word}</Chip>
@@ -250,6 +313,24 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
           </div>
         )}
       </Card>
+      {total > SIZES[0] ? (
+        <nav aria-label={t("cases.per_page")} className="text-text-muted flex items-center gap-2 text-sm">
+          {t("cases.per_page")}
+          {SIZES.map((s) => (
+            <Link
+              key={s}
+              href={hrefOf(current, { por: s === SIZES[0] ? null : String(s), pagina: null })}
+              aria-current={s === size ? "page" : undefined}
+              className={cn(
+                "rounded-md px-2 py-1 no-underline",
+                s === size ? "bg-primary-tint text-text-primary font-semibold" : "text-primary",
+              )}
+            >
+              {s}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
       {pages > 1 ? (
         <nav className="flex items-center justify-between gap-3 text-sm">
           {page > 1 ? (
