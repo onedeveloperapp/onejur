@@ -374,7 +374,6 @@
   "meeting.decide.remarcar_line": "O assistente oferece ao cliente novos horários livres, e o caso continua parado até a próxima reunião.",
   "meeting.decide.faltou": "O cliente faltou",
   "meeting.decide.faltou_line": "O assistente diz ao cliente que a reunião não aconteceu e oferece novos horários.",
-  "meeting.go_conversation": "Ver a conversa",
   "error.meeting_not_found": "Essa reunião não existe mais.",
   "error.meeting_not_held": "A reunião ainda não aconteceu.",
   "error.outcome_invalid": "Escolha como o caso segue."
