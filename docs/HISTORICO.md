@@ -2709,3 +2709,9 @@ Testes: pgTAP `msg/documentos_na_conversa.sql` (12), as palavras (`papers.test.t
 
 Fica para depois: os documentos dispensáveis numa mensagem só, com "Não tenho" (hoje pelo link), e a conferência dos
 dados na conversa (AT-042).
+
+Passeio de 12/12 (`f4r-viva.mjs`, 6 de 6, nenhum erro nas páginas), no projeto de desenvolvimento, com o build de
+produção e o trabalhador do VPS: num caso aberto à mão, a cliente escreve; o OneJur manda o link e depois pede o
+documento de identidade na conversa; a cliente manda uma foto pelo simulador; o trabalhador a busca, guarda entre os
+arquivos do escritório e junta ao caso como o documento pedido, em conferência; o OneJur diz que recebeu e pede o
+comprovante de residência; a página do caso mostra o documento.
