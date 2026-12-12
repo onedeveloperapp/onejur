@@ -280,24 +280,30 @@ export async function sayNotHave(token: string, need: unknown): Promise<Answer<{
 /** A line of a portfolio as the screen read it: what api.import_commit checks again when it writes its case. */
 const importLine = z.object({
   line: z.number().int().min(1).max(2_000_000),
-  cnj: z.string().regex(/^[0-9]{20}$/),
-  client_name: z.string().trim().min(1).max(160),
+  cnj: z.string().max(40),
+  client_name: z.string().max(160),
+  /** A line the screen read as one that does not go, with why: kept as refused, never written. */
+  refused: z
+    .enum(["missing_cnj", "imprecise_cnj", "invalid_cnj", "court_not_known", "missing_client", "duplicate"])
+    .optional(),
   cpf: z
     .string()
     .regex(/^[0-9]{11}$/)
-    .nullable(),
-  kind: z.enum(["juizado", "comum"]),
-  court: z.string().max(10),
-  unit: z.string().max(200).nullable(),
-  comarca: z.string().max(120).nullable(),
+    .nullable()
+    .optional(),
+  kind: z.enum(["juizado", "comum"]).optional(),
+  court: z.string().max(10).optional(),
+  unit: z.string().max(200).nullable().optional(),
+  comarca: z.string().max(120).nullable().optional(),
   filed_on: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .nullable(),
-  closed: z.boolean(),
-  summary: z.string().max(1000).nullable(),
-  area_id: z.uuid().nullable(),
-  class_name: z.string().max(80).nullable(),
+    .nullable()
+    .optional(),
+  closed: z.boolean().optional(),
+  summary: z.string().max(1000).nullable().optional(),
+  area_id: z.uuid().nullable().optional(),
+  class_name: z.string().max(80).nullable().optional(),
 });
 
 /** A person of the firm begins the import of a portfolio (parity CA-086): how many lines will come, and from where. */

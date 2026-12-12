@@ -674,5 +674,10 @@
   "import.code.area_missing": "A área escolhida não existe mais no escritório: traga a linha de novo",
   "import.code.undone": "A importação foi desfeita antes desta linha",
   "import.code.other": "Não foi possível gravar esta linha: confira na planilha e traga de novo",
-  "import.unknown_number": "Número não lido"
+  "import.unknown_number": "Número não lido",
+  "import.columns_open": "Ver e mudar",
+  "import.columns_close": "Fechar",
+  "import.code.missing_cnj": "Sem o número do processo",
+  "import.code.imprecise_cnj": "Número cortado pelo Excel: formate a coluna como texto e exporte de novo",
+  "import.code.duplicate": "Repetida na planilha: a primeira linha deste número é a que conta"
 }

@@ -2,7 +2,8 @@
 -- case of the firm (origin import), in court or ended as the old system said, for the person it names (a CPF the
 -- firm already has is that person; a client with no CPF the batch already brought is the same person), of the area
 -- the line goes to, with the lawsuit's number, court, unit and class. A number the firm already has is never opened
--- again: the line says it found it. A line that cannot be written is refused with its code and the others go on.
+-- again: the line says it found it. A line that cannot be written is refused with its code and the others go on, as
+-- is a line the screen already read as one that does not go (its reason comes with it).
 -- On each case's timeline that it came from an import; one record on the trail when the batch is done. The person
 -- calls again until it is done. Returns whether it is done and how the lines stand.
 create or replace function api.import_commit(p_batch uuid)
@@ -54,7 +55,12 @@ begin
     v_cpf := nullif(regexp_replace(coalesce(d ->> 'cpf', ''), '[^0-9]', '', 'g'), '');
     v_area := null;
     v_court := null;
-    if not private.cnj_ok(v_cnj) then
+    -- A line the screen already read as one that does not go (no number, a number Excel cut, a number repeated in
+    -- the file) comes with its reason, and is kept as refused with it: the batch counts every line of the file.
+    if d ->> 'refused' in ('missing_cnj', 'imprecise_cnj', 'invalid_cnj', 'court_not_known', 'missing_client',
+                           'duplicate') then
+      v_code := d ->> 'refused';
+    elsif not private.cnj_ok(v_cnj) then
       v_code := 'invalid_cnj';
     else
       select c.acronym into v_court from ref.courts c

@@ -19,8 +19,10 @@ import {
   withAreas,
   type ImportArea,
   type PortfolioRow,
+  type RowError,
   type RowProblem,
 } from "@onejur/import/portfolio";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
@@ -48,6 +50,7 @@ const LINES_SHOWN = 30;
 type Words = Record<string, string>;
 type Progress = { key: "import.sending" | "import.opening" | "import.undoing"; done: number; total: number };
 type Read = { name: string; table: ParsedTable };
+type SentLine = PortfolioRow | { line: number; cnj: string; client_name: string; refused?: RowError | "duplicate" };
 
 const todayInBrasilia = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", dateStyle: "short" }).format(new Date());
@@ -185,7 +188,7 @@ export function ImportFlow({ view, words }: { view: ImportView; words: Words }) 
     }
   }
 
-  async function open(rows: PortfolioRow[]) {
+  async function open(rows: SentLine[]) {
     setFailure(null);
     const begun = await startImportAction({ source: source.trim(), file: read?.name ?? "", total: rows.length });
     if (!begun.ok) {
@@ -245,8 +248,22 @@ export function ImportFlow({ view, words }: { view: ImportView; words: Words }) 
   const creating = staged
     ? staged.preview.rows.flatMap((row) => (row.action === "create" && row.row ? [row.row] : []))
     : [];
+  // Every line of the file goes to the batch: a line that opens a case with what it carries, one the firm has with
+  // its number, and one that does not go with why, so the batch counts as the screen did.
+  const lines: SentLine[] = staged
+    ? staged.preview.rows.map((row): SentLine => {
+        if (row.action === "create" && row.row) return row.row;
+        const base = {
+          line: row.line,
+          cnj: (cnjOf(row.cnjLabel) ?? row.cnjLabel).slice(0, 40),
+          client_name: row.clientName,
+        };
+        if (row.action === "exists") return base;
+        return { ...base, refused: row.action === "duplicate" ? "duplicate" : (row.error ?? "invalid_cnj") };
+      })
+    : [];
   const needsArea = staged !== null && staged.reading.unread > 0 && !fallback;
-  const over = creating.length > view.limits.max_rows;
+  const over = lines.length > view.limits.max_rows;
   const columnName = (index: number) =>
     read?.table.headers[index]?.trim() || w("import.column_unnamed", { letter: columnLetters(index) });
 
@@ -347,9 +364,16 @@ export function ImportFlow({ view, words }: { view: ImportView; words: Words }) 
           open={missing.length > 0}
           className="border-grey-100 bg-background-paper group rounded-xl border p-6 [&_summary::-webkit-details-marker]:hidden"
         >
-          <summary className="text-text-primary-dark flex cursor-pointer list-none flex-col gap-1">
-            <span className="text-lg font-bold">{w("import.columns_title")}</span>
-            <span className="text-text-muted text-sm font-normal">{w("import.columns_line")}</span>
+          <summary className="text-text-primary-dark flex cursor-pointer list-none items-start justify-between gap-4">
+            <span className="flex flex-col gap-1">
+              <span className="text-lg font-bold">{w("import.columns_title")}</span>
+              <span className="text-text-muted text-sm font-normal">{w("import.columns_line")}</span>
+            </span>
+            <span className="text-primary flex shrink-0 items-center gap-1 text-sm font-semibold">
+              <span className="group-open:hidden">{w("import.columns_open")}</span>
+              <span className="hidden group-open:inline">{w("import.columns_close")}</span>
+              <CaretDownIcon size={16} aria-hidden className="transition-transform group-open:rotate-180" />
+            </span>
           </summary>
           <div className="mt-4 flex flex-col gap-4">
             {headerChoices(read.table).length > 1 ? (
@@ -423,7 +447,7 @@ export function ImportFlow({ view, words }: { view: ImportView; words: Words }) 
           over={over}
           max={view.limits.max_rows}
           count={creating.length}
-          onOpen={() => start(() => void open(creating))}
+          onOpen={() => start(() => void open(lines))}
         />
       ) : null}
 
@@ -511,7 +535,7 @@ function Confer({
         <div className="flex flex-col gap-3">
           <h3 className="text-text-primary-dark text-base font-bold">{w("import.areas_title")}</h3>
           <p className="text-text-muted text-sm">{w("import.areas_info")}</p>
-          <ul className="flex flex-col gap-1.5 text-sm">
+          <ul className="flex max-w-2xl flex-col gap-1.5 text-sm">
             {reading.read.map((item) => (
               <li key={item.area.id} className="flex items-baseline justify-between gap-3">
                 <span>
@@ -535,7 +559,7 @@ function Confer({
               value={fallback}
               options={areas.map((area) => ({ value: area.id, label: area.name }))}
               onChange={(event) => setFallback(event.target.value)}
-              error={needsArea ? w("import.area_needed") : null}
+              hint={needsArea ? w("import.area_needed") : undefined}
             />
           ) : null}
         </div>
@@ -545,7 +569,7 @@ function Confer({
         <div className="flex flex-col gap-2">
           <h3 className="text-text-primary-dark text-base font-bold">{w("import.ended_title")}</h3>
           <p className="text-text-muted text-sm">{w("import.ended_line")}</p>
-          <ul className="flex flex-col gap-1 text-sm">
+          <ul className="flex max-w-2xl flex-col gap-1 text-sm">
             {preview.endedStatuses.map((item) => (
               <li key={item.label} className="flex items-baseline justify-between gap-3">
                 <span>{item.label}</span>
@@ -559,13 +583,13 @@ function Confer({
       {errors.length > 0 ? (
         <div className="flex flex-col gap-2">
           <h3 className="text-text-primary-dark text-base font-bold">{w("import.errors_title")}</h3>
-          <ul className="flex flex-col gap-1 text-sm">{errors.map(problem)}</ul>
+          <ul className="flex max-w-2xl flex-col gap-1 text-sm">{errors.map(problem)}</ul>
         </div>
       ) : null}
       {warnings.length > 0 ? (
         <div className="flex flex-col gap-2">
           <h3 className="text-text-primary-dark text-base font-bold">{w("import.warnings_title")}</h3>
-          <ul className="flex flex-col gap-1 text-sm">{warnings.map(problem)}</ul>
+          <ul className="flex max-w-2xl flex-col gap-1 text-sm">{warnings.map(problem)}</ul>
         </div>
       ) : null}
       {failed.length > 0 ? (

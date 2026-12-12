@@ -5,7 +5,7 @@
 -- refused with its code; the clients' data gone from the lines once done; the undo removing only what nobody touched;
 -- a batch given up or forgotten when its days end; a batch left half done waiting for who began it; nothing across
 -- firms.
-select plan(44);
+select plan(46);
 
 select tests.two_firms();
 select tests.keep('person_c', tests.person('pessoa.c'));
@@ -107,6 +107,15 @@ select tests.keep('again', api.import_start(null, null, 1));
 select api.import_add(tests.id('again'), jsonb_build_array(jsonb_build_object('line', 2,
   'cnj', '5000123-60.2099.8.09.0051', 'client_name', 'Joana Cliente Teste', 'area_id', tests.id('area_a'))));
 select is(api.import_commit(tests.id('again')) -> 'counts' ->> 'exists', '1', 'a number the firm has is never opened again');
+
+-- A line the screen read as one that does not go comes with its reason; one with a reason that is none is checked.
+select tests.keep('told', api.import_start(null, null, 2));
+select api.import_add(tests.id('told'), jsonb_build_array(
+  jsonb_build_object('line', 2, 'cnj', '5000123-60.2099.8.09.0051', 'client_name', 'Joana', 'refused', 'duplicate'),
+  jsonb_build_object('line', 3, 'cnj', '123', 'client_name', 'Joana Cliente Teste', 'refused', 'nada')));
+select is((api.import_commit(tests.id('told')) -> 'counts' ->> 'refused')::int, 2, 'every line of the file is counted');
+select results_eq(format('select line, code from api.import_lines(%L)', tests.id('told')),
+  $$ values (2, 'duplicate'), (3, 'invalid_cnj') $$, 'each with the reason the screen read, or the one the database finds');
 select tests.sign_out();
 
 -- ---------- Nothing across firms ----------
