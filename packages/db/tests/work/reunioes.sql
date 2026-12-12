@@ -4,7 +4,7 @@
 -- only inside the 24 hours; once the meeting began a lawyer says how the case goes on, and "seguir" ends the pause while
 -- "faltou" offers new times; the line of attention waits until then; calling off keeps the pause and calls a person;
 -- nothing crosses firms.
-select plan(21);
+select plan(22);
 
 select tests.two_firms();
 select tests.keep('lawyer', tests.person('advogado.a'));
@@ -74,8 +74,14 @@ select worker.turn_apply(tests.id('conv'), jsonb_build_object('path', 'case', 'r
 select results_eq($$ select status, mode, starts_at = (current_setting('tests.times')::jsonb #>> '{1,inicio}')::timestamptz
                      from work.client_meetings where id = tests.id('meeting') $$,
   $$ values ('scheduled', 'call', true) $$, 'the client''s choice books it, with the lawyer''s way');
-select is((select count(*)::int from ops.jobs where kind = 'msg.meeting_reminder' and key = tests.id('meeting')::text), 1,
-  'its reminder is due');
+select is((select count(*)::int from ops.jobs where kind = 'msg.meeting_reminder' and key = tests.id('meeting')::text), 0,
+  'a meeting less than a day away gets no reminder: its confirmation was just said');
+update work.client_meetings set starts_at = now() + interval '3 days', ends_at = now() + interval '3 days 30 minutes'
+where id = tests.id('meeting');
+select worker.reconcile_meeting_reminder();
+select ok((select run_at from ops.jobs where kind = 'msg.meeting_reminder' and key = tests.id('meeting')::text)
+          between now() + interval '47 hours' and now() + interval '49 hours',
+  'one booked further ahead is reminded a day before it begins');
 select is(worker.meeting_word_write(tests.id('meeting'), 'reminder', 'Lembrete.', null), 'sent',
   'inside the 24 hours the reminder goes');
 select is(worker.meeting_word_write(tests.id('meeting'), 'reminder', 'Lembrete.', null), 'not_sent', 'once');

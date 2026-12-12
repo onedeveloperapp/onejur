@@ -187,8 +187,11 @@ begin
           update work.client_meetings set status = 'cancelled', cancelled_at = now(), cancel_reason = 'rescheduled',
                  updated_at = now()
           where id = m.replaces_id and status = 'scheduled';
-          perform private.enqueue('msg.meeting_reminder', m.id::text, c.org_id, '{}'::jsonb,
-            greatest(now(), (v_slot ->> 'inicio')::timestamptz - interval '24 hours'));
+          -- A reminder a day before, only when the meeting is more than a day away: a nearer one was just confirmed.
+          if (v_slot ->> 'inicio')::timestamptz > now() + interval '24 hours' then
+            perform private.enqueue('msg.meeting_reminder', m.id::text, c.org_id, '{}'::jsonb,
+              (v_slot ->> 'inicio')::timestamptz - interval '24 hours');
+          end if;
           if m.case_id is not null then
             perform private.record_event('case', m.case_id::text, c.org_id, 'case.meeting_booked',
               jsonb_build_object('meeting', m.id));

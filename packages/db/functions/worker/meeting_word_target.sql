@@ -19,6 +19,7 @@ as $$
   where m.id = p_meeting
     and case p_what
           when 'reminder' then m.status = 'scheduled' and m.reminded_at is null and m.starts_at > now()
+                               and m.starts_at - interval '24 hours' > m.booked_at
           when 'offer' then m.status in ('offered', 'to_person')
           when 'go_on' then m.status = 'done' and m.outcome = 'seguir'
           else false

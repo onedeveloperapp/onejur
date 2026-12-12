@@ -2488,3 +2488,12 @@ portas.
 Fica para depois: "Encerrar com motivo" depois da reunião, com o encerramento do caso; as audiências e a Agenda como
 ocupação do advogado (F6 e F7); marcar à mão pela ficha do contato; o modelo do lembrete fora das 24 horas, com o app da
 Meta.
+
+Passeio de 12/12 (`f4i-viva.mjs`, no projeto de desenvolvimento, com o build de produção e o trabalhador do VPS): a marca
+da IA de uma reunião pedida está no pgTAP, porque a IA de reserva não marca nenhuma; no passeio, a oferta fica como o
+turno a escreve, parando o caso. A cliente responde "2" no simulador, e o turno marca o segundo horário sem a IA; o
+celular mostra "Marcado", com quem, quando e como, e que o escritório diz como o caso segue; a conversa e o caso dizem
+que está marcada e que o caso está parado; antes da hora ninguém decide; depois, o advogado escolhe "Seguir com o caso",
+a pausa acaba e a cliente recebe que o caso segue de onde parou. O passeio pediu um ajuste, feito no mesmo dia: uma
+reunião marcada para menos de um dia depois recebia o lembrete segundos depois da confirmação; agora o lembrete só vale
+para uma reunião marcada com mais de um dia.
