@@ -2681,3 +2681,7 @@ depois de SAIR (`private.signature_links_owed`); cada envelope é dito uma vez a
 e o conciliador é a rede.
 
 Testes: pgTAP `msg/assinar_na_conversa.sql` (7), `cases/assinatura.sql` de novo.
+
+Sem passeio vivo dos links para assinar: ele pediria emitir a procuração inteira e abrir o envelope no simulador de
+assinatura; o caminho (o envelope aberto, a mensagem escrita uma vez, as recusas) está no pgTAP, e o primeiro uso real
+com a conta de assinatura do escritório é o passeio dele.
