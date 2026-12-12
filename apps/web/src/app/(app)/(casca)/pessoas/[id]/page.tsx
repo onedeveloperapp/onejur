@@ -2,7 +2,7 @@
 // with what OneJur read of a document marked per field, their cases with whom each is with, the documents they sent
 // and the papers issued for them; and "Abrir um caso para esta pessoa", which asks only what is new. The conversations
 // join with the attendance (F4).
-import { AddressBookIcon, BriefcaseIcon, FilesIcon, SignatureIcon } from "@phosphor-icons/react/ssr";
+import { AddressBookIcon, BriefcaseIcon, ChatsCircleIcon, FilesIcon, SignatureIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -17,6 +17,7 @@ import {
   type PersonDocument,
   type PersonRecord,
 } from "../../../../../domains/casos/index.ts";
+import { atendimentoPhone as waPhone } from "../../../../../domains/atendimento/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { objectStore } from "../../../../../infra/storage.ts";
@@ -125,7 +126,7 @@ export default async function PersonPage({
     );
   }
   if (!read.page) notFound();
-  const { person, cases, documents, papers } = read.page;
+  const { person, cases, documents, papers, conversations } = read.page;
   const fields = fieldsOf(person);
   const urls = await Promise.all(documents.map(openUrl));
   const choices = read.choices.map((c) => ({ value: c.area_id, label: c.name }));
@@ -327,7 +328,30 @@ export default async function PersonPage({
           </ul>
         </Card>
       ) : null}
-      <LiveTopics topics={["pessoas", "casos", "documentos"]} />
+      {conversations.length > 0 ? (
+        <Card>
+          <CardTitle icon={<ChatsCircleIcon size={22} aria-hidden />}>{t("person.conversations")}</CardTitle>
+          <ul className="m-0 flex list-none flex-col p-0">
+            {conversations.map((conversation) => (
+              <li
+                key={conversation.id}
+                className="border-grey-100 flex flex-wrap items-center justify-between gap-2 border-t py-3 first:border-t-0 first:pt-0"
+              >
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <Link href={`/atendimento?c=${conversation.id}`} className="text-primary text-sm font-semibold">
+                    {waPhone(conversation.wa_id)}
+                  </Link>
+                  <span className="text-text-secondary-dark truncate text-sm">{conversation.preview ?? ""}</span>
+                </span>
+                <span className="text-text-muted text-xs">
+                  {conversation.last_at ? t("person.conversation_last", { day: day(conversation.last_at) }) : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+      <LiveTopics topics={["pessoas", "casos", "documentos", "conversas"]} />
     </>
   );
 }

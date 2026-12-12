@@ -2547,3 +2547,8 @@ escreve. A cliente responde pelo número no simulador: o tipo de caso, a pergunt
 seguir; os turnos do trabalhador seguem a tabela do escritório sem a IA, o caso da área abre com o tipo e a versão do
 roteiro para o nome dado, e a cliente recebe o link, tudo no nome do escritório. O passeio pediu um ajuste, feito no
 mesmo dia: um endereço longo saía do balão da mensagem, no simulador e no atendimento.
+
+## F4, as conversas na página da pessoa, 2026-12-12
+
+O que F3 deixou para F4 na página da pessoa (CA-096): o cartão "Conversas no WhatsApp", com cada conversa da pessoa no
+WhatsApp do escritório, a última mensagem e o dia, e o caminho para ela no atendimento (`api.person_page`).

@@ -531,11 +531,22 @@ export interface PersonPaper {
   since: string;
 }
 
+export interface PersonConversation {
+  id: string;
+  wa_id: string;
+  last_at: string | null;
+  preview: string | null;
+  holder: "onejur" | "person" | "phone";
+  unread: number;
+}
+
 export interface PersonPage {
   person: PersonRecord;
   cases: PersonCase[];
   documents: PersonDocument[];
   papers: PersonPaper[];
+  /** The person's conversations on the firm's WhatsApp (CA-096, F4). */
+  conversations: PersonConversation[];
 }
 
 /** A person's page and what a case may be of, in one read; null page for a person not of the reader's firm. */

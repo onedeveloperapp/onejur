@@ -863,5 +863,7 @@
   "client.notices.failed": "Não deu para guardar a sua escolha agora. Tente de novo em alguns minutos.",
   "timeline.kind.case.paused": "O caso parou até uma reunião com o advogado",
   "timeline.kind.case.meeting_booked": "O cliente marcou uma reunião com o advogado",
-  "timeline.kind.case.meeting_decided": "O advogado disse como o caso segue depois da reunião"
+  "timeline.kind.case.meeting_decided": "O advogado disse como o caso segue depois da reunião",
+  "person.conversations": "Conversas no WhatsApp",
+  "person.conversation_last": "última mensagem em {day}"
 }

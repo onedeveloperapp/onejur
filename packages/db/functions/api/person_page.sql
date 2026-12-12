@@ -52,7 +52,13 @@ as $$
       from docs.case_papers cp
       join cases.parties x on x.id = cp.party_id
       join cases.cases c on c.id = cp.case_id
-      where x.person_id = p.id and cp.org_id = p.org_id), '[]'::jsonb))
+      where x.person_id = p.id and cp.org_id = p.org_id), '[]'::jsonb),
+    -- The person's conversations on the firm's WhatsApp (parity CA-096, F4): the newest first, with who holds each.
+    'conversations', coalesce((
+      select jsonb_agg(jsonb_build_object('id', v.id, 'wa_id', v.wa_id, 'last_at', v.last_message_at,
+                                          'preview', v.last_preview, 'holder', v.holder, 'unread', v.unread)
+                       order by v.last_message_at desc nulls last)
+      from msg.conversations v where v.person_id = p.id and v.org_id = p.org_id), '[]'::jsonb))
   from core.people p
   join core.memberships m on m.org_id = p.org_id and m.user_id = auth.uid()
   where p.id = p_person and p.org_id = private.firm() and private.aal_ok()
