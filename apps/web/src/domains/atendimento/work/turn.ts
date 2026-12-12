@@ -13,6 +13,7 @@ import { appOrigin } from "../../../infra/signatures.ts";
 import type { Handler } from "../../../infra/worker/types.ts";
 import { assistantWho, t } from "../views/words.ts";
 import { bookedText, cancelledText, offerAsk, offerMove, timesOf, type MeetingJson } from "./meeting.ts";
+import { triageAnswer, triageStart, type IntakeState, type TriageStep } from "./triage.ts";
 
 export const CONVERSATION_TASK = "atendimento.conversa";
 export const SUBJECT_TASK = "atendimento.assunto";
@@ -22,6 +23,8 @@ interface TurnArea {
   nome: string;
   cobre: string | null;
   modulo: string | null;
+  /** The area's published script, for its triage (AT-029). */
+  script: { id: string; content: unknown } | null;
 }
 
 interface TurnColleague {
@@ -50,6 +53,8 @@ interface TurnMeeting {
 
 interface TurnTarget {
   meeting: TurnMeeting;
+  intake: IntakeState | null;
+  treatment: "voce" | "senhor";
   org_id: string;
   firm: string;
   attendant: string | null;
@@ -66,15 +71,16 @@ interface TurnTarget {
 
 interface TurnResult {
   seen_until: string | null;
-  path: "new" | "case" | "team" | "referred";
+  path: "new" | "case" | "team" | "referred" | "triage";
   reply: string | null;
   reply_mode: "send" | "draft";
   draft_why?: "approval" | "publicity";
   call_team: string | null;
-  open_case?: { area_id: string; summary: string | null };
+  open_case?: { area_id: string; summary: string | null; name?: string; case_type?: string | null; script_id?: string };
   link_text?: string;
   refer?: { colleague_id: string; law_area: string; chosen_by: "city" | "state" | "first"; fallback: string };
   meeting?: Record<string, unknown>;
+  area_intake?: IntakeState | null;
 }
 
 /**
@@ -186,6 +192,48 @@ const SAY = {
 const decided = (output: Record<string, unknown>, key: string) =>
   typeof output[key] === "string" ? (output[key] as string).trim() : "";
 
+/** A step of the triage as the turn applies it: its words, its state, and the case it opens or the person it calls. */
+function triageResult(
+  target: TurnTarget,
+  base: Omit<TurnResult, "path">,
+  areaId: string,
+  step: TriageStep,
+): TurnResult {
+  const area = target.areas.find((a) => a.id === areaId);
+  if (step.openCase) {
+    if (target.open_case_mode !== "auto") {
+      return {
+        ...base,
+        path: "team",
+        reply: step.reply ? SAY.team() : null,
+        area_intake: null,
+        call_team: t("triage.call_open_approval", { area: area?.nome ?? "" }),
+      };
+    }
+    return {
+      ...base,
+      path: "case",
+      reply: step.reply,
+      area_intake: null,
+      open_case: {
+        area_id: areaId,
+        summary: null,
+        name: step.openCase.name,
+        case_type: step.openCase.caseType,
+        script_id: step.openCase.scriptId,
+      },
+      link_text: SAY.link(),
+    };
+  }
+  return {
+    ...base,
+    path: step.callTeam ? "team" : "triage",
+    reply: step.reply,
+    area_intake: step.state,
+    call_team: step.callTeam ?? null,
+  };
+}
+
 export const turn: Handler = async (ctx) => {
   const id = ctx.job.key;
   const [row] = await ctx.sql<{ t: TurnTarget | null }[]>`select worker.turn_target(${id}::uuid) as t`;
@@ -195,8 +243,23 @@ export const turn: Handler = async (ctx) => {
   let result: TurnResult;
 
   const chosen = target.person && target.cases.length > 0 ? meetingByChoice(target, base, new Date()) : null;
+  const intake = !target.person && target.intake && target.intake.etapa !== "fim" ? target.intake : null;
+  const intakeArea = intake ? target.areas.find((a) => a.id === intake.area_id) : undefined;
   if (chosen) {
     result = chosen;
+  } else if (intake && intakeArea) {
+    // A triage by an area's script under way (AT-029): the client's reply is its next answer.
+    const said = [...target.messages].reverse().find((m) => m.de === "pessoa")?.texto ?? "";
+    const step = await triageAnswer(ctx, {
+      orgId: target.org_id,
+      conversation: id,
+      state: intake,
+      area: intakeArea,
+      treatment: target.treatment,
+      said,
+      messages: target.messages.slice(-6),
+    });
+    result = triageResult(target, base, intake.area_id, step);
   } else if (target.person && target.cases.length > 0) {
     const { open, next } = target.meeting;
     const run = await runForJob(ctx, {
@@ -298,6 +361,16 @@ export const turn: Handler = async (ctx) => {
             fallback: t("turn.reason_referral"),
           },
         };
+      } else if (subject === "area" && sure && area && !area.modulo && area.script) {
+        // An area with a published script: its triage begins (AT-029).
+        const step = triageStart(
+          area,
+          target.treatment,
+          t("triage.opening", { who: assistantWho(target.firm, target.attendant) }),
+        );
+        result = step
+          ? triageResult(target, base, area.id, step)
+          : { ...base, path: "team", reply: SAY.team(), call_team: summary ?? t("turn.reason_other") };
       } else if (subject === "area" && sure && area && !area.modulo && target.open_case_mode === "auto") {
         result = {
           ...base,

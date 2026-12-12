@@ -43,6 +43,12 @@ begin
   set seen_until = greatest(msg.conversation_flow.seen_until, excluded.seen_until),
       turns = msg.conversation_flow.turns + 1, last_turn_at = now(),
       path = coalesce(excluded.path, msg.conversation_flow.path), updated_at = now();
+  -- The triage by an area's script (AT-029): its state as the turn left it, or cleared when it ended.
+  if p_result ? 'area_intake' then
+    update msg.conversation_flow
+    set area_intake = case when jsonb_typeof(p_result -> 'area_intake') = 'object' then p_result -> 'area_intake' end
+    where conversation_id = c.id;
+  end if;
 
   -- A case opened from the conversation (AT-027), for a new contact only.
   begin
@@ -56,10 +62,16 @@ begin
     where a.id = v_area and a.org_id = c.org_id and a.removed_at is null;
     if found then
       if v_module is null then
+        -- The version of the script the triage followed, when it still belongs to the area; else the latest published.
         select s.id into v_script from core.area_scripts s
-        where s.area_id = v_area and s.status = 'published' order by s.version desc limit 1;
+        where s.area_id = v_area and s.id = nullif(p_result #>> '{open_case,script_id}', '')::uuid;
+        if v_script is null then
+          select s.id into v_script from core.area_scripts s
+          where s.area_id = v_area and s.status = 'published' order by s.version desc limit 1;
+        end if;
       end if;
-      v_name := coalesce(nullif(left(btrim(coalesce(c.profile_name, '')), 160), ''), 'Contato ' || right(c.wa_id, 4));
+      v_name := coalesce(nullif(left(btrim(coalesce(p_result #>> '{open_case,name}', '')), 160), ''),
+                         nullif(left(btrim(coalesce(c.profile_name, '')), 160), ''), 'Contato ' || right(c.wa_id, 4));
       if char_length(v_name) < 3 then
         v_name := 'Contato ' || right(c.wa_id, 4);
       end if;
@@ -67,8 +79,9 @@ begin
         'phone', case when c.wa_id ~ '^[0-9]{10,13}$' then c.wa_id end), '{}'::jsonb);
       perform 1 from core.firms f where f.id = c.org_id for update;
       select coalesce(max(k.number), 0) + 1 into v_number from cases.cases k where k.org_id = c.org_id;
-      insert into cases.cases (org_id, number, area_id, module_key, area_script_id, origin, stage, note, is_test)
-      values (c.org_id, v_number, v_area, v_module, v_script, 'conversation', 'documents',
+      insert into cases.cases (org_id, number, area_id, module_key, area_script_id, case_type, origin, stage, note, is_test)
+      values (c.org_id, v_number, v_area, v_module, v_script,
+              nullif(left(btrim(coalesce(p_result #>> '{open_case,case_type}', '')), 80), ''), 'conversation', 'documents',
               nullif(left(btrim(coalesce(p_result #>> '{open_case,summary}', '')), 2000), ''),
               exists (select 1 from core.firm_entitlements e where e.org_id = c.org_id and e.test_since is not null))
       returning id into v_case;

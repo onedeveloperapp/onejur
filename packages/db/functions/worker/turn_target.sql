@@ -22,7 +22,14 @@ as $$
                        left join core.firm_areas a on a.id = k.area_id
                        where x.person_id = c.person_id and k.stage not in ('closed', 'refused')), '[]'::jsonb),
     'areas', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.name, 'cobre', l.covers,
-                                                           'modulo', l.module_key) order by a.created_at)
+                                                           'modulo', l.module_key,
+                                                           -- The area's published script, for its triage (AT-029).
+                                                           'script', (select jsonb_build_object('id', s.id, 'content', s.script)
+                                                                      from core.area_scripts s
+                                                                      where s.area_id = a.id and s.status = 'published'
+                                                                        and l.module_key is null
+                                                                      order by s.version desc limit 1))
+                                              order by a.created_at)
                        from core.firm_areas a left join ref.law_areas l on l.key = a.law_area
                        where a.org_id = c.org_id and a.removed_at is null
                          and (l.module_key is null or exists (select 1 from core.firm_modules m
@@ -63,6 +70,10 @@ as $$
       'case_id', (select k.id from cases.parties x join cases.cases k on k.id = x.case_id
                   where x.person_id = c.person_id and k.stage not in ('closed', 'refused')
                   order by k.opened_at desc limit 1)),
+    -- The triage by an area's script under way in the conversation, and how the firm treats its clients (AT-029).
+    'intake', w.area_intake,
+    'treatment', coalesce((select fp.profile ->> 'tratamento' from core.firm_personalities fp
+                           where fp.org_id = c.org_id and fp.status = 'approved'), 'voce'),
     'open_case_mode', (select m.mode from private.autonomy_mode(c.org_id, 'open_case_from_chat') m),
     'messages', coalesce((select jsonb_agg(x.m order by x.at) from (
         select coalesce(m.wa_at, m.created_at) as at,

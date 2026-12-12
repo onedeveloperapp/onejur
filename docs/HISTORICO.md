@@ -2519,3 +2519,24 @@ mais tempo põe a mais antiga primeiro; a busca por "processo" acha as palavras 
 busca; um filtro de cada vez; a ficha do contato mostra a pessoa, a cidade e o caso com a área, a etapa e a advogada;
 a lista cabe no celular. O passeio pediu dois ajustes de palavras, feitos no mesmo dia: "1 nova" no singular e o dia do
 cadastro sem a hora.
+
+## F4, a triagem pelo roteiro da área (0068), 2026-12-12
+
+AT-029, o caminho de um escritório sem módulo: quem escreve sobre uma área do escritório que tem roteiro publicado passa
+pela triagem do roteiro antes do caso.
+
+- **O estado da triagem** fica na conversa (`msg.conversation_flow.area_intake`): a área e a versão do roteiro, o tipo de
+  caso, as respostas, o que foi perguntado por último e quantas respostas não foram entendidas, o nome e a etapa.
+- **No turno** (`work/triage.ts`): o assunto lido com certeza numa área com roteiro começa a triagem, com a apresentação
+  do assistente; o tipo de caso é perguntado quando a área tem mais de um, e as perguntas do roteiro vão uma a uma,
+  numeradas; a resposta é lida pelo número ou pelas palavras da opção e, só quando não, pela IA (`atendimento.triagem`),
+  que nunca decide; a tabela do escritório decide (`@onejur/rules/area-triage`): "não atendemos" encerra com a recusa do
+  escritório, "uma pessoa decide" chama uma pessoa ao fim, tudo "segue" pede o nome completo e faz a oferta com os
+  honorários do roteiro, no tratamento do perfil do escritório; "Quero seguir" abre o caso da área para o nome dado, com o
+  tipo de caso e a versão do roteiro, e manda o link do cliente (ou chama uma pessoa, quando o escritório confere a
+  abertura); "Tenho dúvidas" chama uma pessoa; "Agora não" encerra; outro assunto no meio, ou duas respostas não
+  entendidas, chamam uma pessoa.
+
+Testes: pgTAP `msg/triagem.sql` (7), a máquina da triagem (`triage.test.ts`, 4).
+
+Fica para depois: a dúvida no meio respondida pelas respostas do próprio roteiro (hoje uma pessoa responde).

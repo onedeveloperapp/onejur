@@ -402,5 +402,16 @@
   "contact.no_lawyer": "sem advogado responsável",
   "contact.no_cases": "Nenhum caso no escritório.",
   "contact.unknown": "Ainda sem cadastro: o assistente cadastra a pessoa quando abre um caso para ela.",
-  "inbox.unread_one": "1 nova"
+  "inbox.unread_one": "1 nova",
+  "triage.name": "Para seguir, qual é o seu nome completo?",
+  "triage.not_understood": "Não entendi a resposta. Responda com o número de uma das opções.",
+  "triage.opened": "Pronto. O seu caso está aberto no escritório.",
+  "triage.not_now": "Tudo bem. Se mudar de ideia, é só escrever aqui.",
+  "triage.call_person": "A triagem de {area} pede que uma pessoa do escritório decida: veja as respostas na conversa.",
+  "triage.call_doubts": "A pessoa quer seguir com um caso de {area}, mas tem dúvidas antes: responda a ela.",
+  "triage.call_elsewhere": "No meio da triagem de {area}, a pessoa falou de outro assunto.",
+  "triage.call_not_understood": "O assistente não entendeu as respostas da triagem de {area}: continue com a pessoa.",
+  "triage.call_script_gone": "O roteiro da área saiu no meio da triagem: continue com a pessoa.",
+  "triage.call_open_approval": "A pessoa quer seguir com um caso de {area}: o escritório confere antes de abrir o caso.",
+  "triage.opening": "Olá. Aqui é {who}."
 }
