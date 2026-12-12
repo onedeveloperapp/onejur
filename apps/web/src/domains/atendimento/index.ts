@@ -14,6 +14,7 @@ export {
   saveRoom,
   sendMessage,
   simulateClient,
+  stopNotices,
 } from "./commands.ts";
 export {
   INBOX_VIEWS,

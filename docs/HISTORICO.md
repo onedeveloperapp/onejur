@@ -2383,3 +2383,13 @@ escritório cujo nome começa por "Escritório" lia "do escritório Escritório 
 (`@onejur/rules/firm-name`, `firmInSentence`) tira a palavra que repete a primeira palavra do nome e guarda o nome como
 o escritório o escreveu; ela está no `fill` de todos os catálogos, então vale para as telas, as mensagens do WhatsApp,
 os avisos e os e-mails. Testes: as regras (2).
+
+## F4, parar os avisos pelo link ou pedindo ao escritório, 2026-12-12
+
+A regra do dono de 2026-11-03 inteira: o cliente para os avisos do processo com SAIR, pelo próprio link ou pedindo ao
+escritório. No link, a seção "Avisos pelo WhatsApp" diz se o escritório avisa a pessoa e oferece parar ou voltar a
+receber (`api.link_notices`); no cartão "Avisos ao cliente" do caso, quem recebe, quem não tem WhatsApp e quem parou e
+como, com "Parar os avisos" e "Voltar a avisar" para quando a pessoa pede ao escritório (`api.notices_stop`, qualquer
+pessoa do escritório, com o registro). Parar vale para o WhatsApp da pessoa no escritório inteiro, como o SAIR; voltar
+tira toda parada daquele WhatsApp e acorda o caso. Testes: pgTAP `msg/avisos_do_processo.sql` (31), a costura das
+portas.

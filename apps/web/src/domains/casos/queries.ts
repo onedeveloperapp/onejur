@@ -225,6 +225,8 @@ export type LinkView =
       files_left: number;
       /** The client's account: asked once the papers are signed, and the order of its facts to confirm. */
       account: LinkAccount;
+      /** The process notices on the client's WhatsApp: whether they have one, and whether they stopped them. */
+      notices: { phone: boolean; stopped: boolean } | null;
     };
 
 /** The client's account as their page shows it (parity CA-073). */

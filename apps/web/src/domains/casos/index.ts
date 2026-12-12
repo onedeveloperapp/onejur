@@ -5,6 +5,7 @@ export {
   answerForClient,
   answerLinkOrder,
   answerLinkQuestion,
+  stopLinkNotices,
   cancelPaper,
   commitImport,
   decideOrder,

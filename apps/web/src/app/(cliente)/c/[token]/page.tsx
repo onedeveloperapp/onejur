@@ -14,6 +14,7 @@ import {
 } from "../../../../domains/casos/index.ts";
 import { Closed, Frame, INK, logoOf, PREVIEW_ROBOT, Section, Signatures } from "../../frame.tsx";
 import { Follow } from "./follow.tsx";
+import { NoticesChoice } from "./notices-choice.tsx";
 import { SendDocument, type SendWords } from "./send-document.tsx";
 import {
   AnswerOrder,
@@ -291,6 +292,23 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
               <Done key={need.id} need={need} />
             ))}
           </ul>
+        </Section>
+      ) : null}
+      {view.notices?.phone ? (
+        <Section title={t("client.notices.title")}>
+          <p className="text-text-primary-dark m-0 text-base">
+            {view.notices.stopped ? t("client.notices.stopped") : t("client.notices.on")}
+          </p>
+          <NoticesChoice
+            token={token}
+            stopped={view.notices.stopped}
+            words={{
+              stop: t("client.notices.stop"),
+              resume: t("client.notices.resume"),
+              working: t("client.notices.working"),
+              failed: t("client.notices.failed"),
+            }}
+          />
         </Section>
       ) : null}
       <Section title={t("client.doubts_title")}>

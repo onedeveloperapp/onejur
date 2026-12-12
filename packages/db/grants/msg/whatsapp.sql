@@ -42,3 +42,7 @@ grant execute on function
   worker.client_notice_write(uuid, jsonb, timestamptz),
   worker.reconcile_client_notice()
 to app_worker;
+-- Stopping the process notices: the client on their link (through the app's server, as every link write), a person of
+-- the firm the client asked.
+grant execute on function api.notices_stop(uuid, uuid, boolean) to authenticated;
+grant execute on function api.link_notices(text, boolean) to app_server;

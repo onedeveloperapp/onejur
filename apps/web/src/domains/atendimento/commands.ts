@@ -41,6 +41,16 @@ export const acceptWebRisk = action(z.object({ accept: z.boolean() }), async (in
   return { accepted: row?.accepted === true };
 });
 
+/** A person of the firm stops a person's process notices because the client asked, or takes them back (AT-058). */
+export const stopNotices = action(
+  z.object({ case: z.uuid(), person: z.uuid(), stop: z.boolean() }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ stopped: boolean }[]>`
+      select api.notices_stop(${input.case}::uuid, ${input.person}::uuid, ${input.stop}) as stopped`;
+    return { stopped: row?.stopped === true };
+  },
+);
+
 /** A person of the firm writes to a client (AT-013, AT-020): reserved in the outbox, sent by the worker. */
 export const sendMessage = action(
   z.object({ conversation: z.uuid(), body: z.string().trim().max(4096) }),

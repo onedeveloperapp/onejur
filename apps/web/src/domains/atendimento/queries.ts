@@ -34,6 +34,8 @@ export interface CaseNotices {
     body: string | null;
   }[];
   due: { kind: string; person: string; due_at: string; later: boolean; blocker: string | null }[];
+  /** Who of the case is told, whether they have a WhatsApp, and how the notices to them were stopped. */
+  people: { person_id: string; name: string; phone: boolean; stopped: "keyword" | "link" | "firm" | null }[];
 }
 
 export const INBOX_VIEWS = ["todas", "equipe", "onejur"] as const;

@@ -6,6 +6,7 @@ import { BellRingingIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   atendimentoHas as has,
+  atendimentoRefusals,
   atendimentoWhen as when,
   atendimentoWords as t,
   readCaseNotices,
@@ -14,7 +15,9 @@ import type { Claims } from "../../../../../infra/db.ts";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
+import { ConfirmButton } from "../../../../../ui/acts-menu.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
+import { stopNoticesAction } from "./actions.ts";
 
 const STATE_TONE: Record<string, Tone> = {
   queued: "primary",
@@ -45,7 +48,20 @@ const BLOCKER_PLACE: Record<string, string> = {
 export async function NoticesCard({ caseId, claims }: { caseId: string; claims: Claims }) {
   const read = await readCaseNotices(claims, caseId).catch(() => undefined);
   if (read === undefined) return <CardFailed title={t("notices.title")} what={t("notices.what")} />;
-  if (read === null || (read.sent.length === 0 && read.due.length === 0)) return null;
+  if (
+    read === null ||
+    (read.sent.length === 0 && read.due.length === 0 && read.people.every((p) => p.stopped === null))
+  ) {
+    return null;
+  }
+  const acts = {
+    back: t("notices.back"),
+    confirm: t("notices.confirm"),
+    save: t("notices.confirm"),
+    working: t("notices.working"),
+    failed: t("error.failed"),
+    errors: atendimentoRefusals(["no_phone", "person_not_found"]),
+  };
   return (
     <Card id="avisos">
       <CardTitle icon={<BellRingingIcon size={22} aria-hidden />} hint={t("notices.hint")}>
@@ -82,6 +98,46 @@ export async function NoticesCard({ caseId, claims }: { caseId: string; claims: 
               </li>
             );
           })}
+        </ul>
+      ) : null}
+      {read.people.length > 0 ? (
+        <ul className="border-grey-100 m-0 flex list-none flex-col gap-2 border-t p-0 pt-3">
+          {read.people.map((person) => (
+            <li key={person.person_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="flex flex-col">
+                <span className="text-text-primary">{person.name}</span>
+                <span className="text-text-muted">
+                  {person.phone === false
+                    ? t("notices.person.no_phone")
+                    : person.stopped
+                      ? t(`notices.person.stopped_${person.stopped}`)
+                      : t("notices.person.told")}
+                </span>
+              </span>
+              {person.phone ? (
+                <ConfirmButton
+                  act={
+                    person.stopped
+                      ? {
+                          key: `resume-${person.person_id}`,
+                          label: t("notices.resume"),
+                          title: t("notices.resume_title", { name: person.name }),
+                          line: t("notices.resume_line"),
+                          run: stopNoticesAction.bind(null, caseId, person.person_id, false),
+                        }
+                      : {
+                          key: `stop-${person.person_id}`,
+                          label: t("notices.stop"),
+                          title: t("notices.stop_title", { name: person.name }),
+                          line: t("notices.stop_line"),
+                          run: stopNoticesAction.bind(null, caseId, person.person_id, true),
+                        }
+                  }
+                  words={acts}
+                />
+              ) : null}
+            </li>
+          ))}
         </ul>
       ) : null}
       {read.sent.length > 0 ? (

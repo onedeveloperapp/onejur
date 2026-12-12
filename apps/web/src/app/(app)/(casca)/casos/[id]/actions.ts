@@ -21,6 +21,7 @@ import {
   retryPaper,
   sendForSignature,
 } from "../../../../../domains/casos/index.ts";
+import { stopNotices } from "../../../../../domains/atendimento/index.ts";
 
 export type LinkOutcome<T> = { ok: true; data: T } | { ok: false; code: string };
 
@@ -151,4 +152,16 @@ export async function goOnWithoutAnswersAction(caseId: string): Promise<LinkOutc
   if (!done.ok) return { ok: false, code: done.code };
   revalidatePath(`/casos/${caseId}`);
   return { ok: true, data: null };
+}
+
+/** A person of the firm stops a client's process notices because they asked, or takes them back (parity AT-058). */
+export async function stopNoticesAction(
+  caseId: string,
+  person: string,
+  stop: boolean,
+): Promise<{ code: string | null }> {
+  const done = await stopNotices({ case: caseId, person, stop });
+  if (!done.ok) return { code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { code: null };
 }

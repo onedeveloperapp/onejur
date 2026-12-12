@@ -853,5 +853,12 @@
   "attention_account_unanswered": "Um relato espera decidir se o caso segue sem as respostas",
   "timeline.kind.case.question_answered": "Uma pergunta do relato respondida",
   "timeline.kind.case.account_go_on": "O caso seguiu sem as respostas do relato",
-  "client.question.last": "Última pergunta."
+  "client.question.last": "Última pergunta.",
+  "client.notices.title": "Avisos pelo WhatsApp",
+  "client.notices.on": "O escritório avisa você pelo WhatsApp quando o seu caso pede alguma coisa ou dá um passo.",
+  "client.notices.stopped": "Você pediu para não receber os avisos pelo WhatsApp. O escritório não manda mais avisos, e você acompanha o caso por este link.",
+  "client.notices.stop": "Não quero receber os avisos",
+  "client.notices.resume": "Voltar a receber os avisos",
+  "client.notices.working": "Guardando",
+  "client.notices.failed": "Não deu para guardar a sua escolha agora. Tente de novo em alguns minutos."
 }

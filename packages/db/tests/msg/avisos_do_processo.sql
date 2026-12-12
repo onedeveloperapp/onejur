@@ -3,8 +3,9 @@
 -- WhatsApp Web (the simulator stands for it) waits until who manages the firm accepts the risk, which a lawyer cannot;
 -- then the notice goes as OneJur's message in the person's conversation, reserved once, and stands as its message does;
 -- a family's phone is told once and a minor never; the hours and the daily ceiling hold it; SAIR stops it; nothing
--- crosses firms.
-select plan(24);
+-- crosses firms; the client stops the notices on their link and takes them back, and a person of the firm stops them for
+-- a client who asked.
+select plan(31);
 
 select tests.two_firms();
 select tests.keep('person_c', tests.person('pessoa.c'));
@@ -102,6 +103,25 @@ select api.whatsapp_deliver('simulator', jsonb_build_array(jsonb_build_object(
   'type', 'message', 'phoneNumberId', 'sim-aaaaaaaa', 'from', '5562999990001', 'providerMessageId', 'wamid.S',
   'kind', 'text', 'body', 'SAIR')));
 select is(private.notice_blocker(tests.id('firm_a'), '5562999990001'), 'stopped', 'SAIR stops the notices');
+
+-- ---------- Stopped on the link, or by the firm ----------
+
+select set_config('app.actor', '', true);
+select tests.sign_in(tests.id('person_a'));
+select set_config('tests.link', api.client_link_make(tests.id('case_a'))::text, false);
+select tests.sign_out();
+select is(api.link_view(current_setting('tests.link')::jsonb ->> 'token', false) #>> '{notices,stopped}', 'true',
+  'the link says the notices are stopped');
+select is(api.link_notices(current_setting('tests.link')::jsonb ->> 'token', false), false,
+  'the client takes them back on the link');
+select is((select count(*)::int from msg.stops where org_id = tests.id('firm_a')), 0, 'and every stop of the WhatsApp goes');
+select is(api.link_notices(current_setting('tests.link')::jsonb ->> 'token', true), true, 'the client stops them on the link');
+select is((select source from msg.stops where org_id = tests.id('firm_a')), 'link', 'recorded as the client''s');
+select tests.sign_in(tests.id('person_c'));
+select is(api.notices_stop(tests.id('case_a'), tests.id('maria'), false), false,
+  'a person of the firm takes them back for a client who asked');
+select is(api.case_notices(tests.id('case_a')) #>> '{people,0,stopped}', null, 'and the case page says the person is told');
+select tests.sign_out();
 
 -- ---------- Nothing crosses firms ----------
 

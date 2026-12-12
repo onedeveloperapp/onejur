@@ -11,6 +11,7 @@ import {
   sayNotHave,
   startLinkAccountAudio,
   startLinkUpload,
+  stopLinkNotices,
   writeLinkAccount,
 } from "../../../../domains/casos/index.ts";
 
@@ -68,6 +69,13 @@ export async function answerQuestionAction(
   input: { question: string; text: string },
 ): Promise<ClientOutcome<{ complete: boolean }>> {
   const done = await answerLinkQuestion(token, input);
+  if (done.ok) revalidatePath(`/c/${token}`);
+  return done;
+}
+
+/** The client stops the process notices on WhatsApp, or takes them back (parity AT-058). */
+export async function noticesAction(token: string, stop: boolean): Promise<ClientOutcome<{ stopped: boolean }>> {
+  const done = await stopLinkNotices(token, { stop });
   if (done.ok) revalidatePath(`/c/${token}`);
   return done;
 }

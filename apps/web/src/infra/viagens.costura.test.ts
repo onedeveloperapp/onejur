@@ -1576,6 +1576,13 @@ const CALLS: Record<string, Call> = {
       expect(done).toMatchObject({ ok: false, code: "link_closed" });
     },
   },
+  "casos.stopLinkNotices": {
+    kind: "loader",
+    run: async (d) => {
+      const done = (await fn(d, "casos.stopLinkNotices")(TOKEN, { stop: true })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "link_closed" });
+    },
+  },
   "casos.answerForClient": {
     kind: "action",
     run: async (d) => {
@@ -1759,6 +1766,19 @@ const CALLS: Record<string, Call> = {
     run: async (d) => {
       const done = (await fn(d, "atendimento.acceptWebRisk")({ accept: false })) as { ok: boolean };
       expect(done).toHaveProperty("ok");
+    },
+  },
+  "atendimento.stopNotices": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "atendimento.stopNotices",
+      )({ case: randomUUID(), person: randomUUID(), stop: true })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "person_not_found" });
     },
   },
   "atendimento.readCaseNotices": {

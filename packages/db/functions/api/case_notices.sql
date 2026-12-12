@@ -1,6 +1,7 @@
 -- The process notices of a case, for its page (parity AT-058; D55): what went, to whom, when, how it stands at the
 -- vendor and its words; and what the case owes still, to whom, when it comes due and what holds it (no WhatsApp, SAIR,
--- no number, the window with no way out of it), or nothing when it only waits for its hour.
+-- no number, the window with no way out of it), or nothing when it only waits for its hour; and who of the case is told,
+-- whether they have a WhatsApp and whether the notices to them were stopped, and how.
 create or replace function api.case_notices(p_case uuid) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -20,6 +21,15 @@ as $$
                        order by x.due_at)
       from private.notice_candidates(c.id) x
       join core.people p on p.id = x.person_id),
+      '[]'::jsonb),
+    'people', coalesce((
+      select jsonb_agg(jsonb_build_object('person_id', r.person_id, 'name', p.full_name, 'phone', r.wa_id is not null,
+                                          'stopped', (select t.source from msg.stops t
+                                                      where t.org_id = c.org_id and t.wa_id = r.wa_id))
+                       order by r.seat, p.full_name)
+      from (select distinct on (x.person_id) x.person_id, x.wa_id, x.seat
+            from private.notice_recipients(c.id) x order by x.person_id, x.seat) r
+      join core.people p on p.id = r.person_id),
       '[]'::jsonb))
   from core.memberships me
   join cases.cases c on c.org_id = me.org_id and c.id = p_case

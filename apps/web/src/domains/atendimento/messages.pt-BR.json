@@ -203,5 +203,21 @@
   "wa.risk_line": "O WhatsApp Web não é o canal oficial da Meta, e escrever a quem não mandou mensagem nas últimas 24 horas pode levar ao bloqueio do número. Com o aceite, o assistente manda fora das 24 horas só os avisos do processo, no horário dos avisos e dentro do limite do dia; nunca propaganda, transmissões ou cobranças.",
   "wa.risk_withdraw": "Retirar o aceite",
   "wa.risk_withdraw_line": "Os avisos do processo voltam a ir só nas 24 horas depois da última mensagem do cliente.",
-  "wa.risk_meta": "Fora das 24 horas depois da última mensagem do cliente, os avisos do processo esperam os modelos aprovados pela Meta."
+  "wa.risk_meta": "Fora das 24 horas depois da última mensagem do cliente, os avisos do processo esperam os modelos aprovados pela Meta.",
+  "notices.person.told": "Recebe os avisos pelo WhatsApp.",
+  "notices.person.no_phone": "Sem WhatsApp no cadastro: não recebe os avisos.",
+  "notices.person.stopped_keyword": "Respondeu SAIR e não recebe os avisos.",
+  "notices.person.stopped_link": "Parou os avisos pelo link do caso.",
+  "notices.person.stopped_firm": "Pediu ao escritório para parar os avisos.",
+  "notices.stop": "Parar os avisos",
+  "notices.stop_title": "Parar os avisos a {name}",
+  "notices.stop_line": "Use quando a pessoa pedir ao escritório. O assistente para de mandar os avisos a esse WhatsApp, e o registro guarda quem pediu.",
+  "notices.resume": "Voltar a avisar",
+  "notices.resume_title": "Voltar a avisar {name}",
+  "notices.resume_line": "Use quando a pessoa pedir ao escritório. O assistente volta a mandar os avisos do processo a esse WhatsApp.",
+  "notices.back": "Voltar",
+  "notices.confirm": "Confirmar",
+  "notices.working": "Guardando",
+  "error.no_phone": "A pessoa não tem WhatsApp no cadastro.",
+  "error.person_not_found": "Essa pessoa não está no caso."
 }

@@ -471,6 +471,16 @@ export async function answerLinkQuestion(token: string, input: unknown): Promise
   });
 }
 
+/** The client stops the process notices on their link, or takes them back (parity AT-058; the owner, 2026-11-03). */
+export async function stopLinkNotices(token: string, input: unknown): Promise<Answer<{ stopped: boolean }>> {
+  const parsed = z.object({ stop: z.boolean() }).safeParse(input);
+  if (!parsed.success) return { ok: false, code: "invalid" };
+  return byToken(token, async (tx) => {
+    const [row] = await tx<{ stopped: boolean }[]>`select api.link_notices(${token}, ${parsed.data.stop}) as stopped`;
+    return { stopped: row?.stopped === true };
+  });
+}
+
 /** A person of the firm answers for the client a question about what the account lacks (parity CA-032). */
 export const answerForClient = action(
   z.object({ case: z.uuid(), question: z.uuid(), text: z.string().trim().max(4000) }),

@@ -115,6 +115,12 @@ begin
                   'order', (select jsonb_build_object('state', o.state, 'answer', o.client_answer,
                                                       'chronology', case when o.state = 'ready' then o.chronology end)
                             from cases.account_order o where o.case_id = s.case_id))),
+    -- The process notices on the client's WhatsApp (parity AT-058; the owner, 2026-11-03): whether the person has one,
+    -- and whether they stopped the notices (by SAIR, on this link or asking the firm).
+    'notices', (select jsonb_build_object('phone', private.wa_of(p.phone) is not null,
+                                          'stopped', exists (select 1 from msg.stops t where t.org_id = s.org_id
+                                                             and t.wa_id = private.wa_of(p.phone)))
+                from cases.parties x join core.people p on p.id = x.person_id where x.id = s.party_id),
     'files_left', greatest(0, coalesce(((select private.knobs()) ->> 'link_files_max')::int, 60)
                               - (select count(*) from docs.case_documents d where d.link_id = s.id))
   );
