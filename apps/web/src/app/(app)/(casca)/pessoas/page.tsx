@@ -9,6 +9,7 @@ import {
   FUNNEL_STAGES,
   PEOPLE_VIEWS,
   casesCpfMiddle as cpfMiddle,
+  casesPhone as phone,
   casesWords as t,
   readPeople,
   type PeopleView,
@@ -222,10 +223,12 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                           {row.full_name}
                         </Link>
                       </td>
-                      <td className="text-text-secondary-dark px-3 py-3 tabular-nums">
+                      <td className="text-text-secondary-dark px-3 py-3 whitespace-nowrap tabular-nums">
                         {row.cpf ? cpfMiddle(row.cpf) : ""}
                       </td>
-                      <td className="text-text-secondary-dark px-3 py-3 tabular-nums">{row.phone ?? ""}</td>
+                      <td className="text-text-secondary-dark px-3 py-3 whitespace-nowrap tabular-nums">
+                        {row.phone ? phone(row.phone) : ""}
+                      </td>
                       <td className="px-3 py-3">
                         <span className="flex flex-wrap items-center gap-2">
                           <Chip tone={STAGE_TONE[row.funnel_stage]}>{t(`people.stage.${row.funnel_stage}`)}</Chip>

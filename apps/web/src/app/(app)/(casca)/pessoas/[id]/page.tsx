@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import {
   casesCpf as cpf,
   casesDay as day,
+  casesPhone as phone,
   casesRefusals,
   casesWords as t,
   readPerson,
@@ -73,7 +74,7 @@ function fieldsOf(person: PersonRecord): { key: string; label: string; value: st
     { key: "nationality", value: person.nationality, read: Boolean(person.read.nationality) },
     { key: "marital_status", value: person.marital_status, read: false },
     { key: "profession", value: person.profession, read: false },
-    { key: "phone", value: person.phone, read: false },
+    { key: "phone", value: person.phone ? phone(person.phone) : null, read: false },
     { key: "email", value: person.email, read: false },
     {
       key: "address",
@@ -142,7 +143,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           <PageHeader title={person.full_name} aside={<LiveLine words={liveWords()} />} />
           <span className="flex flex-wrap items-center gap-2 text-sm">
             <Chip tone={STAGE_TONE[person.funnel_stage]}>{stage}</Chip>
-            <span className="text-text-muted">{t("person.since", { stage, day: day(person.funnel_since) })}</span>
+            <span className="text-text-muted">{t("person.since", { day: day(person.funnel_since) })}</span>
           </span>
         </div>
       </div>

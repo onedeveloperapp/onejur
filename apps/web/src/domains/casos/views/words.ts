@@ -2,6 +2,7 @@
 import { LOCALE } from "@onejur/content";
 import { fill } from "../../../infra/catalog.ts";
 import messages from "../messages.pt-BR.json" with { type: "json" };
+import { formatPhoneBr } from "@onejur/fields";
 
 export type CasosKey = keyof typeof messages;
 
@@ -54,6 +55,12 @@ export function day(value: string): string {
 /** "529.982.247-25". */
 export function cpf(value: string): string {
   return value.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/u, "$1.$2.$3-$4");
+}
+
+/** A phone as people read it, "(62) 99999-0000", the country's code left out. */
+export function phone(value: string): string {
+  const digits = value.length >= 12 && value.startsWith("55") ? value.slice(2) : value;
+  return formatPhoneBr(digits);
 }
 
 /** A CPF shown by its middle (parity CA-092): the first three and the last two digits hidden. */

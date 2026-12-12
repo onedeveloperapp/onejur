@@ -74,6 +74,7 @@ export {
 export {
   cpf as casesCpf,
   cpfMiddle as casesCpfMiddle,
+  phone as casesPhone,
   day as casesDay,
   has as casesHas,
   refusal as casesRefusal,

@@ -2014,3 +2014,15 @@ Fica para depois, anotado: a nova pessoa pelos documentos e o "Adicionar" do top
 receber marketing" (CA-099), exportar e apagar os dados de uma pessoa (CA-098, espera a D10), o bloco "quem o
 escritório atende" (CA-094), o estado inadimplente (F10), as conversas na página da pessoa (F4) e a busca pelo número
 do processo (F6).
+
+Passeio de 11/12, no projeto de desenvolvimento, com o build de produção (`f3e1-viva.mjs`, 24 de 24, nenhum erro nas
+páginas; o passeio da assinatura, de novo, 34 de 34 com a busca no topo): um escritório com um contato vê a lista e não
+o vazio; dois casos abertos à mão fazem das duas pessoas clientes, e os cartões dizem dois clientes, 67% do total, e um
+contato, 33%; a lista mostra o CPF pelo meio, o WhatsApp escrito como se lê e cliente ativo; o cartão Contatos abre a
+lista de um; parte do CPF acha a pessoa sem que o número vá ao endereço. Na página da cliente, desde quando, o CPF, o
+caso com quem está e "Abrir um caso para esta pessoa", que pede só a área: o caso aberto é dela e ninguém novo é
+cadastrado; o contato vira cliente quando um caso é aberto para ele. A busca do topo mostra pessoas e depois casos,
+leva o texto no corpo do pedido e nunca no endereço, acha um caso pelo número, diz quando nada foi achado e não aparece
+nas configurações. No celular, a lista e a página da pessoa cabem na tela, e uma pessoa de fora do escritório responde
+404. O passeio pediu três ajustes, feitos no mesmo commit: o WhatsApp sem formato, a etapa repetida ao lado da data e o
+CPF quebrado em duas linhas no celular.

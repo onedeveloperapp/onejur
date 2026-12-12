@@ -1466,6 +1466,7 @@ const CALLS: Record<string, Call> = {
   "casos.casesDay": none("casos.casesDay", "2099-01-01"),
   "casos.casesCpf": none("casos.casesCpf", "52998224725"),
   "casos.casesCpfMiddle": none("casos.casesCpfMiddle", "52998224725"),
+  "casos.casesPhone": none("casos.casesPhone", "62999990000"),
 };
 
 function budgetOf(name: string, kind: Exclude<Call["kind"], "none">): number {
