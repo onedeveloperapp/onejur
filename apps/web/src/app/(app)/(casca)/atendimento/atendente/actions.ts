@@ -7,6 +7,7 @@ import {
   removeColleague,
   saveAttendant,
   saveColleague,
+  saveFirmMessage,
   saveMeetingHours,
   type MeetingSpan,
 } from "../../../../../domains/atendimento/index.ts";
@@ -54,4 +55,8 @@ export async function saveMeetingHoursAction(input: {
   spans: MeetingSpan[];
 }): Promise<Outcome> {
   return settle(await saveMeetingHours(input));
+}
+
+export async function saveFirmMessageAction(key: string, body: string): Promise<Outcome> {
+  return settle(await saveFirmMessage({ key, body }));
 }

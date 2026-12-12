@@ -74,6 +74,10 @@ as $$
     'intake', w.area_intake,
     'treatment', coalesce((select fp.profile ->> 'tratamento' from core.firm_personalities fp
                            where fp.org_id = c.org_id and fp.status = 'approved'), 'voce'),
+    -- The firm's own words of the messages OneJur writes (AT-026): the text in force of each key that has one.
+    'words', coalesce((select jsonb_object_agg(x.key, x.body) from (
+        select distinct on (f.key) f.key, f.body from msg.firm_messages f
+        where f.org_id = c.org_id order by f.key, f.version desc) x where x.body is not null), '{}'::jsonb),
     'open_case_mode', (select m.mode from private.autonomy_mode(c.org_id, 'open_case_from_chat') m),
     'messages', coalesce((select jsonb_agg(x.m order by x.at) from (
         select coalesce(m.wa_at, m.created_at) as at,

@@ -1859,6 +1859,19 @@ const CALLS: Record<string, Call> = {
     mode: null,
     offered: [],
   }),
+  "atendimento.readFirmMessages": {
+    kind: "loader",
+    run: (d, who) => fn(d, "atendimento.readFirmMessages")(who),
+  },
+  "atendimento.saveFirmMessage": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.saveFirmMessage")({ key: "nao_existe", body: "Texto." })) as {
+        ok: boolean;
+      };
+      expect(done.ok).toBe(false);
+    },
+  },
   "atendimento.atendimentoWords": none("atendimento.atendimentoWords", "inbox.title"),
   "atendimento.atendimentoHas": none("atendimento.atendimentoHas", "inbox.title"),
   "atendimento.atendimentoRefusals": none("atendimento.atendimentoRefusals", ["window_closed"]),

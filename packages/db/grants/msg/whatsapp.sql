@@ -68,3 +68,7 @@ grant execute on function
   worker.reconcile_meeting_reminder(),
   worker.reconcile_meeting_word()
 to app_worker;
+-- The firm's own words of OneJur's messages (parity AT-026).
+grant select on msg.platform_messages, msg.firm_messages to authenticated;
+grant execute on function api.firm_messages_view() to authenticated;
+grant execute on function api.firm_message_save(text, text) to authenticated;

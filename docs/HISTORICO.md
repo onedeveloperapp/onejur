@@ -2559,3 +2559,23 @@ A quarta aba de AT-057: as três decisões da conversa (responder ao cliente, ab
 do cliente) com o mesmo cartão de "O que o OneJur decide" (`Decision`, agora em `autonomy-parts.tsx`), como está, quem
 escolheu e o "Mudar" que abre o painel das Configurações. A aba Mensagens (AT-026) e o celular de teste (AT-038) vêm
 depois.
+
+Passeio de 12/12 (`f4l-viva.mjs`, 4 de 4, nenhum erro nas páginas): a aba lista as três decisões da conversa, cada uma
+com como está, e "Mudar" abre o mesmo painel das Configurações.
+
+## F4, as palavras do escritório nas mensagens do assistente (0069), 2026-12-12
+
+AT-026, e a aba Mensagens da página Atendente.
+
+- **O catálogo** (`msg.platform_messages`): as mensagens que o assistente escreve como texto livre e que o escritório pode
+  escrever com as próprias palavras, por momento (primeiro contato: a apresentação, quando uma pessoa vai continuar, a
+  indicação de um colega; caso aberto: o caso aberto, antes do link; dúvidas: quando a pessoa não quer seguir agora),
+  com os valores que cada uma leva e o tamanho; o texto da plataforma é o do catálogo de palavras, mostrado como
+  exemplo. As da vaga entram com F11 e as do módulo com F13.
+- **O texto do escritório** (`msg.firm_messages`, `api.firm_message_save`, `firm_messages_view`): quem administra o
+  escritório ou um sócio escreve; cada mudança é uma versão nova, nunca reescrita, e um texto vazio volta ao da
+  plataforma; o banco recusa um valor obrigatório faltando (a apresentação sempre diz quem fala), um valor que a
+  mensagem não conhece, travessão, exclamação, promessa de resultado e o tamanho errado.
+- **No turno**, o texto em vigor do escritório substitui o da plataforma, com os mesmos valores.
+
+Testes: pgTAP `msg/palavras.sql` (12), a costura das portas.
