@@ -1859,6 +1859,10 @@ const CALLS: Record<string, Call> = {
     mode: null,
     offered: [],
   }),
+  "atendimento.readFirmMessages": {
+    kind: "loader",
+    run: (d, who) => fn(d, "atendimento.readFirmMessages")(who),
+  },
   "atendimento.atendimentoWords": none("atendimento.atendimentoWords", "inbox.title"),
   "atendimento.atendimentoHas": none("atendimento.atendimentoHas", "inbox.title"),
   "atendimento.atendimentoRefusals": none("atendimento.atendimentoRefusals", ["window_closed"]),
