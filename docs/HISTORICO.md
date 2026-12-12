@@ -2619,3 +2619,9 @@ AT-054, sem biblioteca: a cifra da RFC 8291 e a identificação VAPID da RFC 829
   imprimir as chaves; os pares da homologação e da produção chegam com F9, com o domínio do assunto.
 
 Testes: pgTAP `core/avisos_do_navegador.sql` (11), a cifra (`web-push.test.ts`, 7), a costura das portas.
+
+Passeio de 12/12 (`f4n-viva.mjs`, 5 de 5, nenhum erro nas páginas): no Chromium sem tela do passeio o navegador bloqueia
+os avisos, e o cartão diz isso e como liberar; com um aparelho de endereço que nenhum serviço responde no lugar de um
+real, uma citação no sino vira o trabalho `msg.push`, e o trabalhador do VPS assina, cifra, tenta e guarda a falha no
+aparelho; o service worker responde na raiz e o app instalado abre no atendimento. A inscrição num serviço de avisos de
+verdade (Chrome, Firefox, Safari) só se confere num navegador com tela: é o primeiro uso real.
