@@ -253,6 +253,9 @@ const server = new EmbeddedPostgres({
   port,
   persistent: true,
   initdbFlags: ["--encoding=UTF8", "--locale-provider=builtin", "--builtin-locale=C.UTF-8", "--locale=C"],
+  // No JIT: the Linux build of CI has it and the Windows one does not, and a read of the operator's console stopped
+  // answering only on CI (2026-12-12); the tests measure the SQL, never the JIT.
+  postgresFlags: ["-c", "jit=off"],
   onLog: () => {},
   onError: (message) => {
     if (verbose) console.error(String(message));
