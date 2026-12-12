@@ -81,3 +81,9 @@ grant execute on function worker.push_target(text), worker.push_settled(uuid, te
 grant execute on function api.person_erase(uuid) to authenticated;
 grant execute on function api.person_export(uuid) to authenticated;
 grant select on ops.erasures to authenticated;
+-- The client's link written by OneJur on the WhatsApp (parity AT-047).
+grant execute on function
+  worker.client_link_target(uuid),
+  worker.client_link_write(uuid, jsonb, text),
+  worker.reconcile_client_link()
+to app_worker;

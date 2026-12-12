@@ -66,6 +66,11 @@ begin
         delete from msg.stops s where s.org_id = n.org_id and s.wa_id = v_wa and s.source = 'keyword';
       else
         perform private.turn_due(c.id);
+        -- A client who writes wakes the links of their cases still owed (AT-047), a moment after the turn's answer.
+        perform private.enqueue('msg.client_link', k.case_id::text, n.org_id, '{}'::jsonb, now() + interval '10 seconds')
+        from (select distinct x.case_id from cases.parties x join cases.cases cc on cc.id = x.case_id
+              where x.person_id = c.person_id and cc.stage in ('intake', 'documents', 'signature')) k
+        where c.person_id is not null and exists (select 1 from private.links_owed(k.case_id));
       end if;
       v_applied := v_applied + 1;
     elsif e ->> 'type' = 'status' then

@@ -72,4 +72,15 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 1,
     backoffSeconds: [],
   },
+  {
+    // The client's link written by OneJur on the WhatsApp (parity AT-047): woken by the client's message, and by the
+    // net for a case whose link is still owed. Keyed by the case.
+    kind: "msg.client_link",
+    lane: "send",
+    trigger: "E",
+    reconciler: "worker.reconcile_client_link",
+    leaseSeconds: 45,
+    maxAttempts: 3,
+    backoffSeconds: [30, 120],
+  },
 ];

@@ -2652,3 +2652,15 @@ apagam depois de encerrado, e o arquivo baixado traz o cadastro e as conversas, 
 o caso encerrado, a sócia lê o que fica e o que sai e apaga; ficam o nome e o CPF, a conversa guarda a mensagem sem o
 texto, e a página diz quando foi; um advogado não vê o cartão. O passeio pediu um ajuste, feito no mesmo dia: o bloco do
 marketing saiu da página de uma pessoa apagada.
+
+## F4, o link do cliente mandado pelo OneJur na conversa, 2026-12-12
+
+AT-047: até aqui o link só saía na resposta que abre um caso pela conversa. Agora cada adulto de um caso em formação (e
+quem responde por um menor), que nunca teve link do caso, recebe o seu na conversa com o número do escritório, dentro
+das 24 horas, com a conversa no OneJur e sem SAIR (`private.links_owed`); a mensagem do cliente acorda o envio
+(`api.whatsapp_deliver`), e o conciliador é a rede. O trabalho `msg.client_link` só manda quando o escritório deixa o
+OneJur mandar sozinho (a decisão `send_client_link`), com as palavras do escritório antes do endereço quando ele as
+escreveu (AT-026), e o banco confere de novo, faz o link da pessoa, guarda como enviado pelo WhatsApp e escreve a
+mensagem do OneJur (`worker.client_link_write`).
+
+Testes: pgTAP `msg/link_na_conversa.sql` (9).
