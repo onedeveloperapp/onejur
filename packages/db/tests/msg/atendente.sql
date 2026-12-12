@@ -4,7 +4,7 @@
 -- they know; the turn reads the name and the areas colleagues take; a referral is recorded only for a colleague still
 -- on the list, of an area the firm still does not serve, and the answer goes out; removing a colleague keeps it;
 -- nothing crosses firms.
-select plan(20);
+select plan(22);
 
 select tests.two_firms();
 select tests.keep('person_c', tests.person('pessoa.c'));
@@ -30,6 +30,9 @@ select throws_ok($$ select api.colleague_save(null, 'Renata Exemplo', 'GO', '123
   array['consumidor'], true) $$, '22023', 'area_served', 'never for an area the firm serves');
 select throws_ok($$ select api.colleague_save(null, 'Renata Exemplo', 'GO', '12345', 'Goiânia', null, null,
   array['familia'], true) $$, '22023', 'colleague_contact_required', 'a colleague has a phone or an e-mail');
+select throws_ok($$ select api.colleague_save(null, 'Renata Exemplo', 'GO', '12345', 'Goiânia', '62999990010', null,
+  array['passageiro'], true) $$, '22023', 'law_area_unknown', 'never for a module''s area');
+select ok(not (api.attendant_view() -> 'unserved') @> '[{"key": "passageiro"}]', 'which the page never offers');
 select tests.keep('renata', api.colleague_save(null, 'Renata Exemplo', 'go', '12345', 'Goiânia', '+55 (62) 99999-0010',
   null, array['familia', 'trabalhista'], true));
 select results_eq($$ select oab_uf, phone from msg.colleagues where id = tests.id('renata') $$,

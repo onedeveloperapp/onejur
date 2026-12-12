@@ -1,5 +1,6 @@
 -- The firm's attendant, for the Atendente page (parity AT-057, AT-025, AT-028): whether the reader sets it up, its name,
--- the number it answers on, the areas the firm serves, the areas it does not serve (the ones colleagues may take), the
+-- the number it answers on, the areas the firm serves, the areas it does not serve (the ones colleagues may take; never
+-- a module's, which shows only where the firm has it, the owner's rule of 2026-12-05), the
 -- colleagues with their areas and how many referrals each had, and the latest five referrals.
 create or replace function api.attendant_view() returns jsonb
 language sql stable security definer set search_path = ''
@@ -14,7 +15,7 @@ as $$
                         from core.firm_areas a where a.org_id = me.org_id and a.removed_at is null), '[]'::jsonb),
     'unserved', coalesce((select jsonb_agg(jsonb_build_object('key', l.key, 'name', l.name) order by l.position)
                           from ref.law_areas l
-                          where l.retired_at is null
+                          where l.retired_at is null and l.module_key is null
                             and not exists (select 1 from core.firm_areas a where a.org_id = me.org_id
                                             and a.removed_at is null and a.law_area = l.key)), '[]'::jsonb),
     'colleagues', coalesce((select jsonb_agg(jsonb_build_object(

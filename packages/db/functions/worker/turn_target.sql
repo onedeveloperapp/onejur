@@ -40,7 +40,7 @@ as $$
                                          where x.law_area = l.key and x.org_id = c.org_id and g.removed_at is null))
                              order by l.position)
                            from ref.law_areas l
-                           where l.retired_at is null
+                           where l.retired_at is null and l.module_key is null
                              and exists (select 1 from msg.colleague_areas x join msg.colleagues g on g.id = x.colleague_id
                                          where x.law_area = l.key and x.org_id = c.org_id and g.removed_at is null)
                              and not exists (select 1 from core.firm_areas a where a.org_id = c.org_id

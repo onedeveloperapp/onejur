@@ -36,7 +36,7 @@ begin
     raise exception 'colleague_areas_required' using errcode = '22023';
   end if;
   if exists (select 1 from unnest(v_areas) a where not exists (select 1 from ref.law_areas l where l.key = a
-                                                                and l.retired_at is null)) then
+                                                                and l.retired_at is null and l.module_key is null)) then
     raise exception 'law_area_unknown' using errcode = '22023';
   end if;
   if exists (select 1 from core.firm_areas f where f.org_id = firm and f.removed_at is null and f.law_area = any (v_areas)) then
