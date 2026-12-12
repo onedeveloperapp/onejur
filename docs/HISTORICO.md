@@ -2288,3 +2288,11 @@ Fica para depois, em F4: a triagem pelo roteiro de uma área (AT-029), a indica�
 os horários livres, o nome do atendente e as palavras do escritório (AT-025, AT-026), os avisos ao cliente com os
 modelos, as salas da equipe e a página Atendente. A IA de verdade espera a chave do dono (U7); no desenvolvimento, a
 reserva responde.
+
+Passeio de 12/12, no projeto de desenvolvimento, com o build de produção, o trabalhador do VPS e a IA de reserva, que não
+lê área nenhuma (`f4b-viva.mjs`, 12 de 12, nenhum erro nas páginas): a cliente escreve pelo simulador; o turno do
+OneJur responde sozinho nas palavras da plataforma que uma pessoa do escritório vai continuar, a resposta sai e o
+celular dela mostra, sem o nome do OneJur; a conversa espera a equipe na linha de atenção e na visão "Com a equipe",
+dizendo por quê; a sócia assume, o que esperava se resolve, e o OneJur não responde mais à nova mensagem dela. A abertura
+do caso pela conversa está no pgTAP, porque a reserva não lê área. O passeio pediu um ajuste, feito no mesmo dia:
+abrir a conversa marca como lido o que era novo.

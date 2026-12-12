@@ -10,6 +10,7 @@ as $$
     'profile_name', c.profile_name, 'person_id', c.person_id, 'holder', c.holder,
     'held_by', (select h.display_name from core.profiles h where h.id = c.held_by),
     'held_by_me', c.held_by = auth.uid(),
+    'unread', c.unread,
     'window_until', case when c.last_inbound_at > now() - interval '24 hours' then c.last_inbound_at + interval '24 hours' end,
     'stopped', exists (select 1 from msg.stops s where s.org_id = c.org_id and s.wa_id = c.wa_id),
     'number_active', (select n.state = 'active' from msg.numbers n where n.id = c.number_id),

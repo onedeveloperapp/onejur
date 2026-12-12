@@ -135,6 +135,7 @@ function Conversation({ view, thread }: { view: InboxView; thread: Thread }) {
       <Composer
         key={thread.draft?.at ?? thread.id}
         draft={thread.draft?.text ?? null}
+        unread={thread.unread}
         conversation={thread.id}
         canWrite={open}
         holder={thread.holder}

@@ -3,7 +3,7 @@
 // Writing in a conversation (parity AT-013, AT-020): what is typed stays when the database refuses (the window that
 // closed, a number disconnected); sending takes the conversation from OneJur. "Assumir" and "Devolver" say who answers.
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { holdAction, sendMessageAction } from "./actions.ts";
 
@@ -23,8 +23,11 @@ export function Composer({
   holder,
   heldByMe,
   draft,
+  unread = 0,
   words,
 }: {
+  /** What the person had not read: opening the conversation reads it. */
+  unread?: number;
   conversation: string;
   /** OneJur's answer that waits for "Enviar": the field opens with it, for the person to send or change. */
   draft?: string | null;
@@ -38,6 +41,11 @@ export function Composer({
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [, start] = useTransition();
+
+  // Opening a conversation with what was not read marks it read, once.
+  useEffect(() => {
+    if (unread > 0) void holdAction(conversation, "read").then(() => router.refresh());
+  }, [conversation, unread, router]);
 
   const send = async () => {
     setBusy(true);

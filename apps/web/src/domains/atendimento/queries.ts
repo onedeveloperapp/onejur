@@ -60,6 +60,7 @@ export interface Thread {
   holder: "onejur" | "person" | "phone";
   held_by: string | null;
   held_by_me: boolean;
+  unread: number;
   window_until: string | null;
   stopped: boolean;
   number_active: boolean;
