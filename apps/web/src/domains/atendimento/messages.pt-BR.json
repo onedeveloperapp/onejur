@@ -30,9 +30,7 @@
   "wa.official_soon": "A ligação pela API oficial chega quando a conta da plataforma na Meta for aprovada.",
   "wa.open_simulator": "Abrir o simulador",
   "wa.disconnect": "Desligar o WhatsApp",
-  "wa.disconnect_confirm": "Desligar agora",
   "wa.disconnect_hint": "As conversas ficam guardadas. Para voltar, ligue o número de novo.",
-  "wa.keep": "Manter ligado",
   "wa.manager_only": "Quem liga o WhatsApp é quem administra a conta do escritório.",
   "inbox.title": "Atendimento",
   "inbox.hint": "As conversas do WhatsApp do escritório. O {brand} responde e chama a equipe quando precisa de uma pessoa.",
@@ -80,6 +78,5 @@
   "sim.phone": "WhatsApp do cliente",
   "sim.write": "Mensagem",
   "sim.send": "Enviar",
-  "sim.none": "Este simulador não existe ou foi desligado.",
   "sim.empty": "Nenhuma mensagem ainda. Escreva como o cliente escreveria."
 }
