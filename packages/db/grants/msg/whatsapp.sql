@@ -72,3 +72,8 @@ to app_worker;
 grant select on msg.platform_messages, msg.firm_messages to authenticated;
 grant execute on function api.firm_messages_view() to authenticated;
 grant execute on function api.firm_message_save(text, text) to authenticated;
+-- The browser's notices (parity AT-054): a person's own devices, the worker's sending.
+grant select on core.push_devices to authenticated;
+grant execute on function api.push_device_save(text, text, text, text) to authenticated;
+grant execute on function api.push_device_remove(text) to authenticated;
+grant execute on function worker.push_target(text), worker.push_settled(uuid, text), worker.reconcile_push() to app_worker;

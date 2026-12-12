@@ -9,6 +9,7 @@ create or replace function api.whatsapp_deliver(p_provider text, p_events jsonb)
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare
+  v_message uuid;
   e jsonb;
   n msg.numbers;
   c msg.conversations;
@@ -44,8 +45,13 @@ begin
                    then e ->> 'kind' else 'unsupported' end,
               left(e ->> 'body', 4096), case when jsonb_typeof(e -> 'media') = 'object' then e -> 'media' end,
               e ->> 'replyTo', 'received', 'client', v_at)
-      on conflict (number_id, wa_message_id) do nothing;
+      on conflict (number_id, wa_message_id) do nothing
+      returning id into v_message;
       continue when not found;
+      -- The browser's notice to who holds the conversation (parity AT-054).
+      if c.holder = 'person' then
+        perform private.push_due(c.held_by, n.org_id, 'm:' || v_message);
+      end if;
       update msg.conversations
       set last_inbound_at = greatest(coalesce(last_inbound_at, v_at), v_at),
           last_message_at = greatest(coalesce(last_message_at, v_at), v_at),

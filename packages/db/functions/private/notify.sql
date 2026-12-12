@@ -23,6 +23,10 @@ begin
   values (p_org, p_user, p_kind, p_message_key, coalesce(p_params, '{}'::jsonb), p_link, p_source_key)
   on conflict (user_id, source_key) do nothing
   returning id into v_id;
+  -- The browser's notice of the line, on the devices where the person allowed it (parity AT-054).
+  if v_id is not null then
+    perform private.push_due(p_user, p_org, 'n:' || v_id);
+  end if;
   return v_id;
 end
 $$;

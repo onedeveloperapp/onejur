@@ -2596,3 +2596,26 @@ mensagens por momento, cada uma com o texto da plataforma; "Escrever com as pala
 plataforma com os valores entre chaves; um ponto de exclamação é recusado, com o que foi digitado guardado; um texto
 válido vira a versão 1, com quem e quando; "Voltar ao texto da plataforma" guarda as versões. O passeio pediu um ajuste,
 feito no mesmo dia: as seis caixas de texto abertas de uma vez davam lugar a um botão por mensagem.
+
+## F4, os avisos do navegador (0070), 2026-12-12
+
+AT-054, sem biblioteca: a cifra da RFC 8291 e a identificação VAPID da RFC 8292 sobre o `node:crypto`
+(`infra/push/web-push.ts`, conferida contra o exemplo da RFC), levadas do ONE.
+
+- **Os aparelhos** (`core.push_devices`, `api.push_device_save`, `push_device_remove`): em Configurações, Perfil, o
+  cartão "Avisos neste aparelho" registra o service worker (`/sw.js`, servido por uma rota, porque o app não tem pasta
+  pública), pede a licença do navegador e guarda a inscrição como da pessoa; desliga no mesmo lugar. Sem o par VAPID no
+  ambiente, o cartão não aparece.
+- **O que avisa**: cada linha nova do sino da pessoa (`private.notify`), como uma citação numa nota ou numa sala, e a
+  mensagem de um cliente numa conversa que a pessoa segura (`api.whatsapp_deliver`), só quando ela tem um aparelho
+  (`private.push_due`). O service worker não mostra o aviso de uma conversa enquanto o atendimento está na frente da
+  pessoa, e o clique abre o lugar do aviso.
+- **O envio** é o trabalho `msg.push` (raia send, de melhor esforço): o trabalhador lê o que dizer e para onde
+  (`worker.push_target`), com as palavras do catálogo, cifra para cada aparelho e guarda a resposta do serviço
+  (`worker.push_settled`): um aparelho que o serviço não conhece mais sai, e um que falha dez vezes seguidas também.
+- **O app instalável** (`/manifest.webmanifest`) abre no atendimento.
+- **O par VAPID de desenvolvimento**: o passo `aviso` de `scripts/vps/preparar.mjs` o gera em `apps/web/.env.local`
+  quando falta e escreve `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` no `worker.env` do VPS, sem nunca
+  imprimir as chaves; os pares da homologação e da produção chegam com F9, com o domínio do assunto.
+
+Testes: pgTAP `core/avisos_do_navegador.sql` (11), a cifra (`web-push.test.ts`, 7), a costura das portas.

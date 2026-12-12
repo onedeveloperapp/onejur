@@ -824,5 +824,6 @@
   "job.msg.turn": "Responder uma conversa do WhatsApp pelo assistente do escritório",
   "job.msg.client_notice": "Mandar os avisos do processo de um caso aos clientes",
   "job.msg.meeting_word": "Escrever ao cliente sobre uma reunião com o advogado",
-  "job.msg.meeting_reminder": "Lembrar o cliente de uma reunião com o advogado na véspera"
+  "job.msg.meeting_reminder": "Lembrar o cliente de uma reunião com o advogado na véspera",
+  "job.msg.push": "Mandar um aviso do navegador a uma pessoa do escritório"
 }

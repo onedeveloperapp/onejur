@@ -1872,6 +1872,30 @@ const CALLS: Record<string, Call> = {
       expect(done.ok).toBe(false);
     },
   },
+  "atendimento.savePushDevice": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "atendimento.savePushDevice",
+      )({
+        endpoint: "http://inseguro",
+        p256dh: "x",
+        auth: "y",
+        label: "",
+      })) as { ok: boolean };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "atendimento.removePushDevice": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.removePushDevice")({ endpoint: "https://push.exemplo.test/none" })) as {
+        ok: boolean;
+      };
+      expect(done.ok).toBe(true);
+    },
+  },
   "atendimento.atendimentoWords": none("atendimento.atendimentoWords", "inbox.title"),
   "atendimento.atendimentoHas": none("atendimento.atendimentoHas", "inbox.title"),
   "atendimento.atendimentoRefusals": none("atendimento.atendimentoRefusals", ["window_closed"]),

@@ -131,6 +131,26 @@ export const saveFirmMessage = action(
   },
 );
 
+/** A device where the person allows the browser's notices, or turns them off there (AT-054). */
+export const savePushDevice = action(
+  z.object({
+    endpoint: z.string().max(1000),
+    p256dh: z.string().max(100),
+    auth: z.string().max(32),
+    label: z.string().max(80),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ n: number }[]>`
+      select api.push_device_save(${input.endpoint}, ${input.p256dh}, ${input.auth}, ${input.label || null}) as n`;
+    return { devices: row?.n ?? 0 };
+  },
+);
+
+export const removePushDevice = action(z.object({ endpoint: z.string().max(1000) }), async (input, { tx }) => {
+  const [row] = await tx<{ n: number }[]>`select api.push_device_remove(${input.endpoint}) as n`;
+  return { devices: row?.n ?? 0 };
+});
+
 /** A person of the firm writes to a client (AT-013, AT-020): reserved in the outbox, sent by the worker. */
 export const sendMessage = action(
   z.object({ conversation: z.uuid(), body: z.string().trim().max(4096) }),

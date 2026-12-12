@@ -5,6 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { leaveFirm, setMyNews, setMyProfile, setMyWhatsapp } from "../../../../domains/identidade/index.ts";
+import { removePushDevice, savePushDevice } from "../../../../domains/atendimento/index.ts";
 
 export interface SaveState {
   code: string | null;
@@ -39,4 +40,18 @@ export async function leaveAction(): Promise<{ code: string | null }> {
   const result = await leaveFirm({});
   if (!result.ok) return { code: result.code };
   redirect("/comecar");
+}
+
+/** The browser's notices on this device turned on or off (parity AT-054). */
+export async function pushDeviceAction(input: {
+  on: boolean;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  label: string;
+}): Promise<{ ok: boolean }> {
+  const done = input.on
+    ? await savePushDevice({ endpoint: input.endpoint, p256dh: input.p256dh, auth: input.auth, label: input.label })
+    : await removePushDevice({ endpoint: input.endpoint });
+  return { ok: done.ok };
 }

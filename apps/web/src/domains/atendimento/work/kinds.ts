@@ -60,4 +60,16 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [20, 60, 180, 300],
   },
+  {
+    // A browser's notice to a person of the firm (parity AT-054): a line of their bell, or a client's message in a
+    // conversation they hold, enqueued only when the person has a device. Best effort: one that did not go is not
+    // tried again, the bell and the attendance still say it. Keyed by n:<line> or m:<message>.
+    kind: "msg.push",
+    lane: "send",
+    trigger: "E",
+    reconciler: "worker.reconcile_push",
+    leaseSeconds: 30,
+    maxAttempts: 1,
+    backoffSeconds: [],
+  },
 ];

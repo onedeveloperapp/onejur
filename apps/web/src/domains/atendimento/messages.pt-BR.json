@@ -447,5 +447,15 @@
   "error.message_promise": "O texto não pode prometer resultado (regras da OAB).",
   "error.message_value_missing": "Falta um valor obrigatório entre chaves.",
   "error.message_value_unknown": "Há um valor entre chaves que esta mensagem não conhece.",
-  "words.write": "Escrever com as palavras do escritório"
+  "words.write": "Escrever com as palavras do escritório",
+  "push.title": "Avisos neste aparelho",
+  "push.hint": "O navegador avisa quando um cliente escreve numa conversa sua, quando citam você numa nota ou sala, e o que chega ao seu sino. A escolha vale só para este aparelho.",
+  "push.off": "Este aparelho não recebe os avisos do navegador.",
+  "push.on": "Este aparelho recebe os avisos do navegador.",
+  "push.turn_on": "Receber avisos neste aparelho",
+  "push.turn_off": "Parar os avisos neste aparelho",
+  "push.working": "Guardando",
+  "push.denied": "O navegador bloqueou os avisos deste site. Libere nas configurações do navegador e tente de novo.",
+  "push.unsupported": "Este navegador não recebe avisos. No celular, instale o app pelo menu do navegador e abra por ele.",
+  "push.failed": "Não deu para guardar agora. Tente de novo em alguns minutos."
 }

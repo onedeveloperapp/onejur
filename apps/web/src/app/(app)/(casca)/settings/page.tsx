@@ -2,7 +2,7 @@
 // (app/_conta/profile-card.tsx), their own WhatsApp (required: by it a hearing is linked to them, the owner,
 // 2026-11-14), whether the platform's news reach them by e-mail, and leaving the firm. Each card saves its own part.
 // Their own data (export and erasure) has its page beside this one.
-import { BellSimpleIcon, SignOutIcon, WhatsappLogoIcon } from "@phosphor-icons/react/ssr";
+import { BellRingingIcon, BellSimpleIcon, SignOutIcon, WhatsappLogoIcon } from "@phosphor-icons/react/ssr";
 import {
   identityRefusal,
   identityRefusals,
@@ -18,6 +18,9 @@ import { PageHeader } from "../../../../ui/page-header.tsx";
 import { leaveAction } from "./actions.ts";
 import { AccountSaid, ProfileCard, saveWords } from "../../../_conta/profile-card.tsx";
 import { NewsSwitch, WhatsappForm } from "./profile-forms.tsx";
+import { PushDevice } from "./push-device.tsx";
+import { atendimentoWords as wa } from "../../../../domains/atendimento/index.ts";
+import { pushPublicKey } from "../../../../infra/push/send.ts";
 
 export const metadata = { title: t("settings.profile") };
 
@@ -40,6 +43,7 @@ export default async function ProfilePage({
   const { senha, email } = await searchParams;
   const claims = await currentClaims();
   if (!claims) return null;
+  const pushKey = pushPublicKey();
   const read = await readProfile(claims).catch(() => null);
   const header = <PageHeader title={t("settings.profile")} hint={t("profile.hint")} />;
   if (!read || !read.viewer.ok || !read.profile) {
@@ -68,6 +72,26 @@ export default async function ProfilePage({
           words={{ ...saveWords(), savedWhatsapp: t("profile.whatsapp_saved") }}
         />
       </Card>
+      {pushKey ? (
+        <Card>
+          <CardTitle icon={<BellRingingIcon size={22} aria-hidden />} hint={wa("push.hint")}>
+            {wa("push.title")}
+          </CardTitle>
+          <PushDevice
+            publicKey={pushKey}
+            words={{
+              on: wa("push.on"),
+              off: wa("push.off"),
+              turnOn: wa("push.turn_on"),
+              turnOff: wa("push.turn_off"),
+              working: wa("push.working"),
+              denied: wa("push.denied"),
+              unsupported: wa("push.unsupported"),
+              failed: wa("push.failed"),
+            }}
+          />
+        </Card>
+      ) : null}
       <Card>
         <CardTitle icon={<BellSimpleIcon size={22} aria-hidden />}>{t("profile.news")}</CardTitle>
         <NewsSwitch

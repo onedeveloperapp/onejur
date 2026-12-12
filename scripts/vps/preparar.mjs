@@ -18,6 +18,10 @@
  * ia        the AI providers of the development worker: ANTHROPIC_API_KEY and GEMINI_API_KEY from apps/web/.env.local
  *           where it has them, else AI_FAKE_PROVIDER=1, the stand-in the plan runs every task on until the U7 key
  *           (docs/PLANO.md 4.7); the lines written over worker.env's, then the worker recreated to read them
+ * aviso     the browser's notices (parity AT-054): the application server's VAPID pair of development, made once in
+ *           apps/web/.env.local when it has none (the public half the browser subscribes with, the private half the
+ *           worker signs with), and VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT written over worker.env's
+ *           lines, then the worker recreated. Staging and production get pairs of their own in F9
  * origem    the address of the app (APP_ORIGIN of apps/web/.env.local), written over worker.env's line, then the worker
  *           recreated: what OneJur issues prints it with the code to check (parity CA-058) and the e-mails link to it.
  *           In development it is the machine's own server, where the walks run
@@ -42,7 +46,7 @@ const key = value("--key", "~/.ssh/one_vps").replace(/^~/u, os.homedir());
 const ref = value("--ref", "origin/main");
 const env = value("--env", "dev");
 const REPO = "onedeveloperapp/onejur";
-const ALL = ["base", "projeto", "onejur", "segredos", "cofre", "ia", "origem", "chave-ci", "entrega"];
+const ALL = ["base", "projeto", "onejur", "segredos", "cofre", "ia", "aviso", "origem", "chave-ci", "entrega"];
 const steps = value("--steps", ALL.join(",")).split(",");
 
 if (!host || !/^[\w.-]+$/u.test(host)) fail("--host is the server's address.");
@@ -213,6 +217,46 @@ if (steps.includes("ia")) {
       `ia: ${keys.length ? keys.map(([n]) => n).join(" and ") : "the stand-in"}; worker.env holds ${names.trim()}; the worker was recreated.`,
     ),
   );
+}
+
+if (steps.includes("aviso")) {
+  if (env !== "dev") fail("The VAPID pairs of staging and production are made apart: F9 brings them.");
+  const local = path.join(ROOT, "apps", "web", ".env.local");
+  let pub;
+  let priv;
+  try {
+    pub = readEnv("VAPID_PUBLIC_KEY");
+    priv = readEnv("VAPID_PRIVATE_KEY");
+  } catch {
+    pub = undefined;
+  }
+  if (!pub || !priv) {
+    // P-256: the public half uncompressed (0x04, x, y), the private half raw, both in base64url (RFC 8292).
+    const pair = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+    const jwk = pair.privateKey.export({ format: "jwk" });
+    pub = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x, "base64url"), Buffer.from(jwk.y, "base64url")]).toString(
+      "base64url",
+    );
+    priv = jwk.d;
+    const text = fs.readFileSync(local, "utf8");
+    fs.appendFileSync(local, `${text.endsWith("\n") ? "" : "\n"}VAPID_PUBLIC_KEY=${pub}\nVAPID_PRIVATE_KEY=${priv}\n`);
+    console.log("aviso: a VAPID pair of development was written to apps/web/.env.local.");
+  }
+  let subject = "mailto:avisos@onejur.invalid";
+  try {
+    subject = readEnv("VAPID_SUBJECT");
+  } catch {
+    // the development subject: the push services only ask for a mailto: or an https: address
+  }
+  await ssh(
+    `umask 077 && f=${envFile} && { grep -vE '^(VAPID_PUBLIC_KEY|VAPID_PRIVATE_KEY|VAPID_SUBJECT)=' "$f" || true; cat; } > "$f.next" && ` +
+      `chown onejur:onejur "$f.next" && chmod 600 "$f.next" && mv "$f.next" "$f" && ` +
+      `cd /opt/onejur/${env} && uid=$(id -u onejur) && runuser -u onejur -- env HOME=/home/onejur XDG_RUNTIME_DIR=/run/user/$uid ` +
+      `docker compose --project-directory /opt/onejur/${env} -f /opt/onejur/${env}/compose.yml up -d --no-deps --force-recreate worker >/dev/null 2>&1 && ` +
+      `cut -d= -f1 "$f" | tr '\\n' ' '`,
+    `VAPID_PUBLIC_KEY=${pub}\nVAPID_PRIVATE_KEY=${priv}\nVAPID_SUBJECT=${subject}\n`,
+    { quiet: true },
+  ).then((names) => console.log(`aviso: worker.env holds ${names.trim()}; the worker was recreated.`));
 }
 
 if (steps.includes("origem")) {
