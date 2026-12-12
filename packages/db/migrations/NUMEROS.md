@@ -60,3 +60,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0054 | onejur | a assinatura do cliente | 2026-12-11 |
 | 0055 | onejur | as pessoas | 2026-12-11 |
 | 0056 | onejur | a pessoa nova e o marketing | 2026-12-11 |
+| 0057 | onejur | a importacao da carteira | 2026-12-11 |

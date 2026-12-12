@@ -219,6 +219,11 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
         : [];
     return { ...base, holder: "closed", why: facts.stage, stagnantAfter: null, lines, tabMarks: marksOf(lines) };
   }
+  // A lawsuit already in court (filed by the firm, or brought by the import of a portfolio): the court has it, and what
+  // it does there is read from its publications, never counted as the case stopped.
+  if (facts.stage === "filed") {
+    return { ...base, holder: "court", why: "in_court", stagnantAfter: null, lines: [], tabMarks: {} };
+  }
 
   const lines: CaseLine[] = [];
   const needs = facts.needs;

@@ -303,6 +303,14 @@ describe("caseState", () => {
       line: "closed_by_one",
     },
     {
+      name: "a lawsuit in court is the court's, and never stopped",
+      facts: facts({ stage: "filed", needs: NO_NEEDS }),
+      now: day(40),
+      holder: "court",
+      why: "in_court",
+      line: null,
+    },
+    {
       name: "a refused case is with nobody",
       facts: facts({ stage: "refused", closed: { byOne: false, acknowledged: false } }),
       now: day(2),

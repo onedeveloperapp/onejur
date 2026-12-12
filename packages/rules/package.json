@@ -17,10 +17,11 @@
     "./area-script": "./src/area-script.ts",
     "./caso": "./src/caso.ts",
     "./conferencia": "./src/conferencia.ts",
-    "./papeis": "./src/papeis.ts"
+    "./papeis": "./src/papeis.ts",
+    "./areas": "./src/areas.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts"
+    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts src/areas.test.ts"
   },
   "dependencies": {
     "@onejur/fields": "0.1.0"

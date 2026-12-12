@@ -1327,6 +1327,51 @@ const CALLS: Record<string, Call> = {
       expect(set).toMatchObject({ ok: false, code: "person_not_found" });
     },
   },
+  "casos.casesImportWords": none("casos.casesImportWords"),
+  "casos.readImport": { kind: "loader", run: (d, who) => fn(d, "casos.readImport")(who) },
+  "casos.readImportLines": { kind: "loader", run: (d, who) => fn(d, "casos.readImportLines")(who, randomUUID()) },
+  "casos.readKnownLawsuits": {
+    kind: "loader",
+    run: (d, who) => fn(d, "casos.readKnownLawsuits")(who, ["50001236020998090051"]),
+  },
+  "casos.startImport": {
+    kind: "action",
+    run: async (d) => {
+      const started = (await fn(d, "casos.startImport")({ source: "Viagens", file: "", total: 0 })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(started.ok).toBe(false);
+    },
+  },
+  "casos.addImportLines": {
+    kind: "action",
+    run: async (d) => {
+      const added = (await fn(d, "casos.addImportLines")({ batch: randomUUID(), lines: [] })) as { ok: boolean };
+      expect(added.ok).toBe(false);
+    },
+  },
+  "casos.commitImport": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.commitImport")({ batch: randomUUID() })) as { ok: boolean };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "casos.revertImport": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.revertImport")({ batch: randomUUID() })) as { ok: boolean };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "casos.discardImport": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.discardImport")({ batch: randomUUID() })) as { ok: boolean };
+      expect(done.ok).toBe(false);
+    },
+  },
   "casos.openCaseFor": {
     kind: "action",
     run: async (d) => {

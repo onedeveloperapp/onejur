@@ -276,3 +276,72 @@ export async function sayNotHave(token: string, need: unknown): Promise<Answer<{
     return { state: row?.state ?? "not_have" };
   });
 }
+
+/** A line of a portfolio as the screen read it: what api.import_commit checks again when it writes its case. */
+const importLine = z.object({
+  line: z.number().int().min(1).max(2_000_000),
+  cnj: z.string().regex(/^[0-9]{20}$/),
+  client_name: z.string().trim().min(1).max(160),
+  cpf: z
+    .string()
+    .regex(/^[0-9]{11}$/)
+    .nullable(),
+  kind: z.enum(["juizado", "comum"]),
+  court: z.string().max(10),
+  unit: z.string().max(200).nullable(),
+  comarca: z.string().max(120).nullable(),
+  filed_on: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable(),
+  closed: z.boolean(),
+  summary: z.string().max(1000).nullable(),
+  area_id: z.uuid().nullable(),
+  class_name: z.string().max(80).nullable(),
+});
+
+/** A person of the firm begins the import of a portfolio (parity CA-086): how many lines will come, and from where. */
+export const startImport = action(
+  z.object({ source: text(60), file: text(200), total: z.number().int().min(0).max(1_000_000) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.import_start(${input.source}, ${input.file}, ${input.total}) as id`;
+    if (!row) throw new Error("import_not_started");
+    return { batch: row.id };
+  },
+);
+
+/** A few lines of a batch (parity CA-086). */
+export const addImportLines = action(
+  z.object({ batch: z.uuid(), lines: z.array(importLine).max(1000) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ have: number }[]>`
+      select api.import_add(${input.batch}::uuid, ${tx.json(input.lines as never)}::jsonb) as have`;
+    return { have: Number(row?.have ?? 0) };
+  },
+);
+
+export interface ImportProgress {
+  done: boolean;
+  counts: Record<"lines" | "pending" | "created" | "exists" | "refused" | "kept" | "reverted", number>;
+}
+
+/** The cases of a batch opened, a few lines a call (parity CA-086 to CA-088). */
+export const commitImport = action(z.object({ batch: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ progress: ImportProgress }[]>`select api.import_commit(${input.batch}::uuid) as progress`;
+  if (!row) throw new Error("import_not_committed");
+  return row.progress;
+});
+
+/** An import undone, a few lines a call: only the cases nobody touched go (parity CA-091). */
+export const revertImport = action(z.object({ batch: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ progress: ImportProgress }[]>`select api.import_revert(${input.batch}::uuid) as progress`;
+  if (!row) throw new Error("import_not_reverted");
+  return row.progress;
+});
+
+/** A batch none of whose cases was opened, given up. */
+export const discardImport = action(z.object({ batch: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.import_discard(${input.batch}::uuid)`;
+  return null;
+});

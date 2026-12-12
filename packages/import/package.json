@@ -1,0 +1,28 @@
+{
+  "name": "@onejur/import",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The import of a firm's spreadsheets, read in the browser: what a file is by its bytes, an Excel workbook or a text export as a table, which column is which fact, a day and a name as a spreadsheet writes them, and a portfolio's lines as what each would do in OneJur. Pure but for the unzipping: nothing here touches the database.",
+  "engines": {
+    "node": "24.x"
+  },
+  "exports": {
+    "./read": "./src/read.ts",
+    "./table": "./src/table.ts",
+    "./csv": "./src/csv.ts",
+    "./xlsx": "./src/xlsx.ts",
+    "./mapping": "./src/mapping.ts",
+    "./dates": "./src/dates.ts",
+    "./names": "./src/names.ts",
+    "./portfolio": "./src/portfolio.ts"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test src/import.test.ts"
+  },
+  "dependencies": {
+    "@onejur/fields": "0.1.0",
+    "@onejur/rules": "0.1.0",
+    "fflate": "0.8.4"
+  }
+}

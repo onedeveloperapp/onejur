@@ -145,5 +145,10 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('docs.signature_cancelled', array['person'], 'Cancelou um pedido de assinatura de um papel de um caso.'),
   ('docs.signature_refreshed', array['person'], 'Pediu para consultar de novo um pedido de assinatura.'),
   ('docs.paper_signed', array['system'], 'Guardou o papel assinado pelo cliente, com o hash do arquivo.'),
-  ('cases.need_not_have', array['client'], 'Disse que não tem um documento que o caso pede e que não é essencial.')
+  ('cases.need_not_have', array['client'], 'Disse que não tem um documento que o caso pede e que não é essencial.'),
+  ('cases.import_started', array['person'], 'Começou a importar a carteira de uma planilha.'),
+  ('cases.import_written', array['person'], 'Abriu os casos de uma carteira importada.'),
+  ('cases.import_reverted', array['person'], 'Desfez a importação de uma carteira, menos os casos em que alguém já tinha mexido.'),
+  ('cases.import_discarded', array['person'], 'Desistiu de uma importação antes de abrir os casos.'),
+  ('cases.import_expired', array['system'], 'Esqueceu uma importação que ficou dias sem abrir os casos, com os dados dos clientes.')
 on conflict (action) do update set actor_types = excluded.actor_types, description = excluded.description;

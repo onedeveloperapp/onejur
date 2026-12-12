@@ -815,5 +815,6 @@
   "config.group.people": "Pedidos das pessoas",
   "config.key.person_request_days": "Dias para responder a um pedido de exclusão",
   "config.key.alert_deletion_asked": "Pedidos de exclusão de conta",
-  "config.key.alert_deletion_due": "Pedidos de exclusão perto do prazo"
+  "config.key.alert_deletion_due": "Pedidos de exclusão perto do prazo",
+  "job.ops.import_expire": "Esquecer uma importação da carteira que não abriu os casos"
 }

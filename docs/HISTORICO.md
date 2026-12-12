@@ -2054,3 +2054,48 @@ que diz que ela já estava no cadastro: o nome digitado não troca o dela, o e-m
 cadastrado. Registrado que ela não quer marketing, por telefone, a página diz desde quando, como e quem registrou, e
 que os avisos dos casos continuam; voltar a receber desfaz, e as duas coisas estão na trilha. "Abrir um caso à mão"
 abre o próprio painel, as configurações não têm o Adicionar, e "Nova pessoa" cabe no celular.
+
+## F3, a importação da carteira (0057), 2026-12-11
+
+O que está:
+
+- **O pacote `@onejur/import`**: os leitores puros da planilha trazidos do ONE (o arquivo pelo que os bytes dizem, o
+  Excel e o texto, os títulos achados sob o título de um relatório, as colunas adivinhadas pelos nomes que os sistemas
+  usam, as datas e os nomes como uma planilha escreve) e a leitura geral da carteira, sem o módulo: cada linha como o
+  que faria (um caso, uma ação que o escritório já tem, uma linha repetida, uma linha que não dá para ler, com o
+  motivo), o que fica de fora de uma linha que entra (um CPF que não confere, um CNPJ, um CPF que a planilha dá a outro
+  nome, uma data que não é data, antiga demais ou no futuro) e a área de cada ação. 27 testes em
+  `node --experimental-strip-types`.
+- **A área pelo tribunal e pela classe** (`@onejur/rules/areas`, `areas-v1`, do ONE): o trabalho na Justiça do
+  Trabalho, o previdenciário na federal contra o INSS, família, crime, tributário, imobiliário e empresarial pela
+  classe onde correrem, o juizado estadual como consumidor e o procedimento comum como cível; o TJDFT, de três letras,
+  passou a contar. Uma linha nunca vai sozinha para a área de um módulo: só onde a pessoa escolhe.
+- **Os tribunais como dado** (`ref.courts`, `seeds/ref/courts.sql`): os 27 tribunais de justiça, os 24 do trabalho e os
+  6 federais, com o segmento e o código que o número do processo dá e os estados de cada um.
+- **A ação de um caso** (`lawsuits.lawsuits`, o começo do esquema de F6): o número único, o tribunal, o tipo, a vara,
+  a comarca, a classe e o dia da distribuição; um número é uma ação só no escritório, venha de onde vier.
+- **O lote e as linhas** (`0057_a_importacao_da_carteira`, sobre `ops.import_batches` e `ops.import_rows` de F0):
+  `api.import_start` (quantas linhas, de qual sistema e arquivo), `api.import_add` (poucas linhas por chamada),
+  `api.import_commit` (os casos abertos poucas linhas por chamada: origem importação, no tribunal ou encerrado como a
+  planilha diz, para a pessoa do CPF que o escritório tem ou a mesma pessoa sem CPF que o lote já trouxe, na área da
+  linha, com a ação; um número que o escritório já tem nunca é aberto de novo; uma linha que não dá para gravar é
+  recusada com o código e as outras seguem), `api.import_revert` (sai só o caso em que ninguém mexeu, com a ação e a
+  pessoa que veio só com ele; o caso mexido fica e a linha diz por quê), `api.import_discard`, `api.import_lines` e
+  `api.import_view` numa leitura. Quem traz é sócio, advogado ou a controladoria, nunca o atendimento nem uma visita de
+  suporte, com o segundo fator. Ao terminar ou desfazer, de cada linha fica só o número; um lote que nunca abriu os
+  casos é esquecido em 7 dias (`ops.import_expire`, pelo instante guardado), e um lote pela metade espera quem o
+  começou (`cases.import_half` em `ops.attention`). Na trilha: começou, abriu, desfez, desistiu, esqueceu.
+- **A regra do estado do caso**: a ação já no tribunal fica com o tribunal ("No tribunal"), nunca parada.
+- **A tela** `/casos/importar`: a planilha lida no navegador, as colunas que o OneJur reconheceu propostas (abertas só
+  quando falta uma obrigatória), a linha dos títulos escolhível, o que cada linha vai fazer, a área lida e a escolha das
+  que ele não leu, o que entra encerrado e por quê, o que não entra e o que entra com menos, e só então "Abrir N
+  casos"; o envio e a abertura com a conta na tela; o resultado com desfazer; as importações do escritório com
+  continuar, desfazer ou descartar; as linhas de um lote em `/casos/importar/[lote]`. Os números que o escritório já
+  tem são perguntados por `/api/importar/conhecidos`, com os números no corpo. Entradas em Casos (também no estado
+  vazio) e no Adicionar do topo.
+
+Testes: pgTAP `cases/importacao.sql` (44), a regra do estado do caso, os testes do pacote, a costura das portas.
+
+Fica para depois, anotado: o cartão dos processos que o DJEN já mostra (CA-088, lendo as publicações de F6), o
+histórico das ações trazidas (CA-089, F6), os prazos do sistema anterior (CA-090, F6) e o reconhecimento sozinho das
+colunas do Astrea, que espera o cabeçalho de uma exportação real (CA-091, CA-A04).

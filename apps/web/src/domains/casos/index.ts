@@ -1,7 +1,10 @@
 // The one door of the cases (docs/PLANO.md 5.1): another domain, a page or a route imports only this.
 export {
+  addImportLines,
   answerSimulator,
   cancelPaper,
+  commitImport,
+  discardImport,
   cancelSignature,
   decideDocument,
   endClientLink,
@@ -12,11 +15,14 @@ export {
   openCaseFor,
   refreshSignature,
   retryPaper,
+  revertImport,
   savePerson,
   sayNotHave,
   sendForSignature,
   setPersonMarketing,
+  startImport,
   startLinkUpload,
+  type ImportProgress,
   type LinkUpload,
 } from "./commands.ts";
 export {
@@ -55,6 +61,16 @@ export {
   type StoredState,
 } from "./queries.ts";
 export {
+  readImport,
+  readImportLines,
+  readKnownLawsuits,
+  type ImportAreaChoice,
+  type ImportBatch,
+  type ImportCounts,
+  type ImportLine,
+  type ImportView,
+} from "./queries.ts";
+export {
   FUNNEL_STAGES,
   PEOPLE_VIEWS,
   readPeople,
@@ -79,6 +95,7 @@ export {
   phone as casesPhone,
   day as casesDay,
   has as casesHas,
+  importWords as casesImportWords,
   refusal as casesRefusal,
   refusals as casesRefusals,
   t as casesWords,

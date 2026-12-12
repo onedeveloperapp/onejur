@@ -97,9 +97,14 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
   const pages = Math.max(1, Math.ceil(total / SIZE));
   const firmHasNone = CASE_VIEWS.every((v) => counts[v] === 0) && !query;
   const openLink = (
-    <ButtonLink href="/casos/novo" variant="outline" size="sm">
-      {t("cases.open_by_hand")}
-    </ButtonLink>
+    <span className="flex flex-wrap gap-2">
+      <ButtonLink href="/casos/importar" variant="outline" size="sm">
+        {t("cases.import")}
+      </ButtonLink>
+      <ButtonLink href="/casos/novo" variant="outline" size="sm">
+        {t("cases.open_by_hand")}
+      </ButtonLink>
+    </span>
   );
 
   if (firmHasNone && area === null) {

@@ -91,3 +91,15 @@ grant execute on function
   worker.simulator_pdf(text),
   worker.simulator_cancel(text)
 to app_worker;
+-- The import of a portfolio (parity CA-086 to CA-091): read and written by a person of the firm through the commands
+-- of api; the lawsuits it opens are read under their policies; a batch never written is forgotten by the worker.
+grant select on lawsuits.lawsuits to authenticated;
+grant execute on function api.import_view() to authenticated;
+grant execute on function api.import_known(text[]) to authenticated;
+grant execute on function api.import_start(text, text, int) to authenticated;
+grant execute on function api.import_add(uuid, jsonb) to authenticated;
+grant execute on function api.import_commit(uuid) to authenticated;
+grant execute on function api.import_revert(uuid) to authenticated;
+grant execute on function api.import_discard(uuid) to authenticated;
+grant execute on function api.import_lines(uuid) to authenticated;
+grant execute on function worker.import_expire(uuid), worker.reconcile_import_expire() to app_worker;

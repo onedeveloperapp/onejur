@@ -76,7 +76,12 @@ function Header({
       <div className="flex shrink-0 items-center gap-3">
         <AddMenu
           icon={<PlusIcon size={18} aria-hidden />}
-          words={{ label: casesWords("add.label"), person: casesWords("add.person"), case: casesWords("add.case") }}
+          words={{
+            label: casesWords("add.label"),
+            person: casesWords("add.person"),
+            case: casesWords("add.case"),
+            portfolio: casesWords("add.import"),
+          }}
         />
         <Bell
           key={bellNew}

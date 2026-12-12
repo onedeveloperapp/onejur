@@ -489,3 +489,74 @@ export async function searchEverything(claims: Claims, query: string): Promise<{
   );
   return { viewer, found: results[0][0]?.found ?? { people: [], cases: [] } };
 }
+
+/** An area a line of an import may go to: the firm's own (law_area), or a module's while the firm has it. */
+export interface ImportAreaChoice {
+  id: string;
+  name: string;
+  law_area: string | null;
+  module_key: string | null;
+}
+
+export type ImportCounts = Record<"lines" | "pending" | "created" | "exists" | "refused" | "kept" | "reverted", number>;
+
+export interface ImportBatch {
+  id: string;
+  state: "received" | "applying" | "done" | "reverting" | "reverted";
+  source: string | null;
+  file_name: string | null;
+  rows_total: number;
+  created_at: string;
+  committed_at: string | null;
+  done_at: string | null;
+  reverted_at: string | null;
+  expires_at: string;
+  mine: boolean;
+  by: string | null;
+  counts: ImportCounts;
+}
+
+export interface ImportView {
+  can: boolean;
+  limits: { max_rows: number; rows_per_call: number; oldest_filed_on: string; days_kept: number };
+  courts: { acronym: string; segment: string; code: string }[];
+  areas: ImportAreaChoice[];
+  batches: ImportBatch[];
+}
+
+/** The import's screen in one read: who may, the limits, the courts, the areas and the latest batches. */
+export async function readImport(claims: Claims): Promise<{ viewer: Viewer; view: ImportView | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ view: ImportView | null }[]>`select api.import_view() as view`] as const,
+  );
+  return { viewer, view: results[0][0]?.view ?? null };
+}
+
+export interface ImportLine {
+  line: number;
+  cnj: string | null;
+  outcome: "refused" | "exists" | "kept";
+  code: string | null;
+  case_id: string | null;
+  case_number: number | null;
+}
+
+/** The lines of a batch that did not go as they were, the first 200. */
+export async function readImportLines(claims: Claims, batch: string): Promise<{ viewer: Viewer; lines: ImportLine[] }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<ImportLine[]>`select * from api.import_lines(${batch}::uuid)`] as const,
+  );
+  return { viewer, lines: [...results[0]] };
+}
+
+/** Which of some lawsuits' numbers the firm already has (a thousand a call). */
+export async function readKnownLawsuits(claims: Claims, cnjs: string[]): Promise<{ viewer: Viewer; known: string[] }> {
+  const clean = cnjs.filter((cnj) => /^[0-9]{20}$/.test(cnj)).slice(0, 1000);
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ known: string[] | null }[]>`select api.import_known(${clean}::text[]) as known`] as const,
+  );
+  return { viewer, known: results[0][0]?.known ?? [] };
+}

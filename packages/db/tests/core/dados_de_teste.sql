@@ -13,7 +13,7 @@ select f.id, p.key, 'founding', '{}'
 from (values (tests.id('firm_a')), (tests.id('firm_b'))) f(id), (select key from billing.plans limit 1) p;
 
 insert into ops.import_batches (org_id, kind) values
-  (tests.id('firm_a'), 'carteira'), (tests.id('firm_a'), 'carteira'), (tests.id('firm_b'), 'carteira');
+  (tests.id('firm_a'), 'portfolio'), (tests.id('firm_a'), 'portfolio'), (tests.id('firm_b'), 'portfolio');
 
 -- ---------- Only a test firm ----------
 

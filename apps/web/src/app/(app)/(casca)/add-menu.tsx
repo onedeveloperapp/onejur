@@ -8,7 +8,13 @@ import { useRef, type ReactNode } from "react";
 
 const HIDDEN = [/^\/settings(?:\/|$)/u, /^\/configurar(?:\/|$)/u];
 
-export function AddMenu({ icon, words }: { icon: ReactNode; words: { label: string; person: string; case: string } }) {
+export function AddMenu({
+  icon,
+  words,
+}: {
+  icon: ReactNode;
+  words: { label: string; person: string; case: string; portfolio: string };
+}) {
   const pathname = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
   if (HIDDEN.some((pattern) => pattern.test(pathname))) return null;
@@ -34,6 +40,13 @@ export function AddMenu({ icon, words }: { icon: ReactNode; words: { label: stri
           className="text-text-primary hover:bg-grey-25 rounded-md px-3 py-2 text-sm no-underline"
         >
           {words.case}
+        </Link>
+        <Link
+          href="/casos/importar"
+          onClick={close}
+          className="text-text-primary hover:bg-grey-25 rounded-md px-3 py-2 text-sm no-underline"
+        >
+          {words.portfolio}
         </Link>
       </div>
     </details>

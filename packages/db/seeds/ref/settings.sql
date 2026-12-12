@@ -106,3 +106,11 @@ insert into ref.settings (key, value) values
   ('dispensable_days', '7'::jsonb),
   ('address_proof_months', '3'::jsonb)
 on conflict (key) do nothing;
+
+-- import: the import of a portfolio (parity CA-086 to CA-091). max_rows, the most lines a batch holds; rows_per_call,
+-- the most lines a call adds, writes or undoes (each call one short transaction); oldest_filed_on, the oldest day a
+-- lawsuit is taken to be distributed on (an old system writes 01/01/1900 for none); days_kept, how long a batch never
+-- written keeps its lines before OneJur forgets it.
+insert into ref.settings (key, value) values
+  ('import', '{"max_rows": 20000, "rows_per_call": 200, "oldest_filed_on": "1990-01-01", "days_kept": 7}'::jsonb)
+on conflict (key) do nothing;

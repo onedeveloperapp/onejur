@@ -102,4 +102,15 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [60, 600, 3600],
   },
+  {
+    // A batch of an import whose cases were never opened, its days ended (I: ops.import_batches.expires_at, written
+    // when it began): it goes with its lines and the clients' data. Keyed by the batch.
+    kind: "ops.import_expire",
+    lane: "maintenance",
+    trigger: "I",
+    reconciler: "worker.reconcile_import_expire",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [60, 300, 900],
+  },
 ];

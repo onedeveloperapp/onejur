@@ -171,6 +171,12 @@ export const handlers: Record<string, Handler> = {
     return finish(held ? "held" : "decided", result.runId, result.approval ?? null, null, answerOf(outcome));
   },
 
+  "ops.import_expire":
+    async ({ job }) =>
+    async (tx) => {
+      await tx`select worker.import_expire(${job.key}::uuid)`;
+    },
+
   "docs.check_decided":
     async ({ job, log }) =>
     async (tx) => {

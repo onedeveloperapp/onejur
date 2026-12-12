@@ -11,6 +11,7 @@
     "documents/src/**/*.ts",
     "email/src/**/*.ts",
     "fields/src/**/*.ts",
+    "import/src/**/*.ts",
     "rules/src/**/*.ts",
     "signatures/src/**/*.ts",
     "storage/src/**/*.ts"

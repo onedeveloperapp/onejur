@@ -1,5 +1,5 @@
 // The words of the cases' screens, from the casos domain's catalog, said on the server.
-import { LOCALE } from "@onejur/content";
+import { LOCALE, withBrand } from "@onejur/content";
 import { fill } from "../../../infra/catalog.ts";
 import messages from "../messages.pt-BR.json" with { type: "json" };
 import { formatPhoneBr } from "@onejur/fields";
@@ -8,6 +8,15 @@ export type CasosKey = keyof typeof messages;
 
 export function t(key: CasosKey, values?: Readonly<Record<string, string | number>>): string {
   return fill(messages[key], values);
+}
+
+/** The import's words for its island: the product's name in place, its other {names} kept for the island to fill. */
+export function importWords(): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(messages)
+      .filter(([key]) => key.startsWith("import.") || key.startsWith("error."))
+      .map(([key, text]) => [key, withBrand(text)]),
+  );
 }
 
 /** Whether the catalog has words for a key built from data (a line's code). */
