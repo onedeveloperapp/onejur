@@ -121,3 +121,7 @@ grant select on msg.suggestions to authenticated;
 grant execute on function api.conversation_suggest(uuid) to authenticated;
 grant execute on function worker.suggest_target(uuid), worker.suggest_done(uuid, text, boolean, text),
   worker.reconcile_suggest() to app_worker;
+-- The message for later (AT-050).
+grant select on msg.scheduled_messages to authenticated;
+grant execute on function api.message_schedule(uuid, text, timestamptz), api.message_schedule_end(uuid) to authenticated;
+grant execute on function worker.scheduled_send(uuid), worker.reconcile_send_scheduled() to app_worker;

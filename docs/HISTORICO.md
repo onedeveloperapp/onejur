@@ -2836,3 +2836,21 @@ time; a pessoa lê, muda e envia. Nada sai sozinho.
   enviar.
 
 Testes: pgTAP `msg/sugestao.sql` (11), as portas novas na costura.
+
+## F4, a mensagem para depois (0078), 2026-12-12
+
+AT-050, a parte do "Enviar depois" (4.5, linha 105): no campo da conversa, a pessoa deixa a mensagem para "Hoje às
+18h" (até as 17h), "Amanhã às 9h" ou outro dia e hora, de um minuto a trinta dias à frente, no horário de Brasília.
+
+- **Guardada** (`msg.scheduled_messages`, `api.message_schedule`): com o autor e o instante; o trabalho
+  `msg.send_scheduled` (raia de envio, gatilho I) roda nesse instante, e a rede da hora o põe de volta se faltar.
+- **Na hora** (`worker.scheduled_send`): sai como uma mensagem escrita à mão naquele momento (a caixa de saída, o
+  `msg.send`, a conversa passando ao autor), ou fica para o autor com o motivo: a janela de 24 horas fechou, o WhatsApp
+  do escritório estava desligado, o cliente pediu para parar, ou o autor saiu do escritório. Uma vez só.
+- **O que não saiu** abre uma linha de atenção só para o autor (`msg.scheduled_failed`, "Uma mensagem sua para depois
+  não saiu"), que a deixa de lado na conversa; a linha fecha.
+- **Na conversa**, acima do campo: cada mensagem para depois, com quem a deixou e quando sai, e "Desmarcar" para o
+  autor; a que não saiu diz o porquê, com "Deixar de lado". O campo avisa que a mensagem só sai se o cliente tiver
+  escrito nas 24 horas antes do horário.
+
+Testes: pgTAP `msg/para_depois.sql` (14), as portas novas na costura.

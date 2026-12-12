@@ -358,3 +358,19 @@ export const askSuggestion = action(z.object({ conversation: z.string().uuid() }
   const [row] = await tx<{ id: string }[]>`select api.conversation_suggest(${input.conversation}::uuid) as id`;
   return { id: row?.id ?? "" };
 });
+
+/** "Enviar depois" (parity AT-050): a person's message kept to go at an instant, under the rules of that moment. */
+export const scheduleMessage = action(
+  z.object({ conversation: z.uuid(), body: z.string().trim().max(4096), at: z.iso.datetime({ offset: true }) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.message_schedule(${input.conversation}::uuid, ${input.body}, ${input.at}::timestamptz) as id`;
+    return { id: row?.id ?? "" };
+  },
+);
+
+/** Its author calls off a message for later, or sets aside one that could not go out (AT-050). */
+export const endScheduled = action(z.object({ id: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ r: string }[]>`select api.message_schedule_end(${input.id}::uuid) as r`;
+  return { result: row?.r ?? "" };
+});

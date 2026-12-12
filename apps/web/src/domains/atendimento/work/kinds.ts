@@ -150,4 +150,15 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 2,
     backoffSeconds: [10],
   },
+  {
+    // A message for later (parity AT-050; docs/PLANO.md 4.5, line 105): at the instant its author chose, sent under
+    // the rules of that moment, or kept for its author with why. Keyed by the message for later.
+    kind: "msg.send_scheduled",
+    lane: "send",
+    trigger: "I",
+    reconciler: "worker.reconcile_send_scheduled",
+    leaseSeconds: 45,
+    maxAttempts: 5,
+    backoffSeconds: [20, 60, 180, 300],
+  },
 ];

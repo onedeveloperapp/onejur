@@ -114,6 +114,16 @@ export interface Thread {
     since: string;
     cases: { id: string; number: number; stage: string; area: string | null; lawyer: string | null }[];
   } | null;
+  /** The messages for later that wait or could not go out (AT-050). */
+  scheduled: {
+    id: string;
+    body: string;
+    at: string;
+    status: "waiting" | "failed";
+    code: "window_closed" | "number_disconnected" | "stopped" | "author_left" | null;
+    mine: boolean;
+    by: string | null;
+  }[];
   /** The team's notes, never sent. */
   notes: { id: string; body: string; at: string; by: string | null }[];
   messages: ThreadMessage[];

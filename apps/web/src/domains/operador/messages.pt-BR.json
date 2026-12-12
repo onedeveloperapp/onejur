@@ -832,5 +832,6 @@
   "job.msg.paper_ask": "Pedir ao cliente o próximo documento pela conversa",
   "job.msg.data_check": "Conferir com o cliente os dados dele pela conversa",
   "job.msg.attendant_test": "Responder no celular de teste do atendente",
-  "job.msg.suggest": "Sugerir uma resposta numa conversa"
+  "job.msg.suggest": "Sugerir uma resposta numa conversa",
+  "job.msg.send_scheduled": "Enviar uma mensagem deixada para depois"
 }

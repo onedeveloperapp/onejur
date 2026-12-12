@@ -10,7 +10,23 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { cn } from "../../../../ui/cn.ts";
-import { askSuggestionAction, holdAction, noteAction, sendMessageAction } from "./actions.ts";
+import { askSuggestionAction, holdAction, noteAction, scheduleAction, sendMessageAction } from "./actions.ts";
+
+const ZONE = "America/Sao_Paulo";
+
+/** A day in Brasília as YYYY-MM-DD, some days from now. */
+function brasiliaDay(daysAhead: number): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(
+    new Date(Date.now() + daysAhead * 86_400_000),
+  );
+}
+
+/** The hour now in Brasília. */
+function brasiliaHour(): number {
+  return Number(
+    new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, hour: "2-digit", hour12: false }).format(new Date()),
+  );
+}
 
 export interface ComposerWords {
   write: string;
@@ -31,6 +47,13 @@ export interface ComposerWords {
   suggestDrop: string;
   suggestFlagged: string;
   suggestSlow: string;
+  later: string;
+  laterToday: string;
+  laterTomorrow: string;
+  laterOther: string;
+  laterKeep: string;
+  laterHint: string;
+  laterKept: string;
   failed: string;
   errors: Record<string, string>;
 }
@@ -67,6 +90,8 @@ export function Composer({
   const [suggesting, setSuggesting] = useState(false);
   const [offer, setOffer] = useState<string | null>(null);
   const [flagged, setFlagged] = useState(false);
+  const [later, setLater] = useState(false);
+  const [laterAt, setLaterAt] = useState("");
   const [, start] = useTransition();
   const alive = useRef(true);
   const typed = useRef(text);
@@ -142,6 +167,22 @@ export function Composer({
     start(() => router.refresh());
   };
 
+  // "Enviar depois" (AT-050): the instant in Brasília, which keeps its offset all year.
+  const keepFor = async (at: string) => {
+    setBusy(true);
+    setSaid(null);
+    const done = await scheduleAction(conversation, text, at).catch(() => null);
+    setBusy(false);
+    if (!done) return setSaid(words.failed);
+    if (!done.ok) return setSaid(words.errors[done.code] ?? words.failed);
+    setText("");
+    setLater(false);
+    setLaterAt("");
+    setOffer(null);
+    setSaid(words.laterKept);
+    start(() => router.refresh());
+  };
+
   const hold = async (how: "take" | "give_back") => {
     setBusy(true);
     setSaid(null);
@@ -214,6 +255,47 @@ export function Composer({
         </div>
       ) : null}
       {flagged && mode === "reply" ? <p className="text-text-primary m-0 text-xs">{words.suggestFlagged}</p> : null}
+      {later && mode === "reply" && text.trim().length > 0 ? (
+        <div className="border-grey-100 flex flex-col gap-2 rounded-md border p-3">
+          <div className="flex flex-wrap gap-2">
+            {brasiliaHour() < 17 ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => void keepFor(`${brasiliaDay(0)}T18:00:00-03:00`)}
+              >
+                {words.laterToday}
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void keepFor(`${brasiliaDay(1)}T09:00:00-03:00`)}
+            >
+              {words.laterTomorrow}
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-text-primary font-semibold">{words.laterOther}</span>
+              <input
+                type="datetime-local"
+                value={laterAt}
+                min={`${brasiliaDay(0)}T00:00`}
+                max={`${brasiliaDay(30)}T23:59`}
+                onChange={(event) => setLaterAt(event.target.value)}
+                className="border-grey-200 bg-background-paper text-text-primary h-10 rounded-md border px-2 text-sm"
+              />
+            </label>
+            <Button size="sm" disabled={busy || laterAt === ""} onClick={() => void keepFor(`${laterAt}:00-03:00`)}>
+              {words.laterKeep}
+            </Button>
+          </div>
+          <p className="text-text-muted m-0 text-xs">{words.laterHint}</p>
+        </div>
+      ) : null}
       {matches.length > 0 ? (
         <ul className="border-grey-100 flex flex-col rounded-md border">
           {matches.map((reply) => (
@@ -258,6 +340,17 @@ export function Composer({
         {mode === "reply" && canWrite ? (
           <Button size="sm" variant="outline" onClick={() => void suggest()} disabled={busy || suggesting}>
             {suggesting ? words.suggesting : words.suggest}
+          </Button>
+        ) : null}
+        {mode === "reply" && canWrite ? (
+          <Button
+            size="sm"
+            variant="text"
+            aria-expanded={later}
+            onClick={() => setLater(!later)}
+            disabled={busy || text.trim().length === 0}
+          >
+            {words.later}
           </Button>
         ) : null}
         {holder === "onejur" ? (

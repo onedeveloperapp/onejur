@@ -40,6 +40,8 @@ insert into ref.attention_kinds (kind, grp, icon, message_key, for_functions, ne
     'private.attention_waits_team()'::regprocedure),
   ('msg.draft_waits', 'trabalho', 'conversa', 'atendimento.attention_draft_waits', null, '{}', '/atendimento?ver=equipe',
     'private.attention_draft_waits()'::regprocedure),
+  ('msg.scheduled_failed', 'trabalho', 'conversa', 'atendimento.attention_scheduled_failed', null, '{}', '/atendimento',
+    'private.attention_scheduled_failed()'::regprocedure),
   ('work.meeting_undecided', 'trabalho', 'conversa', 'atendimento.attention_meeting_undecided', null, '{}', null,
     'private.attention_meeting_undecided()'::regprocedure),
   ('cases.import_half', 'trabalho', 'documento', 'casos.attention_import_half', null, '{}', '/casos/importar',

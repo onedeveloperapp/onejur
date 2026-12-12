@@ -38,6 +38,7 @@ import { cookies } from "next/headers";
 import { buttonClass } from "../../../../ui/button.tsx";
 import { searchConversationsAction } from "./actions.ts";
 import { Composer } from "./composer.tsx";
+import { ScheduledList } from "./scheduled.tsx";
 import { INBOX_SEARCH_COOKIE, INBOX_SEARCH_MARK, INBOX_SEARCH_MAX } from "./search.ts";
 
 /** The clock of the request, read once outside the render (how long a client waits). */
@@ -208,6 +209,24 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
           <span className="text-text-secondary-dark">{t(`inbox.draft_why.${thread.draft.why ?? "approval"}`)}</span>
         </div>
       ) : null}
+      <ScheduledList
+        items={thread.scheduled.map((item) => ({
+          id: item.id,
+          body: item.body,
+          failed: item.status === "failed",
+          mine: item.mine,
+          line:
+            item.status === "failed"
+              ? t("later.failed", { when: when(item.at), why: t(`later.why.${item.code ?? "window_closed"}`) })
+              : t("later.waits", { when: when(item.at), name: item.by ?? t("inbox.holder.person_unknown") }),
+        }))}
+        words={{
+          title: t("later.title"),
+          cancel: t("later.cancel"),
+          dismiss: t("later.dismiss"),
+          failed: t("error.failed"),
+        }}
+      />
       <Composer
         key={thread.draft?.at ?? thread.id}
         draft={thread.draft?.text ?? null}
@@ -237,6 +256,13 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
           suggestDrop: t("suggest.drop"),
           suggestFlagged: t("suggest.flagged"),
           suggestSlow: t("suggest.slow"),
+          later: t("later.ask"),
+          laterToday: t("later.today"),
+          laterTomorrow: t("later.tomorrow"),
+          laterOther: t("later.other"),
+          laterKeep: t("later.keep"),
+          laterHint: t("later.hint"),
+          laterKept: t("later.kept"),
           failed: t("error.failed"),
           errors: atendimentoRefusals([
             "window_closed",
@@ -245,6 +271,7 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
             "number_disconnected",
             "note_invalid",
             "suggest_limit",
+            "schedule_when",
           ]),
         }}
       />

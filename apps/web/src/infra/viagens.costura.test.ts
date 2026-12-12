@@ -1882,6 +1882,23 @@ const CALLS: Record<string, Call> = {
     mode: null,
     offered: [],
   }),
+  "atendimento.scheduleMessage": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "atendimento.scheduleMessage",
+      )({ conversation: randomUUID(), body: "Oi", at: "2099-01-01T12:00:00-03:00" })) as { ok: boolean };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "atendimento.endScheduled": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.endScheduled")({ id: randomUUID() })) as { ok: boolean };
+      expect(done.ok).toBe(false);
+    },
+  },
   "atendimento.readSuggestion": {
     kind: "loader",
     run: (d, who) => fn(d, "atendimento.readSuggestion")(who, randomUUID()),

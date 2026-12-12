@@ -8,6 +8,8 @@ import { redirect } from "next/navigation";
 import {
   addNote,
   askSuggestion,
+  endScheduled,
+  scheduleMessage,
   holdConversation,
   INBOX_FILTERS,
   INBOX_VIEWS,
@@ -75,4 +77,20 @@ export async function askSuggestionAction(
 ): Promise<{ ok: true; id: string } | { ok: false; code: string }> {
   const done = await askSuggestion({ conversation });
   return done.ok ? { ok: true, id: done.data.id } : { ok: false, code: done.code };
+}
+
+/** "Enviar depois" (AT-050). */
+export async function scheduleAction(conversation: string, body: string, at: string): Promise<Outcome> {
+  const done = await scheduleMessage({ conversation, body, at });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath("/atendimento");
+  return { ok: true };
+}
+
+/** Calls off a message for later, or sets aside one that could not go out (AT-050). */
+export async function endScheduledAction(id: string): Promise<Outcome> {
+  const done = await endScheduled({ id });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath("/atendimento");
+  return { ok: true };
 }
