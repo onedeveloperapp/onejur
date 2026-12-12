@@ -2179,3 +2179,15 @@ respostas" por sócio ou advogado e "relato sem respostas" em `ops.attention` (C
 vez (CA-033), os cinco pontos do caso de área (CA-034, já no texto da instrução), completar o relato pelo topo (CA-035)
 e gravar o áudio na própria página. A transcrição usa o Gemini, que espera a chave do dono (D26); até lá, a instrução
 de reserva responde no desenvolvimento.
+
+Passeio de 11/12, no projeto de desenvolvimento, com o build de produção e o trabalhador do VPS, que responde com a IA
+de reserva enquanto a chave do dono não vem (`f3h-viva.mjs`, 30 de 30, nenhum erro nas páginas): depois de a cliente
+assinar a procuração pelo simulador, o caso espera o relato dela e o cartão "O relato" diz que o escritório pode
+registrar o que ela contou; no celular, o link pede que ela conte o que aconteceu, e ela manda por escrito; o OneJur
+escreve a ordem dos fatos e o caso passa a esperar que ela confira; o link mostra a ordem na marca do escritório, sem
+o nome do OneJur; ela diz que algo está errado e a ordem é escrita de novo na rodada seguinte; depois de contar, o
+formulário fica atrás de "Contar mais alguma coisa"; ela confirma e a peça vem a seguir. No caso, o cartão mostra o
+relato dela, a ordem com a linha de que o OneJur pode errar e a confirmação; o que uma pessoa do escritório registra
+escreve a ordem de novo para a cliente conferir; um áudio mandado pelo escritório é transcrito ou o cartão diz por que
+não, com o áudio para ouvir; os passos da ordem estão no histórico do caso. O passeio pediu um ajuste, feito em
+2f529fc: o formulário de contar mais fechado depois do primeiro relato.
