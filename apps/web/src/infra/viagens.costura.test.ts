@@ -1862,6 +1862,7 @@ const CALLS: Record<string, Call> = {
   "atendimento.atendimentoWords": none("atendimento.atendimentoWords", "inbox.title"),
   "atendimento.atendimentoHas": none("atendimento.atendimentoHas", "inbox.title"),
   "atendimento.atendimentoRefusals": none("atendimento.atendimentoRefusals", ["window_closed"]),
+  "atendimento.atendimentoDay": none("atendimento.atendimentoDay", "2099-01-01T12:00:00Z"),
   "atendimento.atendimentoWhen": none("atendimento.atendimentoWhen", "2099-01-01T12:00:00Z"),
   "atendimento.atendimentoHour": none("atendimento.atendimentoHour", "2099-01-01T12:00:00Z"),
   "atendimento.atendimentoPhone": none("atendimento.atendimentoPhone", "5562999990000"),

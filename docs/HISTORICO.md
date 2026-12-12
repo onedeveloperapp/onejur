@@ -2512,3 +2512,10 @@ para uma reunião marcada com mais de um dia.
   quando abre um caso. As tarefas chegam com F11, a etapa do funil com F12 e o estado pelos livros com F10.
 
 Testes: pgTAP `msg/conversas.sql` (12), `msg/whatsapp.sql` (30).
+
+Passeio de 12/12 (`f4j-viva.mjs`, 8 de 8, nenhum erro nas páginas): com duas clientes escrevendo, as visões dizem
+quantas conversas têm; cada linha diz há quanto tempo a cliente espera e a área do caso dela; a ordem por quem espera há
+mais tempo põe a mais antiga primeiro; a busca por "processo" acha as palavras de uma mensagem, e o endereço não leva a
+busca; um filtro de cada vez; a ficha do contato mostra a pessoa, a cidade e o caso com a área, a etapa e a advogada;
+a lista cabe no celular. O passeio pediu dois ajustes de palavras, feitos no mesmo dia: "1 nova" no singular e o dia do
+cadastro sem a hora.

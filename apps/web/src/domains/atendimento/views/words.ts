@@ -73,6 +73,13 @@ const WHEN = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", da
 const HOUR = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", timeStyle: "short" });
 
 /** An instant as Brasília writes it: "11/12/2026, 14:05". */
+const DAY = new Intl.DateTimeFormat(LOCALE, { timeZone: "America/Sao_Paulo", dateStyle: "short" });
+
+/** An instant's day in Brasília: "12/12/2026". */
+export function day(at: string | Date): string {
+  return DAY.format(typeof at === "string" ? new Date(at) : at);
+}
+
 export function when(at: string | Date): string {
   return WHEN.format(typeof at === "string" ? new Date(at) : at);
 }

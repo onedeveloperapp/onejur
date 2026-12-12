@@ -12,6 +12,7 @@ import {
   atendimentoHour as hour,
   atendimentoPhone as phone,
   atendimentoRefusals,
+  atendimentoDay as day,
   atendimentoWhen as when,
   atendimentoWords as t,
   meetingLine,
@@ -144,7 +145,7 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
                   ? `${thread.contact.city}${thread.contact.uf ? `/${thread.contact.uf}` : ""}`
                   : null,
                 t("contact.channel"),
-                t("contact.since", { day: when(thread.contact.since) }),
+                t("contact.since", { day: day(thread.contact.since) }),
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -416,7 +417,11 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                         </span>
                       ) : null}
                       {row.area ? <Chip>{row.area}</Chip> : null}
-                      {row.unread > 0 ? <Chip tone="primary">{t("inbox.unread", { count: row.unread })}</Chip> : null}
+                      {row.unread > 0 ? (
+                        <Chip tone="primary">
+                          {row.unread === 1 ? t("inbox.unread_one") : t("inbox.unread", { count: row.unread })}
+                        </Chip>
+                      ) : null}
                     </span>
                   </Link>
                 </li>

@@ -401,5 +401,6 @@
   "contact.since": "no cadastro desde {day}",
   "contact.no_lawyer": "sem advogado responsável",
   "contact.no_cases": "Nenhum caso no escritório.",
-  "contact.unknown": "Ainda sem cadastro: o assistente cadastra a pessoa quando abre um caso para ela."
+  "contact.unknown": "Ainda sem cadastro: o assistente cadastra a pessoa quando abre um caso para ela.",
+  "inbox.unread_one": "1 nova"
 }

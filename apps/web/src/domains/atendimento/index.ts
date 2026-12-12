@@ -58,6 +58,7 @@ export {
 export {
   assistantWho,
   meetingLine,
+  day as atendimentoDay,
   has as atendimentoHas,
   hour as atendimentoHour,
   phone as atendimentoPhone,
