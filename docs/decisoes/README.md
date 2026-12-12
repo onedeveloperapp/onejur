@@ -67,3 +67,4 @@ arquivo nunca muda. Depois, `npm run decisoes` refaz este índice; `npm run harn
 | 2026-12-10 | [As regras de engenharia da reconstrução](2026-12-10-regras-de-engenharia-da-reconstrucao.md) | em vigor |
 | 2026-12-10 | [O segundo fator é obrigatório para todas as pessoas de um escritório](2026-12-10-segundo-fator-obrigatorio.md) | em vigor |
 | 2026-12-10 | [A visita de suporte a uma agência pede a autorização dela](2026-12-10-visita-a-agencia.md) | em vigor |
+| 2026-12-12 | [Os avisos do processo fora da janela de 24 horas](2026-12-12-avisos-fora-da-janela.md) | em vigor |

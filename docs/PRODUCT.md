@@ -102,6 +102,7 @@ As decisões valem como o dono as tomou, e a reconstrução as leva com o nome t
 | 2026-12-10 | [A visita de suporte a uma agência pede a autorização dela](decisoes/2026-12-10-visita-a-agencia.md) |
 | 2026-12-10 | [O operador só lê o conteúdo de um escritório numa visita autorizada](decisoes/2026-12-10-operador-so-le-em-visita.md) |
 | 2026-12-10 | [Dados de teste só se apagam num escritório de teste](decisoes/2026-12-10-dados-de-teste.md) |
+| 2026-12-12 | [Os avisos do processo fora da janela de 24 horas](decisoes/2026-12-12-avisos-fora-da-janela.md) |
 
 **Regras de produto que valem em tudo**
 
