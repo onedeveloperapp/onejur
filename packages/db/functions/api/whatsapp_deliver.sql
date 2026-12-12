@@ -76,6 +76,9 @@ begin
             and exists (select 1 from msg.conversation_flow w where w.conversation_id = c.id and w.paper_asked is not null) then
         -- A file that answers the document OneJur asked: the documents' own word answers it, not the turn (AT-040).
         null;
+      elsif e ->> 'kind' = 'text' and private.paper_not_have(c.id, e ->> 'body') then
+        -- "Não tenho" to a document the client may not have: the case goes on without it, and the next is asked.
+        null;
       else
         perform private.turn_due(c.id);
         -- A client who writes wakes the links of their cases still owed (AT-047), a moment after the turn's answer.

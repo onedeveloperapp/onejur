@@ -41,4 +41,25 @@ describe("the word about documents", () => {
     );
     expect(paperWords({ received: null, next: null })).toBeNull();
   });
+
+  it("asks the ones the client may not have last, and goes on without one", () => {
+    expect(
+      paperWords({
+        received: { name: null, kind: "address_proof" },
+        next: {
+          need_id: "n",
+          name: "Comprovante de gastos",
+          kind: "other",
+          refused: null,
+          whose: null,
+          essential: false,
+        },
+      }),
+    ).toBe(
+      'Recebi o comprovante de residência. Se você tiver o documento Comprovante de gastos, mande também, em foto ou PDF, por aqui mesmo. Se não tiver, responda "não tenho".',
+    );
+    expect(paperWords({ received: null, notHave: true, next: null })).toBe(
+      "Tudo bem, o caso segue sem esse documento. Era o que faltava por enquanto. O escritório confere e avisa você por aqui.",
+    );
+  });
 });

@@ -2733,3 +2733,29 @@ AT-042: o OneJur confere com o cliente, pelo WhatsApp, o que leu dos documentos,
   aceita.
 
 Testes: pgTAP `msg/conferencia_dos_dados.sql` (11), os passos (`data-check.test.ts`, 8), os testes vizinhos de novo.
+
+Passeio de 12/12 (`f4s-viva.mjs`, 5 de 5, nenhum erro nas páginas), no projeto de desenvolvimento, com o build de
+produção e o trabalhador do VPS: num caso com os documentos aceitos, a cliente escreve; o OneJur mostra o nome, o CPF,
+o nascimento e o endereço lidos; ela confirma e responde a nacionalidade, o estado civil e a profissão, um de cada vez;
+o cadastro os guarda e fica conferido. O primeiro passeio achou dois defeitos, corrigidos em a923876: a resposta
+rápida se perdia, porque a hora que a Meta manda vem em segundos inteiros e parecia anterior ao passo (a resposta é
+lida pela hora em que o OneJur a recebeu), e uma resposta do turno começado antes entrou no meio dos passos (o turno
+não escreve enquanto a conferência espera). A primeira frase ficou "Joana, confira os dados que li nos seus
+documentos".
+
+## F4, os documentos dispensáveis pela conversa, 2026-12-12
+
+CA-037 na conversa: depois dos documentos essenciais, o OneJur pede, um de cada vez, os que o cliente pode não ter, e
+diz que "não tenho" responde.
+
+- **A ordem** (`private.papers_owed`): os essenciais primeiro, depois os dispensáveis, cada grupo com o recusado na
+  frente. A conferência dos dados (AT-042) começa quando nenhum dos dois é mais devido.
+- **O pedido**: "Se você tiver o documento ..., mande também, em foto ou PDF, por aqui mesmo. Se não tiver, responda
+  "não tenho"."
+- **"Não tenho"** (`private.paper_not_have`, chamado na chegada da mensagem): só para o documento dispensável pedido,
+  ainda devido ou recusado, e só para uma resposta que diz isso; o caso segue sem ele, como quando o cliente diz no
+  link, com o registro em nome do cliente; o turno não responde; o OneJur diz "Tudo bem, o caso segue sem esse
+  documento" e pede o próximo, ou diz que era o que faltava. As mesmas palavras nunca dispensam um essencial: aí o
+  turno responde.
+
+Testes: pgTAP `msg/dispensaveis_na_conversa.sql` (9), as palavras (`papers.test.ts`, 4), os testes vizinhos de novo.

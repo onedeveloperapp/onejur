@@ -470,7 +470,7 @@
   "sim.file": "Arquivo (foto ou PDF), com a mensagem acima como legenda",
   "sim.send_file": "Mandar o arquivo",
   "sim.a_file": "[arquivo]",
-  "check.summary": "Confira os seus dados, {name}, que li nos documentos:",
+  "check.summary": "{name}, confira os dados que li nos seus documentos:",
   "check.line.name": "Nome: {value}",
   "check.line.cpf": "CPF: {value}",
   "check.line.birth": "Nascimento: {value}",
@@ -496,5 +496,9 @@
   "check.ask.profession": "Qual é a sua profissão?",
   "check.done": "Obrigado, {name}. Os seus dados estão completos.",
   "check.address_person": "Certo. Uma pessoa do escritório vai conferir o endereço com você por aqui.",
-  "check.call_address": "A pessoa quer corrigir o endereço lido do comprovante: confira com ela."
+  "check.call_address": "A pessoa quer corrigir o endereço lido do comprovante: confira com ela.",
+  "paper.ask_optional": "Se você tiver {document}, mande também, em foto ou PDF, por aqui mesmo.",
+  "paper.ask_optional_of": "Se você tiver {document} de {name}, mande também, em foto ou PDF, por aqui mesmo.",
+  "paper.optional_tail": "Se não tiver, responda \"não tenho\".",
+  "paper.not_have": "Tudo bem, o caso segue sem esse documento."
 }
