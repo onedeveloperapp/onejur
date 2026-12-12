@@ -2423,3 +2423,13 @@ O que está:
   com as fatias delas.
 
 Testes: pgTAP `msg/atendente.sql` (20), `msg/turno.sql` (27), as regras da indicação (7), a costura das portas.
+
+Passeio de 12/12 (`f4g-viva.mjs`, 9 de 9, nenhum erro nas páginas): de Atendimento, a página Atendente diz quem
+responde, em que número e quantas áreas e colegas; a sócia dá o nome Clara, e o perfil mostra a frase com que ele se
+apresenta; em Áreas e colegas, sem colega, o cartão diz que a pessoa vai à equipe; o formulário só oferece áreas que o
+escritório não atende; sem a palavra de que o colega sabe, nada se guarda e o que foi digitado fica; com ela, a colega
+entra na lista com a OAB, a cidade, o telefone e a área; um advogado lê a página no celular e não muda nada. A indicação
+no turno está no pgTAP, porque a IA de reserva não lê área. O passeio pediu três ajustes, feitos no mesmo dia: a área
+de um módulo (Direito do Passageiro) aparecia entre as dos colegas para um escritório sem o módulo, contra a regra do
+dono de 2026-12-05, e saiu da página, do formulário e do turno; as contagens no singular; e os botões de cada colega
+alinhados.

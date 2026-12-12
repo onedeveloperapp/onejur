@@ -94,7 +94,7 @@ export function ColleagueForm({
   };
   if (open === false) {
     return (
-      <Button size="sm" variant={colleague ? "text" : "outline"} className="self-start" onClick={() => setOpen(true)}>
+      <Button variant={colleague ? "text" : "outline"} className="self-start" onClick={() => setOpen(true)}>
         {colleague ? words.edit : words.add}
       </Button>
     );

@@ -231,7 +231,6 @@
   "attendant.unnamed": "Sem nome: {who}",
   "attendant.number": "Atende no {phone}.",
   "attendant.no_number": "O WhatsApp do escritório ainda não está ligado.",
-  "attendant.counts": "{areas} áreas atendidas · {colleagues} colegas para indicar",
   "attendant.tabs": "Partes do atendente",
   "attendant.tab.perfil": "Perfil",
   "attendant.tab.areas": "Áreas e colegas",
@@ -276,5 +275,9 @@
   "error.area_served": "O escritório atende essa área: o assistente não indica colegas nela.",
   "error.law_area_unknown": "Essa área não existe mais.",
   "error.colleague_not_found": "Esse colega não está mais na lista.",
-  "attendant.colleague_referrals_one": "1 indicação"
+  "attendant.colleague_referrals_one": "1 indicação",
+  "attendant.areas_one": "1 área atendida",
+  "attendant.areas_many": "{count} áreas atendidas",
+  "attendant.colleagues_one": "1 colega para indicar",
+  "attendant.colleagues_many": "{count} colegas para indicar"
 }

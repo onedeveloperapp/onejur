@@ -119,7 +119,14 @@ export default async function AttendantPage({
             )}
           </span>
           <span className="text-text-muted text-sm">
-            {t("attendant.counts", { areas: view.served.length, colleagues: view.colleagues.length })}
+            {[
+              view.served.length === 1
+                ? t("attendant.areas_one")
+                : t("attendant.areas_many", { count: view.served.length }),
+              view.colleagues.length === 1
+                ? t("attendant.colleagues_one")
+                : t("attendant.colleagues_many", { count: view.colleagues.length }),
+            ].join(" · ")}
           </span>
         </div>
       </Card>
