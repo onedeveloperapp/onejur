@@ -2540,3 +2540,10 @@ pela triagem do roteiro antes do caso.
 Testes: pgTAP `msg/triagem.sql` (7), a máquina da triagem (`triage.test.ts`, 4).
 
 Fica para depois: a dúvida no meio respondida pelas respostas do próprio roteiro (hoje uma pessoa responde).
+
+Passeio de 12/12 (`f4k-viva.mjs`, 5 de 5, nenhum erro nas páginas): a leitura do assunto que começa a triagem está no
+pgTAP e no teste de unidade, porque a IA de reserva não lê área; no passeio, a triagem fica começada como o turno a
+escreve. A cliente responde pelo número no simulador: o tipo de caso, a pergunta do roteiro, o nome completo e "1" para
+seguir; os turnos do trabalhador seguem a tabela do escritório sem a IA, o caso da área abre com o tipo e a versão do
+roteiro para o nome dado, e a cliente recebe o link, tudo no nome do escritório. O passeio pediu um ajuste, feito no
+mesmo dia: um endereço longo saía do balão da mensagem, no simulador e no atendimento.

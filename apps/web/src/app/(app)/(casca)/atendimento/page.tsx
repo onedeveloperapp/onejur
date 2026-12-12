@@ -93,7 +93,7 @@ function Message({ message }: { message: ThreadMessage }) {
     <li className={cn("flex flex-col gap-0.5", mine ? "items-end" : "items-start")}>
       <span
         className={cn(
-          "max-w-[85%] rounded-xl px-3 py-2 text-sm whitespace-pre-line",
+          "max-w-[85%] rounded-xl px-3 py-2 text-sm [overflow-wrap:anywhere] whitespace-pre-line",
           mine ? "bg-primary-tint text-text-primary" : "bg-grey-50 text-text-primary",
         )}
       >
@@ -187,7 +187,7 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
             <Message key={item.message.id} message={item.message} />
           ) : (
             <li key={item.note.id} className="flex flex-col items-center gap-0.5">
-              <span className="bg-warning-tint text-text-primary max-w-[85%] rounded-xl px-3 py-2 text-sm whitespace-pre-line">
+              <span className="bg-warning-tint text-text-primary max-w-[85%] rounded-xl px-3 py-2 text-sm [overflow-wrap:anywhere] whitespace-pre-line">
                 {item.note.body}
               </span>
               <span className="text-text-muted text-xs">

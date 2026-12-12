@@ -53,7 +53,7 @@ export default async function WhatsappSimulatorPage({
             {view.messages.map((message, index) => (
               <li key={index} className={`flex flex-col ${message.direction === "in" ? "items-end" : "items-start"}`}>
                 <span
-                  className={`max-w-[85%] rounded-xl px-3 py-2 text-sm whitespace-pre-line ${message.direction === "in" ? "bg-primary-tint" : "bg-grey-50"}`}
+                  className={`max-w-[85%] rounded-xl px-3 py-2 text-sm [overflow-wrap:anywhere] whitespace-pre-line ${message.direction === "in" ? "bg-primary-tint" : "bg-grey-50"}`}
                 >
                   {message.body ?? ""}
                 </span>
