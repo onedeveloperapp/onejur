@@ -122,6 +122,8 @@ export async function triageAnswer(
     treatment: Treatment;
     said: string;
     messages: { de: string; texto: string }[];
+    /** The firm's words for "Agora não", or the platform's. */
+    notNow?: string;
   },
 ): Promise<TriageStep> {
   const { state, area, treatment, said } = input;
@@ -155,7 +157,7 @@ export async function triageAnswer(
     if (chosen.key === "2") {
       return { reply: calledText(treatment), state: null, callTeam: t("triage.call_doubts", { area: area.nome }) };
     }
-    return { reply: t("triage.not_now"), state: null };
+    return { reply: input.notNow ?? t("triage.not_now"), state: null };
   }
 
   // A question of the script, or the kind of case.
