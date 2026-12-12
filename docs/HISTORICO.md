@@ -2045,3 +2045,12 @@ Testes: pgTAP `cases/pessoas.sql` (37), a costura das portas.
 
 Fica para depois, anotado: "E agora?" com os passos dos módulos que o escritório tem (CA-095, com os módulos em F13),
 dizer no link que não quer marketing (CA-099, com o link), e os segmentos que deixam de fora quem recusou (F12).
+
+Passeio de 11/12, no projeto de desenvolvimento, com o build de produção (`f3e2-viva.mjs`, 15 de 15, nenhum erro nas
+páginas): o Adicionar do topo abre "Nova pessoa" no painel ao lado, começando pela identidade e pelo comprovante, sem
+área e sem observação; preenchida à mão, a pessoa entra como contato, com o WhatsApp como se lê, e a página diz o
+passo seguinte; a trilha guarda só que ela era nova. O CPF de uma cliente que o escritório já tem leva à página dela,
+que diz que ela já estava no cadastro: o nome digitado não troca o dela, o e-mail que faltava entra, e ninguém novo é
+cadastrado. Registrado que ela não quer marketing, por telefone, a página diz desde quando, como e quem registrou, e
+que os avisos dos casos continuam; voltar a receber desfaz, e as duas coisas estão na trilha. "Abrir um caso à mão"
+abre o próprio painel, as configurações não têm o Adicionar, e "Nova pessoa" cabe no celular.
