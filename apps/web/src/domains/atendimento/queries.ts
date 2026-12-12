@@ -146,3 +146,38 @@ export async function readWhatsappSimulator(phoneNumberId: string, waId: string)
   );
   return row?.t ?? null;
 }
+
+export interface TeamRoom {
+  id: string;
+  name: string;
+  archived: boolean;
+  archive_reason: string | null;
+  in: boolean;
+  members: string[] | null;
+  waiting: number;
+  last_at: string | null;
+}
+
+export interface RoomsView {
+  manages: boolean;
+  people: { id: string; name: string }[];
+  rooms: TeamRoom[];
+  room: {
+    id: string;
+    name: string;
+    archived: boolean;
+    messages: { id: string; body: string; at: string; mine: boolean; by: string | null }[];
+  } | null;
+}
+
+/** The team's rooms the reader sees and, when one is chosen and they are in it, its messages. */
+export async function readRooms(
+  claims: Claims,
+  room: string | null,
+): Promise<{ viewer: Viewer; view: RoomsView | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: RoomsView | null }[]>`select api.rooms_view(${room}::uuid) as v`] as const,
+  );
+  return { viewer, view: results[0][0]?.v ?? null };
+}

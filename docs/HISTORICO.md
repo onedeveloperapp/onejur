@@ -2315,3 +2315,16 @@ Passeio de 12/12 (`f4c-viva.mjs`, 13 de 13, nenhum erro nas páginas): com o sim
 Respostas prontas começa dizendo para que servem, e a sócia guarda "/horario"; na conversa, a nota interna diz que nunca
 vai ao cliente, fica na conversa em outra cor com quem a escreveu e não sai; em Responder, "/hor" mostra a resposta
 pronta, que entra no campo e sai como resposta.
+
+## F4, as salas da equipe (0063), 2026-12-12
+
+O que está:
+
+- **As salas** (`msg.team_rooms`, `team_room_members`, `team_room_messages`, `0063_as_salas_da_equipe`): conversas da
+  equipe fora de um cliente; quem administra o escritório e os sócios criam, mudam o nome, escolhem quem está, arquivam
+  com motivo e trazem de volta; só quem está lê e escreve; a sala arquivada guarda as mensagens e não recebe novas; quem
+  sai do escritório sai das salas (gatilho em `core.memberships`); o @ avisa no sino quem está na sala; cada pessoa tem
+  a sua última leitura e conta o que espera por ela.
+- **A tela** `/atendimento/salas` (com `?sala=`), a partir de Atendimento.
+
+Testes: pgTAP `msg/salas.sql` (17), a costura das portas.

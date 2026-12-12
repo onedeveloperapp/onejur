@@ -137,3 +137,38 @@ export const removeQuickReply = action(z.object({ id: z.uuid() }), async (input,
   const [row] = await tx<{ done: boolean }[]>`select api.quick_reply_remove(${input.id}::uuid) as done`;
   return { done: row?.done === true };
 });
+
+/** A room of the team created, or renamed with who is in (AT-055). */
+export const saveRoom = action(
+  z.object({ room: z.uuid().nullable(), name: z.string().trim().max(60), members: z.array(z.uuid()).max(100) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.room_save(${input.room}::uuid, ${input.name}, ${input.members}::uuid[]) as id`;
+    return { id: row!.id };
+  },
+);
+
+/** A room archived with why, or brought back (AT-055). */
+export const archiveRoom = action(
+  z.object({ room: z.uuid(), archive: z.boolean(), reason: z.string().trim().max(300).optional().default("") }),
+  async (input, { tx }) => {
+    await tx`select api.room_archive(${input.room}::uuid, ${input.archive}, ${input.reason || null})`;
+    return null;
+  },
+);
+
+/** A person in a room writes in it, citing people of the room (AT-055). */
+export const postInRoom = action(
+  z.object({ room: z.uuid(), body: z.string().trim().max(4000), mentions: z.array(z.uuid()).max(20) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.room_post(${input.room}::uuid, ${input.body}, ${input.mentions}::uuid[]) as id`;
+    return { id: row!.id };
+  },
+);
+
+/** A person read a room up to now (AT-055). */
+export const readRoom = action(z.object({ room: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.room_read(${input.room}::uuid)`;
+  return null;
+});

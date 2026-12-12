@@ -154,6 +154,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('cases.order_answered', array['client'], 'Confirmou a ordem dos fatos do caso, ou disse o que está errado nela.'),
   ('msg.quick_reply_saved', array['person'], 'Guardou uma resposta pronta do escritório.'),
   ('msg.quick_reply_removed', array['person'], 'Tirou uma resposta pronta do escritório.'),
+  ('msg.room_saved', array['person'], 'Criou ou mudou uma sala da equipe.'),
+  ('msg.room_archived', array['person'], 'Arquivou uma sala da equipe, ou a trouxe de volta.'),
   ('msg.number_connected', array['person'], 'Ligou o WhatsApp do escritório.'),
   ('msg.number_disconnected', array['person'], 'Desligou o WhatsApp do escritório.'),
   ('cases.import_started', array['person'], 'Começou a importar a carteira de uma planilha.'),

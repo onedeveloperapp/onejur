@@ -66,3 +66,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0060 | onejur | o whatsapp do escritorio | 2026-12-11 |
 | 0061 | onejur | o turno do onejur | 2026-12-12 |
 | 0062 | onejur | as notas e as respostas prontas | 2026-12-12 |
+| 0063 | onejur | as salas da equipe | 2026-12-12 |

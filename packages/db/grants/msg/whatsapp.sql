@@ -25,3 +25,10 @@ grant execute on function api.note_add(uuid, text, uuid[]) to authenticated;
 grant execute on function api.quick_reply_save(uuid, text, text) to authenticated;
 grant execute on function api.quick_reply_remove(uuid) to authenticated;
 grant execute on function api.quick_replies() to authenticated;
+-- The team's rooms (parity AT-055): managed by who manages the firm or a sócio, read and written by who is in.
+grant select on msg.team_rooms, msg.team_room_members, msg.team_room_messages to authenticated;
+grant execute on function api.room_save(uuid, text, uuid[]) to authenticated;
+grant execute on function api.room_archive(uuid, boolean, text) to authenticated;
+grant execute on function api.room_post(uuid, text, uuid[]) to authenticated;
+grant execute on function api.rooms_view(uuid) to authenticated;
+grant execute on function api.room_read(uuid) to authenticated;

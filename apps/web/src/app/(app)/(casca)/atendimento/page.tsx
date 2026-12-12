@@ -191,7 +191,17 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const params = await searchParams;
   const view = (INBOX_VIEWS as readonly string[]).includes(one(params.ver)) ? (one(params.ver) as InboxView) : "todas";
   const open = UUID.test(one(params.c)) ? one(params.c) : null;
-  const header = <PageHeader title={t("inbox.title")} hint={t("inbox.hint")} />;
+  const header = (
+    <PageHeader
+      title={t("inbox.title")}
+      hint={t("inbox.hint")}
+      aside={
+        <Link href="/atendimento/salas" className="text-primary text-sm font-semibold">
+          {t("rooms.link")}
+        </Link>
+      }
+    />
+  );
   const claims = await currentClaims();
   if (!claims) return null;
   const read = await readInbox(claims, view, 1, open).catch(() => null);

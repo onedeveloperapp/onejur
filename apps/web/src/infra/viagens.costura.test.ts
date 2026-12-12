@@ -1720,6 +1720,40 @@ const CALLS: Record<string, Call> = {
       expect(done.ok).toBe(true);
     },
   },
+  "atendimento.readRooms": { kind: "loader", run: (d, who) => fn(d, "atendimento.readRooms")(who, randomUUID()) },
+  "atendimento.saveRoom": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.saveRoom")({ room: randomUUID(), name: "Viagens", members: [] })) as {
+        ok: boolean;
+      };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "atendimento.archiveRoom": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.archiveRoom")({ room: randomUUID(), archive: false })) as { ok: boolean };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "atendimento.postInRoom": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.postInRoom")({ room: randomUUID(), body: "Oi", mentions: [] })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "room_not_found" });
+    },
+  },
+  "atendimento.readRoom": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.readRoom")({ room: randomUUID() })) as { ok: boolean };
+      expect(done.ok).toBe(true);
+    },
+  },
   "atendimento.atendimentoWords": none("atendimento.atendimentoWords", "inbox.title"),
   "atendimento.atendimentoHas": none("atendimento.atendimentoHas", "inbox.title"),
   "atendimento.atendimentoRefusals": none("atendimento.atendimentoRefusals", ["window_closed"]),
