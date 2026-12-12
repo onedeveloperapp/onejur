@@ -2366,3 +2366,12 @@ Testes: pgTAP `msg/avisos_do_processo.sql` (24), as palavras (`notice.test.ts`),
 Fica para depois: os avisos de audiência e de protocolo, com os fatos de F6; o andamento a cada 15 dias, com os
 andamentos; o alerta contra o golpe, com a D18 e o financeiro; os modelos aprovados pela Meta, com o app; parar os avisos
 pelo link do cliente ou pedindo ao escritório.
+
+Passeio de 12/12, no projeto de desenvolvimento, com o build de produção e o trabalhador do VPS (`f4e-viva.mjs`, 12 de
+12, nenhum erro nas páginas): com o simulador ligado, Conexões diz que os avisos só vão nas 24 horas até o aceite do
+risco; num caso de teste de uma cliente inventada com o documento de identidade recusado, o cartão "Avisos ao cliente"
+diz o aviso devido e que ele espera o aceite, com o caminho para Conexões; a sócia lê o risco inteiro e aceita, e
+Conexões diz quem aceitou; o trabalhador escreve o aviso e o manda pelo simulador, e o celular da cliente o mostra no
+nome do escritório, com o motivo e o SAIR, sem o nome da plataforma; o caso diz que foi, abre o texto no lugar e diz
+quando vai o segundo aviso; a cliente responde SAIR, e o caso diz que ela parou os avisos; o aviso é mensagem do
+assistente na conversa; a página do caso cabe no celular.
