@@ -21,6 +21,10 @@ as $$
     'cases', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'number', k.number) order by k.number)
                        from cases.parties x join cases.cases k on k.id = x.case_id
                        where x.person_id = c.person_id), '[]'::jsonb),
+    'notes', coalesce((select jsonb_agg(jsonb_build_object(
+                         'id', n.id, 'body', n.body, 'at', n.created_at,
+                         'by', (select b.display_name from core.profiles b where b.id = n.author)) order by n.created_at)
+                       from msg.notes n where n.conversation_id = c.id), '[]'::jsonb),
     'messages', coalesce((select jsonb_agg(x.m order by x.at) from (
         select coalesce(m.wa_at, m.created_at) as at,
                jsonb_build_object('id', m.id, 'direction', m.direction, 'author', m.author, 'kind', m.kind,

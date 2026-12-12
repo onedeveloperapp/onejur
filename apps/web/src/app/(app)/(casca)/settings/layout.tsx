@@ -9,6 +9,7 @@ import { billingWords } from "../../../../domains/escritorio/index.ts";
 import { iaWords } from "../../../../domains/ia/index.ts";
 import { identityWords as t } from "../../../../domains/identidade/index.ts";
 import { NavLink } from "../../../../ui/nav-link.tsx";
+import { atendimentoWords } from "../../../../domains/atendimento/index.ts";
 
 const GROUPS = [
   {
@@ -28,6 +29,7 @@ const GROUPS = [
       { href: "/settings/plano", label: billingWords("plan.title") },
       { href: "/settings/modulos", label: billingWords("modules.title") },
       { href: "/settings/conexoes", label: t("settings.connections") },
+      { href: "/settings/mensagens", label: atendimentoWords("quick.title") },
       { href: "/settings/autonomia", label: iaWords("autonomy.title") },
       { href: "/settings/suporte", label: t("settings.support") },
     ],

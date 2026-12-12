@@ -16,6 +16,7 @@ import {
   readInbox,
   type ConversationRow,
   type InboxView,
+  type QuickReplies,
   type Thread,
   type ThreadMessage,
 } from "../../../../domains/atendimento/index.ts";
@@ -82,7 +83,14 @@ function Message({ message }: { message: ThreadMessage }) {
   );
 }
 
-function Conversation({ view, thread }: { view: InboxView; thread: Thread }) {
+type Item =
+  { kind: "message"; at: string; message: ThreadMessage } | { kind: "note"; at: string; note: Thread["notes"][number] };
+
+function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread; quick: QuickReplies | null }) {
+  const items: Item[] = [
+    ...thread.messages.map((message): Item => ({ kind: "message", at: message.at, message })),
+    ...thread.notes.map((note): Item => ({ kind: "note", at: note.at, note })),
+  ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const name = thread.name ?? phone(thread.wa_id);
   const open = thread.window_until !== null && thread.number_active;
   return (
@@ -117,9 +125,20 @@ function Conversation({ view, thread }: { view: InboxView; thread: Thread }) {
         </p>
       ) : null}
       <ol className="flex flex-1 flex-col gap-3 py-2">
-        {thread.messages.map((message) => (
-          <Message key={message.id} message={message} />
-        ))}
+        {items.map((item) =>
+          item.kind === "message" ? (
+            <Message key={item.message.id} message={item.message} />
+          ) : (
+            <li key={item.note.id} className="flex flex-col items-center gap-0.5">
+              <span className="bg-warning-tint text-text-primary max-w-[85%] rounded-xl px-3 py-2 text-sm whitespace-pre-line">
+                {item.note.body}
+              </span>
+              <span className="text-text-muted text-xs">
+                {t("inbox.note_by", { name: item.note.by ?? t("inbox.holder.person_unknown") })} · {hour(item.note.at)}
+              </span>
+            </li>
+          ),
+        )}
       </ol>
       <p className="text-text-muted text-xs">
         {open && thread.window_until
@@ -136,6 +155,8 @@ function Conversation({ view, thread }: { view: InboxView; thread: Thread }) {
         key={thread.draft?.at ?? thread.id}
         draft={thread.draft?.text ?? null}
         unread={thread.unread}
+        replies={quick?.replies ?? []}
+        people={quick?.people ?? []}
         conversation={thread.id}
         canWrite={open}
         holder={thread.holder}
@@ -146,12 +167,19 @@ function Conversation({ view, thread }: { view: InboxView; thread: Thread }) {
           sending: t("inbox.sending"),
           take: t("inbox.take"),
           giveBack: t("inbox.give_back"),
+          reply: t("inbox.mode.reply"),
+          note: t("inbox.mode.note"),
+          noteHint: t("inbox.note_hint"),
+          noteSend: t("inbox.note_send"),
+          cite: t("inbox.note_cite"),
+          quickHint: t("inbox.quick_hint"),
           failed: t("error.failed"),
           errors: atendimentoRefusals([
             "window_closed",
             "message_invalid",
             "conversation_not_found",
             "number_disconnected",
+            "note_invalid",
           ]),
         }}
       />
@@ -175,7 +203,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       </>
     );
   }
-  const { whatsapp, rows, thread } = read;
+  const { whatsapp, rows, thread, quick } = read;
   if (!whatsapp?.number || (whatsapp.number.state !== "active" && rows.length === 0)) {
     return (
       <>
@@ -256,7 +284,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           )}
         </Card>
         {thread ? (
-          <Conversation view={view} thread={thread} />
+          <Conversation view={view} thread={thread} quick={quick} />
         ) : (
           <Card className="hidden min-h-[28rem] items-center justify-center lg:flex">
             <p className="text-text-muted text-sm">{t("inbox.pick")}</p>

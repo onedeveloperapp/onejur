@@ -70,7 +70,24 @@ export interface Thread {
   draft: { text: string; at: string; why: "approval" | "publicity" | null } | null;
   /** The cases of the person, once the conversation knows them. */
   cases: { id: string; number: number }[];
+  /** The team's notes, never sent. */
+  notes: { id: string; body: string; at: string; by: string | null }[];
   messages: ThreadMessage[];
+}
+
+export interface QuickReplies {
+  replies: { id: string; shortcut: string; body: string }[];
+  /** The people of the firm a note may cite. */
+  people: { id: string; name: string }[];
+}
+
+/** The firm's ready answers and the people a note may cite. */
+export async function readQuickReplies(claims: Claims): Promise<{ viewer: Viewer; quick: QuickReplies | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ q: QuickReplies | null }[]>`select api.quick_replies() as q`] as const,
+  );
+  return { viewer, quick: results[0][0]?.q ?? null };
 }
 
 /** The firm's WhatsApp, for Conexões. */
@@ -88,7 +105,13 @@ export async function readInbox(
   view: InboxView,
   page: number,
   open: string | null,
-): Promise<{ viewer: Viewer; whatsapp: WhatsAppView | null; rows: ConversationRow[]; thread: Thread | null }> {
+): Promise<{
+  viewer: Viewer;
+  whatsapp: WhatsAppView | null;
+  rows: ConversationRow[];
+  thread: Thread | null;
+  quick: QuickReplies | null;
+}> {
   const { viewer, results } = await read(
     claims,
     (tx) =>
@@ -96,9 +119,16 @@ export async function readInbox(
         tx<{ v: WhatsAppView | null }[]>`select api.whatsapp_view() as v`,
         tx<ConversationRow[]>`select * from api.conversations_list(${view}, ${page})`,
         tx<{ t: Thread | null }[]>`select api.conversation_thread(${open}::uuid) as t`,
+        tx<{ q: QuickReplies | null }[]>`select api.quick_replies() as q`,
       ] as const,
   );
-  return { viewer, whatsapp: results[0][0]?.v ?? null, rows: [...results[1]], thread: results[2][0]?.t ?? null };
+  return {
+    viewer,
+    whatsapp: results[0][0]?.v ?? null,
+    rows: [...results[1]],
+    thread: results[2][0]?.t ?? null,
+    quick: results[3][0]?.q ?? null,
+  };
 }
 
 export interface SimulatorThread {

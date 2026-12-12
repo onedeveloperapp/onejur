@@ -1,11 +1,14 @@
 "use client";
 
-// Writing in a conversation (parity AT-013, AT-020): what is typed stays when the database refuses (the window that
-// closed, a number disconnected); sending takes the conversation from OneJur. "Assumir" and "Devolver" say who answers.
+// Writing in a conversation (parity AT-013, AT-020, AT-050, AT-056): an answer to the client, or a note for the team
+// alone, which may tell people of the firm; "/" calls the firm's ready answers by their shortcut. What is typed stays
+// when the database refuses (the window that closed, a number disconnected); an answer takes the conversation from
+// OneJur, unless it is OneJur's own answer that waited for "Enviar". "Assumir" and "Devolver" say who answers.
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
-import { holdAction, sendMessageAction } from "./actions.ts";
+import { cn } from "../../../../ui/cn.ts";
+import { holdAction, noteAction, sendMessageAction } from "./actions.ts";
 
 export interface ComposerWords {
   write: string;
@@ -13,6 +16,12 @@ export interface ComposerWords {
   sending: string;
   take: string;
   giveBack: string;
+  reply: string;
+  note: string;
+  noteHint: string;
+  noteSend: string;
+  cite: string;
+  quickHint: string;
   failed: string;
   errors: Record<string, string>;
 }
@@ -24,20 +33,26 @@ export function Composer({
   heldByMe,
   draft,
   unread = 0,
+  replies,
+  people,
   words,
 }: {
-  /** What the person had not read: opening the conversation reads it. */
-  unread?: number;
   conversation: string;
-  /** OneJur's answer that waits for "Enviar": the field opens with it, for the person to send or change. */
-  draft?: string | null;
   canWrite: boolean;
   holder: "onejur" | "person" | "phone";
   heldByMe: boolean;
+  /** OneJur's answer that waits for "Enviar": the field opens with it, for the person to send or change. */
+  draft?: string | null;
+  /** What the person had not read: opening the conversation reads it. */
+  unread?: number;
+  replies: { id: string; shortcut: string; body: string }[];
+  people: { id: string; name: string }[];
   words: ComposerWords;
 }) {
   const router = useRouter();
+  const [mode, setMode] = useState<"reply" | "note">(canWrite ? "reply" : "note");
   const [text, setText] = useState(draft ?? "");
+  const [cited, setCited] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [, start] = useTransition();
@@ -47,14 +62,21 @@ export function Composer({
     if (unread > 0) void holdAction(conversation, "read").then(() => router.refresh());
   }, [conversation, unread, router]);
 
+  const asked = mode === "reply" && text.startsWith("/") ? text.slice(1).toLowerCase() : null;
+  const matches = asked === null ? [] : replies.filter((reply) => reply.shortcut.startsWith(asked)).slice(0, 6);
+
   const send = async () => {
     setBusy(true);
     setSaid(null);
-    const done = await sendMessageAction(conversation, text).catch(() => null);
+    const done =
+      mode === "reply"
+        ? await sendMessageAction(conversation, text).catch(() => null)
+        : await noteAction(conversation, text, cited).catch(() => null);
     setBusy(false);
     if (!done) return setSaid(words.failed);
     if (!done.ok) return setSaid(words.errors[done.code] ?? words.failed);
     setText("");
+    setCited([]);
     start(() => router.refresh());
   };
 
@@ -69,23 +91,83 @@ export function Composer({
 
   return (
     <div className="border-grey-100 flex flex-col gap-2 border-t pt-3">
-      {canWrite ? (
-        <div className="flex items-end gap-2">
-          <label className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="sr-only">{words.write}</span>
-            <textarea
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              rows={2}
-              maxLength={4096}
-              placeholder={words.write}
-              disabled={busy}
-              className="border-grey-200 bg-background-paper text-text-primary rounded-md border p-2.5 text-sm"
-            />
-          </label>
-          <Button onClick={() => void send()} disabled={busy || text.trim().length === 0}>
-            {busy ? words.sending : words.send}
-          </Button>
+      <div role="tablist" className="flex gap-1">
+        {(["reply", "note"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="tab"
+            aria-selected={mode === m}
+            disabled={m === "reply" && canWrite === false}
+            onClick={() => setMode(m)}
+            className={cn(
+              "rounded-md px-3 py-1.5 text-sm font-semibold disabled:opacity-50",
+              mode === m ? "bg-primary-tint text-text-primary" : "text-text-secondary-dark hover:bg-grey-25",
+            )}
+          >
+            {m === "reply" ? words.reply : words.note}
+          </button>
+        ))}
+      </div>
+      {mode === "note" ? <p className="text-text-muted m-0 text-xs">{words.noteHint}</p> : null}
+      <div className="flex items-end gap-2">
+        <label className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="sr-only">{mode === "reply" ? words.write : words.note}</span>
+          <textarea
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            rows={2}
+            maxLength={mode === "reply" ? 4096 : 4000}
+            placeholder={mode === "reply" ? words.write : words.note}
+            disabled={busy}
+            className={cn(
+              "border-grey-200 text-text-primary rounded-md border p-2.5 text-sm",
+              mode === "note" ? "bg-warning-tint" : "bg-background-paper",
+            )}
+          />
+        </label>
+        <Button onClick={() => void send()} disabled={busy || text.trim().length === 0}>
+          {busy ? words.sending : mode === "reply" ? words.send : words.noteSend}
+        </Button>
+      </div>
+      {matches.length > 0 ? (
+        <ul className="border-grey-100 flex flex-col rounded-md border">
+          {matches.map((reply) => (
+            <li key={reply.id}>
+              <button
+                type="button"
+                onClick={() => setText(reply.body)}
+                className="hover:bg-grey-25 flex w-full flex-col items-start px-3 py-2 text-left text-sm"
+              >
+                <span className="text-text-primary font-semibold">/{reply.shortcut}</span>
+                <span className="text-text-muted truncate">{reply.body}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : mode === "reply" && replies.length > 0 && text.length === 0 ? (
+        <p className="text-text-muted m-0 text-xs">{words.quickHint}</p>
+      ) : null}
+      {mode === "note" && people.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-text-muted text-xs">{words.cite}</span>
+          {people.map((person) => {
+            const on = cited.includes(person.id);
+            return (
+              <button
+                key={person.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setCited(on ? cited.filter((id) => id !== person.id) : [...cited, person.id])}
+                className={cn(
+                  "rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+                  on ? "border-primary bg-primary-tint text-text-primary" : "border-grey-200 text-text-secondary-dark",
+                )}
+              >
+                @{person.name}
+              </button>
+            );
+          })}
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">

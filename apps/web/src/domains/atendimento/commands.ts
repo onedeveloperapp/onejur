@@ -111,3 +111,29 @@ export async function simulateClient(input: {
   const done = await apply("simulator", parseWebhook(payload));
   return done.ok ? { ok: true } : { ok: false, code: done.code };
 }
+
+/** A person of the firm writes a note in a conversation, citing people of the firm (AT-050, AT-056). */
+export const addNote = action(
+  z.object({ conversation: z.uuid(), body: z.string().trim().max(4000), mentions: z.array(z.uuid()).max(20) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.note_add(${input.conversation}::uuid, ${input.body}, ${input.mentions}::uuid[]) as id`;
+    return { id: row!.id };
+  },
+);
+
+/** A ready answer of the firm kept, new or changed (AT-056). */
+export const saveQuickReply = action(
+  z.object({ id: z.uuid().nullable(), shortcut: z.string().trim().max(30), body: z.string().trim().max(4096) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.quick_reply_save(${input.id}::uuid, ${input.shortcut}, ${input.body}) as id`;
+    return { id: row!.id };
+  },
+);
+
+/** A ready answer of the firm removed (AT-056). */
+export const removeQuickReply = action(z.object({ id: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ done: boolean }[]>`select api.quick_reply_remove(${input.id}::uuid) as done`;
+  return { done: row?.done === true };
+});

@@ -1689,6 +1689,37 @@ const CALLS: Record<string, Call> = {
     text: "Oi",
   }),
 
+  "atendimento.readQuickReplies": { kind: "loader", run: (d, who) => fn(d, "atendimento.readQuickReplies")(who) },
+  "atendimento.addNote": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.addNote")({ conversation: randomUUID(), body: "Nota", mentions: [] })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "conversation_not_found" });
+    },
+  },
+  "atendimento.saveQuickReply": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "atendimento.saveQuickReply",
+      )({ id: randomUUID(), shortcut: "viagens", body: "Texto" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "reply_not_found" });
+    },
+  },
+  "atendimento.removeQuickReply": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.removeQuickReply")({ id: randomUUID() })) as { ok: boolean };
+      expect(done.ok).toBe(true);
+    },
+  },
   "atendimento.atendimentoWords": none("atendimento.atendimentoWords", "inbox.title"),
   "atendimento.atendimentoHas": none("atendimento.atendimentoHas", "inbox.title"),
   "atendimento.atendimentoRefusals": none("atendimento.atendimentoRefusals", ["window_closed"]),

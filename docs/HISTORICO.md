@@ -2296,3 +2296,17 @@ celular dela mostra, sem o nome do OneJur; a conversa espera a equipe na linha d
 dizendo por quê; a sócia assume, o que esperava se resolve, e o OneJur não responde mais à nova mensagem dela. A abertura
 do caso pela conversa está no pgTAP, porque a reserva não lê área. O passeio pediu um ajuste, feito no mesmo dia:
 abrir a conversa marca como lido o que era novo.
+
+## F4, as notas da equipe e as respostas prontas (0062), 2026-12-12
+
+O que está:
+
+- **A nota interna** (`msg.notes`, `api.note_add`): no campo da conversa, "Nota interna" ao lado de "Responder"; a nota
+  fica na conversa, em outra cor, só para a equipe, nunca vai ao cliente, e quem ela cita entre as pessoas do
+  escritório é avisado no sino, com o caminho para a conversa.
+- **As respostas prontas** (`msg.quick_replies`, `api.quick_reply_save`, `quick_reply_remove`, `quick_replies`): os
+  textos que o escritório usa sempre, cada um por um atalho do escritório, guardados em Configurações, Respostas
+  prontas (`/settings/mensagens`); na conversa, "/" e o começo do atalho mostram as respostas, e escolher uma põe o
+  texto no campo.
+
+Testes: pgTAP `msg/notas.sql` (13), a costura das portas.
