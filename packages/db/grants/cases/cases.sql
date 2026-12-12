@@ -11,6 +11,8 @@ grant execute on function api.people_list(text, text, int, int) to authenticated
 grant execute on function api.people_counts() to authenticated;
 grant execute on function api.person_page(uuid) to authenticated;
 grant execute on function api.search_everything(text) to authenticated;
+grant execute on function api.save_person(jsonb, jsonb) to authenticated;
+grant execute on function api.set_person_marketing(uuid, boolean, text) to authenticated;
 grant execute on function api.case_top(uuid) to authenticated;
 grant execute on function
   worker.case_facts(uuid),

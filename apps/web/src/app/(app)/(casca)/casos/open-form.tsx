@@ -4,6 +4,7 @@
 // the identity and the proof of address, which OneJur reads; each field it filled says so until somebody writes over
 // it, and what no document gave is typed beside them. With more than one area or module, it asks first what the case
 // is of. Typing everything is the contingency, a quiet button away. What was typed stays when the database refuses.
+// The same form registers a person with no case ("Nova pessoa"), with no area and no note.
 import { useState, useTransition, type ReactNode } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { CepField } from "../../../../ui/cep-field.tsx";
@@ -70,8 +71,19 @@ const ADDRESS_ACTIONS = {
   request: requestAddressAction,
 };
 
-export function OpenForm({ choices, words }: { choices: { value: string; label: string }[]; words: OpenWords }) {
-  const { state, pending, form } = useKeptForm(openCaseAction, { code: null, fields: [] } satisfies OpenState);
+export function OpenForm({
+  choices,
+  words,
+  submit = openCaseAction,
+  kind = "case",
+}: {
+  choices: { value: string; label: string }[];
+  words: OpenWords;
+  /** What the form does: opens a case (the default), or only registers the person (parity CA-095). */
+  submit?: (previous: OpenState, form: FormData) => Promise<OpenState>;
+  kind?: "case" | "person";
+}) {
+  const { state, pending, form } = useKeptForm(submit, { code: null, fields: [] } satisfies OpenState);
   const [values, setValues] = useState<Values>({});
   const [marks, setMarks] = useState<Marks>({});
   // A field drawn again when a reading or the CEP gives it a value: masked fields keep what is typed in them.
@@ -195,7 +207,7 @@ export function OpenForm({ choices, words }: { choices: { value: string; label: 
         }
       }}
     >
-      {choices.length > 1 ? (
+      {kind === "person" ? null : choices.length > 1 ? (
         <SelectField name="area" label={words.area} options={choices} placeholder={words.choose} required />
       ) : (
         <input type="hidden" name="area" value={choices[0]?.value ?? ""} />
@@ -211,7 +223,9 @@ export function OpenForm({ choices, words }: { choices: { value: string; label: 
         )}
         {fields}
       </fieldset>
-      <TextAreaField name="note" label={words.note} hint={words.noteHint} maxLength={2000} rows={3} />
+      {kind === "person" ? null : (
+        <TextAreaField name="note" label={words.note} hint={words.noteHint} maxLength={2000} rows={3} />
+      )}
       <input type="hidden" name="read" value={JSON.stringify(marks)} />
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Button type="submit" className="self-start" disabled={pending || !showFields}>

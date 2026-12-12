@@ -74,8 +74,22 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const page = Math.max(1, Number.parseInt(one(params.pagina), 10) || 1);
   const current = { view, query };
 
+  const newPerson = (
+    <ButtonLink href="/pessoas/nova" variant="outline" size="sm">
+      {t("people.new")}
+    </ButtonLink>
+  );
   const header = (
-    <PageHeader title={t("people.title")} hint={t("people.hint")} aside={<LiveLine words={liveWords()} />} />
+    <PageHeader
+      title={t("people.title")}
+      hint={t("people.hint")}
+      aside={
+        <>
+          <LiveLine words={liveWords()} />
+          {newPerson}
+        </>
+      }
+    />
   );
   const claims = await currentClaims();
   if (!claims) return null;

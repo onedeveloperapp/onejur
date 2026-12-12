@@ -12,8 +12,10 @@ export {
   openCaseFor,
   refreshSignature,
   retryPaper,
+  savePerson,
   sayNotHave,
   sendForSignature,
+  setPersonMarketing,
   startLinkUpload,
   type LinkUpload,
 } from "./commands.ts";

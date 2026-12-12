@@ -28,10 +28,12 @@ import { cn } from "../../../../../ui/cn.ts";
 import { EmptyState } from "../../../../../ui/empty-state.tsx";
 import { LiveLine } from "../../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../../ui/live-words.ts";
+import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { TINT, type Tone } from "../../../../../ui/tone.ts";
 import { say } from "../../../../../ui/words.ts";
 import { STAGE_TONE } from "../stage.ts";
+import { MarketingAct } from "./marketing.tsx";
 import { OpenFor } from "./open-for.tsx";
 
 export const metadata = { title: say("frame.menu.pessoas") };
@@ -101,8 +103,15 @@ async function openUrl(doc: PersonDocument): Promise<string | null> {
   return signed?.ok ? signed.url : null;
 }
 
-export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PersonPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
+  const saved = (await searchParams).cadastro;
   if (!UUID.test(id)) notFound();
   const claims = await currentClaims();
   if (!claims) return null;
@@ -147,6 +156,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           </span>
         </div>
       </div>
+      {saved === "existente" ? <Notice tone="info">{t("person.known")}</Notice> : null}
+      {saved === "novo" ? <Notice tone="success">{t("person.saved")}</Notice> : null}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Card>
           <CardTitle icon={<AddressBookIcon size={22} aria-hidden />} hint={t("person.data_hint")}>
@@ -167,6 +178,40 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               ))}
             </dl>
           )}
+          <div className="border-grey-100 flex flex-col gap-1.5 border-t pt-3">
+            <span className="text-text-muted text-xs">{t("person.marketing")}</span>
+            {person.marketing_off ? (
+              <>
+                <p className="text-text-primary m-0 text-sm">
+                  {t("person.marketing_off", {
+                    day: day(person.marketing_off.at),
+                    how: t(`person.marketing_said.${person.marketing_off.how}` as CasosKey),
+                  })}
+                  {person.marketing_off.by ? ` ${t("person.marketing_off_by", { name: person.marketing_off.by })}` : ""}
+                </p>
+                <p className="text-text-muted m-0 text-xs">{t("person.marketing_notices")}</p>
+              </>
+            ) : (
+              <p className="text-text-primary m-0 text-sm">{t("person.marketing_on")}</p>
+            )}
+            <MarketingAct
+              person={person.id}
+              off={Boolean(person.marketing_off)}
+              words={{
+                register: t("person.marketing_register"),
+                how: t("person.marketing_how"),
+                options: (["phone", "message", "in_person"] as const).map((value) => ({
+                  value,
+                  label: t(`person.marketing_how.${value}`),
+                })),
+                confirm: t("person.marketing_confirm"),
+                back: t("person.marketing_back"),
+                again: t("person.marketing_again"),
+                errors: casesRefusals(["how_required", "person_not_found"]),
+                failed: t("error.failed"),
+              }}
+            />
+          </div>
         </Card>
         <Card>
           <CardTitle icon={<BriefcaseIcon size={22} aria-hidden />}>{t("person.cases")}</CardTitle>

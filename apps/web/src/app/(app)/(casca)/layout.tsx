@@ -4,7 +4,7 @@
 // names), and each page adds its own. The gate (parity ID-025) is here, above every loading boundary, so the answer is
 // a real redirect: who is not signed in or whose session ended to sign in, a factor to use to its challenge and back,
 // a factor to register to its page, a person in no firm to the start, an operator to the console.
-import { BellIcon, ClockIcon, LifebuoyIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import { BellIcon, ClockIcon, LifebuoyIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -27,6 +27,7 @@ import { signOutAction } from "../../actions/sign-out.ts";
 import { switchThemeAction } from "../../actions/theme.ts";
 import { Announcements } from "./announcements.tsx";
 import { Bell } from "./bell.tsx";
+import { AddMenu } from "./add-menu.tsx";
 import { Menu } from "./menu.tsx";
 import { GlobalSearch } from "./search.tsx";
 import { LOCALE } from "@onejur/content";
@@ -73,6 +74,10 @@ function Header({
         />
       </div>
       <div className="flex shrink-0 items-center gap-3">
+        <AddMenu
+          icon={<PlusIcon size={18} aria-hidden />}
+          words={{ label: casesWords("add.label"), person: casesWords("add.person"), case: casesWords("add.case") }}
+        />
         <Bell
           key={bellNew}
           waiting={waiting}

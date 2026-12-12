@@ -11,7 +11,10 @@ as $$
       'marital_status', p.marital_status, 'profession', p.profession, 'email', p.email, 'phone', p.phone,
       'postal_code', p.postal_code, 'street', p.street, 'address_number', p.address_number,
       'complement', p.complement, 'district', p.district, 'city', p.city, 'uf', p.uf, 'read', p.read,
-      'funnel_stage', p.funnel_stage, 'funnel_since', p.funnel_since, 'created_at', p.created_at),
+      'funnel_stage', p.funnel_stage, 'funnel_since', p.funnel_since, 'created_at', p.created_at,
+      'marketing_off', case when p.marketing_off_at is null then null else jsonb_build_object(
+        'at', p.marketing_off_at, 'how', p.marketing_off_how,
+        'by', (select pr.display_name from core.profiles pr where pr.id = p.marketing_off_by)) end),
     'cases', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', c.id, 'number', c.number, 'area', a.name, 'stage', c.stage, 'holder', s.holder, 'why', s.why,

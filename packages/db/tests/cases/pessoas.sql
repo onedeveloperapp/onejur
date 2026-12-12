@@ -2,8 +2,9 @@
 -- the firm's client, a person only registered stays a contact; the list by stage of the funnel, searched by name, CPF
 -- or phone, with its counts matching it; a case opened from a person's page is that person's, with nothing typed
 -- again; the person's page in one read, with their cases, documents and papers; the search at the top, people first,
--- then cases; and nothing across firms.
-select plan(25);
+-- then cases; a person registered with no case, a CPF the firm has answering as that person; the word about marketing,
+-- with how it was given; and nothing across firms.
+select plan(37);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, law_area, name, source)
@@ -82,6 +83,38 @@ select tests.sign_out();
 
 select tests.sign_in(tests.id('person_b'));
 select is(jsonb_array_length(api.search_everything('Teste') -> 'people'), 0, 'another firm finds none of them');
+select tests.sign_out();
+
+-- ---------- A person registered with no case ----------
+
+select tests.sign_in(tests.id('person_a'));
+select tests.keep('saved', (api.save_person('{"full_name": "Beatriz Nova Teste", "phone": "(62) 97777-6666"}'::jsonb,
+  '{}'::jsonb) ->> 'person')::uuid);
+select results_eq($$ select full_name, phone, funnel_stage, org_id from core.people where id = tests.id('saved') $$,
+  $$ values ('Beatriz Nova Teste', '62977776666', 'contact', tests.id('firm_a')) $$,
+  'a person registered with no case comes in as a contact');
+select is((api.save_person('{"full_name": "Outro Nome", "cpf": "529.982.247-25", "email": "joana@exemplo.test"}'::jsonb,
+  '{}'::jsonb) ->> 'known')::boolean, true, 'a CPF the firm has answers as that person');
+select results_eq($$ select full_name, email, funnel_stage from core.people where id = tests.id('joana') $$,
+  $$ values ('Joana Cliente Teste', 'joana@exemplo.test', 'client') $$,
+  'what came fills only what the record lacks, and a client stays a client');
+select ok(exists (select 1 from ops.audit_events where action = 'core.person_saved' and entity_id = tests.id('saved')::text
+  and metadata = '{"known": false}'::jsonb), 'the registration is on the record, never the person''s data');
+select throws_ok($$ select api.save_person('{"full_name": "Ab"}'::jsonb, null) $$, '22023', 'person_name_invalid',
+  'a name that is none');
+
+-- ---------- Marketing ----------
+
+select throws_ok(format('select api.set_person_marketing(%L, true, null)', tests.id('joana')), '22023', 'how_required',
+  'the word about marketing says how it was given');
+select is(api.set_person_marketing(tests.id('joana'), true, 'phone'), 'off', 'a person''s word that they want no marketing');
+select results_eq($$ select marketing_off_how, marketing_off_by from core.people where id = tests.id('joana') $$,
+  $$ values ('phone', tests.id('person_a')) $$, 'kept with how and who registered it');
+select is(api.set_person_marketing(tests.id('joana'), true, 'message'), 'unchanged', 'said again, it stays as first said');
+select is((api.person_page(tests.id('joana')) -> 'person' -> 'marketing_off' ->> 'how'), 'phone', 'the page says it');
+select is(api.set_person_marketing(tests.id('joana'), false, null), 'on', 'and that they want it again');
+select throws_ok(format('select api.set_person_marketing(%L, true, %L)', tests.id('maria_b'), 'phone'), 'P0002',
+  'person_not_found', 'another firm''s person is none');
 select tests.sign_out();
 
 select * from finish();

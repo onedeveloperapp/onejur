@@ -2026,3 +2026,22 @@ leva o texto no corpo do pedido e nunca no endereço, acha um caso pelo número,
 nas configurações. No celular, a lista e a página da pessoa cabem na tela, e uma pessoa de fora do escritório responde
 404. O passeio pediu três ajustes, feitos no mesmo commit: o WhatsApp sem formato, a etapa repetida ao lado da data e o
 CPF quebrado em duas linhas no celular.
+
+## F3, a pessoa nova, o Adicionar e o marketing (0056), 2026-12-11
+
+O que está:
+
+- **A pessoa nova** (`api.save_person`, `casos.savePerson`): o mesmo formulário de abrir um caso, que começa pela
+  identidade e pelo comprovante lidos pelo OneJur, sem área e sem observação; a pessoa entra como contato, um CPF que
+  o escritório já tem responde como essa pessoa e só completa o que falta, e a página dela diz qual dos dois
+  aconteceu. Na trilha, só se a pessoa era nova. Em `/pessoas/nova` e no painel ao lado sobre a página aberta.
+- **Adicionar** no topo, com "Nova pessoa" e "Abrir um caso à mão", fora das configurações e do passo a passo, como a
+  busca; "Nova pessoa" também ao lado do título de `/pessoas`.
+- **O marketing** (`0056_a_pessoa_nova_e_o_marketing`, `api.set_person_marketing`): a palavra da pessoa de que não
+  quer o marketing do escritório, com quando, como foi dada (por telefone, por mensagem, pessoalmente; pelo link fica
+  para o link) e quem registrou, ou de que voltou a querer; a página da pessoa diz que os avisos dos casos continuam.
+
+Testes: pgTAP `cases/pessoas.sql` (37), a costura das portas.
+
+Fica para depois, anotado: "E agora?" com os passos dos módulos que o escritório tem (CA-095, com os módulos em F13),
+dizer no link que não quer marketing (CA-099, com o link), e os segmentos que deixam de fora quem recusou (F12).

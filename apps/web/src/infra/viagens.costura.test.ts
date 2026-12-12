@@ -1307,6 +1307,26 @@ const CALLS: Record<string, Call> = {
   },
   "casos.readPerson": { kind: "loader", run: (d, who) => fn(d, "casos.readPerson")(who, randomUUID()) },
   "casos.searchEverything": { kind: "loader", run: (d, who) => fn(d, "casos.searchEverything")(who, "Viagens") },
+  "casos.savePerson": {
+    kind: "action",
+    run: async (d) => {
+      const saved = (await fn(
+        d,
+        "casos.savePerson",
+      )({ person: { full_name: "Pessoa Viagens", cpf: "12345678900" } })) as { ok: boolean };
+      expect(saved.ok).toBe(false);
+    },
+  },
+  "casos.setPersonMarketing": {
+    kind: "action",
+    run: async (d) => {
+      const set = (await fn(d, "casos.setPersonMarketing")({ person: randomUUID(), off: true, how: "phone" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(set).toMatchObject({ ok: false, code: "person_not_found" });
+    },
+  },
   "casos.openCaseFor": {
     kind: "action",
     run: async (d) => {

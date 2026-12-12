@@ -61,6 +61,47 @@ export const openCaseFor = action(
   },
 );
 
+const personFields = z.object({
+  full_name: z.string().trim().min(3).max(160),
+  cpf: text(20),
+  birth_date: text(10),
+  nationality: text(60),
+  email: text(160),
+  phone: text(20),
+  postal_code: text(9),
+  street: text(160),
+  address_number: text(20),
+  complement: text(120),
+  district: text(120),
+  city: text(120),
+  uf: text(2),
+});
+
+/**
+ * A person registered with no case (parity CA-095): given by their documents (each field read marked) or typed. A CPF
+ * the firm already has answers as that person, and what came only fills what they lack; anyone else is a contact.
+ */
+export const savePerson = action(
+  z.object({ person: personFields, read: z.partialRecord(z.enum(READ_PERSON_FIELDS), mark).optional() }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ saved: { person: string; known: boolean } }[]>`
+      select api.save_person(${tx.json(input.person as never)}::jsonb, ${tx.json((input.read ?? {}) as never)}::jsonb)
+        as saved`;
+    if (!row) throw new Error("person_not_saved");
+    return { id: row.saved.person, known: row.saved.known };
+  },
+);
+
+/** A person's word about the firm's marketing (parity CA-099): none, with how they said it, or wanted again. */
+export const setPersonMarketing = action(
+  z.object({ person: z.uuid(), off: z.boolean(), how: z.enum(["phone", "message", "in_person"]).nullable() }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ outcome: string }[]>`
+      select api.set_person_marketing(${input.person}::uuid, ${input.off}, ${input.how}) as outcome`;
+    return { outcome: row?.outcome ?? "unchanged" };
+  },
+);
+
 const ofCase = z.object({ case: z.uuid() });
 
 /**
