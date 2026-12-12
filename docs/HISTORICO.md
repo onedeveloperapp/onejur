@@ -2497,3 +2497,18 @@ que está marcada e que o caso está parado; antes da hora ninguém decide; depo
 a pausa acaba e a cliente recebe que o caso segue de onde parou. O passeio pediu um ajuste, feito no mesmo dia: uma
 reunião marcada para menos de um dia depois recebia o lembrete segundos depois da confirmação; agora o lembrete só vale
 para uma reunião marcada com mais de um dia.
+
+## F4, a lista de conversas e a ficha do contato, 2026-12-12
+
+- **A lista** (AT-048; `api.conversations_list` com filtro, busca e ordem, `api.conversations_counts`): as visões com
+  quantas conversas cada uma tem, sobre todas as do escritório; um filtro por vez (a janela fechando em 4 horas, esperando
+  há mais de 2 horas, não lidas, resposta do assistente para enviar, só as minhas, mensagens que não saíram, pediram
+  para parar); a busca pelos nomes (o do escritório, o do WhatsApp, o do cadastro), pelo número e pelas palavras das
+  mensagens, guardada num cookie curto de `/atendimento` e nunca no endereço, como a busca de Casos; a ordem pelas mais
+  recentes ou por quem espera há mais tempo; cada linha diz há quanto tempo o cliente espera e a área do caso mais
+  recente dele.
+- **A ficha do contato** (AT-051), aberta na conversa: quem é a pessoa, a cidade, o canal, desde quando está no
+  cadastro, e os casos dela com a área, a etapa e o advogado responsável; sem cadastro, diz que o assistente cadastra
+  quando abre um caso. As tarefas chegam com F11, a etapa do funil com F12 e o estado pelos livros com F10.
+
+Testes: pgTAP `msg/conversas.sql` (12), `msg/whatsapp.sql` (30).

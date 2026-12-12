@@ -22,6 +22,7 @@ export {
   stopNotices,
 } from "./commands.ts";
 export {
+  INBOX_FILTERS,
   INBOX_VIEWS,
   readAttendant,
   readCaseMeetings,
@@ -41,6 +42,9 @@ export {
   type MeetingHoursView,
   type MeetingSpan,
   type ConversationRow,
+  type InboxAsk,
+  type InboxCounts,
+  type InboxFilter,
   type InboxView,
   type QuickReplies,
   type RoomsView,

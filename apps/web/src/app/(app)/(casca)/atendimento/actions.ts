@@ -3,7 +3,16 @@
 // The acts of the attendance (parity AT-013, AT-020): a person writes to a client, takes a conversation from OneJur or
 // gives it back, through the attendance's commands, which the database checks again.
 import { revalidatePath } from "next/cache";
-import { addNote, holdConversation, sendMessage } from "../../../../domains/atendimento/index.ts";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import {
+  addNote,
+  holdConversation,
+  INBOX_FILTERS,
+  INBOX_VIEWS,
+  sendMessage,
+} from "../../../../domains/atendimento/index.ts";
+import { INBOX_SEARCH_COOKIE, INBOX_SEARCH_MARK, INBOX_SEARCH_MAX, INBOX_SEARCH_SECONDS } from "./search.ts";
 
 export type Outcome = { ok: true } | { ok: false; code: string };
 
@@ -26,4 +35,35 @@ export async function noteAction(conversation: string, body: string, mentions: s
   if (!done.ok) return { ok: false, code: done.code };
   revalidatePath("/atendimento");
   return { ok: true };
+}
+
+const field = (form: FormData, name: string) => {
+  const value = form.get(name);
+  return typeof value === "string" ? value : "";
+};
+
+/** The list's search, filter and order (parity AT-048): the search kept in a short cookie, never in the address. */
+export async function searchConversationsAction(form: FormData): Promise<void> {
+  const store = await cookies();
+  const query = field(form, "busca").trim().slice(0, INBOX_SEARCH_MAX);
+  const next = new URLSearchParams();
+  const view = field(form, "ver");
+  if ((INBOX_VIEWS as readonly string[]).includes(view) && view !== "todas") next.set("ver", view);
+  const filter = field(form, "filtro");
+  if ((INBOX_FILTERS as readonly string[]).includes(filter)) next.set("filtro", filter);
+  if (field(form, "ordem") === "espera") next.set("ordem", "espera");
+  if (query) {
+    store.set(INBOX_SEARCH_COOKIE, query, {
+      path: "/atendimento",
+      maxAge: INBOX_SEARCH_SECONDS,
+      sameSite: "strict",
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+    });
+    next.set("busca", INBOX_SEARCH_MARK);
+  } else {
+    store.delete({ name: INBOX_SEARCH_COOKIE, path: "/atendimento" });
+  }
+  const address = next.toString();
+  redirect(address ? `/atendimento?${address}` : "/atendimento");
 }

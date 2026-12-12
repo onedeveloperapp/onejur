@@ -53,8 +53,25 @@ export interface ConversationRow {
   holder: "onejur" | "person" | "phone";
   held_by: string | null;
   stopped: boolean;
+  /** Since when the client waits for an answer, or null. */
+  waits_since: string | null;
+  /** The area of the person's latest case. */
+  area: string | null;
   total: string;
 }
+
+/** The filters of the list (AT-048), one at a time. */
+export const INBOX_FILTERS = ["janela", "espera", "nao_lidas", "rascunho", "minhas", "falhas", "pararam"] as const;
+export type InboxFilter = (typeof INBOX_FILTERS)[number];
+
+/** What the list is asked for besides its view: one filter, a search and the order. */
+export interface InboxAsk {
+  filter: InboxFilter | null;
+  query: string | null;
+  order: "recentes" | "espera";
+}
+
+export type InboxCounts = Record<"todas" | "equipe" | "onejur", number>;
 
 export interface ThreadMessage {
   id: string;
@@ -89,6 +106,14 @@ export interface Thread {
   cases: { id: string; number: number }[];
   /** The meeting with a lawyer that waits or comes next (AT-032). */
   meeting: CaseMeeting | null;
+  /** The contact's card (AT-051): the person, where they live, their cases. */
+  contact: {
+    name: string;
+    city: string | null;
+    uf: string | null;
+    since: string;
+    cases: { id: string; number: number; stage: string; area: string | null; lawyer: string | null }[];
+  } | null;
   /** The team's notes, never sent. */
   notes: { id: string; body: string; at: string; by: string | null }[];
   messages: ThreadMessage[];
@@ -124,10 +149,12 @@ export async function readInbox(
   view: InboxView,
   page: number,
   open: string | null,
+  ask: InboxAsk = { filter: null, query: null, order: "recentes" },
 ): Promise<{
   viewer: Viewer;
   whatsapp: WhatsAppView | null;
   rows: ConversationRow[];
+  counts: InboxCounts | null;
   thread: Thread | null;
   quick: QuickReplies | null;
 }> {
@@ -136,9 +163,11 @@ export async function readInbox(
     (tx) =>
       [
         tx<{ v: WhatsAppView | null }[]>`select api.whatsapp_view() as v`,
-        tx<ConversationRow[]>`select * from api.conversations_list(${view}, ${page})`,
+        tx<ConversationRow[]>`
+          select * from api.conversations_list(${view}, ${page}, ${ask.filter}, ${ask.query}, ${ask.order})`,
         tx<{ t: Thread | null }[]>`select api.conversation_thread(${open}::uuid) as t`,
         tx<{ q: QuickReplies | null }[]>`select api.quick_replies() as q`,
+        tx<{ c: InboxCounts | null }[]>`select api.conversations_counts() as c`,
       ] as const,
   );
   return {
@@ -147,6 +176,7 @@ export async function readInbox(
     rows: [...results[1]],
     thread: results[2][0]?.t ?? null,
     quick: results[3][0]?.q ?? null,
+    counts: results[4][0]?.c ?? null,
   };
 }
 

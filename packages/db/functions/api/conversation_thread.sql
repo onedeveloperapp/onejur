@@ -26,6 +26,19 @@ as $$
     'cases', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'number', k.number) order by k.number)
                        from cases.parties x join cases.cases k on k.id = x.case_id
                        where x.person_id = c.person_id), '[]'::jsonb),
+    -- The contact's card (AT-051): who the person is, where they live, and their cases with the area, the stage and the
+    -- lawyer who answers for each.
+    'contact', (select jsonb_build_object(
+                  'name', p2.full_name, 'city', p2.city, 'uf', p2.uf, 'since', p2.created_at,
+                  'cases', coalesce((select jsonb_agg(jsonb_build_object(
+                                       'id', k.id, 'number', k.number, 'stage', k.stage, 'area', a.name,
+                                       'lawyer', (select nullif(r.display_name, '') from core.profiles r
+                                                  where r.id = k.responsible_id))
+                                       order by k.opened_at desc)
+                                     from cases.parties x join cases.cases k on k.id = x.case_id
+                                     left join core.firm_areas a on a.id = k.area_id
+                                     where x.person_id = p2.id), '[]'::jsonb))
+                from core.people p2 where p2.id = c.person_id),
     'notes', coalesce((select jsonb_agg(jsonb_build_object(
                          'id', n.id, 'body', n.body, 'at', n.created_at,
                          'by', (select b.display_name from core.profiles b where b.id = n.author)) order by n.created_at)

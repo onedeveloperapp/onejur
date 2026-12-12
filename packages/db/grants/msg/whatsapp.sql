@@ -6,7 +6,8 @@ grant select on msg.numbers, msg.contacts, msg.conversations, msg.messages, msg.
 grant execute on function api.whatsapp_connect(uuid, text, text, text, text, text) to authenticated;
 grant execute on function api.whatsapp_disconnect(uuid) to authenticated;
 grant execute on function api.whatsapp_view() to authenticated;
-grant execute on function api.conversations_list(text, int) to authenticated;
+grant execute on function api.conversations_list(text, int, text, text, text) to authenticated;
+grant execute on function api.conversations_counts() to authenticated;
 grant execute on function api.conversation_thread(uuid) to authenticated;
 grant execute on function api.message_send(uuid, text) to authenticated;
 grant execute on function api.conversation_hold(uuid, text) to authenticated;
