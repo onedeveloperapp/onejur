@@ -33,7 +33,8 @@ export type Step =
   | { step: "nacionalidade" }
   | { step: "nacionalidade_outra" }
   | { step: "estado_civil" }
-  | { step: "profissao" };
+  | { step: "profissao" }
+  | { step: "autoriza"; question: string };
 
 export interface CheckResult {
   reply: string | null;
@@ -41,6 +42,8 @@ export interface CheckResult {
   person?: Record<string, string>;
   checked?: boolean;
   call_team?: string;
+  /** The answer about the firm's broadcasts, with the question exactly as it was asked (D35; AT-067). */
+  authorization?: { answer: "yes" | "no"; question: string };
 }
 
 const plain = (text: string) =>
@@ -130,8 +133,15 @@ const ASK: Record<"nacionalidade" | "estado_civil" | "profissao", () => string> 
   profissao: () => t("check.ask.profession"),
 };
 
-/** The next thing the papers need that no document gives, or the end of the check. */
-export function nextOrDone(p: CheckPerson, person: Record<string, string> = {}): CheckResult {
+const AUTHORIZE = [
+  { value: "yes", label: t("check.broadcast_yes"), words: ["sim", "quero", "quero receber", "pode", "pode mandar"] },
+  { value: "no", label: t("check.broadcast_no"), words: ["nao", "nao quero", "nao precisa"] },
+];
+const broadcastQuestion = () => `${t("check.broadcast_ask")}\n${numbered(AUTHORIZE.map((o) => o.label))}`;
+
+/** The next thing the papers need that no document gives, or the end of the check, with the authorization of the
+ * firm's broadcasts asked after it where the platform asks it (D35). */
+export function nextOrDone(p: CheckPerson, person: Record<string, string> = {}, askBroadcast = false): CheckResult {
   const now = { ...p, ...person } as CheckPerson;
   const missing: ("nacionalidade" | "estado_civil" | "profissao")[] = now.minor
     ? []
@@ -142,7 +152,12 @@ export function nextOrDone(p: CheckPerson, person: Record<string, string> = {}):
       ];
   const next = missing[0];
   if (next) return { reply: ASK[next](), step: { step: next }, person };
-  return { reply: t("check.done", { name: first(now.full_name) }), step: null, person, checked: true };
+  const done = t("check.done", { name: first(now.full_name) });
+  if (askBroadcast && !now.minor) {
+    const question = broadcastQuestion();
+    return { reply: `${done}\n\n${question}`, step: { step: "autoriza", question }, person, checked: true };
+  }
+  return { reply: done, step: null, person, checked: true };
 }
 
 /** A corrected value, read and checked as the record checks it; or why it does not serve. */
@@ -178,14 +193,19 @@ export function readValue(
 }
 
 /** One step of the check: what the client said read by the step that waits, or the check begun. */
-export function checkStep(person: CheckPerson, step: Step | null, said: string | null): CheckResult | null {
+export function checkStep(
+  person: CheckPerson,
+  step: Step | null,
+  said: string | null,
+  askBroadcast = false,
+): CheckResult | null {
   if (!step) return { reply: summary(person), step: { step: "dados" } };
   if (!said) return null;
   const again = (question: string): CheckResult => ({ reply: `${t("check.again")}\n\n${question}`, step });
   switch (step.step) {
     case "dados": {
       const chosen = chooseOf(DATA, said);
-      if (chosen?.value === "certo") return nextOrDone(person);
+      if (chosen?.value === "certo") return nextOrDone(person, {}, askBroadcast);
       if (chosen?.value === "corrigir")
         return { reply: `${t("check.which")}\n${numbered(FIELDS.map((o) => o.label))}`, step: { step: "campo" } };
       return again(summary(person));
@@ -206,7 +226,7 @@ export function checkStep(person: CheckPerson, step: Step | null, said: string |
     }
     case "nacionalidade": {
       const chosen = chooseOf(NATIONALITY, said);
-      if (chosen?.value === "brasileira") return nextOrDone(person, { nationality: "brasileira" });
+      if (chosen?.value === "brasileira") return nextOrDone(person, { nationality: "brasileira" }, askBroadcast);
       if (chosen?.value === "outra")
         return { reply: t("check.ask.nationality_other"), step: { step: "nacionalidade_outra" } };
       return again(ASK.nacionalidade());
@@ -214,16 +234,26 @@ export function checkStep(person: CheckPerson, step: Step | null, said: string |
     case "nacionalidade_outra": {
       const value = said.trim().replace(/\s+/gu, " ");
       if (value.length < 3 || value.length > 60) return again(t("check.ask.nationality_other"));
-      return nextOrDone(person, { nationality: value.toLowerCase() });
+      return nextOrDone(person, { nationality: value.toLowerCase() }, askBroadcast);
     }
     case "estado_civil": {
       const chosen = chooseOf(MARITAL, said);
-      return chosen ? nextOrDone(person, { marital_status: chosen.value }) : again(ASK.estado_civil());
+      return chosen ? nextOrDone(person, { marital_status: chosen.value }, askBroadcast) : again(ASK.estado_civil());
     }
     case "profissao": {
       const value = said.trim().replace(/\s+/gu, " ");
       if (value.length < 2 || value.length > 120) return again(ASK.profissao());
-      return nextOrDone(person, { profession: value.toLowerCase() });
+      return nextOrDone(person, { profession: value.toLowerCase() }, askBroadcast);
+    }
+    case "autoriza": {
+      const chosen = chooseOf(AUTHORIZE, said);
+      if (!chosen) return again(step.question);
+      const answer = chosen.value as "yes" | "no";
+      return {
+        reply: t(answer === "yes" ? "check.broadcast_yes_said" : "check.broadcast_no_said"),
+        step: null,
+        authorization: { answer, question: step.question },
+      };
     }
   }
 }
@@ -234,15 +264,16 @@ interface CheckTarget {
   step: (Step & { at?: string }) | null;
   said: string | null;
   may_begin: boolean;
+  ask_broadcast: boolean;
   can_write: boolean;
 }
 
 export const dataCheck: Handler = async (ctx) => {
   const [row] = await ctx.sql<{ t: CheckTarget | null }[]>`select worker.data_check_target(${ctx.job.key}::uuid) as t`;
   const target = row?.t;
-  if (!target || !target.can_write || target.person.checked) return;
-  if (!target.step && !target.may_begin) return;
-  const result = checkStep(target.person, target.step, target.said);
+  if (!target || !target.can_write) return;
+  if (!target.step && (target.person.checked || !target.may_begin)) return;
+  const result = checkStep(target.person, target.step, target.said, target.ask_broadcast);
   if (!result) return;
   return async (tx) => {
     const [done] = await tx<{ ok: boolean }[]>`

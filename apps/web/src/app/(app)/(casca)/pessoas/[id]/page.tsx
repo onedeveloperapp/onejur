@@ -209,6 +209,15 @@ export default async function PersonPage({
               ) : (
                 <p className="text-text-primary m-0 text-sm">{t("person.marketing_on")}</p>
               )}
+              {person.broadcast ? (
+                <p className="text-text-secondary-dark m-0 text-xs">
+                  {person.broadcast.revoked_at
+                    ? t("person.broadcast_stopped", { day: day(person.broadcast.revoked_at) })
+                    : person.broadcast.answer === "yes"
+                      ? t("person.broadcast_yes", { day: day(person.broadcast.at) })
+                      : t("person.broadcast_no", { day: day(person.broadcast.at) })}
+                </p>
+              ) : null}
               <MarketingAct
                 person={person.id}
                 off={Boolean(person.marketing_off)}

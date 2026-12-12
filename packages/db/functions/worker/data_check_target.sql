@@ -1,6 +1,7 @@
 -- Where the check of a client's data stands in a conversation (msg.data_check; parity AT-042): the person's record as
 -- the papers use it, the step and the client's last words after it, whether it may begin (the identity accepted, every
--- essential document sent, nothing asked, never checked) and whether the conversation may be written to.
+-- essential document sent, nothing asked, never checked), whether the authorization of the firm's broadcasts is asked
+-- at its end, and whether the conversation may be written to.
 create or replace function worker.data_check_target(p_conversation uuid) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -24,6 +25,11 @@ as $$
                              where x.person_id = p.id and n.kind = 'identity' and n.state = 'accepted'
                                and (n.party_id is null or n.party_id = x.id)
                                and k.stage in ('intake', 'documents', 'signature')),
+    -- Whether the attendant asks for the authorization of the firm's broadcasts at the end (D35; AT-067): only when the
+    -- platform asks it, and only of who never answered.
+    'ask_broadcast', coalesce(((select private.knobs()) #>> '{broadcasts,ask}')::boolean, false)
+                     and not exists (select 1 from msg.authorizations a where a.org_id = c.org_id and a.wa_id = c.wa_id
+                                       and a.revoked_at is null),
     'can_write', c.holder <> 'person' and c.last_inbound_at > now() - interval '24 hours'
                  and not exists (select 1 from msg.stops s where s.org_id = c.org_id and s.wa_id = c.wa_id))
   from msg.conversations c

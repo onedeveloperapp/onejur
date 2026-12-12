@@ -2,7 +2,7 @@
 -- once the identity is accepted and nothing more is owed; a step kept waits for the client's answer, which goes to the
 -- check and not to the turn; what the client corrects or adds is written over the record, checked as the record checks
 -- it; the end marks the record as checked; an address to correct calls a person; nothing crosses firms.
-select plan(12);
+select plan(18);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, law_area, name, source) values (tests.id('firm_a'), 'consumidor', 'Consumidor', 'person');
@@ -71,11 +71,27 @@ select results_eq($$ select waits_reason, chat_step is null from msg.conversatio
 select is((select count(*)::int from ops.attention where kind = 'msg.waits_team' and org_id = tests.id('firm_a')), 1,
   'who sees it in the firm''s attention');
 
+-- ---------- The authorization of the firm's broadcasts (D35; AT-067) ----------
+
+select is(worker.data_check_target(tests.id('conv')) ->> 'ask_broadcast', 'false', 'not asked while the platform does not ask it');
+update ref.settings set value = '{"ask": true, "send": false}'::jsonb where key = 'broadcasts';
+select is(worker.data_check_target(tests.id('conv')) ->> 'ask_broadcast', 'true', 'asked once it does');
+select worker.data_check_apply(tests.id('conv'),
+  '{"reply": "Combinado.", "step": null, "authorization": {"answer": "yes", "question": "Você quer receber por aqui as novidades do escritório?"}}');
+select results_eq($$ select answer, question, wa_id, person_id, message_id is not null, revoked_at is null from msg.authorizations $$,
+  $$ values ('yes', 'Você quer receber por aqui as novidades do escritório?', '5562999990001', tests.id('maria'), true, true) $$,
+  'the answer is kept with the question exactly as it was asked and the message that answered');
+select is(worker.data_check_target(tests.id('conv')) ->> 'ask_broadcast', 'false', 'never asked again');
+select api.whatsapp_deliver('simulator', jsonb_build_array(jsonb_build_object('type', 'message', 'phoneNumberId',
+  'sim-aaaaaaaa', 'from', '5562999990001', 'providerMessageId', 'wamid.9', 'kind', 'text', 'body', 'SAIR')));
+select is((select revoked_how from msg.authorizations), 'sair', 'SAIR revokes it');
+
 -- ---------- Nothing crosses firms ----------
 
 select tests.sign_in(tests.id('person_b'));
 select throws_ok($$ select worker.data_check_target(tests.id('conv')) $$, '42501', null,
   'a person of a firm never reaches the check');
+select is((select count(*)::int from msg.authorizations), 0, 'nor reads another firm''s register');
 select tests.sign_out();
 
 select * from finish();

@@ -67,6 +67,9 @@ begin
       if v_word = 'stop' then
         insert into msg.stops (org_id, wa_id, source) values (n.org_id, v_wa, 'keyword')
         on conflict (org_id, wa_id) do nothing;
+        -- SAIR revokes the authorization of the firm's broadcasts too (D35; AT-067).
+        update msg.authorizations set revoked_at = now(), revoked_how = 'sair'
+        where org_id = n.org_id and wa_id = v_wa and revoked_at is null;
       elsif v_word = 'back' then
         delete from msg.stops s where s.org_id = n.org_id and s.wa_id = v_wa and s.source = 'keyword';
       elsif exists (select 1 from msg.conversation_flow w where w.conversation_id = c.id and w.chat_step is not null) then

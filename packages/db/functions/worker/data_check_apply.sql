@@ -1,7 +1,8 @@
 -- One step of the check of a client's data, applied in one transaction (msg.data_check; parity AT-042): the fields the
 -- client confirmed or corrected written over the record (only the name, the CPF, the birth date, the nationality, the
 -- marital status and the profession, each checked as the record checks it), the step kept or ended, the record marked
--- as checked by the client, the message written to the outbox, and a person called when the step asks one.
+-- as checked by the client, the answer about the firm's broadcasts registered (D35), the message written to the outbox,
+-- and a person called when the step asks one.
 create or replace function worker.data_check_apply(p_conversation uuid, p_result jsonb) returns boolean
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -28,6 +29,18 @@ begin
       data_checked_at = case when (p_result ->> 'checked')::boolean then now() else p.data_checked_at end,
       updated_at = now()
   where p.id = c.person_id;
+  -- The answer about the firm's broadcasts (D35; AT-067), with the question exactly as it was asked; a new answer
+  -- revokes the one before.
+  if p_result -> 'authorization' ->> 'answer' in ('yes', 'no')
+     and char_length(btrim(coalesce(p_result -> 'authorization' ->> 'question', ''))) between 10 and 1000 then
+    update msg.authorizations set revoked_at = now(), revoked_how = 'new_answer'
+    where org_id = c.org_id and wa_id = c.wa_id and revoked_at is null;
+    insert into msg.authorizations (org_id, person_id, wa_id, channel, question, answer, message_id)
+    values (c.org_id, c.person_id, c.wa_id, 'whatsapp', btrim(p_result -> 'authorization' ->> 'question'),
+            p_result -> 'authorization' ->> 'answer',
+            (select m.id from msg.messages m where m.conversation_id = c.id and m.direction = 'in'
+             order by m.created_at desc, m.id desc limit 1));
+  end if;
   insert into msg.conversation_flow (conversation_id, org_id, chat_step)
   values (c.id, c.org_id, case when jsonb_typeof(p_result -> 'step') = 'object'
                                then (p_result -> 'step') || jsonb_build_object('at', now()) end)

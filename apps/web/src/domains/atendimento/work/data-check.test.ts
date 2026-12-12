@@ -79,4 +79,23 @@ describe("the check of a client's data in the conversation", () => {
   it("asks a minor nothing more", () => {
     expect(checkStep({ ...maria, minor: true }, { step: "dados" }, "1")).toMatchObject({ step: null, checked: true });
   });
+
+  it("asks for the authorization of the firm's broadcasts at the end, where the platform asks it", () => {
+    const done = { ...maria, nationality: "brasileira", marital_status: "casado(a)" };
+    const end = checkStep(done, { step: "profissao" }, "Professora", true);
+    expect(end?.step).toMatchObject({ step: "autoriza" });
+    expect(end?.checked).toBe(true);
+    expect(end?.reply).toContain("Os seus dados estão completos");
+    expect(end?.reply).toContain("SAIR");
+    const question = (end?.step as { question: string }).question;
+    expect(checkStep(done, { step: "autoriza", question }, "1")).toMatchObject({
+      step: null,
+      authorization: { answer: "yes", question },
+    });
+    expect(checkStep(done, { step: "autoriza", question }, "não quero")).toMatchObject({
+      authorization: { answer: "no" },
+    });
+    expect(checkStep(done, { step: "autoriza", question }, "talvez")?.step).toEqual({ step: "autoriza", question });
+    expect(checkStep({ ...done, minor: true }, { step: "profissao" }, "Estudante", true)?.step).toBeNull();
+  });
 });

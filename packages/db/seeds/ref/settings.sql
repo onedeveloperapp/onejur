@@ -134,3 +134,7 @@ insert into ref.settings (key, value) values
 on conflict (key) do nothing;
 -- The attendant's test phone (parity AT-038): the most answers a firm asks of it in an hour.
 insert into ref.settings (key, value) values ('attendant_tests_per_hour', '120'::jsonb) on conflict (key) do nothing;
+-- The firm's broadcasts (D35; AT-067): ask, whether the attendant asks for the authorization; send, whether broadcasts
+-- may go out. Both off until the opinion on soliciting clients and the Meta app.
+insert into ref.settings (key, value) values ('broadcasts', '{"ask": false, "send": false}'::jsonb)
+on conflict (key) do nothing;

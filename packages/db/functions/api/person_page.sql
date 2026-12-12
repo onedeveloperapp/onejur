@@ -15,6 +15,12 @@ as $$
       'marketing_off', case when p.marketing_off_at is null then null else jsonb_build_object(
         'at', p.marketing_off_at, 'how', p.marketing_off_how,
         'by', (select pr.display_name from core.profiles pr where pr.id = p.marketing_off_by)) end,
+      -- The person's newest answer about the firm's broadcasts on the WhatsApp (D35; AT-067), and its revocation.
+      'broadcast', (select jsonb_build_object('answer', a.answer, 'at', a.answered_at, 'revoked_at', a.revoked_at,
+                                              'revoked_how', a.revoked_how)
+                    from msg.authorizations a where a.person_id = p.id and a.org_id = p.org_id
+                      and (a.revoked_how is null or a.revoked_how <> 'new_answer')
+                    order by a.answered_at desc limit 1),
       -- The person's data at their request (CA-098): erased when, and whether the reader decides for the firm.
       'erased_at', p.erased_at,
       'data_decides', private.firm_decider()),

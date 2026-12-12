@@ -877,5 +877,8 @@
   "error.person_erased": "Os dados desta pessoa já foram apagados.",
   "person.data_working": "Apagando",
   "case.link.sent_whatsapp": "Enviado pelo WhatsApp em {day}",
-  "case.link.auto": "Quando o cliente escreve no WhatsApp do escritório, o {brand} manda o link sozinho a quem ainda não tem."
+  "case.link.auto": "Quando o cliente escreve no WhatsApp do escritório, o {brand} manda o link sozinho a quem ainda não tem.",
+  "person.broadcast_yes": "Autorizou pelo WhatsApp, em {day}, receber as novidades e os conteúdos do escritório.",
+  "person.broadcast_no": "Disse pelo WhatsApp, em {day}, que não quer receber as novidades do escritório.",
+  "person.broadcast_stopped": "Parou as novidades do escritório pelo WhatsApp em {day}."
 }

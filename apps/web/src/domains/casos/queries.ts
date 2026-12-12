@@ -500,6 +500,13 @@ export interface PersonRecord {
   created_at: string;
   /** The person's word that they want no marketing, with how and who registered it (none: said on their link). */
   marketing_off: { at: string; how: "phone" | "message" | "in_person" | "link"; by: string | null } | null;
+  /** The person's newest answer about the firm's broadcasts on the WhatsApp (D35), and its revocation. */
+  broadcast: {
+    answer: "yes" | "no";
+    at: string;
+    revoked_at: string | null;
+    revoked_how: "sair" | "firm" | null;
+  } | null;
   /** When the person's data was erased at their request (CA-098), and whether the reader decides for the firm. */
   erased_at: string | null;
   data_decides: boolean;

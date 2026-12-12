@@ -2795,3 +2795,22 @@ um caso aberto e lê a resposta a uma cliente; nenhuma mensagem saiu, nenhum cas
 ficaram registradas sobre o teste; um advogado não vê a aba; cabe no celular. O passeio achou que a sexta aba passava
 da largura do celular: a fileira de abas passou a rolar de lado, cada aba numa linha só; e o celular ficou com a
 largura de um telefone no computador.
+
+## F4, o registro das autorizações (0076), 2026-12-12
+
+D35 e AT-067 (o dono, 2026-12-03; Provimento 205/2021): as transmissões do escritório só vão a clientes, a pessoas de
+relacionamento e a quem pediu ou autorizou antes. O registro nasce agora; o envio fica desligado até o parecer sobre
+captação e o app da Meta.
+
+- **O registro** (`msg.authorizations`): a resposta da pessoa, com a pergunta exatamente como foi feita (congelada na
+  linha), a mensagem que respondeu e a revogação; uma resposta em vigor por WhatsApp em cada escritório, e uma nova
+  revoga a anterior. O SAIR revoga a autorização também.
+- **A pergunta** vem no fim da conferência dos dados (AT-042), só quando a plataforma a liga (`broadcasts.ask`, em
+  `ref.settings`, desligado) e só para quem nunca respondeu e não é menor: "Você quer receber por aqui as novidades e
+  os conteúdos do escritório? Você pode parar quando quiser, respondendo SAIR. 1. Quero receber 2. Não quero".
+- **A página da pessoa** diz, no bloco Marketing, o que ela respondeu e quando, ou que parou.
+- **O envio** (`broadcasts.send`) fica desligado, e nenhum código envia transmissão ainda. O aceite dos formulários do
+  site (AT-069) vai ao mesmo registro quando os formulários vierem, em F12.
+
+Testes: pgTAP `msg/conferencia_dos_dados.sql` (18, com o registro e o SAIR), os passos (`data-check.test.ts`, 9), a
+suíte inteira de novo.

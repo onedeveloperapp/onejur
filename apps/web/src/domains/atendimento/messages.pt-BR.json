@@ -532,5 +532,10 @@
   "error.test_long": "Esta conversa de teste ficou longa. Comece de novo.",
   "error.test_text": "Escreva uma mensagem de até 1.000 caracteres.",
   "error.test_not_found": "Esta conversa de teste não existe mais. Comece de novo.",
-  "error.case_not_found": "Este caso não está mais aberto. Escolha outro."
+  "error.case_not_found": "Este caso não está mais aberto. Escolha outro.",
+  "check.broadcast_ask": "Você quer receber por aqui as novidades e os conteúdos do escritório? Você pode parar quando quiser, respondendo SAIR.",
+  "check.broadcast_yes": "Quero receber",
+  "check.broadcast_no": "Não quero",
+  "check.broadcast_yes_said": "Combinado. Você pode parar quando quiser, respondendo SAIR.",
+  "check.broadcast_no_said": "Tudo bem. Por aqui, você só vai receber o que for do seu caso."
 }

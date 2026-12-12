@@ -114,3 +114,5 @@ grant execute on function api.attendant_test_say(uuid, text, uuid) to authentica
 grant execute on function worker.attendant_test_target(uuid), worker.attendant_test_done(uuid, text, jsonb, jsonb, text),
   worker.reconcile_attendant_test() to app_worker;
 grant execute on function api.attendant_test_cases() to authenticated;
+-- The register of authorizations (D35; AT-067), read by the firm under its isolation.
+grant select on msg.authorizations to authenticated;
