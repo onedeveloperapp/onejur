@@ -11,6 +11,7 @@ import { AUDIO_ACCEPT, audioType } from "../../../../ui/audio-type.ts";
 import { answerOrderAction, finishAudioAction, startAudioAction, writeAccountAction } from "./actions.ts";
 
 export interface TellWords {
+  more: string;
   label: string;
   hint: string;
   send: string;
@@ -43,9 +44,21 @@ function Said({ said }: { said: { text: string; error: boolean } | null }) {
   );
 }
 
-export function TellAccount({ token, accent, words }: { token: string; accent: string; words: TellWords }) {
+export function TellAccount({
+  token,
+  accent,
+  words,
+  folded = false,
+}: {
+  token: string;
+  accent: string;
+  words: TellWords;
+  /** The client already told: the form opens on asking to tell more. */
+  folded?: boolean;
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(folded === false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ text: string; error: boolean } | null>(null);
@@ -90,6 +103,20 @@ export function TellAccount({ token, accent, words }: { token: string; accent: s
     }
   };
 
+  if (open === false) {
+    return (
+      <div className="flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="text-text-primary-dark border-grey-200 inline-flex h-12 items-center justify-center self-start rounded-lg border px-4 text-base font-semibold"
+        >
+          {words.more}
+        </button>
+        <Said said={said} />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-3">
       <label className="flex flex-col gap-1.5">

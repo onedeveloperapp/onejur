@@ -49,6 +49,7 @@ const ORDER_CODES = ["note_required", "order_not_ready", "link_closed"] as const
 
 function tellWords(): TellWords {
   return {
+    more: t("client.account.more"),
     label: t("client.account.label"),
     hint: t("client.account.hint"),
     send: t("client.account.send"),
@@ -204,7 +205,7 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
               {order?.answer === "confirmed" ? t("client.account.confirmed") : t("client.account.received")}
             </p>
           ) : null}
-          <TellAccount token={token} accent={accent} words={tellWords()} />
+          <TellAccount token={token} accent={accent} words={tellWords()} folded={(account?.sent ?? 0) > 0} />
         </Section>
       ) : null}
       {owed.length > 0 ? (

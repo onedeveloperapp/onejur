@@ -826,5 +826,6 @@
   "timeline.kind.case.order_approved": "Ordem dos fatos aprovada",
   "timeline.kind.case.order_rejected": "Ordem dos fatos recusada",
   "timeline.kind.case.order_confirmed": "O cliente confirmou a ordem dos fatos",
-  "timeline.kind.case.order_contested": "O cliente disse que a ordem dos fatos está errada"
+  "timeline.kind.case.order_contested": "O cliente disse que a ordem dos fatos está errada",
+  "client.account.more": "Contar mais alguma coisa"
 }
