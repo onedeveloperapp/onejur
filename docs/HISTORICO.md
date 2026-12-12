@@ -2453,3 +2453,8 @@ Testes: pgTAP `work/horarios.sql` (14), a costura das portas.
 
 Fica para a segunda parte: marcar, remarcar e desmarcar na conversa, o lembrete na véspera, a decisão do advogado depois
 e a pausa do caso.
+
+Passeio de 12/12 (`f4h-viva.mjs`, 7 de 7, nenhum erro nas páginas): na aba Horários, um advogado sem horas lê que o
+assistente não oferece reunião com ele e não muda as da sócia; dois horários que se cruzam são recusados, com o que foi
+digitado guardado; ele salva segunda e quarta com 45 min, e o cartão diz como as horas ficaram; a sócia, no celular,
+muda a forma dele para sala de vídeo com o link.
