@@ -2,7 +2,14 @@
 // with what OneJur read of a document marked per field, their cases with whom each is with, the documents they sent
 // and the papers issued for them; and "Abrir um caso para esta pessoa", which asks only what is new. The conversations
 // join with the attendance (F4).
-import { AddressBookIcon, BriefcaseIcon, ChatsCircleIcon, FilesIcon, SignatureIcon } from "@phosphor-icons/react/ssr";
+import {
+  AddressBookIcon,
+  BriefcaseIcon,
+  ChatsCircleIcon,
+  FilesIcon,
+  ShieldCheckIcon,
+  SignatureIcon,
+} from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -22,6 +29,8 @@ import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { objectStore } from "../../../../../infra/storage.ts";
 import { initials } from "../../../../../ui/avatar.tsx";
+import { ConfirmButton } from "../../../../../ui/acts-menu.tsx";
+import { buttonClass } from "../../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
@@ -33,6 +42,7 @@ import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { TINT, type Tone } from "../../../../../ui/tone.ts";
 import { say } from "../../../../../ui/words.ts";
+import { erasePersonAction } from "../actions.ts";
 import { STAGE_TONE } from "../stage.ts";
 import { MarketingAct } from "./marketing.tsx";
 import { OpenFor } from "./open-for.tsx";
@@ -127,6 +137,7 @@ export default async function PersonPage({
   }
   if (!read.page) notFound();
   const { person, cases, documents, papers, conversations } = read.page;
+  const openCase = cases.some((kase) => kase.stage !== "closed" && kase.stage !== "refused");
   const fields = fieldsOf(person);
   const urls = await Promise.all(documents.map(openUrl));
   const choices = read.choices.map((c) => ({ value: c.area_id, label: c.name }));
@@ -326,6 +337,47 @@ export default async function PersonPage({
               </li>
             ))}
           </ul>
+        </Card>
+      ) : null}
+      {person.data_decides ? (
+        <Card>
+          <CardTitle icon={<ShieldCheckIcon size={22} aria-hidden />} hint={t("person.data_hint")}>
+            {t("person.data_title")}
+          </CardTitle>
+          {person.erased_at ? (
+            <p className="text-text-secondary-dark m-0 text-sm">
+              {t("person.data_erased", { day: day(person.erased_at) })}
+            </p>
+          ) : (
+            <span className="flex flex-col gap-2">
+              <span className="flex flex-wrap gap-2">
+                <a href={`/pessoas/${person.id}/dados`} download className={buttonClass("outline")}>
+                  {t("person.data_export")}
+                </a>
+                {openCase ? null : (
+                  <ConfirmButton
+                    variant="text"
+                    act={{
+                      key: "erase",
+                      label: t("person.data_erase"),
+                      title: t("person.data_erase_title", { name: person.full_name }),
+                      line: t("person.data_erase_line"),
+                      run: erasePersonAction.bind(null, person.id),
+                    }}
+                    words={{
+                      back: t("person.marketing_back"),
+                      confirm: t("person.data_erase"),
+                      save: t("person.data_erase"),
+                      working: t("person.data_working"),
+                      failed: t("error.failed"),
+                      errors: casesRefusals(["person_has_open_case", "person_erased"]),
+                    }}
+                  />
+                )}
+              </span>
+              {openCase ? <span className="text-text-muted text-sm">{t("person.data_open_case")}</span> : null}
+            </span>
+          )}
         </Card>
       ) : null}
       {conversations.length > 0 ? (

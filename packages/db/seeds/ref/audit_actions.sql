@@ -168,6 +168,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('work.meeting_hours_saved', array['person'], 'Mudou as horas de reunião de um advogado, a duração ou a forma de reunir.'),
   ('work.meeting_decided', array['person'], 'Disse como o caso segue depois de uma reunião com o cliente.'),
   ('msg.firm_message_saved', array['person'], 'Escreveu uma mensagem do assistente nas palavras do escritório, ou voltou ao texto da plataforma.'),
+  ('cases.person_erased', array['person'], 'Apagou os dados de uma pessoa a pedido dela, guardando o nome e o CPF.'),
+  ('cases.person_exported', array['person'], 'Gerou o arquivo com os dados de uma pessoa a pedido dela.'),
   ('msg.referred', array['system'], 'Indicou a uma pessoa um colega de fora do escritório, numa área que o escritório não atende.'),
   ('cases.import_started', array['person'], 'Começou a importar a carteira de uma planilha.'),
   ('cases.import_written', array['person'], 'Abriu os casos de uma carteira importada.'),

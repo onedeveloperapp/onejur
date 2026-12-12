@@ -1583,6 +1583,19 @@ const CALLS: Record<string, Call> = {
       expect(done).toMatchObject({ ok: false, code: "link_closed" });
     },
   },
+  "casos.erasePerson": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.erasePerson")({ person: randomUUID() })) as { ok: boolean };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "casos.exportPerson": {
+    kind: "action",
+    run: async (d, who) => {
+      expect(await fn(d, "casos.exportPerson")(who, randomUUID())).toBeNull();
+    },
+  },
   "casos.answerForClient": {
     kind: "action",
     run: async (d) => {

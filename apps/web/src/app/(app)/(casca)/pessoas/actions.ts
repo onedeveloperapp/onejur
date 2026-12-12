@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { READ_PERSON_FIELDS } from "@onejur/rules/reading";
-import { openCaseFor, savePerson, setPersonMarketing } from "../../../../domains/casos/index.ts";
+import { erasePerson, openCaseFor, savePerson, setPersonMarketing } from "../../../../domains/casos/index.ts";
 import type { OpenState } from "../casos/actions.ts";
 import { PEOPLE_SEARCH_COOKIE, PEOPLE_SEARCH_MARK, PEOPLE_SEARCH_MAX, PEOPLE_SEARCH_SECONDS } from "./search.ts";
 
@@ -98,4 +98,12 @@ export async function setMarketingAction(_previous: MarketingState, form: FormDa
   if (!set.ok) return { code: set.code, done: false };
   revalidatePath(`/pessoas/${text(form, "person")}`);
   return { code: null, done: true };
+}
+
+/** A person's data erased at their request (parity CA-098; D10). */
+export async function erasePersonAction(person: string): Promise<{ code: string | null }> {
+  const done = await erasePerson({ person });
+  if (!done.ok) return { code: done.code };
+  revalidatePath(`/pessoas/${person}`);
+  return { code: null };
 }

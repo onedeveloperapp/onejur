@@ -14,7 +14,10 @@ as $$
       'funnel_stage', p.funnel_stage, 'funnel_since', p.funnel_since, 'created_at', p.created_at,
       'marketing_off', case when p.marketing_off_at is null then null else jsonb_build_object(
         'at', p.marketing_off_at, 'how', p.marketing_off_how,
-        'by', (select pr.display_name from core.profiles pr where pr.id = p.marketing_off_by)) end),
+        'by', (select pr.display_name from core.profiles pr where pr.id = p.marketing_off_by)) end,
+      -- The person's data at their request (CA-098): erased when, and whether the reader decides for the firm.
+      'erased_at', p.erased_at,
+      'data_decides', private.firm_decider()),
     'cases', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', c.id, 'number', c.number, 'area', a.name, 'stage', c.stage, 'holder', s.holder, 'why', s.why,

@@ -2625,3 +2625,24 @@ os avisos, e o cartão diz isso e como liberar; com um aparelho de endereço que
 real, uma citação no sino vira o trabalho `msg.push`, e o trabalhador do VPS assina, cifra, tenta e guarda a falha no
 aparelho; o service worker responde na raiz e o app instalado abre no atendimento. A inscrição num serviço de avisos de
 verdade (Chrome, Firefox, Safari) só se confere num navegador com tela: é o primeiro uso real.
+
+## Os dados de uma pessoa a pedido dela, e o apagamento que chega às conversas (0071), 2026-12-12
+
+CA-098, que F3 deixou esperando a D10, com o alcance às conversas e às saídas dos turnos que F4 pede (D10; o mecanismo
+aceito em 2026-12-10, os prazos com o jurídico antes de F9).
+
+- **Exportar** (`api.person_export`, `/pessoas/[id]/dados`): quem decide pelo escritório (quem administra a conta ou um
+  sócio, com o segundo fator, nunca numa visita de suporte) baixa um arquivo com o cadastro, os casos, os documentos, o
+  relato e as respostas e as conversas da pessoa; registrado na auditoria.
+- **Apagar** (`api.person_erase`, `ops.erasures`): recusado enquanto um caso da pessoa está aberto; ficam o nome e o CPF;
+  saem o resto do cadastro, os documentos com os arquivos (tirados do armazenamento pelo trabalhador) e o que a IA leu
+  deles, o relato com o áudio, as respostas e a ordem dos fatos, a nota do caso; nas conversas, os textos, as mídias, os
+  nomes, as notas e o rascunho, guardando as datas e as contagens; e o que a IA respondeu sobre os casos e as conversas
+  da pessoa. Registrado só com contagens, no registro dos apagamentos e na auditoria; a página da pessoa diz quando foi.
+- **O cartão "Os dados da pessoa"** na página da pessoa, só para quem decide, com "Baixar os dados" e "Apagar os dados"
+  (o que fica e o que sai dito antes de confirmar), e a linha de por que não apaga quando há caso aberto.
+
+Testes: pgTAP `cases/apagamento.sql` (14), a costura das portas.
+
+Fica para F9: a linha de cada apagamento no balde de fora e o apagamento refeito depois de uma restauração (4.8), e os
+prazos de guarda da D10 com o jurídico. Os papéis assinados (procuração, contrato) ficam, como registro do escritório.

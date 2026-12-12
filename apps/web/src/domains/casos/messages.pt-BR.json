@@ -463,7 +463,7 @@
   "person.back": "Pessoas",
   "person.since": "Desde {day}",
   "person.data": "Dados",
-  "person.data_hint": "O que o {brand} leu de um documento traz a marca Lido do documento. O que foi escrito à mão não traz.",
+  "person.data_hint": "A pedido da pessoa, o escritório entrega os dados dela num arquivo ou os apaga. O apagamento guarda o nome e o CPF.",
   "person.field.cpf": "CPF",
   "person.field.birth_date": "Nascimento",
   "person.field.nationality": "Nacionalidade",
@@ -865,5 +865,15 @@
   "timeline.kind.case.meeting_booked": "O cliente marcou uma reunião com o advogado",
   "timeline.kind.case.meeting_decided": "O advogado disse como o caso segue depois da reunião",
   "person.conversations": "Conversas no WhatsApp",
-  "person.conversation_last": "última mensagem em {day}"
+  "person.conversation_last": "última mensagem em {day}",
+  "person.data_title": "Os dados da pessoa",
+  "person.data_export": "Baixar os dados",
+  "person.data_erase": "Apagar os dados",
+  "person.data_erase_title": "Apagar os dados de {name}",
+  "person.data_erase_line": "Ficam o nome e o CPF. Saem o resto do cadastro, os documentos e os arquivos, o relato e as respostas, os textos e os nomes das conversas e o que a IA respondeu sobre ela. Não há como desfazer.",
+  "person.data_open_case": "Os dados só podem ser apagados depois que os casos da pessoa forem encerrados.",
+  "person.data_erased": "Os dados desta pessoa foram apagados a pedido dela em {day}. Ficaram o nome e o CPF.",
+  "error.person_has_open_case": "A pessoa ainda tem um caso aberto.",
+  "error.person_erased": "Os dados desta pessoa já foram apagados.",
+  "person.data_working": "Apagando"
 }

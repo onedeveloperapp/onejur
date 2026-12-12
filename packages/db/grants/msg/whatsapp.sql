@@ -77,3 +77,7 @@ grant select on core.push_devices to authenticated;
 grant execute on function api.push_device_save(text, text, text, text) to authenticated;
 grant execute on function api.push_device_remove(text) to authenticated;
 grant execute on function worker.push_target(text), worker.push_settled(uuid, text), worker.reconcile_push() to app_worker;
+-- A person's data received or erased at their request (parity CA-098; D10).
+grant execute on function api.person_erase(uuid) to authenticated;
+grant execute on function api.person_export(uuid) to authenticated;
+grant select on ops.erasures to authenticated;

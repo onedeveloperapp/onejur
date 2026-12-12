@@ -6,6 +6,8 @@ export {
   answerLinkOrder,
   answerLinkQuestion,
   stopLinkNotices,
+  erasePerson,
+  exportPerson,
   cancelPaper,
   commitImport,
   decideOrder,

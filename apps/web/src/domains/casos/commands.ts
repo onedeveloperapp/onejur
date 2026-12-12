@@ -4,7 +4,7 @@ import { READ_PERSON_FIELDS } from "@onejur/rules/reading";
 import type { TransactionSql } from "postgres";
 import { z } from "zod";
 import { action, refusalCode } from "../../infra/action.ts";
-import { asServer } from "../../infra/db.ts";
+import { asServer, write, type Claims } from "../../infra/db.ts";
 import { standIn } from "../../infra/stand-in.ts";
 import { objectStore } from "../../infra/storage.ts";
 
@@ -496,3 +496,27 @@ export const goOnWithoutAnswers = action(z.object({ case: z.uuid() }), async (in
   await tx`select api.account_go_on(${input.case}::uuid)`;
   return null;
 });
+
+/** A person's data erased at their request (parity CA-098; D10): the name and the CPF stay. */
+export const erasePerson = action(z.object({ person: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<
+    { counts: Record<string, number> }[]
+  >`select api.person_erase(${input.person}::uuid) as counts`;
+  return { counts: row?.counts ?? {} };
+});
+
+/**
+ * A person's data at their request (parity CA-098), as one file; null when the reader may not take it. A write: the
+ * database records in the audit who took it.
+ */
+export async function exportPerson(claims: Claims, id: string): Promise<unknown | null> {
+  try {
+    const { result } = await write(claims, async (tx) => {
+      const [row] = await tx<{ d: unknown }[]>`select api.person_export(${id}::uuid) as d`;
+      return row?.d ?? null;
+    });
+    return result;
+  } catch {
+    return null;
+  }
+}
