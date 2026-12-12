@@ -1,6 +1,7 @@
 // The one door of the attendance (docs/PLANO.md 5.1): another domain, a page or a route imports only this.
 export {
   acceptWebRisk,
+  askSuggestion,
   addNote,
   archiveRoom,
   connectWhatsappSimulator,
@@ -38,6 +39,7 @@ export {
   readMeetingHours,
   readQuickReplies,
   readRooms,
+  readSuggestion,
   readTestCases,
   readWhatsapp,
   readWhatsappSimulator,
@@ -61,6 +63,7 @@ export {
   type RoomsView,
   type TeamRoom,
   type SimulatorThread,
+  type Suggestion,
   type TestCase,
   type Thread,
   type ThreadMessage,

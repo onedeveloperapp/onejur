@@ -138,3 +138,5 @@ insert into ref.settings (key, value) values ('attendant_tests_per_hour', '120':
 -- may go out. Both off until the opinion on soliciting clients and the Meta app.
 insert into ref.settings (key, value) values ('broadcasts', '{"ask": false, "send": false}'::jsonb)
 on conflict (key) do nothing;
+-- The suggested answer (AT-037): the most suggestions a firm asks in an hour.
+insert into ref.settings (key, value) values ('suggestions_per_hour', '300'::jsonb) on conflict (key) do nothing;

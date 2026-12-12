@@ -139,4 +139,15 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 2,
     backoffSeconds: [10],
   },
+  {
+    // The suggested answer (parity AT-037): "Sugerir" in a conversation, written by the firm's AI while the person
+    // waits; only the suggestion's row is written. Keyed by the suggestion.
+    kind: "msg.suggest",
+    lane: "ai-interactive",
+    trigger: "E",
+    reconciler: "worker.reconcile_suggest",
+    leaseSeconds: 120,
+    maxAttempts: 2,
+    backoffSeconds: [10],
+  },
 ];

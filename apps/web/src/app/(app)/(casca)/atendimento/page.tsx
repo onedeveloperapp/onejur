@@ -230,6 +230,13 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
           noteSend: t("inbox.note_send"),
           cite: t("inbox.note_cite"),
           quickHint: t("inbox.quick_hint"),
+          suggest: t("suggest.ask"),
+          suggesting: t("suggest.asking"),
+          suggestOffer: t("suggest.offer"),
+          suggestUse: t("suggest.use"),
+          suggestDrop: t("suggest.drop"),
+          suggestFlagged: t("suggest.flagged"),
+          suggestSlow: t("suggest.slow"),
           failed: t("error.failed"),
           errors: atendimentoRefusals([
             "window_closed",
@@ -237,6 +244,7 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
             "conversation_not_found",
             "number_disconnected",
             "note_invalid",
+            "suggest_limit",
           ]),
         }}
       />

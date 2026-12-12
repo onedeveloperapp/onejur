@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   addNote,
+  askSuggestion,
   holdConversation,
   INBOX_FILTERS,
   INBOX_VIEWS,
@@ -66,4 +67,12 @@ export async function searchConversationsAction(form: FormData): Promise<void> {
   }
   const address = next.toString();
   redirect(address ? `/atendimento?${address}` : "/atendimento");
+}
+
+/** "Sugerir" (AT-037): nothing to revalidate, the field waits for the suggestion itself. */
+export async function askSuggestionAction(
+  conversation: string,
+): Promise<{ ok: true; id: string } | { ok: false; code: string }> {
+  const done = await askSuggestion({ conversation });
+  return done.ok ? { ok: true, id: done.data.id } : { ok: false, code: done.code };
 }

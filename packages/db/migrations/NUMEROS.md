@@ -80,3 +80,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0074 | onejur | a conferencia dos dados na conversa | 2026-12-12 |
 | 0075 | onejur | o celular de teste do atendente | 2026-12-12 |
 | 0076 | onejur | o registro das autorizacoes | 2026-12-12 |
+| 0077 | onejur | a resposta sugerida | 2026-12-12 |

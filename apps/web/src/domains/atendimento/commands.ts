@@ -352,3 +352,9 @@ export const sayToAttendantTest = action(
     return { id: row?.id ?? "" };
   },
 );
+
+/** "Sugerir" in a conversation (parity AT-037): the firm's AI writes the next message for the person to read. */
+export const askSuggestion = action(z.object({ conversation: z.string().uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ id: string }[]>`select api.conversation_suggest(${input.conversation}::uuid) as id`;
+  return { id: row?.id ?? "" };
+});

@@ -2814,3 +2814,25 @@ captação e o app da Meta.
 
 Testes: pgTAP `msg/conferencia_dos_dados.sql` (18, com o registro e o SAIR), os passos (`data-check.test.ts`, 9), a
 suíte inteira de novo.
+
+Passeio de 12/12 (`f4v-viva.mjs`, 5 de 5, nenhum erro nas páginas), com a pergunta ligada só durante o passeio
+(`broadcasts` voltou a `{"ask": false, "send": false}` no fim): ao fim da conferência dos dados, a cliente é
+perguntada se quer as novidades do escritório e responde "1"; o registro guarda a resposta com a pergunta como foi
+feita; a página da pessoa diz que ela autorizou; ela manda SAIR, e a página diz que ela parou.
+
+## F4, a resposta sugerida (0077), 2026-12-12
+
+AT-037: "Sugerir" no campo da conversa pede à IA do escritório a próxima mensagem, a partir da conversa e das notas do
+time; a pessoa lê, muda e envia. Nada sai sozinho.
+
+- **O pedido** (`api.conversation_suggest`, `msg.suggestions`): qualquer pessoa do escritório, numa conversa dele,
+  fora de visita de suporte e com o segundo fator; um novo pedido troca o anterior da mesma pessoa na mesma conversa; no
+  máximo `suggestions_per_hour` por hora por escritório (300, como dado). A sugestão é lida só por quem pediu.
+- **O trabalho** (`msg.suggest`, raia interativa): lê o nome do escritório, o primeiro nome de quem escreve, o caso
+  aberto mais novo, as últimas vinte mensagens e as últimas dez notas (`worker.suggest_target`), roda a tarefa
+  `atendimento.sugestao` (a instrução já vinha do ONE) e passa o texto pelas regras de publicidade.
+- **O campo**: com o campo vazio, a sugestão entra nele; com algo escrito, ela espera ao lado, com "Usar a sugestão"
+  e "Deixar de lado", e nada digitado se perde; marcada pelas regras de publicidade, o campo diz para conferir antes de
+  enviar.
+
+Testes: pgTAP `msg/sugestao.sql` (11), as portas novas na costura.

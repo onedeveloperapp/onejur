@@ -537,5 +537,13 @@
   "check.broadcast_yes": "Quero receber",
   "check.broadcast_no": "Não quero",
   "check.broadcast_yes_said": "Combinado. Você pode parar quando quiser, respondendo SAIR.",
-  "check.broadcast_no_said": "Tudo bem. Por aqui, você só vai receber o que for do seu caso."
+  "check.broadcast_no_said": "Tudo bem. Por aqui, você só vai receber o que for do seu caso.",
+  "suggest.ask": "Sugerir",
+  "suggest.asking": "Escrevendo a sugestão",
+  "suggest.offer": "A sugestão de resposta, ao lado do que você escreveu:",
+  "suggest.use": "Usar a sugestão",
+  "suggest.drop": "Deixar de lado",
+  "suggest.flagged": "As regras de publicidade marcaram esta sugestão. Confira antes de enviar.",
+  "suggest.slow": "A sugestão está demorando. Peça de novo daqui a pouco.",
+  "error.suggest_limit": "O escritório chegou ao limite de sugestões desta hora. Tente de novo mais tarde."
 }

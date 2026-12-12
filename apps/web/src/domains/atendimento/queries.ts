@@ -409,3 +409,22 @@ export async function readTestCases(claims: Claims): Promise<{ viewer: Viewer; c
   );
   return { viewer, cases: viewer.ok ? (results[0][0]?.v ?? []) : null };
 }
+
+/** A suggested answer of the reader's own (parity AT-037), under the policies: another person's is not found. */
+export interface Suggestion {
+  status: "waiting" | "done" | "failed";
+  body: string | null;
+  flagged: boolean;
+  code: string | null;
+}
+
+export async function readSuggestion(
+  claims: Claims,
+  id: string,
+): Promise<{ viewer: Viewer; suggestion: Suggestion | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<Suggestion[]>`select status, body, flagged, code from msg.suggestions where id = ${id}`] as const,
+  );
+  return { viewer, suggestion: viewer.ok ? (results[0][0] ?? null) : null };
+}

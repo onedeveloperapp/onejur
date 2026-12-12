@@ -176,5 +176,6 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('cases.import_reverted', array['person'], 'Desfez a importação de uma carteira, menos os casos em que alguém já tinha mexido.'),
   ('cases.import_discarded', array['person'], 'Desistiu de uma importação antes de abrir os casos.'),
   ('cases.import_expired', array['system'], 'Esqueceu uma importação que ficou dias sem abrir os casos, com os dados dos clientes.'),
-  ('msg.attendant_test_asked', array['person'], 'Escreveu no celular de teste do atendente.')
+  ('msg.attendant_test_asked', array['person'], 'Escreveu no celular de teste do atendente.'),
+  ('msg.suggestion_asked', array['person'], 'Pediu ao OneJur uma sugestão de resposta numa conversa.')
 on conflict (action) do update set actor_types = excluded.actor_types, description = excluded.description;

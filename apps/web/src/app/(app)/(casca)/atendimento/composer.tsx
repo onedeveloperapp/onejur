@@ -4,11 +4,13 @@
 // alone, which may tell people of the firm; "/" calls the firm's ready answers by their shortcut. What is typed stays
 // when the database refuses (the window that closed, a number disconnected); an answer takes the conversation from
 // OneJur, unless it is OneJur's own answer that waited for "Enviar". "Assumir" and "Devolver" say who answers.
+// "Sugerir" (AT-037) asks the firm's AI for the next message: it fills an empty field, or waits beside what the person
+// typed until they use it or set it aside, so nothing typed is lost; one the rules on advertising flagged says so.
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { cn } from "../../../../ui/cn.ts";
-import { holdAction, noteAction, sendMessageAction } from "./actions.ts";
+import { askSuggestionAction, holdAction, noteAction, sendMessageAction } from "./actions.ts";
 
 export interface ComposerWords {
   write: string;
@@ -22,6 +24,13 @@ export interface ComposerWords {
   noteSend: string;
   cite: string;
   quickHint: string;
+  suggest: string;
+  suggesting: string;
+  suggestOffer: string;
+  suggestUse: string;
+  suggestDrop: string;
+  suggestFlagged: string;
+  suggestSlow: string;
   failed: string;
   errors: Record<string, string>;
 }
@@ -55,7 +64,58 @@ export function Composer({
   const [cited, setCited] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const [offer, setOffer] = useState<string | null>(null);
+  const [flagged, setFlagged] = useState(false);
   const [, start] = useTransition();
+  const alive = useRef(true);
+  const typed = useRef(text);
+  useEffect(() => {
+    typed.current = text;
+  }, [text]);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  const suggest = async () => {
+    setSuggesting(true);
+    setSaid(null);
+    setOffer(null);
+    const asked = await askSuggestionAction(conversation).catch(() => null);
+    if (!asked || !asked.ok) {
+      setSuggesting(false);
+      return setSaid(asked && !asked.ok ? (words.errors[asked.code] ?? words.failed) : words.failed);
+    }
+    const until = Date.now() + 90_000;
+    while (alive.current && Date.now() < until) {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      const response = await fetch(`/api/sugestoes/${asked.id}`, { cache: "no-store" }).catch(() => null);
+      if (!response) continue;
+      const answer = (await response.json().catch(() => null)) as {
+        status?: string;
+        body?: string | null;
+        flagged?: boolean;
+        code?: string | null;
+      } | null;
+      if (!response.ok || answer?.status === "failed") break;
+      if (answer?.status === "done" && answer.body) {
+        if (!alive.current) return;
+        setSuggesting(false);
+        setFlagged(answer.flagged === true);
+        // An empty field takes it; what the person typed stays, the suggestion waiting beside it.
+        if (typed.current.trim().length === 0) setText(answer.body);
+        else setOffer(answer.body);
+        return;
+      }
+      if (answer?.status !== "waiting") break;
+    }
+    if (!alive.current) return;
+    setSuggesting(false);
+    setSaid(Date.now() >= until ? words.suggestSlow : words.failed);
+  };
 
   // Opening a conversation with what was not read marks it read, once.
   useEffect(() => {
@@ -77,6 +137,8 @@ export function Composer({
     if (!done.ok) return setSaid(words.errors[done.code] ?? words.failed);
     setText("");
     setCited([]);
+    setOffer(null);
+    setFlagged(false);
     start(() => router.refresh());
   };
 
@@ -130,6 +192,28 @@ export function Composer({
           {busy ? words.sending : mode === "reply" ? words.send : words.noteSend}
         </Button>
       </div>
+      {offer ? (
+        <div className="border-grey-100 bg-grey-25 flex flex-col gap-2 rounded-md border p-3">
+          <span className="text-text-muted text-xs">{words.suggestOffer}</span>
+          <p className="text-text-primary m-0 text-sm whitespace-pre-line">{offer}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setText(offer);
+                setOffer(null);
+              }}
+            >
+              {words.suggestUse}
+            </Button>
+            <Button size="sm" variant="text" onClick={() => setOffer(null)}>
+              {words.suggestDrop}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {flagged && mode === "reply" ? <p className="text-text-primary m-0 text-xs">{words.suggestFlagged}</p> : null}
       {matches.length > 0 ? (
         <ul className="border-grey-100 flex flex-col rounded-md border">
           {matches.map((reply) => (
@@ -171,6 +255,11 @@ export function Composer({
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
+        {mode === "reply" && canWrite ? (
+          <Button size="sm" variant="outline" onClick={() => void suggest()} disabled={busy || suggesting}>
+            {suggesting ? words.suggesting : words.suggest}
+          </Button>
+        ) : null}
         {holder === "onejur" ? (
           <Button size="sm" variant="outline" onClick={() => void hold("take")} disabled={busy}>
             {words.take}

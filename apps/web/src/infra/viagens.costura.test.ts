@@ -1882,6 +1882,17 @@ const CALLS: Record<string, Call> = {
     mode: null,
     offered: [],
   }),
+  "atendimento.readSuggestion": {
+    kind: "loader",
+    run: (d, who) => fn(d, "atendimento.readSuggestion")(who, randomUUID()),
+  },
+  "atendimento.askSuggestion": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.askSuggestion")({ conversation: randomUUID() })) as { ok: boolean };
+      expect(done.ok).toBe(false);
+    },
+  },
   "atendimento.readAttendantTest": {
     kind: "loader",
     run: (d, who) => fn(d, "atendimento.readAttendantTest")(who, randomUUID()),

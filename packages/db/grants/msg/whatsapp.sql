@@ -116,3 +116,8 @@ grant execute on function worker.attendant_test_target(uuid), worker.attendant_t
 grant execute on function api.attendant_test_cases() to authenticated;
 -- The register of authorizations (D35; AT-067), read by the firm under its isolation.
 grant select on msg.authorizations to authenticated;
+-- The suggested answer (AT-037).
+grant select on msg.suggestions to authenticated;
+grant execute on function api.conversation_suggest(uuid) to authenticated;
+grant execute on function worker.suggest_target(uuid), worker.suggest_done(uuid, text, boolean, text),
+  worker.reconcile_suggest() to app_worker;

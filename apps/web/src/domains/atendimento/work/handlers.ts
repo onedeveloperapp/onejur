@@ -10,6 +10,7 @@ import { meetingReminder, meetingWord } from "./meeting.ts";
 import { clientLink } from "./link.ts";
 import { dataCheck } from "./data-check.ts";
 import { attendantTest } from "./attendant-test.ts";
+import { suggest } from "./suggest.ts";
 import { fetchMedia } from "./media.ts";
 import { paperAsk } from "./papers.ts";
 import { clientNotice } from "./notice.ts";
@@ -35,6 +36,7 @@ export const handlers: Record<string, Handler> = {
   "msg.paper_ask": paperAsk,
   "msg.data_check": dataCheck,
   "msg.attendant_test": attendantTest,
+  "msg.suggest": suggest,
   "msg.send": async ({ job, sql, log }) => {
     const [row] = await sql.begin(
       (tx) => tx<{ t: SendTarget | null }[]>`select worker.message_send_claim(${job.key}::uuid) as t`,
