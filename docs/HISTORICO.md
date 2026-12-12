@@ -2646,3 +2646,9 @@ Testes: pgTAP `cases/apagamento.sql` (14), a costura das portas.
 
 Fica para F9: a linha de cada apagamento no balde de fora e o apagamento refeito depois de uma restauração (4.8), e os
 prazos de guarda da D10 com o jurídico. Os papéis assinados (procuração, contrato) ficam, como registro do escritório.
+
+Passeio de 12/12 (`f4o-viva.mjs`, 7 de 7, nenhum erro nas páginas): com o caso aberto, o cartão diz que os dados só se
+apagam depois de encerrado, e o arquivo baixado traz o cadastro e as conversas, com um nome que nada diz da pessoa; com
+o caso encerrado, a sócia lê o que fica e o que sai e apaga; ficam o nome e o CPF, a conversa guarda a mensagem sem o
+texto, e a página diz quando foi; um advogado não vê o cartão. O passeio pediu um ajuste, feito no mesmo dia: o bloco do
+marketing saiu da página de uma pessoa apagada.

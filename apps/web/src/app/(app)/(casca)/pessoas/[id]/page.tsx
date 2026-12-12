@@ -190,40 +190,44 @@ export default async function PersonPage({
               ))}
             </dl>
           )}
-          <div className="border-grey-100 flex flex-col gap-1.5 border-t pt-3">
-            <span className="text-text-muted text-xs">{t("person.marketing")}</span>
-            {person.marketing_off ? (
-              <>
-                <p className="text-text-primary m-0 text-sm">
-                  {t("person.marketing_off", {
-                    day: day(person.marketing_off.at),
-                    how: t(`person.marketing_said.${person.marketing_off.how}` as CasosKey),
-                  })}
-                  {person.marketing_off.by ? ` ${t("person.marketing_off_by", { name: person.marketing_off.by })}` : ""}
-                </p>
-                <p className="text-text-muted m-0 text-xs">{t("person.marketing_notices")}</p>
-              </>
-            ) : (
-              <p className="text-text-primary m-0 text-sm">{t("person.marketing_on")}</p>
-            )}
-            <MarketingAct
-              person={person.id}
-              off={Boolean(person.marketing_off)}
-              words={{
-                register: t("person.marketing_register"),
-                how: t("person.marketing_how"),
-                options: (["phone", "message", "in_person"] as const).map((value) => ({
-                  value,
-                  label: t(`person.marketing_how.${value}`),
-                })),
-                confirm: t("person.marketing_confirm"),
-                back: t("person.marketing_back"),
-                again: t("person.marketing_again"),
-                errors: casesRefusals(["how_required", "person_not_found"]),
-                failed: t("error.failed"),
-              }}
-            />
-          </div>
+          {person.erased_at ? null : (
+            <div className="border-grey-100 flex flex-col gap-1.5 border-t pt-3">
+              <span className="text-text-muted text-xs">{t("person.marketing")}</span>
+              {person.marketing_off ? (
+                <>
+                  <p className="text-text-primary m-0 text-sm">
+                    {t("person.marketing_off", {
+                      day: day(person.marketing_off.at),
+                      how: t(`person.marketing_said.${person.marketing_off.how}` as CasosKey),
+                    })}
+                    {person.marketing_off.by
+                      ? ` ${t("person.marketing_off_by", { name: person.marketing_off.by })}`
+                      : ""}
+                  </p>
+                  <p className="text-text-muted m-0 text-xs">{t("person.marketing_notices")}</p>
+                </>
+              ) : (
+                <p className="text-text-primary m-0 text-sm">{t("person.marketing_on")}</p>
+              )}
+              <MarketingAct
+                person={person.id}
+                off={Boolean(person.marketing_off)}
+                words={{
+                  register: t("person.marketing_register"),
+                  how: t("person.marketing_how"),
+                  options: (["phone", "message", "in_person"] as const).map((value) => ({
+                    value,
+                    label: t(`person.marketing_how.${value}`),
+                  })),
+                  confirm: t("person.marketing_confirm"),
+                  back: t("person.marketing_back"),
+                  again: t("person.marketing_again"),
+                  errors: casesRefusals(["how_required", "person_not_found"]),
+                  failed: t("error.failed"),
+                }}
+              />
+            </div>
+          )}
         </Card>
         <Card>
           <CardTitle icon={<BriefcaseIcon size={22} aria-hidden />}>{t("person.cases")}</CardTitle>
