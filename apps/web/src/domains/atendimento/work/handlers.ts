@@ -10,6 +10,7 @@ import { meetingReminder, meetingWord } from "./meeting.ts";
 import { clientLink } from "./link.ts";
 import { clientNotice } from "./notice.ts";
 import { push } from "./push.ts";
+import { signatureLink } from "./signature.ts";
 import { turn } from "./turn.ts";
 
 interface SendTarget extends WhatsAppTarget {
@@ -25,6 +26,7 @@ export const handlers: Record<string, Handler> = {
   "msg.meeting_reminder": meetingReminder,
   "msg.push": push,
   "msg.client_link": clientLink,
+  "msg.signature_link": signatureLink,
   "msg.send": async ({ job, sql, log }) => {
     const [row] = await sql.begin(
       (tx) => tx<{ t: SendTarget | null }[]>`select worker.message_send_claim(${job.key}::uuid) as t`,

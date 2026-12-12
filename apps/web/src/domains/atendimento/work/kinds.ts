@@ -83,4 +83,15 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [30, 120],
   },
+  {
+    // The signing links written by OneJur on the WhatsApp (parity AT-041; docs/PLANO.md 4.5, line 85): enqueued when an
+    // envelope opens and when the client writes, the net for what is still owed. Keyed by the case.
+    kind: "msg.signature_link",
+    lane: "send",
+    trigger: "E",
+    reconciler: "worker.reconcile_signature_link",
+    leaseSeconds: 45,
+    maxAttempts: 3,
+    backoffSeconds: [30, 120],
+  },
 ];

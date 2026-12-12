@@ -87,3 +87,10 @@ grant execute on function
   worker.client_link_write(uuid, jsonb, text),
   worker.reconcile_client_link()
 to app_worker;
+-- The signing links written by OneJur on the WhatsApp (parity AT-041).
+grant select on msg.signature_tells to authenticated;
+grant execute on function
+  worker.signature_link_target(uuid),
+  worker.signature_link_write(uuid, jsonb),
+  worker.reconcile_signature_link()
+to app_worker;

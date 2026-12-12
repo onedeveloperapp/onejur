@@ -457,5 +457,9 @@
   "push.working": "Guardando",
   "push.denied": "O navegador bloqueou os avisos deste site. Libere nas configurações do navegador e tente de novo.",
   "push.unsupported": "Este navegador não recebe avisos. No celular, instale o app pelo menu do navegador e abra por ele.",
-  "push.failed": "Não deu para guardar agora. Tente de novo em alguns minutos."
+  "push.failed": "Não deu para guardar agora. Tente de novo em alguns minutos.",
+  "sign.chat": "{hello}Já pode assinar {paper} do seu caso por este link: {url}",
+  "sign.paper.power_of_attorney": "a procuração",
+  "sign.paper.contract": "o contrato",
+  "sign.paper.other": "o documento"
 }

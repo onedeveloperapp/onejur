@@ -2671,3 +2671,13 @@ escritório; o link abre a página da cliente; nunca um segundo link. O passeio 
 cartão do link dizia "quando o WhatsApp do escritório estiver ligado, o OneJur manda o link sozinho" com o WhatsApp já
 ligado e o link mandado assim; agora diz "Enviado pelo WhatsApp em" e, com o número ligado, que o OneJur manda o link
 sozinho a quem ainda não tem (`api.case_top` diz se o WhatsApp do escritório está ligado).
+
+## F4, os links para assinar na conversa (0072), 2026-12-12
+
+AT-041: quando um envelope de assinatura abre na conta do escritório (`worker.signature_opened`) e quando o cliente
+escreve, o trabalho `msg.signature_link` escreve na conversa de cada assinante o endereço dele para assinar ("Já pode
+assinar a procuração do seu caso por este link"), dentro das 24 horas, nunca enquanto uma pessoa segura a conversa nem
+depois de SAIR (`private.signature_links_owed`); cada envelope é dito uma vez a cada assinante (`msg.signature_tells`),
+e o conciliador é a rede.
+
+Testes: pgTAP `msg/assinar_na_conversa.sql` (7), `cases/assinatura.sql` de novo.

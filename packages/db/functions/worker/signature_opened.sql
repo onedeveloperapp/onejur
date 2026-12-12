@@ -23,6 +23,8 @@ begin
   perform private.record_event('case', e.case_id::text, e.org_id, 'case.signature_sent',
     jsonb_build_object('envelope', e.id, 'paper', e.paper_id, 'method', e.method));
   perform private.enqueue('cases.state', e.case_id::text, e.org_id);
+  -- The signers' links on the WhatsApp (AT-041), where their conversation allows.
+  perform private.enqueue('msg.signature_link', e.case_id::text, e.org_id);
   return 'open';
 end
 $$;

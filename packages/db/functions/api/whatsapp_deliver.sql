@@ -71,6 +71,10 @@ begin
         from (select distinct x.case_id from cases.parties x join cases.cases cc on cc.id = x.case_id
               where x.person_id = c.person_id and cc.stage in ('intake', 'documents', 'signature')) k
         where c.person_id is not null and exists (select 1 from private.links_owed(k.case_id));
+        -- And the signing links still owed (AT-041).
+        perform private.enqueue('msg.signature_link', k.case_id::text, n.org_id, '{}'::jsonb, now() + interval '15 seconds')
+        from (select distinct x.case_id from cases.parties x where x.person_id = c.person_id) k
+        where c.person_id is not null and exists (select 1 from private.signature_links_owed(k.case_id));
       end if;
       v_applied := v_applied + 1;
     elsif e ->> 'type' = 'status' then
