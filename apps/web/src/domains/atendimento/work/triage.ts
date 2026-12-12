@@ -117,6 +117,8 @@ export async function triageAnswer(
   input: {
     orgId: string;
     conversation: string;
+    /** What the run is recorded about: the conversation, or the test phone's conversation (AT-038). */
+    subjectType?: "conversation" | "attendant_test";
     state: IntakeState;
     area: TriageArea;
     treatment: Treatment;
@@ -181,7 +183,7 @@ export async function triageAnswer(
         opcoes: options.map((o) => ({ chave: o.key, texto: o.text })),
         mensagens: input.messages,
       },
-      subjectType: "conversation",
+      subjectType: input.subjectType ?? "conversation",
       subjectId: input.conversation,
       requestedBy: null,
     });

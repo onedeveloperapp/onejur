@@ -132,3 +132,5 @@ on conflict (key) do nothing;
 insert into ref.settings (key, value) values
   ('notices', '{"daily_max": 300, "from_hour": 8, "until_hour": 20, "again_days": 7}'::jsonb)
 on conflict (key) do nothing;
+-- The attendant's test phone (parity AT-038): the most answers a firm asks of it in an hour.
+insert into ref.settings (key, value) values ('attendant_tests_per_hour', '120'::jsonb) on conflict (key) do nothing;

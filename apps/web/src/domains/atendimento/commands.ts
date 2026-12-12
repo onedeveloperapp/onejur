@@ -338,3 +338,17 @@ export const readRoom = action(z.object({ room: z.uuid() }), async (input, { tx 
   await tx`select api.room_read(${input.room}::uuid)`;
   return null;
 });
+
+/** A message written on the attendant's test phone (parity AT-038): a new test conversation, or the next of one. */
+export const sayToAttendantTest = action(
+  z.object({
+    test: z.string().uuid().nullable(),
+    text: z.string().max(1000),
+    case: z.string().uuid().nullable(),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.attendant_test_say(${input.test}::uuid, ${input.text}, ${input.case}::uuid) as id`;
+    return { id: row?.id ?? "" };
+  },
+);

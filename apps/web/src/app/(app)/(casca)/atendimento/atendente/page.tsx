@@ -6,6 +6,7 @@
 import {
   CalendarCheckIcon,
   ChatTextIcon,
+  DeviceMobileIcon,
   HandshakeIcon,
   IdentificationCardIcon,
   RobotIcon,
@@ -22,6 +23,7 @@ import {
   readAttendant,
   readFirmMessages,
   readMeetingHours,
+  readTestCases,
   type FirmMessage,
   type FirmMessagesView,
   type MeetingHoursView,
@@ -41,6 +43,7 @@ import { removeColleagueAction } from "./actions.ts";
 import { AttendantName, ColleagueForm } from "./attendant-island.tsx";
 import { HoursEditor } from "./hours-island.tsx";
 import { FirmWords } from "./words-island.tsx";
+import { TestPhone } from "./test-phone.tsx";
 
 const MOMENTS = ["primeiro_contato", "caso_aberto", "duvidas"] as const;
 
@@ -237,7 +240,7 @@ async function Hours({ view }: { view: MeetingHoursView | null }) {
 
 export const metadata = { title: t("attendant.title") };
 
-const TABS = ["perfil", "areas", "mensagens", "sozinho", "horarios"] as const;
+const TABS = ["perfil", "areas", "mensagens", "sozinho", "horarios", "teste"] as const;
 type Tab = (typeof TABS)[number];
 
 export default async function AttendantPage({
@@ -273,6 +276,7 @@ export default async function AttendantPage({
   const hours = tab === "horarios" ? await readMeetingHours(claims).catch(() => null) : null;
   const autonomy = tab === "sozinho" ? await readFirmAutonomy(claims).catch(() => null) : null;
   const messages = tab === "mensagens" ? await readFirmMessages(claims).catch(() => null) : null;
+  const testCases = tab === "teste" && view.manages ? await readTestCases(claims).catch(() => null) : null;
   const areaName = new Map(view.unserved.map((area) => [area.key, area.name]));
   const errors = atendimentoRefusals([
     "attendant_name_invalid",
@@ -343,7 +347,7 @@ export default async function AttendantPage({
         </div>
       </Card>
       <nav aria-label={t("attendant.tabs")} className="border-grey-100 flex gap-1 border-b">
-        {TABS.map((name) => (
+        {TABS.filter((name) => name !== "teste" || view.manages).map((name) => (
           <Link
             key={name}
             href={`/atendimento/atendente?aba=${name}`}
@@ -357,7 +361,60 @@ export default async function AttendantPage({
           </Link>
         ))}
       </nav>
-      {tab === "mensagens" ? (
+      {tab === "teste" ? (
+        <Card>
+          <CardTitle icon={<DeviceMobileIcon size={22} aria-hidden />} hint={t("test.hint")}>
+            {t("test.title")}
+          </CardTitle>
+          {view.manages === false ? (
+            <p className="text-text-muted m-0 text-sm">{t("attendant.manager_only")}</p>
+          ) : testCases?.viewer.ok && testCases.cases ? (
+            <TestPhone
+              cases={testCases.cases.map((item) => ({
+                value: item.id,
+                label: t("test.as_case", {
+                  number: String(item.number),
+                  client: item.client ?? t("test.no_client"),
+                  area: item.area ?? t("test.no_area"),
+                }),
+              }))}
+              words={{
+                as: t("test.as"),
+                as_new: t("test.as_new"),
+                as_hint: t("test.as_hint"),
+                again: t("test.again"),
+                conversation: t("test.conversation"),
+                empty: t("test.empty"),
+                waiting: t("test.waiting"),
+                message: t("test.message"),
+                send: t("test.send"),
+                sending: t("test.sending"),
+                failed: t("error.failed"),
+                slow: t("test.slow"),
+                open_case: t("test.open_case"),
+                open_case_area: t("test.open_case_area"),
+                refer: t("test.refer"),
+                call_team: t("test.call_team"),
+                call_team_why: t("test.call_team_why"),
+                triage: t("test.triage"),
+                meeting: t("test.meeting"),
+                held: t("test.held"),
+              }}
+              errors={atendimentoRefusals([
+                "test_limit",
+                "test_waiting",
+                "test_long",
+                "test_text",
+                "test_not_found",
+                "case_not_found",
+                "not_allowed",
+              ])}
+            />
+          ) : (
+            <CardFailed what={t("test.what")} />
+          )}
+        </Card>
+      ) : tab === "mensagens" ? (
         <Messages view={messages} firm={view.firm} attendant={view.name} />
       ) : tab === "sozinho" ? (
         autonomy?.viewer.ok ? (

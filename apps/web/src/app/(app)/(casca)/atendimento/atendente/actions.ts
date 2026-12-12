@@ -9,6 +9,7 @@ import {
   saveColleague,
   saveFirmMessage,
   saveMeetingHours,
+  sayToAttendantTest,
   type MeetingSpan,
 } from "../../../../../domains/atendimento/index.ts";
 
@@ -59,4 +60,14 @@ export async function saveMeetingHoursAction(input: {
 
 export async function saveFirmMessageAction(key: string, body: string): Promise<Outcome> {
   return settle(await saveFirmMessage({ key, body }));
+}
+
+/** A message on the attendant's test phone (AT-038): nothing to revalidate, the phone waits for the answer itself. */
+export async function sayToAttendantTestAction(
+  test: string | null,
+  text: string,
+  caseId: string | null,
+): Promise<{ ok: true; id: string } | { ok: false; code: string }> {
+  const done = await sayToAttendantTest({ test, text, case: caseId });
+  return done.ok ? { ok: true, id: done.data.id } : { ok: false, code: done.code };
 }

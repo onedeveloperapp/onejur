@@ -363,3 +363,49 @@ export async function readFirmMessages(claims: Claims): Promise<FirmMessagesView
   );
   return viewer.ok ? (results[0][0]?.v ?? null) : null;
 }
+
+/** A test conversation of the attendant's test phone, as its own person reads it (parity AT-038). */
+export interface AttendantTest {
+  status: "waiting" | "done" | "failed";
+  messages: { de: "pessoa" | "onejur"; texto: string }[];
+  outcome: {
+    acts: "answer" | "open_case" | "triage" | "refer" | "call_team" | "meeting";
+    area?: string;
+    colleague?: string;
+    why?: string;
+    held?: boolean;
+  } | null;
+  code: string | null;
+}
+
+/** One test conversation of the reader's own, under the policies: another person's is not found. */
+export async function readAttendantTest(
+  claims: Claims,
+  id: string,
+): Promise<{ viewer: Viewer; test: AttendantTest | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) =>
+      [
+        tx<AttendantTest[]>`
+          select status, messages, outcome, code from msg.attendant_tests where id = ${id}`,
+      ] as const,
+  );
+  return { viewer, test: viewer.ok ? (results[0][0] ?? null) : null };
+}
+
+/** The open cases a test may be written as the client of (AT-038): the newest thirty, with their client's first name. */
+export interface TestCase {
+  id: string;
+  number: number;
+  area: string | null;
+  client: string | null;
+}
+
+export async function readTestCases(claims: Claims): Promise<{ viewer: Viewer; cases: TestCase[] | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: TestCase[] | null }[]>`select api.attendant_test_cases() as v`] as const,
+  );
+  return { viewer, cases: viewer.ok ? (results[0][0]?.v ?? []) : null };
+}

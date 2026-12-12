@@ -52,7 +52,7 @@ interface TurnMeeting {
   case_id: string | null;
 }
 
-interface TurnTarget {
+export interface TurnTarget {
   meeting: TurnMeeting;
   intake: IntakeState | null;
   treatment: "voce" | "senhor";
@@ -72,7 +72,7 @@ interface TurnTarget {
   newest: string | null;
 }
 
-interface TurnResult {
+export interface TurnResult {
   seen_until: string | null;
   path: "new" | "case" | "team" | "referred" | "triage";
   reply: string | null;
@@ -258,11 +258,16 @@ function triageResult(
   };
 }
 
-export const turn: Handler = async (ctx) => {
-  const id = ctx.job.key;
-  const [row] = await ctx.sql<{ t: TurnTarget | null }[]>`select worker.turn_target(${id}::uuid) as t`;
-  const target = row?.t;
-  if (!target) return;
+/**
+ * What the turn decides on what it read, with one call of the AI at most: the same for a real conversation and for the
+ * attendant's test phone (AT-038), whose runs are recorded about the test and never wait for a person.
+ */
+export async function decideTurn(
+  ctx: Parameters<Handler>[0],
+  target: TurnTarget,
+  subject: { type: "conversation" | "attendant_test"; id: string },
+): Promise<TurnResult> {
+  const id = subject.id;
   const base = { seen_until: target.newest, call_team: null, reply: null, reply_mode: "send" as const };
   const say = sayOf(target.words ?? {});
   let result: TurnResult;
@@ -284,6 +289,7 @@ export const turn: Handler = async (ctx) => {
       said,
       messages: target.messages.slice(-6),
       notNow: say.notNow(),
+      subjectType: subject.type,
     });
     result = triageResult(target, base, intake.area_id, step, say);
   } else if (target.person && target.cases.length > 0) {
@@ -302,7 +308,7 @@ export const turn: Handler = async (ctx) => {
           : {}),
         mensagens: target.messages,
       },
-      subjectType: "conversation",
+      subjectType: subject.type,
       subjectId: id,
       requestedBy: null,
     });
@@ -344,7 +350,7 @@ export const turn: Handler = async (ctx) => {
       orgId: target.org_id,
       task: SUBJECT_TASK,
       input: { escritorio: target.firm, areas: keys, vagas: [], mensagens: target.messages },
-      subjectType: "conversation",
+      subjectType: subject.type,
       subjectId: id,
       requestedBy: null,
     });
@@ -415,6 +421,15 @@ export const turn: Handler = async (ctx) => {
       }
     }
   }
+  return result;
+}
+
+export const turn: Handler = async (ctx) => {
+  const id = ctx.job.key;
+  const [row] = await ctx.sql<{ t: TurnTarget | null }[]>`select worker.turn_target(${id}::uuid) as t`;
+  const target = row?.t;
+  if (!target) return;
+  const result = await decideTurn(ctx, target, { type: "conversation", id });
   return async (tx) => {
     const [done] = await tx<{ r: { done: string } }[]>`
       select worker.turn_apply(${id}::uuid, ${tx.json(result as never)}::jsonb, ${appOrigin()}) as r`;

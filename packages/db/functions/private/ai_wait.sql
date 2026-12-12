@@ -1,5 +1,6 @@
 -- Whether an answer that came back waits for a person (parity IA-014, IA-021), decided once, when its run closes or
--- a new reservation is answered by an earlier run: never for a task in shadow, which only watches; always where the
+-- a new reservation is answered by an earlier run: never for a task in shadow, which only watches, nor for the test
+-- phone's (AT-038), which only shows; always where the
 -- firm, the operator or the task's ceiling has a person decide; in the sampled share otherwise, by the content's key.
 -- A wait is a row of ai.approvals for the functions the task names, the answer kept on the run while it waits, and a
 -- line of attention for those functions; a newer answer about the same subject withdraws the older one, so a person
@@ -16,6 +17,10 @@ declare
 begin
   select * into r from ai.runs where id = p_run;
   if r.id is null or r.status <> 'succeeded' or r.output is null then
+    return null;
+  end if;
+  -- The attendant's test phone never waits for a person (parity AT-038): its answer only shows what would be said.
+  if r.subject_type = 'attendant_test' then
     return null;
   end if;
   select * into t from ai.tasks where key = r.task;

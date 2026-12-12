@@ -2759,3 +2759,32 @@ diz que "não tenho" responde.
   turno responde.
 
 Testes: pgTAP `msg/dispensaveis_na_conversa.sql` (9), as palavras (`papers.test.ts`, 4), os testes vizinhos de novo.
+
+Passeio de 12/12 (`f4t-viva.mjs`, 7 de 7, nenhum erro nas páginas): num caso com os essenciais aceitos e um
+comprovante de gastos ainda pedido, a cliente escreve; o OneJur manda o link e pede o comprovante, dizendo que "não
+tenho" responde; ela responde "Não tenho"; o caso segue sem ele, o OneJur diz que era o que faltava e começa a
+conferência dos dados, que termina no "1"; a página do caso mostra o documento.
+
+## F4, o celular de teste do atendente (0075), 2026-12-12
+
+AT-038 (o dono, 2026-12-03: volta simulando só a conversa): quem gerencia o escritório ou um sócio escreve como um
+cliente escreveria e lê o que o atendente responderia, com a IA do escritório.
+
+- **A aba** "Celular de teste" da página do Atendente, só para quem gerencia: escrever como um novo contato ou como o
+  cliente de um caso aberto escolhido; a resposta vem na própria tela (a tela consulta
+  `/api/teste-do-atendente/[id]` enquanto espera, por até dois minutos); debaixo dela, o que o atendente faria numa
+  conversa de verdade (abrir um caso da área e mandar o link, indicar um colega, chamar uma pessoa com o motivo, seguir
+  o roteiro, tratar da reunião, ou esperar alguém apertar Enviar quando as regras de publicidade marcam a resposta);
+  "Começar de novo" abre outra conversa.
+- **A mesma decisão do turno** (`decideTurn`, separado do `turn`): o teste lê o escritório como o turno lê
+  (`private.turn_firm`, tirado do `worker.turn_target`), com as áreas, os roteiros, os colegas, as palavras do
+  escritório e o quanto o OneJur abre caso sozinho; a execução da IA fica registrada e cobrada sobre o teste
+  (`attendant_test`) e nunca espera nas aprovações (`private.ai_wait`). As reuniões não entram: o celular simula só a
+  conversa.
+- **Nada além do teste é escrito** (`msg.attendant_tests`, `api.attendant_test_say`, `worker.attendant_test_done`):
+  nenhuma mensagem, nenhum caso, nenhuma indicação, nenhuma aprovação. A conversa de teste é lida só por quem a
+  escreveu; cada pessoa guarda as cinco mais novas; uma resposta espera de cada vez; no máximo
+  `attendant_tests_per_hour` respostas por hora por escritório (120, como dado).
+
+Testes: pgTAP `msg/celular_de_teste.sql` (16), a suíte inteira de novo (2.596), o que o atendente faria
+(`attendant-test.test.ts`, 3), as portas novas na costura.

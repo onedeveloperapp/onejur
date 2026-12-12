@@ -128,4 +128,15 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [20, 60],
   },
+  {
+    // The attendant's test phone (parity AT-038): the answer the attendant would give to what a person of the firm
+    // wrote, with the firm's AI, while they wait; nothing else is written. Keyed by the test conversation.
+    kind: "msg.attendant_test",
+    lane: "ai-interactive",
+    trigger: "E",
+    reconciler: "worker.reconcile_attendant_test",
+    leaseSeconds: 120,
+    maxAttempts: 2,
+    backoffSeconds: [10],
+  },
 ];

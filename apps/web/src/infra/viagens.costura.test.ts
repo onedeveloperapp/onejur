@@ -1882,6 +1882,20 @@ const CALLS: Record<string, Call> = {
     mode: null,
     offered: [],
   }),
+  "atendimento.readAttendantTest": {
+    kind: "loader",
+    run: (d, who) => fn(d, "atendimento.readAttendantTest")(who, randomUUID()),
+  },
+  "atendimento.readTestCases": { kind: "loader", run: (d, who) => fn(d, "atendimento.readTestCases")(who) },
+  "atendimento.sayToAttendantTest": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.sayToAttendantTest")({ test: randomUUID(), text: "Oi", case: null })) as {
+        ok: boolean;
+      };
+      expect(done.ok).toBe(false);
+    },
+  },
   "atendimento.readFirmMessages": {
     kind: "loader",
     run: (d, who) => fn(d, "atendimento.readFirmMessages")(who),

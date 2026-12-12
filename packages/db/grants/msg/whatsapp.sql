@@ -108,3 +108,9 @@ grant execute on function
 to app_worker;
 -- The check of a client's data in the conversation (AT-042).
 grant execute on function worker.data_check_target(uuid), worker.data_check_apply(uuid, jsonb), worker.reconcile_data_check() to app_worker;
+-- The attendant's test phone (AT-038).
+grant select on msg.attendant_tests to authenticated;
+grant execute on function api.attendant_test_say(uuid, text, uuid) to authenticated;
+grant execute on function worker.attendant_test_target(uuid), worker.attendant_test_done(uuid, text, jsonb, jsonb, text),
+  worker.reconcile_attendant_test() to app_worker;
+grant execute on function api.attendant_test_cases() to authenticated;
