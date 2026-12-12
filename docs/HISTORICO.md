@@ -2328,3 +2328,8 @@ O que está:
 - **A tela** `/atendimento/salas` (com `?sala=`), a partir de Atendimento.
 
 Testes: pgTAP `msg/salas.sql` (17), a costura das portas.
+
+Passeio de 12/12 (`f4d-viva.mjs`, 8 de 8, nenhum erro nas páginas): sem salas, a página diz para que servem; a sócia
+cria "Prazos da semana" com um advogado e escreve citando-o, que é avisado no sino; no celular, ele vê o que espera por
+ele, abre a sala, que fica lida, e responde; a sócia arquiva com o motivo, e a sala guarda as mensagens sem o campo de
+escrever.
