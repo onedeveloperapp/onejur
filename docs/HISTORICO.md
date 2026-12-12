@@ -2137,3 +2137,14 @@ O que está:
   primeiro, vinte por vez, com quem fez (uma pessoa do escritório, o suporte, o cliente, o OneJur, a IA); só cresce.
 
 Testes: pgTAP `cases/lista.sql` (23), `cases/caso.sql` na assinatura nova, a costura das portas.
+
+Passeio de 11/12, no projeto de desenvolvimento, com o build de produção (`f3g-viva.mjs`, 15 de 15, nenhum erro nas
+páginas), com trinta casos inventados, um deles encerrado no mês, e uma ação no tribunal trazida por importação: os
+números do mês dizem 30 em andamento, 30 novos, 0 ajuizados e 1 encerrado, cada um contra os mesmos dias de
+novembro; "Novos no mês" abre uma lista de 30 (25 por página, 50 quando escolhido) sem a ação importada, e a aba do
+mês aparece ao lado das outras; "No tribunal" tem a ação com o número como o tribunal escreve; o tipo de caso filtra a
+lista e as contagens; o número do processo acha o caso e não vai no endereço; o Resumo do caso traz o processo, o
+tribunal, a vara e a comarca, a classe e o dia da distribuição; o histórico mostra os vinte mais novos com quem fez
+cada coisa e os mais antigos por um link; a lista e o caso cabem no celular. O passeio pediu três ajustes, feitos no
+mesmo dia: o número do caso numa linha só, a busca com largura própria no celular e o rótulo da busca dizendo que acha
+o processo.

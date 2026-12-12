@@ -219,7 +219,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
             </select>
           </label>
         ) : null}
-        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-semibold">
+        <label className="flex min-w-56 flex-1 flex-col gap-1.5 text-sm font-semibold">
           {t("cases.search")}
           <input
             type="search"
@@ -282,7 +282,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
                   const holder = holderOf(row);
                   return (
                     <tr key={row.id} className="border-grey-100 hover:bg-grey-25 border-t first:border-t-0">
-                      <td className="px-5 py-3 font-semibold">
+                      <td className="px-5 py-3 font-semibold whitespace-nowrap">
                         <Link href={`/casos/${row.id}`} className="text-text-primary">
                           {t("cases.number", { number: row.number })}
                         </Link>
