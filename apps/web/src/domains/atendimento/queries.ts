@@ -1,0 +1,111 @@
+// The reads of the attendance (docs/PLANO.md F4; parity AT-001, AT-020): the firm's WhatsApp, its conversations and
+// one conversation's thread, each one read pipelined in the request's transaction with the viewer; and the
+// simulator's page, read by the app's server role.
+import { asServer, read, type Claims, type Viewer } from "../../infra/db.ts";
+
+export interface WhatsAppNumber {
+  id: string;
+  provider: "meta" | "openwa" | "simulator";
+  display_phone: string;
+  verified_name: string | null;
+  state: "active" | "disconnected";
+  mode: "cloud" | "coexistence";
+  /** Only for the simulator: the address of its page. */
+  phone_number_id: string | null;
+  connected_at: string;
+  disconnected_at: string | null;
+}
+
+export interface WhatsAppView {
+  manages: boolean;
+  number: WhatsAppNumber | null;
+}
+
+export const INBOX_VIEWS = ["todas", "equipe", "onejur"] as const;
+export type InboxView = (typeof INBOX_VIEWS)[number];
+
+export interface ConversationRow {
+  id: string;
+  wa_id: string;
+  name: string | null;
+  person_id: string | null;
+  last_message_at: string | null;
+  last_preview: string | null;
+  last_direction: "in" | "out" | null;
+  unread: number;
+  holder: "onejur" | "person" | "phone";
+  held_by: string | null;
+  stopped: boolean;
+  total: string;
+}
+
+export interface ThreadMessage {
+  id: string;
+  direction: "in" | "out";
+  author: "client" | "person" | "onejur" | "phone";
+  kind: string;
+  body: string | null;
+  state: "received" | "queued" | "sending" | "sent" | "delivered" | "read" | "failed" | "unconfirmed";
+  error_code: string | null;
+  by: string | null;
+  at: string;
+}
+
+export interface Thread {
+  id: string;
+  wa_id: string;
+  name: string | null;
+  profile_name: string | null;
+  person_id: string | null;
+  holder: "onejur" | "person" | "phone";
+  held_by: string | null;
+  held_by_me: boolean;
+  window_until: string | null;
+  stopped: boolean;
+  number_active: boolean;
+  messages: ThreadMessage[];
+}
+
+/** The firm's WhatsApp, for Conexões. */
+export async function readWhatsapp(claims: Claims): Promise<{ viewer: Viewer; view: WhatsAppView | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: WhatsAppView | null }[]>`select api.whatsapp_view() as v`] as const,
+  );
+  return { viewer, view: results[0][0]?.v ?? null };
+}
+
+/** The attendance in one read: the number, the conversations of a view and, when one is open, its thread. */
+export async function readInbox(
+  claims: Claims,
+  view: InboxView,
+  page: number,
+  open: string | null,
+): Promise<{ viewer: Viewer; whatsapp: WhatsAppView | null; rows: ConversationRow[]; thread: Thread | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) =>
+      [
+        tx<{ v: WhatsAppView | null }[]>`select api.whatsapp_view() as v`,
+        tx<ConversationRow[]>`select * from api.conversations_list(${view}, ${page})`,
+        tx<{ t: Thread | null }[]>`select api.conversation_thread(${open}::uuid) as t`,
+      ] as const,
+  );
+  return { viewer, whatsapp: results[0][0]?.v ?? null, rows: [...results[1]], thread: results[2][0]?.t ?? null };
+}
+
+export interface SimulatorThread {
+  firm: string;
+  display_phone: string;
+  active: boolean;
+  messages: { direction: "in" | "out"; body: string | null; state: string; at: string }[];
+}
+
+/** The simulator's page: what a client's phone shows of the conversation with a simulated number. */
+export async function readWhatsappSimulator(phoneNumberId: string, waId: string): Promise<SimulatorThread | null> {
+  if (!/^sim-[a-f0-9]{8,32}$/u.test(phoneNumberId) || !/^[0-9]{8,15}$/u.test(waId)) return null;
+  const [row] = await asServer(
+    (tx) => tx<{ t: SimulatorThread | null }[]>`select api.whatsapp_simulator_thread(${phoneNumberId}, ${waId}) as t`,
+  );
+  return row?.t ?? null;
+}

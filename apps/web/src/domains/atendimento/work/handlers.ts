@@ -1,0 +1,40 @@
+// The attendance's work in the worker (parity AT-013): a message of the outbox goes through its number's provider.
+// The claim is a transaction of its own before the call, so a try that died after the vendor took it is never sent
+// again; what the vendor answered is kept in another.
+import { choicesOf } from "@onejur/whatsapp/rules";
+import type { OutboundMessage } from "@onejur/whatsapp/types";
+import type { TransactionSql } from "postgres";
+import { whatsappSender, type WhatsAppTarget } from "../../../infra/whatsapp.ts";
+import type { Handler } from "../../../infra/worker/types.ts";
+
+interface SendTarget extends WhatsAppTarget {
+  to: string;
+  kind: string;
+  body: string | null;
+}
+
+export const handlers: Record<string, Handler> = {
+  "msg.send": async ({ job, sql, log }) => {
+    const [row] = await sql.begin(
+      (tx) => tx<{ t: SendTarget | null }[]>`select worker.message_send_claim(${job.key}::uuid) as t`,
+    );
+    const target = row?.t;
+    if (!target) return;
+    const done =
+      (outcome: "sent" | "failed" | "unconfirmed", id: string | null, code: string | null) =>
+      async (tx: TransactionSql) => {
+        await tx`select worker.message_sent(${job.key}::uuid, ${outcome}, ${id}, ${code})`;
+        log("message_sent", { outcome, code });
+      };
+    const access = await whatsappSender(sql, target, "send_message");
+    if (access.kind === "refused") return done("failed", null, access.code);
+    const text = target.body ?? "";
+    const choices = choicesOf(text);
+    const message: OutboundMessage = choices ? { kind: "text", text, choices } : { kind: "text", text };
+    const sent = await access.provider.send(target.to, message);
+    await access.report(sent.ok || sent.error !== "token_invalid", sent.ok ? undefined : sent.error);
+    if (sent.ok) return done("sent", sent.providerMessageId, null);
+    if (sent.error === "unconfirmed") return done("unconfirmed", null, null);
+    return done("failed", null, sent.error === "rejected" && sent.detail ? `rejected_${sent.detail}` : sent.error);
+  },
+};

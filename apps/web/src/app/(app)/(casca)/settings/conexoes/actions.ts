@@ -9,6 +9,7 @@ import {
   disconnectConnection,
   endCustody,
 } from "../../../../../domains/identidade/index.ts";
+import { connectWhatsappSimulator, disconnectWhatsapp } from "../../../../../domains/atendimento/index.ts";
 
 export async function disconnectAction(connection: string): Promise<{ code: string | null }> {
   const ended = await disconnectConnection({ connection });
@@ -27,6 +28,22 @@ export async function endCustodyAction(connection: string): Promise<{ code: stri
 /** Connects the signature platform's stand-in as the firm's signature account, where it stands (parity CA-050). */
 export async function connectSimulatorAction(): Promise<{ code: string | null }> {
   const done = await connectSignatureSimulator();
+  if (!done.ok) return { code: done.code };
+  revalidatePath("/settings/conexoes");
+  return { code: null };
+}
+
+/** Connects the simulator as the firm's WhatsApp, where it stands (parity AT-006). */
+export async function connectWhatsappSimulatorAction(): Promise<{ code: string | null }> {
+  const done = await connectWhatsappSimulator();
+  if (!done.ok) return { code: done.code };
+  revalidatePath("/settings/conexoes");
+  return { code: null };
+}
+
+/** Disconnects the firm's WhatsApp (parity AT-009). */
+export async function disconnectWhatsappAction(number: string): Promise<{ code: string | null }> {
+  const done = await disconnectWhatsapp({ number });
   if (!done.ok) return { code: done.code };
   revalidatePath("/settings/conexoes");
   return { code: null };

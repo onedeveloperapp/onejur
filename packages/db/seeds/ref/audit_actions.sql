@@ -151,6 +151,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('cases.question_answered', array['person', 'client'], 'Respondeu a uma pergunta sobre o que faltava no relato.'),
   ('cases.account_go_on', array['person'], 'Seguiu com o caso sem as respostas do que faltava no relato.'),
   ('cases.order_answered', array['client'], 'Confirmou a ordem dos fatos do caso, ou disse o que está errado nela.'),
+  ('msg.number_connected', array['person'], 'Ligou o WhatsApp do escritório.'),
+  ('msg.number_disconnected', array['person'], 'Desligou o WhatsApp do escritório.'),
   ('cases.import_started', array['person'], 'Começou a importar a carteira de uma planilha.'),
   ('cases.import_written', array['person'], 'Abriu os casos de uma carteira importada.'),
   ('cases.import_reverted', array['person'], 'Desfez a importação de uma carteira, menos os casos em que alguém já tinha mexido.'),

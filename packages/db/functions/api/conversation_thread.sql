@@ -1,0 +1,29 @@
+-- A conversation and its messages, the last fifty (parity AT-020), for a person of the firm at aal2: who it is, who
+-- holds it, whether the window to write freely is open and until when, whether the person said SAIR, and each message
+-- with who wrote it (the client, a person of the firm, OneJur or the firm's phone) and where it stands. Null for a
+-- conversation not of the reader's firm.
+create or replace function api.conversation_thread(p_conversation uuid) returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select jsonb_build_object(
+    'id', c.id, 'wa_id', c.wa_id, 'name', coalesce(p.full_name, k.saved_name, c.profile_name),
+    'profile_name', c.profile_name, 'person_id', c.person_id, 'holder', c.holder,
+    'held_by', (select h.display_name from core.profiles h where h.id = c.held_by),
+    'held_by_me', c.held_by = auth.uid(),
+    'window_until', case when c.last_inbound_at > now() - interval '24 hours' then c.last_inbound_at + interval '24 hours' end,
+    'stopped', exists (select 1 from msg.stops s where s.org_id = c.org_id and s.wa_id = c.wa_id),
+    'number_active', (select n.state = 'active' from msg.numbers n where n.id = c.number_id),
+    'messages', coalesce((select jsonb_agg(x.m order by x.at) from (
+        select coalesce(m.wa_at, m.created_at) as at,
+               jsonb_build_object('id', m.id, 'direction', m.direction, 'author', m.author, 'kind', m.kind,
+                                  'body', m.body, 'state', m.state, 'error_code', m.error_code,
+                                  'by', (select b.display_name from core.profiles b where b.id = m.sent_by),
+                                  'at', coalesce(m.wa_at, m.created_at)) as m
+        from msg.messages m where m.conversation_id = c.id
+        order by coalesce(m.wa_at, m.created_at) desc limit 50) x), '[]'::jsonb))
+  from core.memberships me
+  join msg.conversations c on c.org_id = me.org_id and c.id = p_conversation
+  left join core.people p on p.id = c.person_id
+  left join msg.contacts k on k.number_id = c.number_id and k.wa_id = c.wa_id
+  where me.user_id = auth.uid() and me.org_id = private.firm() and private.aal_ok()
+$$;

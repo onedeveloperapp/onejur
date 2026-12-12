@@ -1642,6 +1642,59 @@ const CALLS: Record<string, Call> = {
       expect(done).toMatchObject({ ok: false, code: "case_not_found" });
     },
   },
+  "atendimento.readWhatsapp": { kind: "loader", run: (d, who) => fn(d, "atendimento.readWhatsapp")(who) },
+  "atendimento.readInbox": {
+    kind: "loader",
+    run: (d, who) => fn(d, "atendimento.readInbox")(who, "todas", 1, randomUUID()),
+  },
+  "atendimento.readWhatsappSimulator": {
+    kind: "loader",
+    run: (d) => fn(d, "atendimento.readWhatsappSimulator")("sim-00000000", "5562999990000"),
+  },
+  "atendimento.connectWhatsappSimulator": none("atendimento.connectWhatsappSimulator"),
+
+  "atendimento.disconnectWhatsapp": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.disconnectWhatsapp")({ number: randomUUID() })) as { ok: boolean };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "atendimento.sendMessage": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.sendMessage")({ conversation: randomUUID(), body: "Oi" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "conversation_not_found" });
+    },
+  },
+  "atendimento.holdConversation": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.holdConversation")({ conversation: randomUUID(), hold: "take" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "conversation_not_found" });
+    },
+  },
+  "atendimento.receiveDelivery": none("atendimento.receiveDelivery", "meta", "{}", null),
+
+  "atendimento.simulateClient": none("atendimento.simulateClient", {
+    phoneNumberId: "sim-00000000",
+    phone: "5562999990000",
+    name: "Viagens",
+    text: "Oi",
+  }),
+
+  "atendimento.atendimentoWords": none("atendimento.atendimentoWords", "inbox.title"),
+  "atendimento.atendimentoHas": none("atendimento.atendimentoHas", "inbox.title"),
+  "atendimento.atendimentoRefusals": none("atendimento.atendimentoRefusals", ["window_closed"]),
+  "atendimento.atendimentoWhen": none("atendimento.atendimentoWhen", "2099-01-01T12:00:00Z"),
+  "atendimento.atendimentoHour": none("atendimento.atendimentoHour", "2099-01-01T12:00:00Z"),
+  "atendimento.atendimentoPhone": none("atendimento.atendimentoPhone", "5562999990000"),
   "casos.casesWords": none("casos.casesWords", "cases.title"),
   "casos.casesHas": none("casos.casesHas", "line.link_to_send"),
   "casos.casesRefusal": none("casos.casesRefusal", "cpf_invalid"),

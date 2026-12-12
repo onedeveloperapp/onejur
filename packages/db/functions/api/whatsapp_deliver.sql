@@ -1,0 +1,99 @@
+-- What a vendor's delivery says, after the app checked its signature over the raw body and read it
+-- (@onejur/whatsapp parseWebhook), applied in one transaction (parity AT-001, AT-004, AT-006, AT-013, AT-015): a
+-- person's message opens or follows their conversation (the same message twice is one), SAIR stops what OneJur writes
+-- on its own and VOLTAR takes it back; a status moves a message the firm sent and never back; an echo of the firm's
+-- phone is kept as the phone's and the conversation is the phone's. Each event touches only a number of the provider the
+-- delivery was signed for: a delivery signed by the simulator can only touch simulated numbers. What it does not know
+-- is left. Called by the app's server role. Returns how many events it applied.
+create or replace function api.whatsapp_deliver(p_provider text, p_events jsonb) returns int
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  e jsonb;
+  n msg.numbers;
+  c msg.conversations;
+  v_wa text;
+  v_at timestamptz;
+  v_applied int := 0;
+  v_rank jsonb := '{"sending": 0, "unconfirmed": 1, "sent": 2, "delivered": 3, "read": 4, "failed": 5}'::jsonb;
+  v_word text;
+begin
+  if p_provider is null or p_provider not in ('meta', 'openwa', 'simulator') or jsonb_typeof(p_events) <> 'array' then
+    raise exception 'delivery_invalid' using errcode = '22023';
+  end if;
+  for e in select x from jsonb_array_elements(p_events) x loop
+    select * into n from msg.numbers x
+    where x.provider = p_provider and x.phone_number_id = e ->> 'phoneNumberId' and x.state = 'active';
+    if not found then
+      continue;
+    end if;
+    v_at := coalesce((e ->> 'timestamp')::timestamptz, now());
+    if e ->> 'type' = 'message' then
+      v_wa := regexp_replace(coalesce(e ->> 'from', ''), '[^0-9]', '', 'g');
+      continue when v_wa !~ '^[0-9]{8,15}$';
+      insert into msg.conversations (org_id, number_id, wa_id, profile_name)
+      values (n.org_id, n.id, v_wa, nullif(left(btrim(coalesce(e ->> 'contactName', '')), 200), ''))
+      on conflict (number_id, wa_id) do update
+      set profile_name = coalesce(excluded.profile_name, msg.conversations.profile_name)
+      returning * into c;
+      insert into msg.messages (org_id, conversation_id, number_id, direction, wa_message_id, kind, body, media, reply_to,
+                                state, author, wa_at)
+      values (n.org_id, c.id, n.id, 'in', e ->> 'providerMessageId',
+              case when e ->> 'kind' in ('text', 'template', 'image', 'document', 'audio', 'video', 'sticker', 'location',
+                                         'contacts', 'reaction', 'interactive', 'button', 'system')
+                   then e ->> 'kind' else 'unsupported' end,
+              left(e ->> 'body', 4096), case when jsonb_typeof(e -> 'media') = 'object' then e -> 'media' end,
+              e ->> 'replyTo', 'received', 'client', v_at)
+      on conflict (number_id, wa_message_id) do nothing;
+      continue when not found;
+      update msg.conversations
+      set last_inbound_at = greatest(coalesce(last_inbound_at, v_at), v_at),
+          last_message_at = greatest(coalesce(last_message_at, v_at), v_at),
+          last_preview = left(coalesce(e ->> 'body', '[' || coalesce(e ->> 'kind', 'mensagem') || ']'), 200),
+          last_direction = 'in', unread = unread + 1, state = 'open', updated_at = now()
+      where id = c.id;
+      v_word := private.stop_word(e ->> 'body');
+      if v_word = 'stop' then
+        insert into msg.stops (org_id, wa_id, source) values (n.org_id, v_wa, 'keyword')
+        on conflict (org_id, wa_id) do nothing;
+      elsif v_word = 'back' then
+        delete from msg.stops s where s.org_id = n.org_id and s.wa_id = v_wa and s.source = 'keyword';
+      end if;
+      v_applied := v_applied + 1;
+    elsif e ->> 'type' = 'status' then
+      update msg.messages m
+      set state = e ->> 'status', error_code = case when e ->> 'status' = 'failed'
+                                                    then left(lower(regexp_replace(coalesce(e ->> 'errorCode', 'failed'),
+                                                                                   '[^a-zA-Z0-9_]', '_', 'g')), 63) end,
+          updated_at = now()
+      where m.number_id = n.id and m.wa_message_id = e ->> 'providerMessageId' and m.direction = 'out'
+        and e ->> 'status' in ('sent', 'delivered', 'read', 'failed')
+        and coalesce((v_rank ->> m.state)::int, 0) < (v_rank ->> (e ->> 'status'))::int;
+      if found then
+        v_applied := v_applied + 1;
+      end if;
+    elsif e ->> 'type' = 'echo' then
+      v_wa := regexp_replace(coalesce(e ->> 'to', ''), '[^0-9]', '', 'g');
+      continue when v_wa !~ '^[0-9]{8,15}$';
+      insert into msg.conversations (org_id, number_id, wa_id) values (n.org_id, n.id, v_wa)
+      on conflict (number_id, wa_id) do update set updated_at = now()
+      returning * into c;
+      insert into msg.messages (org_id, conversation_id, number_id, direction, origin, wa_message_id, kind, body, state,
+                                author, wa_at)
+      values (n.org_id, c.id, n.id, 'out', 'app', e ->> 'providerMessageId',
+              case when e ->> 'kind' in ('text', 'image', 'document', 'audio', 'video', 'sticker') then e ->> 'kind'
+                   else 'unsupported' end,
+              left(e ->> 'body', 4096), 'sent', 'phone', v_at)
+      on conflict (number_id, wa_message_id) do nothing;
+      continue when not found;
+      update msg.conversations
+      set last_message_at = greatest(coalesce(last_message_at, v_at), v_at),
+          last_preview = left(coalesce(e ->> 'body', '[mensagem]'), 200), last_direction = 'out',
+          holder = 'phone', held_by = null, updated_at = now()
+      where id = c.id;
+      v_applied := v_applied + 1;
+    end if;
+  end loop;
+  return v_applied;
+end
+$$;

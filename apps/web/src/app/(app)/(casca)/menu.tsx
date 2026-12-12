@@ -2,7 +2,14 @@
 // yet would be a dead end. F1 and the domains after it add theirs (Hoje, Casos, Atendimento, Prazos e audiências,
 // Agenda, Configurações, as the approved canvas draws them). The drawer of what waits opens over a page at /espera,
 // and the mark stays on the page under it.
-import { AddressBookIcon, BriefcaseIcon, GearIcon, HouseIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
+import {
+  AddressBookIcon,
+  BriefcaseIcon,
+  ChatsCircleIcon,
+  GearIcon,
+  HouseIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react/ssr";
 import { NavLink } from "../../../ui/nav-link.tsx";
 import { say } from "../../../ui/words.ts";
 
@@ -21,6 +28,12 @@ export function Menu() {
         <NavLink href="/casos" over={OVER}>
           <BriefcaseIcon size={20} aria-hidden />
           {say("frame.menu.casos")}
+        </NavLink>
+      </li>
+      <li>
+        <NavLink href="/atendimento" over={OVER}>
+          <ChatsCircleIcon size={20} aria-hidden />
+          {say("frame.menu.atendimento")}
         </NavLink>
       </li>
       <li>

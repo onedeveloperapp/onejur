@@ -819,5 +819,6 @@
   "job.ops.import_expire": "Esquecer uma importação da carteira que não abriu os casos",
   "job.cases.account_transcribe": "Transcrever o áudio do relato de um cliente",
   "job.cases.account_order": "Organizar os fatos do relato de um caso",
-  "job.cases.account_decided": "Levar ao caso a ordem dos fatos que uma pessoa decidiu"
+  "job.cases.account_decided": "Levar ao caso a ordem dos fatos que uma pessoa decidiu",
+  "job.msg.send": "Mandar uma mensagem do WhatsApp do escritório"
 }

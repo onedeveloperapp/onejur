@@ -2224,3 +2224,33 @@ por ela; a ordem é escrita de novo com as respostas. Com uma rodada só e ainda
 um advogado, a linha de atenção diz isso, o cartão oferece seguir sem as respostas, e seguir fecha a linha e devolve a
 ordem para a cliente confirmar. O passeio pediu dois ajustes, feitos no mesmo dia: "Última pergunta." no lugar de uma
 conta no singular errada, e o cartão sem dizer que a cliente confirma enquanto espera o escritório decidir.
+
+## F4, o WhatsApp do escritório, a caixa de saída e o simulador (0060), 2026-12-12
+
+O que está:
+
+- **O pacote `@onejur/whatsapp`** trazido do ONE: a API oficial, o OpenWA, a leitura das entregas com a assinatura
+  conferida sobre o corpo cru, as regras da janela de 24 horas e dos modelos, e o simulador (57 testes).
+- **O número do escritório** (`0060_o_whatsapp_do_escritorio`, `msg.numbers`): um por escritório, ligado por quem
+  administra a conta, pela API oficial (com a conexão cujo token o cofre guarda), pelo OpenWA ou pelo simulador, que
+  fica onde o fornecedor fica e nunca no ar; desligar corta aqui primeiro e encerra a conexão; as conversas ficam.
+- **As conversas e as mensagens** (`msg.conversations`, `msg.messages`, `msg.contacts`): a entrega do fornecedor entra
+  por `api.whatsapp_deliver`, depois de a assinatura ser conferida (`receiveDelivery`); a mensagem de uma pessoa abre ou
+  segue a conversa dela, a mesma mensagem duas vezes é uma, a situação de uma mensagem enviada só anda para a frente, e
+  o eco do celular do escritório fica como do celular, que passa a ter a conversa. Uma entrega de um fornecedor nunca
+  toca um número de outro: a do simulador só toca números simulados.
+- **SAIR e VOLTAR** (`msg.stops`, `private.stop_word`): a palavra sozinha para o que o OneJur escreve por conta própria
+  e a volta retoma; nunca para a resposta de uma pessoa.
+- **A caixa de saída**: a pessoa do escritório escreve (`api.message_send`) só dentro das 24 horas depois da última
+  mensagem do cliente, decidido no banco; a mensagem é reservada na fila e o trabalhador a manda (`msg.send`, raia
+  send), reservada uma vez antes da chamada, de modo que uma tentativa que morreu depois do fornecedor fica sem
+  confirmação e nunca sai duas vezes. Escrever tira a conversa do OneJur; "Devolver ao OneJur" a devolve.
+- **As telas**: o cartão "WhatsApp do escritório" em Conexões; `/atendimento` com as conversas (todas, com a equipe,
+  com o OneJur), a conversa com quem escreveu cada mensagem e onde ela está, a janela e o campo de escrever; Atendimento
+  no menu; a página do simulador (`/simulador/whatsapp/[número]`), que faz o papel do celular do cliente.
+
+Testes: pgTAP `msg/whatsapp.sql` (30), os do pacote, a costura das portas.
+
+Fica para depois, em F4: o turno do OneJur na conversa com a IA (o pronto 2), o encaminhamento por área e o caso
+aberto pela conversa, os avisos ao cliente com os modelos, as salas da equipe, a reunião, a página Atendente, a ligação
+pela API oficial (o Embedded Signup espera o app da Meta, do dono) e o OpenWA.

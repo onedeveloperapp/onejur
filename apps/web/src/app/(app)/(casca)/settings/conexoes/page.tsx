@@ -25,6 +25,7 @@ import type { Tone } from "../../../../../ui/tone.ts";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { standIn } from "../../../../../infra/stand-in.ts";
 import { connectSimulatorAction, disconnectAction, endCustodyAction } from "./actions.ts";
+import { WhatsappCard } from "./whatsapp-card.tsx";
 import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("settings.connections") };
@@ -177,6 +178,7 @@ export default async function ConnectionsPage() {
           </ul>
         )}
       </Card>
+      <WhatsappCard claims={claims} words={words} />
       {view.manages ? (
         <Card>
           <CardTitle icon={<SignatureIcon size={22} aria-hidden />}>{t("connections.signature_card")}</CardTitle>
@@ -242,7 +244,7 @@ export default async function ConnectionsPage() {
           </ul>
         </Card>
       ) : null}
-      <LiveTopics topics={["conexoes"]} />
+      <LiveTopics topics={["conexoes", "conversas"]} />
     </>
   );
 }

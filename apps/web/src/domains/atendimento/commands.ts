@@ -1,0 +1,113 @@
+// The commands of the attendance (docs/PLANO.md F4): each through action(), one transaction, the database checking the
+// firm, the role, the second factor and the visit again; and the door a vendor's delivery enters by, its signature
+// checked over the raw body before anything is read (parity AT-001, AT-006).
+import { inboundTextDelivery } from "@onejur/whatsapp/simulator";
+import { parseWebhook, verifySignature } from "@onejur/whatsapp/webhook";
+import { randomBytes } from "node:crypto";
+import { z } from "zod";
+import { action } from "../../infra/action.ts";
+import { asServer } from "../../infra/db.ts";
+import { deliverySecret, whatsappSimulatorOn } from "../../infra/whatsapp.ts";
+
+/** Connects the simulator as the firm's WhatsApp (AT-006): only where it stands, never in production. */
+const connectSimulator = action(z.object({}), async (_input, { tx }) => {
+  const id = `sim-${randomBytes(6).toString("hex")}`;
+  const phone = `55629${String(10_000_000 + Math.floor(Math.random() * 89_999_999))}`;
+  const [row] = await tx<{ id: string }[]>`
+    select api.whatsapp_connect(null, 'simulator', ${id}, null, ${phone}, 'Simulador') as id`;
+  return { number: row!.id, phoneNumberId: id };
+});
+
+export async function connectWhatsappSimulator(): Promise<
+  { ok: true; data: { number: string; phoneNumberId: string } } | { ok: false; code: string }
+> {
+  if (!whatsappSimulatorOn()) return { ok: false, code: "simulator_off" };
+  const done = await connectSimulator({});
+  return done.ok ? { ok: true, data: done.data } : { ok: false, code: done.code };
+}
+
+/** Disconnects the firm's WhatsApp (AT-009): cut here first; the conversations stay. */
+export const disconnectWhatsapp = action(z.object({ number: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ done: boolean }[]>`select api.whatsapp_disconnect(${input.number}::uuid) as done`;
+  return { done: row?.done === true };
+});
+
+/** A person of the firm writes to a client (AT-013, AT-020): reserved in the outbox, sent by the worker. */
+export const sendMessage = action(
+  z.object({ conversation: z.uuid(), body: z.string().trim().max(4096) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`select api.message_send(${input.conversation}::uuid, ${input.body}) as id`;
+    return { id: row!.id };
+  },
+);
+
+/** A person takes a conversation from OneJur, gives it back, or reads it (AT-020). */
+export const holdConversation = action(
+  z.object({ conversation: z.uuid(), hold: z.enum(["take", "give_back", "read"]) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ holder: string }[]>`
+      select api.conversation_hold(${input.conversation}::uuid, ${input.hold}) as holder`;
+    return { holder: row?.holder ?? "onejur" };
+  },
+);
+
+/**
+ * A vendor's delivery (AT-001, AT-006): its signature checked over the raw body with the provider's secret before it
+ * is read; what it says applied in one transaction. A delivery with no valid signature is nothing.
+ */
+export async function receiveDelivery(
+  provider: "meta" | "simulator",
+  rawBody: string,
+  signature: string | null,
+): Promise<{ ok: true; applied: number } | { ok: false; code: "unsigned" | "unreadable" | "failed" }> {
+  const secret = deliverySecret(provider);
+  if (!secret || !verifySignature(rawBody, signature, secret)) return { ok: false, code: "unsigned" };
+  let body: unknown;
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    return { ok: false, code: "unreadable" };
+  }
+  return apply(provider, parseWebhook(body));
+}
+
+async function apply(provider: "meta" | "simulator", events: unknown[]) {
+  if (events.length === 0) return { ok: true as const, applied: 0 };
+  try {
+    const [row] = await asServer(
+      (tx) => tx<{ n: number }[]>`select api.whatsapp_deliver(${provider}, ${tx.json(events as never)}::jsonb) as n`,
+    );
+    return { ok: true as const, applied: Number(row?.n ?? 0) };
+  } catch {
+    return { ok: false as const, code: "failed" as const };
+  }
+}
+
+/**
+ * The simulator's page plays a client writing to a simulated number (AT-006): the delivery the vendor would post, read
+ * by the same parser and applied as the simulator's, which only touches simulated numbers.
+ */
+export async function simulateClient(input: {
+  phoneNumberId: string;
+  phone: string;
+  name: string;
+  text: string;
+}): Promise<{ ok: true } | { ok: false; code: string }> {
+  if (!whatsappSimulatorOn()) return { ok: false, code: "simulator_off" };
+  const parsed = z
+    .object({
+      phoneNumberId: z.string().regex(/^sim-[a-f0-9]{8,32}$/u),
+      phone: z.string().regex(/^[0-9]{10,15}$/u),
+      name: z.string().trim().min(1).max(120),
+      text: z.string().trim().min(1).max(4096),
+    })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, code: "invalid" };
+  const payload = inboundTextDelivery(
+    { wabaId: "sim-waba", phoneNumberId: parsed.data.phoneNumberId, displayPhoneNumber: "5562900000000" },
+    { phone: parsed.data.phone, name: parsed.data.name },
+    parsed.data.text,
+  );
+  const done = await apply("simulator", parseWebhook(payload));
+  return done.ok ? { ok: true } : { ok: false, code: done.code };
+}
