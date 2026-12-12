@@ -2664,3 +2664,10 @@ escreveu (AT-026), e o banco confere de novo, faz o link da pessoa, guarda como 
 mensagem do OneJur (`worker.client_link_write`).
 
 Testes: pgTAP `msg/link_na_conversa.sql` (9).
+
+Passeio de 12/12 (`f4p-viva.mjs`, no projeto de desenvolvimento, com o build de produção e o trabalhador do VPS): num
+caso aberto à mão, a cliente escreve no simulador, e o trabalhador escreve o link na conversa com as palavras do
+escritório; o link abre a página da cliente; nunca um segundo link. O passeio pediu um ajuste, feito no mesmo dia: o
+cartão do link dizia "quando o WhatsApp do escritório estiver ligado, o OneJur manda o link sozinho" com o WhatsApp já
+ligado e o link mandado assim; agora diz "Enviado pelo WhatsApp em" e, com o número ligado, que o OneJur manda o link
+sozinho a quem ainda não tem (`api.case_top` diz se o WhatsApp do escritório está ligado).

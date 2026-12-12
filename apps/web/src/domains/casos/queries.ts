@@ -122,6 +122,8 @@ export interface CaseTop {
   updating: boolean;
   /** The newest client's link of the case, never its token. */
   link: CaseLink | null;
+  /** Whether the firm's WhatsApp is connected: OneJur then sends the client's link itself (AT-047). */
+  whatsapp_on: boolean;
   /** The firm's name, said to the client in the link's message. */
   firm: string;
   lawsuits: CaseLawsuit[];

@@ -119,7 +119,13 @@ function ClientLink({ top }: { top: CaseTop }) {
   const closed = top.stage === "closed" || top.stage === "refused";
   const facts: string[] = [];
   if (link?.live) {
-    facts.push(link.sent_at ? t("case.link.sent", { day: day(link.sent_at) }) : t("case.link.not_sent"));
+    facts.push(
+      link.sent_at
+        ? link.sent_how === "whatsapp"
+          ? t("case.link.sent_whatsapp", { day: day(link.sent_at) })
+          : t("case.link.sent", { day: day(link.sent_at) })
+        : t("case.link.not_sent"),
+    );
     facts.push(link.opened_at ? t("case.link.opened", { day: day(link.opened_at) }) : t("case.link.not_opened"));
     if (link.opens > 1 && link.last_at) facts.push(t("case.link.opens", { count: link.opens, day: day(link.last_at) }));
     facts.push(t("case.link.until", { day: day(link.expires_at) }));
@@ -144,7 +150,7 @@ function ClientLink({ top }: { top: CaseTop }) {
           facts={facts}
           words={{
             none: t("case.link.none"),
-            later: t("case.link.later"),
+            later: top.whatsapp_on ? t("case.link.auto") : t("case.link.later"),
             make: t("case.link.make"),
             making: t("case.link.making"),
             made: t("case.link.made"),
