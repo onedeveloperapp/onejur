@@ -5,7 +5,6 @@
 // or a sócio changes it; the others read it. The page follows the database (the mark conversas).
 import {
   CalendarCheckIcon,
-  ChatTextIcon,
   HandshakeIcon,
   IdentificationCardIcon,
   RobotIcon,
@@ -20,10 +19,7 @@ import {
   atendimentoWhen as when,
   atendimentoWords as t,
   readAttendant,
-  readFirmMessages,
   readMeetingHours,
-  type FirmMessage,
-  type FirmMessagesView,
   type MeetingHoursView,
 } from "../../../../../domains/atendimento/index.ts";
 import { readFirmAutonomy } from "../../../../../domains/ia/index.ts";
@@ -40,118 +36,6 @@ import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { removeColleagueAction } from "./actions.ts";
 import { AttendantName, ColleagueForm } from "./attendant-island.tsx";
 import { HoursEditor } from "./hours-island.tsx";
-import { FirmWords } from "./words-island.tsx";
-
-const MOMENTS = ["primeiro_contato", "caso_aberto", "duvidas"] as const;
-
-/** The platform's text of a message, its values shown in braces where the assistant puts them. */
-function platformText(key: FirmMessage["key"], firm: string, attendant: string | null): string {
-  const braces = (names: string[]) => Object.fromEntries(names.map((name) => [name, `{${name}}`]));
-  switch (key) {
-    case "greeting":
-      return t("turn.greeting", { who: assistantWho(firm, attendant) });
-    case "called_person":
-      return t("turn.team");
-    case "colleague_referral":
-      return t("turn.referral", braces(["area", "name", "oab", "city", "contact"]));
-    case "case_opened":
-      return t("turn.opened");
-    case "link_steps":
-      return t("turn.link");
-    default:
-      return t("triage.not_now");
-  }
-}
-
-/** The Mensagens tab (parity AT-026): its own read, loaded when the tab opens. */
-function Messages({
-  view,
-  firm,
-  attendant,
-}: {
-  view: FirmMessagesView | null;
-  firm: string;
-  attendant: string | null;
-}) {
-  if (!view) return <CardFailed what={t("words.what")} />;
-  const errors = atendimentoRefusals([
-    "message_unknown",
-    "message_length",
-    "message_dash",
-    "message_exclamation",
-    "message_promise",
-    "message_value_missing",
-    "message_value_unknown",
-  ]);
-  const words = {
-    label: t("words.label"),
-    save: t("words.save"),
-    back: t("words.back"),
-    saved: t("words.saved"),
-    backed: t("words.backed"),
-    failed: t("error.failed"),
-  };
-  return (
-    <>
-      {MOMENTS.map((moment) => {
-        const messages = view.messages.filter((message) => message.moment === moment);
-        if (messages.length === 0) return null;
-        return (
-          <Card key={moment}>
-            <CardTitle icon={<ChatTextIcon size={22} aria-hidden />} hint={t("words.hint")}>
-              {t(`words.moment.${moment}`)}
-            </CardTitle>
-            <ul className="m-0 flex list-none flex-col p-0">
-              {messages.map((message) => {
-                const values = message.allowed.map((name) => `{${name}}`).join(", ");
-                const hint = [
-                  values ? t("words.values", { values }) : null,
-                  message.required.length > 0
-                    ? t("words.values_required", { values: message.required.map((name) => `{${name}}`).join(", ") })
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(" ");
-                return (
-                  <li
-                    key={message.key}
-                    className="border-grey-100 flex flex-col gap-2 border-t py-4 first:border-t-0 first:pt-0"
-                  >
-                    <span className="text-text-primary text-sm font-semibold">{t(`words.key.${message.key}`)}</span>
-                    <span className="text-text-secondary-dark text-sm">
-                      {t("words.platform", { text: platformText(message.key, firm, attendant) })}
-                    </span>
-                    {message.firm?.body ? (
-                      <span className="text-text-muted text-xs">
-                        {t("words.firm", {
-                          version: message.firm.version,
-                          by: message.firm.by ?? t("words.firm_someone"),
-                          day: when(message.firm.at),
-                        })}
-                      </span>
-                    ) : null}
-                    {view.manages ? (
-                      <FirmWords
-                        messageKey={message.key}
-                        current={message.firm?.body ?? null}
-                        maxLength={message.max_len}
-                        hint={hint}
-                        words={words}
-                        errors={errors}
-                      />
-                    ) : message.firm?.body ? (
-                      <p className="text-text-primary m-0 text-sm whitespace-pre-line">{message.firm.body}</p>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
-        );
-      })}
-    </>
-  );
-}
 
 /** The decisions of the conversation (AT-021), the ones the Atendente page shows. */
 const ALONE = ["reply_client", "open_case_from_chat", "send_client_link"];
@@ -230,7 +114,7 @@ async function Hours({ view }: { view: MeetingHoursView | null }) {
 
 export const metadata = { title: t("attendant.title") };
 
-const TABS = ["perfil", "areas", "mensagens", "sozinho", "horarios"] as const;
+const TABS = ["perfil", "areas", "sozinho", "horarios"] as const;
 type Tab = (typeof TABS)[number];
 
 export default async function AttendantPage({
@@ -265,7 +149,6 @@ export default async function AttendantPage({
   const view = read.view;
   const hours = tab === "horarios" ? await readMeetingHours(claims).catch(() => null) : null;
   const autonomy = tab === "sozinho" ? await readFirmAutonomy(claims).catch(() => null) : null;
-  const messages = tab === "mensagens" ? await readFirmMessages(claims).catch(() => null) : null;
   const areaName = new Map(view.unserved.map((area) => [area.key, area.name]));
   const errors = atendimentoRefusals([
     "attendant_name_invalid",
@@ -350,9 +233,7 @@ export default async function AttendantPage({
           </Link>
         ))}
       </nav>
-      {tab === "mensagens" ? (
-        <Messages view={messages} firm={view.firm} attendant={view.name} />
-      ) : tab === "sozinho" ? (
+      {tab === "sozinho" ? (
         autonomy?.viewer.ok ? (
           <Card>
             <CardTitle icon={<RobotIcon size={22} aria-hidden />} hint={t("attendant.alone_hint")}>

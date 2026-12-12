@@ -340,26 +340,3 @@ export async function readCaseMeetings(claims: Claims, caseId: string): Promise<
   );
   return viewer.ok ? (results[0][0]?.m ?? null) : null;
 }
-
-export interface FirmMessage {
-  key: "greeting" | "called_person" | "colleague_referral" | "case_opened" | "link_steps" | "not_now";
-  moment: "primeiro_contato" | "caso_aberto" | "duvidas";
-  required: string[];
-  allowed: string[];
-  max_len: number;
-  firm: { version: number; body: string | null; at: string; by: string | null } | null;
-}
-
-export interface FirmMessagesView {
-  manages: boolean;
-  messages: FirmMessage[];
-}
-
-/** The Mensagens tab (parity AT-026): the messages a firm may write in its own words, with its text in force. */
-export async function readFirmMessages(claims: Claims): Promise<FirmMessagesView | null> {
-  const { viewer, results } = await read(
-    claims,
-    (tx) => [tx<{ v: FirmMessagesView | null }[]>`select api.firm_messages_view() as v`] as const,
-  );
-  return viewer.ok ? (results[0][0]?.v ?? null) : null;
-}

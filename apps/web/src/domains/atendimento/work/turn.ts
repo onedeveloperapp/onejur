@@ -6,7 +6,6 @@
 // advertising flag nothing; otherwise it waits for a person to press "Enviar".
 import { formatOab, formatPhoneBr } from "@onejur/fields";
 import { checkMessage } from "@onejur/rules/publicity";
-import { fill } from "../../../infra/catalog.ts";
 import { chosenTime, isOfferMessage, momentWords, timeLabel } from "@onejur/rules/meetings";
 import { chooseColleague } from "@onejur/rules/referral";
 import { runForJob } from "../../../infra/ai.ts";
@@ -56,8 +55,6 @@ interface TurnTarget {
   meeting: TurnMeeting;
   intake: IntakeState | null;
   treatment: "voce" | "senhor";
-  /** The firm's own words of the messages OneJur writes (AT-026). */
-  words: Record<string, string>;
   org_id: string;
   firm: string;
   attendant: string | null;
@@ -184,33 +181,13 @@ function meetingByMark(target: TurnTarget, mark: string, subject: string): Parti
   return null;
 }
 
-/**
- * The words of a turn, said as the firm (never OneJur's name to a client): the firm's own text of a message where it
- * wrote one (AT-026), else the platform's, from the catalog.
- */
-function sayOf(words: Record<string, string>) {
-  const own = (key: string, values: Record<string, string>, platform: () => string) => {
-    const body = words[key];
-    if (!body) return platform();
-    try {
-      return fill(body, values);
-    } catch {
-      return platform();
-    }
-  };
-  return {
-    greeting: (firm: string, attendant: string | null) => {
-      const who = assistantWho(firm, attendant);
-      return own("greeting", { who }, () => t("turn.greeting", { who }));
-    },
-    opened: () => own("case_opened", {}, () => t("turn.opened")),
-    link: () => own("link_steps", {}, () => t("turn.link")),
-    team: () => own("called_person", {}, () => t("turn.team")),
-    referral: (values: Record<string, string>) => own("colleague_referral", values, () => t("turn.referral", values)),
-    notNow: () => own("not_now", {}, () => t("triage.not_now")),
-  };
-}
-type Say = ReturnType<typeof sayOf>;
+/** The platform's own words of a turn, said as the firm (never OneJur's name to a client), from the catalog. */
+const SAY = {
+  greeting: (firm: string, attendant: string | null) => t("turn.greeting", { who: assistantWho(firm, attendant) }),
+  opened: () => t("turn.opened"),
+  link: () => t("turn.link"),
+  team: () => t("turn.team"),
+};
 
 const decided = (output: Record<string, unknown>, key: string) =>
   typeof output[key] === "string" ? (output[key] as string).trim() : "";
@@ -221,7 +198,6 @@ function triageResult(
   base: Omit<TurnResult, "path">,
   areaId: string,
   step: TriageStep,
-  say: Say,
 ): TurnResult {
   const area = target.areas.find((a) => a.id === areaId);
   if (step.openCase) {
@@ -229,7 +205,7 @@ function triageResult(
       return {
         ...base,
         path: "team",
-        reply: step.reply ? say.team() : null,
+        reply: step.reply ? SAY.team() : null,
         area_intake: null,
         call_team: t("triage.call_open_approval", { area: area?.nome ?? "" }),
       };
@@ -237,7 +213,7 @@ function triageResult(
     return {
       ...base,
       path: "case",
-      reply: target.words?.case_opened ? say.opened() : step.reply,
+      reply: step.reply,
       area_intake: null,
       open_case: {
         area_id: areaId,
@@ -246,7 +222,7 @@ function triageResult(
         case_type: step.openCase.caseType,
         script_id: step.openCase.scriptId,
       },
-      link_text: say.link(),
+      link_text: SAY.link(),
     };
   }
   return {
@@ -264,7 +240,6 @@ export const turn: Handler = async (ctx) => {
   const target = row?.t;
   if (!target) return;
   const base = { seen_until: target.newest, call_team: null, reply: null, reply_mode: "send" as const };
-  const say = sayOf(target.words ?? {});
   let result: TurnResult;
 
   const chosen = target.person && target.cases.length > 0 ? meetingByChoice(target, base, new Date()) : null;
@@ -283,9 +258,8 @@ export const turn: Handler = async (ctx) => {
       treatment: target.treatment,
       said,
       messages: target.messages.slice(-6),
-      notNow: say.notNow(),
     });
-    result = triageResult(target, base, intake.area_id, step, say);
+    result = triageResult(target, base, intake.area_id, step);
   } else if (target.person && target.cases.length > 0) {
     const { open, next } = target.meeting;
     const run = await runForJob(ctx, {
@@ -367,13 +341,13 @@ export const turn: Handler = async (ctx) => {
             )
           : null;
       if (subject === "cumprimento") {
-        result = { ...base, path: "new", reply: say.greeting(target.firm, target.attendant) };
+        result = { ...base, path: "new", reply: SAY.greeting(target.firm, target.attendant) };
       } else if (subject === "area" && referable && choice) {
         const colleague = choice.colleague;
         result = {
           ...base,
           path: "referred",
-          reply: say.referral({
+          reply: t("turn.referral", {
             area: referable.nome,
             name: colleague.name,
             oab: formatOab({ uf: colleague.oab_uf, number: colleague.oab_number }),
@@ -395,21 +369,21 @@ export const turn: Handler = async (ctx) => {
           t("triage.opening", { who: assistantWho(target.firm, target.attendant) }),
         );
         result = step
-          ? triageResult(target, base, area.id, step, say)
-          : { ...base, path: "team", reply: say.team(), call_team: summary ?? t("turn.reason_other") };
+          ? triageResult(target, base, area.id, step)
+          : { ...base, path: "team", reply: SAY.team(), call_team: summary ?? t("turn.reason_other") };
       } else if (subject === "area" && sure && area && !area.modulo && target.open_case_mode === "auto") {
         result = {
           ...base,
           path: "case",
-          reply: say.opened(),
+          reply: SAY.opened(),
           open_case: { area_id: area.id, summary },
-          link_text: say.link(),
+          link_text: SAY.link(),
         };
       } else {
         result = {
           ...base,
           path: "team",
-          reply: say.team(),
+          reply: SAY.team(),
           call_team: summary ?? t("turn.reason_other"),
         };
       }

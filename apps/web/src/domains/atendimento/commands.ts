@@ -121,16 +121,6 @@ export const decideMeeting = action(
   },
 );
 
-/** A firm's own text of one of OneJur's messages, as a new version; an empty text goes back to the platform's (AT-026). */
-export const saveFirmMessage = action(
-  z.object({ key: z.string().max(40), body: z.string().max(1000) }),
-  async (input, { tx }) => {
-    const [row] = await tx<{ version: number }[]>`
-      select api.firm_message_save(${input.key}, ${input.body || null}) as version`;
-    return { version: row?.version ?? 0 };
-  },
-);
-
 /** A person of the firm writes to a client (AT-013, AT-020): reserved in the outbox, sent by the worker. */
 export const sendMessage = action(
   z.object({ conversation: z.uuid(), body: z.string().trim().max(4096) }),
