@@ -2375,3 +2375,11 @@ Conexões diz quem aceitou; o trabalhador escreve o aviso e o manda pelo simulad
 nome do escritório, com o motivo e o SAIR, sem o nome da plataforma; o caso diz que foi, abre o texto no lugar e diz
 quando vai o segundo aviso; a cliente responde SAIR, e o caso diz que ela parou os avisos; o aviso é mensagem do
 assistente na conversa; a página do caso cabe no celular.
+
+## F4, a regra do nome do escritório, 2026-12-12
+
+Um item em aberto de F4: as frases dizem "escritório" antes do nome ("o assistente virtual do escritório {firm}"), e um
+escritório cujo nome começa por "Escritório" lia "do escritório Escritório Prado". A regra única
+(`@onejur/rules/firm-name`, `firmInSentence`) tira a palavra que repete a primeira palavra do nome e guarda o nome como
+o escritório o escreveu; ela está no `fill` de todos os catálogos, então vale para as telas, as mensagens do WhatsApp,
+os avisos e os e-mails. Testes: as regras (2).

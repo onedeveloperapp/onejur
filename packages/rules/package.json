@@ -18,10 +18,11 @@
     "./caso": "./src/caso.ts",
     "./conferencia": "./src/conferencia.ts",
     "./papeis": "./src/papeis.ts",
-    "./areas": "./src/areas.ts"
+    "./areas": "./src/areas.ts",
+    "./firm-name": "./src/firm-name.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts src/areas.test.ts"
+    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts src/areas.test.ts src/firm-name.test.ts"
   },
   "dependencies": {
     "@onejur/fields": "0.1.0"

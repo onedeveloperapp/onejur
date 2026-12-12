@@ -79,7 +79,7 @@ describe.skipIf(!url)("the e-mails of the subscription", () => {
     expect(mail?.to).toEqual([`titular.${tag}@exemplo.test`]);
     expect(mail?.subject).toBe("Pagamento confirmado: plano Banca");
     expect(mail?.content.paragraphs).toEqual([
-      "O pagamento da assinatura do escritório Escritório Exemplo foi confirmado, e o plano Banca já vale para toda a equipe.",
+      "O pagamento da assinatura do Escritório Exemplo foi confirmado, e o plano Banca já vale para toda a equipe.",
       "A próxima cobrança, de R$ 499,00, é em 10/04/2099.",
     ]);
     expect(mail?.content.action).toEqual({
@@ -102,7 +102,7 @@ describe.skipIf(!url)("the e-mails of the subscription", () => {
     const floor = await emails["billing.subscription_ended"]!({ sql: work, notice: notice! });
     expect(floor?.subject).toBe("Assinatura encerrada: plano Banca");
     expect(floor?.content.paragraphs).toEqual([
-      "A assinatura do escritório Escritório Exemplo terminou em 02/04/2099 porque o pagamento atrasado não chegou.",
+      "A assinatura do Escritório Exemplo terminou em 02/04/2099 porque o pagamento atrasado não chegou.",
       "O escritório volta ao plano Cortesia, com os limites dele.",
     ]);
     expect(floor?.content.action?.href).toBe("https://app.exemplo.test/assinatura");
@@ -114,7 +114,7 @@ describe.skipIf(!url)("the e-mails of the subscription", () => {
       notice: { ...notice!, params: { cause: "requested" } },
     });
     expect(courtesy?.content.paragraphs).toEqual([
-      "A assinatura do escritório Escritório Exemplo terminou em 02/04/2099, como foi pedido.",
+      "A assinatura do Escritório Exemplo terminou em 02/04/2099, como foi pedido.",
       "O escritório segue no plano Banca por uma cortesia do OneJur, até 30/04/2099.",
     ]);
 
@@ -124,7 +124,7 @@ describe.skipIf(!url)("the e-mails of the subscription", () => {
       notice: { ...notice!, params: { cause: "ended" } },
     });
     expect(paid?.content.paragraphs).toEqual([
-      "A assinatura do escritório Escritório Exemplo terminou em 02/04/2099.",
+      "A assinatura do Escritório Exemplo terminou em 02/04/2099.",
       "O plano Banca segue valendo até 30/04/2099, o fim do período já pago.",
     ]);
 
