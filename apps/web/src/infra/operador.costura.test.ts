@@ -59,6 +59,27 @@ describe.skipIf(!url)("the operator's loaders, read by an operator", () => {
              (select string_agg(relname || ':' || n_live_tup, ',' order by n_live_tup desc)
               from pg_stat_user_tables where schemaname = 'ai') as ai_tables`;
     console.error(JSON.stringify(sizes));
+    const pieces: Record<string, string> = {
+      task: "select * from ai.tasks x where x.key = 'caso.relato.cronologia'",
+      modules: "select count(*) from ref.modules m where 'caso.relato.cronologia' = any (m.version_tasks)",
+      models: "select count(*) from ref.settings s, jsonb_object_keys(s.value -> 'models') m where s.key = 'ai_prices'",
+      keys: "select jsonb_object_agg(h.provider, h.has_key) from ai.provider_health h",
+      versions: `select count(*), sum((select count(*) from ai.runs r where r.version_id = v.id)) from ai.prompt_versions v
+                 where v.task = 'caso.relato.cronologia'`,
+      operator: "select private.operator_ok()",
+    };
+    for (const [name, text] of Object.entries(pieces)) {
+      const started = Date.now();
+      try {
+        await admin.begin(async (tx) => {
+          await tx`set local statement_timeout = '5s'`;
+          await tx.unsafe(text);
+        });
+        console.error(`${name}: ${Date.now() - started} ms`);
+      } catch (error) {
+        console.error(`${name}: ${(error as Error).message} after ${Date.now() - started} ms`);
+      }
+    }
   });
 
   it("answers the AI console of /admin/ia", async () => {
