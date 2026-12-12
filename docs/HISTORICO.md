@@ -2254,3 +2254,11 @@ Testes: pgTAP `msg/whatsapp.sql` (30), os do pacote, a costura das portas.
 Fica para depois, em F4: o turno do OneJur na conversa com a IA (o pronto 2), o encaminhamento por área e o caso
 aberto pela conversa, os avisos ao cliente com os modelos, as salas da equipe, a reunião, a página Atendente, a ligação
 pela API oficial (o Embedded Signup espera o app da Meta, do dono) e o OpenWA.
+
+Passeio de 12/12, no projeto de desenvolvimento, com o build de produção e o trabalhador do VPS (`f4a-viva.mjs`, 15 de
+15, nenhum erro nas páginas): sem número, o atendimento diz onde ligar; em Conexões, a sócia liga o simulador do
+WhatsApp, e o cartão diz que nada sai de verdade e que a API oficial espera a conta da plataforma na Meta; na página do
+simulador, no celular, uma cliente inventada escreve; a conversa aparece em `/atendimento`, nova e com o OneJur; a sócia
+abre, vê a janela de 24 horas e responde; o trabalhador manda pelo simulador, a mensagem diz "Enviada", a conversa
+passa a ser dela e o celular da cliente mostra a resposta; a cliente manda SAIR e a conversa diz que ela pediu para
+parar; devolvida, a conversa volta para o OneJur; a lista e a conversa cabem no celular, com o caminho de volta.
