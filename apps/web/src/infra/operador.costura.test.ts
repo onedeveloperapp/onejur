@@ -4,7 +4,7 @@
 // page of /admin/ia read ai.tasks outside admin.ai_task and failed for every task (the walk of F2, 2026-12-11).
 // Against the embedded database (npm run test:costura).
 import postgres, { type Sql } from "postgres";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Claims } from "./db.ts";
 
 const url = process.env.EMBEDDED_DB_URL;
@@ -44,12 +44,31 @@ describe.skipIf(!url)("the operator's loaders, read by an operator", () => {
     await admin.end({ timeout: 5 });
   });
 
-  it("answers every page of /admin/ia and /admin/modulos", async () => {
+  // What the server is doing while a read waits, said when one fails (a read that stopped answering only on CI,
+  // 2026-12-12).
+  afterEach(async (context) => {
+    if (context.task.result?.state !== "fail" || !admin) return;
+    const rows = await admin`
+      select pid, state, wait_event_type, wait_event, left(query, 120) as query, now() - query_start as running
+      from pg_stat_activity where backend_type = 'client backend' and pid <> pg_backend_pid()`;
+    console.error(JSON.stringify(rows));
+  });
+
+  it("answers the AI console of /admin/ia", async () => {
     const read = await ia.readAiConsole(who);
     expect(read.viewer.operator).toBe(true);
+  });
+
+  it("answers a task's page of /admin/ia", async () => {
     expect((await ia.readAiTask(who, "caso.relato.cronologia"))?.key).toBe("caso.relato.cronologia");
     expect(await ia.readAiTask(who, "tarefa.que.nao.existe")).toBeNull();
+  });
+
+  it("answers a firm's month of /admin/ia", async () => {
     await expect(ia.readFirmAiMonth(who, firm)).resolves.toBeTruthy();
+  });
+
+  it("answers /admin/modulos", async () => {
     expect((await ia.readModuleVersions(who)).modules.map((m) => m.key)).toContain("passageiro");
   });
 
