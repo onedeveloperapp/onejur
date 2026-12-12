@@ -446,5 +446,6 @@
   "error.message_exclamation": "Tire o ponto de exclamação.",
   "error.message_promise": "O texto não pode prometer resultado (regras da OAB).",
   "error.message_value_missing": "Falta um valor obrigatório entre chaves.",
-  "error.message_value_unknown": "Há um valor entre chaves que esta mensagem não conhece."
+  "error.message_value_unknown": "Há um valor entre chaves que esta mensagem não conhece.",
+  "words.write": "Escrever com as palavras do escritório"
 }

@@ -84,6 +84,8 @@ function Messages({
     "message_value_unknown",
   ]);
   const words = {
+    write: t("words.write"),
+    cancel: t("rooms.cancel"),
     label: t("words.label"),
     save: t("words.save"),
     back: t("words.back"),
@@ -134,6 +136,11 @@ function Messages({
                       <FirmWords
                         messageKey={message.key}
                         current={message.firm?.body ?? null}
+                        example={
+                          message.key === "greeting"
+                            ? t("turn.greeting", { who: "{who}" })
+                            : platformText(message.key, firm, attendant)
+                        }
                         maxLength={message.max_len}
                         hint={hint}
                         words={words}

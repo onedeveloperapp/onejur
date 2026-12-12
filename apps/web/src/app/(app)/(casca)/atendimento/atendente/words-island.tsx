@@ -14,6 +14,7 @@ type Words = Record<string, string>;
 export function FirmWords({
   messageKey,
   current,
+  example,
   maxLength,
   hint,
   words,
@@ -21,13 +22,16 @@ export function FirmWords({
 }: {
   messageKey: string;
   current: string | null;
+  /** The platform's text, with its values in braces: where the firm's own text starts from. */
+  example: string;
   maxLength: number;
   hint: string;
   words: Words;
   errors: Words;
 }) {
   const router = useRouter();
-  const [body, setBody] = useState(current ?? "");
+  const [open, setOpen] = useState(current !== null);
+  const [body, setBody] = useState(current ?? example);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [, start] = useTransition();
@@ -37,10 +41,27 @@ export function FirmWords({
     const done = await saveFirmMessageAction(messageKey, text).catch(() => null);
     setBusy(false);
     if (!done || !done.ok) return setSaid(done && !done.ok ? (errors[done.code] ?? words.failed!) : words.failed!);
-    if (text === "") setBody("");
+    if (text === "") {
+      setBody(example);
+      setOpen(false);
+    }
     setSaid(text === "" ? words.backed! : words.saved!);
     start(() => router.refresh());
   };
+  if (open === false) {
+    return (
+      <div className="flex flex-col gap-2">
+        <Button variant="outline" className="self-start" onClick={() => setOpen(true)}>
+          {words.write}
+        </Button>
+        {said ? (
+          <p role="status" className="text-text-primary m-0 text-sm">
+            {said}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-2">
       <TextAreaField
@@ -60,7 +81,11 @@ export function FirmWords({
           <Button variant="text" onClick={() => void save("")} disabled={busy}>
             {words.back}
           </Button>
-        ) : null}
+        ) : (
+          <Button variant="text" onClick={() => setOpen(false)} disabled={busy}>
+            {words.cancel}
+          </Button>
+        )}
       </div>
       {said ? (
         <p role="status" className="text-text-primary m-0 text-sm">

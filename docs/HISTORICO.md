@@ -2590,3 +2590,9 @@ provocam de propósito. No Linux o canal enche nos 64 KB, e o processo do banco 
 ali. A entrada nova da costura (uma recusa a mais) passou do limite. Agora o comando é lançado com `spawn` e esperado,
 e o servidor de teste roda sem JIT e sem esperar o disco. O código das palavras do escritório foi tirado e posto de
 volta, em partes, para achar o ponto; a migração 0069 ficou no lugar.
+
+Passeio das palavras do escritório, 12/12 (`f4m-viva.mjs`, 8 de 8, nenhum erro nas páginas): a aba Mensagens agrupa as
+mensagens por momento, cada uma com o texto da plataforma; "Escrever com as palavras do escritório" abre o texto da
+plataforma com os valores entre chaves; um ponto de exclamação é recusado, com o que foi digitado guardado; um texto
+válido vira a versão 1, com quem e quando; "Voltar ao texto da plataforma" guarda as versões. O passeio pediu um ajuste,
+feito no mesmo dia: as seis caixas de texto abertas de uma vez davam lugar a um botão por mensagem.
