@@ -2393,3 +2393,10 @@ como, com "Parar os avisos" e "Voltar a avisar" para quando a pessoa pede ao esc
 pessoa do escritório, com o registro). Parar vale para o WhatsApp da pessoa no escritório inteiro, como o SAIR; voltar
 tira toda parada daquele WhatsApp e acorda o caso. Testes: pgTAP `msg/avisos_do_processo.sql` (31), a costura das
 portas.
+
+Passeio de 12/12 (`f4f-viva.mjs`, 10 de 10, nenhum erro nas páginas): antes de qualquer aviso, o caso diz quem recebe,
+com o caminho para parar; no celular, o link diz que o escritório avisa pelo WhatsApp, e a cliente para os avisos ali,
+sem o nome da plataforma; o caso diz que ela parou pelo link; a sócia volta a avisar porque a cliente pediu, e depois
+para de novo, registrado como do escritório e por quem; o link diz que os avisos estão parados, com o caminho de volta.
+O passeio pediu um ajuste, feito no mesmo dia: o cartão sumia depois de "Voltar a avisar" quando nada tinha ido, e a
+pessoa ficava sem resposta; agora ele fica sempre que o caso tem a quem avisar.

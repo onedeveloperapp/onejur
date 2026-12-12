@@ -1,7 +1,8 @@
 // The process notices of the case to its clients (parity AT-058; D55): what OneJur told whom, when and how it stands
 // at the vendor, with its words; and what it still owes, when it goes or what holds it, said where it is solved (the
-// person's WhatsApp, SAIR, the firm's number, the window). Shown only once there is something to say. Its own read: when
-// it fails, only this card says so.
+// person's WhatsApp, SAIR, the firm's number, the window); and who of the case is told, with the way to stop the notices
+// or take them back when the client asks the firm, so the card stands whenever the case has somebody to tell. Its own
+// read: when it fails, only this card says so.
 import { BellRingingIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
@@ -48,12 +49,7 @@ const BLOCKER_PLACE: Record<string, string> = {
 export async function NoticesCard({ caseId, claims }: { caseId: string; claims: Claims }) {
   const read = await readCaseNotices(claims, caseId).catch(() => undefined);
   if (read === undefined) return <CardFailed title={t("notices.title")} what={t("notices.what")} />;
-  if (
-    read === null ||
-    (read.sent.length === 0 && read.due.length === 0 && read.people.every((p) => p.stopped === null))
-  ) {
-    return null;
-  }
+  if (read === null || (read.sent.length === 0 && read.due.length === 0 && read.people.length === 0)) return null;
   const acts = {
     back: t("notices.back"),
     confirm: t("notices.confirm"),
@@ -101,7 +97,9 @@ export async function NoticesCard({ caseId, claims }: { caseId: string; claims: 
         </ul>
       ) : null}
       {read.people.length > 0 ? (
-        <ul className="border-grey-100 m-0 flex list-none flex-col gap-2 border-t p-0 pt-3">
+        <ul
+          className={`m-0 flex list-none flex-col gap-2 p-0 ${read.due.length > 0 ? "border-grey-100 border-t pt-3" : ""}`}
+        >
           {read.people.map((person) => (
             <li key={person.person_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span className="flex flex-col">
