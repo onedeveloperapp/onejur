@@ -413,5 +413,9 @@
   "triage.call_not_understood": "O assistente não entendeu as respostas da triagem de {area}: continue com a pessoa.",
   "triage.call_script_gone": "O roteiro da área saiu no meio da triagem: continue com a pessoa.",
   "triage.call_open_approval": "A pessoa quer seguir com um caso de {area}: o escritório confere antes de abrir o caso.",
-  "triage.opening": "Olá. Aqui é {who}."
+  "triage.opening": "Olá. Aqui é {who}.",
+  "attendant.tab.sozinho": "O que faz sozinho",
+  "attendant.alone_title": "O que o assistente decide na conversa",
+  "attendant.alone_hint": "As mesmas escolhas de O que o {brand} decide, nas Configurações: responder ao cliente, abrir o caso pela conversa e mandar o link do cliente.",
+  "attendant.alone_what": "o que o assistente decide sozinho"
 }

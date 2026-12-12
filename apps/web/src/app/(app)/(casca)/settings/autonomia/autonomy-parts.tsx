@@ -11,10 +11,14 @@ import {
   type AutonomyRow,
 } from "../../../../../domains/ia/index.ts";
 import { currentClaims } from "../../../../../infra/session.ts";
+import { ButtonLink } from "../../../../../ui/button.tsx";
+import { Chip } from "../../../../../ui/chip.tsx";
+import { InfoHint } from "../../../../../ui/info-hint.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { Skeleton } from "../../../../../ui/skeleton.tsx";
 import { shownDay } from "../../../../../ui/time.ts";
+import type { Tone } from "../../../../../ui/tone.ts";
 import { ChoiceForm, type ChoiceWords } from "./choice-form.tsx";
 
 /** A decision's name and what OneJur does in it; a decision the catalog has no words for is named by its key. */
@@ -104,5 +108,47 @@ export function ChoiceSkeleton() {
       ))}
       <Skeleton className="h-11 w-32 rounded-md" />
     </div>
+  );
+}
+
+const TONE: Record<AutonomyMode, Tone> = { auto: "success", sampled: "info", approval: "primary" };
+
+/** A decision as the page lists it (and the Atendente page's tab, AT-057): how it is taken now, who chose, the way to change it. */
+export function Decision({ decision }: { decision: AutonomyRow }) {
+  const words = decisionWords(decision.key);
+  return (
+    <li className="border-grey-100 flex flex-col gap-2 border-t pt-4 first:border-t-0 first:pt-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h3 className="text-text-primary text-base font-bold">{words.title}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <Chip tone={TONE[decision.mode]}>{nowLine(decision)}</Chip>
+            {decision.lawyer_act ? (
+              <span className="inline-flex items-center gap-1">
+                <Chip>{t("autonomy.lawyer_act")}</Chip>
+                <InfoHint
+                  text={t("autonomy.lawyer_act_hint")}
+                  openLabel={t("autonomy.info_open")}
+                  closeLabel={t("autonomy.info_close")}
+                />
+              </span>
+            ) : null}
+          </div>
+          <p className="text-text-muted text-sm">{chosenLine(decision)}</p>
+        </div>
+        {decision.can_change ? (
+          <ButtonLink href={`/settings/autonomia/${decision.key}`} variant="outline" size="sm" className="shrink-0">
+            {t("autonomy.change")}
+          </ButtonLink>
+        ) : null}
+      </div>
+      {decision.held ? <Notice tone="warning">{t("autonomy.held")}</Notice> : null}
+      {words.body ? (
+        <details className="group text-sm">
+          <summary className="text-primary-strong w-fit cursor-pointer font-semibold">{t("autonomy.how")}</summary>
+          <p className="text-text-secondary-dark mt-1.5">{words.body}</p>
+        </details>
+      ) : null}
+    </li>
   );
 }

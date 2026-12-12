@@ -3,7 +3,13 @@
 // (the name it presents itself by, with how it will say it) and the areas with the colleagues outside the firm, each
 // with the areas OneJur refers them in and how many referrals they had, and the latest referrals. Who manages the firm
 // or a sócio changes it; the others read it. The page follows the database (the mark conversas).
-import { CalendarCheckIcon, HandshakeIcon, IdentificationCardIcon, UserSoundIcon } from "@phosphor-icons/react/ssr";
+import {
+  CalendarCheckIcon,
+  HandshakeIcon,
+  IdentificationCardIcon,
+  RobotIcon,
+  UserSoundIcon,
+} from "@phosphor-icons/react/ssr";
 import { formatOab, formatPhoneBr } from "@onejur/fields";
 import Link from "next/link";
 import {
@@ -16,7 +22,9 @@ import {
   readMeetingHours,
   type MeetingHoursView,
 } from "../../../../../domains/atendimento/index.ts";
+import { readFirmAutonomy } from "../../../../../domains/ia/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
+import { Decision } from "../../settings/autonomia/autonomy-parts.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { ConfirmButton } from "../../../../../ui/acts-menu.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
@@ -28,6 +36,9 @@ import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { removeColleagueAction } from "./actions.ts";
 import { AttendantName, ColleagueForm } from "./attendant-island.tsx";
 import { HoursEditor } from "./hours-island.tsx";
+
+/** The decisions of the conversation (AT-021), the ones the Atendente page shows. */
+const ALONE = ["reply_client", "open_case_from_chat", "send_client_link"];
 
 const DAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
@@ -103,7 +114,7 @@ async function Hours({ view }: { view: MeetingHoursView | null }) {
 
 export const metadata = { title: t("attendant.title") };
 
-const TABS = ["perfil", "areas", "horarios"] as const;
+const TABS = ["perfil", "areas", "sozinho", "horarios"] as const;
 type Tab = (typeof TABS)[number];
 
 export default async function AttendantPage({
@@ -137,6 +148,7 @@ export default async function AttendantPage({
   }
   const view = read.view;
   const hours = tab === "horarios" ? await readMeetingHours(claims).catch(() => null) : null;
+  const autonomy = tab === "sozinho" ? await readFirmAutonomy(claims).catch(() => null) : null;
   const areaName = new Map(view.unserved.map((area) => [area.key, area.name]));
   const errors = atendimentoRefusals([
     "attendant_name_invalid",
@@ -221,7 +233,24 @@ export default async function AttendantPage({
           </Link>
         ))}
       </nav>
-      {tab === "horarios" ? (
+      {tab === "sozinho" ? (
+        autonomy?.viewer.ok ? (
+          <Card>
+            <CardTitle icon={<RobotIcon size={22} aria-hidden />} hint={t("attendant.alone_hint")}>
+              {t("attendant.alone_title")}
+            </CardTitle>
+            <ul className="m-0 flex list-none flex-col gap-4 p-0">
+              {autonomy.decisions
+                .filter((decision) => ALONE.includes(decision.key))
+                .map((decision) => (
+                  <Decision key={decision.key} decision={decision} />
+                ))}
+            </ul>
+          </Card>
+        ) : (
+          <CardFailed what={t("attendant.alone_what")} />
+        )
+      ) : tab === "horarios" ? (
         <Hours view={hours?.viewer.ok ? hours.view : null} />
       ) : tab === "perfil" ? (
         <Card>

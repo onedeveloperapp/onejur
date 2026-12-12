@@ -2552,3 +2552,10 @@ mesmo dia: um endereço longo saía do balão da mensagem, no simulador e no ate
 
 O que F3 deixou para F4 na página da pessoa (CA-096): o cartão "Conversas no WhatsApp", com cada conversa da pessoa no
 WhatsApp do escritório, a última mensagem e o dia, e o caminho para ela no atendimento (`api.person_page`).
+
+## F4, a aba "O que faz sozinho" da página Atendente, 2026-12-12
+
+A quarta aba de AT-057: as três decisões da conversa (responder ao cliente, abrir o caso pela conversa e mandar o link
+do cliente) com o mesmo cartão de "O que o OneJur decide" (`Decision`, agora em `autonomy-parts.tsx`), como está, quem
+escolheu e o "Mudar" que abre o painel das Configurações. A aba Mensagens (AT-026) e o celular de teste (AT-038) vêm
+depois.
