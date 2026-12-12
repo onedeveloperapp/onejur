@@ -52,6 +52,13 @@ describe.skipIf(!url)("the operator's loaders, read by an operator", () => {
       select pid, state, wait_event_type, wait_event, left(query, 120) as query, now() - query_start as running
       from pg_stat_activity where backend_type = 'client backend' and pid <> pg_backend_pid()`;
     console.error(JSON.stringify(rows));
+    const sizes = await admin`
+      select (select count(*) from ai.runs) as runs, (select count(*) from ai.prompt_versions) as versions,
+             (select count(*) from pg_inherits where inhparent = 'ai.runs'::regclass) as partitions,
+             (select setting from pg_settings where name = 'jit') as jit,
+             (select string_agg(relname || ':' || n_live_tup, ',' order by n_live_tup desc)
+              from pg_stat_user_tables where schemaname = 'ai') as ai_tables`;
+    console.error(JSON.stringify(sizes));
   });
 
   it("answers the AI console of /admin/ia", async () => {
