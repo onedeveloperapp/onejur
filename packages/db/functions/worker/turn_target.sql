@@ -45,6 +45,24 @@ as $$
                                          where x.law_area = l.key and x.org_id = c.org_id and g.removed_at is null)
                              and not exists (select 1 from core.firm_areas a where a.org_id = c.org_id
                                              and a.removed_at is null and a.law_area = l.key)), '[]'::jsonb),
+    -- The conversation's meetings (AT-032): the ask that waits for the client's choice or a person, the next meeting set,
+    -- and, for a client with an open case, the lawyer and the free times OneJur would offer.
+    'meeting', jsonb_build_object(
+      'open', (select private.meeting_json(m.id)
+                      || jsonb_build_object('lawyer_mode', st.mode, 'lawyer_link', st.video_link)
+               from work.client_meetings m
+               left join work.meeting_settings st on st.org_id = m.org_id and st.user_id = m.lawyer_id
+               where m.conversation_id = c.id and m.status in ('offered', 'to_person') order by m.created_at desc limit 1),
+      'next', (select private.meeting_json(m.id) from work.client_meetings m
+               where m.conversation_id = c.id and m.status = 'scheduled' and m.ends_at > now()
+               order by m.starts_at limit 1),
+      'offer', (select private.meeting_offer(c.org_id, k.id)
+                from cases.parties x join cases.cases k on k.id = x.case_id
+                where x.person_id = c.person_id and k.stage not in ('closed', 'refused')
+                order by k.opened_at desc limit 1),
+      'case_id', (select k.id from cases.parties x join cases.cases k on k.id = x.case_id
+                  where x.person_id = c.person_id and k.stage not in ('closed', 'refused')
+                  order by k.opened_at desc limit 1)),
     'open_case_mode', (select m.mode from private.autonomy_mode(c.org_id, 'open_case_from_chat') m),
     'messages', coalesce((select jsonb_agg(x.m order by x.at) from (
         select coalesce(m.wa_at, m.created_at) as at,

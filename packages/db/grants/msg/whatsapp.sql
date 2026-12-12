@@ -57,3 +57,13 @@ grant execute on function api.colleague_remove(uuid) to authenticated;
 grant select on work.meeting_settings, work.meeting_hours to authenticated;
 grant execute on function api.meeting_hours_view() to authenticated;
 grant execute on function api.meeting_hours_save(uuid, jsonb) to authenticated;
+-- The meetings with clients and the cases stopped until one (parity AT-032).
+grant select on work.client_meetings, cases.case_pauses to authenticated;
+grant execute on function api.case_meetings(uuid) to authenticated;
+grant execute on function api.meeting_decide(uuid, text) to authenticated;
+grant execute on function
+  worker.meeting_word_target(uuid, text),
+  worker.meeting_word_write(uuid, text, text, text),
+  worker.reconcile_meeting_reminder(),
+  worker.reconcile_meeting_word()
+to app_worker;

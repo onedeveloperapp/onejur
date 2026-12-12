@@ -87,6 +87,8 @@ export interface Thread {
   draft: { text: string; at: string; why: "approval" | "publicity" | null } | null;
   /** The cases of the person, once the conversation knows them. */
   cases: { id: string; number: number }[];
+  /** The meeting with a lawyer that waits or comes next (AT-032). */
+  meeting: CaseMeeting | null;
   /** The team's notes, never sent. */
   notes: { id: string; body: string; at: string; by: string | null }[];
   messages: ThreadMessage[];
@@ -271,4 +273,40 @@ export async function readMeetingHours(claims: Claims): Promise<{ viewer: Viewer
     (tx) => [tx<{ v: MeetingHoursView | null }[]>`select api.meeting_hours_view() as v`] as const,
   );
   return { viewer, view: results[0][0]?.v ?? null };
+}
+
+/** A meeting with a lawyer as the case and the conversation read it (parity AT-032). */
+export interface CaseMeeting {
+  id: string;
+  status: "offered" | "to_person" | "scheduled" | "done" | "cancelled";
+  blocks: boolean;
+  subject: string | null;
+  case_id: string | null;
+  case_number: number | null;
+  lawyer: string | null;
+  offered: { inicio: string; fim: string }[];
+  starts_at: string | null;
+  ends_at: string | null;
+  mode: "call" | "video" | "office" | null;
+  video_link: string | null;
+  reminder: "sent" | "not_sent" | null;
+  outcome: "seguir" | "remarcar" | "faltou" | null;
+  decided_at: string | null;
+  paused: boolean;
+  held?: boolean;
+}
+
+export interface CaseMeetings {
+  decides: boolean;
+  paused: { since: string } | null;
+  meetings: CaseMeeting[];
+}
+
+/** A case's meetings with a lawyer, for its page (parity AT-032). */
+export async function readCaseMeetings(claims: Claims, caseId: string): Promise<CaseMeetings | null> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ m: CaseMeetings | null }[]>`select api.case_meetings(${caseId}::uuid) as m`] as const,
+  );
+  return viewer.ok ? (results[0][0]?.m ?? null) : null;
 }

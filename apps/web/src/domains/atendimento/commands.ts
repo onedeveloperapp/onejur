@@ -111,6 +111,16 @@ export const saveMeetingHours = action(
   },
 );
 
+/** How the case goes on after a meeting held: go on, another meeting, or the client did not come (AT-032). */
+export const decideMeeting = action(
+  z.object({ meeting: z.uuid(), outcome: z.enum(["seguir", "remarcar", "faltou"]) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string | null }[]>`
+      select api.meeting_decide(${input.meeting}::uuid, ${input.outcome}) as id`;
+    return { next: row?.id ?? null };
+  },
+);
+
 /** A person of the firm writes to a client (AT-013, AT-020): reserved in the outbox, sent by the worker. */
 export const sendMessage = action(
   z.object({ conversation: z.uuid(), body: z.string().trim().max(4096) }),

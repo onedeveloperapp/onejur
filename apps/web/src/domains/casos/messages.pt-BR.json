@@ -860,5 +860,8 @@
   "client.notices.stop": "Não quero receber os avisos",
   "client.notices.resume": "Voltar a receber os avisos",
   "client.notices.working": "Guardando",
-  "client.notices.failed": "Não deu para guardar a sua escolha agora. Tente de novo em alguns minutos."
+  "client.notices.failed": "Não deu para guardar a sua escolha agora. Tente de novo em alguns minutos.",
+  "timeline.kind.case.paused": "O caso parou até uma reunião com o advogado",
+  "timeline.kind.case.meeting_booked": "O cliente marcou uma reunião com o advogado",
+  "timeline.kind.case.meeting_decided": "O advogado disse como o caso segue depois da reunião"
 }

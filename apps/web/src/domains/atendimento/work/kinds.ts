@@ -38,4 +38,26 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [30, 120, 300, 900],
   },
+  {
+    // OneJur's words to a client about a meeting after a lawyer's outcome (parity AT-032): the new free times, or that
+    // the case goes on; inside the 24 hours only, else a person is called. Keyed by the meeting.
+    kind: "msg.meeting_word",
+    lane: "send",
+    trigger: "E",
+    reconciler: "worker.reconcile_meeting_word",
+    leaseSeconds: 45,
+    maxAttempts: 5,
+    backoffSeconds: [20, 60, 180, 300],
+  },
+  {
+    // The reminder of a meeting set, a day before it begins (parity AT-032; docs/PLANO.md 4.5, line 64), inside the
+    // 24 hours only, else recorded as not sent. Keyed by the meeting.
+    kind: "msg.meeting_reminder",
+    lane: "send",
+    trigger: "E",
+    reconciler: "worker.reconcile_meeting_reminder",
+    leaseSeconds: 45,
+    maxAttempts: 5,
+    backoffSeconds: [20, 60, 180, 300],
+  },
 ];

@@ -2458,3 +2458,33 @@ Passeio de 12/12 (`f4h-viva.mjs`, 7 de 7, nenhum erro nas páginas): na aba Hor�
 assistente não oferece reunião com ele e não muda as da sócia; dois horários que se cruzam são recusados, com o que foi
 digitado guardado; ele salva segunda e quarta com 45 min, e o cartão diz como as horas ficaram; a sócia, no celular,
 muda a forma dele para sala de vídeo com o link.
+
+## F4, a reunião com o advogado marcada na conversa (0067), 2026-12-12
+
+A segunda parte de AT-032.
+
+- **As reuniões e a pausa do caso** (`work.client_meetings`, `cases.case_pauses`): uma reunião pedida na conversa fica
+  com os horários oferecidos, ou com uma pessoa que combina o horário, depois marcada, feita ou desmarcada; a que trava o
+  resto para o caso até ela, e o caso parado não pede nada ao cliente (nem documento, nem resposta), enquanto os outros
+  avisos do processo seguem.
+- **No turno**, antes da IA, a escolha do cliente entre os horários oferecidos (a linha tocada, o número enquanto a
+  oferta é a última mensagem do OneJur, ou o horário nas palavras dele, pela regra `@onejur/rules/meetings`, trazida do
+  ONE) marca a reunião, e "Outro horário" passa a uma pessoa; depois, o que a IA marca: pedir a reunião (parando o caso
+  ou não) oferece os próximos três horários livres do advogado do caso, senão de quem tem mais casos da área, senão de
+  qualquer advogado com horas, ou passa a uma pessoa quando ninguém tem; remarcar oferece novos horários com a marcada
+  valendo até a escolha; desmarcar cancela e, se o caso estava parado, chama uma pessoa. Os horários são do sistema, e o
+  banco confere cada ato de novo: um horário tomado no meio não se marca e chama uma pessoa.
+- **O lembrete** na véspera (`msg.meeting_reminder`) e as palavras depois da decisão (`msg.meeting_word`), só dentro das
+  24 horas, porque não são avisos do processo (D55): o lembrete que não pode ir fica registrado como não enviado, e as
+  palavras que não podem ir chamam uma pessoa.
+- **Depois da reunião**, na página do caso, o cartão "Reunião com o advogado" diz onde cada reunião está e se o caso
+  está parado; um sócio ou advogado diz como o caso segue: Seguir (a pausa acaba e o cliente sabe), Marcar outra ou O
+  cliente faltou (novos horários, com a pausa levada à nova). Sem decisão até o fim do dia seguinte, a linha de atenção
+  "reunião sem decisão" espera o advogado dela. A conversa mostra a reunião que espera ou vem.
+
+Testes: pgTAP `work/reunioes.sql` (21), as regras das reuniões (5), as palavras (`meeting.test.ts`), a costura das
+portas.
+
+Fica para depois: "Encerrar com motivo" depois da reunião, com o encerramento do caso; as audiências e a Agenda como
+ocupação do advogado (F6 e F7); marcar à mão pela ficha do contato; o modelo do lembrete fora das 24 horas, com o app da
+Meta.

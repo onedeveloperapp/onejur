@@ -24,6 +24,30 @@ export function assistantWho(firm: string, attendant: string | null): string {
   return name ? t("turn.who_named", { name, firm }) : t("turn.who", { firm });
 }
 
+/**
+ * Where a meeting with a lawyer stands, in one line for the conversation and the case (parity AT-032): offered and
+ * waiting for the client's choice, a person agreeing on the time, or set for a moment with whom and how.
+ */
+export function meetingLine(meeting: {
+  status: string;
+  lawyer: string | null;
+  starts_at: string | null;
+  mode: "call" | "video" | "office" | null;
+  offered: unknown[];
+}): string {
+  const lawyer = meeting.lawyer || t("meeting.lawyer_none");
+  if (meeting.status === "offered") return t("meeting.line_offered", { count: meeting.offered.length, lawyer });
+  if (meeting.status === "to_person") return t("meeting.line_to_person");
+  if (meeting.starts_at) {
+    return t("meeting.line_set", {
+      when: when(meeting.starts_at),
+      lawyer,
+      how: t(`meeting.mode.${meeting.mode ?? "call"}`),
+    });
+  }
+  return t("meeting.line_to_person");
+}
+
 /** The words of a refusal's code, or the general ones when the code has none. */
 export function refusal(code: string): string {
   const key = `error.${code}` as AtendimentoKey;

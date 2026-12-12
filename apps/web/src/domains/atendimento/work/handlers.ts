@@ -6,6 +6,7 @@ import type { OutboundMessage } from "@onejur/whatsapp/types";
 import type { TransactionSql } from "postgres";
 import { whatsappSender, type WhatsAppTarget } from "../../../infra/whatsapp.ts";
 import type { Handler } from "../../../infra/worker/types.ts";
+import { meetingReminder, meetingWord } from "./meeting.ts";
 import { clientNotice } from "./notice.ts";
 import { turn } from "./turn.ts";
 
@@ -18,6 +19,8 @@ interface SendTarget extends WhatsAppTarget {
 export const handlers: Record<string, Handler> = {
   "msg.turn": turn,
   "msg.client_notice": clientNotice,
+  "msg.meeting_word": meetingWord,
+  "msg.meeting_reminder": meetingReminder,
   "msg.send": async ({ job, sql, log }) => {
     const [row] = await sql.begin(
       (tx) => tx<{ t: SendTarget | null }[]>`select worker.message_send_claim(${job.key}::uuid) as t`,

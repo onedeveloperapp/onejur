@@ -13,6 +13,7 @@ import {
   atendimentoRefusals,
   atendimentoWhen as when,
   atendimentoWords as t,
+  meetingLine,
   readInbox,
   type ConversationRow,
   type InboxView,
@@ -118,6 +119,9 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
             </Link>
           ))}
         </p>
+      ) : null}
+      {thread.meeting ? (
+        <p className="bg-primary-tint text-text-primary rounded-md px-3 py-2 text-sm">{meetingLine(thread.meeting)}</p>
       ) : null}
       {thread.waits_team ? (
         <p className="bg-warning-tint text-text-primary rounded-md px-3 py-2 text-sm">

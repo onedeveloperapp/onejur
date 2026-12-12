@@ -27,6 +27,11 @@ declare
   v_opened boolean := false;
   v_colleague uuid;
   v_law text;
+  v_meet jsonb := p_result -> 'meeting';
+  v_mid uuid;
+  m work.client_meetings;
+  v_slot jsonb;
+  v_set work.meeting_settings;
 begin
   select * into c from msg.conversations x where x.id = p_conversation for update;
   if not found or c.holder <> 'onejur' then
@@ -119,6 +124,94 @@ begin
     -- The colleague left the list or the firm took the area meanwhile: no contact goes, a person continues.
     v_reply := null;
     v_team := coalesce(v_team, nullif(left(btrim(coalesce(p_result #>> '{refer,fallback}', '')), 300), ''));
+  end if;
+
+  -- A meeting with a lawyer (AT-032): offered, passed to a person, booked, another time asked, or called off; each act
+  -- checked again here, and one that no longer holds sends nothing and calls a person.
+  if v_meet is not null and c.person_id is not null then
+    begin
+      v_mid := nullif(v_meet ->> 'meeting_id', '')::uuid;
+    exception when others then
+      v_mid := null;
+    end;
+    if v_mid is not null then
+      select * into m from work.client_meetings x where x.id = v_mid and x.conversation_id = c.id for update;
+    end if;
+    case v_meet ->> 'act'
+      when 'offer', 'to_person' then
+        if v_meet ->> 'act' = 'offer' and not exists (
+             select 1 from core.memberships x where x.org_id = c.org_id
+             and x.user_id = nullif(v_meet ->> 'lawyer_id', '')::uuid and x.firm_function in ('socio', 'advogado')) then
+          v_reply := null;
+          v_team := coalesce(v_team, nullif(left(btrim(coalesce(v_meet ->> 'fallback', '')), 300), ''));
+        else
+          update work.client_meetings set status = 'cancelled', cancelled_at = now(), cancel_reason = 'rescheduled',
+                 updated_at = now()
+          where conversation_id = c.id and status in ('offered', 'to_person');
+          insert into work.client_meetings (org_id, conversation_id, case_id, lawyer_id, status, blocks, subject, offered,
+                                            offered_at, replaces_id)
+          values (c.org_id, c.id,
+                  (select k.id from cases.cases k where k.id = nullif(v_meet ->> 'case_id', '')::uuid and k.org_id = c.org_id),
+                  case when v_meet ->> 'act' = 'offer' then nullif(v_meet ->> 'lawyer_id', '')::uuid end,
+                  case when v_meet ->> 'act' = 'offer' then 'offered' else 'to_person' end,
+                  coalesce((v_meet ->> 'blocks')::boolean, false),
+                  nullif(left(btrim(coalesce(v_meet ->> 'subject', '')), 200), ''),
+                  case when v_meet ->> 'act' = 'offer' then coalesce(v_meet -> 'times', '[]'::jsonb) else '[]'::jsonb end,
+                  now(),
+                  (select x.id from work.client_meetings x where x.id = nullif(v_meet ->> 'replaces_id', '')::uuid
+                   and x.conversation_id = c.id and x.status = 'scheduled'))
+          returning * into m;
+          if m.blocks and m.case_id is not null then
+            insert into cases.case_pauses (org_id, case_id, meeting_id) values (c.org_id, m.case_id, m.id)
+            on conflict (case_id) where ended_at is null do nothing;
+            perform private.record_event('case', m.case_id::text, c.org_id, 'case.paused', jsonb_build_object('meeting', m.id));
+          end if;
+          if m.status = 'to_person' then
+            v_team := coalesce(v_team, nullif(left(btrim(coalesce(v_meet ->> 'call_team', '')), 300), ''));
+          end if;
+        end if;
+      when 'book' then
+        select x into v_slot from jsonb_array_elements(m.offered) x where x ->> 'inicio' = v_meet ->> 'starts_at'
+          and (x ->> 'inicio')::timestamptz > now();
+        select * into v_set from work.meeting_settings x where x.org_id = c.org_id and x.user_id = m.lawyer_id;
+        if m.id is null or m.status <> 'offered' or v_slot is null or v_set.user_id is null
+           or exists (select 1 from unnest(private.meeting_busy(c.org_id, m.lawyer_id)) b
+                      where b && tstzrange((v_slot ->> 'inicio')::timestamptz, (v_slot ->> 'fim')::timestamptz)) then
+          v_reply := null;
+          v_team := coalesce(v_team, nullif(left(btrim(coalesce(v_meet ->> 'fallback', '')), 300), ''));
+        else
+          update work.client_meetings
+          set status = 'scheduled', starts_at = (v_slot ->> 'inicio')::timestamptz, ends_at = (v_slot ->> 'fim')::timestamptz,
+              mode = v_set.mode, video_link = v_set.video_link, booked_at = now(), updated_at = now()
+          where id = m.id;
+          update work.client_meetings set status = 'cancelled', cancelled_at = now(), cancel_reason = 'rescheduled',
+                 updated_at = now()
+          where id = m.replaces_id and status = 'scheduled';
+          perform private.enqueue('msg.meeting_reminder', m.id::text, c.org_id, '{}'::jsonb,
+            greatest(now(), (v_slot ->> 'inicio')::timestamptz - interval '24 hours'));
+          if m.case_id is not null then
+            perform private.record_event('case', m.case_id::text, c.org_id, 'case.meeting_booked',
+              jsonb_build_object('meeting', m.id));
+          end if;
+        end if;
+      when 'other' then
+        if m.id is not null and m.status = 'offered' then
+          update work.client_meetings set status = 'to_person', updated_at = now() where id = m.id;
+          v_team := coalesce(v_team, nullif(left(btrim(coalesce(v_meet ->> 'call_team', '')), 300), ''));
+        end if;
+      when 'cancel' then
+        if m.id is not null and m.status in ('offered', 'to_person', 'scheduled') then
+          update work.client_meetings set status = 'cancelled', cancelled_at = now(), cancel_reason = 'client',
+                 updated_at = now()
+          where id = m.id;
+          -- A case stopped for the meeting stays stopped: a lawyer says how it goes on.
+          if exists (select 1 from cases.case_pauses x where x.meeting_id = m.id and x.ended_at is null) then
+            v_team := coalesce(v_team, nullif(left(btrim(coalesce(v_meet ->> 'call_team', '')), 300), ''));
+          end if;
+        end if;
+      else
+        null;
+    end case;
   end if;
 
   -- The answer: to the outbox, or waiting for "Enviar".

@@ -4,6 +4,7 @@ export {
   addNote,
   archiveRoom,
   connectWhatsappSimulator,
+  decideMeeting,
   disconnectWhatsapp,
   holdConversation,
   postInRoom,
@@ -23,6 +24,7 @@ export {
 export {
   INBOX_VIEWS,
   readAttendant,
+  readCaseMeetings,
   readCaseNotices,
   readInbox,
   readMeetingHours,
@@ -31,6 +33,8 @@ export {
   readWhatsapp,
   readWhatsappSimulator,
   type AttendantView,
+  type CaseMeeting,
+  type CaseMeetings,
   type CaseNotices,
   type Colleague,
   type LawyerHours,
@@ -49,6 +53,7 @@ export {
 } from "./queries.ts";
 export {
   assistantWho,
+  meetingLine,
   has as atendimentoHas,
   hour as atendimentoHour,
   phone as atendimentoPhone,

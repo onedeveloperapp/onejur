@@ -21,7 +21,7 @@ import {
   retryPaper,
   sendForSignature,
 } from "../../../../../domains/casos/index.ts";
-import { stopNotices } from "../../../../../domains/atendimento/index.ts";
+import { decideMeeting, stopNotices } from "../../../../../domains/atendimento/index.ts";
 
 export type LinkOutcome<T> = { ok: true; data: T } | { ok: false; code: string };
 
@@ -161,6 +161,18 @@ export async function stopNoticesAction(
   stop: boolean,
 ): Promise<{ code: string | null }> {
   const done = await stopNotices({ case: caseId, person, stop });
+  if (!done.ok) return { code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { code: null };
+}
+
+/** How the case goes on after a meeting held with the client (parity AT-032). */
+export async function decideMeetingAction(
+  caseId: string,
+  meeting: string,
+  outcome: "seguir" | "remarcar" | "faltou",
+): Promise<{ code: string | null }> {
+  const done = await decideMeeting({ meeting, outcome });
   if (!done.ok) return { code: done.code };
   revalidatePath(`/casos/${caseId}`);
   return { code: null };

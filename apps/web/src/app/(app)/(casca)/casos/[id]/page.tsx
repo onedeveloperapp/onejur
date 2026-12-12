@@ -43,6 +43,7 @@ import { AccountCard } from "./account-card.tsx";
 import { DocumentsCard } from "./documents-card.tsx";
 import { PapersCard } from "./papers-card.tsx";
 import { LinkCard } from "./link-card.tsx";
+import { MeetingsCard } from "./meetings-card.tsx";
 import { NoticesCard } from "./notices-card.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
 
@@ -409,6 +410,7 @@ export default async function CasePage({
         claims={claims}
         asked={top.state?.lines.some((line) => line.card === "relato") ?? false}
       />
+      <MeetingsCard caseId={top.id} claims={claims} />
       <NoticesCard caseId={top.id} claims={claims} />
       <div className="grid gap-6 lg:grid-cols-2">
         <People top={top} />
@@ -416,7 +418,7 @@ export default async function CasePage({
       </div>
       <Path top={top} />
       <Timeline caseId={top.id} before={before} />
-      <LiveTopics topics={["casos", "documentos", "conversas"]} />
+      <LiveTopics topics={["casos", "documentos", "conversas", "reunioes"]} />
     </>
   );
 }

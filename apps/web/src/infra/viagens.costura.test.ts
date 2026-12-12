@@ -1839,6 +1839,26 @@ const CALLS: Record<string, Call> = {
       expect(done).toMatchObject({ ok: false, code: "lawyer_not_found" });
     },
   },
+  "atendimento.readCaseMeetings": {
+    kind: "loader",
+    run: (d, who) => fn(d, "atendimento.readCaseMeetings")(who, randomUUID()),
+  },
+  "atendimento.decideMeeting": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.decideMeeting")({ meeting: randomUUID(), outcome: "seguir" })) as {
+        ok: boolean;
+      };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "atendimento.meetingLine": none("atendimento.meetingLine", {
+    status: "to_person",
+    lawyer: null,
+    starts_at: null,
+    mode: null,
+    offered: [],
+  }),
   "atendimento.atendimentoWords": none("atendimento.atendimentoWords", "inbox.title"),
   "atendimento.atendimentoHas": none("atendimento.atendimentoHas", "inbox.title"),
   "atendimento.atendimentoRefusals": none("atendimento.atendimentoRefusals", ["window_closed"]),

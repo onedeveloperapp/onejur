@@ -6,11 +6,13 @@
 // advertising flag nothing; otherwise it waits for a person to press "Enviar".
 import { formatOab, formatPhoneBr } from "@onejur/fields";
 import { checkMessage } from "@onejur/rules/publicity";
+import { chosenTime, isOfferMessage, momentWords, timeLabel } from "@onejur/rules/meetings";
 import { chooseColleague } from "@onejur/rules/referral";
 import { runForJob } from "../../../infra/ai.ts";
 import { appOrigin } from "../../../infra/signatures.ts";
 import type { Handler } from "../../../infra/worker/types.ts";
 import { assistantWho, t } from "../views/words.ts";
+import { bookedText, cancelledText, offerAsk, offerMove, timesOf, type MeetingJson } from "./meeting.ts";
 
 export const CONVERSATION_TASK = "atendimento.conversa";
 export const SUBJECT_TASK = "atendimento.assunto";
@@ -39,7 +41,15 @@ interface ReferableArea {
   colegas: TurnColleague[];
 }
 
+interface TurnMeeting {
+  open: (MeetingJson & { lawyer_mode: MeetingJson["mode"]; lawyer_link: string | null }) | null;
+  next: MeetingJson | null;
+  offer: { lawyer_id: string; lawyer: string | null; is_case_lawyer: boolean; times: MeetingJson["offered"] } | null;
+  case_id: string | null;
+}
+
 interface TurnTarget {
+  meeting: TurnMeeting;
   org_id: string;
   firm: string;
   attendant: string | null;
@@ -64,6 +74,105 @@ interface TurnResult {
   open_case?: { area_id: string; summary: string | null };
   link_text?: string;
   refer?: { colleague_id: string; law_area: string; chosen_by: "city" | "state" | "first"; fallback: string };
+  meeting?: Record<string, unknown>;
+}
+
+/**
+ * A meeting with a lawyer in a client's turn (parity AT-032). First, without the AI: the client's choice among the times
+ * offered (the row tapped, its number while the offer is OneJur's last message, or the time in their words) books it,
+ * and "Outro horário" passes it to a person. Then what the AI marked: a meeting asked (stopping the case or not) gets the
+ * free times of a lawyer, or a person when nobody has one; another time for the meeting set offers new times while the
+ * set one stays; calling it off cancels it. The times are the system's, never the AI's.
+ */
+function meetingByChoice(target: TurnTarget, base: Omit<TurnResult, "path">, now: Date): TurnResult | null {
+  const open = target.meeting.open;
+  if (open?.status !== "offered") return null;
+  const said = [...target.messages].reverse().find((m) => m.de === "pessoa")?.texto ?? "";
+  const last = [...target.messages].reverse().find((m) => m.de !== "pessoa");
+  const offerLast = last?.de === "onejur" && isOfferMessage(last.texto);
+  const chosen = chosenTime(said, timesOf(open.offered), offerLast);
+  if (chosen?.kind === "time") {
+    return {
+      ...base,
+      path: "case",
+      reply: bookedText(
+        {
+          startsAt: chosen.startsAt,
+          lawyer: open.lawyer,
+          mode: open.lawyer_mode,
+          link: open.lawyer_link,
+          paused: open.paused,
+        },
+        Boolean(open.case_id),
+        now,
+      ),
+      meeting: { act: "book", meeting_id: open.id, starts_at: chosen.startsAt, fallback: t("meeting.call_failed") },
+    };
+  }
+  if (chosen?.kind === "other") {
+    return {
+      ...base,
+      path: "case",
+      reply: t("meeting.to_person_other"),
+      meeting: { act: "other", meeting_id: open.id, call_team: t("meeting.call_other") },
+    };
+  }
+  return null;
+}
+
+function meetingByMark(target: TurnTarget, mark: string, subject: string): Partial<TurnResult> | null {
+  const { open, next, offer, case_id } = target.meeting;
+  const blocks = mark === "marcar_e_parar";
+  if ((mark === "marcar" || blocks) && !open && !next) {
+    if (offer) {
+      return {
+        reply: offerAsk(timesOf(offer.times), offer.lawyer, offer.is_case_lawyer, blocks),
+        meeting: {
+          act: "offer",
+          case_id,
+          lawyer_id: offer.lawyer_id,
+          times: offer.times,
+          blocks,
+          subject,
+          fallback: t("meeting.call_no_time"),
+        },
+      };
+    }
+    return {
+      reply: blocks ? t("meeting.to_person_paused", { pause: t("meeting.pause") }) : t("meeting.to_person"),
+      meeting: { act: "to_person", case_id, blocks, subject, call_team: t("meeting.call_no_time") },
+    };
+  }
+  if (mark === "remarcar" && next?.starts_at) {
+    if (offer) {
+      return {
+        reply: offerMove(timesOf(offer.times), offer.lawyer, next.starts_at),
+        meeting: {
+          act: "offer",
+          case_id,
+          lawyer_id: offer.lawyer_id,
+          times: offer.times,
+          blocks: next.blocks,
+          subject,
+          replaces_id: next.id,
+          fallback: t("meeting.call_no_time"),
+        },
+      };
+    }
+    return {
+      reply: t("meeting.to_person_other"),
+      meeting: { act: "to_person", case_id, blocks: false, subject, call_team: t("meeting.call_other") },
+    };
+  }
+  if (mark === "desmarcar") {
+    const which = open ?? next;
+    if (!which) return { reply: t("meeting.nothing_to_cancel") };
+    return {
+      reply: cancelledText(which),
+      meeting: { act: "cancel", meeting_id: which.id, call_team: t("meeting.call_cancelled_paused") },
+    };
+  }
+  return null;
 }
 
 /** The platform's own words of a turn, said as the firm (never OneJur's name to a client), from the catalog. */
@@ -85,7 +194,11 @@ export const turn: Handler = async (ctx) => {
   const base = { seen_until: target.newest, call_team: null, reply: null, reply_mode: "send" as const };
   let result: TurnResult;
 
-  if (target.person && target.cases.length > 0) {
+  const chosen = target.person && target.cases.length > 0 ? meetingByChoice(target, base, new Date()) : null;
+  if (chosen) {
+    result = chosen;
+  } else if (target.person && target.cases.length > 0) {
+    const { open, next } = target.meeting;
     const run = await runForJob(ctx, {
       orgId: target.org_id,
       task: CONVERSATION_TASK,
@@ -93,6 +206,11 @@ export const turn: Handler = async (ctx) => {
         escritorio: target.firm,
         passageiro: { primeiro_nome: target.person.first_name },
         casos: target.cases,
+        // What the AI reads of the meetings: the one set and the times offered (AT-032).
+        ...(next?.starts_at ? { reuniao_marcada: { quando: momentWords(next.starts_at), com: next.lawyer } } : {}),
+        ...(open?.status === "offered"
+          ? { horarios_oferecidos: timesOf(open.offered).map((time) => timeLabel(time.startsAt)) }
+          : {}),
         mensagens: target.messages,
       },
       subjectType: "conversation",
@@ -107,14 +225,25 @@ export const turn: Handler = async (ctx) => {
       const meeting = decided(run.output, "reuniao");
       const flagged = reply ? checkMessage(reply).length > 0 : false;
       const held = Boolean(run.approval) || Boolean(run.shadow);
-      result = {
-        ...base,
-        path: callTeam || (meeting && meeting !== "nao") ? "team" : "case",
-        reply: reply || null,
-        reply_mode: flagged || held ? "draft" : "send",
-        draft_why: flagged ? "publicity" : "approval",
-        call_team: callTeam || (meeting && meeting !== "nao") ? callTeam || t("turn.reason_lawyer") : null,
-      };
+      const met =
+        meeting && meeting !== "nao" ? meetingByMark(target, meeting, decided(run.output, "motivo_reuniao")) : null;
+      result = met
+        ? {
+            ...base,
+            path: "case",
+            reply: met.reply ?? null,
+            reply_mode: "send",
+            call_team: callTeam || null,
+            ...(met.meeting ? { meeting: met.meeting } : {}),
+          }
+        : {
+            ...base,
+            path: callTeam || (meeting && meeting !== "nao") ? "team" : "case",
+            reply: reply || null,
+            reply_mode: flagged || held ? "draft" : "send",
+            draft_why: flagged ? "publicity" : "approval",
+            call_team: callTeam || (meeting && meeting !== "nao") ? callTeam || t("turn.reason_lawyer") : null,
+          };
     }
   } else {
     // The firm's areas, then the areas it does not serve where it registered colleagues (AT-028), keyed in one list.

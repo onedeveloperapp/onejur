@@ -23,6 +23,8 @@ as $$
     join c on c.id = n.case_id
     cross join (values ('notice.document_refused'), ('notice.document_again')) k (kind)
     where n.state = 'refused'
+      -- A case stopped until a meeting asks the client nothing (AT-032); the other notices go on.
+      and not exists (select 1 from cases.case_pauses x where x.case_id = c.id and x.ended_at is null)
     union all
     -- Every essential document received.
     select 'notice.case_received', '', null::uuid,
@@ -42,6 +44,7 @@ as $$
       group by a.round order by a.round desc limit 1
     ) q
     where q.open > 0
+      and not exists (select 1 from cases.case_pauses x where x.case_id = c.id and x.ended_at is null)
   ),
   owed as (
     select distinct on (f.kind, f.occurrence, coalesce(r.wa_id, r.person_id::text))

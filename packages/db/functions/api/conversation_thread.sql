@@ -18,6 +18,11 @@ as $$
                    from msg.conversation_flow w where w.conversation_id = c.id and w.waits_team_since is not null),
     'draft', (select jsonb_build_object('text', w.draft, 'at', w.draft_at, 'why', w.draft_why)
               from msg.conversation_flow w where w.conversation_id = c.id and w.draft is not null),
+    -- The meeting with a lawyer that waits or comes next (AT-032).
+    'meeting', (select private.meeting_json(m.id) from work.client_meetings m
+                where m.conversation_id = c.id
+                  and (m.status in ('offered', 'to_person') or (m.status = 'scheduled' and m.ends_at > now() - interval '2 days'))
+                order by m.status = 'scheduled', m.starts_at nulls first limit 1),
     'cases', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'number', k.number) order by k.number)
                        from cases.parties x join cases.cases k on k.id = x.case_id
                        where x.person_id = c.person_id), '[]'::jsonb),
