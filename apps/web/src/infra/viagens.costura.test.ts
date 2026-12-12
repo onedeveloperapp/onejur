@@ -1785,6 +1785,42 @@ const CALLS: Record<string, Call> = {
     kind: "loader",
     run: (d, who) => fn(d, "atendimento.readCaseNotices")(who, randomUUID()),
   },
+  "atendimento.readAttendant": { kind: "loader", run: (d, who) => fn(d, "atendimento.readAttendant")(who) },
+  "atendimento.saveAttendant": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.saveAttendant")({ name: "Clara" })) as { ok: boolean };
+      expect(done).toHaveProperty("ok");
+    },
+  },
+  "atendimento.saveColleague": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "atendimento.saveColleague",
+      )({
+        id: randomUUID(),
+        name: "Renata Exemplo",
+        oabUf: "GO",
+        oabNumber: "12345",
+        city: "Goiânia",
+        phone: "62999990010",
+        email: "",
+        areas: ["familia"],
+        aware: true,
+      })) as { ok: boolean };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "atendimento.removeColleague": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.removeColleague")({ id: randomUUID() })) as { ok: boolean };
+      expect(done).toHaveProperty("ok");
+    },
+  },
+  "atendimento.assistantWho": none("atendimento.assistantWho", "Escritório Exemplo", null),
   "atendimento.atendimentoWords": none("atendimento.atendimentoWords", "inbox.title"),
   "atendimento.atendimentoHas": none("atendimento.atendimentoHas", "inbox.title"),
   "atendimento.atendimentoRefusals": none("atendimento.atendimentoRefusals", ["window_closed"]),

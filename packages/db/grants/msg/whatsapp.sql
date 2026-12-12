@@ -46,3 +46,10 @@ to app_worker;
 -- the firm the client asked.
 grant execute on function api.notices_stop(uuid, uuid, boolean) to authenticated;
 grant execute on function api.link_notices(text, boolean) to app_server;
+-- The attendant and the colleagues outside the firm (parity AT-025, AT-028, AT-057): read by the firm, set up by who
+-- manages it or a sócio.
+grant select on msg.settings, msg.colleagues, msg.colleague_areas, msg.referrals to authenticated;
+grant execute on function api.attendant_view() to authenticated;
+grant execute on function api.attendant_save(text) to authenticated;
+grant execute on function api.colleague_save(uuid, text, text, text, text, text, text, text[], boolean) to authenticated;
+grant execute on function api.colleague_remove(uuid) to authenticated;

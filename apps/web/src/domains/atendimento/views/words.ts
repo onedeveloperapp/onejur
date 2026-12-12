@@ -15,6 +15,15 @@ export function has(key: string): key is AtendimentoKey {
   return key in messages;
 }
 
+/**
+ * Who speaks for the firm (parity AT-025): its virtual assistant by the name the firm gave it, or by none; it always
+ * says it is the assistant and never speaks as a person of the team.
+ */
+export function assistantWho(firm: string, attendant: string | null): string {
+  const name = (attendant ?? "").trim();
+  return name ? t("turn.who_named", { name, firm }) : t("turn.who", { firm });
+}
+
 /** The words of a refusal's code, or the general ones when the code has none. */
 export function refusal(code: string): string {
   const key = `error.${code}` as AtendimentoKey;

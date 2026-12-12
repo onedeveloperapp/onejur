@@ -51,6 +51,40 @@ export const stopNotices = action(
   },
 );
 
+/** The name of the firm's virtual assistant, or none (AT-025). */
+export const saveAttendant = action(z.object({ name: z.string().trim().max(60) }), async (input, { tx }) => {
+  const [row] = await tx<{ name: string | null }[]>`select api.attendant_save(${input.name || null}) as name`;
+  return { name: row?.name ?? null };
+});
+
+/** A colleague outside the firm, added or changed, with the areas OneJur refers them in (AT-028). */
+export const saveColleague = action(
+  z.object({
+    id: z.uuid().nullable(),
+    name: z.string().trim().max(120),
+    oabUf: z.string().trim().max(2),
+    oabNumber: z.string().trim().max(8),
+    city: z.string().trim().max(80),
+    phone: z.string().trim().max(20),
+    email: z.string().trim().max(254),
+    areas: z.array(z.string().max(40)).max(20),
+    aware: z.boolean(),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.colleague_save(${input.id}::uuid, ${input.name}, ${input.oabUf}, ${input.oabNumber}, ${input.city},
+                                ${input.phone || null}, ${input.email || null}, ${input.areas}::text[],
+                                ${input.aware}) as id`;
+    return { id: row!.id };
+  },
+);
+
+/** A colleague taken off the firm's list; the referrals made stay (AT-028). */
+export const removeColleague = action(z.object({ id: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ done: boolean }[]>`select api.colleague_remove(${input.id}::uuid) as done`;
+  return { done: row?.done === true };
+});
+
 /** A person of the firm writes to a client (AT-013, AT-020): reserved in the outbox, sent by the worker. */
 export const sendMessage = action(
   z.object({ conversation: z.uuid(), body: z.string().trim().max(4096) }),

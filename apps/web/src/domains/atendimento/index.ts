@@ -7,9 +7,12 @@ export {
   disconnectWhatsapp,
   holdConversation,
   postInRoom,
+  removeColleague,
   readRoom,
   receiveDelivery,
   removeQuickReply,
+  saveAttendant,
+  saveColleague,
   saveQuickReply,
   saveRoom,
   sendMessage,
@@ -18,13 +21,16 @@ export {
 } from "./commands.ts";
 export {
   INBOX_VIEWS,
+  readAttendant,
   readCaseNotices,
   readInbox,
   readQuickReplies,
   readRooms,
   readWhatsapp,
   readWhatsappSimulator,
+  type AttendantView,
   type CaseNotices,
+  type Colleague,
   type ConversationRow,
   type InboxView,
   type QuickReplies,
@@ -37,6 +43,7 @@ export {
   type WhatsAppView,
 } from "./queries.ts";
 export {
+  assistantWho,
   has as atendimentoHas,
   hour as atendimentoHour,
   phone as atendimentoPhone,

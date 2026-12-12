@@ -196,9 +196,14 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       title={t("inbox.title")}
       hint={t("inbox.hint")}
       aside={
-        <Link href="/atendimento/salas" className="text-primary text-sm font-semibold">
-          {t("rooms.link")}
-        </Link>
+        <span className="flex flex-wrap gap-4">
+          <Link href="/atendimento/atendente" className="text-primary text-sm font-semibold">
+            {t("attendant.link")}
+          </Link>
+          <Link href="/atendimento/salas" className="text-primary text-sm font-semibold">
+            {t("rooms.link")}
+          </Link>
+        </span>
       }
     />
   );

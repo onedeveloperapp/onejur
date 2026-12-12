@@ -1,0 +1,288 @@
+// The Atendente page (docs/PLANO.md F4; parity AT-057, AT-025, AT-028): who answers the firm's WhatsApp, on which
+// number, how many areas it serves and how many colleagues it refers to; in tabs in the address (?aba=), its profile
+// (the name it presents itself by, with how it will say it) and the areas with the colleagues outside the firm, each
+// with the areas OneJur refers them in and how many referrals they had, and the latest referrals. Who manages the firm
+// or a sócio changes it; the others read it. The page follows the database (the mark conversas).
+import { HandshakeIcon, IdentificationCardIcon, UserSoundIcon } from "@phosphor-icons/react/ssr";
+import { formatOab, formatPhoneBr } from "@onejur/fields";
+import Link from "next/link";
+import {
+  assistantWho,
+  atendimentoPhone as phone,
+  atendimentoRefusals,
+  atendimentoWhen as when,
+  atendimentoWords as t,
+  readAttendant,
+} from "../../../../../domains/atendimento/index.ts";
+import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
+import { currentClaims } from "../../../../../infra/session.ts";
+import { ConfirmButton } from "../../../../../ui/acts-menu.tsx";
+import { Card, CardTitle } from "../../../../../ui/card.tsx";
+import { CardFailed } from "../../../../../ui/card-failed.tsx";
+import { Chip } from "../../../../../ui/chip.tsx";
+import { cn } from "../../../../../ui/cn.ts";
+import { EmptyState } from "../../../../../ui/empty-state.tsx";
+import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { removeColleagueAction } from "./actions.ts";
+import { AttendantName, ColleagueForm } from "./attendant-island.tsx";
+
+export const metadata = { title: t("attendant.title") };
+
+const TABS = ["perfil", "areas"] as const;
+type Tab = (typeof TABS)[number];
+
+export default async function AttendantPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const asked = (await searchParams).aba;
+  const tab: Tab = TABS.find((name) => name === asked) ?? "perfil";
+  const header = (
+    <PageHeader
+      title={t("attendant.title")}
+      hint={t("attendant.hint")}
+      aside={
+        <Link href="/atendimento" className="text-primary text-sm font-semibold">
+          {t("rooms.back")}
+        </Link>
+      }
+    />
+  );
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const read = await readAttendant(claims).catch(() => null);
+  if (!read || !read.viewer.ok || !read.view) {
+    return (
+      <>
+        {header}
+        <CardFailed what={t("attendant.what")} />
+      </>
+    );
+  }
+  const view = read.view;
+  const areaName = new Map(view.unserved.map((area) => [area.key, area.name]));
+  const errors = atendimentoRefusals([
+    "attendant_name_invalid",
+    "colleague_not_aware",
+    "colleague_invalid",
+    "colleague_contact_required",
+    "colleague_areas_required",
+    "area_served",
+    "law_area_unknown",
+    "colleague_not_found",
+  ]);
+  const formWords = {
+    add: t("attendant.colleague_add"),
+    edit: t("attendant.colleague_edit"),
+    name: t("attendant.colleague_name"),
+    oab_uf: t("attendant.colleague_oab_uf"),
+    oab_number: t("attendant.colleague_oab_number"),
+    city: t("attendant.colleague_city"),
+    phone: t("attendant.colleague_phone"),
+    email: t("attendant.colleague_email"),
+    areas: t("attendant.colleague_areas"),
+    aware: t("attendant.colleague_aware"),
+    save: t("attendant.save"),
+    saving: t("attendant.saving"),
+    cancel: t("rooms.cancel"),
+    failed: t("error.failed"),
+  };
+  const acts = {
+    back: t("notices.back"),
+    confirm: t("notices.confirm"),
+    save: t("notices.confirm"),
+    working: t("notices.working"),
+    failed: t("error.failed"),
+    errors,
+  };
+  return (
+    <>
+      {header}
+      <Card>
+        <div className="flex flex-col gap-1">
+          <span className="text-text-primary font-semibold">
+            {view.name
+              ? assistantWho(view.firm, view.name)
+              : t("attendant.unnamed", { who: assistantWho(view.firm, null) })}
+          </span>
+          <span className="text-text-secondary-dark text-sm">
+            {view.number ? (
+              t("attendant.number", { phone: phone(view.number.display_phone) })
+            ) : (
+              <>
+                {t("attendant.no_number")}{" "}
+                <Link href="/settings/conexoes" className="text-primary font-semibold">
+                  {t("notices.blocker_go")}
+                </Link>
+              </>
+            )}
+          </span>
+          <span className="text-text-muted text-sm">
+            {t("attendant.counts", { areas: view.served.length, colleagues: view.colleagues.length })}
+          </span>
+        </div>
+      </Card>
+      <nav aria-label={t("attendant.tabs")} className="border-grey-100 flex gap-1 border-b">
+        {TABS.map((name) => (
+          <Link
+            key={name}
+            href={`/atendimento/atendente?aba=${name}`}
+            aria-current={tab === name ? "page" : undefined}
+            className={cn(
+              "-mb-px border-b-2 px-3 py-2 text-sm font-semibold no-underline",
+              tab === name ? "border-primary text-text-primary" : "text-text-secondary-dark border-transparent",
+            )}
+          >
+            {t(`attendant.tab.${name}`)}
+          </Link>
+        ))}
+      </nav>
+      {tab === "perfil" ? (
+        <Card>
+          <CardTitle icon={<IdentificationCardIcon size={22} aria-hidden />} hint={t("attendant.name_hint")}>
+            {t("attendant.name_title")}
+          </CardTitle>
+          <p className="text-text-secondary-dark m-0 text-sm">
+            {t("attendant.presents", {
+              greeting: t("turn.greeting", { who: assistantWho(view.firm, view.name) }),
+            })}
+          </p>
+          {view.manages ? (
+            <AttendantName
+              current={view.name}
+              words={{
+                label: t("attendant.name_label"),
+                hint: t("attendant.name_field_hint"),
+                save: t("attendant.save"),
+                saving: t("attendant.saving"),
+                saved: t("attendant.saved"),
+                failed: t("error.failed"),
+              }}
+              errors={errors}
+            />
+          ) : (
+            <p className="text-text-muted m-0 text-sm">{t("attendant.manager_only")}</p>
+          )}
+        </Card>
+      ) : (
+        <>
+          <Card>
+            <CardTitle icon={<UserSoundIcon size={22} aria-hidden />}>{t("attendant.served_title")}</CardTitle>
+            {view.served.length > 0 ? (
+              <p className="m-0 flex flex-wrap gap-2">
+                {view.served.map((area) => (
+                  <Chip key={area.name}>{area.name}</Chip>
+                ))}
+              </p>
+            ) : (
+              <p className="text-text-muted m-0 text-sm">{t("attendant.served_none")}</p>
+            )}
+            <Link href="/settings/atuacao" className="text-primary text-sm font-semibold">
+              {t("attendant.served_go")}
+            </Link>
+          </Card>
+          <Card>
+            <CardTitle icon={<HandshakeIcon size={22} aria-hidden />} hint={t("attendant.colleagues_hint")}>
+              {t("attendant.colleagues_title")}
+            </CardTitle>
+            {view.colleagues.length === 0 ? (
+              <EmptyState
+                icon={<HandshakeIcon size={40} />}
+                title={t("attendant.colleagues_empty_title")}
+                line={t("attendant.colleagues_empty_line")}
+              />
+            ) : (
+              <ul className="m-0 flex list-none flex-col p-0">
+                {view.colleagues.map((colleague) => (
+                  <li
+                    key={colleague.id}
+                    className="border-grey-100 flex flex-col gap-2 border-t py-3 first:border-t-0 first:pt-0"
+                  >
+                    <span className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="text-text-primary font-semibold">{colleague.name}</span>
+                      <span className="text-text-muted text-xs">
+                        {colleague.referrals === 1
+                          ? t("attendant.colleague_referrals_one")
+                          : t("attendant.colleague_referrals", { count: colleague.referrals })}
+                      </span>
+                    </span>
+                    <span className="text-text-secondary-dark text-sm">
+                      {[
+                        formatOab({ uf: colleague.oab_uf, number: colleague.oab_number }),
+                        colleague.city,
+                        colleague.phone ? formatPhoneBr(colleague.phone) : null,
+                        colleague.email,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    <span className="flex flex-wrap gap-2">
+                      {colleague.areas.map((key) => (
+                        <Chip key={key}>{areaName.get(key) ?? t("attendant.area_served_now")}</Chip>
+                      ))}
+                    </span>
+                    {view.manages ? (
+                      <span className="flex flex-wrap items-center gap-2">
+                        <ColleagueForm
+                          colleague={{
+                            id: colleague.id,
+                            name: colleague.name,
+                            oabUf: colleague.oab_uf,
+                            oabNumber: colleague.oab_number,
+                            city: colleague.city,
+                            phone: colleague.phone ?? "",
+                            email: colleague.email ?? "",
+                            areas: colleague.areas,
+                          }}
+                          areas={view.unserved}
+                          words={formWords}
+                          errors={errors}
+                        />
+                        <ConfirmButton
+                          variant="text"
+                          act={{
+                            key: `remove-${colleague.id}`,
+                            label: t("attendant.colleague_remove"),
+                            title: t("attendant.colleague_remove_title", { name: colleague.name }),
+                            line: t("attendant.colleague_remove_line"),
+                            run: removeColleagueAction.bind(null, colleague.id),
+                          }}
+                          words={acts}
+                        />
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {view.manages ? (
+              <ColleagueForm colleague={null} areas={view.unserved} words={formWords} errors={errors} />
+            ) : (
+              <p className="text-text-muted m-0 text-sm">{t("attendant.manager_only")}</p>
+            )}
+          </Card>
+          {view.referrals.length > 0 ? (
+            <Card>
+              <CardTitle icon={<HandshakeIcon size={22} aria-hidden />}>{t("attendant.referrals_title")}</CardTitle>
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {view.referrals.map((referral) => (
+                  <li key={`${referral.conversation}-${referral.at}`} className="flex flex-wrap gap-x-3 text-sm">
+                    <Link href={`/atendimento?c=${referral.conversation}`} className="text-primary font-semibold">
+                      {referral.contact}
+                    </Link>
+                    <span className="text-text-secondary-dark">
+                      {t("attendant.referral_line", { area: referral.area, colleague: referral.colleague })}
+                    </span>
+                    <span className="text-text-muted">{when(referral.at)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+        </>
+      )}
+      <LiveTopics topics={["conversas"]} />
+    </>
+  );
+}

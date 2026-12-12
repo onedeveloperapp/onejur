@@ -1,6 +1,6 @@
 -- What OneJur's turn reads of a conversation (msg.turn; parity AT-019, AT-023, AT-027): the firm, the person when the
 -- conversation knows them, with their cases (number, area, stage, whether the link was sent), the firm's areas with
--- what each covers (its own, or a module's the firm has), how much the firm lets OneJur decide alone in the chat, the
+-- what each covers (its own, or a module's the firm has), the attendant's name and the areas colleagues take, how much the firm lets OneJur decide alone in the chat, the
 -- last thirty messages with who wrote each, and the instant of the newest one. Null when the conversation is not
 -- OneJur's, its number is off, the person asked to stop, or nothing new came since the last turn.
 create or replace function worker.turn_target(p_conversation uuid) returns jsonb
@@ -28,6 +28,23 @@ as $$
                          and (l.module_key is null or exists (select 1 from core.firm_modules m
                                                               where m.org_id = a.org_id and m.module_key = l.module_key))),
                       '[]'::jsonb),
+    -- The attendant's name, and the areas the firm does not serve where it registered colleagues (AT-025, AT-028).
+    'attendant', (select st.attendant_name from msg.settings st where st.org_id = c.org_id),
+    'referable', coalesce((select jsonb_agg(jsonb_build_object(
+                             'law_area', l.key, 'nome', l.name, 'cobre', l.covers,
+                             'colegas', (select jsonb_agg(jsonb_build_object(
+                                           'id', g.id, 'name', g.name, 'oab_uf', g.oab_uf, 'oab_number', g.oab_number,
+                                           'city', g.city, 'phone', g.phone, 'email', g.email)
+                                           order by g.position, g.created_at)
+                                         from msg.colleague_areas x join msg.colleagues g on g.id = x.colleague_id
+                                         where x.law_area = l.key and x.org_id = c.org_id and g.removed_at is null))
+                             order by l.position)
+                           from ref.law_areas l
+                           where l.retired_at is null
+                             and exists (select 1 from msg.colleague_areas x join msg.colleagues g on g.id = x.colleague_id
+                                         where x.law_area = l.key and x.org_id = c.org_id and g.removed_at is null)
+                             and not exists (select 1 from core.firm_areas a where a.org_id = c.org_id
+                                             and a.removed_at is null and a.law_area = l.key)), '[]'::jsonb),
     'open_case_mode', (select m.mode from private.autonomy_mode(c.org_id, 'open_case_from_chat') m),
     'messages', coalesce((select jsonb_agg(x.m order by x.at) from (
         select coalesce(m.wa_at, m.created_at) as at,

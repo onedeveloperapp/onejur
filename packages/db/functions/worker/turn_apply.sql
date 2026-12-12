@@ -2,7 +2,8 @@
 -- to the newest message; a new contact whose subject is an area the firm has gets a case opened from the conversation,
 -- of that area, for a person registered by their WhatsApp, and the client's link sent in the answer; the answer goes to
 -- the outbox, or waits for a person to press "Enviar" (the firm wants it checked, or the rules on advertising flag it);
--- and the conversation waits for the team, with why. Nothing is written when a person of the firm took the
+-- a subject of an area the firm does not serve goes to a colleague the firm registered for it, recorded; and the
+-- conversation waits for the team, with why. Nothing is written when a person of the firm took the
 -- conversation in the meantime. Returns what it did.
 create or replace function worker.turn_apply(p_conversation uuid, p_result jsonb, p_origin text) returns jsonb
 language plpgsql volatile security definer set search_path = ''
@@ -24,6 +25,8 @@ declare
   v_name text;
   v_message uuid;
   v_opened boolean := false;
+  v_colleague uuid;
+  v_law text;
 begin
   select * into c from msg.conversations x where x.id = p_conversation for update;
   if not found or c.holder <> 'onejur' then
@@ -90,6 +93,32 @@ begin
       end if;
       perform private.enqueue('cases.state', v_case::text, c.org_id);
     end if;
+  end if;
+
+  -- A referral to a colleague of an area the firm does not serve (AT-028): recorded only for a colleague of the firm
+  -- still on its list, of that area, which the firm still does not serve; the answer with the contact goes out.
+  begin
+    v_colleague := nullif(p_result #>> '{refer,colleague_id}', '')::uuid;
+  exception when others then
+    v_colleague := null;
+  end;
+  v_law := p_result #>> '{refer,law_area}';
+  if v_colleague is not null and c.person_id is null
+     and exists (select 1 from msg.colleague_areas x join msg.colleagues g on g.id = x.colleague_id
+                 where x.colleague_id = v_colleague and x.org_id = c.org_id and x.law_area = v_law and g.removed_at is null)
+     and not exists (select 1 from core.firm_areas a where a.org_id = c.org_id and a.removed_at is null
+                     and a.law_area = v_law) then
+    insert into msg.referrals (org_id, conversation_id, colleague_id, law_area, chosen_by)
+    values (c.org_id, c.id, v_colleague, v_law,
+            case when p_result #>> '{refer,chosen_by}' in ('city', 'state', 'first') then p_result #>> '{refer,chosen_by}'
+                 else 'first' end);
+    perform private.record_audit('msg.referred', c.org_id, 'colleague', v_colleague::text,
+      jsonb_build_object('law_area', v_law));
+    v_opened := true;  -- the referral's answer goes out like a case's opening, never as a draft
+  elsif v_colleague is not null then
+    -- The colleague left the list or the firm took the area meanwhile: no contact goes, a person continues.
+    v_reply := null;
+    v_team := coalesce(v_team, nullif(left(btrim(coalesce(p_result #>> '{refer,fallback}', '')), 300), ''));
   end if;
 
   -- The answer: to the outbox, or waiting for "Enviar".

@@ -2400,3 +2400,26 @@ sem o nome da plataforma; o caso diz que ela parou pelo link; a sócia volta a a
 para de novo, registrado como do escritório e por quem; o link diz que os avisos estão parados, com o caminho de volta.
 O passeio pediu um ajuste, feito no mesmo dia: o cartão sumia depois de "Voltar a avisar" quando nada tinha ido, e a
 pessoa ficava sem resposta; agora ele fica sempre que o caso tem a quem avisar.
+
+## F4, o atendente e os colegas de fora (0065), 2026-12-12
+
+O que está:
+
+- **O nome do atendente** (AT-025; `msg.settings`, `api.attendant_save`): quem administra o escritório ou um sócio dá um
+  nome ao assistente virtual ("Clara, assistente virtual do escritório X") ou deixa sem ("o assistente virtual do
+  escritório X"); com ou sem nome, ele sempre diz que é o assistente. O cumprimento do turno usa o nome.
+- **Os colegas de fora** (AT-028; `msg.colleagues`, `msg.colleague_areas`, `api.colleague_save`, `colleague_remove`):
+  nome, OAB, cidade, telefone ou e-mail, e as áreas em que o OneJur os indica, só entre as que o escritório não atende,
+  com a palavra do escritório de que o colega sabe que o contato é passado; nunca chamados de "Parceiro"; tirar um da
+  lista guarda as indicações.
+- **A indicação no turno** (`msg.referrals`, regra `referral-v1` em `@onejur/rules/referral`, trazida do ONE): o turno
+  lê, além das áreas do escritório, as que ele não atende e têm colega; quando a pessoa fala de uma delas com certeza, o
+  OneJur escolhe o colega da cidade que ela disse, senão o do estado do WhatsApp dela, senão o primeiro da lista, passa
+  só o contato e registra a indicação; se o colega saiu da lista no meio, nada sai e uma pessoa continua.
+- **A página Atendente** (`/atendimento/atendente`, a partir de Atendimento; AT-057), com o cabeçalho (quem é, em que
+  número atende, quantas áreas e colegas) e duas abas no endereço: Perfil (o nome, com a frase de como ele se apresenta)
+  e Áreas e colegas (as áreas atendidas, os colegas com as áreas e quantas indicações cada um teve, as últimas cinco
+  indicações com o caminho para a conversa). As abas Mensagens, O que faz sozinho e Horários e o celular de teste vêm
+  com as fatias delas.
+
+Testes: pgTAP `msg/atendente.sql` (20), `msg/turno.sql` (27), as regras da indicação (7), a costura das portas.

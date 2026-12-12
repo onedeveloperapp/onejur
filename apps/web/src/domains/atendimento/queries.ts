@@ -207,3 +207,35 @@ export async function readCaseNotices(claims: Claims, caseId: string): Promise<C
   );
   return viewer.ok ? (results[0][0]?.n ?? null) : null;
 }
+
+export interface Colleague {
+  id: string;
+  name: string;
+  oab_uf: string;
+  oab_number: string;
+  city: string;
+  phone: string | null;
+  email: string | null;
+  areas: string[];
+  referrals: number;
+}
+
+export interface AttendantView {
+  manages: boolean;
+  name: string | null;
+  firm: string;
+  number: { display_phone: string; provider: "meta" | "openwa" | "simulator" } | null;
+  served: { name: string; law_area: string | null }[];
+  unserved: { key: string; name: string }[];
+  colleagues: Colleague[];
+  referrals: { at: string; colleague: string; area: string; contact: string; conversation: string }[];
+}
+
+/** The Atendente page (parity AT-057, AT-025, AT-028): the attendant, its areas and the colleagues outside the firm. */
+export async function readAttendant(claims: Claims): Promise<{ viewer: Viewer; view: AttendantView | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: AttendantView | null }[]>`select api.attendant_view() as v`] as const,
+  );
+  return { viewer, view: results[0][0]?.v ?? null };
+}
