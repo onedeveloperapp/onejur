@@ -4,7 +4,7 @@
 // page reads their conversation) and what they write; the page then reads again and shows the firm's answers.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { sayAction } from "./actions.ts";
+import { fileAction, sayAction } from "./actions.ts";
 
 export interface PhoneWords {
   as: string;
@@ -12,6 +12,8 @@ export interface PhoneWords {
   phone: string;
   write: string;
   send: string;
+  file: string;
+  sendFile: string;
   failed: string;
 }
 
@@ -39,6 +41,21 @@ export function SimulatedPhone({
     setFailed(false);
     const digits = phone.replace(/\D/gu, "");
     const done = await sayAction({ phoneNumberId, phone: digits, name, text }).catch(() => null);
+    setBusy(false);
+    if (!done || !done.ok) return setFailed(true);
+    setText("");
+    start(() => router.replace(`/simulador/whatsapp/${phoneNumberId}?de=${digits}&nome=${encodeURIComponent(name)}`));
+  };
+
+  const sendFile = async (form: FormData) => {
+    setBusy(true);
+    setFailed(false);
+    const digits = phone.replace(/\D/gu, "");
+    form.set("numero", phoneNumberId);
+    form.set("de", digits);
+    form.set("nome", name);
+    form.set("legenda", text);
+    const done = await fileAction(form).catch(() => null);
     setBusy(false);
     if (!done || !done.ok) return setFailed(true);
     setText("");
@@ -84,6 +101,19 @@ export function SimulatedPhone({
       >
         {words.send}
       </button>
+      <form action={(form) => void sendFile(form)} className="flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1 text-sm">
+          {words.file}
+          <input name="arquivo" type="file" accept="image/*,application/pdf" className="text-sm" />
+        </label>
+        <button
+          type="submit"
+          disabled={busy || name.trim().length === 0}
+          className="border-grey-200 text-text-primary h-11 rounded-md border px-4 font-bold disabled:opacity-60"
+        >
+          {words.sendFile}
+        </button>
+      </form>
       {failed ? (
         <p role="status" className="text-text-primary m-0 text-sm">
           {words.failed}

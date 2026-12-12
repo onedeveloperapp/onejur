@@ -184,7 +184,7 @@ export interface SimulatorThread {
   firm: string;
   display_phone: string;
   active: boolean;
-  messages: { direction: "in" | "out"; body: string | null; state: string; at: string }[];
+  messages: { direction: "in" | "out"; body: string | null; kind: string; state: string; at: string }[];
 }
 
 /** The simulator's page: what a client's phone shows of the conversation with a simulated number. */

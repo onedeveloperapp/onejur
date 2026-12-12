@@ -461,5 +461,13 @@
   "sign.chat": "{hello}Já pode assinar {paper} do seu caso por este link: {url}",
   "sign.paper.power_of_attorney": "a procuração",
   "sign.paper.contract": "o contrato",
-  "sign.paper.other": "o documento"
+  "sign.paper.other": "o documento",
+  "paper.received": "Recebi {document}.",
+  "paper.ask": "Agora me mande {document}, em foto ou PDF, por aqui mesmo.",
+  "paper.ask_of": "Agora me mande {document} de {name}, em foto ou PDF, por aqui mesmo.",
+  "paper.again": "Não deu para usar {document} que veio antes: {reason}. Mande de novo, em foto ou PDF, por aqui mesmo.",
+  "paper.all": "Era o que faltava por enquanto. O escritório confere e avisa você por aqui.",
+  "sim.file": "Arquivo (foto ou PDF), com a mensagem acima como legenda",
+  "sim.send_file": "Mandar o arquivo",
+  "sim.a_file": "[arquivo]"
 }

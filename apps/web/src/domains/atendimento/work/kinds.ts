@@ -94,4 +94,27 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [30, 120],
   },
+  {
+    // A media a client sent, fetched from the vendor and kept among the firm's files, joined to the case where OneJur
+    // had asked a document (parity AT-012, AT-034). The vendor keeps a media 7 days: a try it could not answer is
+    // tried again. Keyed by the message.
+    kind: "msg.fetch_media",
+    lane: "send",
+    trigger: "E",
+    reconciler: "worker.reconcile_fetch_media",
+    leaseSeconds: 120,
+    maxAttempts: 6,
+    backoffSeconds: [30, 120, 600, 1800, 3600],
+  },
+  {
+    // OneJur's word about documents in the conversation (parity AT-040): what arrived said back and the next asked, one
+    // at a time; woken when a link goes and when a file joins the case. Keyed by the conversation.
+    kind: "msg.paper_ask",
+    lane: "send",
+    trigger: "E",
+    reconciler: "worker.reconcile_paper_ask",
+    leaseSeconds: 45,
+    maxAttempts: 3,
+    backoffSeconds: [30, 120],
+  },
 ];

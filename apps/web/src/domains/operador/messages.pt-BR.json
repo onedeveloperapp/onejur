@@ -827,5 +827,7 @@
   "job.msg.meeting_reminder": "Lembrar o cliente de uma reunião com o advogado na véspera",
   "job.msg.push": "Mandar um aviso do navegador a uma pessoa do escritório",
   "job.msg.client_link": "Mandar ao cliente o link do caso pelo WhatsApp",
-  "job.msg.signature_link": "Mandar a quem assina o link para assinar pelo WhatsApp"
+  "job.msg.signature_link": "Mandar a quem assina o link para assinar pelo WhatsApp",
+  "job.msg.fetch_media": "Buscar e guardar um arquivo que o cliente mandou pelo WhatsApp",
+  "job.msg.paper_ask": "Pedir ao cliente o próximo documento pela conversa"
 }

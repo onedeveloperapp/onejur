@@ -2685,3 +2685,27 @@ Testes: pgTAP `msg/assinar_na_conversa.sql` (7), `cases/assinatura.sql` de novo.
 Sem passeio vivo dos links para assinar: ele pediria emitir a procuração inteira e abrir o envelope no simulador de
 assinatura; o caminho (o envelope aberto, a mensagem escrita uma vez, as recusas) está no pgTAP, e o primeiro uso real
 com a conta de assinatura do escritório é o passeio dele.
+
+## F4, os documentos pela conversa (0073), 2026-12-12
+
+AT-012, AT-034 e AT-040, em corrente: o que o caso pede também se manda pelo WhatsApp, um de cada vez.
+
+- **O pedido** (`msg.paper_ask`, `private.papers_owed`): depois que o link do cliente vai pela conversa, o OneJur pede o
+  primeiro documento essencial que o caso deve ("Agora me mande o documento de identidade, em foto ou PDF, por aqui
+  mesmo"), dizendo de quem é quando é de outra pessoa do caso, e o recusado primeiro, com o motivo; guarda o documento
+  pedido na conversa (`msg.conversation_flow.paper_asked`). Só dentro das 24 horas, com a conversa no OneJur, sem SAIR
+  e com o caso fora de pausa.
+- **O arquivo que chega** (`msg.fetch_media`): o turno não o responde quando há um documento pedido; o trabalhador o
+  busca no fornecedor (o do simulador, no caminho em que o simulador guardou os bytes), reserva o arquivo entre os
+  envios do cliente, grava os bytes, manda medir (`worker.media_reserve`, `media_stored`); um tipo ou um tamanho que os
+  envios não aceitam é recusado, e uma mídia que o fornecedor não tem mais fica dita como perdida.
+- **Junto ao caso** (AT-034): o arquivo vira o documento pedido, mandado pelo cliente pelo WhatsApp, e é conferido como
+  um mandado pelo link (`docs.check_document`); o OneJur diz o que chegou e pede o próximo, ou diz que era o que
+  faltava. Como o OneJur pede um de cada vez, o arquivo responde ao pedido, e a IA não precisa adivinhar que papel é: a
+  conferência é que diz se serve.
+- **O simulador** manda foto ou PDF, com a mensagem como legenda, como a Meta posta (`inboundMediaDelivery`).
+
+Testes: pgTAP `msg/documentos_na_conversa.sql` (12), as palavras (`papers.test.ts`, 3), os testes vizinhos de novo.
+
+Fica para depois: os documentos dispensáveis numa mensagem só, com "Não tenho" (hoje pelo link), e a conferência dos
+dados na conversa (AT-042).

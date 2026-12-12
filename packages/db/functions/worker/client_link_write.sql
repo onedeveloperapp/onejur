@@ -44,6 +44,8 @@ begin
     set last_message_at = now(), last_preview = left(v_body, 200), last_direction = 'out', updated_at = now()
     where id = v_conv.id;
     perform private.enqueue('msg.send', v_message::text, c.org_id, '{}'::jsonb, now());
+    -- Then the first document the case asks, here in the conversation too (AT-040).
+    perform private.enqueue('msg.paper_ask', v_conv.id::text, c.org_id, '{}'::jsonb, now() + interval '20 seconds');
     v_sent := v_sent + 1;
   end loop;
   return v_sent;

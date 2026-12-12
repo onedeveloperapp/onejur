@@ -9,7 +9,7 @@ as $$
     'active', n.state = 'active',
     'messages', coalesce((select jsonb_agg(x.m order by x.at) from (
         select coalesce(m.wa_at, m.created_at) as at,
-               jsonb_build_object('direction', m.direction, 'body', m.body, 'state', m.state,
+               jsonb_build_object('direction', m.direction, 'body', m.body, 'kind', m.kind, 'state', m.state,
                                   'at', coalesce(m.wa_at, m.created_at)) as m
         from msg.messages m join msg.conversations c on c.id = m.conversation_id
         where c.number_id = n.id and c.wa_id = p_wa_id

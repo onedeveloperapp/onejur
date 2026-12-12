@@ -48,6 +48,11 @@ begin
       on conflict (number_id, wa_message_id) do nothing
       returning id into v_message;
       continue when not found;
+      -- A media is fetched from the vendor and kept among the firm's files (AT-012).
+      if jsonb_typeof(e -> 'media') = 'object' then
+        update msg.messages set media_state = 'fetching' where id = v_message;
+        perform private.enqueue('msg.fetch_media', v_message::text, n.org_id, '{}'::jsonb, now());
+      end if;
       -- The browser's notice to who holds the conversation (parity AT-054).
       if c.holder = 'person' then
         perform private.push_due(c.held_by, n.org_id, 'm:' || v_message);
@@ -64,6 +69,10 @@ begin
         on conflict (org_id, wa_id) do nothing;
       elsif v_word = 'back' then
         delete from msg.stops s where s.org_id = n.org_id and s.wa_id = v_wa and s.source = 'keyword';
+      elsif e ->> 'kind' in ('image', 'document') and jsonb_typeof(e -> 'media') = 'object'
+            and exists (select 1 from msg.conversation_flow w where w.conversation_id = c.id and w.paper_asked is not null) then
+        -- A file that answers the document OneJur asked: the documents' own word answers it, not the turn (AT-040).
+        null;
       else
         perform private.turn_due(c.id);
         -- A client who writes wakes the links of their cases still owed (AT-047), a moment after the turn's answer.

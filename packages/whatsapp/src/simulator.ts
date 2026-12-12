@@ -180,6 +180,34 @@ export function inboundTextDelivery(
   });
 }
 
+/**
+ * A file the simulated person sends: an image or a document by the id the simulator kept its bytes under, as the
+ * vendor posts it (Meta's `image` or `document`), with its caption.
+ */
+export function inboundMediaDelivery(
+  number: SimulatedNumber,
+  from: { phone: string; name: string },
+  media: { kind: "image" | "document"; id: string; mimeType: string; filename: string | null; caption: string | null },
+  at: Date = new Date(),
+): Record<string, unknown> {
+  const phone = from.phone.replace(/\D/g, "");
+  const part: Record<string, unknown> = { id: media.id, mime_type: media.mimeType };
+  if (media.caption) part.caption = media.caption;
+  if (media.kind === "document" && media.filename) part.filename = media.filename;
+  return delivery(number, "messages", {
+    contacts: [{ profile: { name: from.name }, wa_id: phone }],
+    messages: [
+      {
+        from: phone,
+        id: `wamid.SIM${randomUUID().replace(/-/g, "").toUpperCase()}`,
+        timestamp: seconds(at),
+        type: media.kind,
+        [media.kind]: part,
+      },
+    ],
+  });
+}
+
 /** What became of a message the firm sent: sent, delivered, read. */
 export function statusDelivery(
   number: SimulatedNumber,

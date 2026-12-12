@@ -55,7 +55,7 @@ export default async function WhatsappSimulatorPage({
                 <span
                   className={`max-w-[85%] rounded-xl px-3 py-2 text-sm [overflow-wrap:anywhere] whitespace-pre-line ${message.direction === "in" ? "bg-primary-tint" : "bg-grey-50"}`}
                 >
-                  {message.body ?? ""}
+                  {message.body ?? (message.kind === "image" || message.kind === "document" ? t("sim.a_file") : "")}
                 </span>
                 <span className="text-text-muted text-xs">{hour(message.at)}</span>
               </li>
@@ -73,6 +73,8 @@ export default async function WhatsappSimulatorPage({
           phone: t("sim.phone"),
           write: t("sim.write"),
           send: t("sim.send"),
+          file: t("sim.file"),
+          sendFile: t("sim.send_file"),
           failed: t("error.failed"),
         }}
       />

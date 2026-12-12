@@ -1,12 +1,13 @@
 // The commands of the attendance (docs/PLANO.md F4): each through action(), one transaction, the database checking the
 // firm, the role, the second factor and the visit again; and the door a vendor's delivery enters by, its signature
 // checked over the raw body before anything is read (parity AT-001, AT-006).
-import { inboundTextDelivery } from "@onejur/whatsapp/simulator";
+import { inboundMediaDelivery, inboundTextDelivery } from "@onejur/whatsapp/simulator";
 import { parseWebhook, verifySignature } from "@onejur/whatsapp/webhook";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { action } from "../../infra/action.ts";
 import { asServer } from "../../infra/db.ts";
+import { objectStore } from "../../infra/storage.ts";
 import { deliverySecret, whatsappSimulatorOn } from "../../infra/whatsapp.ts";
 
 /** Connects the simulator as the firm's WhatsApp (AT-006): only where it stands, never in production. */
@@ -226,6 +227,52 @@ export async function simulateClient(input: {
     { wabaId: "sim-waba", phoneNumberId: parsed.data.phoneNumberId, displayPhoneNumber: "5562900000000" },
     { phone: parsed.data.phone, name: parsed.data.name },
     parsed.data.text,
+  );
+  const done = await apply("simulator", parseWebhook(payload));
+  return done.ok ? { ok: true } : { ok: false, code: done.code };
+}
+
+/**
+ * The simulator's page sends a file as a client would (AT-006, AT-012): its bytes kept by the simulator under a path of
+ * its own, which stands for the vendor's media id; the delivery then applied as the simulator's, and the worker fetches
+ * it as it fetches the vendor's.
+ */
+export async function simulateClientFile(input: {
+  phoneNumberId: string;
+  phone: string;
+  name: string;
+  fileName: string;
+  mime: string;
+  bytes: Uint8Array;
+  caption: string;
+}): Promise<{ ok: true } | { ok: false; code: string }> {
+  if (!whatsappSimulatorOn()) return { ok: false, code: "simulator_off" };
+  const parsed = z
+    .object({
+      phoneNumberId: z.string().regex(/^sim-[a-f0-9]{8,32}$/u),
+      phone: z.string().regex(/^[0-9]{10,15}$/u),
+      name: z.string().trim().min(1).max(120),
+      fileName: z.string().trim().min(1).max(200),
+      mime: z.string().regex(/^[a-z]+\/[a-z0-9.+-]+$/u),
+      caption: z.string().trim().max(1000),
+    })
+    .safeParse(input);
+  if (!parsed.success || input.bytes.length === 0 || input.bytes.length > 31_457_280) {
+    return { ok: false, code: "invalid" };
+  }
+  const path = `sim/${parsed.data.phoneNumberId}/${randomUUID()}`;
+  const kept = await objectStore().write(path, input.bytes, parsed.data.mime);
+  if (!kept.ok) return { ok: false, code: "failed" };
+  const payload = inboundMediaDelivery(
+    { wabaId: "sim-waba", phoneNumberId: parsed.data.phoneNumberId, displayPhoneNumber: "5562900000000" },
+    { phone: parsed.data.phone, name: parsed.data.name },
+    {
+      kind: parsed.data.mime.startsWith("image/") ? "image" : "document",
+      id: `sim:${path}`,
+      mimeType: parsed.data.mime,
+      filename: parsed.data.fileName,
+      caption: parsed.data.caption || null,
+    },
   );
   const done = await apply("simulator", parseWebhook(payload));
   return done.ok ? { ok: true } : { ok: false, code: done.code };

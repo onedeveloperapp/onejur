@@ -22,6 +22,7 @@ export {
   saveRoom,
   sendMessage,
   simulateClient,
+  simulateClientFile,
   stopNotices,
 } from "./commands.ts";
 export {

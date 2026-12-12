@@ -1709,6 +1709,16 @@ const CALLS: Record<string, Call> = {
     text: "Oi",
   }),
 
+  "atendimento.simulateClientFile": none("atendimento.simulateClientFile", {
+    phoneNumberId: "sim-00000000",
+    phone: "5562999990000",
+    name: "Viagens",
+    fileName: "a.pdf",
+    mime: "application/pdf",
+    bytes: new Uint8Array(),
+    caption: "",
+  }),
+
   "atendimento.readQuickReplies": { kind: "loader", run: (d, who) => fn(d, "atendimento.readQuickReplies")(who) },
   "atendimento.addNote": {
     kind: "action",

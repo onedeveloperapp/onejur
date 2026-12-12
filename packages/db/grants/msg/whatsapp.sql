@@ -94,3 +94,15 @@ grant execute on function
   worker.signature_link_write(uuid, jsonb),
   worker.reconcile_signature_link()
 to app_worker;
+-- The documents a client sends on the WhatsApp, kept and joined to the case, and the next one asked (AT-012, AT-034,
+-- AT-040).
+grant execute on function
+  worker.media_target(uuid),
+  worker.media_reserve(uuid, bigint, text, text),
+  worker.media_stored(uuid, uuid),
+  worker.media_gone(uuid),
+  worker.reconcile_fetch_media(),
+  worker.paper_ask_target(uuid, uuid),
+  worker.paper_ask_write(uuid, text, uuid),
+  worker.reconcile_paper_ask()
+to app_worker;
