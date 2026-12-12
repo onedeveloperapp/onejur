@@ -14,8 +14,9 @@ as $$
                                  'minor', p.birth_date is not null and p.birth_date > (current_date - interval '18 years')::date),
     'step', w.chat_step,
     'said', (select m.body from msg.messages m where m.conversation_id = c.id and m.direction = 'in' and m.body is not null
-             and coalesce(m.wa_at, m.created_at) > coalesce((w.chat_step ->> 'at')::timestamptz, '-infinity'::timestamptz)
-             order by coalesce(m.wa_at, m.created_at) desc limit 1),
+             -- When OneJur received it, never the vendor's time, which comes in whole seconds.
+             and m.created_at > coalesce((w.chat_step ->> 'at')::timestamptz, '-infinity'::timestamptz)
+             order by m.created_at desc, m.id desc limit 1),
     'may_begin', p.data_checked_at is null and w.chat_step is null and w.paper_asked is null
                  and not exists (select 1 from private.papers_owed(c.id))
                  and exists (select 1 from cases.needs n join cases.parties x on x.case_id = n.case_id

@@ -2,7 +2,7 @@
 -- once the identity is accepted and nothing more is owed; a step kept waits for the client's answer, which goes to the
 -- check and not to the turn; what the client corrects or adds is written over the record, checked as the record checks
 -- it; the end marks the record as checked; an address to correct calls a person; nothing crosses firms.
-select plan(11);
+select plan(12);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, law_area, name, source) values (tests.id('firm_a'), 'consumidor', 'Consumidor', 'person');
@@ -39,7 +39,7 @@ select is(worker.data_check_target(tests.id('conv')) ->> 'may_begin', 'false', '
 delete from ops.jobs where kind in ('msg.turn', 'msg.data_check');
 -- One transaction keeps one now(): the step was written before the answer.
 update msg.conversation_flow set chat_step = chat_step || '{"at": "2000-01-01T00:00:00Z"}' where conversation_id = tests.id('conv');
-update msg.messages set created_at = '1999-12-31T00:00:00Z', wa_at = '1999-12-31T00:00:00Z' where wa_message_id = 'wamid.1';
+update msg.messages set created_at = '1999-12-31T00:00:00Z' where wa_message_id = 'wamid.1';
 select api.whatsapp_deliver('simulator', jsonb_build_array(jsonb_build_object('type', 'message', 'phoneNumberId',
   'sim-aaaaaaaa', 'from', '5562999990001', 'providerMessageId', 'wamid.2', 'kind', 'text', 'body', '1')));
 select results_eq($$ select (select count(*)::int from ops.jobs where kind = 'msg.data_check'),
@@ -47,6 +47,8 @@ select results_eq($$ select (select count(*)::int from ops.jobs where kind = 'ms
                             worker.data_check_target(tests.id('conv')) ->> 'said' $$,
   $$ values (1, 0, '1') $$, 'the answer goes to the check, never to the turn');
 
+select is(worker.turn_apply(tests.id('conv'), '{"path": "triage", "reply": "Oi", "reply_mode": "send"}', 'ai') ->> 'done',
+  'in_check', 'a turn begun before writes nothing over the check');
 select worker.data_check_apply(tests.id('conv'),
   '{"reply": "Qual é a sua profissão?", "step": {"step": "profissao"}, "person": {"nationality": "brasileira", "marital_status": "casado(a)", "cpf": "123", "full_name": " "}}');
 select results_eq($$ select nationality, marital_status, cpf, full_name from core.people where id = tests.id('maria') $$,

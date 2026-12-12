@@ -37,6 +37,11 @@ begin
   if not found or c.holder <> 'onejur' then
     return jsonb_build_object('done', 'not_ours');
   end if;
+  -- The check of the client's data holds the conversation while a step waits (AT-042): a turn begun before it began
+  -- writes nothing over it.
+  if exists (select 1 from msg.conversation_flow w where w.conversation_id = c.id and w.chat_step is not null) then
+    return jsonb_build_object('done', 'in_check');
+  end if;
   insert into msg.conversation_flow (conversation_id, org_id, seen_until, turns, last_turn_at, path)
   values (c.id, c.org_id, nullif(p_result ->> 'seen_until', '')::timestamptz, 1, now(), p_result ->> 'path')
   on conflict (conversation_id) do update
