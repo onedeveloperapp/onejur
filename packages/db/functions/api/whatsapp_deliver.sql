@@ -58,6 +58,8 @@ begin
         on conflict (org_id, wa_id) do nothing;
       elsif v_word = 'back' then
         delete from msg.stops s where s.org_id = n.org_id and s.wa_id = v_wa and s.source = 'keyword';
+      else
+        perform private.turn_due(c.id);
       end if;
       v_applied := v_applied + 1;
     elsif e ->> 'type' = 'status' then

@@ -1,5 +1,5 @@
 -- A person of the firm writes to a client in a conversation (parity AT-013, AT-020), at aal2: the conversation becomes
--- theirs, and the message is reserved in the outbox (queued) and sent by the worker (msg.send), never twice. Free text
+-- theirs (unless they send OneJur's answer that waited for "Enviar", which approves it), and the message is reserved in the outbox (queued) and sent by the worker (msg.send), never twice. Free text
 -- goes only inside the 24 hours after the client last wrote (the vendor's window), decided here. SAIR stops what OneJur
 -- writes on its own, never a person's answer. Returns the message.
 create or replace function api.message_send(p_conversation uuid, p_body text) returns uuid
@@ -35,10 +35,20 @@ begin
   insert into msg.messages (org_id, conversation_id, number_id, direction, kind, body, state, sent_by, author)
   values (firm, c.id, n.id, 'out', 'text', v_body, 'queued', auth.uid(), 'person')
   returning id into v_id;
-  update msg.conversations
-  set holder = 'person', held_by = auth.uid(), last_message_at = now(), last_preview = left(v_body, 200),
-      last_direction = 'out', unread = 0, updated_at = now()
-  where id = c.id;
+  -- Sending OneJur's answer that waited for "Enviar" approves it: the conversation stays with OneJur. Anything else a
+  -- person writes takes the conversation.
+  if c.holder = 'onejur' and exists (select 1 from msg.conversation_flow w where w.conversation_id = c.id
+                                     and w.draft is not null) then
+    update msg.conversations
+    set last_message_at = now(), last_preview = left(v_body, 200), last_direction = 'out', unread = 0, updated_at = now()
+    where id = c.id;
+  else
+    update msg.conversations
+    set holder = 'person', held_by = auth.uid(), last_message_at = now(), last_preview = left(v_body, 200),
+        last_direction = 'out', unread = 0, updated_at = now()
+    where id = c.id;
+  end if;
+  perform private.flow_person(c.id);
   perform private.enqueue('msg.send', v_id::text, firm, '{}'::jsonb, now());
   return v_id;
 end

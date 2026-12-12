@@ -36,6 +36,10 @@ insert into ref.attention_kinds (kind, grp, icon, message_key, for_functions, ne
     array['manages'], '/settings/escritorio', 'private.attention_office_confirm()'::regprocedure),
   ('cases.account_unanswered', 'trabalho', 'documento', 'casos.attention_account_unanswered',
     array['socio', 'advogado']::core.firm_function[], '{}', null, 'private.attention_account_unanswered()'::regprocedure),
+  ('msg.waits_team', 'trabalho', 'conversa', 'atendimento.attention_waits_team', null, '{}', '/atendimento?ver=equipe',
+    'private.attention_waits_team()'::regprocedure),
+  ('msg.draft_waits', 'trabalho', 'conversa', 'atendimento.attention_draft_waits', null, '{}', '/atendimento?ver=equipe',
+    'private.attention_draft_waits()'::regprocedure),
   ('cases.import_half', 'trabalho', 'documento', 'casos.attention_import_half', null, '{}', '/casos/importar',
     'private.attention_import_half()'::regprocedure)
 on conflict (kind) do update set grp = excluded.grp, icon = excluded.icon, message_key = excluded.message_key,

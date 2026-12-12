@@ -78,5 +78,20 @@
   "sim.phone": "WhatsApp do cliente",
   "sim.write": "Mensagem",
   "sim.send": "Enviar",
-  "sim.empty": "Nenhuma mensagem ainda. Escreva como o cliente escreveria."
+  "sim.empty": "Nenhuma mensagem ainda. Escreva como o cliente escreveria.",
+  "turn.greeting": "Olá. Aqui é o assistente virtual do escritório {firm}. Conte, com as suas palavras, o que aconteceu, que o escritório vai ver como ajudar.",
+  "turn.opened": "Obrigado por contar. O escritório vai avaliar o seu caso.",
+  "turn.link": "Para seguir, envie os documentos e conte os detalhes pelo link do seu caso:",
+  "turn.team": "Obrigado. Uma pessoa do escritório vai continuar esta conversa.",
+  "turn.reason_failed": "O assistente não conseguiu responder agora.",
+  "turn.reason_subject_failed": "O assistente não conseguiu ler o assunto agora.",
+  "turn.reason_lawyer": "A pessoa quer conversar com um advogado.",
+  "turn.reason_other": "Uma pessoa escreveu e o assunto pede uma pessoa do escritório.",
+  "inbox.waits_team": "Esperando a equipe: {reason}",
+  "inbox.draft": "Resposta do {brand} esperando Enviar",
+  "inbox.draft_why.approval": "O escritório quer conferir as respostas do {brand} antes de saírem.",
+  "inbox.draft_why.publicity": "A resposta fala de resultado, preço ou pressa: confira pelas regras da OAB antes de enviar.",
+  "inbox.case": "Caso {number}",
+  "attention_waits_team": "Uma conversa espera uma pessoa do escritório",
+  "attention_draft_waits": "Uma resposta do {brand} espera Enviar"
 }

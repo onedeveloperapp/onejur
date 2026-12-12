@@ -129,6 +129,7 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('custody.code_given', array['system'], 'Um advogado digitou o código do tribunal para um lote; ele vive dois minutos.'),
   ('custody.code_taken', array['system'], 'O navegador do OneJur usou o código do tribunal de um lote.'),
   ('cases.case_opened', array['person'], 'Abriu um caso à mão.'),
+  ('cases.case_opened_by_one', array['system'], 'O OneJur abriu um caso pela conversa do WhatsApp.'),
   ('core.person_saved', array['person'], 'Cadastrou uma pessoa.'),
   ('core.person_marketing_off', array['person'], 'Registrou que uma pessoa não quer receber marketing.'),
   ('core.person_marketing_on', array['person'], 'Registrou que uma pessoa voltou a aceitar marketing.'),

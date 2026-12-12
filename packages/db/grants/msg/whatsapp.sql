@@ -17,3 +17,5 @@ grant execute on function
   worker.message_sent(uuid, text, text, text),
   worker.reconcile_message_send()
 to app_worker;
+-- OneJur's turn (parity AT-019 to AT-021, AT-027): read and applied by the worker.
+grant execute on function worker.turn_target(uuid), worker.turn_apply(uuid, jsonb, text), worker.reconcile_turn() to app_worker;

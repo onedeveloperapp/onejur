@@ -22,16 +22,19 @@ export function Composer({
   canWrite,
   holder,
   heldByMe,
+  draft,
   words,
 }: {
   conversation: string;
+  /** OneJur's answer that waits for "Enviar": the field opens with it, for the person to send or change. */
+  draft?: string | null;
   canWrite: boolean;
   holder: "onejur" | "person" | "phone";
   heldByMe: boolean;
   words: ComposerWords;
 }) {
   const router = useRouter();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(draft ?? "");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [, start] = useTransition();

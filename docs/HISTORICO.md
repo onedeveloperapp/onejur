@@ -2262,3 +2262,29 @@ simulador, no celular, uma cliente inventada escreve; a conversa aparece em `/at
 abre, vê a janela de 24 horas e responde; o trabalhador manda pelo simulador, a mensagem diz "Enviada", a conversa
 passa a ser dela e o celular da cliente mostra a resposta; a cliente manda SAIR e a conversa diz que ela pediu para
 parar; devolvida, a conversa volta para o OneJur; a lista e a conversa cabem no celular, com o caminho de volta.
+
+## F4, o turno do OneJur na conversa (0061), 2026-12-12
+
+O que está:
+
+- **O turno** (`msg.turn`, raia `ai-interactive`, `0061_o_turno_do_onejur`, `msg.conversation_flow`): a mensagem de uma
+  pessoa numa conversa que o OneJur segura chama o turno alguns segundos depois, para ler juntas as mensagens seguidas;
+  nunca com uma pessoa do escritório ou o celular na conversa, com o número desligado ou depois de SAIR. Uma chamada de
+  IA por turno: com caso, `atendimento.conversa` (a resposta, chamar uma pessoa, a vontade de falar com um advogado);
+  contato novo, `atendimento.assunto` (de que assunto ela fala e de que área do escritório).
+- **O caso aberto pela conversa** (AT-027, a decisão `open_case_from_chat`): o contato novo cujo assunto é, com certeza,
+  de uma área do escritório ganha um caso aberto pela conversa (origem conversa), para a pessoa cadastrada pelo
+  WhatsApp, e o link do cliente vai na resposta, contado como enviado pelo WhatsApp; um cumprimento é respondido nas
+  palavras da plataforma; o resto vai para a equipe.
+- **Quanto o OneJur decide sozinho** (a decisão `reply_client`) e **a conferência pelas regras da OAB** (AT-021,
+  AT-022): a resposta da IA sai sozinha só quando o escritório deixa e a regra da publicidade não aponta nada; senão
+  espera "Enviar" na conversa, que mostra por quê; mandar essa resposta a aprova, e a conversa continua com o OneJur.
+- **A equipe chamada** com o motivo, e as linhas de atenção "conversa esperando uma pessoa" e "resposta do OneJur
+  esperando Enviar", fechadas quando uma pessoa responde ou assume a conversa. A visão "Com a equipe" lista essas.
+
+Testes: pgTAP `msg/turno.sql` (27).
+
+Fica para depois, em F4: a triagem pelo roteiro de uma área (AT-029), a indicação de colegas (AT-028), a reunião com
+os horários livres, o nome do atendente e as palavras do escritório (AT-025, AT-026), os avisos ao cliente com os
+modelos, as salas da equipe e a página Atendente. A IA de verdade espera a chave do dono (U7); no desenvolvimento, a
+reserva responde.

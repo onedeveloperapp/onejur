@@ -17,7 +17,9 @@ as $$
   left join core.profiles h on h.id = c.held_by
   where me.user_id = auth.uid() and me.org_id = private.firm() and private.aal_ok()
     and case coalesce(p_view, 'todas')
-          when 'equipe' then c.holder <> 'onejur' or c.unread > 0
+          when 'equipe' then c.holder <> 'onejur' or exists (
+            select 1 from msg.conversation_flow w where w.conversation_id = c.id
+              and (w.waits_team_since is not null or w.draft is not null))
           when 'onejur' then c.holder = 'onejur'
           else true
         end

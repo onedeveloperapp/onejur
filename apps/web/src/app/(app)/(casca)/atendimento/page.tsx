@@ -102,6 +102,20 @@ function Conversation({ view, thread }: { view: InboxView; thread: Thread }) {
           {thread.stopped ? <Chip tone="warning">{t("inbox.stopped")}</Chip> : null}
         </span>
       </div>
+      {thread.cases.length > 0 ? (
+        <p className="flex flex-wrap gap-2 text-sm">
+          {thread.cases.map((kase) => (
+            <Link key={kase.id} href={`/casos/${kase.id}`} className="text-primary font-semibold">
+              {t("inbox.case", { number: kase.number })}
+            </Link>
+          ))}
+        </p>
+      ) : null}
+      {thread.waits_team ? (
+        <p className="bg-warning-tint text-text-primary rounded-md px-3 py-2 text-sm">
+          {t("inbox.waits_team", { reason: thread.waits_team.reason })}
+        </p>
+      ) : null}
       <ol className="flex flex-1 flex-col gap-3 py-2">
         {thread.messages.map((message) => (
           <Message key={message.id} message={message} />
@@ -112,7 +126,15 @@ function Conversation({ view, thread }: { view: InboxView; thread: Thread }) {
           ? t("inbox.window_until", { when: when(thread.window_until) })
           : t("inbox.window_closed")}
       </p>
+      {thread.draft ? (
+        <div className="bg-primary-tint flex flex-col gap-0.5 rounded-md px-3 py-2 text-sm">
+          <span className="text-text-primary font-semibold">{t("inbox.draft")}</span>
+          <span className="text-text-secondary-dark">{t(`inbox.draft_why.${thread.draft.why ?? "approval"}`)}</span>
+        </div>
+      ) : null}
       <Composer
+        key={thread.draft?.at ?? thread.id}
+        draft={thread.draft?.text ?? null}
         conversation={thread.id}
         canWrite={open}
         holder={thread.holder}

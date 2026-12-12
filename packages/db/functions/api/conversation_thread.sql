@@ -13,6 +13,13 @@ as $$
     'window_until', case when c.last_inbound_at > now() - interval '24 hours' then c.last_inbound_at + interval '24 hours' end,
     'stopped', exists (select 1 from msg.stops s where s.org_id = c.org_id and s.wa_id = c.wa_id),
     'number_active', (select n.state = 'active' from msg.numbers n where n.id = c.number_id),
+    'waits_team', (select jsonb_build_object('since', w.waits_team_since, 'reason', w.waits_reason)
+                   from msg.conversation_flow w where w.conversation_id = c.id and w.waits_team_since is not null),
+    'draft', (select jsonb_build_object('text', w.draft, 'at', w.draft_at, 'why', w.draft_why)
+              from msg.conversation_flow w where w.conversation_id = c.id and w.draft is not null),
+    'cases', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'number', k.number) order by k.number)
+                       from cases.parties x join cases.cases k on k.id = x.case_id
+                       where x.person_id = c.person_id), '[]'::jsonb),
     'messages', coalesce((select jsonb_agg(x.m order by x.at) from (
         select coalesce(m.wa_at, m.created_at) as at,
                jsonb_build_object('id', m.id, 'direction', m.direction, 'author', m.author, 'kind', m.kind,

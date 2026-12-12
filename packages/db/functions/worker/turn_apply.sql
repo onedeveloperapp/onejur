@@ -1,0 +1,123 @@
+-- What OneJur's turn decided, applied in one transaction (msg.turn; parity AT-019 to AT-021, AT-027): the turn read up
+-- to the newest message; a new contact whose subject is an area the firm has gets a case opened from the conversation,
+-- of that area, for a person registered by their WhatsApp, and the client's link sent in the answer; the answer goes to
+-- the outbox, or waits for a person to press "Enviar" (the firm wants it checked, or the rules on advertising flag it);
+-- and the conversation waits for the team, with why. Nothing is written when a person of the firm took the
+-- conversation in the meantime. Returns what it did.
+create or replace function worker.turn_apply(p_conversation uuid, p_result jsonb, p_origin text) returns jsonb
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  c msg.conversations;
+  v_reply text := nullif(btrim(coalesce(p_result ->> 'reply', '')), '');
+  v_team text := nullif(left(btrim(coalesce(p_result ->> 'call_team', '')), 300), '');
+  v_area uuid;
+  v_module text;
+  v_script uuid;
+  v_person uuid;
+  v_case uuid;
+  v_number int;
+  v_link uuid := gen_random_uuid();
+  v_token text;
+  v_access uuid;
+  v_expires timestamptz;
+  v_name text;
+  v_message uuid;
+  v_opened boolean := false;
+begin
+  select * into c from msg.conversations x where x.id = p_conversation for update;
+  if not found or c.holder <> 'onejur' then
+    return jsonb_build_object('done', 'not_ours');
+  end if;
+  insert into msg.conversation_flow (conversation_id, org_id, seen_until, turns, last_turn_at, path)
+  values (c.id, c.org_id, nullif(p_result ->> 'seen_until', '')::timestamptz, 1, now(), p_result ->> 'path')
+  on conflict (conversation_id) do update
+  set seen_until = greatest(msg.conversation_flow.seen_until, excluded.seen_until),
+      turns = msg.conversation_flow.turns + 1, last_turn_at = now(),
+      path = coalesce(excluded.path, msg.conversation_flow.path), updated_at = now();
+
+  -- A case opened from the conversation (AT-027), for a new contact only.
+  begin
+    v_area := nullif(p_result #>> '{open_case,area_id}', '')::uuid;
+  exception when others then
+    v_area := null;
+  end;
+  if v_area is not null and c.person_id is null then
+    select l.module_key into v_module
+    from core.firm_areas a left join ref.law_areas l on l.key = a.law_area
+    where a.id = v_area and a.org_id = c.org_id and a.removed_at is null;
+    if found then
+      if v_module is null then
+        select s.id into v_script from core.area_scripts s
+        where s.area_id = v_area and s.status = 'published' order by s.version desc limit 1;
+      end if;
+      v_name := coalesce(nullif(left(btrim(coalesce(c.profile_name, '')), 160), ''), 'Contato ' || right(c.wa_id, 4));
+      if char_length(v_name) < 3 then
+        v_name := 'Contato ' || right(c.wa_id, 4);
+      end if;
+      v_person := private.person_take(c.org_id, jsonb_build_object('full_name', v_name,
+        'phone', case when c.wa_id ~ '^[0-9]{10,13}$' then c.wa_id end), '{}'::jsonb);
+      perform 1 from core.firms f where f.id = c.org_id for update;
+      select coalesce(max(k.number), 0) + 1 into v_number from cases.cases k where k.org_id = c.org_id;
+      insert into cases.cases (org_id, number, area_id, module_key, area_script_id, origin, stage, note, is_test)
+      values (c.org_id, v_number, v_area, v_module, v_script, 'conversation', 'documents',
+              nullif(left(btrim(coalesce(p_result #>> '{open_case,summary}', '')), 2000), ''),
+              exists (select 1 from core.firm_entitlements e where e.org_id = c.org_id and e.test_since is not null))
+      returning id into v_case;
+      insert into cases.parties (case_id, org_id, person_id, role) values (v_case, c.org_id, v_person, 'author');
+      update core.people set funnel_stage = 'client', funnel_since = now(), updated_at = now()
+        where id = v_person and funnel_stage <> 'client';
+      perform private.case_needs_write(v_case);
+      update msg.conversations set person_id = v_person, updated_at = now() where id = c.id;
+      perform private.record_event('case', v_case::text, c.org_id, 'case.opened',
+        jsonb_build_object('origin', 'conversation'));
+      perform private.record_audit('cases.case_opened_by_one', c.org_id, 'case', v_case::text,
+        jsonb_build_object('number', v_number, 'origin', 'conversation'));
+      v_opened := true;
+      -- The client's link, sent in the answer.
+      if nullif(p_origin, '') is not null then
+        v_expires := now() + make_interval(days => least(greatest(coalesce(((select private.knobs()) ->> 'client_link_days')::int, 30), 1), 90));
+        v_token := private.access_link_create('client', c.org_id, 'client_link', v_link::text, v_expires);
+        select l.id into v_access from core.access_links l where l.token_hash = sha256(convert_to(v_token, 'UTF8'));
+        insert into cases.client_link_state (id, org_id, case_id, party_id, access_link_id, expires_at, sent_at, sent_how)
+        select v_link, c.org_id, v_case, x.id, v_access, v_expires, now(), 'whatsapp'
+        from cases.parties x where x.case_id = v_case and x.role = 'author' limit 1;
+        perform private.record_event('case', v_case::text, c.org_id, 'case.link_made', jsonb_build_object('link', v_link));
+        perform private.record_event('case', v_case::text, c.org_id, 'case.link_sent',
+          jsonb_build_object('link', v_link, 'how', 'whatsapp'));
+        v_reply := btrim(coalesce(v_reply || ' ', '') || coalesce(p_result ->> 'link_text', '') || ' '
+                         || rtrim(p_origin, '/') || '/c/' || v_token);
+      end if;
+      perform private.enqueue('cases.state', v_case::text, c.org_id);
+    end if;
+  end if;
+
+  -- The answer: to the outbox, or waiting for "Enviar".
+  if v_reply is not null then
+    if p_result ->> 'reply_mode' = 'send' or v_opened then
+      insert into msg.messages (org_id, conversation_id, number_id, direction, kind, body, state, author)
+      values (c.org_id, c.id, c.number_id, 'out', 'text', left(v_reply, 4096), 'queued', 'onejur')
+      returning id into v_message;
+      update msg.conversations
+      set last_message_at = now(), last_preview = left(v_reply, 200), last_direction = 'out', updated_at = now()
+      where id = c.id;
+      perform private.enqueue('msg.send', v_message::text, c.org_id, '{}'::jsonb, now());
+    else
+      update msg.conversation_flow
+      set draft = left(v_reply, 4096), draft_at = now(),
+          draft_why = case when p_result ->> 'draft_why' = 'publicity' then 'publicity' else 'approval' end
+      where conversation_id = c.id;
+      perform private.attention_open('msg.draft_waits', c.org_id, 'conversation', c.id::text);
+    end if;
+  end if;
+
+  -- Waiting for the team.
+  if v_team is not null then
+    update msg.conversation_flow
+    set waits_team_since = coalesce(waits_team_since, now()), waits_reason = v_team
+    where conversation_id = c.id;
+    perform private.attention_open('msg.waits_team', c.org_id, 'conversation', c.id::text);
+  end if;
+  return jsonb_build_object('done', 'applied', 'case', v_case, 'message', v_message);
+end
+$$;

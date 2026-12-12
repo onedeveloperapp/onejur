@@ -13,4 +13,16 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [20, 60, 180, 300],
   },
+  {
+    // OneJur's turn in a conversation it holds (parity AT-019 to AT-021, AT-027): a few seconds after the person writes,
+    // so the messages sent one after the other are read together; one call of the AI, then what it decided applied in
+    // one transaction. Keyed by the conversation.
+    kind: "msg.turn",
+    lane: "ai-interactive",
+    trigger: "E",
+    reconciler: "worker.reconcile_turn",
+    leaseSeconds: 120,
+    maxAttempts: 3,
+    backoffSeconds: [15, 60],
+  },
 ];

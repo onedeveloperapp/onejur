@@ -63,6 +63,12 @@ export interface Thread {
   window_until: string | null;
   stopped: boolean;
   number_active: boolean;
+  /** OneJur passed it to the team, with why. */
+  waits_team: { since: string; reason: string } | null;
+  /** OneJur's answer that waits for a person to press "Enviar". */
+  draft: { text: string; at: string; why: "approval" | "publicity" | null } | null;
+  /** The cases of the person, once the conversation knows them. */
+  cases: { id: string; number: number }[];
   messages: ThreadMessage[];
 }
 
