@@ -2099,3 +2099,20 @@ Testes: pgTAP `cases/importacao.sql` (44), a regra do estado do caso, os testes 
 Fica para depois, anotado: o cartão dos processos que o DJEN já mostra (CA-088, lendo as publicações de F6), o
 histórico das ações trazidas (CA-089, F6), os prazos do sistema anterior (CA-090, F6) e o reconhecimento sozinho das
 colunas do Astrea, que espera o cabeçalho de uma exportação real (CA-091, CA-A04).
+
+Passeio de 11/12, no projeto de desenvolvimento, com o build de produção (`f3f-viva.mjs`, 30 de 30, nenhum erro nas
+páginas), com uma planilha inventada de nove linhas sob o título de um relatório (ações de 2099, os CPFs dos
+manuais): "Importar a carteira" sai de Casos; a planilha é lida no navegador, os títulos achados na terceira linha e
+as colunas reconhecidas propostas, fechadas porque nenhuma obrigatória faltava, e abertas para mudar; a conferência
+diz 4 casos, 1 ação que o escritório já tinha, 1 linha repetida e 3 que não entram (o número que não confere, o
+número cortado pelo Excel, a Justiça Eleitoral), a área lida pelo tribunal e pela classe (o juizado contra um banco
+em Consumidor, o divórcio em Família) e as duas que ele não leu, e "Abrir 4 casos" espera a escolha da área delas;
+nada é gravado antes. Abertos, a ação do TJSP entra encerrada, a da Justiça do Trabalho na área escolhida, o cliente
+de CPF que não confere sem CPF, cada caso com a anotação de onde veio, e a ação que o escritório tinha não é aberta de
+novo; o topo de um caso importado diz "No tribunal". Com alguém mexendo no caso trabalhista, desfazer diz antes o que
+sai e o que fica, tira os outros três (e a cliente que veio só com eles) e mantém esse; a página das linhas diz o
+motivo de cada uma; a trilha tem o começo, a abertura e o desfazer. Quem é do atendimento lê quem traz a carteira, e a
+tela cabe no celular. O passeio pediu um ajuste, feito em cf54476: o resultado dizia "Já estavam no escritório 0"
+depois de a conferência dizer 1, porque o lote só guardava as linhas que viravam casos; agora toda linha vai ao lote,
+com o motivo da que não entra, e as contas são as mesmas em toda a tela. O cartão das colunas fechado diz que abre, e
+a área que falta é dita como dica antes de a pessoa agir.
