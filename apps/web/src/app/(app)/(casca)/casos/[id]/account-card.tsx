@@ -240,7 +240,7 @@ function Order({ caseId, data }: { caseId: string; data: CaseAccounts }) {
           <span className="text-text-primary text-sm font-semibold">{t("case.order.contested")}</span>
           <p className="text-text-secondary-dark text-sm whitespace-pre-line">{order.client_note}</p>
         </div>
-      ) : order.state === "ready" ? (
+      ) : order.state === "ready" && order.unanswered === false && data.answers.every((answer) => answer.answer) ? (
         <p className="text-text-muted text-sm">{t("case.order.client_confirms")}</p>
       ) : null}
       {order.state === "to_approve" ? <OrderDecision caseId={caseId} words={decisionWords()} /> : null}

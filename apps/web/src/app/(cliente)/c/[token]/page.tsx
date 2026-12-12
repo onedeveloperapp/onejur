@@ -213,7 +213,9 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
             token={token}
             accent={accent}
             question={questions[0]}
-            place={t("client.question.of", { left: questions.length })}
+            place={
+              questions.length > 1 ? t("client.question.of", { left: questions.length }) : t("client.question.last")
+            }
             words={questionWords()}
           />
         </Section>

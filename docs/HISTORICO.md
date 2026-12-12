@@ -2214,3 +2214,13 @@ Testes: pgTAP `cases/relato_perguntas.sql` (21), a regra do estado do caso em ta
 
 Fica para depois: perguntar também na conversa do WhatsApp (`cases.account_ask`, F4) e a reescrita da peça quando o
 relato muda depois dela (`lawsuits.piece_revise`, F5).
+
+Passeio de 11/12, no projeto de desenvolvimento, com o build de produção e o trabalhador do VPS (`f3i-viva.mjs`, 28 de
+28, nenhum erro nas páginas). Como a IA de reserva não diz o que falta, o passeio escreve no banco o que o modelo diria
+(com quem foi e o que a cliente espera) e a regra das perguntas roda como roda depois do modelo: o caso espera a
+cliente responder; o link pergunta uma coisa por vez, antes da ordem dos fatos, e diz quantas faltam ou que é a
+última; ela responde a primeira, o cartão mostra a resposta e quem a deu, e uma pessoa do escritório responde a outra
+por ela; a ordem é escrita de novo com as respostas. Com uma rodada só e ainda faltando algo, o caso espera um sócio ou
+um advogado, a linha de atenção diz isso, o cartão oferece seguir sem as respostas, e seguir fecha a linha e devolve a
+ordem para a cliente confirmar. O passeio pediu dois ajustes, feitos no mesmo dia: "Última pergunta." no lugar de uma
+conta no singular errada, e o cartão sem dizer que a cliente confirma enquanto espera o escritório decidir.

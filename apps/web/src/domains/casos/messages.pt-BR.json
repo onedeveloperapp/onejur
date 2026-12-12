@@ -852,5 +852,6 @@
   "line.account_unanswered": "O relato ainda não diz tudo e as perguntas acabaram. Um sócio ou um advogado decide em O relato.",
   "attention_account_unanswered": "Um relato espera decidir se o caso segue sem as respostas",
   "timeline.kind.case.question_answered": "Uma pergunta do relato respondida",
-  "timeline.kind.case.account_go_on": "O caso seguiu sem as respostas do relato"
+  "timeline.kind.case.account_go_on": "O caso seguiu sem as respostas do relato",
+  "client.question.last": "Última pergunta."
 }
