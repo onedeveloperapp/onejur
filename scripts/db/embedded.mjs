@@ -253,9 +253,10 @@ const server = new EmbeddedPostgres({
   port,
   persistent: true,
   initdbFlags: ["--encoding=UTF8", "--locale-provider=builtin", "--builtin-locale=C.UTF-8", "--locale=C"],
-  // No JIT: the Linux build of CI has it and the Windows one does not, and a read of the operator's console stopped
-  // answering only on CI (2026-12-12); the tests measure the SQL, never the JIT.
-  postgresFlags: ["-c", "jit=off"],
+  // A server for tests only, which nothing keeps: no JIT (the Linux build of CI has it, the Windows one does not), and
+  // no wait for the disk at each commit or checkpoint. On CI, about 15 s into the seam, after the copy of the template,
+  // one statement after another stopped answering for 25 s (2026-12-12); the tests measure the SQL, never the disk.
+  postgresFlags: ["-c", "jit=off", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"],
   onLog: () => {},
   onError: (message) => {
     if (verbose) console.error(String(message));
