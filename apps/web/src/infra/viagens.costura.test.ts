@@ -1821,6 +1821,24 @@ const CALLS: Record<string, Call> = {
     },
   },
   "atendimento.assistantWho": none("atendimento.assistantWho", "Escritório Exemplo", null),
+  "atendimento.readMeetingHours": { kind: "loader", run: (d, who) => fn(d, "atendimento.readMeetingHours")(who) },
+  "atendimento.saveMeetingHours": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "atendimento.saveMeetingHours",
+      )({
+        user: randomUUID(),
+        minutes: 30,
+        gap: 0,
+        mode: "call",
+        link: "",
+        spans: [],
+      })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "lawyer_not_found" });
+    },
+  },
   "atendimento.atendimentoWords": none("atendimento.atendimentoWords", "inbox.title"),
   "atendimento.atendimentoHas": none("atendimento.atendimentoHas", "inbox.title"),
   "atendimento.atendimentoRefusals": none("atendimento.atendimentoRefusals", ["window_closed"]),

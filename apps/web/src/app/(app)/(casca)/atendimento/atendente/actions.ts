@@ -3,7 +3,13 @@
 // The acts of the Atendente page (parity AT-025, AT-028): the assistant's name and the colleagues outside the firm,
 // through the attendance's commands, which the database checks again.
 import { revalidatePath } from "next/cache";
-import { removeColleague, saveAttendant, saveColleague } from "../../../../../domains/atendimento/index.ts";
+import {
+  removeColleague,
+  saveAttendant,
+  saveColleague,
+  saveMeetingHours,
+  type MeetingSpan,
+} from "../../../../../domains/atendimento/index.ts";
 
 export type Outcome = { ok: true } | { ok: false; code: string };
 
@@ -37,4 +43,15 @@ export async function removeColleagueAction(id: string): Promise<{ code: string 
   if (!done.ok) return { code: done.code };
   revalidatePath("/atendimento/atendente");
   return { code: null };
+}
+
+export async function saveMeetingHoursAction(input: {
+  user: string;
+  minutes: number;
+  gap: number;
+  mode: "call" | "video" | "office";
+  link: string;
+  spans: MeetingSpan[];
+}): Promise<Outcome> {
+  return settle(await saveMeetingHours(input));
 }

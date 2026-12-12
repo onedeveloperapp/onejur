@@ -3,7 +3,7 @@
 // (the name it presents itself by, with how it will say it) and the areas with the colleagues outside the firm, each
 // with the areas OneJur refers them in and how many referrals they had, and the latest referrals. Who manages the firm
 // or a sócio changes it; the others read it. The page follows the database (the mark conversas).
-import { HandshakeIcon, IdentificationCardIcon, UserSoundIcon } from "@phosphor-icons/react/ssr";
+import { CalendarCheckIcon, HandshakeIcon, IdentificationCardIcon, UserSoundIcon } from "@phosphor-icons/react/ssr";
 import { formatOab, formatPhoneBr } from "@onejur/fields";
 import Link from "next/link";
 import {
@@ -13,6 +13,8 @@ import {
   atendimentoWhen as when,
   atendimentoWords as t,
   readAttendant,
+  readMeetingHours,
+  type MeetingHoursView,
 } from "../../../../../domains/atendimento/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
@@ -25,10 +27,83 @@ import { EmptyState } from "../../../../../ui/empty-state.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { removeColleagueAction } from "./actions.ts";
 import { AttendantName, ColleagueForm } from "./attendant-island.tsx";
+import { HoursEditor } from "./hours-island.tsx";
+
+const DAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+
+/** The Horários tab (parity AT-032, AT-057): its own read, loaded when the tab opens. */
+async function Hours({ view }: { view: MeetingHoursView | null }) {
+  if (!view) return <CardFailed what={t("hours.what")} />;
+  const errors = atendimentoRefusals([
+    "meeting_hours_invalid",
+    "meeting_hours_overlap",
+    "video_link_invalid",
+    "lawyer_not_found",
+  ]);
+  const words = {
+    minutes: t("hours.minutes"),
+    gap: t("hours.gap"),
+    no_gap: t("hours.no_gap"),
+    mode: t("hours.mode"),
+    mode_call: t("hours.mode.call"),
+    mode_video: t("hours.mode.video"),
+    mode_office: t("hours.mode.office"),
+    link: t("hours.link"),
+    link_hint: t("hours.link_hint"),
+    spans: t("hours.spans"),
+    no_spans: t("hours.no_spans"),
+    day: t("hours.day"),
+    from: t("hours.from"),
+    until: t("hours.until"),
+    remove: t("hours.remove"),
+    add: t("hours.add"),
+    save: t("attendant.save"),
+    saving: t("attendant.saving"),
+    saved: t("hours.saved"),
+    saved_none: t("hours.saved_none"),
+    failed: t("error.failed"),
+  };
+  if (view.lawyers.length === 0) {
+    return (
+      <Card>
+        <EmptyState
+          icon={<CalendarCheckIcon size={40} />}
+          title={t("hours.empty_title")}
+          line={t("hours.empty_line")}
+        />
+      </Card>
+    );
+  }
+  return (
+    <>
+      {view.lawyers.map((lawyer) => (
+        <Card key={lawyer.user_id}>
+          <CardTitle icon={<CalendarCheckIcon size={22} aria-hidden />} hint={t("hours.hint")}>
+            {lawyer.name || t("hours.unnamed")}
+          </CardTitle>
+          <p className="text-text-secondary-dark m-0 text-sm">
+            {lawyer.hours.length === 0
+              ? t("hours.none")
+              : t("hours.summary", {
+                  minutes: lawyer.minutes,
+                  mode: t(`hours.mode.${lawyer.mode}`),
+                  spans: lawyer.hours.map((span) => `${DAYS[span.dia] ?? ""} ${span.de} a ${span.ate}`).join(" · "),
+                })}
+          </p>
+          {lawyer.user_id === view.me || view.manages ? (
+            <HoursEditor lawyer={lawyer} days={DAYS} words={words} errors={errors} />
+          ) : (
+            <p className="text-text-muted m-0 text-sm">{t("hours.own_only")}</p>
+          )}
+        </Card>
+      ))}
+    </>
+  );
+}
 
 export const metadata = { title: t("attendant.title") };
 
-const TABS = ["perfil", "areas"] as const;
+const TABS = ["perfil", "areas", "horarios"] as const;
 type Tab = (typeof TABS)[number];
 
 export default async function AttendantPage({
@@ -61,6 +136,7 @@ export default async function AttendantPage({
     );
   }
   const view = read.view;
+  const hours = tab === "horarios" ? await readMeetingHours(claims).catch(() => null) : null;
   const areaName = new Map(view.unserved.map((area) => [area.key, area.name]));
   const errors = atendimentoRefusals([
     "attendant_name_invalid",
@@ -145,7 +221,9 @@ export default async function AttendantPage({
           </Link>
         ))}
       </nav>
-      {tab === "perfil" ? (
+      {tab === "horarios" ? (
+        <Hours view={hours?.viewer.ok ? hours.view : null} />
+      ) : tab === "perfil" ? (
         <Card>
           <CardTitle icon={<IdentificationCardIcon size={22} aria-hidden />} hint={t("attendant.name_hint")}>
             {t("attendant.name_title")}

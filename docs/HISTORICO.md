@@ -2433,3 +2433,23 @@ no turno está no pgTAP, porque a IA de reserva não lê área. O passeio pediu 
 de um módulo (Direito do Passageiro) aparecia entre as dos colegas para um escritório sem o módulo, contra a regra do
 dono de 2026-12-05, e saiu da página, do formulário e do turno; as contagens no singular; e os botões de cada colega
 alinhados.
+
+## F4, as horas de reunião (0066), 2026-12-12
+
+A primeira parte da reunião com o advogado (AT-032), e a aba Horários da página Atendente (AT-057).
+
+- **O esquema `work`**, que o plano reserva para o trabalho das pessoas: as reuniões com clientes agora, as tarefas e a
+  Agenda em F7.
+- **Como cada advogado reúne** (`work.meeting_settings`, `work.meeting_hours`, `api.meeting_hours_save`,
+  `meeting_hours_view`): a duração, o intervalo depois, a forma (chamada no WhatsApp, sala de vídeo pelo link, no
+  escritório) e as horas da semana no horário de Brasília; o advogado muda as próprias, e quem administra o escritório ou
+  um sócio, as de todos; horários de um dia não se cruzam e cabem uma reunião; sem horários, o assistente não oferece
+  reunião com a pessoa.
+- **Os horários livres** (`private.meeting_free_slots`): do sistema, nunca da IA; as horas da semana dos próximos 14
+  dias, em passos da reunião mais o intervalo, a partir do instante pedido, menos o que está ocupado.
+- **A aba Horários**, lida só quando abre, com um cartão por advogado: o resumo, e o editor para quem pode mudar.
+
+Testes: pgTAP `work/horarios.sql` (14), a costura das portas.
+
+Fica para a segunda parte: marcar, remarcar e desmarcar na conversa, o lembrete na véspera, a decisão do advogado depois
+e a pausa do caso.

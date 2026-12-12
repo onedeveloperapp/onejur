@@ -53,3 +53,7 @@ grant execute on function api.attendant_view() to authenticated;
 grant execute on function api.attendant_save(text) to authenticated;
 grant execute on function api.colleague_save(uuid, text, text, text, text, text, text, text[], boolean) to authenticated;
 grant execute on function api.colleague_remove(uuid) to authenticated;
+-- How each lawyer meets clients (parity AT-032, AT-057).
+grant select on work.meeting_settings, work.meeting_hours to authenticated;
+grant execute on function api.meeting_hours_view() to authenticated;
+grant execute on function api.meeting_hours_save(uuid, jsonb) to authenticated;

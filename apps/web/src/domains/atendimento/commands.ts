@@ -85,6 +85,32 @@ export const removeColleague = action(z.object({ id: z.uuid() }), async (input, 
   return { done: row?.done === true };
 });
 
+/** A lawyer's way of meeting clients and weekly hours, all at once (AT-032, AT-057). */
+export const saveMeetingHours = action(
+  z.object({
+    user: z.uuid(),
+    minutes: z.number().int(),
+    gap: z.number().int(),
+    mode: z.enum(["call", "video", "office"]),
+    link: z.string().trim().max(300),
+    spans: z
+      .array(z.object({ dia: z.number().int().min(0).max(6), de: z.string().max(5), ate: z.string().max(5) }))
+      .max(21),
+  }),
+  async (input, { tx }) => {
+    const data = {
+      minutos: input.minutes,
+      intervalo: input.gap,
+      forma: input.mode,
+      link: input.link,
+      horarios: input.spans,
+    };
+    const [row] = await tx<{ n: number }[]>`
+      select api.meeting_hours_save(${input.user}::uuid, ${tx.json(data as never)}::jsonb) as n`;
+    return { spans: row?.n ?? 0 };
+  },
+);
+
 /** A person of the firm writes to a client (AT-013, AT-020): reserved in the outbox, sent by the worker. */
 export const sendMessage = action(
   z.object({ conversation: z.uuid(), body: z.string().trim().max(4096) }),

@@ -239,3 +239,36 @@ export async function readAttendant(claims: Claims): Promise<{ viewer: Viewer; v
   );
   return { viewer, view: results[0][0]?.v ?? null };
 }
+
+export interface MeetingSpan {
+  dia: number;
+  de: string;
+  ate: string;
+}
+
+export interface LawyerHours {
+  user_id: string;
+  name: string;
+  function: "socio" | "advogado";
+  minutes: number;
+  gap: number;
+  mode: "call" | "video" | "office";
+  video_link: string | null;
+  set: boolean;
+  hours: MeetingSpan[];
+}
+
+export interface MeetingHoursView {
+  me: string;
+  manages: boolean;
+  lawyers: LawyerHours[];
+}
+
+/** The Horários tab (parity AT-057, AT-032): each lawyer's way of meeting clients and weekly hours. */
+export async function readMeetingHours(claims: Claims): Promise<{ viewer: Viewer; view: MeetingHoursView | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: MeetingHoursView | null }[]>`select api.meeting_hours_view() as v`] as const,
+  );
+  return { viewer, view: results[0][0]?.v ?? null };
+}
