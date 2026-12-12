@@ -2854,3 +2854,9 @@ AT-050, a parte do "Enviar depois" (4.5, linha 105): no campo da conversa, a pes
   escrito nas 24 horas antes do horário.
 
 Testes: pgTAP `msg/para_depois.sql` (14), as portas novas na costura.
+
+Passeio de 12/12 (`f4w-viva.mjs`, 9 de 9, nenhum erro nas páginas), para a resposta sugerida e a mensagem para depois:
+a cliente escreve; a sócia abre a conversa e pede uma sugestão, que entra no campo vazio; com algo escrito, a sugestão
+seguinte espera ao lado e o que foi escrito fica; ela deixa uma mensagem para amanhã às 9h, que aparece acima do campo
+com quem a deixou, e a desmarca; uma cuja hora chegou depois das 24 horas não sai, diz o porquê e abre a linha de
+atenção dela, que fecha quando ela a deixa de lado; uma cuja hora chegou dentro da janela sai para a cliente.
