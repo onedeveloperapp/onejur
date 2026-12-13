@@ -168,13 +168,15 @@ function ModelRow({
 }) {
   const firm = "area_name" in model ? model : null;
   const use = modelUse(model);
+  // What the model writes, unless its name already says it.
+  const kind = documentWords(model.document);
   return (
     <li className="border-grey-100 flex flex-col gap-1.5 border-t py-3 first:border-t-0 first:pt-0">
       <span className="flex flex-wrap items-center gap-2">
         <Link href={href} className="text-text-primary hover:text-primary font-semibold">
           {model.name}
         </Link>
-        {documentWords(model.document) ? <Chip>{documentWords(model.document)}</Chip> : null}
+        {kind && !model.name.toLowerCase().startsWith(kind.toLowerCase()) ? <Chip>{kind}</Chip> : null}
         {writes ? <Chip tone="success">{t("models.default")}</Chip> : null}
         {"provisional" in model && model.provisional ? <Chip tone="warning">{t("models.provisional")}</Chip> : null}
         {firm?.prepared ? <Chip tone="info">{t("models.prepared")}</Chip> : null}

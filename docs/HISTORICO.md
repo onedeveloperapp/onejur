@@ -3128,3 +3128,12 @@ IA-053 e a parte dos modelos de IA-054 e IA-059:
   uso.
 
 Testes: pgTAP `docs/modelos_da_biblioteca.sql` (25), `modelos.test.ts` (5), as portas novas na costura.
+
+Passeio de 13/12 (`f5b-viva.mjs`, 21 de 21, nenhum erro nas páginas): sem modelo próprio, a tela diz que o OneJur escreve
+dos da plataforma, e só os gerais aparecem; a sócia abre a procuração geral, provisória, e a copia; a cópia abre com o
+texto e como padrão; `[[JUIZO]]` numa procuração é dito enquanto ela digita e o botão não guarda; guardada, a página do
+modelo diz "Modelo guardado.", e na lista o OneJur passa a escrever da cópia, não mais da plataforma; uma petição da
+área Consumidor com `[[JUIZO]]` posto pela lista de marcas e o que falta completar listado; tirada, volta à biblioteca
+sem ela; com o módulo dado e escolhido, os modelos dele aparecem; cabe no celular; a controladoria lê e não acrescenta.
+O passeio mostrou o rótulo e a dica do texto do modelo em fonte de máquina e o tipo repetido ao lado de um nome que já o
+diz; os dois foram corrigidos.

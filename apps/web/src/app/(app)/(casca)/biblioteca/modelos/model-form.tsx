@@ -198,7 +198,6 @@ export function ModelForm({
         value={input.body}
         rows={18}
         maxLength={200000}
-        className="font-mono"
         onChange={(event) => set("body", event.target.value)}
       />
       {gaps.length > 0 ? (
