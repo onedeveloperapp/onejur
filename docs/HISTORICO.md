@@ -3312,3 +3312,15 @@ que o cliente confere, a escrita seguida em transmissão e a fonte Unicode do PD
 Testes: `peca.test.ts` (4), pgTAP `cases/peca.sql` (22), o trabalhador com a IA falsa (`peca.costura.test.ts`: escrita,
 aprovação pelo OneJur e emissão, sem o nome da cliente diante da IA) e as portas na costura.
 
+Passeio de 13/12 (`f5g-viva.mjs`, 13 de 13, nenhum erro nas páginas). A IA do desenvolvimento é a de mentira, que não
+escreve uma petição, então a primeira versão entrou no banco como do OneJur, lida pela regra como o trabalhador lê:
+citando um artigo que a biblioteca não tem e com algo a completar. O cartão Peças diz que a versão espera a sócia, o
+que a segura, a fonte e o que falta, o que a IA pediu para conferir, e a aprovação espera; ela escreve a própria versão
+sem a citação e com o fato completo, lida de novo; aprova; o trabalhador do servidor emite a petição numa folha em
+branco com as marcas preenchidas; o cartão abre o PDF; cabe no celular.
+
+O passeio achou um defeito no fim: apagar o escritório de teste parou na chave do PDF da peça, porque a cascata a partir
+do escritório chega ao arquivo antes da peça que o nomeia. O mesmo valia para o documento de um pedido de modelo, e
+quebraria o apagamento de uma conta (OP-016). As duas chaves agora soltam o arquivo ao apagar (0088), e um teste apaga
+um escritório com logo, papel timbrado, foto, pedido de modelo e peça emitida (pgTAP `ops/apagar_escritorio_com_arquivos.sql`).
+

@@ -91,3 +91,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0085 | onejur | o papel do modelo do escritorio | 2026-12-13 |
 | 0086 | onejur | o processo planejado | 2026-12-13 |
 | 0087 | onejur | a peca escrita pelo onejur | 2026-12-13 |
+| 0088 | onejur | o arquivo da peca sai com o escritorio | 2026-12-13 |
