@@ -530,6 +530,8 @@
   "usage.kind.assinatura.ativa": "Assinaturas ativadas",
   "usage.kind.assinatura.cancelada": "Cancelamentos pedidos",
   "usage.kind.assinatura.encerrada": "Assinaturas encerradas",
+  "usage.kind.conversa.nova": "Conversas novas no WhatsApp",
+  "usage.kind.conversa.anuncio": "Conversas vindas de anúncio",
   "console.announcements": "Avisos",
   "console.account": "Sua conta",
   "account.hint": "O seu nome, o seu e-mail, a sua senha e os aparelhos que abrem a sua conta.",

@@ -18,6 +18,7 @@ declare
   v_applied int := 0;
   v_rank jsonb := '{"sending": 0, "unconfirmed": 1, "sent": 2, "delivered": 3, "read": 4, "failed": 5}'::jsonb;
   v_word text;
+  v_new boolean;
 begin
   if p_provider is null or p_provider not in ('meta', 'openwa', 'simulator') or jsonb_typeof(p_events) <> 'array' then
     raise exception 'delivery_invalid' using errcode = '22023';
@@ -32,6 +33,7 @@ begin
     if e ->> 'type' = 'message' then
       v_wa := regexp_replace(coalesce(e ->> 'from', ''), '[^0-9]', '', 'g');
       continue when v_wa !~ '^[0-9]{8,15}$';
+      v_new := not exists (select 1 from msg.conversations x where x.number_id = n.id and x.wa_id = v_wa);
       insert into msg.conversations (org_id, number_id, wa_id, profile_name)
       values (n.org_id, n.id, v_wa, nullif(left(btrim(coalesce(e ->> 'contactName', '')), 200), ''))
       on conflict (number_id, wa_id) do update
@@ -48,6 +50,14 @@ begin
       on conflict (number_id, wa_message_id) do nothing
       returning id into v_message;
       continue when not found;
+      -- The platform's usage (AT-017): a new conversation, and one that came from an ad, by the number's provider; the
+      -- simulator's are tests and count nothing.
+      if v_new and n.provider <> 'simulator' then
+        perform private.usage_event('conversa.nova', n.org_id, null, n.provider);
+      end if;
+      if jsonb_typeof(e -> 'adReferral') = 'object' and n.provider <> 'simulator' then
+        perform private.usage_event('conversa.anuncio', n.org_id, null, n.provider);
+      end if;
       -- The ad the conversation came from (AT-016): what the referral says of the ad, nothing of the person.
       if jsonb_typeof(e -> 'adReferral') = 'object' then
         update msg.conversations
@@ -135,6 +145,10 @@ begin
     elsif e ->> 'type' = 'echo' then
       v_wa := regexp_replace(coalesce(e ->> 'to', ''), '[^0-9]', '', 'g');
       continue when v_wa !~ '^[0-9]{8,15}$';
+      if n.provider <> 'simulator'
+         and not exists (select 1 from msg.conversations x where x.number_id = n.id and x.wa_id = v_wa) then
+        perform private.usage_event('conversa.nova', n.org_id, null, n.provider);
+      end if;
       insert into msg.conversations (org_id, number_id, wa_id) values (n.org_id, n.id, v_wa)
       on conflict (number_id, wa_id) do update set updated_at = now()
       returning * into c;

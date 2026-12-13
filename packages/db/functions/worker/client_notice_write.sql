@@ -44,6 +44,11 @@ begin
     if v_notice is null then
       continue;
     end if;
+    -- The platform's usage (AT-017): a conversation OneJur opens with a notice is a new one too.
+    if n.provider <> 'simulator'
+       and not exists (select 1 from msg.conversations x where x.number_id = n.id and x.wa_id = k.wa_id) then
+      perform private.usage_event('conversa.nova', c.org_id, null, n.provider);
+    end if;
     insert into msg.conversations (org_id, number_id, wa_id, person_id)
     values (c.org_id, n.id, k.wa_id, k.person_id)
     on conflict (number_id, wa_id) do update

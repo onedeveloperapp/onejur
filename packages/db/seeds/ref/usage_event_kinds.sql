@@ -8,5 +8,7 @@ insert into ref.usage_event_kinds (kind, description) values
   ('checkout.abandonado', 'Uma assinatura começada não foi concluída.'),
   ('assinatura.ativa', 'Uma assinatura ficou ativa com o primeiro pagamento.'),
   ('assinatura.cancelada', 'Um escritório pediu para cancelar a assinatura.'),
-  ('assinatura.encerrada', 'Uma assinatura terminou.')
+  ('assinatura.encerrada', 'Uma assinatura terminou.'),
+  ('conversa.nova', 'Uma conversa nova começou no WhatsApp de um escritório.'),
+  ('conversa.anuncio', 'Uma pessoa chegou ao WhatsApp de um escritório por um anúncio.')
 on conflict (kind) do update set description = excluded.description;

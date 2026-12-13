@@ -2986,3 +2986,13 @@ AT-016, a parte do anúncio (a origem Site chega com o site do escritório, F12)
 - As esperas também ficam fora da conta num escritório marcado como de teste.
 
 Testes: pgTAP `msg/origem_do_anuncio.sql` (8).
+
+## F4, o uso das conversas (sem migração), 2026-12-13
+
+AT-017, a parte dos eventos (os limites por faixa esperam a D7): uma conversa nova no WhatsApp de um escritório (a
+pessoa escreve primeiro, o celular do escritório escreve primeiro, ou o OneJur a abre com um aviso) vira o evento de
+uso `conversa.nova`, e cada chegada por anúncio vira `conversa.anuncio`, escritos pelo comando que faz a coisa, com o
+provedor do número como origem e nada da pessoa. As do simulador não contam. O console do operador os mostra entre os
+eventos de uso.
+
+Testes: pgTAP `msg/origem_do_anuncio.sql` (11).
