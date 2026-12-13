@@ -167,6 +167,9 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
       <p role="status" className="text-text-primary m-0 text-sm">
         {state}
       </p>
+      {piece.asked_client && piece.status === "review" ? (
+        <p className="text-text-secondary-dark m-0 text-sm">{t("piece.asked_client")}</p>
+      ) : null}
       {piece.status === "failed" && piece.failure === "no_model" ? (
         <Link href="/biblioteca#do-documento" className="text-primary text-sm font-semibold">
           {t("piece.go_library")}

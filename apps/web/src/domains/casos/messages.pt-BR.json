@@ -1107,5 +1107,8 @@
   "error.discard_reason": "Diga por que desistir, em uma frase.",
   "line.piece_discarded": "A petição foi deixada de lado. Peça de novo quando o caso seguir.",
   "timeline.kind.case.piece_discarded": "Petição deixada de lado",
-  "timeline.kind.case.piece_reopened": "Aprovação da petição reaberta"
+  "timeline.kind.case.piece_reopened": "Aprovação da petição reaberta",
+  "piece.asked_client": "O {brand} perguntou ao cliente o que falta. A petição é escrita de novo com as respostas.",
+  "timeline.kind.case.piece_asked_client": "O {brand} perguntou ao cliente o que falta na petição",
+  "timeline.kind.case.piece_redo": "O {brand} escreve a petição de novo com o relato atualizado"
 }

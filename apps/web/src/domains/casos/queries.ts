@@ -824,6 +824,7 @@ export interface CasePiece {
   model_ref: string | null;
   discarded_reason: string | null;
   discarded_by: string | null;
+  asked_client?: boolean;
   version: number;
   revise_note: string | null;
   failure: string | null;

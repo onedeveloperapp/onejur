@@ -95,3 +95,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0089 | onejur | as fontes assumidas pelo advogado | 2026-12-13 |
 | 0090 | onejur | os fatos da peticao que o cliente confere | 2026-12-13 |
 | 0091 | onejur | as saidas da peca | 2026-12-13 |
+| 0092 | onejur | a peca pergunta ao cliente | 2026-12-13 |

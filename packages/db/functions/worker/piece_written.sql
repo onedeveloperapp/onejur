@@ -50,6 +50,8 @@ begin
   else
     perform private.attention_open('lawsuits.piece_review', p.org_id, 'piece', p.id::text, p.case_id);
     perform private.piece_facts_ask(p.id);
+    -- What the version leaves to complete is asked of the client (IA-043).
+    perform private.piece_ask_client(p.id);
   end if;
   perform private.enqueue('cases.state', p.case_id::text, p.org_id);
   return case when v_auto then 'approved' else 'review' end;

@@ -70,6 +70,8 @@ begin
   for v_id in select private.piece_due(c.id) loop
     perform private.piece_start(v_id, null);
   end loop;
+  -- The account changed since a piece of OneJur's left something to complete: written again, once per change (IA-042).
+  perform private.piece_redo(c.id);
   if v_count > 0 then
     perform private.enqueue('cases.state', c.id::text, c.org_id);
   end if;

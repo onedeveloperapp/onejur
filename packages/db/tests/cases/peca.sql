@@ -4,7 +4,7 @@
 -- the firm lets it and its issue asked; one the gate holds waits for a lawyer; a lawyer approves once, on the version
 -- and hash they read, never a blocked one; asks a new version; writes one by hand; an issue that lacks a fact waits;
 -- with no model of that use the piece fails saying why; nothing crosses firms.
-select plan(37);
+select plan(42);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, name, source) values (tests.id('firm_a'), 'Consumidor', 'person');
@@ -161,4 +161,21 @@ select results_eq($$ select status, discarded_reason from lawsuits.pieces where 
 select tests.sign_out();
 select throws_ok(format($$ select api.piece_reopen(%L) $$, tests.id('piece')), '42501', 'no_firm',
   'nobody outside the firm reopens');
+
+-- OneJur asks the client what the petition lacks, and writes it again when the account changes (IA-042, IA-043).
+insert into cases.accounts (org_id, case_id, source, kind, text, state)
+values (tests.id('firm_a'), tests.id('case_a'), 'firm', 'text', 'O que aconteceu.', 'sending');
+insert into lawsuits.pieces (org_id, case_id, lawsuit_id, kind, status)
+values (tests.id('firm_a'), tests.id('case_a'), tests.id('lawsuit'), 'replica', 'writing') returning tests.keep('piece_3', id);
+select is(worker.piece_written(tests.id('piece_3'), 'escritorio-x', 'Texto com [COMPLETAR: o valor pago] e mais.',
+  '[]', '{"blockers": ["to_complete"], "gaps": [{"mark": "[COMPLETAR: o valor pago]", "label": "o valor pago", "times": 1}]}',
+  repeat('e', 64), null, null), 'review', 'a version with something to complete waits');
+select results_eq($$ select code, question from cases.answers where case_id = tests.id('case_a') and code like 'peca%' $$,
+  $$ values ('peca_1', 'Para a sua ação, falta saber: o valor pago.') $$, 'what it lacks is asked of the client');
+select is(private.piece_ask_client(tests.id('piece_3')), 0, 'once per version');
+update cases.answers set answer = 'R$ 350,00', answered_by = 'client', answered_at = now(), channel = 'link'
+where case_id = tests.id('case_a') and code = 'peca_1';
+update cases.account_order set state = 'ready', state_since = now() + interval '1 minute' where case_id = tests.id('case_a');
+select is(private.piece_redo(tests.id('case_a')), 1, 'the account changed: the piece is written again');
+select is(private.piece_redo(tests.id('case_a')), 0, 'once per change');
 

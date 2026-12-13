@@ -33,6 +33,7 @@ begin
     perform private.account_take(s.case_id);
   end if;
   perform private.enqueue('cases.state', s.case_id::text, s.org_id);
+  perform private.enqueue('cases.advance', s.case_id::text, s.org_id);
   return p_answer;
 end
 $$;

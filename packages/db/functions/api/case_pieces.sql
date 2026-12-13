@@ -13,6 +13,9 @@ as $$
           'id', p.id, 'lawsuit_id', p.lawsuit_id, 'kind', p.kind, 'status', p.status, 'model_ref', p.model_ref,
           'version', p.version, 'revise_note', p.revise_note, 'failure', p.failure,
           'discarded_reason', p.discarded_reason,
+          -- What the version left to complete was asked of the client, and they still owe an answer (IA-043).
+          'asked_client', p.asked_version = p.version and exists (
+            select 1 from cases.answers a where a.case_id = p.case_id and a.code like 'peca\_%' and a.answer is null),
           'discarded_by', (select pr.display_name from core.profiles pr where pr.id = p.discarded_by),
           'approved_version', p.approved_version, 'approved_at', p.approved_at,
           'approved_by', (select pr.display_name from core.profiles pr where pr.id = p.approved_by),

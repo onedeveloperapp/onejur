@@ -3410,3 +3410,17 @@ se reabre nem se deixa de lado. O topo do caso diz que a petição foi deixada d
 
 Testes: pgTAP `cases/peca.sql` (37), `caso.test.ts`, as portas na costura.
 
+## F5, a petição pergunta ao cliente e é escrita de novo quando o relato muda (0092), 2026-12-13
+
+- **IA-043**: o que uma versão do OneJur deixa a completar vira perguntas ao cliente (até cinco, cada uma com as palavras
+  da lacuna), como uma nova rodada das perguntas do relato (`peca_1` a `peca_5`), no link e na conversa de quem do caso
+  escreveu nas últimas 24 horas; uma vez por versão, nunca com outra resposta devida nem depois da nona rodada. O cartão
+  diz que o OneJur perguntou ao cliente.
+- **IA-042**: as respostas reescrevem a ordem do relato; com o relato pronto de novo, uma petição do OneJur que ainda
+  tem algo a completar, intocada por uma pessoa e mais velha que essa mudança, é escrita de novo, uma vez por mudança.
+  A versão de uma pessoa nunca é escrita por cima.
+- O relato pronto (pela IA ou por uma pessoa) e a resposta do cliente à ordem dos fatos passam a pedir o avanço do caso
+  na hora: a petição começava só pela rede de uma hora.
+
+Testes: pgTAP `cases/peca.sql` (42) e a suíte inteira (2.853).
+

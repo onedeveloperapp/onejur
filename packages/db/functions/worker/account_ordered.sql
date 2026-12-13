@@ -40,6 +40,8 @@ begin
     where case_id = o.case_id;
   end if;
   perform private.enqueue('cases.state', o.case_id::text, o.org_id);
+  -- An order in order may let OneJur start or write again the petition (private.piece_due, private.piece_redo).
+  perform private.enqueue('cases.advance', o.case_id::text, o.org_id);
   return p_outcome;
 end
 $$;
