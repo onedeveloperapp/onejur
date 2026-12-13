@@ -58,7 +58,14 @@ as $$
                jsonb_build_object('id', m.id, 'direction', m.direction, 'author', m.author, 'kind', m.kind,
                                   'body', m.body, 'state', m.state, 'error_code', m.error_code,
                                   'by', (select b.display_name from core.profiles b where b.id = m.sent_by),
-                                  'at', coalesce(m.wa_at, m.created_at)) as m
+                                  'at', coalesce(m.wa_at, m.created_at),
+                                  -- When OneJur received or wrote it, the order of the thread (AT-049).
+                                  'received_at', m.created_at,
+                                  -- The answer that ended a client's wait says in how long, and whose (AT-049, AT-052).
+                                  'answered', (select jsonb_build_object(
+                                                 'seconds', greatest(0, floor(extract(epoch from w.ended_at - w.started_at)))::int,
+                                                 'by', w.ended_by)
+                                               from msg.waits w where w.end_message_id = m.id)) as m
         from msg.messages m where m.conversation_id = c.id
         order by m.created_at desc, m.id desc limit 50) x), '[]'::jsonb))
   from core.memberships me

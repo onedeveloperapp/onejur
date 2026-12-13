@@ -2955,3 +2955,15 @@ quem atende clientes. Os lugares que abriam essa linha à mão deixam de abrir, 
 - **"Esperando há"** e o filtro de duas horas leem a espera aberta, desde a hora em que o cliente mandou a mensagem.
 
 Testes: pgTAP `msg/esperas.sql` (22) e `msg/conversas.sql` (12).
+
+## F4, em quanto tempo o cliente foi respondido (sem migração), 2026-12-13
+
+AT-049, a parte das esperas: no fio da conversa, a resposta que encerrou a espera do cliente diz em quanto tempo e de
+quem ("O OneJur respondeu em 40 s", "Respondido em 3 min"), lido de `msg.waits`.
+
+A conversa da equipe voltava a ordenar as mensagens na página pela hora do WhatsApp, em segundos inteiros, o que
+desfazia a correção de 1838ca5 na tela da equipe (o teste olhou só o banco). O fio passa a vir também com a hora em
+que o OneJur recebeu ou escreveu cada mensagem (`received_at`), e a página ordena por ela; a hora mostrada segue a do
+WhatsApp.
+
+Teste: pgTAP `msg/esperas.sql` (23).

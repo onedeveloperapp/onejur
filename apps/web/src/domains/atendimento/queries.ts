@@ -83,6 +83,10 @@ export interface ThreadMessage {
   error_code: string | null;
   by: string | null;
   at: string;
+  /** When OneJur received or wrote it: the thread's order (the vendor's time comes in whole seconds). */
+  received_at: string;
+  /** An answer that ended a client's wait: in how long, and whose (AT-049, AT-052). */
+  answered: { seconds: number; by: "onejur" | "person" } | null;
 }
 
 export interface Thread {

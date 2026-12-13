@@ -87,6 +87,14 @@ function body(message: ThreadMessage): string {
   return t("inbox.kind.other", { kind: message.kind });
 }
 
+/** In how long a client was answered, in the units a person reads (AT-049). */
+function answeredIn(seconds: number): string {
+  if (seconds < 60) return t("inbox.in_seconds", { count: Math.max(1, seconds) });
+  if (seconds < 3600) return t("inbox.in_minutes", { count: Math.round(seconds / 60) });
+  if (seconds < 86_400) return t("inbox.in_hours", { count: Math.round(seconds / 3600) });
+  return t("inbox.in_days", { count: Math.round(seconds / 86_400) });
+}
+
 function Message({ message }: { message: ThreadMessage }) {
   const mine = message.direction === "out";
   const state = `inbox.state.${message.state}`;
@@ -104,6 +112,13 @@ function Message({ message }: { message: ThreadMessage }) {
         {authorWords(message)} · {hour(message.at)}
         {mine && has(state) ? ` · ${t(state)}` : ""}
       </span>
+      {message.answered ? (
+        <span className="text-text-muted text-xs">
+          {message.answered.by === "onejur"
+            ? t("inbox.answered_onejur", { time: answeredIn(message.answered.seconds) })
+            : t("inbox.answered_person", { time: answeredIn(message.answered.seconds) })}
+        </span>
+      ) : null}
     </li>
   );
 }
@@ -113,7 +128,7 @@ type Item =
 
 function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread; quick: QuickReplies | null }) {
   const items: Item[] = [
-    ...thread.messages.map((message): Item => ({ kind: "message", at: message.at, message })),
+    ...thread.messages.map((message): Item => ({ kind: "message", at: message.received_at, message })),
     ...thread.notes.map((note): Item => ({ kind: "note", at: note.at, note })),
   ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const name = thread.name ?? phone(thread.wa_id);

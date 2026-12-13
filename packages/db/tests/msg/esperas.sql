@@ -3,7 +3,7 @@
 -- it the team's, which only a person's answer ends; a call given back before anybody answered is dropped; OneJur
 -- reading and not answering drops it; SAIR drops it; OneJur holding it past 24 hours drops it; the simulator's numbers
 -- and the firm's own people are not counted; nothing crosses firms.
-select plan(22);
+select plan(23);
 
 select tests.two_firms();
 select tests.sign_in(tests.id('person_a'));
@@ -42,6 +42,11 @@ select is((select count(*)::int from pg_temp.open_wait()), 1, 'a notice answers 
 select pg_temp.out('onejur');
 select results_eq($$ select ended_by, end_message_id is not null from msg.waits $$, $$ values ('onejur', true) $$,
   'OneJur''s answer ends OneJur''s wait');
+select tests.sign_in(tests.id('person_a'));
+select is((select m -> 'answered' ->> 'by' from jsonb_array_elements(api.conversation_thread(tests.id('conv')) -> 'messages') m
+           where m -> 'answered' is not null and m -> 'answered' <> 'null'::jsonb), 'onejur',
+  'the thread says which answer ended the wait, and whose');
+select tests.sign_out();
 
 -- ---------- The team ----------
 
