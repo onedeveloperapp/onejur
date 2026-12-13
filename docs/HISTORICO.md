@@ -3211,3 +3211,15 @@ IA-053 e CA-047, a parte que liga a biblioteca aos papéis do caso:
 
 Testes: `papeis.test.ts` (6), pgTAP `docs/papel_do_modelo.sql` (8); os 37 de `cases/papeis.sql` seguem.
 
+## F5, os poderes da procuração e os dados do escritório lidos do modelo, 2026-12-13
+
+- **IA-057** (`attorneyPowers` em `@onejur/rules/modelos`): a página de uma procuração, do escritório ou da plataforma,
+  diz se ela dá o poder de receber e dar quitação (o levantamento de valores do cliente) e o de assinar a declaração de
+  hipossuficiência (a justiça gratuita), lidos das palavras do modelo, como leitura do OneJur.
+- **IA-056** (`officeOf` em `@onejur/rules/modelo-de-documento`): quando a marcação toma os dados de um documento como do
+  escritório, o endereço que ela leu, o CEP, o e-mail e o telefone lidos por regra dos parágrafos do escritório (a IA
+  não os vê), o registro da sociedade e um CNPJ válido escrito ali preenchem o cadastro onde ele está vazio
+  (`private.fill_firm_office`, marcado como lido, com a linha para quem gerencia confirmar).
+
+Testes: `modelos.test.ts` (6), `modelo-de-documento.test.ts` (8), pgTAP `docs/modelo_de_um_documento.sql` (28).
+

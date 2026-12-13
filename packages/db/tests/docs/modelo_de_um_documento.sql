@@ -4,7 +4,7 @@
 -- answers and the marking again; a model with nothing to look at is saved by OneJur where the firm lets it, prepared,
 -- the default only where the firm has none; one held waits with why and a person saves it; the line of attention and
 -- the bell follow the request; a request is set aside or forgotten at its instant; nothing crosses firms.
-select plan(27);
+select plan(28);
 
 select tests.two_firms();
 select tests.keep('person_c', tests.person('pessoa.c'));
@@ -25,7 +25,7 @@ $$;
 
 create function pg_temp.proposal(p_name text) returns jsonb language sql as $$
   select jsonb_build_object('kind', 'proposal', 'body', 'PROCURAÇÃO' || chr(10) || chr(10) || 'OUTORGANTE: [[OUTORGANTE]].',
-    'checks', '[]'::jsonb, 'save', true, 'reason', null,
+    'checks', '[]'::jsonb, 'save', true, 'reason', null, 'office', '{"cnpj": "11222333000181"}'::jsonb,
     'proposal', jsonb_build_object('name', p_name, 'document', 'procuracao', 'proceedingKind', null, 'pieceKind', null,
       'problem', null, 'changes', '[]'::jsonb, 'people', '[]'::jsonb, 'notes', '[]'::jsonb, 'firmParagraphs', '[]'::jsonb,
       'firm', null))
@@ -89,6 +89,8 @@ select results_eq(format($$ select m.document, m.prepared, m.is_default from doc
   $$ values ('procuracao', true, true) $$, 'prepared, the default where the firm had none');
 select is((select count(*)::int from ops.attention where kind = 'docs.model_import_waits'
            and subject_id = tests.id('r1')::text), 0, 'the line closes');
+select results_eq(format($$ select cnpj, read -> 'fields' from core.firm_profile where org_id = %L $$, tests.id('firm_a')),
+  $$ values ('11222333000181', '["cnpj"]'::jsonb) $$, 'what the document says of the firm fills its record, as read');
 
 insert into ai.firm_autonomy (org_id, decision, mode) values (tests.id('firm_a'), 'model_from_document', 'approval');
 select tests.sign_in(tests.id('person_a'));

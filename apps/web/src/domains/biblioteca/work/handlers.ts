@@ -12,6 +12,7 @@ import {
   markingOutcome,
   MARK_TASK,
   modelChecks,
+  officeOf,
   ROUNDS,
   saveGate,
   TRANSCRIBE_TASK,
@@ -174,6 +175,8 @@ export const handlers: Record<string, Handler> = {
       checks,
       save: gate.save,
       reason: gate.save ? null : gate.reason,
+      // What the document says of the firm, for its record where the record has nothing (IA-056).
+      office: officeOf(proposal, firmTextsOf(paragraphs, proposal)),
     });
   },
 

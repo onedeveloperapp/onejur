@@ -147,3 +147,23 @@ export function checkModel(document: string, body: string): ModelProblem | null 
   const unknown = unknownMarks(body, document);
   return unknown.length > 0 ? { code: "model_marks", marks: unknown } : null;
 }
+
+/**
+ * What a power of attorney grants of the special powers the CPC asks to be written (art. 105; parity IA-057): receiving
+ * and giving discharge (what the client's money released by the court to the firm needs) and signing a declaration of
+ * economic hardship (what free justice asked in the client's name needs). Read from the model's words: a power is
+ * granted only where its words are there. The screen says OneJur read it and may err.
+ */
+export type AttorneyPowers = { discharge: boolean; hardship: boolean };
+
+export function attorneyPowers(body: string): AttorneyPowers {
+  const plain = String(body ?? "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/gu, " ");
+  return {
+    discharge: /\bdar (plena |geral )?quitacao\b/u.test(plain),
+    hardship: /\b(declaracao|declaracoes|declarar)( de| a)? (hipossuficiencia|pobreza)\b/u.test(plain),
+  };
+}

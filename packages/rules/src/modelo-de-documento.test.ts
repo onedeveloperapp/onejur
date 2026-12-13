@@ -9,6 +9,7 @@ import {
   markingOutcome,
   maskIdentifiers,
   modelChecks,
+  officeOf,
   saveGate,
   type FirmRecord,
 } from "./modelo-de-documento.ts";
@@ -175,4 +176,32 @@ test("the marking never reads an e-mail, a CPF, a CEP or a telephone", () => {
   assert.match(briefing, /§2\nOUTORGANTE: Joana Exemplo da Silva, brasileira, CPF \[CPF\]/u);
   assert.match(briefing, /Resposta: Sim/u);
   assert.match(briefing, /última rodada/u);
+});
+
+test("what the document says of the firm fills its record, the CEP, e-mail and telephone read by rule", () => {
+  const firmTexts = [
+    "OUTORGADOS: Prado Antunes Advocacia, CNPJ 11.222.333/0001-81, OAB/GO 1.234, Rua Um, 10, Centro, Goiânia/GO, CEP 74000-000, contato@prado.adv.br, (62) 3333-4444.",
+  ];
+  const firm = {
+    society: "Prado Antunes Advocacia",
+    cnpj: "11.222.333/0001-81",
+    registration: "OAB/GO 1.234",
+    lawyers: [],
+    address: { street: "Rua Um", number: "10", complement: "", district: "Centro", city: "Goiânia", uf: "go" },
+  };
+  assert.deepEqual(officeOf({ firm, firmParagraphs: [3] }, firmTexts), {
+    postal_code: "74000000",
+    street: "Rua Um",
+    address_number: "10",
+    district: "Centro",
+    city: "Goiânia",
+    uf: "GO",
+    email: "contato@prado.adv.br",
+    phone: "6233334444",
+    society_uf: "GO",
+    society_number: "1234",
+    cnpj: "11222333000181",
+  });
+  assert.deepEqual(officeOf({ firm, firmParagraphs: [] }, firmTexts), {}, "only once the data is the firm's");
+  assert.equal(officeOf({ firm, firmParagraphs: [3] }, ["sem CNPJ escrito"]).cnpj, undefined, "a CNPJ not written");
 });

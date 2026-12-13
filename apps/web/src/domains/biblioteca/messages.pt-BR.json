@@ -221,5 +221,9 @@
   "attention_model_import": "Um modelo feito de um documento espera você",
   "imports.removed": "Sai do texto.",
   "imports.read_as": "O {brand} leu o documento como {document}.",
-  "models.later_marks": "O {brand} preenche [[RE]] e [[OBJETO]] com a parte contrária e o assunto do processo planejado do caso. Até o caso ter esse processo, o papel feito deste modelo espera."
+  "models.later_marks": "O {brand} preenche [[RE]] e [[OBJETO]] com a parte contrária e o assunto do processo planejado do caso. Até o caso ter esse processo, o papel feito deste modelo espera.",
+  "powers.discharge_yes": "O {brand} leu que esta procuração dá o poder de receber e dar quitação.",
+  "powers.discharge_no": "O {brand} não leu nesta procuração o poder de receber e dar quitação, que o levantamento de valores do cliente pede.",
+  "powers.hardship_yes": "Ela dá o poder de assinar a declaração de hipossuficiência.",
+  "powers.hardship_no": "Ela não dá o de assinar a declaração de hipossuficiência, que o pedido de justiça gratuita pede."
 }

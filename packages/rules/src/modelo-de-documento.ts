@@ -526,3 +526,61 @@ export function markingBriefing(
     ...(context.lastRound ? ["Esta é a última rodada: não faça perguntas."] : []),
   ].join("\n\n");
 }
+
+/** The fields of the firm's record a document of the firm may fill (the reading rule's names). */
+export type OfficeField =
+  | "postal_code"
+  | "street"
+  | "address_number"
+  | "complement"
+  | "district"
+  | "city"
+  | "uf"
+  | "email"
+  | "phone"
+  | "society_uf"
+  | "society_number"
+  | "cnpj";
+
+const UF = /^[A-Z]{2}$/u;
+
+/**
+ * What a document of the firm says of the firm, for its record where the record has nothing (parity IA-056): only once
+ * the marking took the data as the firm's own (its paragraphs named), the address as the marking read it, the CEP, the
+ * e-mail and the telephone read by rule from those paragraphs (the AI never sees them), the society's registration and
+ * a CNPJ that checks and is written there. Never a CPF: it is a person's.
+ */
+export function officeOf(proposal: Pick<ImportProposal, "firm" | "firmParagraphs">, firmTexts: readonly string[]) {
+  const office: Partial<Record<OfficeField, string>> = {};
+  const firm = proposal.firm;
+  if (!firm || proposal.firmParagraphs.length === 0) return office;
+  const words = firmTexts.join("\n");
+  const found = identifiersIn(words);
+  const first = (kind: Identifier) => found.find((item) => item.identifier === kind)?.match ?? "";
+  const a = firm.address;
+  const uf = a.uf.toUpperCase();
+  if (a.street.length >= 2 && a.city.length >= 2 && UF.test(uf)) {
+    const postal = first("cep").replace(/\D/gu, "");
+    if (postal.length === 8) office.postal_code = postal;
+    office.street = a.street.slice(0, 160);
+    if (a.number) office.address_number = a.number.slice(0, 20);
+    if (a.complement) office.complement = a.complement.slice(0, 80);
+    if (a.district.length >= 2) office.district = a.district.slice(0, 80);
+    office.city = a.city.slice(0, 80);
+    office.uf = uf;
+  }
+  const email = first("email").toLowerCase();
+  if (email) office.email = email;
+  const phone = first("telefone")
+    .replace(/\D/gu, "")
+    .replace(/^55(?=\d{10,11}$)/u, "");
+  if (phone.length === 10 || phone.length === 11) office.phone = phone;
+  const society = /OAB\s*[/-]?\s*([A-Z]{2})\s*(?:n[º°o.]*\s*)?([\d.]+)/iu.exec(firm.registration);
+  if (society) {
+    office.society_uf = society[1]!.toUpperCase();
+    office.society_number = society[2]!.replace(/\D/gu, "").replace(/^0+/u, "");
+  }
+  const cnpj = firm.cnpj.replace(/\D/gu, "");
+  if (isValidCnpj(cnpj) && words.replace(/\D/gu, "").includes(cnpj)) office.cnpj = cnpj;
+  return office;
+}

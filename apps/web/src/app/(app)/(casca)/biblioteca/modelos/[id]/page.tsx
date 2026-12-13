@@ -3,6 +3,7 @@
 // with "Versão provisória" until the curator reviews it, and copied to the firm's library to change it. A module's
 // model is read only by a firm that has the module; the page keeps the module chosen in its links.
 import { ArrowLeftIcon, FileTextIcon } from "@phosphor-icons/react/ssr";
+import { attorneyPowers } from "@onejur/rules/modelos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { bibliotecaWords as t, readModel } from "../../../../../../domains/biblioteca/index.ts";
@@ -76,6 +77,16 @@ export default async function ModelPage({
       {t("models.word")}
     </a>
   );
+  // What a power of attorney grants of the special powers (IA-057), read from its words.
+  const powers = model.document === "procuracao" ? attorneyPowers(model.body) : null;
+  const powersLine = powers ? (
+    <p className="text-text-secondary-dark m-0 text-sm">
+      {[
+        powers.discharge ? t("powers.discharge_yes") : t("powers.discharge_no"),
+        powers.hardship ? t("powers.hardship_yes") : t("powers.hardship_no"),
+      ].join(" ")}
+    </p>
+  ) : null;
   const head = (
     <span className="flex flex-wrap items-center gap-2">
       {documentWords(model.document) ? <Chip>{documentWords(model.document)}</Chip> : null}
@@ -104,6 +115,7 @@ export default async function ModelPage({
         />
         <Card>
           {head}
+          {powersLine}
           <p className="text-text-muted m-0 text-sm">{t("models.platform_view")}</p>
           <div className="border-grey-100 text-text-primary rounded-lg border p-4 text-sm whitespace-pre-wrap">
             {model.body}
@@ -128,6 +140,7 @@ export default async function ModelPage({
       <Card>
         <CardTitle icon={<FileTextIcon size={22} aria-hidden />}>{t("models.title_of")}</CardTitle>
         {head}
+        {powersLine}
         <span className="text-text-muted text-xs">{changed}</span>
         {models.can_write ? (
           <ModelForm

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { checkModel, fillGaps, gapsOf, marksOf, modelMarks, unknownMarks } from "./modelos.ts";
+import { attorneyPowers, checkModel, fillGaps, gapsOf, marksOf, modelMarks, unknownMarks } from "./modelos.ts";
 
 test("a piece takes the piece's marks, never a person's own", () => {
   assert.deepEqual(unknownMarks("[[JUIZO]] [[PARTES]] contra [[RE]]", "peticao"), []);
@@ -39,4 +39,16 @@ test("the check before saving: the kind, then the marks", () => {
   assert.deepEqual(checkModel("piece", "texto"), { code: "model_document" });
   assert.deepEqual(checkModel("procuracao", "[[OUTORGANTE]] [[JUIZO]]"), { code: "model_marks", marks: ["JUIZO"] });
   assert.equal(checkModel("procuracao", "[[OUTORGANTE]] [COMPLETAR: os poderes]"), null);
+});
+
+test("the special powers a power of attorney writes, read from its words", () => {
+  assert.deepEqual(
+    attorneyPowers("receber e dar quitação, firmar compromisso e assinar declaração de hipossuficiência"),
+    {
+      discharge: true,
+      hardship: true,
+    },
+  );
+  assert.deepEqual(attorneyPowers("dar plena QUITAÇÃO; declarar a pobreza"), { discharge: true, hardship: true });
+  assert.deepEqual(attorneyPowers("poderes para o foro em geral"), { discharge: false, hardship: false });
 });
