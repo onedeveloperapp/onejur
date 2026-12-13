@@ -3098,3 +3098,33 @@ o que ela digitou fica; "art. 6º do CDC" com o endereço oficial é guardada, e
 da Lei nº 8.078." com quem conferiu; ela a retira dizendo por quê; cabe no celular; a controladoria lê e não acrescenta.
 O passeio mostrou as fontes em ordem de texto ("art. 101" antes de "art. 14"); agora a ordem é por tipo, por quem
 editou e pelo número e o artigo como números (pgTAP `docs/fontes_conferidas.sql`, 14).
+
+## F5, os modelos da biblioteca (0083), 2026-12-13
+
+IA-053 e a parte dos modelos de IA-054 e IA-059:
+
+- **A regra das marcas** (`@onejur/rules/modelos`): o que um modelo escreve (petição inicial, peça do processo,
+  procuração, contrato de honorários, declaração de residência, declaração de hipossuficiência) e as marcas que cada
+  tipo aceita: as da peça, preenchidas na aprovação, sem dado de pessoa diante da IA; as do papel que a pessoa assina;
+  as de cada declaração. Uma marca que o tipo não aceita é erro de digitação e o modelo não é guardado com ela. O que
+  falta completar (`[COMPLETAR: o voo]`) é listado fora do texto. A petição passa a se chamar `peticao` no código (no
+  sistema antigo, `piece`).
+- **Os tipos de peça** (`ref.piece_kinds`): os 9 do sistema antigo, gerais, com o ato de cada um no juizado e na vara
+  cível e o que os pede, que F6 lê.
+- **Os modelos da plataforma** (`ref.models`): 15, "Versão provisória" até o curador revisar (D23). Gerais: a procuração
+  geral e as duas declarações. Do módulo do passageiro: as duas iniciais, a procuração do passageiro e os modelos das 9
+  peças do processo, com a instrução de cada peça. Os vivos de um módulo entram no manifesto da versão dele
+  (`private.module_snapshot`, `pieces`). O nome deixou de dizer "modelo do ONE": a tela diz que é da plataforma.
+- **Os modelos do escritório** (`docs.models`): até 40 (`library_max_models`), escritos por um sócio ou um advogado,
+  nunca numa visita do suporte; por uso (o documento, o processo, o tipo de peça, a área do escritório que não é de um
+  módulo, ou o módulo e o seu problema); um padrão por uso, o anterior deixando de ser no registro; um nome uma vez; o
+  que foi copiado da plataforma e o que o OneJur preparou (`prepared`, para o modelo feito de um documento) marcados.
+- **A tela**: em `/biblioteca`, os modelos do escritório (com "Novo modelo", o limite, e "O OneJur escreve deste" no
+  padrão de cada uso) e os da plataforma, gerais primeiro, os de um módulo só com o módulo escolhido; o modelo da
+  plataforma diz quando é dele que o OneJur escreve, porque o escritório não tem um padrão próprio para o mesmo uso.
+  Cada modelo abre na sua página (`/biblioteca/modelos/[id]`): o do escritório se muda ali (as marcas do tipo
+  oferecidas para pôr onde está o cursor, a marca errada dita enquanto se digita, o que falta completar listado) ou se
+  tira; o da plataforma se lê e se copia para o escritório (`/biblioteca/modelos/novo?de=`), que já abre como padrão do
+  uso.
+
+Testes: pgTAP `docs/modelos_da_biblioteca.sql` (25), `modelos.test.ts` (5), as portas novas na costura.

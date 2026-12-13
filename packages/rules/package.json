@@ -22,10 +22,11 @@
     "./firm-name": "./src/firm-name.ts",
     "./referral": "./src/referral.ts",
     "./meetings": "./src/meetings.ts",
-    "./cliente-agora": "./src/cliente-agora.ts"
+    "./cliente-agora": "./src/cliente-agora.ts",
+    "./modelos": "./src/modelos.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts src/areas.test.ts src/firm-name.test.ts src/referral.test.ts src/meetings.test.ts src/cliente-agora.test.ts"
+    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts src/areas.test.ts src/firm-name.test.ts src/referral.test.ts src/meetings.test.ts src/cliente-agora.test.ts src/modelos.test.ts"
   },
   "dependencies": {
     "@onejur/fields": "0.1.0"

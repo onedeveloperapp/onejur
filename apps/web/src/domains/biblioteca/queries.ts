@@ -1,6 +1,7 @@
-// What the firm's library reads (parity IA-051, IA-054; docs/PLANO.md F5), in one read: the firm's verified sources,
-// live and retired, with who checked each and when; the platform's, general first (a module's only once a person
-// chose that module and the firm has it); and whether the reader may write (a sócio or an advogado).
+// What the firm's library reads (parity IA-051, IA-053, IA-054; docs/PLANO.md F5), in one read: the firm's verified
+// sources, live and retired, with who checked each and when, and its models, without their texts; the platform's,
+// general first (a module's only once a person chose that module and the firm has it); and whether the reader may
+// write (a sócio or an advogado). A model's text is read on its own page.
 import { read, type Claims, type Viewer } from "../../infra/db.ts";
 
 export interface LibrarySource {
@@ -28,11 +29,98 @@ export interface LibraryView {
 
 export async function readLibrary(
   claims: Claims,
-  module: string | null,
-): Promise<{ viewer: Viewer; library: LibraryView | null }> {
+  chosen: string | null,
+): Promise<{ viewer: Viewer; library: LibraryView | null; models: ModelsView | null }> {
   const { viewer, results } = await read(
     claims,
-    (tx) => [tx<{ v: LibraryView | null }[]>`select api.library_sources(${module}) as v`] as const,
+    (tx) =>
+      [
+        tx<{ v: LibraryView | null }[]>`select api.library_sources(${chosen}) as v`,
+        tx<{ v: ModelsView | null }[]>`select api.library_models(${chosen}) as v`,
+      ] as const,
   );
-  return { viewer, library: results[0][0]?.v ?? null };
+  return { viewer, library: results[0][0]?.v ?? null, models: results[1][0]?.v ?? null };
+}
+
+/** A model of the firm's, as the library lists it (without its text). */
+export interface FirmModel {
+  id: string;
+  name: string;
+  document: string;
+  proceeding_kind: string | null;
+  piece_kind: string | null;
+  piece_kind_name: string | null;
+  area_id: string | null;
+  area_name: string | null;
+  module_key: string | null;
+  problem: string | null;
+  is_default: boolean;
+  prepared: boolean;
+  from_platform: boolean;
+  updated_at: string;
+  updated_by: string | null;
+  chars: number;
+}
+
+/** A model of the platform, as the library lists it (without its text). */
+export interface PlatformModel {
+  id: string;
+  name: string;
+  document: string;
+  proceeding_kind: string | null;
+  piece_kind: string | null;
+  piece_kind_name: string | null;
+  module_key: string | null;
+  provisional: boolean;
+  is_default: boolean;
+  chars: number;
+}
+
+export interface ModelsView {
+  can_write: boolean;
+  max: number;
+  /** The module the person chose, when the firm has it; null in the general view. */
+  module: string | null;
+  module_name: string | null;
+  firm: FirmModel[];
+  platform: PlatformModel[];
+  piece_kinds: { key: string; name: string }[];
+  areas: { id: string; name: string }[];
+}
+
+/** One model with its text: the firm's own or a platform's the firm may read. */
+export interface ModelText {
+  id: string;
+  platform: boolean;
+  name: string;
+  document: string;
+  proceeding_kind: string | null;
+  piece_kind: string | null;
+  area_id: string | null;
+  module_key: string | null;
+  problem: string | null;
+  is_default: boolean;
+  prepared: boolean;
+  provisional: boolean;
+  from_platform: string | null;
+  body: string;
+  updated_at: string;
+  updated_by: string | null;
+}
+
+/** A model with its text and what its form offers, in one read; model is null when it is not the firm's to read. */
+export async function readModel(
+  claims: Claims,
+  id: string | null,
+  chosen: string | null,
+): Promise<{ viewer: Viewer; model: ModelText | null; models: ModelsView | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) =>
+      [
+        tx<{ v: ModelText | null }[]>`select api.library_model(${id}::uuid) as v`,
+        tx<{ v: ModelsView | null }[]>`select api.library_models(${chosen}) as v`,
+      ] as const,
+  );
+  return { viewer, model: results[0][0]?.v ?? null, models: results[1][0]?.v ?? null };
 }

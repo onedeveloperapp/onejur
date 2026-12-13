@@ -1764,6 +1764,36 @@ const CALLS: Record<string, Call> = {
       expect(["source_not_found", "not_allowed"]).toContain(done.code);
     },
   },
+  "biblioteca.readModel": { kind: "loader", run: (d, who) => fn(d, "biblioteca.readModel")(who, randomUUID(), null) },
+  "biblioteca.saveModel": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "biblioteca.saveModel",
+      )({
+        id: null,
+        name: "Procuração",
+        document: "procuracao",
+        proceedingKind: null,
+        pieceKind: null,
+        area: null,
+        module: null,
+        problem: null,
+        body: "[[OUTORGANTE]] nomeia [[JUIZO]] seu procurador.",
+        isDefault: false,
+        fromPlatform: null,
+      })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "model_marks" });
+    },
+  },
+  "biblioteca.removeModel": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "biblioteca.removeModel")({ id: randomUUID() })) as { ok: boolean; code?: string };
+      expect(["model_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
   "biblioteca.bibliotecaWords": none("biblioteca.bibliotecaWords", "library.title"),
   "biblioteca.bibliotecaHas": none("biblioteca.bibliotecaHas", "kind.lei"),
   "biblioteca.bibliotecaRefusal": none("biblioteca.bibliotecaRefusal", "source_exists"),

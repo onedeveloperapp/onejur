@@ -140,3 +140,9 @@ insert into ref.settings (key, value) values ('broadcasts', '{"ask": false, "sen
 on conflict (key) do nothing;
 -- The suggested answer (AT-037): the most suggestions a firm asks in an hour.
 insert into ref.settings (key, value) values ('suggestions_per_hour', '300'::jsonb) on conflict (key) do nothing;
+
+-- The models of the library (parity IA-053): how many a firm keeps, and the longest text of one.
+insert into ref.settings (key, value) values
+  ('library_max_models', '40'::jsonb),
+  ('library_max_body_chars', '150000'::jsonb)
+on conflict (key) do nothing;

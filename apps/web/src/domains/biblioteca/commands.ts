@@ -1,6 +1,7 @@
-// The commands of the firm's library (parity IA-051; docs/PLANO.md F5). A verified source is saved from the citation
+// The commands of the firm's library (parity IA-051, IA-053; docs/PLANO.md F5). A verified source is saved from the citation
 // the lawyer types, read here by the citation reader (views/source.ts), so the database stores the key and the words
 // the pieces' citations are read into and keeps no copy of the rule. A page's "use server" file calls these.
+import { checkModel } from "@onejur/rules/modelos";
 import { z } from "zod";
 import { action } from "../../infra/action.ts";
 import { DatabaseRefusal } from "../../infra/db.ts";
@@ -32,5 +33,49 @@ export const saveSource = action(
 
 export const retireSource = action(z.object({ id: z.uuid(), reason: text(500) }), async (input, { tx }) => {
   await tx`select api.legal_source_retire(${input.id}::uuid, ${input.reason})`;
+  return { id: input.id };
+});
+
+const DOCUMENTS = [
+  "peticao",
+  "peca_processo",
+  "procuracao",
+  "contrato",
+  "declaracao_residencia",
+  "declaracao_hipossuficiencia",
+] as const;
+
+/**
+ * A model of the firm's library saved by a sócio or an advogado (parity IA-053): every mark of its text one its kind
+ * takes (the rule @onejur/rules/modelos, checked here, so a typo never reaches the database), then the database's own
+ * checks of the form, the limits and one default per use.
+ */
+export const saveModel = action(
+  z.object({
+    id: z.uuid().nullable(),
+    name: text(120),
+    document: z.enum(DOCUMENTS),
+    proceedingKind: z.enum(["juizado", "comum"]).nullable(),
+    pieceKind: text(60).nullable(),
+    area: z.uuid().nullable(),
+    module: text(40).nullable(),
+    problem: text(40).nullable(),
+    body: z.string().max(200000),
+    isDefault: z.boolean(),
+    fromPlatform: z.uuid().nullable(),
+  }),
+  async (input, { tx }) => {
+    const problem = checkModel(input.document, input.body);
+    if (problem) throw new DatabaseRefusal(problem.code);
+    const [row] = await tx<{ id: string }[]>`
+      select api.model_save(${input.id}::uuid, ${input.name}, ${input.document}, ${input.proceedingKind},
+        ${input.pieceKind}, ${input.area}::uuid, ${input.module}, ${input.problem}, ${input.body}, ${input.isDefault},
+        ${input.fromPlatform}::uuid) as id`;
+    return { id: row?.id ?? "" };
+  },
+);
+
+export const removeModel = action(z.object({ id: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.model_remove(${input.id}::uuid)`;
   return { id: input.id };
 });

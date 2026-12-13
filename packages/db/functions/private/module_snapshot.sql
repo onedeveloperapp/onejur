@@ -1,7 +1,7 @@
 -- What a version of a module would hold if the operator prepared it now (parity IA-025, IA-026): the version of each
 -- AI task the module names (the text written for the module when one is in force, else the general text in force),
--- and the documents by problem and the platform's piece models, which F3 and F5 add to this function as they make
--- them. Read by admin.draft_module_version and by the console, to say what changed since the latest published.
+-- the platform's models of the module (F5), and the documents by problem, which F3 adds as it makes them. Read by
+-- admin.draft_module_version and by the console, to say what changed since the latest published.
 create or replace function private.module_snapshot(p_module text)
 returns jsonb
 language sql stable security definer set search_path = ''
@@ -20,6 +20,10 @@ as $$
       ) pv
       where m.key = p_module
     ), '{}'::jsonb),
-    'pieces', '{}'::jsonb
+    -- The module's live platform models, by id: a change of one is a new model, which a new version names.
+    'pieces', coalesce((
+      select jsonb_object_agg(r.id::text, r.name order by r.id)
+      from ref.models r where r.module_key = p_module and r.retired_at is null
+    ), '{}'::jsonb)
   )
 $$;
