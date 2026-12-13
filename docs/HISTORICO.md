@@ -3240,3 +3240,8 @@ IA-054, a parte do operador (`/admin/conteudo`, no menu "Conteúdo"):
 Testes: pgTAP `docs/conteudo_da_plataforma.sql` (11) e as portas na costura; `ops/operador.sql` confere que a leitura
 recusa quem não tem o segundo fator.
 
+Passeio de 13/12 (`f5e-viva.mjs`, 10 de 10, nenhum erro nas páginas): a operadora abre Conteúdo pelo menu do console;
+os modelos e as fontes da plataforma estão lá; um modelo novo com `[[JUIZO]]` numa declaração é dito antes de guardar;
+guardado como provisório, passa a revisto no mesmo lugar e é retirado; uma fonte é guardada pela citação e retirada
+dizendo por quê; cabe no celular. O que o passeio escreveu nas tabelas da plataforma foi apagado no fim.
+
