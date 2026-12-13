@@ -48,6 +48,16 @@ begin
       on conflict (number_id, wa_message_id) do nothing
       returning id into v_message;
       continue when not found;
+      -- The ad the conversation came from (AT-016): what the referral says of the ad, nothing of the person.
+      if jsonb_typeof(e -> 'adReferral') = 'object' then
+        update msg.conversations
+        set ad_referral = jsonb_strip_nulls(jsonb_build_object(
+              'source_type', left(e #>> '{adReferral,sourceType}', 40), 'source_id', left(e #>> '{adReferral,sourceId}', 100),
+              'source_url', left(e #>> '{adReferral,sourceUrl}', 500), 'headline', left(e #>> '{adReferral,headline}', 200),
+              'ctwa_clid', left(e #>> '{adReferral,ctwaClid}', 200))),
+            ad_at = v_at
+        where id = c.id;
+      end if;
       -- A media is fetched from the vendor and kept among the firm's files (AT-012).
       if jsonb_typeof(e -> 'media') = 'object' then
         update msg.messages set media_state = 'fetching' where id = v_message;

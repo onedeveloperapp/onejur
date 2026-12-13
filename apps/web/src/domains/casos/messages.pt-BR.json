@@ -55,6 +55,7 @@
   "step.closed": "Encerrado",
   "origin.hand": "Aberto à mão",
   "origin.conversation": "Aberto pelo {brand} na conversa",
+  "origin.ads": "Aberto pelo {brand} na conversa que veio de um anúncio",
   "origin.import": "Trazido da carteira",
   "origin.djen": "Aberto pelo {brand} pelas publicações",
   "origin.passenger": "Aberto pelo sim do cliente",

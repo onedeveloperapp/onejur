@@ -2967,3 +2967,22 @@ que o OneJur recebeu ou escreveu cada mensagem (`received_at`), e a página orde
 WhatsApp.
 
 Teste: pgTAP `msg/esperas.sql` (23).
+
+Passeio de 13/12 (`f4z-viva.mjs`, 11 de 11, nenhum erro nas páginas), para as esperas, "Esperando você" e o tempo de
+resposta: a cliente escreve e o OneJur responde, o que encerra a espera dele (fora da conta, no simulador); a sócia
+assume a conversa, a cliente escreve de novo, e a conversa aparece em "Esperando você" com a contagem 1, "Esperando
+há" e a mesma linha no sino, dela; ela responde, a espera termina, a linha sai do sino e a conversa sai da aba; o fio
+diz "O OneJur respondeu em 45 s" e "Respondido em 6 s", na ordem em que as mensagens chegaram; cabe no celular.
+
+## F4, a origem pelo anúncio (0081), 2026-12-13
+
+AT-016, a parte do anúncio (a origem Site chega com o site do escritório, F12):
+
+- **Na conversa** (`msg.conversations.ad_referral`, `ad_at`): o que a referência do anúncio de clique para o WhatsApp
+  diz do anúncio (o tipo, o id, o endereço, o título e o id do clique), nada da pessoa; fica o último anúncio.
+- **Na tela**: a linha da lista leva a etiqueta "Anúncio", e a ficha do contato diz "Chegou pelo anúncio ... em ...".
+- **O caso** que o OneJur abre dessa conversa tem a origem `ads` ("Aberto pelo OneJur na conversa que veio de um
+  anúncio"); quem disse quem indicou entra com a indicação, depois.
+- As esperas também ficam fora da conta num escritório marcado como de teste.
+
+Testes: pgTAP `msg/origem_do_anuncio.sql` (8).

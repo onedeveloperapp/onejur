@@ -107,7 +107,7 @@ export interface CaseTop {
   area: string | null;
   module_key: string | null;
   case_type: string | null;
-  origin: "hand" | "conversation" | "import" | "djen" | "passenger" | "agency";
+  origin: "hand" | "conversation" | "ads" | "import" | "djen" | "passenger" | "agency";
   stage: CaseStage;
   stage_since: string;
   responsible_id: string | null;

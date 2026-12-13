@@ -152,6 +152,13 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
       </div>
       <details className="border-grey-100 rounded-lg border px-3 py-2 text-sm">
         <summary className="text-text-primary cursor-pointer font-semibold">{t("contact.title")}</summary>
+        {thread.ad ? (
+          <p className="text-text-secondary-dark m-0 mt-2">
+            {thread.ad.headline
+              ? t("contact.ad_named", { headline: thread.ad.headline, day: day(thread.ad.at) })
+              : t("contact.ad", { day: day(thread.ad.at) })}
+          </p>
+        ) : null}
         {thread.contact ? (
           <div className="mt-2 flex flex-col gap-2">
             <span className="text-text-secondary-dark">
@@ -467,6 +474,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                         </span>
                       ) : null}
                       {row.area ? <Chip>{row.area}</Chip> : null}
+                      {row.from_ad ? <Chip>{t("inbox.from_ad")}</Chip> : null}
                       {row.unread > 0 ? (
                         <Chip tone="primary">
                           {row.unread === 1 ? t("inbox.unread_one") : t("inbox.unread", { count: row.unread })}

@@ -57,6 +57,8 @@ export interface ConversationRow {
   waits_since: string | null;
   /** The area of the person's latest case. */
   area: string | null;
+  /** Whether the conversation came from an ad (AT-016). */
+  from_ad: boolean;
   total: string;
 }
 
@@ -118,6 +120,8 @@ export interface Thread {
     since: string;
     cases: { id: string; number: number; stage: string; area: string | null; lawyer: string | null }[];
   } | null;
+  /** The ad the conversation came from (AT-016): its title and kind, and when. */
+  ad: { headline: string | null; source_type: string | null; at: string } | null;
   /** The messages for later that wait or could not go out (AT-050). */
   scheduled: {
     id: string;

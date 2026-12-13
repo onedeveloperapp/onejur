@@ -91,7 +91,9 @@ begin
       select coalesce(max(k.number), 0) + 1 into v_number from cases.cases k where k.org_id = c.org_id;
       insert into cases.cases (org_id, number, area_id, module_key, area_script_id, case_type, origin, stage, note, is_test)
       values (c.org_id, v_number, v_area, v_module, v_script,
-              nullif(left(btrim(coalesce(p_result #>> '{open_case,case_type}', '')), 80), ''), 'conversation', 'documents',
+              nullif(left(btrim(coalesce(p_result #>> '{open_case,case_type}', '')), 80), ''),
+              -- A conversation that came from an ad opens a case of origin ads (AT-016).
+              case when c.ad_referral is not null then 'ads' else 'conversation' end, 'documents',
               nullif(left(btrim(coalesce(p_result #>> '{open_case,summary}', '')), 2000), ''),
               exists (select 1 from core.firm_entitlements e where e.org_id = c.org_id and e.test_since is not null))
       returning id into v_case;
@@ -101,9 +103,10 @@ begin
       perform private.case_needs_write(v_case);
       update msg.conversations set person_id = v_person, updated_at = now() where id = c.id;
       perform private.record_event('case', v_case::text, c.org_id, 'case.opened',
-        jsonb_build_object('origin', 'conversation'));
+        jsonb_build_object('origin', case when c.ad_referral is not null then 'ads' else 'conversation' end));
       perform private.record_audit('cases.case_opened_by_one', c.org_id, 'case', v_case::text,
-        jsonb_build_object('number', v_number, 'origin', 'conversation'));
+        jsonb_build_object('number', v_number,
+                           'origin', case when c.ad_referral is not null then 'ads' else 'conversation' end));
       v_opened := true;
       -- The client's link, sent in the answer.
       if nullif(p_origin, '') is not null then

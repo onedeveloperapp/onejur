@@ -39,6 +39,9 @@ as $$
                                      left join core.firm_areas a on a.id = k.area_id
                                      where x.person_id = p2.id), '[]'::jsonb))
                 from core.people p2 where p2.id = c.person_id),
+    -- The ad the conversation came from (AT-016): its title and kind, and when.
+    'ad', case when c.ad_referral is not null then jsonb_build_object(
+            'headline', c.ad_referral ->> 'headline', 'source_type', c.ad_referral ->> 'source_type', 'at', c.ad_at) end,
     -- The messages for later of the conversation that wait or could not go out (AT-050), whose, and whether the
     -- reader wrote them.
     'scheduled', coalesce((select jsonb_agg(jsonb_build_object(
