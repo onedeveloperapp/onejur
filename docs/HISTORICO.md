@@ -2860,3 +2860,27 @@ a cliente escreve; a sócia abre a conversa e pede uma sugestão, que entra no c
 seguinte espera ao lado e o que foi escrito fica; ela deixa uma mensagem para amanhã às 9h, que aparece acima do campo
 com quem a deixou, e a desmarca; uma cuja hora chegou depois das 24 horas não sai, diz o porquê e abre a linha de
 atenção dela, que fecha quando ela a deixa de lado; uma cuja hora chegou dentro da janela sai para a cliente.
+
+## F4, as perguntas do relato pela conversa (0079), 2026-12-13
+
+AT-043, a parte das perguntas do que falta no relato, e o que faltava de CA-032 (a pergunta na conversa; 4.5, linha
+18): as perguntas de uma rodada vão também pela conversa, uma de cada vez, a quem do caso escreveu nas últimas 24 horas.
+
+- **Quando** (`msg.question`, raia de envio, por evento): quando a rodada é feita, quando o pedido de documentos ou a
+  conferência dos dados deixam de segurar a conversa, e quando o cliente que deve respostas escreve; nesse caso, a
+  pergunta vem antes do turno (uma coisa de cada vez, AT-045).
+- **A pergunta** (`private.questions_owed`, `worker.question_target`, `worker.question_write`): a primeira diz quantas
+  são; cada uma vai sozinha e fica como a que o próximo texto responde. Nada é perguntado por cima de um documento
+  pedido ou de um passo da conferência, fora das 24 horas, com uma pessoa segurando a conversa ou depois do SAIR.
+- **A resposta** (`private.question_said`): o texto seguinte do cliente é a resposta, guardada como a do link, com o
+  canal e a mensagem que respondeu (`cases.answers.channel`, `message_id`), e a rodada completa faz a ordem dos fatos
+  ser escrita de novo. Um áudio ou uma foto no lugar faz a pergunta voltar pedindo uma mensagem escrita; um turno
+  começado antes não escreve por cima.
+- **O aviso das perguntas** (`notice.case_questions`) não sai enquanto o cliente pode ser escrito na própria conversa;
+  fechada a janela com perguntas abertas, ele sai pelo modelo.
+- **No caso**, cada resposta diz se veio pelo link, pela conversa ou pelo escritório.
+
+Falta de AT-043 o que ainda não existe no OneJur: a justiça gratuita (CA-074, F3), a vara cível (F13) e os fatos da
+peça (F5).
+
+Testes: pgTAP `msg/perguntas_na_conversa.sql` (15), `questions.test.ts` (5).

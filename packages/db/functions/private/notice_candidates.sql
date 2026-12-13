@@ -56,7 +56,12 @@ as $$
   select distinct on (o.kind, o.occurrence, o.person_id)
          o.kind, o.occurrence, o.person_id, o.first_name, o.wa_id, o.uf, o.due_at, o.params
   from owed o
-  where not exists (select 1 from ops.outbound_notices s
+  -- The questions are asked in the conversation itself while the client may be written to there (AT-043).
+  where not (o.kind = 'notice.case_questions' and o.wa_id is not null
+             and exists (select 1 from msg.conversations v join cases.cases k on k.id = p_case and v.org_id = k.org_id
+                         where v.wa_id = o.wa_id and v.holder <> 'person'
+                           and v.last_inbound_at > now() - interval '24 hours'))
+    and not exists (select 1 from ops.outbound_notices s
                     where s.kind = o.kind and s.subject_type = 'case' and s.subject_id = p_case::text
                       and s.recipient = o.person_id::text and s.occurrence = o.occurrence)
   order by o.kind, o.occurrence, o.person_id

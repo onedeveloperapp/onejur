@@ -125,3 +125,6 @@ grant execute on function worker.suggest_target(uuid), worker.suggest_done(uuid,
 grant select on msg.scheduled_messages to authenticated;
 grant execute on function api.message_schedule(uuid, text, timestamptz), api.message_schedule_end(uuid) to authenticated;
 grant execute on function worker.scheduled_send(uuid), worker.reconcile_send_scheduled() to app_worker;
+-- The questions about the client's account in the conversation (AT-043).
+grant execute on function worker.question_target(uuid), worker.question_write(uuid, text, uuid), worker.reconcile_question()
+  to app_worker;

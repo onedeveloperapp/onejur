@@ -9,6 +9,7 @@ import type { Handler } from "../../../infra/worker/types.ts";
 import { meetingReminder, meetingWord } from "./meeting.ts";
 import { clientLink } from "./link.ts";
 import { dataCheck } from "./data-check.ts";
+import { askQuestion } from "./questions.ts";
 import { attendantTest } from "./attendant-test.ts";
 import { suggest } from "./suggest.ts";
 import { sendScheduled } from "./scheduled.ts";
@@ -36,6 +37,7 @@ export const handlers: Record<string, Handler> = {
   "msg.fetch_media": fetchMedia,
   "msg.paper_ask": paperAsk,
   "msg.data_check": dataCheck,
+  "msg.question": askQuestion,
   "msg.attendant_test": attendantTest,
   "msg.suggest": suggest,
   "msg.send_scheduled": sendScheduled,

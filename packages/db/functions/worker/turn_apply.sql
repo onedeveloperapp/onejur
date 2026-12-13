@@ -42,6 +42,11 @@ begin
   if exists (select 1 from msg.conversation_flow w where w.conversation_id = c.id and w.chat_step is not null) then
     return jsonb_build_object('done', 'in_check');
   end if;
+  -- So does a question about the client's account still waiting for its answer (AT-043).
+  if exists (select 1 from msg.conversation_flow w join private.questions_owed(c.id) o on o.answer_id = w.question_asked
+             where w.conversation_id = c.id) then
+    return jsonb_build_object('done', 'in_questions');
+  end if;
   insert into msg.conversation_flow (conversation_id, org_id, seen_until, turns, last_turn_at, path)
   values (c.id, c.org_id, nullif(p_result ->> 'seen_until', '')::timestamptz, 1, now(), p_result ->> 'path')
   on conflict (conversation_id) do update

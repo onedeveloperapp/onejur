@@ -26,6 +26,11 @@ begin
     end loop;
     -- The questions are told to the client (parity AT-058).
     perform private.enqueue('msg.client_notice', o.case_id::text, o.org_id, '{}'::jsonb, now());
+    -- And asked in the conversation of whoever of the case wrote in the last 24 hours, one at a time (AT-043).
+    perform private.enqueue('msg.question', v.id::text, o.org_id, '{}'::jsonb, now() + interval '5 seconds')
+    from msg.conversations v
+    where v.org_id = o.org_id and v.last_inbound_at > now() - interval '24 hours'
+      and v.person_id in (select x.person_id from cases.parties x where x.case_id = o.case_id);
   end if;
   perform private.account_attention(p_case);
 end

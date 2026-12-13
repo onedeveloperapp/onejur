@@ -28,7 +28,7 @@ as $$
               from cases.account_order o where o.case_id = c.id),
     'answers', coalesce((select jsonb_agg(jsonb_build_object(
                  'id', n.id, 'round', n.round, 'code', n.code, 'question', n.question, 'answer', n.answer,
-                 'answered_by', n.answered_by, 'answered_at', n.answered_at)
+                 'answered_by', n.answered_by, 'answered_at', n.answered_at, 'channel', n.channel)
                  order by n.round, n.created_at)
                from cases.answers n where n.case_id = c.id), '[]'::jsonb))
   from core.memberships m

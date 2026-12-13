@@ -196,7 +196,11 @@ function Order({ caseId, data }: { caseId: string; data: CaseAccounts }) {
                   <>
                     <span className="text-text-secondary-dark whitespace-pre-line">{answer.answer}</span>
                     <span className="text-text-muted text-xs">
-                      {answer.answered_by === "firm" ? t("case.order.by_firm_answer") : t("case.order.by_client")}
+                      {answer.answered_by === "firm"
+                        ? t("case.order.by_firm_answer")
+                        : answer.channel === "whatsapp"
+                          ? t("case.order.by_client_chat")
+                          : t("case.order.by_client")}
                     </span>
                   </>
                 ) : (

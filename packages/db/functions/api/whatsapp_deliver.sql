@@ -82,6 +82,21 @@ begin
       elsif e ->> 'kind' = 'text' and private.paper_not_have(c.id, e ->> 'body') then
         -- "Não tenho" to a document the client may not have: the case goes on without it, and the next is asked.
         null;
+      elsif e ->> 'kind' = 'text' and private.question_said(c.id, v_message, e ->> 'body') then
+        -- An answer to the question OneJur asked about the client's account: kept, and the next asked (AT-043).
+        null;
+      elsif c.holder <> 'person' and exists (select 1 from msg.conversation_flow w
+                                             join private.questions_owed(c.id) o on o.answer_id = w.question_asked
+                                             where w.conversation_id = c.id) then
+        -- Something other than a text while a question waits: the question asked again, to be answered in words.
+        perform private.enqueue('msg.question', c.id::text, n.org_id, jsonb_build_object('again', true),
+                                now() + interval '3 seconds');
+      elsif e ->> 'kind' = 'text' and c.holder <> 'person' and c.person_id is not null
+            and not exists (select 1 from msg.conversation_flow w where w.conversation_id = c.id
+                            and (w.paper_asked is not null or w.chat_step is not null))
+            and exists (select 1 from private.questions_owed(c.id)) then
+        -- A client who owes answers about their account and writes: one thing at a time, the question first (AT-045).
+        perform private.enqueue('msg.question', c.id::text, n.org_id, '{}'::jsonb, now() + interval '3 seconds');
       else
         perform private.turn_due(c.id);
         -- A client who writes wakes the links of their cases still owed (AT-047), a moment after the turn's answer.

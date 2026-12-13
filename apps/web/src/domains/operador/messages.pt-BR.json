@@ -831,6 +831,7 @@
   "job.msg.fetch_media": "Buscar e guardar um arquivo que o cliente mandou pelo WhatsApp",
   "job.msg.paper_ask": "Pedir ao cliente o próximo documento pela conversa",
   "job.msg.data_check": "Conferir com o cliente os dados dele pela conversa",
+  "job.msg.question": "Perguntar ao cliente pela conversa o que falta no relato",
   "job.msg.attendant_test": "Responder no celular de teste do atendente",
   "job.msg.suggest": "Sugerir uma resposta numa conversa",
   "job.msg.send_scheduled": "Enviar uma mensagem deixada para depois"

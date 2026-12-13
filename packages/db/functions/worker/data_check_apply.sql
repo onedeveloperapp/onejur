@@ -54,6 +54,10 @@ begin
     where id = c.id;
     perform private.enqueue('msg.send', v_message::text, c.org_id, '{}'::jsonb, now());
   end if;
+  -- The check ended with nothing for the team: the questions about the account may come (AT-043).
+  if v_team is null and jsonb_typeof(p_result -> 'step') is distinct from 'object' then
+    perform private.enqueue('msg.question', c.id::text, c.org_id, '{}'::jsonb, now() + interval '5 seconds');
+  end if;
   if v_team is not null then
     update msg.conversation_flow
     set waits_team_since = coalesce(waits_team_since, now()), waits_reason = v_team, chat_step = null

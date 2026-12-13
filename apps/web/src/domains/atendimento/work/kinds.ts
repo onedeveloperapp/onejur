@@ -129,6 +129,18 @@ export const kinds: readonly KindDeclaration[] = [
     backoffSeconds: [20, 60],
   },
   {
+    // The questions about what the client's account lacks, asked in the conversation one at a time (parity AT-043;
+    // docs/PLANO.md 4.5, line 18): woken when a round is made, when a document asked or the check of the data stops
+    // holding the conversation, and when the client writes or answers. Keyed by the conversation.
+    kind: "msg.question",
+    lane: "send",
+    trigger: "E",
+    reconciler: "worker.reconcile_question",
+    leaseSeconds: 45,
+    maxAttempts: 3,
+    backoffSeconds: [20, 60],
+  },
+  {
     // The attendant's test phone (parity AT-038): the answer the attendant would give to what a person of the firm
     // wrote, with the firm's AI, while they wait; nothing else is written. Keyed by the test conversation.
     kind: "msg.attendant_test",

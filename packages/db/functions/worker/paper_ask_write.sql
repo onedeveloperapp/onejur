@@ -32,6 +32,8 @@ begin
   -- Nothing more asked: the check of the client's data may begin (AT-042).
   if p_need is null then
     perform private.enqueue('msg.data_check', c.id::text, c.org_id, '{}'::jsonb, now() + interval '30 seconds');
+    -- And the questions about the account, once the check does not hold the conversation (AT-043).
+    perform private.enqueue('msg.question', c.id::text, c.org_id, '{}'::jsonb, now() + interval '45 seconds');
   end if;
   return true;
 end

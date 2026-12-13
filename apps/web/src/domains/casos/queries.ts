@@ -726,6 +726,7 @@ export interface CaseAccounts {
     question: string;
     answer: string | null;
     answered_by: "client" | "firm" | null;
+    channel: "link" | "whatsapp" | "firm" | null;
   }[];
 }
 

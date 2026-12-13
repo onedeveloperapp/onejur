@@ -20,6 +20,7 @@ begin
   end if;
   update cases.answers
   set answer = v_text, answered_by = p_by, answered_at = now(),
+      channel = case when p_by = 'firm' then 'firm' else 'link' end,
       answered_person = case when p_by = 'firm' then auth.uid() end
   where id = n.id;
   perform private.record_event('case', p_case::text, n.org_id, 'case.question_answered',
