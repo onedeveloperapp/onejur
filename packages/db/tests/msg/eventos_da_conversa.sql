@@ -1,7 +1,7 @@
 -- What OneJur and the team did in a conversation, in its thread (docs/PLANO.md F4; parity AT-049), with two firms: a
 -- case opened from it, the team called with why, a person taking it and giving it back, each a line with who; the
 -- thread reads them; nothing crosses firms.
-select plan(11);
+select plan(13);
 
 select tests.two_firms();
 select tests.keep('person_c', tests.person('pessoa.c'));
@@ -52,6 +52,16 @@ select results_eq($$ select holder, held_by from msg.conversations where id = te
 select results_eq($$ select body, mentions from msg.notes where conversation_id = tests.id('conv') $$,
   $$ values ('Ela quer falar do contrato de novo.', array[tests.id('person_c')]) $$,
   'the note stays, citing the colleague');
+select tests.sign_out();
+select api.whatsapp_deliver('simulator', jsonb_build_array(jsonb_build_object(
+  'type', 'message', 'phoneNumberId', 'sim-aaaaaaaa', 'from', '5562999990001', 'providerMessageId', 'wamid.9',
+  'kind', 'text', 'body', 'Alguém pode me ajudar?')));
+select tests.sign_in(tests.id('person_a'));
+select is((api.conversations_counts() ->> 'equipe')::int, 0,
+  '"Esperando você" does not count for who passed it');
+select tests.sign_out();
+select tests.sign_in(tests.id('person_c'));
+select is((api.conversations_counts() ->> 'equipe')::int, 1, 'it waits for the colleague, as their bell says');
 select tests.sign_out();
 select results_eq($$ select (select count(*)::int from ops.entity_events where kind = 'conversation.passed'),
                             (select count(*)::int from msg.notifications where user_id = tests.id('person_c')

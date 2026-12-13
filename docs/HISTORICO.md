@@ -3049,3 +3049,13 @@ o fio diz "Helena passou a conversa para Bruno", o colega recebe "Helena passou 
 navegador, e a espera do cliente passa a ser dele. Nunca para si mesmo nem para quem não é do escritório.
 
 Testes: pgTAP `msg/eventos_da_conversa.sql` (11), a porta nova na costura.
+
+Passeio de 13/12 (`f4ps-viva.mjs`, 9 de 9, nenhum erro nas páginas): a sócia passa ao advogado uma conversa que estava
+com o OneJur, com uma nota; a tela diz "A conversa está com Bruno Lima Exemplo agora."; o fio mostra a nota e
+"Helena Prado Exemplo passou a conversa para Bruno Lima Exemplo"; o cabeçalho diz com quem está; ele acha o aviso no
+sino e a conversa em "Comigo"; cabe no celular.
+
+O passeio achou um defeito: a aba "Esperando você" contava as linhas do escritório, e a sócia via 1 na aba depois de
+passar a conversa, enquanto o sino dela, que mostra só o que é dela ou de ninguém em particular, não mostrava nada. A
+aba passa a seguir a mesma regra do sino (`private.team_owes` com a de `api.my_attention`): o que espera o colega conta
+para ele. Teste: pgTAP `msg/eventos_da_conversa.sql` (13).
