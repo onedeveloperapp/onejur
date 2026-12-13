@@ -69,8 +69,6 @@
   "models.provisional": "Versão provisória",
   "models.changed_by": "Mudado por {name} em {day}",
   "models.changed_on": "Mudado em {day}",
-  "models.open": "Abrir",
-  "models.see": "Ver o texto",
   "models.copy": "Copiar para o escritório",
   "models.limit": "O escritório chegou aos {max} modelos. Tire um para guardar outro.",
   "models.back": "Biblioteca",
