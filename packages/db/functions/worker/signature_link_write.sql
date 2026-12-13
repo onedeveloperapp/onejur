@@ -20,8 +20,9 @@ begin
       continue;
     end if;
     select * into v_conv from msg.conversations x where x.id = o.conversation_id for update;
-    insert into msg.messages (org_id, conversation_id, number_id, direction, kind, body, state, author)
-    values (v_conv.org_id, v_conv.id, v_conv.number_id, 'out', 'text', v_body, 'queued', 'onejur')
+    -- A notice: the signing link goes when it comes due, and answers nobody (AT-052).
+    insert into msg.messages (org_id, conversation_id, number_id, direction, kind, body, state, author, reply)
+    values (v_conv.org_id, v_conv.id, v_conv.number_id, 'out', 'text', v_body, 'queued', 'onejur', false)
     returning id into v_message;
     update msg.conversations
     set last_message_at = now(), last_preview = left(v_body, 200), last_direction = 'out', updated_at = now()

@@ -37,8 +37,9 @@ begin
     perform private.record_event('case', c.id::text, c.org_id, 'case.link_sent',
       jsonb_build_object('link', v_link, 'how', 'whatsapp'));
     v_body := btrim(i ->> 'body') || ' ' || rtrim(p_origin, '/') || '/c/' || v_token;
-    insert into msg.messages (org_id, conversation_id, number_id, direction, kind, body, state, author)
-    values (c.org_id, v_conv.id, v_conv.number_id, 'out', 'text', left(v_body, 4096), 'queued', 'onejur')
+    -- A notice: the link goes when it comes due, and answers nobody (AT-052).
+    insert into msg.messages (org_id, conversation_id, number_id, direction, kind, body, state, author, reply)
+    values (c.org_id, v_conv.id, v_conv.number_id, 'out', 'text', left(v_body, 4096), 'queued', 'onejur', false)
     returning id into v_message;
     update msg.conversations
     set last_message_at = now(), last_preview = left(v_body, 200), last_direction = 'out', updated_at = now()

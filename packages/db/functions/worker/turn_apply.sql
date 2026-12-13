@@ -280,6 +280,12 @@ begin
     left join core.people p on p.id = c.person_id
     where c.person_id is not null;
   end if;
+  -- OneJur read the client and chose not to answer, nor call anyone: the wait is dropped, never counted (AT-052).
+  if v_reply is null and v_team is null and jsonb_typeof(v_meet) is distinct from 'object'
+     and jsonb_typeof(p_result -> 'open_case') is distinct from 'object'
+     and jsonb_typeof(p_result -> 'refer') is distinct from 'object' then
+    perform private.wait_drop(c.id, 'not_answered', 'onejur');
+  end if;
   return jsonb_build_object('done', 'applied', 'case', v_case, 'message', v_message);
 end
 $$;

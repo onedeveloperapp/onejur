@@ -38,6 +38,12 @@ export const handlers: Record<string, Handler> = {
   "msg.paper_ask": paperAsk,
   "msg.data_check": dataCheck,
   "msg.question": askQuestion,
+  "msg.wait_window":
+    async ({ job, log }) =>
+    async (tx) => {
+      const [row] = await tx<{ dropped: boolean }[]>`select worker.wait_window(${job.key}::uuid) as dropped`;
+      log("wait_window", { dropped: row?.dropped === true });
+    },
   "msg.attendant_test": attendantTest,
   "msg.suggest": suggest,
   "msg.send_scheduled": sendScheduled,

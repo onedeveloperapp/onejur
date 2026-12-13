@@ -141,6 +141,17 @@ export const kinds: readonly KindDeclaration[] = [
     backoffSeconds: [20, 60],
   },
   {
+    // A client's wait OneJur held past the 24 hours in which it may write, dropped and never counted (parity AT-052):
+    // due at the instant the wait opened plus 24 hours. Keyed by the wait.
+    kind: "msg.wait_window",
+    lane: "core",
+    trigger: "I",
+    reconciler: "worker.reconcile_wait_window",
+    leaseSeconds: 30,
+    maxAttempts: 3,
+    backoffSeconds: [60, 300],
+  },
+  {
     // The attendant's test phone (parity AT-038): the answer the attendant would give to what a person of the firm
     // wrote, with the firm's AI, while they wait; nothing else is written. Keyed by the test conversation.
     kind: "msg.attendant_test",

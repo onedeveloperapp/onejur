@@ -128,3 +128,6 @@ grant execute on function worker.scheduled_send(uuid), worker.reconcile_send_sch
 -- The questions about the client's account in the conversation (AT-043).
 grant execute on function worker.question_target(uuid), worker.question_write(uuid, text, uuid), worker.reconcile_question()
   to app_worker;
+-- The client's waits (AT-052): read by the firm's people; written only by the rules of the triggers.
+grant select on msg.waits to authenticated;
+grant execute on function worker.wait_window(uuid), worker.reconcile_wait_window() to app_worker;

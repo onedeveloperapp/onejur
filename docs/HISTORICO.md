@@ -2914,3 +2914,31 @@ o link dele mostra.
 - A audiência e os andamentos entram quando F6 os gravar.
 
 Testes: pgTAP `msg/como_esta_o_processo.sql` (9), `cliente-agora.test.ts` (5), `course.test.ts` (3).
+
+Passeio de 13/12 (`f4y-viva.mjs`, 8 de 8, nenhum erro nas páginas): um caso com a advogada responsável e um processo
+de 2099; o link da cliente diz "Advogado responsável: Helena Prado Exemplo" e o processo, com o tribunal, a comarca, a
+vara e "Distribuído em 10/02/2099"; cabe no celular; a cliente pergunta pelo WhatsApp do número que cadastrou, o turno
+lê o que o link dela mostra e responde; a conversa chama uma pessoa e a advogada acha no sino "Joana, do caso 7,
+espera uma resposta na conversa".
+
+## F4, as esperas do cliente (0080), 2026-12-13
+
+AT-052, a parte que guarda (4.2, `msg.waits`): quanto tempo o cliente espera uma resposta e quem respondeu. A leitura
+das medianas e do que espera agora é do Hoje (F7).
+
+- **Resposta ou aviso** (`msg.messages.reply`, `private.messages_reply`): o que o escritório escreve na própria
+  conversa responde (as palavras do OneJur no turno e nos seus passos, a mensagem de uma pessoa, o celular do
+  escritório); o que um trabalho manda sozinho é aviso e não responde ninguém (os avisos do processo, o link e o link de
+  assinatura quando vencem, o lembrete da reunião).
+- **A espera** (`msg.waits`, gatilhos `messages_waits`, `conversations_waits`, `flow_waits`, `stops_waits`): começa na
+  mensagem mais antiga do cliente sem resposta, ou quando o OneJur chama uma pessoa sem nada por responder; uma por
+  conversa; do OneJur enquanto ele segura a conversa, da equipe quando uma pessoa ou o celular seguram ou quando o
+  OneJur chama alguém. Termina na primeira resposta de quem segura: a de uma pessoa também encerra a do OneJur, a do
+  OneJur nunca encerra a da equipe.
+- **Descartada, nunca contada**: quando o OneJur leu e preferiu não responder nem chamar ninguém, quando o chamado foi
+  devolvido ao OneJur antes de alguém responder, quando o cliente pediu para parar, e quando o OneJur a segurou além
+  das 24 horas (`msg.wait_window`, no instante guardado, com a rede da hora).
+- **Fora da conta**: os números do simulador e as conversas com o próprio escritório (o WhatsApp de uma pessoa da
+  equipe, o número do escritório). O tempo é do escritório, nunca de uma pessoa, e corrido até a D16.
+
+Testes: pgTAP `msg/esperas.sql` (18).

@@ -23,8 +23,9 @@ begin
   if char_length(v_body) between 1 and 4096 and c.last_inbound_at > now() - interval '24 hours'
      and not exists (select 1 from msg.stops s where s.org_id = c.org_id and s.wa_id = c.wa_id)
      and exists (select 1 from msg.numbers n where n.id = c.number_id and n.state = 'active') then
-    insert into msg.messages (org_id, conversation_id, number_id, direction, kind, body, state, author)
-    values (c.org_id, c.id, c.number_id, 'out', 'text', v_body, 'queued', 'onejur')
+    -- A reminder is a notice and answers nobody; the other words answer the client (AT-052).
+    insert into msg.messages (org_id, conversation_id, number_id, direction, kind, body, state, author, reply)
+    values (c.org_id, c.id, c.number_id, 'out', 'text', v_body, 'queued', 'onejur', p_what <> 'reminder')
     returning id into v_message;
     update msg.conversations
     set last_message_at = now(), last_preview = left(v_body, 200), last_direction = 'out', updated_at = now()
