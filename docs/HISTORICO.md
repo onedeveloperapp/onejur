@@ -3334,3 +3334,12 @@ escrita, que espera um dado para ser emitida, que está sendo emitida, ou que o 
 
 Testes: `caso.test.ts` (52, três casos novos).
 
+## F5, as petições parecidas de outros casos, 2026-12-13
+
+IA-035, a parte da semelhança: cada versão guarda na leitura a assinatura do texto (MinHash de cinco palavras, de
+`@onejur/knowledge`), e `api.piece_alike` compara a versão atual com a última versão de cada peça do escritório em
+outros casos: até três, a partir de 30%, com o caso e a porcentagem. O cartão Peças as mostra com o caminho do outro
+caso e, a partir de 80%, pede para conferir se nada daquele caso ficou na petição. Nada é decidido por isso.
+
+Testes: pgTAP `cases/peca.sql` (24).
+

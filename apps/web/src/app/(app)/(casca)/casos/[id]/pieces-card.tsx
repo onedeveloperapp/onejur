@@ -192,6 +192,19 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
               ))}
             </div>
           ) : null}
+          {(piece.alike ?? []).length > 0 ? (
+            <div className="flex flex-col gap-1 text-sm">
+              <span className="text-text-muted text-xs">{t("piece.alike")}</span>
+              {(piece.alike ?? []).map((other) => (
+                <span key={other.piece} className="flex flex-wrap items-center gap-2">
+                  <Link href={`/casos/${other.case_id}#pecas`} className="text-primary font-semibold">
+                    {t("piece.alike_case", { number: other.case_number, percent: other.percent })}
+                  </Link>
+                  {other.percent >= 80 ? <Chip tone="warning">{t("piece.alike_high")}</Chip> : null}
+                </span>
+              ))}
+            </div>
+          ) : null}
           {covered.length > 0 ? (
             <span className="text-text-muted text-xs">
               {t("piece.covered", { sources: covered.map((c) => c.label).join("; ") })}

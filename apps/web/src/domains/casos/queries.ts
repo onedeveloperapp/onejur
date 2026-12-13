@@ -827,6 +827,8 @@ export interface CasePiece {
   file: { name: string; bucket: string; path: string } | null;
   issued_at: string | null;
   updated_at: string;
+  /** The firm's pieces most like this one in other cases. */
+  alike?: PieceAlike[];
   current: {
     number: number;
     body: string;
@@ -855,7 +857,24 @@ export interface CasePieces {
 export async function readCasePieces(claims: Claims, id: string): Promise<CasePieces | null> {
   const { results } = await read(
     claims,
-    (tx) => [tx<{ v: CasePieces | null }[]>`select api.case_pieces(${id}::uuid) as v`] as const,
+    (tx) =>
+      [
+        tx<{ v: CasePieces | null }[]>`select api.case_pieces(${id}::uuid) as v`,
+        // The firm's pieces most like each one of the case, in its other cases (IA-035).
+        tx<{ id: string; alike: PieceAlike[] }[]>`
+          select p.id, api.piece_alike(p.id) as alike from lawsuits.pieces p where p.case_id = ${id}::uuid`,
+      ] as const,
   );
-  return results[0][0]?.v ?? null;
+  const view = results[0][0]?.v ?? null;
+  if (!view) return null;
+  const alike = new Map(results[1].map((row) => [row.id, row.alike]));
+  return { ...view, pieces: view.pieces.map((piece) => ({ ...piece, alike: alike.get(piece.id) ?? [] })) };
+}
+
+/** A piece of another case of the firm like this one, by how much (IA-035). */
+export interface PieceAlike {
+  piece: string;
+  case_id: string;
+  case_number: number;
+  percent: number;
 }

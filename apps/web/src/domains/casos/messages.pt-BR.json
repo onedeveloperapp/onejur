@@ -1047,5 +1047,8 @@
   "line.piece_failed": "O {brand} não escreveu a petição. Veja por quê e peça de novo.",
   "line.piece_issue_missing": "A petição aprovada espera um dado do processo para ser emitida.",
   "line.piece_issuing": "O {brand} está emitindo a petição no papel do escritório.",
-  "line.filing_next": "A petição está emitida. O protocolo vem a seguir."
+  "line.filing_next": "A petição está emitida. O protocolo vem a seguir.",
+  "piece.alike": "Parecidas com petições de outros casos do escritório",
+  "piece.alike_case": "Caso {number}, {percent}% parecida",
+  "piece.alike_high": "Confira se nada daquele caso ficou aqui"
 }

@@ -4,7 +4,7 @@
 -- the firm lets it and its issue asked; one the gate holds waits for a lawyer; a lawyer approves once, on the version
 -- and hash they read, never a blocked one; asks a new version; writes one by hand; an issue that lacks a fact waits;
 -- with no model of that use the piece fails saying why; nothing crosses firms.
-select plan(22);
+select plan(24);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, name, source) values (tests.id('firm_a'), 'Consumidor', 'person');
@@ -91,3 +91,27 @@ select tests.sign_out();
 select tests.sign_in(tests.id('person_b'));
 select is(api.case_pieces(tests.id('case_a')), null, 'another firm reads nothing of it');
 select tests.sign_out();
+
+-- The firm's pieces most like a piece, in its other cases (IA-035): by the signature kept in each version's reading.
+insert into cases.cases (org_id, number, origin, opened_by) values (tests.id('firm_a'), 99, 'hand', tests.id('person_a'))
+returning tests.keep('case_2', id);
+insert into lawsuits.lawsuits (org_id, case_id, court, origin, status)
+values (tests.id('firm_a'), tests.id('case_2'), 'TJGO', 'plan', 'planned') returning tests.keep('lawsuit_2', id);
+insert into lawsuits.pieces (org_id, case_id, lawsuit_id, status, version)
+values (tests.id('firm_a'), tests.id('case_2'), tests.id('lawsuit_2'), 'review', 1) returning tests.keep('piece_2', id);
+insert into lawsuits.piece_versions (piece_id, org_id, number, body, author, reading, hash)
+values (tests.id('piece_2'), tests.id('firm_a'), 1, 'Outro texto.', 'onejur',
+  jsonb_build_object('blockers', '[]'::jsonb, 'signature', (select jsonb_agg(case when g <= 100 then g else -g end)
+                                                            from generate_series(1, 128) g)), repeat('d', 64));
+update lawsuits.piece_versions set reading = reading || jsonb_build_object('signature',
+  (select jsonb_agg(g) from generate_series(1, 128) g))
+where piece_id = tests.id('piece') and number = (select version from lawsuits.pieces where id = tests.id('piece'));
+select tests.sign_in(tests.id('person_a'));
+select results_eq(format($$ select (a ->> 'case_number')::int, (a ->> 'percent')::int
+                            from jsonb_array_elements(api.piece_alike(%L)) a $$, tests.id('piece')),
+  $$ values (99, 78) $$, 'the firm''s piece of another case, 78 per cent alike');
+select tests.sign_out();
+select tests.sign_in(tests.id('person_b'));
+select is(api.piece_alike(tests.id('piece')), '[]'::jsonb, 'never another firm''s');
+select tests.sign_out();
+
