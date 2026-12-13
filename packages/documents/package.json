@@ -17,10 +17,11 @@
     "./docx-text": "./src/docx-text.ts",
     "./office": "./src/office.ts",
     "./codes": "./src/codes.ts",
-    "./stamp": "./src/stamp.ts"
+    "./stamp": "./src/stamp.ts",
+    "./docx-write": "./src/docx-write.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts src/codes.test.ts src/stamp.test.ts"
+    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts src/codes.test.ts src/stamp.test.ts src/docx-write.test.ts"
   },
   "dependencies": {
     "fflate": "0.8.4",

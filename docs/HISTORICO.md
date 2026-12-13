@@ -3137,3 +3137,19 @@ modelo diz "Modelo guardado.", e na lista o OneJur passa a escrever da cópia, n
 sem ela; com o módulo dado e escolhido, os modelos dele aparecem; cabe no celular; a controladoria lê e não acrescenta.
 O passeio mostrou o rótulo e a dica do texto do modelo em fonte de máquina e o tipo repetido ao lado de um nome que já o
 diz; os dois foram corrigidos.
+
+## F5, o modelo em Word, 2026-12-13
+
+IA-058, a parte dos modelos da biblioteca:
+
+- **O escritor de Word** (`@onejur/documents/docx-write`), levado do sistema antigo para o pacote: o texto em blocos
+  (uma linha curta em maiúsculas é título, como se as marcas já estivessem preenchidas; os itens ficam na margem), as
+  marcas como estão, A4 com as margens de uma petição; os mesmos bytes para o mesmo texto. No papel timbrado do
+  escritório, quando ele o mandou em Word: o corpo é o texto, e o cabeçalho, o rodapé, a página e as margens ficam
+  como o escritório os escreveu.
+- **A rota do servidor** `/api/biblioteca/modelos/[id]/word`, no lugar da escrita no navegador do sistema antigo: lê o
+  modelo pela sessão da pessoa (o do escritório ou um da plataforma que ele pode ler), o timbrado em Word confirmado e o
+  arquivo dele, e devolve o `.docx` com o nome do modelo, sem guardar nada.
+- **A tela**: "Baixar em Word" na página de cada modelo, do escritório e da plataforma.
+
+Testes: `docx-write.test.ts` (4), que lê o arquivo de volta com `docxText`.

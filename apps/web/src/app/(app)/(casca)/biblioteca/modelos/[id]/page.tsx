@@ -1,14 +1,14 @@
-// A model of the library on its own page (parity IA-053, IA-054): the firm's, changed or removed by a sócio or an
-// advogado, with whether OneJur writes from it; or the platform's, read as it is, with "Versão provisória" until the
-// curator reviews it, and copied to the firm's library to change it. A module's model is read only by a firm that has
-// the module; the page keeps the module chosen in its links.
+// A model of the library on its own page (parity IA-053, IA-054, IA-058), also downloaded as Word: the firm's,
+// changed or removed by a sócio or an advogado, with whether OneJur writes from it; or the platform's, read as it is,
+// with "Versão provisória" until the curator reviews it, and copied to the firm's library to change it. A module's
+// model is read only by a firm that has the module; the page keeps the module chosen in its links.
 import { ArrowLeftIcon, FileTextIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { bibliotecaWords as t, readModel } from "../../../../../../domains/biblioteca/index.ts";
 import { currentClaims } from "../../../../../../infra/session.ts";
 import { ConfirmButton } from "../../../../../../ui/acts-menu.tsx";
-import { ButtonLink } from "../../../../../../ui/button.tsx";
+import { ButtonLink, buttonClass } from "../../../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../../ui/chip.tsx";
@@ -70,6 +70,12 @@ export default async function ModelPage({
   const kindName = models.piece_kinds.find((kind) => kind.key === model.piece_kind)?.name ?? null;
   const areaName = models.areas.find((area) => area.id === model.area_id)?.name ?? null;
   const use = modelUse({ ...model, piece_kind_name: kindName, area_name: areaName });
+  // The model as Word, on the firm's letterhead when it sent one in Word (a route of the server writes it).
+  const word = (
+    <a href={`/api/biblioteca/modelos/${model.id}/word`} download className={buttonClass("outline")}>
+      {t("models.word")}
+    </a>
+  );
   const head = (
     <span className="flex flex-wrap items-center gap-2">
       {documentWords(model.document) ? <Chip>{documentWords(model.document)}</Chip> : null}
@@ -88,9 +94,12 @@ export default async function ModelPage({
         <PageHeader
           title={model.name}
           aside={
-            models.can_write && models.firm.length < models.max ? (
-              <ButtonLink href={copy}>{t("models.copy")}</ButtonLink>
-            ) : null
+            <>
+              {word}
+              {models.can_write && models.firm.length < models.max ? (
+                <ButtonLink href={copy}>{t("models.copy")}</ButtonLink>
+              ) : null}
+            </>
           }
         />
         <Card>
@@ -110,7 +119,7 @@ export default async function ModelPage({
   return (
     <>
       {back}
-      <PageHeader title={model.name} />
+      <PageHeader title={model.name} aside={word} />
       {query.guardado === "1" ? (
         <p role="status" className="text-text-primary m-0 text-sm">
           {t("models.saved")}

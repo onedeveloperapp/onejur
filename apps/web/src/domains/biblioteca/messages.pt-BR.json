@@ -132,5 +132,6 @@
   "error.model_too_long": "O texto passou do tamanho que um modelo pode ter.",
   "error.model_name_in_use": "O escritório já tem um modelo com esse nome.",
   "error.model_too_many": "O escritório chegou ao limite de modelos. Tire um para guardar outro.",
-  "error.model_not_found": "Esse modelo não está mais na biblioteca."
+  "error.model_not_found": "Esse modelo não está mais na biblioteca.",
+  "models.word": "Baixar em Word"
 }
