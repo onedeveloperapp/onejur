@@ -23,8 +23,14 @@ begin
   if p_hold = 'take' then
     update msg.conversations set holder = 'person', held_by = auth.uid(), unread = 0, updated_at = now() where id = c.id;
     perform private.flow_person(c.id);
+    if c.holder is distinct from 'person' or c.held_by is distinct from auth.uid() then
+      perform private.record_event('conversation', c.id::text, firm, 'conversation.taken');
+    end if;
   elsif p_hold = 'give_back' then
     update msg.conversations set holder = 'onejur', held_by = null, updated_at = now() where id = c.id;
+    if c.holder <> 'onejur' then
+      perform private.record_event('conversation', c.id::text, firm, 'conversation.given_back');
+    end if;
   elsif c.unread > 0 then
     update msg.conversations set unread = 0, updated_at = now() where id = c.id;
   end if;

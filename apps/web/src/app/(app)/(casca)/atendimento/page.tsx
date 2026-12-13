@@ -22,6 +22,7 @@ import {
   type InboxView,
   type QuickReplies,
   type Thread,
+  type ThreadEvent,
   type ThreadMessage,
 } from "../../../../domains/atendimento/index.ts";
 import { casesWords } from "../../../../domains/casos/index.ts";
@@ -124,12 +125,41 @@ function Message({ message }: { message: ThreadMessage }) {
 }
 
 type Item =
-  { kind: "message"; at: string; message: ThreadMessage } | { kind: "note"; at: string; note: Thread["notes"][number] };
+  | { kind: "message"; at: string; message: ThreadMessage }
+  | { kind: "note"; at: string; note: Thread["notes"][number] }
+  | { kind: "event"; at: string; event: ThreadEvent };
+
+/** What OneJur or the team did in the conversation, in a line of the thread (AT-049); null for a kind it does not say. */
+function eventWords(event: ThreadEvent): string | null {
+  const who = event.by ?? t("inbox.holder.person_unknown");
+  const number = event.detail.number ?? 0;
+  switch (event.kind) {
+    case "conversation.case_opened":
+      return t("event.case_opened", { number });
+    case "conversation.called":
+      return event.detail.reason ? t("event.called", { reason: event.detail.reason }) : t("event.called_plain");
+    case "conversation.taken":
+      return t("event.taken", { name: who });
+    case "conversation.given_back":
+      return t("event.given_back", { name: who });
+    case "conversation.link_sent":
+      return t("event.link_sent", { number });
+    case "conversation.signature_sent":
+      return t("event.signature_sent", { number });
+    case "conversation.document_joined":
+      return t("event.document_joined", { number });
+    case "conversation.referred":
+      return t("event.referred");
+    default:
+      return null;
+  }
+}
 
 function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread; quick: QuickReplies | null }) {
   const items: Item[] = [
     ...thread.messages.map((message): Item => ({ kind: "message", at: message.received_at, message })),
     ...thread.notes.map((note): Item => ({ kind: "note", at: note.at, note })),
+    ...thread.events.map((event): Item => ({ kind: "event", at: event.at, event })),
   ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const name = thread.name ?? phone(thread.wa_id);
   const open = thread.window_until !== null && thread.number_active;
@@ -208,6 +238,12 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
         {items.map((item) =>
           item.kind === "message" ? (
             <Message key={item.message.id} message={item.message} />
+          ) : item.kind === "event" ? (
+            eventWords(item.event) ? (
+              <li key={`e${item.event.id}`} className="text-text-muted text-center text-xs">
+                {eventWords(item.event)} · {hour(item.event.at)}
+              </li>
+            ) : null
           ) : (
             <li key={item.note.id} className="flex flex-col items-center gap-0.5">
               <span className="bg-warning-tint text-text-primary max-w-[85%] rounded-xl px-3 py-2 text-sm [overflow-wrap:anywhere] whitespace-pre-line">

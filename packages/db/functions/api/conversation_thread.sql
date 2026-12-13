@@ -50,6 +50,14 @@ as $$
                              'by', (select b.display_name from core.profiles b where b.id = x.author)) order by x.send_at)
                            from msg.scheduled_messages x
                            where x.conversation_id = c.id and x.status in ('waiting', 'failed')), '[]'::jsonb),
+    -- What OneJur and the team did in the conversation (AT-049): a case opened, the team called, taken, given back, a
+    -- link sent, a document joined, a referral; the latest fifty, with who.
+    'events', coalesce((select jsonb_agg(x.v order by x.at, x.id) from (
+        select e.at, e.id, jsonb_build_object('id', e.id, 'kind', e.kind, 'at', e.at, 'detail', e.detail,
+                                        'by', (select b.display_name from core.profiles b where b.id = e.actor_id)) as v
+        from ops.entity_events e
+        where e.org_id = c.org_id and e.entity_type = 'conversation' and e.entity_id = c.id::text
+        order by e.at desc, e.id desc limit 50) x), '[]'::jsonb),
     'notes', coalesce((select jsonb_agg(jsonb_build_object(
                          'id', n.id, 'body', n.body, 'at', n.created_at,
                          'by', (select b.display_name from core.profiles b where b.id = n.author)) order by n.created_at)

@@ -108,6 +108,9 @@ begin
         jsonb_build_object('number', v_number,
                            'origin', case when c.ad_referral is not null then 'ads' else 'conversation' end));
       v_opened := true;
+      -- The conversation's thread says it (AT-049).
+      perform private.record_event('conversation', c.id::text, c.org_id, 'conversation.case_opened',
+        jsonb_build_object('number', v_number));
       -- The client's link, sent in the answer.
       if nullif(p_origin, '') is not null then
         v_expires := now() + make_interval(days => least(greatest(coalesce(((select private.knobs()) ->> 'client_link_days')::int, 30), 1), 90));
@@ -144,6 +147,8 @@ begin
             case when p_result #>> '{refer,chosen_by}' in ('city', 'state', 'first') then p_result #>> '{refer,chosen_by}'
                  else 'first' end);
     perform private.record_audit('msg.referred', c.org_id, 'colleague', v_colleague::text,
+      jsonb_build_object('law_area', v_law));
+    perform private.record_event('conversation', c.id::text, c.org_id, 'conversation.referred',
       jsonb_build_object('law_area', v_law));
     v_opened := true;  -- the referral's answer goes out like a case's opening, never as a draft
   elsif v_colleague is not null then
@@ -264,6 +269,8 @@ begin
 
   -- Waiting for the team.
   if v_team is not null then
+    perform private.record_event('conversation', c.id::text, c.org_id, 'conversation.called',
+      jsonb_build_object('reason', v_team));
     update msg.conversation_flow
     set waits_team_since = coalesce(waits_team_since, now()), waits_reason = v_team
     where conversation_id = c.id;

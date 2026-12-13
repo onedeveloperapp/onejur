@@ -39,6 +39,8 @@ begin
   if p_what = 'reminder' then
     update work.client_meetings set reminded_at = now(), reminder = 'not_sent', updated_at = now() where id = m.id;
   elsif nullif(btrim(coalesce(p_fallback, '')), '') is not null then
+    perform private.record_event('conversation', c.id::text, c.org_id, 'conversation.called',
+      jsonb_build_object('reason', left(btrim(p_fallback), 300)));
     insert into msg.conversation_flow (conversation_id, org_id, waits_team_since, waits_reason)
     values (c.id, c.org_id, now(), left(btrim(p_fallback), 300))
     on conflict (conversation_id) do update

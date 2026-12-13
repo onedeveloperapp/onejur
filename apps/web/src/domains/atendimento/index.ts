@@ -68,6 +68,7 @@ export {
   type Suggestion,
   type TestCase,
   type Thread,
+  type ThreadEvent,
   type ThreadMessage,
   type WhatsAppNumber,
   type WhatsAppView,

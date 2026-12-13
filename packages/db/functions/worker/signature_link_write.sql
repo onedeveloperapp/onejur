@@ -30,6 +30,8 @@ begin
     insert into msg.signature_tells (envelope_id, party_id, org_id, message_id)
     values (o.envelope_id, o.party_id, v_conv.org_id, v_message);
     perform private.enqueue('msg.send', v_message::text, v_conv.org_id, '{}'::jsonb, now());
+    perform private.record_event('conversation', v_conv.id::text, v_conv.org_id, 'conversation.signature_sent',
+      jsonb_build_object('number', (select k.number from cases.cases k where k.id = p_case)));
     v_sent := v_sent + 1;
   end loop;
   return v_sent;

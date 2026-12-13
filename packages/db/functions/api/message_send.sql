@@ -47,6 +47,9 @@ begin
     set holder = 'person', held_by = auth.uid(), last_message_at = now(), last_preview = left(v_body, 200),
         last_direction = 'out', unread = 0, updated_at = now()
     where id = c.id;
+    if c.holder is distinct from 'person' or c.held_by is distinct from auth.uid() then
+      perform private.record_event('conversation', c.id::text, firm, 'conversation.taken');
+    end if;
   end if;
   perform private.flow_person(c.id);
   perform private.enqueue('msg.send', v_id::text, firm, '{}'::jsonb, now());

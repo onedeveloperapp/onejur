@@ -91,6 +91,15 @@ export interface ThreadMessage {
   answered: { seconds: number; by: "onejur" | "person" } | null;
 }
 
+/** A line of the conversation's thread that is no message: what OneJur or the team did (AT-049). */
+export interface ThreadEvent {
+  id: number;
+  kind: string;
+  at: string;
+  detail: { number?: number; reason?: string; law_area?: string; kind?: string; name?: string | null };
+  by: string | null;
+}
+
 export interface Thread {
   id: string;
   wa_id: string;
@@ -120,6 +129,8 @@ export interface Thread {
     since: string;
     cases: { id: string; number: number; stage: string; area: string | null; lawyer: string | null }[];
   } | null;
+  /** What OneJur and the team did in the conversation (AT-049), the latest fifty. */
+  events: ThreadEvent[];
   /** The ad the conversation came from (AT-016): its title and kind, and when. */
   ad: { headline: string | null; source_type: string | null; at: string } | null;
   /** The messages for later that wait or could not go out (AT-050). */

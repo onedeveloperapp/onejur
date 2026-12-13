@@ -2996,3 +2996,19 @@ provedor do número como origem e nada da pessoa. As do simulador não contam. O
 eventos de uso.
 
 Testes: pgTAP `msg/origem_do_anuncio.sql` (11).
+
+Passeio de 13/12 (`f4ad-viva.mjs`, 5 de 5, nenhum erro nas páginas): uma pessoa escreve vindo de um anúncio (a entrega
+leva a referência como o webhook da Meta a leva); a referência fica na conversa sem nada da pessoa; a lista mostra a
+etiqueta "Anúncio" e a ficha diz "Chegou pelo anúncio "Cobrança indevida no cartão", em 13/12/2026."; cabe no
+celular.
+
+## F4, o que o OneJur e a equipe fizeram, no fio (sem migração), 2026-12-13
+
+AT-049, a parte dos eventos: o fio da conversa junta às mensagens e às notas uma linha para cada coisa feita nela,
+com quem e quando, escrita pelo comando que a faz em `ops.entity_events`: o caso aberto pelo OneJur, a pessoa
+chamada com o porquê (pelo turno, pela conferência dos dados ou por uma reunião que não pôde ser oferecida), quem
+assumiu (também ao escrever) e quem devolveu, o link e o link para assinar mandados, o documento juntado ao caso e a
+indicação de um colega. Os 50 mais recentes; faltam a retomada, a pausa e o caminho, que chegam com as suas partes, e as
+80 mensagens por vez.
+
+Testes: pgTAP `msg/eventos_da_conversa.sql` (6).

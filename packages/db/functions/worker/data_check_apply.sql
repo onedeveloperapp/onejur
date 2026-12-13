@@ -59,6 +59,8 @@ begin
     perform private.enqueue('msg.question', c.id::text, c.org_id, '{}'::jsonb, now() + interval '5 seconds');
   end if;
   if v_team is not null then
+    perform private.record_event('conversation', c.id::text, c.org_id, 'conversation.called',
+      jsonb_build_object('reason', v_team));
     update msg.conversation_flow
     set waits_team_since = coalesce(waits_team_since, now()), waits_reason = v_team, chat_step = null
     where conversation_id = c.id;

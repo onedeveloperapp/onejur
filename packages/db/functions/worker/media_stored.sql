@@ -40,6 +40,9 @@ begin
   perform set_config('app.actor', '', true);
   perform private.record_event('case', n.case_id::text, m.org_id, 'case.document_sent',
     jsonb_build_object('document', v_doc, 'kind', n.kind, 'channel', 'whatsapp'));
+  perform private.record_event('conversation', m.conversation_id::text, m.org_id, 'conversation.document_joined',
+    jsonb_build_object('number', (select k.number from cases.cases k where k.id = n.case_id), 'kind', n.kind,
+                       'name', n.name));
   perform private.enqueue('docs.check_document', v_doc::text, m.org_id, '{}'::jsonb, now());
   perform private.enqueue('cases.state', n.case_id::text, m.org_id);
   update msg.conversation_flow set paper_asked = null, updated_at = now() where conversation_id = m.conversation_id;
