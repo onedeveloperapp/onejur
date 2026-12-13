@@ -3039,3 +3039,13 @@ saem, a mensagem para depois perde o texto e a que esperava é desmarcada, e o p
 pessoa leva as respostas sobre transmissões, com a pergunta de cada uma.
 
 Teste: pgTAP `cases/apagamento.sql` (16).
+
+## F4, passar a conversa a um colega (sem migração), 2026-12-13
+
+AT-020, a parte do "Passar para": quem segura a conversa, ou quando ela está com o OneJur ou no celular, passa a um
+colega do escritório, com uma nota se quiser (`api.conversation_pass`). O colega passa a segurá-la (o OneJur não
+responde nela), o que o OneJur esperava se resolve como quando alguém assume, a nota fica na conversa citando o colega,
+o fio diz "Helena passou a conversa para Bruno", o colega recebe "Helena passou uma conversa para você" no sino e no
+navegador, e a espera do cliente passa a ser dele. Nunca para si mesmo nem para quem não é do escritório.
+
+Testes: pgTAP `msg/eventos_da_conversa.sql` (11), a porta nova na costura.

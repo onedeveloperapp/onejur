@@ -1690,6 +1690,20 @@ const CALLS: Record<string, Call> = {
       expect(done).toMatchObject({ ok: false, code: "conversation_not_found" });
     },
   },
+  "atendimento.passConversation": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "atendimento.passConversation",
+      )({
+        conversation: randomUUID(),
+        to: randomUUID(),
+        note: "",
+      })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "pass_person" });
+    },
+  },
   "atendimento.holdConversation": {
     kind: "action",
     run: async (d) => {

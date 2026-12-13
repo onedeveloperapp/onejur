@@ -10,7 +10,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { cn } from "../../../../ui/cn.ts";
-import { askSuggestionAction, holdAction, noteAction, scheduleAction, sendMessageAction } from "./actions.ts";
+import {
+  askSuggestionAction,
+  holdAction,
+  noteAction,
+  passAction,
+  scheduleAction,
+  sendMessageAction,
+} from "./actions.ts";
 
 const ZONE = "America/Sao_Paulo";
 
@@ -54,6 +61,12 @@ export interface ComposerWords {
   laterKeep: string;
   laterHint: string;
   laterKept: string;
+  pass: string;
+  passTo: string;
+  passChoose: string;
+  passNote: string;
+  passSend: string;
+  passed: string;
   failed: string;
   errors: Record<string, string>;
 }
@@ -92,6 +105,9 @@ export function Composer({
   const [flagged, setFlagged] = useState(false);
   const [later, setLater] = useState(false);
   const [laterAt, setLaterAt] = useState("");
+  const [passing, setPassing] = useState(false);
+  const [passTo, setPassTo] = useState("");
+  const [passNote, setPassNote] = useState("");
   const [, start] = useTransition();
   const alive = useRef(true);
   const typed = useRef(text);
@@ -180,6 +196,21 @@ export function Composer({
     setLaterAt("");
     setOffer(null);
     setSaid(words.laterKept);
+    start(() => router.refresh());
+  };
+
+  const pass = async () => {
+    if (!passTo) return setSaid(words.passChoose);
+    setBusy(true);
+    setSaid(null);
+    const done = await passAction(conversation, passTo, passNote.trim()).catch(() => null);
+    setBusy(false);
+    if (!done || !done.ok) return setSaid(done && !done.ok ? (words.errors[done.code] ?? words.failed) : words.failed);
+    const name = people.find((p) => p.id === passTo)?.name ?? "";
+    setPassing(false);
+    setPassNote("");
+    setPassTo("");
+    setSaid(words.passed.replace("{name}", name));
     start(() => router.refresh());
   };
 
@@ -362,12 +393,51 @@ export function Composer({
             {words.giveBack}
           </Button>
         ) : null}
+        {(holder === "onejur" || heldByMe || holder === "phone") && people.length > 0 ? (
+          <Button size="sm" variant="text" aria-expanded={passing} onClick={() => setPassing(!passing)} disabled={busy}>
+            {words.pass}
+          </Button>
+        ) : null}
         {said ? (
           <p role="status" className="text-text-primary m-0 text-sm">
             {said}
           </p>
         ) : null}
       </div>
+      {passing ? (
+        <div className="border-grey-100 flex flex-col gap-2 rounded-lg border p-3">
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            {words.passTo}
+            <select
+              value={passTo}
+              onChange={(e) => setPassTo(e.target.value)}
+              className="border-grey-200 bg-background-paper h-11 rounded-md border px-3 text-base font-normal"
+            >
+              <option value="">{words.passChoose}</option>
+              {people.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            {words.passNote}
+            <textarea
+              value={passNote}
+              onChange={(e) => setPassNote(e.target.value)}
+              maxLength={1000}
+              rows={2}
+              className="border-grey-200 bg-background-paper rounded-md border px-3 py-2 text-base font-normal"
+            />
+          </label>
+          <span>
+            <Button size="sm" onClick={() => void pass()} disabled={busy}>
+              {words.passSend}
+            </Button>
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -103,7 +103,7 @@ export interface ThreadEvent {
   id: number;
   kind: string;
   at: string;
-  detail: { number?: number; reason?: string; law_area?: string; kind?: string; name?: string | null };
+  detail: { number?: number; reason?: string; law_area?: string; kind?: string; name?: string | null; to?: string };
   by: string | null;
 }
 

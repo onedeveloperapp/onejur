@@ -171,6 +171,16 @@ export const holdConversation = action(
   },
 );
 
+/** A conversation passed to a colleague, with a note if one is written (AT-020). */
+export const passConversation = action(
+  z.object({ conversation: z.uuid(), to: z.uuid(), note: z.string().max(1000) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ name: string }[]>`
+      select api.conversation_pass(${input.conversation}::uuid, ${input.to}::uuid, ${input.note}) as name`;
+    return { name: row?.name ?? "" };
+  },
+);
+
 /**
  * A vendor's delivery (AT-001, AT-006): its signature checked over the raw body with the provider's secret before it
  * is read; what it says applied in one transaction. A delivery with no valid signature is nothing.

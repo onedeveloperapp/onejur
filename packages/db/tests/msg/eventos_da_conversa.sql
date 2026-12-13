@@ -1,9 +1,11 @@
 -- What OneJur and the team did in a conversation, in its thread (docs/PLANO.md F4; parity AT-049), with two firms: a
 -- case opened from it, the team called with why, a person taking it and giving it back, each a line with who; the
 -- thread reads them; nothing crosses firms.
-select plan(6);
+select plan(11);
 
 select tests.two_firms();
+select tests.keep('person_c', tests.person('pessoa.c'));
+select tests.member(tests.id('firm_a'), tests.id('person_c'), 'advogado');
 insert into core.firm_areas (org_id, law_area, name, source) values (tests.id('firm_a'), 'consumidor', 'Consumidor', 'person');
 select tests.keep('area_a', (select id from core.firm_areas where org_id = tests.id('firm_a')));
 select tests.sign_in(tests.id('person_a'));
@@ -37,7 +39,24 @@ select results_eq($$ select kind, actor_type, actor_id from ops.entity_events
 select is(jsonb_array_length(api.conversation_thread(tests.id('conv')) -> 'events'), 4, 'the thread reads them all');
 select is(api.conversation_thread(tests.id('conv')) #>> '{events,2,by}',
   (select display_name from core.profiles where id = tests.id('person_a')), 'saying who');
+
+-- ---------- Passed to a colleague ----------
+
+select throws_ok(format('select api.conversation_pass(%L, %L, null)', tests.id('conv'), tests.id('person_a')), '22023',
+  'pass_person', 'never to oneself');
+select throws_ok(format('select api.conversation_pass(%L, %L, null)', tests.id('conv'), tests.id('person_b')), '22023',
+  'pass_person', 'nor to anyone not of the firm');
+select api.conversation_pass(tests.id('conv'), tests.id('person_c'), 'Ela quer falar do contrato de novo.');
+select results_eq($$ select holder, held_by from msg.conversations where id = tests.id('conv') $$,
+  $$ values ('person', tests.id('person_c')) $$, 'passed, the colleague holds the conversation');
+select results_eq($$ select body, mentions from msg.notes where conversation_id = tests.id('conv') $$,
+  $$ values ('Ela quer falar do contrato de novo.', array[tests.id('person_c')]) $$,
+  'the note stays, citing the colleague');
 select tests.sign_out();
+select results_eq($$ select (select count(*)::int from ops.entity_events where kind = 'conversation.passed'),
+                            (select count(*)::int from msg.notifications where user_id = tests.id('person_c')
+                             and message_key = 'atendimento.bell_passed') $$,
+  $$ values (1, 1) $$, 'the thread says it, and the colleague is told on the bell');
 
 select tests.sign_in(tests.id('person_b'));
 select is(api.conversation_thread(tests.id('conv')), null, 'a person of another firm never reads it');

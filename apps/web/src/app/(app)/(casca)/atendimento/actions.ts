@@ -11,6 +11,7 @@ import {
   endScheduled,
   scheduleMessage,
   holdConversation,
+  passConversation,
   INBOX_FILTERS,
   INBOX_VIEWS,
   sendMessage,
@@ -28,6 +29,14 @@ export async function sendMessageAction(conversation: string, body: string): Pro
 
 export async function holdAction(conversation: string, hold: "take" | "give_back" | "read"): Promise<Outcome> {
   const done = await holdConversation({ conversation, hold });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath("/atendimento");
+  return { ok: true };
+}
+
+/** "Passar para" (AT-020): the conversation to a colleague, with a note. */
+export async function passAction(conversation: string, to: string, note: string): Promise<Outcome> {
+  const done = await passConversation({ conversation, to, note });
   if (!done.ok) return { ok: false, code: done.code };
   revalidatePath("/atendimento");
   return { ok: true };

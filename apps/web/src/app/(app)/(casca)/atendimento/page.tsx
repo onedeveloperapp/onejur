@@ -150,6 +150,8 @@ function eventWords(event: ThreadEvent): string | null {
       return t("event.document_joined", { number });
     case "conversation.referred":
       return t("event.referred");
+    case "conversation.passed":
+      return t("event.passed", { name: who, to: event.detail.to ?? "" });
     default:
       return null;
   }
@@ -321,8 +323,15 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
           laterKeep: t("later.keep"),
           laterHint: t("later.hint"),
           laterKept: t("later.kept"),
+          pass: t("pass.open"),
+          passTo: t("pass.to"),
+          passChoose: t("pass.choose"),
+          passNote: t("pass.note"),
+          passSend: t("pass.send"),
+          passed: t("pass.done", { name: "{name}" }),
           failed: t("error.failed"),
           errors: atendimentoRefusals([
+            "pass_person",
             "window_closed",
             "message_invalid",
             "conversation_not_found",

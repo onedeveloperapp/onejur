@@ -11,6 +11,7 @@ grant execute on function api.conversations_counts() to authenticated;
 grant execute on function api.conversation_thread(uuid) to authenticated;
 grant execute on function api.message_send(uuid, text) to authenticated;
 grant execute on function api.conversation_hold(uuid, text) to authenticated;
+grant execute on function api.conversation_pass(uuid, uuid, text) to authenticated;
 grant execute on function api.whatsapp_deliver(text, jsonb) to app_server;
 grant execute on function api.whatsapp_simulator_thread(text, text) to app_server;
 grant execute on function

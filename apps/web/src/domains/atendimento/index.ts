@@ -9,6 +9,7 @@ export {
   disconnectWhatsapp,
   endScheduled,
   holdConversation,
+  passConversation,
   postInRoom,
   removeColleague,
   removePushDevice,
