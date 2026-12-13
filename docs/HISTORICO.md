@@ -3395,3 +3395,9 @@ IA-044:
 Testes: `peca.test.ts` (6), `notice.test.ts`, pgTAP `cases/peca.sql` (32), a costura da petição (com a conferência
 dispensada) e as portas novas.
 
+Passeio de 13/12 (`f5i-viva.mjs`, 10 de 10, nenhum erro nas páginas): uma versão que passa no portão espera o cliente;
+o cartão diz que os fatos estão no link; a cliente abre o link no celular, lê os fatos em palavras simples (e nenhum
+processo planejado como se existisse), confirma, e a página diz que o escritório segue; o OneJur aprova a petição
+sozinho e o trabalhador do servidor a emite; o cartão diz que a cliente confirmou e o OneJur aprovou. O passeio mostrou
+"Este é o que a ação vai contar" na dica do link; agora "Estes são os fatos que a ação vai contar".
+

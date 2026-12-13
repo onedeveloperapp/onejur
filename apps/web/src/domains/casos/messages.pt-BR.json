@@ -1069,7 +1069,7 @@
   "timeline.kind.case.piece_sources_assumed": "Fontes da petição assumidas por um advogado",
   "piece.assumed_one": "{name} assumiu a fonte que a biblioteca não tem nesta versão.",
   "client.facts.title": "Confira os fatos da sua ação",
-  "client.facts.hint": "Este é o que a ação vai contar ao juiz, em palavras simples. Veja se está tudo certo antes de ela seguir.",
+  "client.facts.hint": "Estes são os fatos que a ação vai contar ao juiz, em palavras simples. Veja se está tudo certo antes de ela seguir.",
   "client.facts.right": "Está certo",
   "client.facts.wrong": "Tem algo errado",
   "client.facts.wrong_label": "O que está errado",
