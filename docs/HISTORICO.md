@@ -3273,3 +3273,9 @@ o processo a conferir, e os lugares ligados aos fatos do módulo do passageiro (
 Testes: `processo.test.ts` (7), pgTAP `cases/processo_planejado.sql` (16), o trabalhador (`processo.costura.test.ts`) e
 as portas na costura.
 
+Passeio de 13/12 (`f5f-viva.mjs`, 11 de 11, nenhum erro nas páginas): o trabalhador do servidor planejou o processo de
+um caso de Anápolis/GO (juizado do TJGO, comarca de Anápolis pela tabela, conferido porque o escritório deixa); o
+cartão Processos diz o plano como trabalho do OneJur e que falta a parte contrária; um foro diferente sem motivo é
+recusado dizendo o que fazer, com o que ela digitou mantido; a parte contrária com CNPJ, o assunto e o valor são
+guardados, e o cartão os mostra; cabe no celular.
+
