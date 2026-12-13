@@ -4,6 +4,8 @@
 // messenger's preview robot gets a page with nothing of the case and its visit is not counted.
 import type { Metadata } from "next";
 import { drawsOnLight } from "@onejur/documents/brand";
+import { clientNow, OWED_STATES as OWED } from "@onejur/rules/cliente-agora";
+import { formatCnj } from "@onejur/rules/cnj";
 import { headers } from "next/headers";
 import {
   casesDay as day,
@@ -34,9 +36,6 @@ export const metadata: Metadata = {
 
 /** What a thing the case asks is called on the client's page: the script's own name, or its kind. */
 const needName = (need: LinkNeed) => need.name ?? t(`client.kind.${need.kind}` as CasosKey);
-
-/** What the client owes now: never sent, refused, or still on its way. */
-const OWED = new Set<LinkNeed["state"]>(["owed", "refused", "sending"]);
 
 const CLIENT_CODES = ["too_many_files", "type_not_allowed", "too_large", "need_done", "link_closed"] as const;
 
@@ -169,27 +168,7 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
     order.chronology !== null;
   const organizing =
     accountAsked && ((account?.transcribing ?? 0) > 0 || order?.state === "ordering" || order?.state === "to_approve");
-  const now = closed
-    ? t("client.now.closed")
-    : signing
-      ? t("client.now.sign")
-      : questions.length > 0
-        ? t("client.now.questions")
-        : toConfirm
-          ? t("client.now.order")
-          : accountAsked && (account?.sent ?? 0) === 0
-            ? t("client.now.account")
-            : organizing
-              ? t("client.now.organizing")
-              : signatures.length > 0 && owed.length === 0
-                ? t("client.now.signed")
-                : owed.length > 0
-                  ? t("client.now.documents")
-                  : checking
-                    ? t("client.now.checking")
-                    : needs.length > 0
-                      ? t("client.now.done")
-                      : t("client.now.firm");
+  const now = t(`client.now.${clientNow(view)}`);
   const words = sendWords();
   return (
     <Frame firm={view.firm} logo={logo}>
@@ -205,6 +184,34 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
           </span>
         ) : null}
         <p className="text-text-primary-dark m-0 text-base leading-relaxed">{now}</p>
+        {view.lawyer ? (
+          <p className="text-text-secondary-dark m-0 text-sm">{t("client.lawyer", { name: view.lawyer })}</p>
+        ) : null}
+        {view.lawsuits.length > 0 ? (
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            {view.lawsuits.map((lawsuit) => (
+              <li key={lawsuit.cnj} className="flex flex-col gap-0.5 text-sm">
+                <span className="text-text-primary font-semibold">
+                  {t("client.lawsuit.number", { number: formatCnj(lawsuit.cnj) ?? lawsuit.cnj })}
+                </span>
+                <span className="text-text-secondary-dark">
+                  {[
+                    lawsuit.court_name,
+                    lawsuit.comarca ? t("client.lawsuit.comarca", { comarca: lawsuit.comarca }) : null,
+                    lawsuit.unit,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+                {lawsuit.filed_on ? (
+                  <span className="text-text-muted text-xs">
+                    {t("client.lawsuit.filed", { day: day(lawsuit.filed_on) })}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </Section>
       <Signatures signatures={signatures} accent={accent} />
       {questions[0] ? (

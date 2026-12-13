@@ -214,22 +214,41 @@ export async function readCaseTop(claims: Claims, id: string): Promise<{ viewer:
 export type LinkView =
   | { state: "none" }
   | { state: "ended" | "expired"; firm: LinkFirm }
-  | {
+  | ({
       state: "open";
       firm: LinkFirm;
       expires_at: string;
       person: { first_name: string } | null;
-      case: { number: number; area: string | null; stage: CaseStage; holder: string | null; why: string | null } | null;
-      needs: LinkNeed[];
-      /** What this client signs: open, with their own address at the provider, or signed. */
-      signatures: LinkSignature[];
       /** How many more files the link takes. */
       files_left: number;
-      /** The client's account: asked once the papers are signed, and the order of its facts to confirm. */
-      account: LinkAccount;
       /** The process notices on the client's WhatsApp: whether they have one, and whether they stopped them. */
       notices: { phone: boolean; stopped: boolean } | null;
-    };
+    } & LinkFacts);
+
+/** What a client's link shows of their case (`private.link_facts`), which OneJur's turn tells the client too (AT-031). */
+export interface LinkFacts {
+  case: { number: number; area: string | null; stage: CaseStage; holder: string | null; why: string | null } | null;
+  needs: LinkNeed[];
+  /** What this client signs: open, with their own address at the provider, or signed. */
+  signatures: LinkSignature[];
+  /** The client's account: asked once the papers are signed, and the order of its facts to confirm. */
+  account: LinkAccount;
+  /** The lawyer who answers for the case, while still of the firm. */
+  lawyer: string | null;
+  /** The case's lawsuits. */
+  lawsuits: LinkLawsuit[];
+}
+
+/** A lawsuit of the case as the client's page shows it (AT-031). */
+export interface LinkLawsuit {
+  cnj: string;
+  court: string;
+  court_name: string;
+  comarca: string | null;
+  unit: string | null;
+  class_name: string | null;
+  filed_on: string | null;
+}
 
 /** The client's account as their page shows it (parity CA-073). */
 export interface LinkAccount {

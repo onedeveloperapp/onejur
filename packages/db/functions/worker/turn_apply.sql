@@ -265,6 +265,20 @@ begin
     set waits_team_since = coalesce(waits_team_since, now()), waits_reason = v_team
     where conversation_id = c.id;
     perform private.attention_open('msg.waits_team', c.org_id, 'conversation', c.id::text);
+    -- The lawyer of each open case of the client is told on their bell, once per wait (AT-031): what OneJur may not
+    -- answer of a case goes to its lawyer.
+    perform private.notify(r.responsible_id, c.org_id, 'conversas', 'atendimento.bell_client_waits',
+      'waits:' || c.id::text || ':' || floor(extract(epoch from w.waits_team_since))::bigint || ':' || r.responsible_id::text,
+      jsonb_build_object('name', coalesce(split_part(btrim(p.full_name), ' ', 1), c.profile_name, ''), 'number', r.number),
+      '/atendimento?c=' || c.id::text)
+    from (select distinct on (k.responsible_id) k.responsible_id, k.number
+          from cases.parties x join cases.cases k on k.id = x.case_id
+          join core.memberships mb on mb.org_id = k.org_id and mb.user_id = k.responsible_id
+          where x.person_id = c.person_id and k.org_id = c.org_id and k.stage not in ('closed', 'refused')
+          order by k.responsible_id, k.opened_at desc) r
+    join msg.conversation_flow w on w.conversation_id = c.id
+    left join core.people p on p.id = c.person_id
+    where c.person_id is not null;
   end if;
   return jsonb_build_object('done', 'applied', 'case', v_case, 'message', v_message);
 end

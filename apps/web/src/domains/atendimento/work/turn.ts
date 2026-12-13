@@ -5,6 +5,8 @@
 // to the team. An answer of the AI goes out alone only when the firm's decision reply_client lets it and the rules on
 // advertising flag nothing; otherwise it waits for a person to press "Enviar".
 import { formatOab, formatPhoneBr } from "@onejur/fields";
+import { clientNow, type ClientFacts } from "@onejur/rules/cliente-agora";
+import { formatCnj } from "@onejur/rules/cnj";
 import { checkMessage } from "@onejur/rules/publicity";
 import { fill } from "../../../infra/catalog.ts";
 import { chosenTime, isOfferMessage, momentWords, timeLabel } from "@onejur/rules/meetings";
@@ -65,11 +67,66 @@ export interface TurnTarget {
   profile_name: string | null;
   wa_id: string;
   person: { id: string; first_name: string } | null;
-  cases: { numero: number; area: string | null; etapa: string; link_enviado: boolean }[];
+  cases: TurnCase[];
   areas: TurnArea[];
   open_case_mode: "auto" | "sampled" | "approval" | null;
   messages: { de: "pessoa" | "onejur" | "escritorio"; texto: string }[];
   newest: string | null;
+}
+
+/** A case of the person as the turn reads it; for the number the client registered, what their link shows (AT-031). */
+export interface TurnCase {
+  numero: number;
+  area: string | null;
+  etapa: string;
+  link_enviado: boolean;
+  cadastrado?: boolean;
+  link?:
+    | (ClientFacts & {
+        lawyer: string | null;
+        lawsuits: {
+          cnj: string;
+          court_name: string;
+          comarca: string | null;
+          unit: string | null;
+          class_name: string | null;
+          filed_on: string | null;
+        }[];
+      })
+    | null;
+}
+
+const dayBr = (iso: string): string => {
+  const [y, m, d] = iso.slice(0, 10).split("-");
+  return `${d}/${m}/${y}`;
+};
+
+/**
+ * The person's cases as the model reads them (AT-031): for the number the client registered, what their link shows of
+ * each (`o_que_o_link_mostra`: how the case is, in the words the link uses, its lawyer while still of the firm and its
+ * lawsuits with the court, the comarca, the unit, the class and the day filed); for any other number, only that the
+ * case exists, never how it is. Never the link's addresses. The hearings and the movements join with F6.
+ */
+export function casesForModel(cases: TurnCase[]): Record<string, unknown>[] {
+  return cases.map((c) => {
+    const base = { numero: c.numero, area: c.area, etapa: c.etapa, link_enviado: c.link_enviado };
+    if (!c.cadastrado || !c.link) return base;
+    return {
+      ...base,
+      o_que_o_link_mostra: {
+        etapa: t(`turn.now.${clientNow(c.link)}`),
+        advogado: c.link.lawyer,
+        processos: c.link.lawsuits.map((l) => ({
+          numero: formatCnj(l.cnj) ?? l.cnj,
+          tribunal: l.court_name,
+          comarca: l.comarca,
+          vara: l.unit,
+          classe: l.class_name,
+          distribuido_em: l.filed_on ? dayBr(l.filed_on) : null,
+        })),
+      },
+    };
+  });
 }
 
 export interface TurnResult {
@@ -300,7 +357,7 @@ export async function decideTurn(
       input: {
         escritorio: target.firm,
         passageiro: { primeiro_nome: target.person.first_name },
-        casos: target.cases,
+        casos: casesForModel(target.cases),
         // What the AI reads of the meetings: the one set and the times offered (AT-032).
         ...(next?.starts_at ? { reuniao_marcada: { quando: momentWords(next.starts_at), com: next.lawyer } } : {}),
         ...(open?.status === "offered"

@@ -64,57 +64,6 @@ begin
     'expires_at', s.expires_at,
     'person', (select jsonb_build_object('first_name', split_part(btrim(p.full_name), ' ', 1))
                from cases.parties x join core.people p on p.id = x.person_id where x.id = s.party_id),
-    'case', (select jsonb_build_object('number', c.number, 'area', ar.name, 'stage', c.stage,
-                                       'holder', st.holder, 'why', st.why)
-             from cases.cases c
-             left join core.firm_areas ar on ar.id = c.area_id
-             left join cases.case_state st on st.case_id = c.id
-             where c.id = s.case_id),
-    -- What the case asks of this client (theirs and the case's own), each with where it stands and, refused, the
-    -- reason they read; never another claimant's.
-    'needs', coalesce((select jsonb_agg(jsonb_build_object(
-                         'id', n.id, 'key', n.key, 'name', n.name, 'kind', n.kind, 'essential', n.essential,
-                         'state', n.state, 'reason', n.reason,
-                         'sent', (select count(*) from docs.case_documents d where d.need_id = n.id and d.state <> 'sending'))
-                         order by n.essential desc, n.created_at, n.key)
-                       from cases.needs n
-                       where n.case_id = s.case_id and (n.party_id = s.party_id or n.party_id is null)), '[]'::jsonb),
-    -- What this client signs (parity CA-072): each issued paper of theirs by its newest request to sign, with their
-    -- own address at the provider while it waits; never another claimant's.
-    'signatures', coalesce((select jsonb_agg(jsonb_build_object(
-                              'id', e.id, 'kind', x.kind, 'state', e.state, 'method', e.method,
-                              'url', case when e.state = 'open' then sg ->> 'sign_url' end,
-                              'signed_at', coalesce(e.signed_at::text, sg ->> 'signed_at'))
-                              order by x.created_at)
-                            from docs.case_papers x
-                            join lateral (select y.* from docs.signature_envelopes y
-                                          where y.paper_id = x.id and y.document_id = x.document_id
-                                          order by y.created_at desc limit 1) e on true
-                            left join lateral (select z from jsonb_array_elements(e.signers) z
-                                               where z ->> 'party_id' = s.party_id::text limit 1) w(sg) on true
-                            where x.case_id = s.case_id and x.party_id = s.party_id and x.state = 'issued'
-                              and e.state in ('open', 'signed')), '[]'::jsonb),
-    -- The client's account (parity CA-073): whether the case asks it now (its papers signed), how many came and where
-    -- they stand, and the order of the facts to confirm, only once it is the case's (ready) and while not answered.
-    'account', (select jsonb_build_object(
-                  'asked', exists (select 1 from docs.case_papers x where x.case_id = s.case_id and x.state = 'issued')
-                           and not exists (select 1 from docs.case_papers x
-                                           left join lateral (select y.state from docs.signature_envelopes y
-                                                              where y.paper_id = x.id and y.document_id = x.document_id
-                                                              order by y.created_at desc limit 1) e on true
-                                           where x.case_id = s.case_id and x.state = 'issued'
-                                             and e.state is distinct from 'signed'),
-                  'sent', (select count(*) from cases.accounts w where w.case_id = s.case_id and w.state <> 'sending'),
-                  'transcribing', (select count(*) from cases.accounts w where w.case_id = s.case_id
-                                   and w.state = 'transcribing'),
-                  -- The questions about what the account lacks, still open, in the order they were asked.
-                  'questions', coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'question', n.question)
-                                                          order by n.round, n.created_at)
-                                         from cases.answers n where n.case_id = s.case_id and n.answer is null),
-                                        '[]'::jsonb),
-                  'order', (select jsonb_build_object('state', o.state, 'answer', o.client_answer,
-                                                      'chronology', case when o.state = 'ready' then o.chronology end)
-                            from cases.account_order o where o.case_id = s.case_id))),
     -- The process notices on the client's WhatsApp (parity AT-058; the owner, 2026-11-03): whether the person has one,
     -- and whether they stopped the notices (by SAIR, on this link or asking the firm).
     'notices', (select jsonb_build_object('phone', private.wa_of(p.phone) is not null,
@@ -123,6 +72,6 @@ begin
                 from cases.parties x join core.people p on p.id = x.person_id where x.id = s.party_id),
     'files_left', greatest(0, coalesce(((select private.knobs()) ->> 'link_files_max')::int, 60)
                               - (select count(*) from docs.case_documents d where d.link_id = s.id))
-  );
+  ) || private.link_facts(s.case_id, s.party_id);
 end
 $$;

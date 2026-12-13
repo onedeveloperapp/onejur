@@ -2894,3 +2894,23 @@ O passeio achou um defeito antigo: a conversa da equipe e o simulador ordenavam 
 que vem em segundos inteiros, e a resposta do cliente aparecia acima da mensagem que ela respondia, escrita no mesmo
 segundo. As duas passam a ordenar pela hora em que o OneJur recebeu ou escreveu cada mensagem (a hora mostrada segue a
 do WhatsApp). Teste: pgTAP `msg/perguntas_na_conversa.sql` (16).
+
+## F4, "Como está o meu processo?" (sem migração), 2026-12-13
+
+AT-031, a parte que não espera F6: o turno conta como está o caso só ao número que o cliente cadastrou e só com o que
+o link dele mostra.
+
+- **O que o link mostra** passa a ser uma função só (`private.link_facts`), lida pelo link e pelo turno: com quem está
+  o caso, o que ele pede ao cliente, o que ele assina, o relato, e agora também o advogado responsável enquanto é do
+  escritório e os processos do caso, com o tribunal, a comarca, a vara, a classe e o dia da distribuição. O link do
+  cliente mostra o advogado e os processos em "Seu caso".
+- **A frase de onde está o caso** sai de uma regra pura (`@onejur/rules/cliente-agora`), a mesma no link e no turno.
+- **O turno** (`worker.turn_target`, `casesForModel`) recebe, em cada caso, `o_que_o_link_mostra` só quando o número
+  da conversa é o cadastrado da pessoa; para outro número, só que o caso existe. Nunca os endereços do link. A
+  instrução em vigor (`atendimento.conversa` v7) já dizia o que fazer com esses fatos: responder só com eles, nunca
+  prever nem dar prazo, e passar ao advogado o que não está neles.
+- **O advogado é avisado**: quando a conversa chama uma pessoa, o advogado de cada caso aberto do cliente recebe uma
+  linha no sino ("Joana, do caso 7, espera uma resposta na conversa"), uma vez por espera.
+- A audiência e os andamentos entram quando F6 os gravar.
+
+Testes: pgTAP `msg/como_esta_o_processo.sql` (9), `cliente-agora.test.ts` (5), `course.test.ts` (3).

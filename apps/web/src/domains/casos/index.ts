@@ -77,7 +77,9 @@ export {
   type CaseTop,
   type CaseView,
   type LinkAccount,
+  type LinkFacts,
   type LinkFirm,
+  type LinkLawsuit,
   type LinkView,
   type StoredState,
 } from "./queries.ts";
