@@ -3279,3 +3279,36 @@ cartão Processos diz o plano como trabalho do OneJur e que falta a parte contr�
 recusado dizendo o que fazer, com o que ela digitou mantido; a parte contrária com CNPJ, o assunto e o valor são
 guardados, e o cartão os mostra; cabe no celular.
 
+## F5, a petição escrita pelo OneJur (0087), 2026-12-13
+
+IA-032 a IA-039 e a primeira parte de IA-050, para a petição inicial do processo planejado:
+
+- **A regra** (`@onejur/rules/peca`): a IA nunca lê quem o caso é: os nomes das pessoas do caso viram `[nome]`, e
+  e-mail, CPF, CEP e telefone a sua marca, no modelo, nos fatos e no pedido do advogado. O pedido à IA vai com o que não
+  muda primeiro (o modelo, a biblioteca) e os fatos por último, cada parte cercada como conteúdo; a biblioteca leva
+  primeiro o que o modelo já cita, sem cortar uma fonte. O que a IA escreveu é lido: as fontes contra a biblioteca do
+  escritório e da plataforma, o que falta completar, marcas de pessoa deixadas e marcas que a petição não aceita. O
+  portão é o mesmo para quem aprova. Na aprovação as marcas são preenchidas do processo: o juízo, as partes com a
+  qualificação, a parte contrária com o CNPJ ou o CPF, o valor da causa e de cada um (sem valor, o juiz define), os
+  advogados, a gratuidade e a prioridade de quem as pede; o parágrafo que uma marca deixa vazio sai.
+- **O banco** (0087): `lawsuits.pieces` e `lawsuits.piece_versions`. A petição começa sozinha quando o processo está
+  conferido, tem a parte contrária e o relato está em ordem e não contestado (`start_piece`); o processo planejado
+  passa a pegar a parte contrária que o relato leu. O trabalhador lê o modelo padrão de petição do escritório (da área,
+  do módulo, geral), senão o da plataforma do módulo do caso; sem nenhum, a peça não é escrita e diz por quê. Cada
+  versão guarda o texto, quem escreveu, o pedido do advogado, o que a IA pediu para conferir, a leitura e o hash. A
+  aprovação é uma vez, na versão e no hash que o advogado leu, nunca de uma versão travada pelo portão; onde o portão
+  passa e o escritório deixa (`piece_text`), o OneJur aprova sozinho e diz que pode errar. O advogado pede ajuste
+  dizendo o que mudar, ou escreve a própria versão, lida de novo pela regra.
+- **A emissão** (`lawsuits.piece_issue`, na raia render): as marcas preenchidas, o texto no papel timbrado do
+  escritório (ou numa folha em branco), sem marca nem código do OneJur, com o nome do escritório como quem fez o
+  arquivo; o que o processo não tem para uma marca espera o escritório no caso.
+- **A tela**: o cartão "Peças" do caso, com a petição dita como trabalho do OneJur, o que conferir, as fontes sem
+  conferência (com o caminho da biblioteca), o que falta, o texto, "Aprovar esta versão", "Pedir ajuste ao OneJur",
+  "Escrever a minha versão", o PDF emitido e, sem modelo, o caminho de mandar um à biblioteca.
+
+Falta: as peças do processo em curso (as publicações são de F6), a semelhança com outras peças, os fatos da inicial
+que o cliente confere, a escrita seguida em transmissão e a fonte Unicode do PDF.
+
+Testes: `peca.test.ts` (4), pgTAP `cases/peca.sql` (22), o trabalhador com a IA falsa (`peca.costura.test.ts`: escrita,
+aprovação pelo OneJur e emissão, sem o nome da cliente diante da IA) e as portas na costura.
+

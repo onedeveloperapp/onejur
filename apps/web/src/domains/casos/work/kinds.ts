@@ -157,4 +157,27 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [10, 60, 300],
   },
+  {
+    // The piece of a planned lawsuit written or rewritten by the AI (IA-032, IA-037): read by the rule, kept as a
+    // version, approved by OneJur where the gate passes and the firm lets it. Enqueued when the piece starts and by a
+    // lawyer's request for a new version (E). Keyed by the piece.
+    kind: "lawsuits.piece_write",
+    lane: "ai-background",
+    trigger: "E",
+    reconciler: "worker.reconcile_piece",
+    leaseSeconds: 600,
+    maxAttempts: 3,
+    backoffSeconds: [60, 300],
+  },
+  {
+    // An approved piece issued on the firm's paper, its marks filled from the lawsuit (IA-039): enqueued at approval
+    // (E). Keyed by the piece.
+    kind: "lawsuits.piece_issue",
+    lane: "render",
+    trigger: "E",
+    reconciler: "worker.reconcile_piece",
+    leaseSeconds: 120,
+    maxAttempts: 3,
+    backoffSeconds: [30, 120],
+  },
 ];

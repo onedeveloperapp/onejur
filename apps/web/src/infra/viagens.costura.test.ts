@@ -1925,6 +1925,44 @@ const CALLS: Record<string, Call> = {
       expect(done).toMatchObject({ ok: false, code: "forum_reason_required" });
     },
   },
+  "casos.readCasePieces": { kind: "loader", run: (d, who) => fn(d, "casos.readCasePieces")(who, randomUUID()) },
+  "casos.requestPiece": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.requestPiece")({ lawsuit: randomUUID() })) as { ok: boolean; code?: string };
+      expect(["lawsuit_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
+  "casos.revisePiece": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.revisePiece")({ piece: randomUUID(), note: "Mude o pedido." })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(["piece_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
+  "casos.savePiece": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.savePiece")({ piece: randomUUID(), body: "Texto." })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(["piece_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
+  "casos.approvePiece": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.approvePiece")({ piece: randomUUID(), version: 1, hash: "a".repeat(64) })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(["piece_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
   "biblioteca.bibliotecaWords": none("biblioteca.bibliotecaWords", "library.title"),
   "biblioteca.bibliotecaHas": none("biblioteca.bibliotecaHas", "kind.lei"),
   "biblioteca.bibliotecaRefusal": none("biblioteca.bibliotecaRefusal", "source_exists"),

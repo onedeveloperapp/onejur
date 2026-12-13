@@ -25,12 +25,14 @@
     "./cliente-agora": "./src/cliente-agora.ts",
     "./modelos": "./src/modelos.ts",
     "./modelo-de-documento": "./src/modelo-de-documento.ts",
-    "./processo": "./src/processo.ts"
+    "./processo": "./src/processo.ts",
+    "./peca": "./src/peca.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts src/areas.test.ts src/firm-name.test.ts src/referral.test.ts src/meetings.test.ts src/cliente-agora.test.ts src/modelos.test.ts src/modelo-de-documento.test.ts src/processo.test.ts"
+    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts src/areas.test.ts src/firm-name.test.ts src/referral.test.ts src/meetings.test.ts src/cliente-agora.test.ts src/modelos.test.ts src/modelo-de-documento.test.ts src/processo.test.ts src/peca.test.ts"
   },
   "dependencies": {
-    "@onejur/fields": "0.1.0"
+    "@onejur/fields": "0.1.0",
+    "@onejur/knowledge": "0.1.0"
   }
 }

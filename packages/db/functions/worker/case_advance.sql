@@ -66,6 +66,10 @@ begin
                          where x.party_id = p.id and x.state = 'issued')) then
     perform private.enqueue('lawsuits.plan', c.id::text, c.org_id);
   end if;
+  -- A confirmed plan, the opposing party named and the account in order: OneJur writes the petition (IA-032).
+  for v_id in select private.piece_due(c.id) loop
+    perform private.piece_start(v_id, null);
+  end loop;
   if v_count > 0 then
     perform private.enqueue('cases.state', c.id::text, c.org_id);
   end if;

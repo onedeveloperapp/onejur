@@ -807,3 +807,55 @@ export async function readCaseLawsuits(claims: Claims, id: string): Promise<Case
   );
   return results[0][0]?.v ?? null;
 }
+
+/** A piece of a case (IA-050), with its current version. */
+export interface CasePiece {
+  id: string;
+  lawsuit_id: string;
+  kind: string;
+  status: "writing" | "review" | "approved" | "issued" | "failed";
+  model_ref: string | null;
+  version: number;
+  revise_note: string | null;
+  failure: string | null;
+  approved_version: number | null;
+  approved_at: string | null;
+  approved_by: string | null;
+  approved_alone: boolean;
+  issue_missing: string[] | null;
+  file_id: string | null;
+  file: { name: string; bucket: string; path: string } | null;
+  issued_at: string | null;
+  updated_at: string;
+  current: {
+    number: number;
+    body: string;
+    author: "onejur" | "person";
+    note: string | null;
+    notes: string[];
+    reading: {
+      blockers: string[];
+      citations: { key: string; label: string; times: number; covered: boolean; gap: string | null }[];
+      gaps: { mark: string; label: string; times: number }[];
+      personMarks: string[];
+      unknownMarks: string[];
+    };
+    hash: string;
+    created_at: string;
+    created_by: string | null;
+  } | null;
+}
+
+export interface CasePieces {
+  can_write: boolean;
+  pieces: CasePiece[];
+  unstarted: { lawsuit_id: string; confirmed: boolean; opponent: boolean }[];
+}
+
+export async function readCasePieces(claims: Claims, id: string): Promise<CasePieces | null> {
+  const { results } = await read(
+    claims,
+    (tx) => [tx<{ v: CasePieces | null }[]>`select api.case_pieces(${id}::uuid) as v`] as const,
+  );
+  return results[0][0]?.v ?? null;
+}

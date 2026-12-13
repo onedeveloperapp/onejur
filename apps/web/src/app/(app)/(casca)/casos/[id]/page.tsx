@@ -45,6 +45,7 @@ import { PapersCard } from "./papers-card.tsx";
 import { LinkCard } from "./link-card.tsx";
 import { LawsuitsCard } from "./lawsuits-card.tsx";
 import { MeetingsCard } from "./meetings-card.tsx";
+import { PiecesCard } from "./pieces-card.tsx";
 import { NoticesCard } from "./notices-card.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
 
@@ -418,6 +419,7 @@ export default async function CasePage({
         asked={top.state?.lines.some((line) => line.card === "relato") ?? false}
       />
       <LawsuitsCard caseId={top.id} claims={claims} />
+      <PiecesCard caseId={top.id} claims={claims} />
       <MeetingsCard caseId={top.id} claims={claims} />
       <NoticesCard caseId={top.id} claims={claims} />
       <div className="grid gap-6 lg:grid-cols-2">

@@ -1,5 +1,7 @@
 // The commands of the cases (docs/PLANO.md F3). Each is one transaction through action(); the database checks the
 // firm, the second factor and the visit again, and writes the audit, the timeline and the job in the same transaction.
+import { createHash } from "node:crypto";
+import { readPiece } from "@onejur/rules/peca";
 import { decideForum } from "@onejur/rules/processo";
 import { READ_PERSON_FIELDS } from "@onejur/rules/reading";
 import type { TransactionSql } from "postgres";
@@ -577,5 +579,44 @@ export const saveLawsuit = action(
     };
     await tx`select api.lawsuit_save(${input.id}::uuid, ${tx.json(fields as never)}::jsonb)`;
     return { id: input.id };
+  },
+);
+
+// ---------- The piece of a planned lawsuit (IA-032 to IA-039) ----------
+
+/** A lawyer asks OneJur to write the petition of a planned lawsuit. */
+export const requestPiece = action(z.object({ lawsuit: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ id: string }[]>`select api.piece_request(${input.lawsuit}::uuid) as id`;
+  return { id: row?.id ?? "" };
+});
+
+/** A lawyer asks OneJur for a new version, saying what to change (or a piece that failed, again). */
+export const revisePiece = action(
+  z.object({ piece: z.uuid(), note: z.string().trim().max(2000) }),
+  async (input, { tx }) => {
+    await tx`select api.piece_revise(${input.piece}::uuid, ${input.note || null})`;
+    return { id: input.piece };
+  },
+);
+
+/**
+ * A lawyer's own version of a piece: read by the rule @onejur/rules/peca against the library the piece may cite, so
+ * the gate is the same whoever wrote the text, and kept with its hash, which the approval names.
+ */
+export const savePiece = action(z.object({ piece: z.uuid(), body: z.string().max(300000) }), async (input, { tx }) => {
+  const [keys] = await tx<{ k: string[] }[]>`select api.piece_library_keys(${input.piece}::uuid) as k`;
+  const reading = readPiece(input.body, new Set(keys?.k ?? []));
+  const hash = createHash("sha256").update(input.body, "utf8").digest("hex");
+  const [row] = await tx<{ n: number }[]>`
+      select api.piece_save(${input.piece}::uuid, ${input.body}, ${tx.json(reading as never)}::jsonb, ${hash}) as n`;
+  return { version: row?.n ?? 0, hash, blockers: reading.blockers };
+});
+
+/** A lawyer approves the version and hash they read. */
+export const approvePiece = action(
+  z.object({ piece: z.uuid(), version: z.number().int().positive(), hash: z.string().regex(/^[0-9a-f]{64}$/u) }),
+  async (input, { tx }) => {
+    await tx`select api.piece_approve(${input.piece}::uuid, ${input.version}, ${input.hash})`;
+    return { id: input.piece };
   },
 );

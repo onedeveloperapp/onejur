@@ -73,6 +73,8 @@ begin
   perform private.record_audit('lawsuits.saved', firm, 'lawsuit', l.id::text, '{}'::jsonb);
   perform private.record_event('case', l.case_id::text, firm, 'case.lawsuit_saved', '{}'::jsonb);
   perform private.enqueue('cases.state', l.case_id::text, firm);
+  -- A plan confirmed may let OneJur start the petition (private.piece_due).
+  perform private.enqueue('cases.advance', l.case_id::text, firm);
   return l.id;
 exception when check_violation then
   raise exception 'lawsuit_invalid' using errcode = '22023';

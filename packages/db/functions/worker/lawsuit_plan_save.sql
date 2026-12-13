@@ -1,5 +1,6 @@
 -- The lawsuits OneJur planned for a case (parity TB-016), as the rule @onejur/rules/processo planned them: each with its
--- kind, its forum, its state court and comarca, its claimants (why each is there, priority) and the firm's signers.
+-- kind, its forum, its state court and comarca, its claimants (why each is there, priority), the firm's signers, and
+-- the opposing party the client's account named when it is in order.
 -- Only for a case with no lawsuit yet. Confirmed at once where the firm lets OneJur plan alone (create_lawsuits);
 -- otherwise, or where the plan left something to check, the line lawsuits.plan_check waits for the firm. On the case's
 -- timeline, in OneJur's work and in the trail. Returns how many lawsuits it planned.
@@ -13,6 +14,9 @@ declare
   v_count int := 0;
   v_auto boolean;
   v_check boolean := false;
+  -- The opposing party the client's account named, as the chronology read it (a name, and the CPF or CNPJ only when
+  -- the client said every digit).
+  v_opponent jsonb;
 begin
   select * into c from cases.cases x where x.id = p_case for update;
   if not found or c.stage in ('closed', 'refused') or exists (select 1 from lawsuits.lawsuits x where x.case_id = c.id)
@@ -20,14 +24,18 @@ begin
     return 0;
   end if;
   v_auto := (select m.mode from private.autonomy_mode(c.org_id, 'create_lawsuits') m) = 'auto';
+  select o.opponent into v_opponent from cases.account_order o where o.case_id = c.id and o.state = 'ready';
   for l in select * from jsonb_array_elements(coalesce(p_plan -> 'lawsuits', '[]'::jsonb)) loop
     insert into lawsuits.lawsuits (org_id, case_id, cnj, court, kind, comarca, origin, status, forum_basis, forum_city,
-      forum_uf, family, plan, confirmed_at)
+      forum_uf, family, plan, confirmed_at, opponent_name, opponent_doc)
     values (c.org_id, c.id, null, l ->> 'court', l ->> 'kind', l ->> 'comarca', 'plan', 'planned',
       l #>> '{forum,basis}', l #>> '{forum,city}', l #>> '{forum,uf}', p_plan ->> 'family',
       jsonb_build_object('rule', p_plan ->> 'rule', 'to_check', coalesce(l -> 'toCheck', '[]'::jsonb),
                          'ceiling_cents', p_plan -> 'ceilingCents'),
-      case when v_auto and jsonb_array_length(coalesce(l -> 'toCheck', '[]'::jsonb)) = 0 then now() end)
+      case when v_auto and jsonb_array_length(coalesce(l -> 'toCheck', '[]'::jsonb)) = 0 then now() end,
+      nullif(left(btrim(coalesce(v_opponent ->> 'nome', '')), 200), ''),
+      case when regexp_replace(coalesce(v_opponent ->> 'documento', ''), '\D', '', 'g') ~ '^([0-9]{11}|[0-9]{14})$'
+           then regexp_replace(v_opponent ->> 'documento', '\D', '', 'g') end)
     returning id into v_id;
     insert into lawsuits.claimants (lawsuit_id, org_id, party_id, reason, priority, claim_cents, position)
     select v_id, c.org_id, (x ->> 'partyId')::uuid, x ->> 'reason', coalesce((x ->> 'priority')::boolean, false),

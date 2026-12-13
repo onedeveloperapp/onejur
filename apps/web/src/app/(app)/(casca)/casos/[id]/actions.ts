@@ -19,6 +19,10 @@ import {
   markLinkSent,
   refreshSignature,
   saveLawsuit,
+  approvePiece,
+  requestPiece,
+  revisePiece,
+  savePiece,
   retryPaper,
   sendForSignature,
 } from "../../../../../domains/casos/index.ts";
@@ -221,4 +225,42 @@ export async function saveLawsuitAction(
   if (!done.ok) return { code: done.code, saved: false };
   revalidatePath(`/casos/${caseId}`);
   return { code: null, saved: true };
+}
+
+/** The acts on a piece (IA-032 to IA-038): asked, a new version asked, a version written, approved. */
+export async function requestPieceAction(caseId: string, lawsuit: string): Promise<{ code: string | null }> {
+  const done = await requestPiece({ lawsuit });
+  if (!done.ok) return { code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { code: null };
+}
+
+export async function revisePieceAction(caseId: string, piece: string, note: string): Promise<{ code: string | null }> {
+  const done = await revisePiece({ piece, note });
+  if (!done.ok) return { code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { code: null };
+}
+
+export async function savePieceAction(
+  caseId: string,
+  piece: string,
+  body: string,
+): Promise<{ code: string | null; blockers: string[] }> {
+  const done = await savePiece({ piece, body });
+  if (!done.ok) return { code: done.code, blockers: [] };
+  revalidatePath(`/casos/${caseId}`);
+  return { code: null, blockers: done.data.blockers };
+}
+
+export async function approvePieceAction(
+  caseId: string,
+  piece: string,
+  version: number,
+  hash: string,
+): Promise<{ code: string | null }> {
+  const done = await approvePiece({ piece, version, hash });
+  if (!done.ok) return { code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { code: null };
 }

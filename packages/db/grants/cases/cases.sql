@@ -139,3 +139,11 @@ grant select on ref.minimum_wages, ref.comarcas to authenticated, operator, app_
 grant execute on function api.case_lawsuits(uuid), api.lawsuit_save(uuid, jsonb) to authenticated;
 grant execute on function worker.lawsuit_plan_target(uuid), worker.lawsuit_plan_save(uuid, jsonb),
   worker.reconcile_lawsuit_plan() to app_worker;
+-- The piece of a planned lawsuit (IA-032 to IA-039): read and acted on through api; written and issued by the worker.
+grant select on lawsuits.pieces, lawsuits.piece_versions to authenticated;
+grant execute on function api.case_pieces(uuid), api.piece_request(uuid), api.piece_revise(uuid, text),
+  api.piece_save(uuid, text, jsonb, text), api.piece_approve(uuid, int, text), api.piece_library_keys(uuid)
+  to authenticated;
+grant execute on function worker.piece_target(uuid), worker.piece_written(uuid, text, text, jsonb, jsonb, text, uuid,
+  text), worker.piece_issue_target(uuid), worker.piece_reserve(uuid, bigint), worker.piece_issued(uuid, uuid, text[]),
+  worker.reconcile_piece() to app_worker;

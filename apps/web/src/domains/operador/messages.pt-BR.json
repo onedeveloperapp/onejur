@@ -861,5 +861,7 @@
   "content.retire_model_line": "Nenhum escritório o lê mais. As cópias que os escritórios fizeram continuam deles.",
   "content.back": "Voltar",
   "content.not_operator": "Só o operador, com o segundo fator, muda o conteúdo da plataforma.",
-  "job.lawsuits.plan": "Planejar o processo de um caso"
+  "job.lawsuits.plan": "Planejar o processo de um caso",
+  "job.lawsuits.piece_write": "Escrever uma peça",
+  "job.lawsuits.piece_issue": "Emitir uma peça aprovada"
 }

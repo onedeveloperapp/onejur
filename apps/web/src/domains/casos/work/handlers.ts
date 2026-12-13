@@ -16,9 +16,11 @@ import { objectReader, storeFailure } from "../../../infra/storage.ts";
 import { DeferError, type Handler, PermanentError } from "../../../infra/worker/types.ts";
 import { providerFor } from "../../../infra/signatures.ts";
 import { accountDecided, orderAccount, transcribeAccount } from "./accounts.ts";
+import { pieceHandlers } from "./pieces.ts";
 import { signatureTarget } from "./signatures.ts";
 
 export const handlers: Record<string, Handler> = {
+  ...pieceHandlers,
   "cases.advance":
     async ({ job, log }) =>
     async (tx) => {
