@@ -3091,3 +3091,10 @@ IA-051 e a parte das fontes de IA-054 e IA-060:
   módulo (`?modulo=`) e o escritório o tem. Os modelos entram depois.
 
 Testes: pgTAP `docs/fontes_conferidas.sql` (13), `source.test.ts` (4), as portas novas na costura.
+
+Passeio de 13/12 (`f5a-viva.mjs`, 10 de 10, nenhum erro nas páginas): a sócia abre a Biblioteca pelo menu; as fontes
+gerais da plataforma estão lá e as do módulo do passageiro não; "Súmula 387" é recusada dizendo que falta quem editou, e
+o que ela digitou fica; "art. 6º do CDC" com o endereço oficial é guardada, e a tela diz "Fonte guardada como art. 6º
+da Lei nº 8.078." com quem conferiu; ela a retira dizendo por quê; cabe no celular; a controladoria lê e não acrescenta.
+O passeio mostrou as fontes em ordem de texto ("art. 101" antes de "art. 14"); agora a ordem é por tipo, por quem
+editou e pelo número e o artigo como números (pgTAP `docs/fontes_conferidas.sql`, 14).

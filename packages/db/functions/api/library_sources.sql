@@ -7,8 +7,11 @@ language sql stable security definer set search_path = ''
 as $$
   select jsonb_build_object(
     'can_write', private.firm_function() in ('socio', 'advogado') and current_setting('app.visit', true) is distinct from 'on',
-    'sources', coalesce((select jsonb_agg(x.v order by x.retired, x.citation) from (
-        select s.retired_at is not null as retired, s.citation,
+    'sources', coalesce((select jsonb_agg(x.v order by x.retired, x.kind, x.issuer, x.num, x.art, x.citation) from (
+        -- In the order a lawyer looks one up: by kind and issuer, then the number and the article as numbers.
+        select s.retired_at is not null as retired, s.citation, s.kind, s.issuer,
+               nullif(regexp_replace(split_part(s.number, '/', 1), '[^0-9]', '', 'g'), '')::numeric as num,
+               nullif(regexp_replace(coalesce(s.article, ''), '[^0-9]', '', 'g'), '')::numeric as art,
                jsonb_build_object('id', s.id, 'key', s.key, 'kind', s.kind, 'citation', s.citation, 'title', s.title,
                                   'quote', s.quote, 'quote_before', s.quote_before, 'source_url', s.source_url,
                                   'note', s.note, 'in_force_from', s.in_force_from, 'verified_at', s.verified_at,
@@ -16,7 +19,9 @@ as $$
                                   'retired_at', s.retired_at, 'retired_reason', s.retired_reason, 'platform', false) as v
         from docs.legal_sources s where s.org_id = me.org_id
         union all
-        select r.retired_at is not null, r.citation,
+        select r.retired_at is not null, r.citation, r.kind, r.issuer,
+               nullif(regexp_replace(split_part(r.number, '/', 1), '[^0-9]', '', 'g'), '')::numeric,
+               nullif(regexp_replace(coalesce(r.article, ''), '[^0-9]', '', 'g'), '')::numeric,
                jsonb_build_object('id', null, 'key', r.key, 'kind', r.kind, 'citation', r.citation, 'title', r.title,
                                   'quote', r.quote, 'quote_before', r.quote_before, 'source_url', r.source_url,
                                   'note', r.note, 'in_force_from', r.in_force_from, 'verified_at', r.verified_at,

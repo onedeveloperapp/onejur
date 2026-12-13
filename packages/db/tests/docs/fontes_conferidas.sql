@@ -3,7 +3,7 @@
 -- official address in https; never a second live one of a key; a retirement says why and lets the key be saved anew;
 -- the library reads the firm's and the platform's general ones, a module's only when chosen and the firm has it;
 -- nothing crosses firms.
-select plan(13);
+select plan(14);
 
 select tests.two_firms();
 select tests.keep('person_c', tests.person('pessoa.c'));
@@ -42,6 +42,10 @@ select is((select count(*)::int from jsonb_array_elements(api.library_sources() 
            where (s ->> 'platform')::boolean), 13, 'the library reads the platform''s 13 general sources');
 select is((select count(*)::int from jsonb_array_elements(api.library_sources('passageiro') -> 'sources') s
            where (s ->> 'platform')::boolean), 13, 'a module''s only when the firm has it');
+select is((select array_agg(s ->> 'citation') from (select s from jsonb_array_elements(api.library_sources() -> 'sources') s
+            where (s ->> 'platform')::boolean and s ->> 'key' like 'lei::8078#%') x),
+  array['art. 2º da Lei nº 8.078', 'art. 3º da Lei nº 8.078', 'art. 6º da Lei nº 8.078', 'art. 14 da Lei nº 8.078',
+        'art. 101 da Lei nº 8.078'], 'in the order a lawyer looks one up: the articles as numbers');
 select tests.sign_out();
 insert into core.firm_modules (org_id, module_key) values (tests.id('firm_a'), 'passageiro');
 select tests.sign_in(tests.id('person_a'));
