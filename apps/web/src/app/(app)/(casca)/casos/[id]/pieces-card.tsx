@@ -154,7 +154,11 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
           {reading && reading.blockers.length > 0 ? (
             <ul className="m-0 flex list-none flex-col gap-1 p-0">
               {reading.blockers.map((code) => (
-                <Dot key={code}>{word(`piece.blocker.${code}`) ?? code}</Dot>
+                <Dot key={code}>
+                  {code === "unwritable"
+                    ? t("piece.blocker.unwritable", { chars: (reading.unwritable ?? []).join(" ") })
+                    : (word(`piece.blocker.${code}`) ?? code)}
+                </Dot>
               ))}
             </ul>
           ) : null}

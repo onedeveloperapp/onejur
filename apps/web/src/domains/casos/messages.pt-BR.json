@@ -1050,5 +1050,6 @@
   "line.filing_next": "A petição está emitida. O protocolo vem a seguir.",
   "piece.alike": "Parecidas com petições de outros casos do escritório",
   "piece.alike_case": "Caso {number}, {percent}% parecida",
-  "piece.alike_high": "Confira se nada daquele caso ficou aqui"
+  "piece.alike_high": "Confira se nada daquele caso ficou aqui",
+  "piece.blocker.unwritable": "Tem caracteres que o PDF não escreve ({chars}): troque-os por palavras ou outros sinais."
 }

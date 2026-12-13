@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { fillPiece, maskPeople, pieceBriefing, pieceLibrary, readPiece, type PieceLawsuit } from "./peca.ts";
+import {
+  fillPiece,
+  maskPeople,
+  pieceBriefing,
+  pieceLibrary,
+  readPiece,
+  unwritableCharacters,
+  type PieceLawsuit,
+} from "./peca.ts";
 
 // Every person and firm here is invented.
 const NAMES = ["Joana Exemplo da Silva"];
@@ -103,4 +111,11 @@ test("the marks filled at approval; an empty one takes its paragraph away", () =
     ok: false,
     missing: ["comarca", "opponent"],
   });
+});
+
+test("a character the PDF cannot write holds the piece, never left out in silence", () => {
+  assert.deepEqual(unwritableCharacters("Ação nº 5 – “prazo” de 30% … € ≥ 10 → ok ✓ ≥"), ["≥", "→", "✓"]);
+  const read = readPiece("O valor é ≥ R$ 100,00 e a parte autora pede a devolução do que pagou a mais.", new Set());
+  assert.ok(read.blockers.includes("unwritable"));
+  assert.deepEqual(read.unwritable, ["≥"]);
 });

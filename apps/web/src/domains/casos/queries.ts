@@ -841,6 +841,7 @@ export interface CasePiece {
       gaps: { mark: string; label: string; times: number }[];
       personMarks: string[];
       unknownMarks: string[];
+      unwritable?: string[];
     };
     hash: string;
     created_at: string;

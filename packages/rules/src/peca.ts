@@ -219,7 +219,31 @@ export function citedSources(text: string, libraryKeys: ReadonlySet<string>): Ci
   return [...found.values()].sort((a, b) => Number(a.covered) - Number(b.covered));
 }
 
-export type PieceBlocker = "uncovered_citations" | "to_complete" | "person_marks" | "unknown_marks" | "empty";
+export type PieceBlocker =
+  "uncovered_citations" | "to_complete" | "person_marks" | "unknown_marks" | "unwritable" | "empty";
+
+/** The characters of Windows-1252 beyond Latin-1, which the PDF's standard fonts also write. */
+const CP1252_EXTRA = new Set("€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ");
+
+/**
+ * The characters of a text the PDF's standard fonts cannot write, each once: the piece is never issued with a character
+ * left out in silence, so the gate holds it until a lawyer writes another in its place.
+ */
+export function unwritableCharacters(text: string): string[] {
+  const found = new Set<string>();
+  for (const char of String(text ?? "").normalize("NFC")) {
+    const code = char.codePointAt(0) ?? 0;
+    const ok =
+      char === "\n" ||
+      char === "\t" ||
+      char === "\r" ||
+      (code >= 0x20 && code <= 0x7e) ||
+      (code >= 0xa0 && code <= 0xff) ||
+      CP1252_EXTRA.has(char);
+    if (!ok) found.add(char);
+  }
+  return [...found];
+}
 
 /** What a text is, read by the rule: its sources, what it lacks, the marks the AI left, and whether it may be approved. */
 export type PieceReading = {
@@ -227,6 +251,7 @@ export type PieceReading = {
   gaps: Gap[];
   personMarks: string[];
   unknownMarks: string[];
+  unwritable: string[];
   blockers: PieceBlocker[];
   signature: number[];
 };
@@ -240,13 +265,23 @@ export function readPiece(
   const gaps = gapsOf(text);
   const persons = personMarks(text);
   const unknown = unknownMarks(text, document);
+  const unwritable = unwritableCharacters(text);
   const blockers: PieceBlocker[] = [];
   if (text.trim().length < 50) blockers.push("empty");
   if (citations.some((source) => !source.covered)) blockers.push("uncovered_citations");
   if (gaps.length > 0) blockers.push("to_complete");
   if (persons.length > 0) blockers.push("person_marks");
   if (unknown.length > 0) blockers.push("unknown_marks");
-  return { citations, gaps, personMarks: persons, unknownMarks: unknown, blockers, signature: signature(text) };
+  if (unwritable.length > 0) blockers.push("unwritable");
+  return {
+    citations,
+    gaps,
+    personMarks: persons,
+    unknownMarks: unknown,
+    unwritable,
+    blockers,
+    signature: signature(text),
+  };
 }
 
 // ---------- The marks filled at approval ----------

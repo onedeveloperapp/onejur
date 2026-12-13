@@ -3343,3 +3343,13 @@ caso e, a partir de 80%, pede para conferir se nada daquele caso ficou na petiç
 
 Testes: pgTAP `cases/peca.sql` (24).
 
+## F5, o caractere que o PDF não escreve segura a petição, 2026-12-13
+
+O escritor de PDF usa as fontes padrão (Helvetica, Windows-1252) e deixava de fora, sem dizer, um caractere que elas
+não escrevem ("≥", "→", "✓"). Para uma petição isso é perigoso: o portão da regra (`unwritableCharacters` em
+`@onejur/rules/peca`) passa a segurar a aprovação de uma versão com um desses caracteres, e o cartão diz quais são para o
+advogado trocar. A fonte Unicode embutida no PDF, que o plano prevê, muda a tipografia dos documentos do escritório e
+fica para quando o dono decidir a fonte (regra da identidade visual).
+
+Testes: `peca.test.ts` (5).
+
