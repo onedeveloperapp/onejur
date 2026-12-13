@@ -3059,3 +3059,15 @@ O passeio achou um defeito: a aba "Esperando você" contava as linhas do escrit�
 passar a conversa, enquanto o sino dela, que mostra só o que é dela ou de ninguém em particular, não mostrava nada. A
 aba passa a seguir a mesma regra do sino (`private.team_owes` com a de `api.my_attention`): o que espera o colega conta
 para ele. Teste: pgTAP `msg/eventos_da_conversa.sql` (13).
+
+## F5, o leitor de citações (sem migração), 2026-12-13
+
+O começo de F5: `packages/knowledge` veio do sistema antigo como o plano manda (levado como está): o leitor de tudo o
+que uma peça cita, com a chave de cada fonte na biblioteca e o que falha fechado (`ilegivel`), o nome canônico de uma
+fonte, o que falta a uma citação para ser conferida, e a semelhança entre duas peças. Muda pelo desenho só o que o
+plano muda: a chave e o nome de uma fonte deixam de ter cópia em SQL (o comando que guarda uma entrada da biblioteca os
+escreve com este leitor), e o portão que recusa aprovar uma peça com citação fora da biblioteca será um comando em
+TypeScript. Sob a checagem mais estrita do OneJur (o índice que pode faltar), os grupos que a expressão regular sempre
+tem foram marcados como presentes, sem mudar o que o leitor faz.
+
+Testes: os 28 do pacote (`npm test -w @onejur/knowledge`).
