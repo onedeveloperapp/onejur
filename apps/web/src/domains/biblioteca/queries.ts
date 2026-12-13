@@ -2,6 +2,7 @@
 // sources, live and retired, with who checked each and when, and its models, without their texts; the platform's,
 // general first (a module's only once a person chose that module and the firm has it); and whether the reader may
 // write (a sócio or an advogado). A model's text is read on its own page.
+import type { ImportProposal, ModelCheck } from "@onejur/rules/modelo-de-documento";
 import { read, type Claims, type Viewer } from "../../infra/db.ts";
 
 export interface LibrarySource {
@@ -30,16 +31,52 @@ export interface LibraryView {
 export async function readLibrary(
   claims: Claims,
   chosen: string | null,
-): Promise<{ viewer: Viewer; library: LibraryView | null; models: ModelsView | null }> {
+): Promise<{
+  viewer: Viewer;
+  library: LibraryView | null;
+  models: ModelsView | null;
+  imports: ModelImport[] | null;
+}> {
   const { viewer, results } = await read(
     claims,
     (tx) =>
       [
         tx<{ v: LibraryView | null }[]>`select api.library_sources(${chosen}) as v`,
         tx<{ v: ModelsView | null }[]>`select api.library_models(${chosen}) as v`,
+        tx<{ v: ModelImport[] | null }[]>`select api.model_imports(${chosen}) as v`,
       ] as const,
   );
-  return { viewer, library: results[0][0]?.v ?? null, models: results[1][0]?.v ?? null };
+  return {
+    viewer,
+    library: results[0][0]?.v ?? null,
+    models: results[1][0]?.v ?? null,
+    imports: results[2][0]?.v ?? null,
+  };
+}
+
+/** A request for a model made of a document (IA-055), as the panel shows it. */
+export interface ModelImport {
+  id: string;
+  status: "reading" | "marking" | "asking" | "ready" | "saved" | "refused" | "failed";
+  source: "docx" | "pdf";
+  expected: string | null;
+  module_key: string | null;
+  created_at: string;
+  updated_at: string;
+  expires_at: string;
+  requested_by: string | null;
+  round: number;
+  questions: { question: string; why: string }[] | null;
+  refusal: { code: string; found: string; what: string; missing: string[] } | null;
+  failure: string | null;
+  held: string | null;
+  paragraphs: string[] | null;
+  proposal: ImportProposal | null;
+  body: string | null;
+  checks: ModelCheck[] | null;
+  model_id: string | null;
+  model_name: string | null;
+  saved_alone: boolean | null;
 }
 
 /** A model of the firm's, as the library lists it (without its text). */

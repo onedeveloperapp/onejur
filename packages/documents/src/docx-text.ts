@@ -51,3 +51,26 @@ export function docxText(docx: Uint8Array, most = 100_000): string | null {
     .flatMap((name) => partText(strFromU8(files[name]!)));
   return lines.join("\n").slice(0, most);
 }
+
+/**
+ * The paragraphs of a Word document's body, in order, without its headers and footers (parity IA-055: the document a
+ * model is made of, read word for word by the app); empty ones left out. Null when the bytes are no Word document.
+ */
+export function docxParagraphs(docx: Uint8Array): string[] | null {
+  let files: Record<string, Uint8Array>;
+  let unpacked = 0;
+  try {
+    files = unzipSync(docx, {
+      filter: (file) => {
+        if (file.name !== "word/document.xml") return false;
+        unpacked += file.originalSize;
+        if (unpacked > MOST_UNPACKED) throw new Error("too_large");
+        return true;
+      },
+    });
+  } catch {
+    return null;
+  }
+  const body = files["word/document.xml"];
+  return body ? partText(strFromU8(body)) : null;
+}

@@ -1794,6 +1794,53 @@ const CALLS: Record<string, Call> = {
       expect(["model_not_found", "not_allowed"]).toContain(done.code);
     },
   },
+  "biblioteca.requestModelImport": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "biblioteca.requestModelImport",
+      )({
+        fileId: randomUUID(),
+        expected: null,
+        module: null,
+      })) as { ok: boolean; code?: string };
+      expect(["file_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
+  "biblioteca.answerModelImport": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "biblioteca.answerModelImport")({ id: randomUUID(), answers: ["Sim"] })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(["model_import_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
+  "biblioteca.saveModelImport": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "biblioteca.saveModelImport",
+      )({ id: randomUUID(), name: "Modelo", isDefault: false })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(["model_import_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
+  "biblioteca.dismissModelImport": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "biblioteca.dismissModelImport")({ id: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(["model_import_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
   "biblioteca.bibliotecaWords": none("biblioteca.bibliotecaWords", "library.title"),
   "biblioteca.bibliotecaHas": none("biblioteca.bibliotecaHas", "kind.lei"),
   "biblioteca.bibliotecaRefusal": none("biblioteca.bibliotecaRefusal", "source_exists"),

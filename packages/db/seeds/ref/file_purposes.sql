@@ -36,6 +36,14 @@ values ('photo', true, 393216, array['image/png'], 24, 256, 256,
   'A foto de uma pessoa do escritório, como PNG que cabe em 256 por 256.')
 on conflict (purpose) do nothing;
 
+-- A document the firm sends to become a model of its library (parity IA-055): a Word document or a PDF of at most
+-- 20 MB, forgotten once read; one no request names within a day is taken back.
+insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hours, description) values
+  ('model_source', true, 20971520,
+   array['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], 24,
+   'Um documento que o escritório manda para virar um modelo da biblioteca.')
+on conflict (purpose) do nothing;
+
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('firm-files', 'firm-files', false, (select max(max_bytes) from ref.file_purposes))
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;

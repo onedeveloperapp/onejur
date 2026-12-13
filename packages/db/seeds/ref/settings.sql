@@ -146,3 +146,9 @@ insert into ref.settings (key, value) values
   ('library_max_models', '40'::jsonb),
   ('library_max_body_chars', '150000'::jsonb)
 on conflict (key) do nothing;
+
+-- A model made from a document (parity IA-055): how many a firm asks a day of Brasília, and the most pages of a PDF.
+insert into ref.settings (key, value) values
+  ('model_imports_per_day', '20'::jsonb),
+  ('model_import_pages', '30'::jsonb)
+on conflict (key) do nothing;

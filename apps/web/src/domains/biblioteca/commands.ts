@@ -79,3 +79,37 @@ export const removeModel = action(z.object({ id: z.uuid() }), async (input, { tx
   await tx`select api.model_remove(${input.id}::uuid)`;
   return { id: input.id };
 });
+
+/** A request for a model made of a document the firm sent for it (IA-055): what it was sent as, the module chosen. */
+export const requestModelImport = action(
+  z.object({ fileId: z.uuid(), expected: z.enum(DOCUMENTS).nullable(), module: text(40).nullable() }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.model_import_request(${input.fileId}::uuid, ${input.expected}, ${input.module}) as id`;
+    return { id: row?.id ?? "" };
+  },
+);
+
+/** The firm's answers to a round of questions; the marking runs again with them. */
+export const answerModelImport = action(
+  z.object({ id: z.uuid(), answers: z.array(text(1000)).max(5) }),
+  async (input, { tx }) => {
+    await tx`select api.model_import_answer(${input.id}::uuid, ${input.answers}::text[])`;
+    return { id: input.id };
+  },
+);
+
+/** The model OneJur prepared, saved by a person under the name they give. */
+export const saveModelImport = action(
+  z.object({ id: z.uuid(), name: text(120), isDefault: z.boolean() }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.model_import_save(${input.id}::uuid, ${input.name}, ${input.isDefault}) as id`;
+    return { id: row?.id ?? "" };
+  },
+);
+
+export const dismissModelImport = action(z.object({ id: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.model_import_dismiss(${input.id}::uuid)`;
+  return { id: input.id };
+});

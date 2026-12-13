@@ -1,10 +1,11 @@
-// The firm's library (parity IA-051, IA-053, IA-054, IA-059, IA-060; docs/PLANO.md F5, /biblioteca): the models
+// The firm's library (parity IA-051, IA-053, IA-054, IA-055, IA-059, IA-060; docs/PLANO.md F5, /biblioteca): a model
+// made by OneJur of a document the firm already uses, first, since a registration starts from documents; the models
 // OneJur writes from, the firm's (one per use is the one OneJur writes from, each opened on its own page) and the
 // platform's, which OneJur writes from where the firm has none of the same use; and the verified sources a
 // piece may cite, the firm's (a sócio or an advogado adds one as a piece cites it, with the official address where it
 // was checked, or retires it saying why) and the platform's, general first: a module's only once a person chose that
 // module (?modulo=) and the firm has it. A piece is approved only when all it cites is here.
-import { BooksIcon, FileTextIcon } from "@phosphor-icons/react/ssr";
+import { BooksIcon, FileArrowUpIcon, FileTextIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   bibliotecaHas as has,
@@ -26,6 +27,8 @@ import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { shownDay } from "../../../../ui/time.ts";
 import { retireSourceAction } from "./actions.ts";
+import { ImportPanel } from "./import-panel.tsx";
+import { importDocuments, importsShown, importWords } from "./import-words.ts";
 import { documentWords, modelUse } from "./modelos/words.ts";
 import { SourceForm, type SourceWords } from "./source-form.tsx";
 
@@ -227,6 +230,18 @@ export default async function LibraryPage({
   return (
     <>
       {header}
+      {models.can_write || (read.imports ?? []).length > 0 ? (
+        <Card id="do-documento">
+          <CardTitle icon={<FileArrowUpIcon size={22} aria-hidden />}>{t("imports.title")}</CardTitle>
+          <ImportPanel
+            requests={importsShown(read.imports ?? [], models, suffix)}
+            documents={importDocuments()}
+            module={models.module}
+            canWrite={models.can_write && models.firm.length < models.max}
+            words={importWords()}
+          />
+        </Card>
+      ) : null}
       <Card>
         <CardTitle
           icon={<FileTextIcon size={22} aria-hidden />}

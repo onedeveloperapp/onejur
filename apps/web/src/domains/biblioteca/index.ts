@@ -1,11 +1,21 @@
 // The one door of the library's domain (docs/PLANO.md 5.1): another domain, a page or a route imports only this.
-export { removeModel, retireSource, saveModel, saveSource } from "./commands.ts";
+export {
+  answerModelImport,
+  dismissModelImport,
+  removeModel,
+  requestModelImport,
+  retireSource,
+  saveModel,
+  saveModelImport,
+  saveSource,
+} from "./commands.ts";
 export {
   readLibrary,
   readModel,
   type FirmModel,
   type LibrarySource,
   type LibraryView,
+  type ModelImport,
   type ModelText,
   type ModelsView,
   type PlatformModel,

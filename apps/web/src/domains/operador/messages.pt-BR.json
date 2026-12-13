@@ -837,5 +837,8 @@
   "job.msg.wait_window": "Descartar a espera que o {brand} segurou além das 24 horas",
   "job.msg.attendant_test": "Responder no celular de teste do atendente",
   "job.msg.suggest": "Sugerir uma resposta numa conversa",
-  "job.msg.send_scheduled": "Enviar uma mensagem deixada para depois"
+  "job.msg.send_scheduled": "Enviar uma mensagem deixada para depois",
+  "job.docs.model_import_transcribe": "Ler o documento de um modelo",
+  "job.docs.model_import_mark": "Preparar o modelo de um documento",
+  "job.docs.model_import_expire": "Esquecer um pedido de modelo"
 }

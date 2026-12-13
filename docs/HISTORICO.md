@@ -3153,3 +3153,36 @@ IA-058, a parte dos modelos da biblioteca:
 - **A tela**: "Baixar em Word" na página de cada modelo, do escritório e da plataforma.
 
 Testes: `docx-write.test.ts` (4), que lê o arquivo de volta com `docxText`.
+
+Passeio de 13/12 (`f5c-viva.mjs`, 5 de 5): a procuração geral da plataforma baixa como `procuracao-geral.docx` e lê de
+volta com as marcas; a cópia do escritório baixa também; a pessoa de outro escritório recebe 404.
+
+## F5, o modelo feito de um documento (0084), 2026-12-13
+
+IA-055 e a parte de IA-056 que lê os dados do escritório no documento para a conferência:
+
+- **A regra** (`@onejur/rules/modelo-de-documento`): a resposta da marcação lida em recusa (outro documento, outro
+  tipo que o enviado, o que falta ao tipo), perguntas (no máximo duas rodadas; na última, o que ficou em aberto vira
+  ponto a conferir) ou modelo; as trocas só valem quando nomeiam parágrafos que existem, em ordem e sem sobrepor; o
+  modelo é escrito dos parágrafos do escritório, palavra por palavra fora das trocas; a conferência aponta o nome do
+  cliente original, CPF, CNPJ, CEP, telefone, e-mail e OAB que não são do escritório (os do cadastro e os parágrafos
+  do escritório contam como dele), algo a completar num papel que o cliente assina e marca que o tipo não aceita; o
+  OneJur guarda sozinho só um modelo sem nada a conferir. A IA nunca lê e-mail, CPF, CEP, telefone nem o nome do
+  arquivo.
+- **O banco** (`docs.model_imports`, o propósito `model_source`: Word ou PDF de até 20 MB e 30 páginas, 20 pedidos por
+  dia): o pedido por sócio ou advogado, nunca numa visita; o texto lido esquece o arquivo; a marcação guarda o modelo
+  sozinha onde o escritório deixa (`model_from_document`, automático por padrão), marcado "Preparado pelo OneJur" e
+  padrão do uso só quando o escritório não tem um; senão espera uma pessoa com o porquê (algo a conferir, pontos do
+  advogado, a escolha do escritório, nome repetido, biblioteca cheia). A linha de atenção e o sino seguem o pedido; o
+  pedido é esquecido em 7 dias, e o modelo fica. O trabalho entra no registro do que o OneJur fez.
+- **O trabalho**: `docs.model_import_transcribe` (o Word lido pelo app; o PDF transcrito pela IA),
+  `docs.model_import_mark` (na raia interativa) e `docs.model_import_expire`, com os conciliadores. Guardar o que o
+  OneJur preparou é um comando da pessoa, não um trabalho (o plano listava `model_import_save`).
+- **A tela**: "Fazer de um documento", primeiro na biblioteca: a pessoa diz, se quiser, o que o documento é e o envia;
+  cada pedido diz onde está, com as perguntas para responder, o que mudou parágrafo por parágrafo, o que conferir, o
+  nome e o padrão para guardar; o que o OneJur guardou sozinho diz que ele pode errar.
+
+Testes: `modelo-de-documento.test.ts` (7), `docx-text.test.ts` (3), pgTAP `docs/modelo_de_um_documento.sql` (27), o
+trabalhador com a IA falsa (`modelo.costura.test.ts`, 2: do Word ao modelo guardado sem o CPF diante da IA; o modelo
+que ainda escreve o CPF espera uma pessoa) e as portas novas na costura.
+
