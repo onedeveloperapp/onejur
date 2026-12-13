@@ -38,6 +38,11 @@ begin
                                             order by n.created_at)
                            from cases.answers n join cases.cases c on c.id = n.case_id
                            where n.case_id in (select x.case_id from cases.parties x where x.person_id = p.id)), '[]'::jsonb),
+    -- The person's answers about the firm's broadcasts, with the question each answered (D35).
+    'autorizacoes', coalesce((select jsonb_agg(jsonb_build_object('pergunta', z.question, 'resposta', z.answer,
+                                                                  'canal', z.channel, 'em', z.answered_at,
+                                                                  'revogada_em', z.revoked_at) order by z.answered_at)
+                              from msg.authorizations z where z.org_id = p.org_id and z.person_id = p.id), '[]'::jsonb),
     'conversas', coalesce((select jsonb_agg(jsonb_build_object(
                               'whatsapp', v.wa_id,
                               'mensagens', coalesce((select jsonb_agg(jsonb_build_object(

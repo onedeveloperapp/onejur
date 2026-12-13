@@ -3025,3 +3025,17 @@ pessoa da equipe), além do filtro de uma vez, da busca e da ordem; as contagens
 conversas. Falta o `?modulo=`, que chega com o módulo (F13).
 
 Testes: pgTAP `msg/conversas.sql` (15).
+
+Passeio de 13/12 (`f4fl-viva.mjs`, 6 de 6, nenhum erro nas páginas): duas conversas, uma de cliente com caso de
+Consumidor que a sócia segura e outra com o OneJur; a área Consumidor lista só a primeira e as vistas seguem contando
+as duas; "Com o OneJur" lista só a segunda; "Comigo" lista só a dela; cabe no celular.
+
+## F4, apagar a pessoa alcança o que o atendimento guardou (sem migração), 2026-12-13
+
+Apagar os dados de uma pessoa deixava de fora o que entrou em F4 depois do apagamento: as sugestões de resposta da
+conversa, as mensagens para depois (a que esperava ia sair depois do apagamento), a resposta sobre as transmissões e o
+passo da conferência dos dados e da pergunta do relato em curso. Agora as sugestões e as respostas sobre transmissões
+saem, a mensagem para depois perde o texto e a que esperava é desmarcada, e o passo em curso é limpo. A exportação da
+pessoa leva as respostas sobre transmissões, com a pergunta de cada uma.
+
+Teste: pgTAP `cases/apagamento.sql` (16).

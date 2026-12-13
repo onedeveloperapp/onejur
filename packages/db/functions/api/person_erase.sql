@@ -74,9 +74,21 @@ begin
   update msg.messages m set body = null, media = null where m.conversation_id = any (v_convs);
   update msg.notes n set body = 'Apagado a pedido da pessoa.' where n.conversation_id = any (v_convs);
   update msg.conversation_flow w
-  set draft = null, draft_at = null, draft_why = null, area_intake = null,
+  set draft = null, draft_at = null, draft_why = null, area_intake = null, chat_step = null, question_asked = null,
+      question_asked_at = null,
       waits_reason = case when w.waits_reason is not null then 'Apagado a pedido da pessoa.' end
   where w.conversation_id = any (v_convs);
+  -- What the team asked the AI to suggest, the messages left for later (those waiting never go), and the person's
+  -- answer about the firm's broadcasts with the question it answered (D35).
+  delete from msg.suggestions s where s.conversation_id = any (v_convs);
+  update msg.scheduled_messages s
+  set body = 'Apagado a pedido da pessoa.',
+      status = case when s.status = 'waiting' then 'cancelled' else s.status end,
+      done_at = case when s.status = 'waiting' then now() else s.done_at end
+  where s.conversation_id = any (v_convs);
+  delete from msg.authorizations a
+  where a.org_id = firm and (a.person_id = p.id
+    or a.wa_id in (select c.wa_id from msg.conversations c where c.id = any (v_convs)));
   delete from msg.contacts k using msg.conversations c
   where c.id = any (v_convs) and k.number_id = c.number_id and k.wa_id = c.wa_id;
   update msg.conversations c set profile_name = null, last_preview = null, updated_at = now() where c.id = any (v_convs);
