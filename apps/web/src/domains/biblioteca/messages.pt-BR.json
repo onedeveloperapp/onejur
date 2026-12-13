@@ -219,5 +219,6 @@
   "bell_model_refused": "O {brand} não fez o modelo que você pediu, e diz por quê",
   "bell_model_failed": "O {brand} não conseguiu terminar o modelo que você pediu",
   "attention_model_import": "Um modelo feito de um documento espera você",
-  "imports.removed": "Sai do texto."
+  "imports.removed": "Sai do texto.",
+  "imports.read_as": "O {brand} leu o documento como {document}."
 }

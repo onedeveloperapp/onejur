@@ -3186,3 +3186,11 @@ Testes: `modelo-de-documento.test.ts` (7), `docx-text.test.ts` (3), pgTAP `docs/
 trabalhador com a IA falsa (`modelo.costura.test.ts`, 2: do Word ao modelo guardado sem o CPF diante da IA; o modelo
 que ainda escreve o CPF espera uma pessoa) e as portas novas na costura.
 
+Passeio de 13/12 (`f5d-viva.mjs`, 14 de 14, nenhum erro nas páginas), no desenvolvimento, onde a IA é a de mentira (ela
+responde "Resposta de teste." e diz petição): enviado como procuração, o documento é recusado e o painel diz por quê em
+palavras, com o arquivo já esquecido; enviado sem dizer o tipo, o modelo sem nenhuma troca ainda escreve o CPF da
+cliente, espera uma pessoa dizendo "Há um CPF no texto.", e a sócia o guarda com outro nome; o modelo fica na
+biblioteca, preparado pelo OneJur, com as palavras do escritório; cabe no celular. O caminho em que o OneJur guarda
+sozinho foi provado com a IA falsa no teste do trabalhador. O passeio mostrou um ponto duplo no fim da recusa e o pedido
+pronto sem dizer o que o OneJur leu que o documento é; os dois foram corrigidos.
+

@@ -92,7 +92,9 @@ function stateWords(request: ModelImport): string {
     }
     case "ready": {
       const key = `imports.state_ready_${request.held ?? "checks"}`;
-      return has(key) ? t(key) : t("imports.state_ready_checks");
+      const why = has(key) ? t(key) : t("imports.state_ready_checks");
+      const read = request.proposal ? documentWords(request.proposal.document) : null;
+      return read ? `${t("imports.read_as", { document: lower(read) })} ${why}` : why;
     }
     case "saved": {
       const name = request.model_name ?? request.proposal?.name ?? "";
@@ -100,7 +102,8 @@ function stateWords(request: ModelImport): string {
     }
     case "refused": {
       const r = request.refusal;
-      const what = r?.what || t("imports.something_else");
+      // What the marking said the document is, without its own final stop: the sentence ends it.
+      const what = (r?.what ?? "").trim().replace(/[.;:,\s]+$/u, "") || t("imports.something_else");
       if (r?.code === "wrong_kind") {
         return t("imports.state_refused_wrong_kind", {
           expected: lower(documentWords(request.expected ?? "") ?? ""),
