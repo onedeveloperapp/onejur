@@ -30,6 +30,8 @@ export {
   saveLawsuit,
   savePiece,
   approvePiece,
+  discardPiece,
+  reopenPiece,
   waivePieceFacts,
   assumePieceSources,
   requestPiece,

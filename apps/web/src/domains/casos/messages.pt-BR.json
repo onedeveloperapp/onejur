@@ -1092,5 +1092,20 @@
   "error.waive_reason": "Diga por que dispensar, em uma frase.",
   "timeline.kind.case.piece_facts_ready": "Os fatos da petição foram para o cliente conferir",
   "timeline.kind.case.piece_facts_confirmed": "O cliente confirmou os fatos da petição",
-  "timeline.kind.case.piece_facts_contested": "O cliente disse que algo está errado nos fatos da petição"
+  "timeline.kind.case.piece_facts_contested": "O cliente disse que algo está errado nos fatos da petição",
+  "piece.status.discarded": "Desistida",
+  "piece.state.discarded": "{name} desistiu desta petição: {reason}. As versões ficam para leitura.",
+  "piece.discard": "Desistir desta petição",
+  "piece.discard_hint": "As versões ficam guardadas para leitura. O {brand} só escreve de novo quando alguém pedir.",
+  "piece.discard_reason": "Por que desistir",
+  "piece.discard_confirm": "Desistir",
+  "piece.reopen": "Reabrir a aprovação",
+  "piece.reopen_hint": "A petição volta a esperar um advogado, na mesma versão, e não é emitida.",
+  "piece.reopen_confirm": "Reabrir",
+  "error.piece_not_discardable": "Essa petição já saiu ou já foi deixada de lado.",
+  "error.piece_not_reopenable": "Só se reabre uma aprovação cuja petição ainda não saiu.",
+  "error.discard_reason": "Diga por que desistir, em uma frase.",
+  "line.piece_discarded": "A petição foi deixada de lado. Peça de novo quando o caso seguir.",
+  "timeline.kind.case.piece_discarded": "Petição deixada de lado",
+  "timeline.kind.case.piece_reopened": "Aprovação da petição reaberta"
 }

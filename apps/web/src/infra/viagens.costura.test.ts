@@ -1988,6 +1988,23 @@ const CALLS: Record<string, Call> = {
       expect(["piece_not_found", "not_allowed"]).toContain(done.code);
     },
   },
+  "casos.discardPiece": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.discardPiece")({ piece: randomUUID(), reason: "O cliente desistiu." })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(["piece_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
+  "casos.reopenPiece": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.reopenPiece")({ piece: randomUUID() })) as { ok: boolean; code?: string };
+      expect(["piece_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
   "casos.approvePiece": {
     kind: "action",
     run: async (d) => {

@@ -170,6 +170,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('lawsuits.piece_revised', array['person'], 'Pediu ao OneJur uma nova versão de uma peça, dizendo o que mudar.'),
   ('lawsuits.piece_saved', array['person'], 'Escreveu uma versão de uma peça.'),
   ('lawsuits.piece_approved', array['person'], 'Aprovou uma peça.'),
+  ('lawsuits.piece_discarded', array['person'], 'Desistiu de uma peça, dizendo por quê.'),
+  ('lawsuits.piece_reopened', array['person'], 'Reabriu a aprovação de uma peça que ainda não saiu.'),
   ('lawsuits.piece_facts_answered', array['client'], 'O cliente conferiu os fatos da petição pelo link.'),
   ('lawsuits.piece_facts_waived', array['person'], 'Dispensou a conferência dos fatos da petição pelo cliente, dizendo por quê.'),
   ('lawsuits.piece_sources_assumed', array['person'], 'Assumiu, para a versão que leu, fontes que a biblioteca não cobre.'),

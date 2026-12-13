@@ -1,5 +1,6 @@
 -- A lawyer asks OneJur for a new version of a piece, saying what to change (parity IA-037): the piece is written again
--- from its current text and the request; the version they asked about stays. Also a piece that failed, asked again.
+-- from its current text and the request; the version they asked about stays. Also a piece that failed or was given
+-- up, asked again.
 create or replace function api.piece_revise(p_piece uuid, p_note text) returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -12,14 +13,16 @@ begin
   if not found then
     raise exception 'piece_not_found' using errcode = 'P0002';
   end if;
-  if p.status not in ('review', 'failed', 'approved') or p.file_id is not null then
+  if p.status not in ('review', 'failed', 'approved', 'discarded') or p.file_id is not null then
     raise exception 'piece_not_revisable' using errcode = '22023';
   end if;
-  if p.version > 0 and (v_note is null or char_length(v_note) < 3) then
+  -- A version asked again needs what to change, but a piece that failed or was given up is simply written again.
+  if p.version > 0 and p.status in ('review', 'approved') and (v_note is null or char_length(v_note) < 3) then
     raise exception 'piece_note' using errcode = '22023';
   end if;
   update lawsuits.pieces
-  set status = 'writing', failure = null, revise_note = case when p.version > 0 then left(v_note, 2000) end,
+  set status = 'writing', failure = null, discarded_reason = null, discarded_by = null,
+      revise_note = case when p.version > 0 and v_note is not null then left(v_note, 2000) end,
       approved_version = null, approved_hash = null, approved_at = null, approved_by = null,
       approved_alone = false, updated_at = now()
   where id = p.id;

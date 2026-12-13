@@ -656,3 +656,18 @@ export const waivePieceFacts = action(
     return { id: input.piece };
   },
 );
+
+/** A lawyer gives up a piece, saying why; its versions stay to be read (IA-046). */
+export const discardPiece = action(
+  z.object({ piece: z.uuid(), reason: z.string().trim().max(500) }),
+  async (input, { tx }) => {
+    await tx`select api.piece_discard(${input.piece}::uuid, ${input.reason})`;
+    return { id: input.piece };
+  },
+);
+
+/** A lawyer reopens an approval whose PDF did not go out yet (IA-046). */
+export const reopenPiece = action(z.object({ piece: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.piece_reopen(${input.piece}::uuid)`;
+  return { id: input.piece };
+});

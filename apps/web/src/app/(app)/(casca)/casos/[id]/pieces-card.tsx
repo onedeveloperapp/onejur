@@ -22,7 +22,7 @@ import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
-import { waiveFactsAction } from "./actions.ts";
+import { discardPieceAction, reopenPieceAction, waiveFactsAction } from "./actions.ts";
 import {
   PieceActions,
   PieceAssume,
@@ -35,6 +35,7 @@ import {
 
 const OPEN_SECONDS = 600;
 const STATUS_TONE: Record<CasePiece["status"], Tone> = {
+  discarded: "neutral",
   writing: "primary",
   review: "warning",
   approved: "primary",
@@ -153,7 +154,9 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
             : t("piece.state.issuing")
           : piece.status === "issued"
             ? t("piece.state.issued", { day: day(piece.issued_at ?? piece.updated_at) })
-            : (word(`piece.failure.${piece.failure}`) ?? t("piece.failure.gave_up"));
+            : piece.status === "discarded"
+              ? t("piece.state.discarded", { name: piece.discarded_by ?? "", reason: piece.discarded_reason ?? "" })
+              : (word(`piece.failure.${piece.failure}`) ?? t("piece.failure.gave_up"));
   return (
     <li className="border-grey-100 flex flex-col gap-3 border-t pt-4 first:border-t-0 first:pt-0">
       <span className="flex flex-wrap items-center gap-2">
@@ -367,8 +370,59 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
           words={words()}
         />
       ) : null}
-      {canWrite && piece.status === "failed" ? (
+      {canWrite && (piece.status === "failed" || piece.status === "discarded") ? (
         <PieceStart caseId={caseId} lawsuit={null} piece={piece.id} words={words()} />
+      ) : null}
+      {canWrite && piece.status !== "issued" && piece.status !== "discarded" ? (
+        <span className="flex flex-wrap items-center gap-3">
+          {piece.status === "approved" && !piece.file_id ? (
+            <ConfirmButton
+              variant="text"
+              act={{
+                key: `reabrir-${piece.id}`,
+                label: t("piece.reopen"),
+                title: t("piece.reopen"),
+                line: t("piece.reopen_hint"),
+                confirm: t("piece.reopen_confirm"),
+                run: reopenPieceAction.bind(null, caseId, piece.id),
+              }}
+              words={{
+                back: t("piece.cancel"),
+                confirm: t("piece.reopen_confirm"),
+                save: t("piece.reopen_confirm"),
+                working: t("piece.working"),
+                failed: t("error.failed"),
+                errors: casesRefusals(["not_allowed", "not_in_visit", "piece_not_found", "piece_not_reopenable"]),
+              }}
+            />
+          ) : null}
+          <ConfirmButton
+            variant="text"
+            act={{
+              key: `desistir-${piece.id}`,
+              label: t("piece.discard"),
+              title: t("piece.discard"),
+              line: t("piece.discard_hint"),
+              confirm: t("piece.discard_confirm"),
+              note: { label: t("piece.discard_reason"), minLength: 4, maxLength: 500 },
+              run: discardPieceAction.bind(null, caseId, piece.id),
+            }}
+            words={{
+              back: t("piece.cancel"),
+              confirm: t("piece.discard_confirm"),
+              save: t("piece.discard_confirm"),
+              working: t("piece.working"),
+              failed: t("error.failed"),
+              errors: casesRefusals([
+                "not_allowed",
+                "not_in_visit",
+                "piece_not_found",
+                "piece_not_discardable",
+                "discard_reason",
+              ]),
+            }}
+          />
+        </span>
       ) : null}
     </li>
   );

@@ -161,7 +161,7 @@ export interface LawsuitFacts {
   planned: number;
   toConfirm: number;
   noOpponent: number;
-  piece: "none" | "writing" | "review" | "approved" | "issue_missing" | "issued" | "failed";
+  piece: "none" | "writing" | "review" | "approved" | "issue_missing" | "issued" | "failed" | "discarded";
   pieceSince: string | null;
 }
 
@@ -522,8 +522,8 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
           ? { kind: "holds", code: "lawsuit_opponent", card: "processos", at: facts.stageSince }
           : lawsuit.piece === "review"
             ? { kind: "holds", code: "piece_review", card: "pecas", at: pieceSince }
-            : lawsuit.piece === "failed"
-              ? { kind: "holds", code: "piece_failed", card: "pecas", at: pieceSince }
+            : lawsuit.piece === "failed" || lawsuit.piece === "discarded"
+              ? { kind: "holds", code: `piece_${lawsuit.piece}`, card: "pecas", at: pieceSince }
               : lawsuit.piece === "issue_missing"
                 ? { kind: "holds", code: "piece_issue_missing", card: "pecas", at: pieceSince }
                 : lawsuit.piece === "writing"
@@ -657,6 +657,7 @@ const PIECE_STATES: readonly LawsuitFacts["piece"][] = [
   "issue_missing",
   "issued",
   "failed",
+  "discarded",
 ];
 
 function lawsuitOf(

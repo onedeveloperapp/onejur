@@ -12,6 +12,8 @@ as $$
       select jsonb_agg(jsonb_build_object(
           'id', p.id, 'lawsuit_id', p.lawsuit_id, 'kind', p.kind, 'status', p.status, 'model_ref', p.model_ref,
           'version', p.version, 'revise_note', p.revise_note, 'failure', p.failure,
+          'discarded_reason', p.discarded_reason,
+          'discarded_by', (select pr.display_name from core.profiles pr where pr.id = p.discarded_by),
           'approved_version', p.approved_version, 'approved_at', p.approved_at,
           'approved_by', (select pr.display_name from core.profiles pr where pr.id = p.approved_by),
           'approved_alone', p.approved_alone, 'issue_missing', p.issue_missing, 'file_id', p.file_id,

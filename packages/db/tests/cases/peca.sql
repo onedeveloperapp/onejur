@@ -4,7 +4,7 @@
 -- the firm lets it and its issue asked; one the gate holds waits for a lawyer; a lawyer approves once, on the version
 -- and hash they read, never a blocked one; asks a new version; writes one by hand; an issue that lacks a fact waits;
 -- with no model of that use the piece fails saying why; nothing crosses firms.
-select plan(32);
+select plan(37);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, name, source) values (tests.id('firm_a'), 'Consumidor', 'person');
@@ -142,4 +142,23 @@ select lives_ok(format('select api.piece_approve(%L, 1, %L)', tests.id('piece_2'
 select tests.sign_out();
 select is((select count(*)::int from ops.audit_events where action = 'lawsuits.piece_sources_assumed'), 1,
   'on the record');
+
+-- The ways out (IA-046): an approval whose PDF did not go out is reopened; a piece is given up saying why and asked again.
+select tests.sign_in(tests.id('person_a'));
+select api.piece_reopen(tests.id('piece_2'));
+select results_eq($$ select status, approved_version from lawsuits.pieces where id = tests.id('piece_2') $$,
+  $$ values ('review', null::int) $$, 'an approval not issued is reopened, waiting for review again');
+select throws_ok(format('select api.piece_discard(%L, %L)', tests.id('piece_2'), 'x'), '22023', 'discard_reason',
+  'giving up says why');
+select api.piece_discard(tests.id('piece_2'), 'O cliente desistiu da ação.');
+select results_eq($$ select status, discarded_by, (select count(*)::int from lawsuits.piece_versions v
+                                                   where v.piece_id = p.id) from lawsuits.pieces p
+                     where id = tests.id('piece_2') $$,
+  $$ values ('discarded', tests.id('person_a'), 1) $$, 'given up by them, its versions kept');
+select api.piece_revise(tests.id('piece_2'), null);
+select results_eq($$ select status, discarded_reason from lawsuits.pieces where id = tests.id('piece_2') $$,
+  $$ values ('writing', null::text) $$, 'and written again when asked');
+select tests.sign_out();
+select throws_ok(format($$ select api.piece_reopen(%L) $$, tests.id('piece')), '42501', 'no_firm',
+  'nobody outside the firm reopens');
 

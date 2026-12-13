@@ -155,3 +155,4 @@ grant execute on function api.piece_facts_waive(uuid, text) to authenticated;
 grant execute on function api.link_piece_facts_answer(text, text, text) to app_server;
 grant execute on function worker.piece_facts_target(uuid), worker.piece_facts_written(uuid, int, text, uuid, text)
   to app_worker;
+grant execute on function api.piece_discard(uuid, text), api.piece_reopen(uuid) to authenticated;

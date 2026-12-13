@@ -20,6 +20,8 @@ import {
   refreshSignature,
   saveLawsuit,
   approvePiece,
+  discardPiece,
+  reopenPiece,
   waivePieceFacts,
   assumePieceSources,
   requestPiece,
@@ -287,6 +289,25 @@ export async function waiveFactsAction(
   reason?: string,
 ): Promise<{ code: string | null }> {
   const done = await waivePieceFacts({ piece, reason: reason ?? "" });
+  if (!done.ok) return { code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { code: null };
+}
+
+export async function discardPieceAction(
+  caseId: string,
+  piece: string,
+  _value?: string,
+  reason?: string,
+): Promise<{ code: string | null }> {
+  const done = await discardPiece({ piece, reason: reason ?? "" });
+  if (!done.ok) return { code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { code: null };
+}
+
+export async function reopenPieceAction(caseId: string, piece: string): Promise<{ code: string | null }> {
+  const done = await reopenPiece({ piece });
   if (!done.ok) return { code: done.code };
   revalidatePath(`/casos/${caseId}`);
   return { code: null };

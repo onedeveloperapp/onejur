@@ -3401,3 +3401,12 @@ processo planejado como se existisse), confirma, e a página diz que o escritór
 sozinho e o trabalhador do servidor a emite; o cartão diz que a cliente confirmou e o OneJur aprovou. O passeio mostrou
 "Este é o que a ação vai contar" na dica do link; agora "Estes são os fatos que a ação vai contar".
 
+## F5, as saídas da peça (0091), 2026-12-13
+
+IA-046: sócio ou advogado reabre uma aprovação cuja petição ainda não saiu (volta a esperar revisão na mesma versão) e
+desiste de uma petição dizendo por quê (`discarded`, as versões guardadas para leitura, o que esperava dela fechado);
+o OneJur só a escreve de novo quando alguém pede ("Pedir de novo"). Uma petição emitida é documento do escritório e não
+se reabre nem se deixa de lado. O topo do caso diz que a petição foi deixada de lado.
+
+Testes: pgTAP `cases/peca.sql` (37), `caso.test.ts`, as portas na costura.
+

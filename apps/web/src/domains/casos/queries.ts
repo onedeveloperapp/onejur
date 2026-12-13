@@ -820,8 +820,10 @@ export interface CasePiece {
   id: string;
   lawsuit_id: string;
   kind: string;
-  status: "writing" | "review" | "approved" | "issued" | "failed";
+  status: "writing" | "review" | "approved" | "issued" | "failed" | "discarded";
   model_ref: string | null;
+  discarded_reason: string | null;
+  discarded_by: string | null;
   version: number;
   revise_note: string | null;
   failure: string | null;
