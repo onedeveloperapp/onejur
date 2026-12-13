@@ -2,7 +2,8 @@
 -- document the case asks its client is accepted, a power of attorney for each claimant who has none (one a person
 -- cancelled stays cancelled), issued on the firm's paper by docs.papers_issue; and a paper that waited for a fact the
 -- record lacked is tried again once the record has it (private.paper_ready); and an issued paper goes to be signed
--- where the firm lets OneJur send alone. Nothing for a closed case. Returns how many papers it moved.
+-- where the firm lets OneJur send alone; once every claimant signed, the lawsuit is planned (lawsuits.plan). Nothing
+-- for a closed case. Returns how many papers it moved.
 create or replace function worker.case_advance(p_case uuid) returns int
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -53,6 +54,17 @@ begin
       perform private.signature_reserve(v_id, null);
       v_count := v_count + 1;
     end loop;
+  end if;
+  -- Every claimant signed their power of attorney and the case has no lawsuit yet: OneJur plans it (TB-016).
+  if not exists (select 1 from lawsuits.lawsuits l where l.case_id = c.id)
+     and exists (select 1 from cases.parties p where p.case_id = c.id and p.role = 'author')
+     and not exists (
+       select 1 from cases.parties p
+       where p.case_id = c.id and p.role = 'author'
+         and not exists (select 1 from docs.case_papers x join docs.signature_envelopes e
+                           on e.paper_id = x.id and e.document_id = x.document_id and e.state = 'signed'
+                         where x.party_id = p.id and x.state = 'issued')) then
+    perform private.enqueue('lawsuits.plan', c.id::text, c.org_id);
   end if;
   if v_count > 0 then
     perform private.enqueue('cases.state', c.id::text, c.org_id);

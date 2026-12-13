@@ -133,3 +133,9 @@ to app_worker;
 grant execute on function api.link_answer(text, uuid, text) to app_server;
 grant execute on function api.answer_for_client(uuid, uuid, text) to authenticated;
 grant execute on function api.account_go_on(uuid) to authenticated;
+-- The planned lawsuit (TB-016): read and edited through api; planned by the worker, which the net enqueues again.
+grant select on lawsuits.claimants, lawsuits.lawyers to authenticated;
+grant select on ref.minimum_wages, ref.comarcas to authenticated, operator, app_server, app_worker;
+grant execute on function api.case_lawsuits(uuid), api.lawsuit_save(uuid, jsonb) to authenticated;
+grant execute on function worker.lawsuit_plan_target(uuid), worker.lawsuit_plan_save(uuid, jsonb),
+  worker.reconcile_lawsuit_plan() to app_worker;

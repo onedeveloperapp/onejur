@@ -152,3 +152,7 @@ insert into ref.settings (key, value) values
   ('model_imports_per_day', '20'::jsonb),
   ('model_import_pages', '30'::jsonb)
 on conflict (key) do nothing;
+
+-- The small-claims court's ceiling, in minimum wages (Lei 9.099/1995, art. 3, I), counted for each claimant.
+insert into ref.settings (key, value) values ('small_claims_minimum_wages', '40'::jsonb)
+on conflict (key) do nothing;

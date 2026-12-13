@@ -3245,3 +3245,31 @@ os modelos e as fontes da plataforma estão lá; um modelo novo com `[[JUIZO]]` 
 guardado como provisório, passa a revisto no mesmo lugar e é retirado; uma fonte é guardada pela citação e retirada
 dizendo por quê; cabe no celular. O que o passeio escreveu nas tabelas da plataforma foi apagado no fim.
 
+## F5 e F6, o processo planejado (0086), 2026-12-13
+
+TB-016, trazido para antes da peça, que é escrita para ele:
+
+- **A regra** (`@onejur/rules/processo`): as regras de foro (`foro-v2`) e de tipo de processo (`tipo-de-processo-v2`)
+  do sistema antigo, gerais para qualquer área: o foro no domicílio de quem pede, outro com o motivo registrado (e, onde
+  um módulo sabe os lugares ligados aos fatos, só um deles); o menor e quem pede acima do teto vão à vara cível, a
+  família com menor junta, separada só por escolha do advogado; e o plano do caso (`planCase`): o tribunal estadual do
+  estado do foro, a comarca pela tabela do tribunal (nada adivinhado: cidade fora da tabela fica para conferir),
+  prioridade a partir dos 60 anos, e o que ficou para conferir (domicílio, tribunal, comarca, nascimento).
+- **O banco** (0086): o salário mínimo por vigência e o teto do juizado em salários (dado); as 246 comarcas do TJGO
+  com as cidades, lidas pelo sistema antigo e ainda não conferidas; `lawsuits.lawsuits` ganha o estado (planejado,
+  protocolado, encerrado), o foro, a parte contrária, o assunto, o plano e a conferência, sem número enquanto planejado;
+  `lawsuits.claimants` (por que cada um está, prioridade, valor, justiça gratuita) e `lawsuits.lawyers`.
+- **O trabalho** `lawsuits.plan`: quando todos os autores assinaram a procuração, `worker.case_advance` pede o plano; o
+  trabalhador roda a regra e o banco guarda uma vez, com os advogados que assinam pelo escritório. Conferido na hora
+  onde o escritório deixa (`create_lawsuits`); senão, ou quando ficou algo para conferir, a linha
+  `lawsuits.plan_check` espera o escritório.
+- **A tela**: o cartão "Processos" do caso, com o que o OneJur planejou dito como trabalho dele, o que conferir, a falta
+  da parte contrária, e "Editar processo" (tribunal, comarca, vara, tipo, foro com o motivo, parte contrária com CPF ou
+  CNPJ, assunto, valor e justiça gratuita de cada um, quem assina), que confirma o plano.
+
+Falta: a parte contrária e o assunto lidos pelo OneJur do relato (hoje uma pessoa os escreve), o estado do caso dizendo
+o processo a conferir, e os lugares ligados aos fatos do módulo do passageiro (F13).
+
+Testes: `processo.test.ts` (7), pgTAP `cases/processo_planejado.sql` (16), o trabalhador (`processo.costura.test.ts`) e
+as portas na costura.
+

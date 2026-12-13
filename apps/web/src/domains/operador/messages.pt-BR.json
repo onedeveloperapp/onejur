@@ -860,5 +860,6 @@
   "content.retire_model": "Retirar o modelo da plataforma",
   "content.retire_model_line": "Nenhum escritório o lê mais. As cópias que os escritórios fizeram continuam deles.",
   "content.back": "Voltar",
-  "content.not_operator": "Só o operador, com o segundo fator, muda o conteúdo da plataforma."
+  "content.not_operator": "Só o operador, com o segundo fator, muda o conteúdo da plataforma.",
+  "job.lawsuits.plan": "Planejar o processo de um caso"
 }

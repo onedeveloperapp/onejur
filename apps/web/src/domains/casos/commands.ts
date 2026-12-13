@@ -1,10 +1,11 @@
 // The commands of the cases (docs/PLANO.md F3). Each is one transaction through action(); the database checks the
 // firm, the second factor and the visit again, and writes the audit, the timeline and the job in the same transaction.
+import { decideForum } from "@onejur/rules/processo";
 import { READ_PERSON_FIELDS } from "@onejur/rules/reading";
 import type { TransactionSql } from "postgres";
 import { z } from "zod";
 import { action, refusalCode } from "../../infra/action.ts";
-import { asServer, write, type Claims } from "../../infra/db.ts";
+import { asServer, DatabaseRefusal, write, type Claims } from "../../infra/db.ts";
 import { standIn } from "../../infra/stand-in.ts";
 import { objectStore } from "../../infra/storage.ts";
 
@@ -520,3 +521,61 @@ export async function exportPerson(claims: Claims, id: string): Promise<unknown 
     return null;
   }
 }
+
+/**
+ * A case's planned lawsuit edited and confirmed by a person (TB-016): another forum than the domicile is checked by the
+ * rule (@onejur/rules/processo: a reason recorded, the place said), then the database keeps the rest.
+ */
+export const saveLawsuit = action(
+  z.object({
+    id: z.uuid(),
+    court: z.string().max(10).nullable(),
+    comarca: z.string().trim().max(80),
+    unit: z.string().trim().max(200),
+    kind: z.enum(["juizado", "comum"]).nullable(),
+    forumBasis: z.enum(["domicile", "event_place", "defendant_seat", "other"]),
+    forumCity: z.string().trim().max(80),
+    forumUf: z.string().trim().max(2),
+    forumReason: z.string().trim().max(500),
+    opponentName: z.string().trim().max(200),
+    opponentDoc: z.string().trim().max(30),
+    subject: z.string().trim().max(300),
+    claimants: z
+      .array(z.object({ partyId: z.uuid(), claimCents: z.number().int().min(0).nullable(), freeJustice: z.boolean() }))
+      .max(20),
+    lawyers: z.array(z.uuid()).max(10),
+  }),
+  async (input, { tx }) => {
+    if (input.forumBasis !== "domicile") {
+      const forum = decideForum({
+        basis: input.forumBasis,
+        domicile: null,
+        chosen: { city: input.forumCity, uf: input.forumUf },
+        linked: null,
+        reason: input.forumReason,
+      });
+      if (!forum.ok) throw new DatabaseRefusal(`forum_${forum.code}`);
+    }
+    const fields = {
+      court: input.court,
+      comarca: input.comarca,
+      unit: input.unit,
+      kind: input.kind,
+      forum_basis: input.forumBasis,
+      forum_city: input.forumBasis === "domicile" ? "" : input.forumCity,
+      forum_uf: input.forumBasis === "domicile" ? "" : input.forumUf,
+      forum_reason: input.forumBasis === "domicile" ? "" : input.forumReason,
+      opponent_name: input.opponentName,
+      opponent_doc: input.opponentDoc,
+      subject: input.subject,
+      claimants: input.claimants.map((c) => ({
+        party_id: c.partyId,
+        claim_cents: c.claimCents,
+        free_justice: c.freeJustice,
+      })),
+      lawyers: input.lawyers,
+    };
+    await tx`select api.lawsuit_save(${input.id}::uuid, ${tx.json(fields as never)}::jsonb)`;
+    return { id: input.id };
+  },
+);

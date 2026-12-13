@@ -8,6 +8,7 @@ import { blankPaper, writeOnPaper, type KeptPaper, type PaperMeasure } from "@on
 import { measureFile } from "@onejur/documents/measure";
 import { STAMP_BAND, stampVerification } from "@onejur/documents/stamp";
 import { paperFromModel, powerOfAttorney, type Attorney, type Grantor } from "@onejur/rules/papeis";
+import { planCase, type CaseClaimant, type Comarca, type StateCourt } from "@onejur/rules/processo";
 import { type Envelope, SignatureAuthError, SignatureUnavailableError } from "@onejur/signatures/types";
 import type { TransactionSql } from "postgres";
 import { runForJob } from "../../../infra/ai.ts";
@@ -81,6 +82,26 @@ export const handlers: Record<string, Handler> = {
         ${measure.detectedMime}, ${measure.pages})`;
       await tx`select worker.paper_model_used(${id}::uuid, ${used})`;
       await tx`select worker.paper_issued(${id}::uuid, ${place.file_id}::uuid, ${code}, ${title})`;
+    };
+  },
+
+  // The lawsuit a case becomes (TB-016): the rule plans it from the record (never the AI); the database keeps it once.
+  "lawsuits.plan": async ({ job, sql, log }) => {
+    const [row] = await sql<{ t: PlanTarget | null }[]>`select worker.lawsuit_plan_target(${job.key}::uuid) as t`;
+    const target = row?.t;
+    if (!target || target.has_lawsuit || target.claimants.length === 0 || !target.minimum_wage_cents) return;
+    const plan = planCase({
+      claimants: target.claimants,
+      day: todayInBrasilia(),
+      minimumWageCents: target.minimum_wage_cents,
+      ceilingInMinimumWages: Number(target.ceiling),
+      courts: target.courts,
+      comarcas: target.comarcas,
+    });
+    return async (tx) => {
+      const [saved] = await tx<{ n: number }[]>`
+        select worker.lawsuit_plan_save(${job.key}::uuid, ${tx.json(plan as never)}::jsonb) as n`;
+      log("lawsuit_planned", { case: job.key, lawsuits: saved?.n ?? 0, rule: plan.rule });
     };
   },
 
@@ -392,6 +413,19 @@ const REJECTED: Record<string, string> = {
 /** Today in Brasília, as YYYY-MM-DD. */
 const todayInBrasilia = (now: Date = new Date()): string =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);
+
+/** What OneJur plans a case's lawsuit from (worker.lawsuit_plan_target). */
+interface PlanTarget {
+  org_id: string;
+  has_lawsuit: boolean;
+  mode: string | null;
+  claimants: CaseClaimant[];
+  minimum_wage_cents: number | null;
+  ceiling: number | string;
+  courts: StateCourt[];
+  comarcas: Comarca[];
+  signers: string[];
+}
 
 /** What the worker issues a paper from (worker.paper_target). */
 interface PaperTarget {

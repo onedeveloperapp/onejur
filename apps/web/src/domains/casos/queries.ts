@@ -758,3 +758,52 @@ export async function readCaseAccounts(claims: Claims, id: string): Promise<Case
   );
   return results[0][0]?.a ?? null;
 }
+
+/** A lawsuit of a case (TB-016), planned, filed or closed. */
+export interface LawsuitRecord {
+  id: string;
+  status: "planned" | "filed" | "closed";
+  cnj: string | null;
+  court: string | null;
+  court_name: string | null;
+  comarca: string | null;
+  unit: string | null;
+  kind: "juizado" | "comum" | null;
+  forum_basis: "domicile" | "event_place" | "defendant_seat" | "other" | null;
+  forum_city: string | null;
+  forum_uf: string | null;
+  forum_reason: string | null;
+  opponent_name: string | null;
+  opponent_doc: string | null;
+  subject: string | null;
+  family: string | null;
+  origin: string;
+  to_check: string[];
+  confirmed_at: string | null;
+  confirmed_by: string | null;
+  filed_on: string | null;
+  claimants: {
+    party_id: string;
+    name: string;
+    reason: string;
+    priority: boolean;
+    claim_cents: number | null;
+    free_justice: boolean;
+  }[];
+  lawyers: { user_id: string; name: string; registrations: string[] }[];
+}
+
+export interface CaseLawsuits {
+  can_edit: boolean;
+  lawsuits: LawsuitRecord[];
+  courts: { acronym: string; name: string }[];
+  may_sign: { user_id: string; name: string }[];
+}
+
+export async function readCaseLawsuits(claims: Claims, id: string): Promise<CaseLawsuits | null> {
+  const { results } = await read(
+    claims,
+    (tx) => [tx<{ v: CaseLawsuits | null }[]>`select api.case_lawsuits(${id}::uuid) as v`] as const,
+  );
+  return results[0][0]?.v ?? null;
+}

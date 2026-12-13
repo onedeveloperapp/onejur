@@ -145,4 +145,16 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [10, 60, 300],
   },
+  {
+    // The lawsuit a case becomes, planned once every claimant signed (TB-016): the rule @onejur/rules/processo plans the
+    // kind, the forum, the state court and the comarca from the record; the database keeps it, confirmed where the firm
+    // lets OneJur plan alone. Enqueued by worker.case_advance (E). Keyed by the case.
+    kind: "lawsuits.plan",
+    lane: "core",
+    trigger: "E",
+    reconciler: "worker.reconcile_lawsuit_plan",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [10, 60, 300],
+  },
 ];

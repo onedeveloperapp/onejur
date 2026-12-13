@@ -18,6 +18,7 @@ import {
   makeClientLink,
   markLinkSent,
   refreshSignature,
+  saveLawsuit,
   retryPaper,
   sendForSignature,
 } from "../../../../../domains/casos/index.ts";
@@ -176,4 +177,48 @@ export async function decideMeetingAction(
   if (!done.ok) return { code: done.code };
   revalidatePath(`/casos/${caseId}`);
   return { code: null };
+}
+
+/** A planned lawsuit edited and confirmed by a person (TB-016), from the form's fields. */
+export async function saveLawsuitAction(
+  caseId: string,
+  lawsuitId: string,
+  _previous: { code: string | null; saved: boolean },
+  form: FormData,
+): Promise<{ code: string | null; saved: boolean }> {
+  const text = (name: string) => String(form.get(name) ?? "");
+  const cents = (value: string): number | null => {
+    const digits = value.replace(/[^\d,]/gu, "");
+    if (!digits) return null;
+    const [whole, part = ""] = digits.split(",");
+    const value100 = Number(`${whole || "0"}.${(part + "00").slice(0, 2)}`);
+    return Number.isFinite(value100) && value100 > 0 ? Math.round(value100 * 100) : null;
+  };
+  const claimants = form
+    .getAll("claimant")
+    .map(String)
+    .map((partyId) => ({
+      partyId,
+      claimCents: cents(text(`claim_${partyId}`)),
+      freeJustice: form.get(`free_${partyId}`) === "on",
+    }));
+  const done = await saveLawsuit({
+    id: lawsuitId,
+    court: text("court") || null,
+    comarca: text("comarca"),
+    unit: text("unit"),
+    kind: (text("kind") || null) as "juizado" | "comum" | null,
+    forumBasis: (text("forum_basis") || "domicile") as "domicile",
+    forumCity: text("forum_city"),
+    forumUf: text("forum_uf").toUpperCase(),
+    forumReason: text("forum_reason"),
+    opponentName: text("opponent_name"),
+    opponentDoc: text("opponent_doc"),
+    subject: text("subject"),
+    claimants,
+    lawyers: form.getAll("lawyer").map(String),
+  });
+  if (!done.ok) return { code: done.code, saved: false };
+  revalidatePath(`/casos/${caseId}`);
+  return { code: null, saved: true };
 }

@@ -1899,6 +1899,32 @@ const CALLS: Record<string, Call> = {
       expect(done).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
+  "casos.readCaseLawsuits": { kind: "loader", run: (d, who) => fn(d, "casos.readCaseLawsuits")(who, randomUUID()) },
+  "casos.saveLawsuit": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "casos.saveLawsuit",
+      )({
+        id: randomUUID(),
+        court: "TJGO",
+        comarca: "Goiânia",
+        unit: "",
+        kind: "juizado",
+        forumBasis: "other",
+        forumCity: "Goiânia",
+        forumUf: "GO",
+        forumReason: "curto",
+        opponentName: "",
+        opponentDoc: "",
+        subject: "",
+        claimants: [],
+        lawyers: [],
+      })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "forum_reason_required" });
+    },
+  },
   "biblioteca.bibliotecaWords": none("biblioteca.bibliotecaWords", "library.title"),
   "biblioteca.bibliotecaHas": none("biblioteca.bibliotecaHas", "kind.lei"),
   "biblioteca.bibliotecaRefusal": none("biblioteca.bibliotecaRefusal", "source_exists"),

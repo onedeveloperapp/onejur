@@ -165,6 +165,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('docs.model_saved', array['person', 'system'], 'Guardou um modelo na biblioteca do escritório.'),
   ('docs.model_default_moved', array['person', 'system'], 'Um modelo deixou de ser o padrão do seu uso, porque outro passou a ser.'),
   ('docs.model_removed', array['person'], 'Tirou um modelo da biblioteca do escritório.'),
+  ('lawsuits.planned', array['system'], 'O OneJur planejou o processo de um caso.'),
+  ('lawsuits.saved', array['person'], 'Mudou ou confirmou o processo planejado de um caso.'),
   ('docs.model_import_asked', array['person'], 'Pediu ao OneJur um modelo feito de um documento do escritório.'),
   ('docs.model_import_answered', array['person'], 'Respondeu às perguntas do OneJur sobre um modelo feito de um documento.'),
   ('docs.model_import_dismissed', array['person'], 'Deixou de lado um pedido de modelo feito de um documento.'),
