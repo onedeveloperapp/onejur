@@ -2,7 +2,7 @@
 -- every conversation; one filter at a time (unread, waiting two hours, the window closing, asked to stop, only mine);
 -- the search by name, number and the words of the messages; the order by who waits the longest; the contact's card
 -- with the person's cases; nothing crosses firms.
-select plan(12);
+select plan(15);
 
 select tests.two_firms();
 select tests.sign_in(tests.id('person_a'));
@@ -21,7 +21,7 @@ update msg.conversations set last_inbound_at = now() - interval '21 hours', last
   unread = 0, holder = 'person', held_by = tests.id('person_a') where id = tests.id('paulo');
 
 select tests.sign_in(tests.id('person_a'));
-select is(api.conversations_counts(), '{"todas": 2, "equipe": 1, "onejur": 1}'::jsonb, 'the counts of each view');
+select is(api.conversations_counts() - 'areas', '{"todas": 2, "equipe": 1, "onejur": 1}'::jsonb, 'the counts of each view');
 select is((select array_agg(name order by name) from api.conversations_list('todas', 1, 'nao_lidas')),
   array['Maria Teste'], 'unread');
 select is((select array_agg(name order by name) from api.conversations_list('todas', 1, 'janela')),
@@ -40,6 +40,13 @@ select is((select array_agg(name) from api.conversations_list('todas', 1, null, 
   array['Paulo Teste', 'Maria Teste'], 'who waits the longest first');
 select ok((select waits_since from api.conversations_list('todas', 1, null, 'maria')) < now() - interval '2 hours',
   'each row says since when the client waits');
+select is((select array_agg(name) from api.conversations_list('todas', 1, null, null, null, null, 'onejur')),
+  array['Maria Teste'], 'who holds it: OneJur');
+select is((select array_agg(name) from api.conversations_list('todas', 1, null, null, null, null,
+                                                               tests.id('person_a')::text)),
+  array['Paulo Teste'], 'or a person of the firm');
+select is((select count(*)::int from api.conversations_list('todas', 1, null, null, null, gen_random_uuid())), 0,
+  'an area none of the people has a case in lists none');
 select tests.sign_out();
 select api.whatsapp_deliver('simulator', jsonb_build_array(jsonb_build_object('type', 'message', 'phoneNumberId',
   'sim-aaaaaaaa', 'from', '5562999990002', 'providerMessageId', 'wamid.3', 'kind', 'text', 'body', 'SAIR')));

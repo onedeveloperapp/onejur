@@ -71,9 +71,16 @@ export interface InboxAsk {
   filter: InboxFilter | null;
   query: string | null;
   order: "recentes" | "espera";
+  /** A case of the person's in this area (AT-048). */
+  area?: string | null;
+  /** Who holds it: onejur, me, phone, or a person of the firm by id (AT-048). */
+  holder?: string | null;
 }
 
-export type InboxCounts = Record<"todas" | "equipe" | "onejur", number>;
+export type InboxCounts = Record<"todas" | "equipe" | "onejur", number> & {
+  /** The firm's areas, which the filter by area offers. */
+  areas: { id: string; name: string }[];
+};
 
 export interface ThreadMessage {
   id: string;
@@ -193,7 +200,8 @@ export async function readInbox(
       [
         tx<{ v: WhatsAppView | null }[]>`select api.whatsapp_view() as v`,
         tx<ConversationRow[]>`
-          select * from api.conversations_list(${view}, ${page}, ${ask.filter}, ${ask.query}, ${ask.order})`,
+          select * from api.conversations_list(${view}, ${page}, ${ask.filter}, ${ask.query}, ${ask.order},
+                                               ${ask.area ?? null}::uuid, ${ask.holder ?? null})`,
         tx<{ t: Thread | null }[]>`select api.conversation_thread(${open}::uuid) as t`,
         tx<{ q: QuickReplies | null }[]>`select api.quick_replies() as q`,
         tx<{ c: InboxCounts | null }[]>`select api.conversations_counts() as c`,

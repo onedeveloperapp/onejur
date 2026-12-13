@@ -348,7 +348,14 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     one(params.busca) === INBOX_SEARCH_MARK
       ? ((await cookies()).get(INBOX_SEARCH_COOKIE)?.value ?? "").trim().slice(0, INBOX_SEARCH_MAX) || null
       : null;
-  const ask: InboxAsk = { filter, query, order: one(params.ordem) === "espera" ? "espera" : "recentes" };
+  const holderParam = one(params.com);
+  const ask: InboxAsk = {
+    filter,
+    query,
+    order: one(params.ordem) === "espera" ? "espera" : "recentes",
+    area: UUID.test(one(params.area)) ? one(params.area) : null,
+    holder: ["onejur", "me", "phone"].includes(holderParam) || UUID.test(holderParam) ? holderParam : null,
+  };
   const header = (
     <PageHeader
       title={t("inbox.title")}
@@ -446,6 +453,41 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
             ))}
           </select>
         </label>
+        {counts && counts.areas.length > 0 ? (
+          <label className="flex flex-col gap-1.5 text-sm font-semibold">
+            {t("inbox.area")}
+            <select
+              name="area"
+              defaultValue={ask.area ?? ""}
+              className="border-grey-200 bg-background-paper h-11 rounded-md border px-3 text-base font-normal"
+            >
+              <option value="">{t("inbox.area_all")}</option>
+              {counts.areas.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          {t("inbox.holder_filter")}
+          <select
+            name="com"
+            defaultValue={ask.holder ?? ""}
+            className="border-grey-200 bg-background-paper h-11 rounded-md border px-3 text-base font-normal"
+          >
+            <option value="">{t("inbox.holder_all")}</option>
+            <option value="onejur">{t("inbox.holder.onejur")}</option>
+            <option value="me">{t("inbox.holder_me")}</option>
+            <option value="phone">{t("inbox.holder.phone")}</option>
+            {(quick?.people ?? []).map((person) => (
+              <option key={person.id} value={person.id}>
+                {t("inbox.holder.person", { name: person.name })}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
           {t("inbox.order")}
           <select
@@ -465,7 +507,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
         <Card className={cn("p-0", thread ? "hidden lg:flex" : "")}>
           {rows.length === 0 ? (
             <div className="p-5">
-              {filter || query ? (
+              {filter || query || ask.area || ask.holder ? (
                 <EmptyState
                   icon={<ChatsCircleIcon size={28} />}
                   title={t("inbox.empty_search")}

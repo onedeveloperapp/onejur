@@ -46,6 +46,8 @@ const field = (form: FormData, name: string) => {
 };
 
 /** The list's search, filter and order (parity AT-048): the search kept in a short cookie, never in the address. */
+const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+
 export async function searchConversationsAction(form: FormData): Promise<void> {
   const store = await cookies();
   const query = field(form, "busca").trim().slice(0, INBOX_SEARCH_MAX);
@@ -55,6 +57,10 @@ export async function searchConversationsAction(form: FormData): Promise<void> {
   const filter = field(form, "filtro");
   if ((INBOX_FILTERS as readonly string[]).includes(filter)) next.set("filtro", filter);
   if (field(form, "ordem") === "espera") next.set("ordem", "espera");
+  const area = field(form, "area");
+  if (UUID_SHAPE.test(area)) next.set("area", area);
+  const holder = field(form, "com");
+  if (holder === "onejur" || holder === "me" || holder === "phone" || UUID_SHAPE.test(holder)) next.set("com", holder);
   if (query) {
     store.set(INBOX_SEARCH_COOKIE, query, {
       path: "/atendimento",

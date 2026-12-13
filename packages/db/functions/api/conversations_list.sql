@@ -1,13 +1,16 @@
 -- The firm's conversations (parity AT-020, AT-048, AT-053): by view (all, waiting for the team, with OneJur), one filter (the window
 -- closing in 4 hours, waiting 2 hours, unread, OneJur's answer waiting for "Enviar", only mine, a message that did not
--- go, asked to stop), a search over the names (the firm's, the WhatsApp's, the record's), the number and the words of
+-- go, asked to stop), an area (a case of the person's in it), who holds it (OneJur, the reader, a person of the firm or
+-- the firm's phone), a search over the names (the firm's, the WhatsApp's, the record's), the number and the words of
 -- the messages, and an order (the newest, or who waits the longest); each row with who holds it, since when the client
 -- waits, the area of their latest case, whether it came from an ad and who wrote last; fifty a page, with the total.
 drop function if exists api.conversations_list(text, int);
--- The rows gained whether the conversation came from an ad (AT-016).
+-- The rows gained whether the conversation came from an ad (AT-016), and the list the filters by area and by who holds
+-- it (AT-048).
 drop function if exists api.conversations_list(text, int, text, text, text);
+drop function if exists api.conversations_list(text, int, text, text, text, uuid, text);
 create or replace function api.conversations_list(p_view text, p_page int, p_filter text default null,
-  p_query text default null, p_order text default null)
+  p_query text default null, p_order text default null, p_area uuid default null, p_holder text default null)
 returns table (id uuid, wa_id text, name text, person_id uuid, last_message_at timestamptz, last_preview text,
                last_direction text, unread int, holder text, held_by text, stopped boolean, waits_since timestamptz,
                area text, from_ad boolean, total bigint)
@@ -54,6 +57,15 @@ as $$
           when 'pararam' then r.is_stopped
           else true
         end
+    -- An area: a case of the person's in it (AT-048).
+    and (p_area is null or exists (select 1 from cases.parties x join cases.cases kk on kk.id = x.case_id
+                                   where x.person_id = r.person_id and kk.area_id = p_area))
+    -- Who holds it: OneJur, the reader, the firm's phone, or a person of the firm by their id.
+    and (p_holder is null
+         or (p_holder = 'onejur' and r.holder = 'onejur')
+         or (p_holder = 'phone' and r.holder = 'phone')
+         or (p_holder = 'me' and r.held_by = auth.uid())
+         or (p_holder ~ '^[0-9a-f-]{36}$' and r.held_by = p_holder::uuid))
     and (q.words is null
          or r.shown ilike '%' || replace(replace(q.words, '%', ''), '_', '') || '%'
          or r.profile_name ilike '%' || replace(replace(q.words, '%', ''), '_', '') || '%'

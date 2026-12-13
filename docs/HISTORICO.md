@@ -3012,3 +3012,16 @@ indicação de um colega. Os 50 mais recentes; faltam a retomada, a pausa e o ca
 80 mensagens por vez.
 
 Testes: pgTAP `msg/eventos_da_conversa.sql` (6).
+
+Passeio de 13/12 (`f4ev-viva.mjs`, 6 de 6, nenhum erro nas páginas): a cliente escreve; o fio diz "O OneJur chamou uma
+pessoa do escritório: ...", "Helena Prado Exemplo assumiu a conversa" e "... devolveu a conversa ao OneJur", cada uma
+com a hora, depois da mensagem dela; cabe no celular.
+
+## F4, os filtros da lista por área e por quem segura (sem migração), 2026-12-13
+
+AT-048: a lista de conversas filtra por área (uma conversa cuja pessoa tem um caso da área; só as áreas do próprio
+escritório, lidas na mesma consulta das contagens) e por quem segura (o OneJur, eu, o celular do escritório ou uma
+pessoa da equipe), além do filtro de uma vez, da busca e da ordem; as contagens das vistas continuam sobre todas as
+conversas. Falta o `?modulo=`, que chega com o módulo (F13).
+
+Testes: pgTAP `msg/conversas.sql` (15).
