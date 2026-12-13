@@ -2942,3 +2942,16 @@ das medianas e do que espera agora é do Hoje (F7).
   equipe, o número do escritório). O tempo é do escritório, nunca de uma pessoa, e corrido até a D16.
 
 Testes: pgTAP `msg/esperas.sql` (18).
+
+## F4, o que espera a equipe numa regra só (sem migração), 2026-12-13
+
+AT-053: a espera do cliente do lado da equipe vira a linha de atenção "Uma conversa espera uma pessoa do escritório",
+aberta e fechada pela própria espera (`private.waits_attention`), para quem segura a conversa ou, sem ninguém, para
+quem atende clientes. Os lugares que abriam essa linha à mão deixam de abrir, e a resposta de uma pessoa é que a fecha.
+
+- **"Esperando você"** (era "Com a equipe") lista e conta as conversas com uma linha mostrada agora (`private.team_owes`):
+  a espera do lado da equipe, a resposta do OneJur esperando o "Enviar" e a reunião feita sem decisão até o fim do dia
+  seguinte. O sino lê as mesmas linhas.
+- **"Esperando há"** e o filtro de duas horas leem a espera aberta, desde a hora em que o cliente mandou a mensagem.
+
+Testes: pgTAP `msg/esperas.sql` (22) e `msg/conversas.sql` (12).

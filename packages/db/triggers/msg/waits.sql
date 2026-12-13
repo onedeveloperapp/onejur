@@ -15,3 +15,6 @@ create trigger flow_waits after insert or update of waits_team_since on msg.conv
 drop trigger if exists stops_waits on msg.stops;
 create trigger stops_waits after insert on msg.stops
   for each row execute function private.waits_stopped();
+drop trigger if exists waits_attention on msg.waits;
+create trigger waits_attention after insert or update on msg.waits
+  for each row execute function private.waits_attention();

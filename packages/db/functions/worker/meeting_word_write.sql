@@ -44,7 +44,6 @@ begin
     on conflict (conversation_id) do update
     set waits_team_since = coalesce(msg.conversation_flow.waits_team_since, now()), waits_reason = excluded.waits_reason,
         updated_at = now();
-    perform private.attention_open('msg.waits_team', c.org_id, 'conversation', c.id::text);
   end if;
   return 'not_sent';
 end

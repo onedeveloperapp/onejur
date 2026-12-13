@@ -264,7 +264,6 @@ begin
     update msg.conversation_flow
     set waits_team_since = coalesce(waits_team_since, now()), waits_reason = v_team
     where conversation_id = c.id;
-    perform private.attention_open('msg.waits_team', c.org_id, 'conversation', c.id::text);
     -- The lawyer of each open case of the client is told on their bell, once per wait (AT-031): what OneJur may not
     -- answer of a case goes to its lawyer.
     perform private.notify(r.responsible_id, c.org_id, 'conversas', 'atendimento.bell_client_waits',

@@ -62,7 +62,6 @@ begin
     update msg.conversation_flow
     set waits_team_since = coalesce(waits_team_since, now()), waits_reason = v_team, chat_step = null
     where conversation_id = c.id;
-    perform private.attention_open('msg.waits_team', c.org_id, 'conversation', c.id::text);
   end if;
   return true;
 end

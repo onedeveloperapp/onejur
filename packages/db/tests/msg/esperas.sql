@@ -3,7 +3,7 @@
 -- it the team's, which only a person's answer ends; a call given back before anybody answered is dropped; OneJur
 -- reading and not answering drops it; SAIR drops it; OneJur holding it past 24 hours drops it; the simulator's numbers
 -- and the firm's own people are not counted; nothing crosses firms.
-select plan(18);
+select plan(22);
 
 select tests.two_firms();
 select tests.sign_in(tests.id('person_a'));
@@ -58,10 +58,18 @@ insert into msg.conversation_flow (conversation_id, org_id, waits_team_since, wa
 select tests.id('conv'), tests.id('firm_a'), now(), 'Quer falar com o advogado.'
 where not exists (select 1 from msg.conversation_flow where conversation_id = tests.id('conv'));
 select is((select owner from pg_temp.open_wait()), 'team', 'OneJur calling a person makes the wait the team''s');
+select results_eq($$ select kind, for_user from ops.attention where subject_id = tests.id('conv')::text $$,
+  $$ values ('msg.waits_team', null::uuid) $$, 'a line of attention for whoever answers clients, while nobody holds it');
+select tests.sign_in(tests.id('person_a'));
+select results_eq($$ select (api.conversations_counts() ->> 'equipe')::int,
+                            (select count(*)::int from api.conversations_list('equipe', 1)) $$,
+  $$ values (1, 1) $$, '"Esperando você" counts and lists it, as the line says');
+select tests.sign_out();
 select pg_temp.out('onejur');
 select is((select count(*)::int from pg_temp.open_wait()), 1, 'which OneJur''s answer never ends');
 select pg_temp.out('person');
 select is((select ended_by from msg.waits), 'person', 'a person''s answer ends it');
+select is((select count(*)::int from ops.attention where kind = 'msg.waits_team'), 0, 'and its line closes');
 select pg_temp.forget();
 
 update msg.conversation_flow set waits_team_since = null, waits_reason = null where conversation_id = tests.id('conv');
@@ -70,6 +78,8 @@ where conversation_id = tests.id('conv');
 select results_eq($$ select cause, owner from pg_temp.open_wait() $$, $$ values ('called', 'team') $$,
   'called with nothing unanswered, a wait opens, the team''s');
 update msg.conversations set holder = 'person', held_by = tests.id('person_a') where id = tests.id('conv');
+select is((select for_user from ops.attention where kind = 'msg.waits_team'), tests.id('person_a'),
+  'taken by a person, the line is theirs');
 update msg.conversations set holder = 'onejur', held_by = null where id = tests.id('conv');
 select is((select dropped_why from msg.waits), 'given_back',
   'given back to OneJur before anybody answered, it is dropped');
