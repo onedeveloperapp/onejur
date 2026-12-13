@@ -1063,8 +1063,9 @@
   "piece.assume_confirm": "Conferi e assumo estas fontes para esta versão",
   "piece.assume": "Assumir as fontes",
   "piece.assumed_now": "Fontes assumidas para esta versão.",
-  "piece.assumed": "{name} assumiu {count} fontes nesta versão.",
+  "piece.assumed": "{name} assumiu as {count} fontes que a biblioteca não tem nesta versão.",
   "error.piece_source_unreadable": "Uma das fontes está escrita de um jeito que ninguém confere: mude o texto.",
   "error.piece_sources_changed": "As fontes desta versão mudaram. Leia a lista de novo.",
-  "timeline.kind.case.piece_sources_assumed": "Fontes da petição assumidas por um advogado"
+  "timeline.kind.case.piece_sources_assumed": "Fontes da petição assumidas por um advogado",
+  "piece.assumed_one": "{name} assumiu a fonte que a biblioteca não tem nesta versão."
 }

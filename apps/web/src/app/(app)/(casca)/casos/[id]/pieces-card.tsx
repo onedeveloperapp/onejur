@@ -128,7 +128,8 @@ function Dot({ children }: { children: string }) {
 async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CasePiece; canWrite: boolean }) {
   const current = piece.current;
   const reading = current?.reading;
-  const uncovered = reading?.citations.filter((c) => !c.covered) ?? [];
+  // Sources a lawyer took on for this version are theirs to answer for: no longer said as missing (IA-041).
+  const uncovered = current?.assumed ? [] : (reading?.citations.filter((c) => !c.covered) ?? []);
   const covered = reading?.citations.filter((c) => c.covered) ?? [];
   let open: string | null = null;
   if (piece.file) {
@@ -250,7 +251,9 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
           ) : null}
           {current.assumed ? (
             <span className="text-text-muted text-xs">
-              {t("piece.assumed", { name: current.assumed.by ?? "", count: current.assumed.keys.length })}
+              {current.assumed.keys.length === 1
+                ? t("piece.assumed_one", { name: current.assumed.by ?? "" })
+                : t("piece.assumed", { name: current.assumed.by ?? "", count: current.assumed.keys.length })}
             </span>
           ) : null}
           {current.notes.length > 0 ? (

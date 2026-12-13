@@ -3368,3 +3368,8 @@ Testes: `peca.test.ts` (5).
 
 Testes: pgTAP `cases/peca.sql` (28), a porta nova na costura.
 
+Passeio de 13/12 (`f5h-viva.mjs`, 9 de 9): a sócia completa o valor no campo do que falta e a versão nova fica só com
+a fonte sem conferência; o painel oferece assumir a fonte, só depois de ela dizer que conferiu; assumida, a aprovação
+abre e ela aprova a versão 2. O passeio mostrou a lista "Fontes que a biblioteca não tem" e o painel ainda na tela
+depois de assumidas, e "1 fontes"; agora o que foi assumido sai da lista e a frase diz a fonte ou as fontes.
+
