@@ -863,5 +863,6 @@
   "content.not_operator": "Só o operador, com o segundo fator, muda o conteúdo da plataforma.",
   "job.lawsuits.plan": "Planejar o processo de um caso",
   "job.lawsuits.piece_write": "Escrever uma peça",
-  "job.lawsuits.piece_issue": "Emitir uma peça aprovada"
+  "job.lawsuits.piece_issue": "Emitir uma peça aprovada",
+  "job.lawsuits.piece_facts_write": "Escrever os fatos da petição para o cliente"
 }

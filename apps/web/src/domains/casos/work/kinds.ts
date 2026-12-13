@@ -180,4 +180,16 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [30, 120],
   },
+  {
+    // The facts of a petition's version written in plain words for the client to check (IA-044), with nobody's name in
+    // what the AI reads and the names given back. Enqueued once a version has nothing left to complete (E). Keyed by
+    // the piece.
+    kind: "lawsuits.piece_facts_write",
+    lane: "ai-background",
+    trigger: "E",
+    reconciler: "worker.reconcile_piece",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [60, 300],
+  },
 ];

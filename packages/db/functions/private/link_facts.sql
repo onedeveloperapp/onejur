@@ -63,11 +63,18 @@ as $$
                join core.memberships m on m.org_id = c.org_id and m.user_id = c.responsible_id
                join core.profiles pr on pr.id = m.user_id
                where c.id = p_case),
+    -- The facts of the petition for the client to check (IA-044): the newest, while they wait or once answered.
+    'piece_facts', (select jsonb_build_object('status', f.status, 'body', f.body, 'version', f.version,
+                                              'answered_at', f.answered_at)
+                    from lawsuits.piece_facts f
+                    where f.case_id = p_case and f.status in ('ready', 'confirmed', 'corrected')
+                    order by f.updated_at desc limit 1),
     -- The case's lawsuits: the number, the court, the comarca and unit, the class and the day filed.
     'lawsuits', coalesce((select jsonb_agg(jsonb_build_object(
                             'cnj', l.cnj, 'court', l.court, 'court_name', ct.name, 'comarca', l.comarca, 'unit', l.unit,
                             'class_name', l.class_name, 'filed_on', l.filed_on)
                             order by l.filed_on nulls last, l.created_at)
                           from lawsuits.lawsuits l join ref.courts ct on ct.acronym = l.court
-                          where l.case_id = p_case), '[]'::jsonb))
+                          -- A planned lawsuit is not one yet: the client is told of it once it is filed.
+                          where l.case_id = p_case and l.status <> 'planned'), '[]'::jsonb))
 $$;

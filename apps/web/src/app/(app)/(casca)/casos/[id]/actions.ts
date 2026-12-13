@@ -20,6 +20,7 @@ import {
   refreshSignature,
   saveLawsuit,
   approvePiece,
+  waivePieceFacts,
   assumePieceSources,
   requestPiece,
   revisePiece,
@@ -274,6 +275,18 @@ export async function assumeSourcesAction(
   keys: string[],
 ): Promise<{ code: string | null }> {
   const done = await assumePieceSources({ piece, version, hash, keys });
+  if (!done.ok) return { code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { code: null };
+}
+
+export async function waiveFactsAction(
+  caseId: string,
+  piece: string,
+  _value?: string,
+  reason?: string,
+): Promise<{ code: string | null }> {
+  const done = await waivePieceFacts({ piece, reason: reason ?? "" });
   if (!done.ok) return { code: done.code };
   revalidatePath(`/casos/${caseId}`);
   return { code: null };

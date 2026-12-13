@@ -57,6 +57,12 @@ export function noticeBody(firm: string, item: NoticeItem): string | null {
     case "notice.case_questions":
       body = Number(item.params.count) === 1 ? t("notice.case_questions_one") : t("notice.case_questions");
       break;
+    case "notice.piece_facts":
+      body = t("notice.piece_facts");
+      break;
+    case "notice.piece_facts_again":
+      body = t("notice.piece_facts_again");
+      break;
     default:
       return null;
   }

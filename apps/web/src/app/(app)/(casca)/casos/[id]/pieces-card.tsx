@@ -17,10 +17,12 @@ import {
 } from "../../../../../domains/casos/index.ts";
 import type { Claims } from "../../../../../infra/db.ts";
 import { objectStore } from "../../../../../infra/storage.ts";
+import { ConfirmButton } from "../../../../../ui/acts-menu.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
+import { waiveFactsAction } from "./actions.ts";
 import {
   PieceActions,
   PieceAssume,
@@ -285,6 +287,64 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
             </span>
           ) : null}
         </>
+      ) : null}
+      {piece.facts ? (
+        <div className="flex flex-col gap-1 text-sm">
+          <p className="text-text-primary m-0">
+            {piece.facts.status === "writing"
+              ? t("piece.facts.writing")
+              : piece.facts.status === "ready"
+                ? t("piece.facts.ready", { day: day(piece.facts.ready_at ?? piece.updated_at) })
+                : piece.facts.status === "confirmed"
+                  ? t("piece.facts.confirmed", {
+                      version: piece.facts.version,
+                      day: day(piece.facts.answered_at ?? piece.updated_at),
+                    })
+                  : piece.facts.status === "corrected"
+                    ? t("piece.facts.corrected", { note: piece.facts.client_note ?? "" })
+                    : piece.facts.status === "waived"
+                      ? t("piece.facts.waived", {
+                          name: piece.facts.waived_by ?? "",
+                          reason: piece.facts.waived_reason ?? "",
+                        })
+                      : t("piece.facts.failed")}
+          </p>
+          {piece.facts.body && piece.facts.status !== "waived" ? (
+            <details>
+              <summary className="text-text-secondary-dark cursor-pointer">{t("piece.facts.read")}</summary>
+              <div className="border-grey-100 text-text-primary mt-2 rounded-lg border p-3 whitespace-pre-wrap">
+                {piece.facts.body}
+              </div>
+            </details>
+          ) : null}
+        </div>
+      ) : null}
+      {canWrite &&
+      (piece.status === "review" || piece.status === "approved") &&
+      piece.facts?.status !== "waived" &&
+      piece.facts?.status !== "confirmed" ? (
+        <span>
+          <ConfirmButton
+            variant="text"
+            act={{
+              key: `dispensar-${piece.id}`,
+              label: t("piece.waive"),
+              title: t("piece.waive"),
+              line: t("piece.waive_hint"),
+              confirm: t("piece.waive_confirm"),
+              note: { label: t("piece.waive_reason"), minLength: 4, maxLength: 500 },
+              run: waiveFactsAction.bind(null, caseId, piece.id),
+            }}
+            words={{
+              back: t("piece.cancel"),
+              confirm: t("piece.waive_confirm"),
+              save: t("piece.waive_confirm"),
+              working: t("piece.working"),
+              failed: t("error.failed"),
+              errors: casesRefusals(["not_allowed", "not_in_visit", "piece_not_found", "waive_reason"]),
+            }}
+          />
+        </span>
       ) : null}
       {current && piece.status !== "writing" ? (
         <details className="text-sm">

@@ -1556,6 +1556,16 @@ const CALLS: Record<string, Call> = {
       expect(done).toMatchObject({ ok: false, code: "link_closed" });
     },
   },
+  "casos.answerLinkPieceFacts": {
+    kind: "loader",
+    run: async (d) => {
+      const done = (await fn(d, "casos.answerLinkPieceFacts")(TOKEN, { answer: "confirmed" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "link_closed" });
+    },
+  },
   "casos.answerLinkOrder": {
     kind: "loader",
     run: async (d) => {
@@ -1965,6 +1975,16 @@ const CALLS: Record<string, Call> = {
         hash: "a".repeat(64),
         keys: ["lei::8078#14"],
       })) as { ok: boolean; code?: string };
+      expect(["piece_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
+  "casos.waivePieceFacts": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.waivePieceFacts")({ piece: randomUUID(), reason: "Conferido em pessoa." })) as {
+        ok: boolean;
+        code?: string;
+      };
       expect(["piece_not_found", "not_allowed"]).toContain(done.code);
     },
   },

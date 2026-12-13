@@ -1,7 +1,8 @@
 -- The process notices a case owes its people, from the case's own record (parity AT-058; D55): a refused document asked
 -- again at once and, if still refused, again after the days of the setting; every document received, with what comes
--- next; and the questions of the client's account still unanswered, once per round. One per person, kind and occurrence,
--- and one phone once per family (the first by position); what was already reserved is owed no more. due_at says when
+-- next; the questions of the client's account still unanswered, once per round; and the facts of the petition to
+-- check, once ready and a day later. One per person, kind and occurrence, and one phone once per family (the first by
+-- position); what was already reserved is owed no more. due_at says when
 -- each is due; a closed or refused case owes nothing.
 create or replace function private.notice_candidates(p_case uuid)
 returns table (kind text, occurrence text, person_id uuid, first_name text, wa_id text, uf text, due_at timestamptz,
@@ -45,6 +46,16 @@ as $$
     ) q
     where q.open > 0
       and not exists (select 1 from cases.case_pauses x where x.case_id = c.id and x.ended_at is null)
+    union all
+    -- The facts of the petition for the client to check (IA-044): told once they are ready, and again a day later
+    -- while the client has not answered.
+    select k.kind, 'v' || f.version, null::uuid,
+           f.ready_at + case when k.kind = 'notice.piece_facts_again' then interval '24 hours' else interval '0' end,
+           '{}'::jsonb
+    from c
+    join lawsuits.piece_facts f on f.case_id = c.id
+    cross join (values ('notice.piece_facts'), ('notice.piece_facts_again')) k (kind)
+    where f.status = 'ready' and f.ready_at is not null
   ),
   owed as (
     select distinct on (f.kind, f.occurrence, coalesce(r.wa_id, r.person_id::text))

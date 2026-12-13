@@ -107,7 +107,13 @@ describe.skipIf(!url)("the piece of a planned lawsuit", () => {
     await admin`insert into lawsuits.claimants (lawsuit_id, org_id, party_id, reason, claim_cents)
       values (${lawsuit!.id}, ${firm!.id}, ${party!.id}, 'adult', 1000000)`;
     await admin`insert into lawsuits.lawyers (lawsuit_id, org_id, user_id) values (${lawsuit!.id}, ${firm!.id}, ${person!.id})`;
-    const [piece] = await admin<{ id: string }[]>`select private.piece_start(${lawsuit!.id}::uuid, null) as id`;
+    // The firm waived the client's check of the facts: OneJur may approve the petition by itself (IA-044).
+    const [piece] = await admin<{ id: string }[]>`
+      insert into lawsuits.pieces (org_id, case_id, lawsuit_id, status)
+      values (${firm!.id}, ${opened!.id}, ${lawsuit!.id}, 'writing') returning id`;
+    await admin`insert into lawsuits.piece_facts (piece_id, org_id, case_id, version, status, waived_reason)
+      values (${piece!.id}, ${firm!.id}, ${opened!.id}, 0, 'waived', 'O cliente já conferiu pessoalmente.')`;
+    await admin`select private.enqueue('lawsuits.piece_write', ${piece!.id}, ${firm!.id}::uuid)`;
 
     const issued = await until(
       async () => {

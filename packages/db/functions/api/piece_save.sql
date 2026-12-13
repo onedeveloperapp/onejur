@@ -20,6 +20,8 @@ begin
   insert into lawsuits.piece_versions (piece_id, org_id, number, body, author, reading, hash, created_by)
   values (p.id, firm, v_number, p_body, 'person', p_reading, p_hash, auth.uid());
   update lawsuits.pieces set version = v_number, updated_at = now() where id = p.id;
+  -- The client checks the facts of the version that will go to court (IA-044).
+  perform private.piece_facts_ask(p.id);
   perform private.record_audit('lawsuits.piece_saved', firm, 'piece', p.id::text,
     jsonb_build_object('version', v_number));
   return v_number;

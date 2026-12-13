@@ -634,3 +634,25 @@ export const assumePieceSources = action(
     return { id: input.piece };
   },
 );
+
+/** The client confirms on their link the facts of the petition, or says what is wrong in them (IA-044). */
+export async function answerLinkPieceFacts(token: string, input: unknown): Promise<Answer<{ answer: string }>> {
+  const parsed = z
+    .object({ answer: z.enum(["confirmed", "contested"]), note: z.string().trim().max(2000).optional().default("") })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, code: "invalid" };
+  return byToken(token, async (tx) => {
+    const [row] = await tx<{ answer: string }[]>`
+      select api.link_piece_facts_answer(${token}, ${parsed.data.answer}, ${parsed.data.note || null}) as answer`;
+    return { answer: row?.answer ?? parsed.data.answer };
+  });
+}
+
+/** A lawyer waives the client's check of the petition's facts, saying why (IA-044). */
+export const waivePieceFacts = action(
+  z.object({ piece: z.uuid(), reason: z.string().trim().max(500) }),
+  async (input, { tx }) => {
+    await tx`select api.piece_facts_waive(${input.piece}::uuid, ${input.reason})`;
+    return { id: input.piece };
+  },
+);

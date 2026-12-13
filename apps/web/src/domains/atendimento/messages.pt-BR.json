@@ -612,5 +612,9 @@
   "later.cancel": "Desmarcar",
   "later.dismiss": "Deixar de lado",
   "attention_scheduled_failed": "Uma mensagem sua para depois não saiu",
-  "error.schedule_when": "Escolha um horário entre daqui a um minuto e daqui a 30 dias."
+  "error.schedule_when": "Escolha um horário entre daqui a um minuto e daqui a 30 dias.",
+  "notice.piece_facts": "Os fatos da sua ação estão prontos. Confira no link do seu caso se está tudo certo, ou diga o que está errado. A ação só segue depois disso.",
+  "notice.piece_facts_again": "Os fatos da sua ação ainda esperam você conferir no link do seu caso. A ação só segue depois disso.",
+  "notices.kind.notice.piece_facts": "Fatos da ação para conferir",
+  "notices.kind.notice.piece_facts_again": "Lembrete dos fatos da ação"
 }

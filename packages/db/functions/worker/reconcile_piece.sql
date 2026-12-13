@@ -19,6 +19,11 @@ begin
   from lawsuits.pieces p
   where p.status = 'approved' and p.file_id is null and p.issue_missing is null
     and not exists (select 1 from ops.jobs j where j.kind = 'lawsuits.piece_issue' and j.key = p.id::text);
+  -- The facts of a petition being written for the client with no job of it.
+  select w + count(private.enqueue('lawsuits.piece_facts_write', f.piece_id::text, f.org_id))::int into w
+  from lawsuits.piece_facts f
+  where f.status = 'writing'
+    and not exists (select 1 from ops.jobs j where j.kind = 'lawsuits.piece_facts_write' and j.key = f.piece_id::text);
   -- A case whose petition is due (the plan confirmed, the account in order) with no advance asked: asked again.
   select v + count(private.enqueue('cases.advance', c.id::text, c.org_id))::int into v
   from cases.cases c

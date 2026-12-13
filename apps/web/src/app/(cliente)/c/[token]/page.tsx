@@ -53,6 +53,7 @@ function sendWords(): SendWords {
 
 const ACCOUNT_CODES = ["too_many_accounts", "account_text_invalid", "link_closed"] as const;
 const ORDER_CODES = ["note_required", "order_not_ready", "link_closed"] as const;
+const FACTS_CODES = ["note_required", "facts_not_ready", "link_closed"] as const;
 
 function tellWords(): TellWords {
   return {
@@ -97,6 +98,18 @@ function orderWords(): OrderWords {
     cancel: t("client.order.cancel"),
     failed: t("client.need.failed"),
     errors: Object.fromEntries(ORDER_CODES.map((code) => [code, t(`client.error.${code}`)])),
+  };
+}
+
+function factsWords(): OrderWords {
+  return {
+    right: t("client.facts.right"),
+    wrong: t("client.facts.wrong"),
+    wrongLabel: t("client.facts.wrong_label"),
+    wrongSend: t("client.facts.wrong_send"),
+    cancel: t("client.facts.cancel"),
+    failed: t("client.need.failed"),
+    errors: Object.fromEntries(FACTS_CODES.map((code) => [code, t(`client.error.${code}`)])),
   };
 }
 
@@ -226,6 +239,29 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
             }
             words={questionWords()}
           />
+        </Section>
+      ) : null}
+      {view.piece_facts ? (
+        <Section title={t("client.facts.title")} accent={view.piece_facts.status === "ready" ? accent : undefined}>
+          {view.piece_facts.status === "ready" ? (
+            <>
+              <p className="text-text-secondary-dark m-0 text-sm">{t("client.facts.hint")}</p>
+              {view.piece_facts.body
+                .split(/\n{2,}/u)
+                .map((paragraph) => paragraph.trim())
+                .filter(Boolean)
+                .map((paragraph, index) => (
+                  <p key={index} className="text-text-primary m-0 text-base">
+                    {paragraph}
+                  </p>
+                ))}
+              <AnswerOrder token={token} accent={accent} words={factsWords()} which="facts" />
+            </>
+          ) : (
+            <p className="text-text-secondary-dark m-0 text-sm">
+              {view.piece_facts.status === "confirmed" ? t("client.facts.confirmed") : t("client.facts.corrected")}
+            </p>
+          )}
         </Section>
       ) : null}
       {toConfirm && order?.chronology ? (

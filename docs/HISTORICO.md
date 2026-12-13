@@ -3373,3 +3373,25 @@ a fonte sem conferência; o painel oferece assumir a fonte, só depois de ela di
 abre e ela aprova a versão 2. O passeio mostrou a lista "Fontes que a biblioteca não tem" e o painel ainda na tela
 depois de assumidas, e "1 fontes"; agora o que foi assumido sai da lista e a frase diz a fonte ou as fontes.
 
+## F5, os fatos da petição que o cliente confere (0090), 2026-12-13
+
+IA-044:
+
+- **A regra** (`@onejur/rules/peca`): para esta tarefa a IA lê a petição com cada pessoa do caso numa marca numerada
+  (`[nome 1]`) e sem identificadores; o texto que volta tem os primeiros nomes repostos para o cliente ler.
+- **O banco** (0090, `lawsuits.piece_facts`): quando uma versão não tem nada a completar, o OneJur escreve os fatos em
+  palavras simples, na segunda pessoa (`lawsuits.piece_facts_write`, a tarefa `caso.peca.fatos_cliente`). Prontos, o
+  cliente é avisado pelo WhatsApp e lembrado uma vez no dia seguinte pelos avisos de processo (`notice.piece_facts`,
+  `notice.piece_facts_again`), e lê os fatos no link. Confirmados, o OneJur aprova a petição sozinho onde o escritório
+  deixa; o OneJur não aprova mais uma versão sem a conferência do cliente da mesma versão, ou a dispensa do escritório
+  com motivo. Ditos errados, uma petição não aprovada volta ao OneJur com as palavras do cliente; uma aprovada espera um
+  advogado.
+- **As telas**: no link do cliente, "Confira os fatos da sua ação", com "Está certo" e "Tem algo errado"; no cartão
+  Peças, onde estão os fatos (sendo escritos, no link desde, confirmados, corrigidos com o que o cliente disse,
+  dispensados por quem e por quê) e "Dispensar a conferência do cliente".
+- O link do cliente deixou de listar o processo planejado, que ainda não tem número: o cliente o vê quando existir no
+  tribunal.
+
+Testes: `peca.test.ts` (6), `notice.test.ts`, pgTAP `cases/peca.sql` (32), a costura da petição (com a conferência
+dispensada) e as portas novas.
+

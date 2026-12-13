@@ -5,6 +5,7 @@
 import { revalidatePath } from "next/cache";
 import {
   answerLinkOrder,
+  answerLinkPieceFacts,
   answerLinkQuestion,
   finishLinkAccountAudio,
   finishLinkUpload,
@@ -76,6 +77,16 @@ export async function answerQuestionAction(
 /** The client stops the process notices on WhatsApp, or takes them back (parity AT-058). */
 export async function noticesAction(token: string, stop: boolean): Promise<ClientOutcome<{ stopped: boolean }>> {
   const done = await stopLinkNotices(token, { stop });
+  if (done.ok) revalidatePath(`/c/${token}`);
+  return done;
+}
+
+/** The client confirms the facts of the petition, or says what is wrong (IA-044). */
+export async function answerFactsAction(
+  token: string,
+  input: { answer: "confirmed" | "contested"; note?: string },
+): Promise<ClientOutcome<{ answer: string }>> {
+  const done = await answerLinkPieceFacts(token, input);
   if (done.ok) revalidatePath(`/c/${token}`);
   return done;
 }

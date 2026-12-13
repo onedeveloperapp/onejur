@@ -28,8 +28,11 @@ begin
   insert into lawsuits.piece_versions (piece_id, org_id, number, body, author, note, notes, reading, hash, run_id)
   values (p.id, p.org_id, v_number, p_body, 'onejur', p.revise_note, coalesce(p_notes, '[]'::jsonb), p_reading, p_hash,
           p_run);
+  -- OneJur approves alone only a version the gate passes, where the firm lets it, and whose facts the client confirmed
+  -- or the firm waived (IA-044); otherwise the facts are asked for the client and the piece waits.
   v_auto := jsonb_array_length(p_reading -> 'blockers') = 0
-            and (select m.mode from private.autonomy_mode(p.org_id, 'piece_text') m) = 'auto';
+            and (select m.mode from private.autonomy_mode(p.org_id, 'piece_text') m) = 'auto'
+            and private.piece_facts_ok(p.id, v_number);
   update lawsuits.pieces
   set version = v_number, revise_note = null, failure = null, model_ref = coalesce(p_model, model_ref),
       status = case when v_auto then 'approved' else 'review' end,
@@ -46,6 +49,7 @@ begin
     perform private.enqueue('lawsuits.piece_issue', p.id::text, p.org_id);
   else
     perform private.attention_open('lawsuits.piece_review', p.org_id, 'piece', p.id::text, p.case_id);
+    perform private.piece_facts_ask(p.id);
   end if;
   perform private.enqueue('cases.state', p.case_id::text, p.org_id);
   return case when v_auto then 'approved' else 'review' end;

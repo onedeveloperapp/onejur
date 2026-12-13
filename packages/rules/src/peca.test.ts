@@ -6,7 +6,10 @@ import {
   maskPeople,
   pieceBriefing,
   pieceLibrary,
+  factsBriefing,
+  maskNamesNumbered,
   readPiece,
+  restoreNames,
   unwritableCharacters,
   type PieceLawsuit,
 } from "./peca.ts";
@@ -118,4 +121,15 @@ test("a character the PDF cannot write holds the piece, never left out in silenc
   const read = readPiece("O valor é ≥ R$ 100,00 e a parte autora pede a devolução do que pagou a mais.", new Set());
   assert.ok(read.blockers.includes("unwritable"));
   assert.deepEqual(read.unwritable, ["≥"]);
+});
+
+test("the facts for the client: names numbered for the AI, given back by first name", () => {
+  const names = ["Joana Exemplo da Silva", "Pedro Exemplo"];
+  assert.equal(
+    maskNamesNumbered("Joana Exemplo da Silva viajou com Pedro; JOANA pagou.", names),
+    "[nome 1] viajou com [nome 2]; [nome 1] pagou.",
+  );
+  assert.equal(restoreNames("Você viajou com [nome 2] e [nome 9].", names), "Você viajou com Pedro e .");
+  const briefing = factsBriefing("Joana pagou R$ 100 e ligou para (62) 99999-0000.", names);
+  assert.doesNotMatch(briefing, /Joana|99999/u);
 });

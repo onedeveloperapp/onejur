@@ -4,7 +4,7 @@
 -- the firm lets it and its issue asked; one the gate holds waits for a lawyer; a lawyer approves once, on the version
 -- and hash they read, never a blocked one; asks a new version; writes one by hand; an issue that lacks a fact waits;
 -- with no model of that use the piece fails saying why; nothing crosses firms.
-select plan(28);
+select plan(32);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, name, source) values (tests.id('firm_a'), 'Consumidor', 'person');
@@ -80,7 +80,16 @@ select tests.sign_in(tests.id('person_a'));
 select api.piece_revise(tests.id('piece'), 'Acrescente o pedido de danos morais.');
 select tests.sign_out();
 select is(worker.piece_written(tests.id('piece'), 'escritorio-x', 'Texto que passa no portão, inteiro e conferido.',
-  '[]', '{"blockers": []}', repeat('c', 64), null, null), 'approved', 'a version the gate passes is approved by OneJur');
+  '[]', '{"blockers": []}', repeat('c', 64), null, null), 'review',
+  'a version the gate passes waits for the client to check its facts');
+select results_eq($$ select status, version from lawsuits.piece_facts where piece_id = tests.id('piece') $$,
+  $$ values ('writing', 3) $$, 'the facts of that version are asked of OneJur');
+select is(worker.piece_facts_written(tests.id('piece'), 3, 'Você pagou a mesma conta duas vezes e pediu a devolução.',
+  null, null), 'ready', 'written for the client');
+select is((select count(*)::int from private.notice_candidates(tests.id('case_a')) where kind = 'notice.piece_facts'), 1,
+  'and the client is told');
+update lawsuits.piece_facts set status = 'confirmed', answered_at = now() where piece_id = tests.id('piece');
+select is(private.piece_auto_approve(tests.id('piece')), true, 'confirmed by the client, OneJur approves it');
 select results_eq($$ select approved_alone, approved_version, (select note from lawsuits.piece_versions v
                      where v.piece_id = p.id and v.number = p.version) from lawsuits.pieces p where id = tests.id('piece') $$,
   $$ values (true, 3, 'Acrescente o pedido de danos morais.') $$, 'on that version, with the lawyer''s request kept');

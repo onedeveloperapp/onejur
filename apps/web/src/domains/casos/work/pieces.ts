@@ -13,10 +13,13 @@ import {
 } from "@onejur/documents/letterhead";
 import { measureFile } from "@onejur/documents/measure";
 import {
+  factsBriefing,
   fillPiece,
+  PIECE_FACTS_TASK,
   PIECE_TASK,
   pieceBriefing,
   readPiece,
+  restoreNames,
   revisionBriefing,
   type LibrarySource,
   type PieceFacts,
@@ -120,7 +123,45 @@ async function written(ctx: JobContext, id: string, t: WriteTarget) {
   return finish(t.model?.ref ?? null, body, notes, reading, "runId" in result ? result.runId : null, null);
 }
 
+interface FactsTarget {
+  org_id: string;
+  version: number;
+  body: string | null;
+  names: string[];
+}
+
 export const pieceHandlers: Record<string, Handler> = {
+  // The facts of the petition for the client (IA-044): the AI reads the petition with the names numbered, and the
+  // client reads its facts with the first names given back.
+  "lawsuits.piece_facts_write": async (ctx) => {
+    const id = ctx.job.key;
+    const [row] = await ctx.sql<{ t: FactsTarget | null }[]>`select worker.piece_facts_target(${id}::uuid) as t`;
+    const target = row?.t;
+    if (!target || !target.body) return;
+    const done = (body: string | null, run: string | null, failure: string | null) => async (tx: TransactionSql) => {
+      const [saved] = await tx<{ s: string }[]>`
+        select worker.piece_facts_written(${id}::uuid, ${target.version}, ${body}, ${run}::uuid, ${failure}) as s`;
+      ctx.log("piece_facts_written", { piece: id, outcome: saved?.s, failure });
+    };
+    const result = await runForJob(ctx, {
+      orgId: target.org_id,
+      task: PIECE_FACTS_TASK,
+      input: { peca: id, versao: target.version },
+      messages: [{ role: "user", content: factsBriefing(target.body, target.names) }],
+      subjectType: "piece",
+      subjectId: id,
+      requestedBy: null,
+    });
+    if (result.kind !== "finished" && result.kind !== "replayed") {
+      if (ctx.job.attempts < 3) throw new Error(`piece_facts_${result.code}`);
+      return done(null, null, "gave_up");
+    }
+    if (result.approval || result.shadow) return done(null, null, "gave_up");
+    const facts = (result.output ?? {}) as { fatos?: unknown };
+    const text = typeof facts.fatos === "string" ? restoreNames(facts.fatos, target.names).trim() : "";
+    return done(text || null, "runId" in result ? result.runId : null, text ? null : "answer_unusable");
+  },
+
   "lawsuits.piece_write": async (ctx) => {
     const id = ctx.job.key;
     const [row] = await ctx.sql<{ t: WriteTarget | null }[]>`select worker.piece_target(${id}::uuid) as t`;

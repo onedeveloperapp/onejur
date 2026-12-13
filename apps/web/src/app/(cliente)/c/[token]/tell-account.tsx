@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { AUDIO_ACCEPT, audioType } from "../../../../ui/audio-type.ts";
 import {
+  answerFactsAction,
   answerOrderAction,
   answerQuestionAction,
   finishAudioAction,
@@ -170,7 +171,18 @@ export function TellAccount({
   );
 }
 
-export function AnswerOrder({ token, accent, words }: { token: string; accent: string; words: OrderWords }) {
+export function AnswerOrder({
+  token,
+  accent,
+  words,
+  which = "order",
+}: {
+  token: string;
+  accent: string;
+  words: OrderWords;
+  /** The order of the account's facts (CA-031), or the facts of the petition (IA-044). */
+  which?: "order" | "facts";
+}) {
   const router = useRouter();
   const [wrong, setWrong] = useState(false);
   const [note, setNote] = useState("");
@@ -181,7 +193,7 @@ export function AnswerOrder({ token, accent, words }: { token: string; accent: s
   const answer = async (value: "confirmed" | "contested") => {
     setBusy(true);
     setSaid(null);
-    const done = await answerOrderAction(token, {
+    const done = await (which === "facts" ? answerFactsAction : answerOrderAction)(token, {
       answer: value,
       note: value === "contested" ? note : undefined,
     }).catch(() => null);

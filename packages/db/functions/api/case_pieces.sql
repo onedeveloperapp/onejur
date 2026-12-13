@@ -16,6 +16,12 @@ as $$
           'approved_by', (select pr.display_name from core.profiles pr where pr.id = p.approved_by),
           'approved_alone', p.approved_alone, 'issue_missing', p.issue_missing, 'file_id', p.file_id,
           'issued_at', p.issued_at, 'updated_at', p.updated_at,
+          'facts', (select jsonb_build_object('status', f.status, 'version', f.version, 'body', f.body,
+                                              'client_note', f.client_note, 'answered_at', f.answered_at,
+                                              'ready_at', f.ready_at, 'waived_reason', f.waived_reason,
+                                              'waived_by', (select pr.display_name from core.profiles pr
+                                                            where pr.id = f.waived_by))
+                    from lawsuits.piece_facts f where f.piece_id = p.id),
           'file', (select jsonb_build_object('name', f.name, 'bucket', f.bucket, 'path', f.path)
                    from docs.files f where f.id = p.file_id and f.state = 'stored'),
           'current', (select jsonb_build_object('number', v.number, 'body', v.body, 'author', v.author, 'note', v.note,

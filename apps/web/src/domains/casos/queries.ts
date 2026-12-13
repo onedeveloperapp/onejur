@@ -238,6 +238,13 @@ export interface LinkFacts {
   lawyer: string | null;
   /** The case's lawsuits. */
   lawsuits: LinkLawsuit[];
+  /** The facts of the petition for the client to check (IA-044). */
+  piece_facts: {
+    status: "ready" | "confirmed" | "corrected";
+    body: string;
+    version: number;
+    answered_at: string | null;
+  } | null;
 }
 
 /** A lawsuit of the case as the client's page shows it (AT-031). */
@@ -827,6 +834,17 @@ export interface CasePiece {
   file: { name: string; bucket: string; path: string } | null;
   issued_at: string | null;
   updated_at: string;
+  /** The facts of the petition for the client to check (IA-044). */
+  facts: {
+    status: "writing" | "ready" | "confirmed" | "corrected" | "waived" | "failed";
+    version: number;
+    body: string | null;
+    client_note: string | null;
+    answered_at: string | null;
+    ready_at: string | null;
+    waived_reason: string | null;
+    waived_by: string | null;
+  } | null;
   /** The firm's pieces most like this one in other cases. */
   alike?: PieceAlike[];
   current: {

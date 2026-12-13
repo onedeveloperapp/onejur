@@ -41,6 +41,8 @@ describe("the process notices", () => {
   it("count the questions, and know no kind it was not given", () => {
     expect(noticeBody("Escritório", item("notice.case_questions", { count: 1 }))).toContain("falta uma resposta");
     expect(noticeBody("Escritório", item("notice.case_questions", { count: 3 }))).toContain("faltam algumas respostas");
+    expect(noticeBody("Escritório", item("notice.piece_facts", {}))).toContain("Os fatos da sua ação estão prontos");
+    expect(noticeBody("Escritório", item("notice.piece_facts_again", {}))).toContain("ainda esperam você conferir");
     expect(noticeBody("Escritório", item("notice.other", {}))).toBeNull();
   });
 });
