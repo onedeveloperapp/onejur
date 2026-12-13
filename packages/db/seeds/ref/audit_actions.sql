@@ -156,6 +156,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('msg.quick_reply_removed', array['person'], 'Tirou uma resposta pronta do escritório.'),
   ('msg.room_saved', array['person'], 'Criou ou mudou uma sala da equipe.'),
   ('msg.conversation_passed', array['person'], 'Passou uma conversa a um colega do escritório.'),
+  ('docs.legal_source_saved', array['person'], 'Guardou uma fonte conferida na biblioteca do escritório.'),
+  ('docs.legal_source_retired', array['person'], 'Retirou uma fonte conferida da biblioteca, dizendo por quê.'),
   ('msg.room_archived', array['person'], 'Arquivou uma sala da equipe, ou a trouxe de volta.'),
   ('msg.number_connected', array['person'], 'Ligou o WhatsApp do escritório.'),
   ('msg.number_disconnected', array['person'], 'Desligou o WhatsApp do escritório.'),

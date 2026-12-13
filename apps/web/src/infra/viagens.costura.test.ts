@@ -1734,6 +1734,39 @@ const CALLS: Record<string, Call> = {
   }),
 
   "atendimento.readQuickReplies": { kind: "loader", run: (d, who) => fn(d, "atendimento.readQuickReplies")(who) },
+  "biblioteca.readLibrary": { kind: "loader", run: (d, who) => fn(d, "biblioteca.readLibrary")(who, null) },
+  "biblioteca.saveSource": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "biblioteca.saveSource",
+      )({
+        id: null,
+        citation: "Súmula 387",
+        title: "Súmula de ninguém",
+        quote: "",
+        quoteBefore: "",
+        sourceUrl: "https://www.stj.jus.br",
+        note: "",
+        inForceFrom: null,
+      })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "citation_no_issuer" });
+    },
+  },
+  "biblioteca.retireSource": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "biblioteca.retireSource")({ id: randomUUID(), reason: "Mudou a redação." })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(["source_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
+  "biblioteca.bibliotecaWords": none("biblioteca.bibliotecaWords", "library.title"),
+  "biblioteca.bibliotecaHas": none("biblioteca.bibliotecaHas", "kind.lei"),
+  "biblioteca.bibliotecaRefusal": none("biblioteca.bibliotecaRefusal", "source_exists"),
   "atendimento.addNote": {
     kind: "action",
     run: async (d) => {

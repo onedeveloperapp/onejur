@@ -3071,3 +3071,23 @@ TypeScript. Sob a checagem mais estrita do OneJur (o índice que pode faltar), o
 tem foram marcados como presentes, sem mudar o que o leitor faz.
 
 Testes: os 28 do pacote (`npm test -w @onejur/knowledge`).
+
+## F5, as fontes conferidas e a tela da biblioteca (0082), 2026-12-13
+
+IA-051 e a parte das fontes de IA-054 e IA-060:
+
+- **As fontes da plataforma** (`ref.legal_sources`): as 23 do sistema antigo, lidas das linhas da plataforma de
+  08/12, cada uma citada como a página oficial escreve, com o título, o trecho, o endereço oficial, a nota, o texto
+  anterior e a vigência; as 10 do módulo do passageiro levam a chave do módulo. O leitor do OneJur dá a cada uma a
+  mesma chave que ela tinha. A semente só insere, nunca escreve por cima do que o operador mudar depois.
+- **As fontes do escritório** (`docs.legal_sources`): um sócio ou um advogado guarda uma fonte como a peça a cita; o
+  comando lê a citação pelo leitor de `@onejur/knowledge` e guarda a chave e as palavras dele, então uma entrada e as
+  citações de uma peça sempre se encontram. Uma fonte é inteira (uma só, sem artigo sem norma, súmula de ninguém ou
+  decreto sem ano, cada recusa dizendo o que falta), com o endereço oficial em https, quem conferiu e quando; nunca duas
+  vivas da mesma chave; a retirada diz por quê e deixa a chave voltar. Nunca numa visita do suporte, nunca pela
+  controladoria.
+- **A tela** `/biblioteca`, no menu: as fontes do escritório (com "Nova fonte", o resultado dito onde a pessoa agiu e
+  nada digitado perdido numa recusa) e as da plataforma, gerais primeiro; as de um módulo só quando a pessoa escolhe o
+  módulo (`?modulo=`) e o escritório o tem. Os modelos entram depois.
+
+Testes: pgTAP `docs/fontes_conferidas.sql` (13), `source.test.ts` (4), as portas novas na costura.

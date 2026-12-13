@@ -4,6 +4,7 @@
 // and the mark stays on the page under it.
 import {
   AddressBookIcon,
+  BooksIcon,
   BriefcaseIcon,
   ChatsCircleIcon,
   GearIcon,
@@ -40,6 +41,12 @@ export function Menu() {
         <NavLink href="/pessoas" over={OVER}>
           <AddressBookIcon size={20} aria-hidden />
           {say("frame.menu.pessoas")}
+        </NavLink>
+      </li>
+      <li>
+        <NavLink href="/biblioteca" over={OVER}>
+          <BooksIcon size={20} aria-hidden />
+          {say("frame.menu.biblioteca")}
         </NavLink>
       </li>
       <li>
