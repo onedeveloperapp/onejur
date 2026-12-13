@@ -153,6 +153,20 @@ export const NO_ACCOUNT: AccountFacts = {
   since: null,
 };
 
+/**
+ * The case's lawsuit and its petition (parity TB-016, IA-032 to IA-039): how many lawsuits are planned, how many wait
+ * for a person to confirm the plan, how many lack the opposing party; where the petition stands, and since when.
+ */
+export interface LawsuitFacts {
+  planned: number;
+  toConfirm: number;
+  noOpponent: number;
+  piece: "none" | "writing" | "review" | "approved" | "issue_missing" | "issued" | "failed";
+  pieceSince: string | null;
+}
+
+export const NO_LAWSUIT: LawsuitFacts = { planned: 0, toConfirm: 0, noOpponent: 0, piece: "none", pieceSince: null };
+
 /** What the rule reads of a case: ids and instants, never a person's words. */
 export interface CaseFacts {
   stage: CaseStage;
@@ -169,6 +183,8 @@ export interface CaseFacts {
   papers?: PapersFacts;
   /** Optional for facts read before the account existed: none. */
   account?: AccountFacts;
+  /** Optional for facts read before the lawsuit existed: none. */
+  lawsuit?: LawsuitFacts;
   /** Set when the case ended: whether OneJur ended it and whether a person of the firm acknowledged it. */
   closed: { byOne: boolean; acknowledged: boolean } | null;
 }
@@ -496,18 +512,47 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       since,
     });
   } else if (papersSigned) {
-    // Every paper is signed and the account is in order: what comes next is OneJur's (the piece, in a later phase).
-    holder = "platform";
-    why = "papers_signed";
-    since = facts.stageSince;
-    lines.push({
-      kind: "will",
-      owner: "platform",
-      code: "piece_next",
-      tab: "documentos",
-      card: "papeis",
-      since: null,
-    });
+    // Every paper is signed and the account is in order: the lawsuit, then its petition, are OneJur's (TB-016, IA-032).
+    const lawsuit = facts.lawsuit ?? NO_LAWSUIT;
+    const pieceSince = lawsuit.pieceSince ?? facts.stageSince;
+    const step: { kind: "doing" | "will" | "holds"; code: string; card: string; at: string } =
+      lawsuit.toConfirm > 0
+        ? { kind: "holds", code: "lawsuit_to_confirm", card: "processos", at: facts.stageSince }
+        : lawsuit.planned > 0 && lawsuit.noOpponent > 0 && lawsuit.piece === "none"
+          ? { kind: "holds", code: "lawsuit_opponent", card: "processos", at: facts.stageSince }
+          : lawsuit.piece === "review"
+            ? { kind: "holds", code: "piece_review", card: "pecas", at: pieceSince }
+            : lawsuit.piece === "failed"
+              ? { kind: "holds", code: "piece_failed", card: "pecas", at: pieceSince }
+              : lawsuit.piece === "issue_missing"
+                ? { kind: "holds", code: "piece_issue_missing", card: "pecas", at: pieceSince }
+                : lawsuit.piece === "writing"
+                  ? { kind: "doing", code: "piece_writing", card: "pecas", at: pieceSince }
+                  : lawsuit.piece === "approved"
+                    ? { kind: "doing", code: "piece_issuing", card: "pecas", at: pieceSince }
+                    : lawsuit.piece === "issued"
+                      ? { kind: "will", code: "filing_next", card: "pecas", at: facts.stageSince }
+                      : lawsuit.planned > 0
+                        ? { kind: "will", code: "piece_next", card: "pecas", at: facts.stageSince }
+                        : { kind: "will", code: "lawsuit_next", card: "processos", at: facts.stageSince };
+    if (step.kind === "holds") {
+      holder = "firm";
+      why = `wait:${step.code}`;
+      since = step.at;
+      lines.unshift({ kind: "holds", owner: "firm", code: step.code, tab: "acao", card: step.card, since: step.at });
+    } else {
+      holder = "platform";
+      why = step.code;
+      since = step.at;
+      lines.push({
+        kind: step.kind,
+        owner: "platform",
+        code: step.code,
+        tab: "acao",
+        card: step.card,
+        since: step.kind === "doing" ? step.at : null,
+      });
+    }
   } else if (papers.issued > 0) {
     // The papers are issued: sending them to be signed is OneJur's next step.
     holder = "platform";
@@ -599,7 +644,35 @@ export function caseFactsOf(raw: unknown): CaseFacts | null {
     needs: needsOf(r.needs, iso, count),
     papers: papersOf(r.papers, iso, count),
     account: accountOf(r.account, iso, count),
+    lawsuit: lawsuitOf(r.lawsuit, iso, count),
     closed: closed ? { byOne: closed.by_one === true, acknowledged: closed.acknowledged === true } : null,
+  };
+}
+
+const PIECE_STATES: readonly LawsuitFacts["piece"][] = [
+  "none",
+  "writing",
+  "review",
+  "approved",
+  "issue_missing",
+  "issued",
+  "failed",
+];
+
+function lawsuitOf(
+  raw: unknown,
+  iso: (value: unknown) => string | null,
+  count: (value: unknown) => number,
+): LawsuitFacts {
+  if (!raw || typeof raw !== "object") return NO_LAWSUIT;
+  const r = raw as Record<string, unknown>;
+  const piece = PIECE_STATES.find((state) => state === r.piece) ?? "none";
+  return {
+    planned: count(r.planned),
+    toConfirm: count(r.to_confirm),
+    noOpponent: count(r.no_opponent),
+    piece,
+    pieceSince: iso(r.piece_since),
   };
 }
 

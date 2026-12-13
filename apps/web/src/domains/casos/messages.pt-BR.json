@@ -216,7 +216,7 @@
   "line.client_signature": "O cliente assina a procuração pelo endereço do link.",
   "line.signature_ended": "O pedido de assinatura parou. Veja em Papéis e mande de novo.",
   "line.signature_stuck": "O envio da procuração não foi confirmado. Veja em Papéis o que fazer.",
-  "line.piece_next": "A procuração está assinada. A petição vem a seguir.",
+  "line.piece_next": "O processo está planejado. O {brand} escreve a petição em seguida.",
   "verify.title": "Conferir um documento",
   "verify.lead": "Digite o código de verificação impresso no pé das páginas do documento.",
   "verify.code": "Código de verificação",
@@ -1038,5 +1038,14 @@
   "timeline.kind.case.piece_written": "O {brand} escreveu uma versão da petição",
   "timeline.kind.case.piece_approved": "Petição aprovada",
   "timeline.kind.case.piece_issued": "Petição emitida no papel do escritório",
-  "attention_piece_review": "Uma petição espera um advogado"
+  "attention_piece_review": "Uma petição espera um advogado",
+  "line.lawsuit_next": "A procuração está assinada. O {brand} planeja o processo em seguida.",
+  "line.lawsuit_to_confirm": "Confira o processo que o {brand} planejou.",
+  "line.lawsuit_opponent": "Diga a parte contrária do processo, que a petição nomeia.",
+  "line.piece_writing": "O {brand} está escrevendo a petição.",
+  "line.piece_review": "A petição espera um advogado ler e aprovar.",
+  "line.piece_failed": "O {brand} não escreveu a petição. Veja por quê e peça de novo.",
+  "line.piece_issue_missing": "A petição aprovada espera um dado do processo para ser emitida.",
+  "line.piece_issuing": "O {brand} está emitindo a petição no papel do escritório.",
+  "line.filing_next": "A petição está emitida. O protocolo vem a seguir."
 }

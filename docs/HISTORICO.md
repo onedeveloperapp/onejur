@@ -3324,3 +3324,13 @@ do escritório chega ao arquivo antes da peça que o nomeia. O mesmo valia para 
 quebraria o apagamento de uma conta (OP-016). As duas chaves agora soltam o arquivo ao apagar (0088), e um teste apaga
 um escritório com logo, papel timbrado, foto, pedido de modelo e peça emitida (pgTAP `ops/apagar_escritorio_com_arquivos.sql`).
 
+## F5, o estado do caso com o processo e a petição, 2026-12-13
+
+A regra do estado do caso (`caso-v1`, `@onejur/rules/caso`) deixou de dizer "a petição vem a seguir" para sempre:
+depois da procuração assinada e do relato em ordem, o topo do caso diz que o OneJur planeja o processo, que o processo
+espera ser conferido ou a parte contrária, que o OneJur escreve a petição, que ela espera um advogado, que não foi
+escrita, que espera um dado para ser emitida, que está sendo emitida, ou que o protocolo vem a seguir. Os fatos vêm de
+`worker.case_facts` (`lawsuit`: planejados, a conferir, sem parte contrária, e o estado da petição mais recente).
+
+Testes: `caso.test.ts` (52, três casos novos).
+
