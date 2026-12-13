@@ -7,7 +7,7 @@ import { newVerifyCode, verifyUrlFor } from "@onejur/documents/codes";
 import { blankPaper, writeOnPaper, type KeptPaper, type PaperMeasure } from "@onejur/documents/letterhead";
 import { measureFile } from "@onejur/documents/measure";
 import { STAMP_BAND, stampVerification } from "@onejur/documents/stamp";
-import { powerOfAttorney, type Attorney, type Grantor } from "@onejur/rules/papeis";
+import { paperFromModel, powerOfAttorney, type Attorney, type Grantor } from "@onejur/rules/papeis";
 import { type Envelope, SignatureAuthError, SignatureUnavailableError } from "@onejur/signatures/types";
 import type { TransactionSql } from "postgres";
 import { runForJob } from "../../../infra/ai.ts";
@@ -38,12 +38,11 @@ export const handlers: Record<string, Handler> = {
       await tx`select worker.paper_not_issued(${id}::uuid, ${missing}::text[], ${problem})`;
       log("paper_not_issued", { paper: id, missing, problem });
     };
-    const filled = powerOfAttorney({
-      grantor: target.grantor,
-      attorneys: target.attorneys,
-      firm: target.firm,
-      day: todayInBrasilia(),
-    });
+    // The firm's own default model of the paper when it has one, else the platform's general text (IA-053).
+    const facts = { grantor: target.grantor, attorneys: target.attorneys, firm: target.firm, day: todayInBrasilia() };
+    const model = target.firm_model;
+    const filled = model ? paperFromModel("Procuração", model.body, facts) : powerOfAttorney(facts);
+    const used = model ? `escritorio-${model.id}` : target.model;
     if (!filled.ok) return notIssued(filled.missing, null);
     const origin = process.env.APP_ORIGIN?.trim().replace(/\/+$/u, "");
     // A document whose code points nowhere is not issued: it waits, failed with the code, for the app's address.
@@ -80,6 +79,7 @@ export const handlers: Record<string, Handler> = {
     return async (tx) => {
       await tx`select worker.file_measured(${place.file_id}::uuid, ${measure.sha256}, ${measure.bytes},
         ${measure.detectedMime}, ${measure.pages})`;
+      await tx`select worker.paper_model_used(${id}::uuid, ${used})`;
       await tx`select worker.paper_issued(${id}::uuid, ${place.file_id}::uuid, ${code}, ${title})`;
     };
   },
@@ -404,4 +404,6 @@ interface PaperTarget {
   letterhead: { bucket: string; path: string; first: PaperMeasure; rest: PaperMeasure } | null;
   grantor: Grantor;
   attorneys: Attorney[];
+  /** The firm's own default model of the paper, when it has one. */
+  firm_model: { id: string; name: string; body: string } | null;
 }

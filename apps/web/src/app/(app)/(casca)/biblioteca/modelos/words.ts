@@ -90,6 +90,7 @@ export function formWords(view: ModelsView): ModelFormWords {
     markInsert: t("models.mark_insert", { mark: "{mark}" }),
     marksUnknown: t("models.marks_unknown", { marks: "{marks}" }),
     gaps: t("models.gaps", { gaps: "{gaps}" }),
+    laterMarks: t("models.later_marks"),
     save: t("models.save"),
     saving: t("models.saving"),
     saved: t("models.saved"),

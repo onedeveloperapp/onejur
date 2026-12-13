@@ -220,5 +220,6 @@
   "bell_model_failed": "O {brand} não conseguiu terminar o modelo que você pediu",
   "attention_model_import": "Um modelo feito de um documento espera você",
   "imports.removed": "Sai do texto.",
-  "imports.read_as": "O {brand} leu o documento como {document}."
+  "imports.read_as": "O {brand} leu o documento como {document}.",
+  "models.later_marks": "O {brand} preenche [[RE]] e [[OBJETO]] com a parte contrária e o assunto do processo planejado do caso. Até o caso ter esse processo, o papel feito deste modelo espera."
 }

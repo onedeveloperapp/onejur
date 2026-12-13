@@ -5,7 +5,7 @@
 // text, with the marks its kind takes offered to put where the cursor is. A mark its kind does not take is said as it
 // is typed, by the same rule the command checks (@onejur/rules/modelos), and what is left to complete in each case is
 // listed. The outcome is said where the person acted; nothing typed is lost when the database refuses.
-import { gapsOf, isPieceDocument, modelMarks, unknownMarks, type ModelDocument } from "@onejur/rules/modelos";
+import { gapsOf, isPieceDocument, marksOf, modelMarks, unknownMarks, type ModelDocument } from "@onejur/rules/modelos";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../../../ui/button.tsx";
@@ -35,6 +35,8 @@ export interface ModelFormWords {
   markInsert: string;
   marksUnknown: string;
   gaps: string;
+  /** A paper whose marks name the lawsuit's opponent or subject waits for the planned lawsuit. */
+  laterMarks: string;
   save: string;
   saving: string;
   saved: string;
@@ -200,6 +202,9 @@ export function ModelForm({
         maxLength={200000}
         onChange={(event) => set("body", event.target.value)}
       />
+      {!piece && marksOf(input.body).some((mark) => mark === "RE" || mark === "OBJETO") ? (
+        <p className="text-text-secondary-dark m-0 text-sm">{words.laterMarks}</p>
+      ) : null}
       {gaps.length > 0 ? (
         <p className="text-text-secondary-dark m-0 text-sm">
           {words.gaps.replace("{gaps}", gaps.map((gap) => gap.label || gap.mark).join("; "))}

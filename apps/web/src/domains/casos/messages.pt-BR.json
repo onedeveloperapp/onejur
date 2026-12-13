@@ -886,5 +886,13 @@
   "case.link.auto": "Quando o cliente escreve no WhatsApp do escritório, o {brand} manda o link sozinho a quem ainda não tem.",
   "person.broadcast_yes": "Autorizou pelo WhatsApp, em {day}, receber as novidades e os conteúdos do escritório.",
   "person.broadcast_no": "Disse pelo WhatsApp, em {day}, que não quer receber as novidades do escritório.",
-  "person.broadcast_stopped": "Parou as novidades do escritório pelo WhatsApp em {day}."
+  "person.broadcast_stopped": "Parou as novidades do escritório pelo WhatsApp em {day}.",
+  "case.papers.missing.grantor_nationality": "a nacionalidade de {name}, que o modelo do escritório pede;",
+  "case.papers.missing.grantor_marital_status": "o estado civil de {name}, que o modelo do escritório pede;",
+  "case.papers.missing.grantor_profession": "a profissão de {name}, que o modelo do escritório pede;",
+  "case.papers.missing.grantor_birth": "a data de nascimento de {name}, que o documento de identidade traz;",
+  "case.papers.missing.grantor_email": "o e-mail de {name}, que o modelo do escritório pede;",
+  "case.papers.missing.grantor_phone": "o telefone de {name}, que o modelo do escritório pede;",
+  "case.papers.missing.opponent": "a parte contrária, que o modelo do escritório nomeia e o processo planejado do caso vai dizer;",
+  "case.papers.missing.subject": "o assunto da ação, que o modelo do escritório nomeia e o processo planejado do caso vai dizer;"
 }

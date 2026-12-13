@@ -56,6 +56,7 @@ grant execute on function api.verify_document(text) to app_server;
 grant execute on function
   worker.case_advance(uuid),
   worker.paper_target(uuid),
+  worker.paper_model_used(uuid, text),
   worker.paper_reserve(uuid, bigint),
   worker.paper_issued(uuid, uuid, text, text),
   worker.paper_not_issued(uuid, text[], text),

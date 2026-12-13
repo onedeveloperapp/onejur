@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addressLine, cpfPrinted, dayInWords, powerOfAttorney, type PowerOfAttorneyInput } from "@onejur/rules/papeis";
+import {
+  addressLine,
+  cpfPrinted,
+  dayInWords,
+  paperFromModel,
+  powerOfAttorney,
+  type PowerOfAttorneyInput,
+} from "@onejur/rules/papeis";
 
 // Invented people and firm.
 const INPUT: PowerOfAttorneyInput = {
@@ -105,5 +112,47 @@ test("the pieces: a CPF printed, a day in words, an address on one line", () => 
       postalCode: "75000-000",
     }),
     "Rua A, casa 2, Anápolis/GO, CEP 75000-000",
+  );
+});
+
+test("the firm's own model, its marks filled with the record, its words as the firm wrote them", () => {
+  const model = [
+    "PROCURAÇÃO",
+    "OUTORGANTE: [[OUTORGANTE]].",
+    "OUTORGADOS: [[OUTORGADOS]], do escritório [[ESCRITORIO]].",
+    "Poderes da cláusula ad judicia et extra, conforme a tabela do escritório.",
+    "[[LOCAL_DATA]]",
+  ].join("\n\n");
+  const filled = paperFromModel("Procuração", model, INPUT);
+  assert.ok(filled.ok);
+  if (!filled.ok) return;
+  assert.deepEqual(filled.blocks[0], { kind: "title", text: "PROCURAÇÃO" });
+  const words = filled.blocks.map((b) => ("text" in b ? b.text : "")).join("\n");
+  assert.match(
+    words,
+    /OUTORGANTE: Maria da Silva Exemplo, brasileira, CPF 529\.982\.247-25, com endereço em Rua das Flores/u,
+  );
+  assert.match(words, /OUTORGADOS: Ana Souza Exemplo, OAB\/GO 12345, do escritório Souza Advogados Exemplo\./u);
+  assert.match(words, /conforme a tabela do escritório\./u);
+  assert.match(words, /Goiânia\/GO, 11 de dezembro de 2026$/u);
+});
+
+test("a mark the record cannot fill makes the paper wait, saying what is missing", () => {
+  const filled = paperFromModel(
+    "Procuração",
+    "OUTORGANTE: [[NOME]], [[ESTADO_CIVIL]], [[PROFISSAO]], contra [[RE]], sobre [[OBJETO]].",
+    INPUT,
+  );
+  assert.deepEqual(filled, {
+    ok: false,
+    missing: ["grantor_marital_status", "grantor_profession", "opponent", "subject"],
+  });
+  const known = paperFromModel("Procuração", "OUTORGANTE: [[NOME]], [[ESTADO_CIVIL]], contra [[RE]].", {
+    ...INPUT,
+    grantor: { ...INPUT.grantor, maritalStatus: "Solteira" },
+    opponent: "Companhia Aérea Exemplo S.A.",
+  });
+  assert.ok(
+    known.ok && known.blocks[0]?.kind === "paragraph" && /solteira, contra Companhia/u.test(known.blocks[0].text),
   );
 });

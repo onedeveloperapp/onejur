@@ -3194,3 +3194,20 @@ biblioteca, preparado pelo OneJur, com as palavras do escritório; cabe no celul
 sozinho foi provado com a IA falsa no teste do trabalhador. O passeio mostrou um ponto duplo no fim da recusa e o pedido
 pronto sem dizer o que o OneJur leu que o documento é; os dois foram corrigidos.
 
+## F5, a procuração do modelo do escritório (0085), 2026-12-13
+
+IA-053 e CA-047, a parte que liga a biblioteca aos papéis do caso:
+
+- **A regra** (`paperFromModel` em `@onejur/rules/papeis`): o papel escrito do modelo padrão de procuração do
+  escritório, cada marca preenchida com o que o cadastro tem (a qualificação do cliente, com o estado civil e a
+  profissão quando há; o nome, a nacionalidade, o CPF, o nascimento, o endereço, o CEP, o e-mail, o telefone; os
+  advogados que assinam; o escritório com o registro da sociedade; o local e a data), cada parágrafo como o escritório
+  escreveu. Uma marca cujo dado falta faz o papel esperar dizendo o quê, nunca um branco no lugar.
+- **O banco**: o trabalhador lê o modelo padrão de procuração do escritório (o do módulo do caso primeiro, depois o
+  geral) e os dados que as marcas pedem; sem modelo próprio, segue a procuração geral da plataforma. O papel guarda de
+  que modelo saiu (`escritorio-<id>`). O que pode faltar num papel cresce com cada dado de uma marca (0085), e um papel
+  que espera é tentado de novo quando o cadastro tem o dado ou quando o escritório muda o modelo. A parte contrária e o
+  assunto (`[[RE]]`, `[[OBJETO]]`) esperam o processo planejado do caso; a página do modelo avisa isso.
+
+Testes: `papeis.test.ts` (6), pgTAP `docs/papel_do_modelo.sql` (8); os 37 de `cases/papeis.sql` seguem.
+

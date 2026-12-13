@@ -1,5 +1,6 @@
 // The reads of the cases (docs/PLANO.md F3; parity CA-001, CA-016, CA-017, CA-081): each part of a screen is one read,
 // pipelined in the request's one transaction with the viewer.
+import type { PaperMissing } from "@onejur/rules/papeis";
 import type { ScriptDocumentKind } from "@onejur/rules/area-script";
 import type { CaseLine, CaseStage, CaseStep, CaseTab, Holder } from "@onejur/rules/caso";
 import { asServer, read, type Claims, type Viewer } from "../../infra/db.ts";
@@ -347,7 +348,7 @@ export interface CaseNeed {
 }
 
 export type PaperState = "issuing" | "incomplete" | "issued" | "failed" | "cancelled";
-export type PaperMissing = "grantor_cpf" | "grantor_address" | "attorneys";
+export type { PaperMissing };
 
 /** A paper a client of the case signs (parity CA-047), with the version issued and its public code. */
 export interface CasePaper {

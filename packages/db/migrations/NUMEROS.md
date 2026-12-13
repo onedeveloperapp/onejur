@@ -88,3 +88,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0082 | onejur | as fontes conferidas | 2026-12-13 |
 | 0083 | onejur | os modelos da biblioteca | 2026-12-13 |
 | 0084 | onejur | o modelo feito de um documento | 2026-12-13 |
+| 0085 | onejur | o papel do modelo do escritorio | 2026-12-13 |

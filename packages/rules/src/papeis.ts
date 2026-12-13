@@ -25,6 +25,13 @@ export interface Grantor {
   cpf?: string | null;
   nationality?: string | null;
   address?: PaperAddress | null;
+  /** What only a firm's own model asks (a mark of its own), as the record holds them. */
+  maritalStatus?: string | null;
+  profession?: string | null;
+  /** YYYY-MM-DD. */
+  birthDate?: string | null;
+  email?: string | null;
+  phone?: string | null;
 }
 
 export interface Attorney {
@@ -44,8 +51,23 @@ export interface PowerOfAttorneyInput {
   opponent?: string | null;
 }
 
-/** What a paper needs and the record lacks: the person's CPF or address, or a signer of the firm with an OAB number. */
-export type PaperMissing = "grantor_cpf" | "grantor_address" | "attorneys";
+/**
+ * What a paper needs and the record lacks: the person's CPF or address, or a signer of the firm with an OAB number; and,
+ * for a firm's own model, each other fact one of its marks asks (the person's nationality, marital status, profession,
+ * birth, e-mail or telephone; the lawsuit's opponent or subject, which the planned lawsuit brings).
+ */
+export type PaperMissing =
+  | "grantor_cpf"
+  | "grantor_address"
+  | "attorneys"
+  | "grantor_nationality"
+  | "grantor_marital_status"
+  | "grantor_profession"
+  | "grantor_birth"
+  | "grantor_email"
+  | "grantor_phone"
+  | "opponent"
+  | "subject";
 
 /** A block of text, as `@onejur/documents/letterhead` writes it on the firm's paper. */
 export type PaperText =
@@ -175,4 +197,117 @@ export function powerOfAttorney(input: PowerOfAttorneyInput): PaperResult {
       { kind: "signature", name, detail: `CPF ${cpf}` },
     ],
   };
+}
+
+const phonePrinted = (phone: string): string => {
+  const digits = phone.replace(/\D/gu, "").replace(/^55(?=\d{10,11}$)/u, "");
+  return digits.length >= 10 ? `(${digits.slice(0, 2)}) ${digits.slice(2, -4)}-${digits.slice(-4)}` : digits;
+};
+
+const dayPrinted = (day: string): string => day.replace(/^(\d{4})-(\d{2})-(\d{2})$/u, "$3/$2/$1");
+
+/** A short line all in capitals is a heading of the paper, as if its marks were filled with lower-case words. */
+const HEADING = /^[^a-zà-ÿ]{3,120}$/u;
+
+/**
+ * A paper written from the firm's own model of it (parity IA-053; the firm's models replace the platform's once the
+ * firm has one): every mark filled with the record's facts, each paragraph of the model as the firm wrote it. A mark
+ * whose fact the record lacks makes the paper wait, saying what is missing, never a blank in its place; who the client
+ * represents is nobody until a case names a minor. Pure.
+ */
+export function paperFromModel(title: string, body: string, input: PowerOfAttorneyInput): PaperResult {
+  const g = input.grantor;
+  const cpf = cpfPrinted(g.cpf);
+  const address = complete(g.address) ? g.address : null;
+  const attorneys = input.attorneys
+    .map((a) => ({ name: clean(a.name), registrations: a.registrations.filter((r) => clean(r.number) && clean(r.uf)) }))
+    .filter((a) => a.name && a.registrations.length > 0);
+  const name = clean(g.name);
+  const nationality = clean(g.nationality).toLowerCase();
+  const marital = clean(g.maritalStatus).toLowerCase();
+  const profession = clean(g.profession).toLowerCase();
+  const society = input.firm.society
+    ? `, sociedade inscrita na OAB/${clean(input.firm.society.uf)} sob o número ${clean(input.firm.society.number)}`
+    : "";
+  const street = address
+    ? [
+        clean(address.street),
+        clean(address.number),
+        clean(address.complement),
+        clean(address.district),
+        `${clean(address.city)}/${clean(address.uf)}`,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : "";
+  const cep = address ? address.postalCode.replace(/\D/gu, "").replace(/^(\d{5})(\d{3})$/u, "$1-$2") : "";
+  type Fill = { value: string } | { missing: PaperMissing[] };
+  const need = (value: string, ...missing: PaperMissing[]): Fill => (value ? { value } : { missing });
+  const fills: Record<string, () => Fill> = {
+    OUTORGANTE: () =>
+      cpf && address
+        ? {
+            value: [name, nationality, marital, profession, `CPF ${cpf}`, `com endereço em ${addressLine(address)}`]
+              .filter(Boolean)
+              .join(", "),
+          }
+        : { missing: [...(cpf ? [] : ["grantor_cpf" as const]), ...(address ? [] : ["grantor_address" as const])] },
+    NOME: () => need(name, "grantor_cpf"),
+    NACIONALIDADE: () => need(nationality, "grantor_nationality"),
+    ESTADO_CIVIL: () => need(marital, "grantor_marital_status"),
+    PROFISSAO: () => need(profession, "grantor_profession"),
+    CPF: () => need(cpf ?? "", "grantor_cpf"),
+    NASCIMENTO: () => need(g.birthDate ? dayPrinted(g.birthDate) : "", "grantor_birth"),
+    ENDERECO: () => need(street, "grantor_address"),
+    CEP: () => need(cep, "grantor_address"),
+    EMAIL: () => need(clean(g.email), "grantor_email"),
+    TELEFONE: () => need(g.phone ? phonePrinted(g.phone) : "", "grantor_phone"),
+    OUTORGADOS: () =>
+      need(
+        list(
+          attorneys.map(
+            (a) => `${a.name}, ${a.registrations.map((r) => `OAB/${clean(r.uf)} ${clean(r.number)}`).join(" e ")}`,
+          ),
+        ),
+        "attorneys",
+      ),
+    ESCRITORIO: () => ({ value: `${clean(input.firm.name)}${society}` }),
+    RE: () => need(clean(input.opponent), "opponent"),
+    OBJETO: () => need(clean(input.subject), "subject"),
+    LOCAL_DATA: () =>
+      address
+        ? { value: `${clean(address.city)}/${clean(address.uf)}, ${dayInWords(input.day)}` }
+        : { missing: ["grantor_address"] },
+    DATA: () => ({ value: dayInWords(input.day) }),
+    REPRESENTADOS: () => ({ value: "" }),
+  };
+  const missing = new Set<PaperMissing>();
+  const written = body.replace(/\[\[([A-Z_]{1,40})\]\]/gu, (mark, key: string) => {
+    const fill = fills[key]?.();
+    if (!fill) return mark;
+    if ("missing" in fill) {
+      for (const code of fill.missing) missing.add(code);
+      return mark;
+    }
+    return fill.value;
+  });
+  if (missing.size > 0) return { ok: false, missing: [...missing] };
+  const blocks: PaperText[] = [];
+  for (const chunk of written.replace(/\r\n?/gu, "\n").split(/\n{2,}/u)) {
+    const lines = chunk
+      .split("\n")
+      .map((line) =>
+        line
+          .replace(/[ \t]+/gu, " ")
+          .replace(/ ([,.;:])/gu, "$1")
+          .trim(),
+      )
+      .filter(Boolean);
+    if (lines.length === 0) continue;
+    const first = lines[0]!;
+    if (lines.length === 1 && HEADING.test(first) && /[A-ZÀ-Ý]/u.test(first))
+      blocks.push({ kind: "title", text: first });
+    else blocks.push({ kind: "paragraph", text: lines.join("\n") });
+  }
+  return { ok: true, title, blocks };
 }

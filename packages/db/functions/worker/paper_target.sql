@@ -1,7 +1,8 @@
--- What the worker issues a paper of a case from (parity CA-047): while it is being issued, the facts the model fills
--- (the claimant as the firm's record holds them, the firm's signers with their registrations at the bar, the firm's
--- name and its society's registration), the firm's paper when its letterhead is ready and confirmed (else a blank
--- sheet), and the case's number. Null for a paper that is gone or no longer issuing.
+-- What the worker issues a paper of a case from (parity CA-047, IA-053): while it is being issued, the facts the model
+-- fills (the claimant as the firm's record holds them, the firm's signers with their registrations at the bar, the
+-- firm's name and its society's registration), the firm's own default model of the paper when it has one, the firm's
+-- paper when its letterhead is ready and confirmed (else a blank sheet), and the case's number. Null for a paper that
+-- is gone or no longer issuing.
 create or replace function worker.paper_target(p_paper uuid) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -24,11 +25,24 @@ as $$
       'name', pe.full_name,
       'cpf', pe.cpf,
       'nationality', pe.nationality,
+      'maritalStatus', pe.marital_status,
+      'profession', pe.profession,
+      'birthDate', pe.birth_date,
+      'email', pe.email,
+      'phone', pe.phone,
       'address', case when pe.postal_code is not null and pe.street is not null and pe.city is not null
                            and pe.uf is not null
                       then jsonb_build_object('street', pe.street, 'number', pe.address_number,
                              'complement', pe.complement, 'district', pe.district, 'city', pe.city, 'uf', pe.uf,
                              'postalCode', pe.postal_code) end),
+    -- The firm's own model of the paper, when it has a default one (parity IA-053): the case's module's first, then the
+    -- general one. Without one the platform's general text is written.
+    'firm_model', (select jsonb_build_object('id', m.id, 'name', m.name, 'body', m.body)
+                   from docs.models m
+                   where m.org_id = x.org_id and m.document = 'procuracao' and m.is_default
+                     and (m.module_key is null or m.module_key = c.module_key)
+                   order by m.module_key is null
+                   limit 1),
     'attorneys', coalesce((
       select jsonb_agg(jsonb_build_object(
                'name', pr.display_name,
