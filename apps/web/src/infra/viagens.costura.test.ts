@@ -1841,6 +1841,64 @@ const CALLS: Record<string, Call> = {
       expect(["model_import_not_found", "not_allowed"]).toContain(done.code);
     },
   },
+  "biblioteca.readPlatformContent": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "biblioteca.readPlatformContent")(who)),
+  },
+  "biblioteca.savePlatformModel": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(
+        d,
+        "biblioteca.savePlatformModel",
+      )({
+        id: null,
+        name: "Procuração",
+        document: "procuracao",
+        proceedingKind: null,
+        pieceKind: null,
+        module: null,
+        body: "[[OUTORGANTE]] nomeia os advogados do escritório.",
+        instructions: "",
+        isDefault: false,
+        provisional: true,
+      });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "biblioteca.retirePlatformModel": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "biblioteca.retirePlatformModel")({ id: randomUUID() });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "biblioteca.savePlatformSource": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(
+        d,
+        "biblioteca.savePlatformSource",
+      )({
+        citation: "art. 14 do CDC",
+        title: "CDC, art. 14",
+        quote: "",
+        quoteBefore: "",
+        sourceUrl: "https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm",
+        note: "",
+        inForceFrom: null,
+        module: null,
+      });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "biblioteca.retirePlatformSource": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "biblioteca.retirePlatformSource")({ key: "lei::8078#14", reason: "Revista." });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
   "biblioteca.bibliotecaWords": none("biblioteca.bibliotecaWords", "library.title"),
   "biblioteca.bibliotecaHas": none("biblioteca.bibliotecaHas", "kind.lei"),
   "biblioteca.bibliotecaRefusal": none("biblioteca.bibliotecaRefusal", "source_exists"),

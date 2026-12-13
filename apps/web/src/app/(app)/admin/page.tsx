@@ -30,6 +30,7 @@ const CONSOLES = [
   { href: "/admin/modulos", name: "console.modules", line: "overview.go.modules" },
   { href: "/admin/ia", name: "console.ai", line: "overview.go.ai" },
   { href: "/admin/avisos", name: "console.announcements", line: "overview.go.announcements" },
+  { href: "/admin/conteudo", name: "console.content", line: "overview.go.content" },
   { href: "/admin/termos", name: "console.terms", line: "overview.go.terms" },
   { href: "/admin/trabalhos", name: "console.jobs", line: "overview.go.jobs" },
   { href: "/admin/auditoria", name: "console.trails", line: "overview.go.trails" },

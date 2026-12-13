@@ -3,7 +3,7 @@
 // the pieces' citations are read into and keeps no copy of the rule. A page's "use server" file calls these.
 import { checkModel } from "@onejur/rules/modelos";
 import { z } from "zod";
-import { action } from "../../infra/action.ts";
+import { action, operatorAction } from "../../infra/action.ts";
 import { DatabaseRefusal } from "../../infra/db.ts";
 import { readSource } from "./views/source.ts";
 
@@ -113,3 +113,66 @@ export const dismissModelImport = action(z.object({ id: z.uuid() }), async (inpu
   await tx`select api.model_import_dismiss(${input.id}::uuid)`;
   return { id: input.id };
 });
+
+// ---------- The platform's content, the operator's (IA-054) ----------
+
+/** A model of the platform written by the operator: its marks checked by the rule, the rest by the database. */
+export const savePlatformModel = operatorAction(
+  z.object({
+    id: z.uuid().nullable(),
+    name: text(120),
+    document: z.enum(DOCUMENTS),
+    proceedingKind: z.enum(["juizado", "comum"]).nullable(),
+    pieceKind: text(60).nullable(),
+    module: text(40).nullable(),
+    body: z.string().max(200000),
+    instructions: text(4000),
+    isDefault: z.boolean(),
+    provisional: z.boolean(),
+  }),
+  async (input, { tx }) => {
+    const problem = checkModel(input.document, input.body);
+    if (problem) throw new DatabaseRefusal(problem.code);
+    const [row] = await tx<{ id: string }[]>`
+      select admin.save_platform_model(${input.id}::uuid, ${input.name}, ${input.document}, ${input.proceedingKind},
+        ${input.pieceKind}, ${input.module}, ${input.body}, ${input.instructions}, ${input.isDefault},
+        ${input.provisional}) as id`;
+    return { id: row?.id ?? "" };
+  },
+);
+
+export const retirePlatformModel = operatorAction(z.object({ id: z.uuid() }), async (input, { tx }) => {
+  await tx`select admin.retire_platform_model(${input.id}::uuid)`;
+  return { id: input.id };
+});
+
+/** A source of the platform saved by the operator, read from its citation by the same reader as a firm's. */
+export const savePlatformSource = operatorAction(
+  z.object({
+    citation: text(300).min(1),
+    title: text(300),
+    quote: text(4000),
+    quoteBefore: text(4000),
+    sourceUrl: text(500),
+    note: text(1000),
+    inForceFrom: z.iso.date().nullable(),
+    module: text(40).nullable(),
+  }),
+  async (input, { tx }) => {
+    const read = readSource(input.citation);
+    if (!read.ok) throw new DatabaseRefusal(read.code);
+    await tx`
+      select admin.save_platform_source(${read.key}, ${read.ref.kind}, ${read.ref.issuer}, ${read.ref.number},
+        ${read.ref.article ?? null}, ${read.citation}, ${input.title}, ${input.quote}, ${input.quoteBefore},
+        ${input.sourceUrl}, ${input.note}, ${input.inForceFrom}::date, ${input.module})`;
+    return { key: read.key, citation: read.citation };
+  },
+);
+
+export const retirePlatformSource = operatorAction(
+  z.object({ key: text(200), reason: text(500) }),
+  async (input, { tx }) => {
+    await tx`select admin.retire_platform_source(${input.key}, ${input.reason})`;
+    return { key: input.key };
+  },
+);

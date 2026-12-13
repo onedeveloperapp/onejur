@@ -86,6 +86,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             <NavLink href="/admin/avisos">{t("console.announcements")}</NavLink>
           </li>
           <li>
+            <NavLink href="/admin/conteudo">{t("console.content")}</NavLink>
             <NavLink href="/admin/termos">{t("console.terms")}</NavLink>
           </li>
           <li>

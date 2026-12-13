@@ -4,20 +4,26 @@ export {
   dismissModelImport,
   removeModel,
   requestModelImport,
+  retirePlatformModel,
+  retirePlatformSource,
   retireSource,
   saveModel,
   saveModelImport,
+  savePlatformModel,
+  savePlatformSource,
   saveSource,
 } from "./commands.ts";
 export {
   readLibrary,
   readModel,
+  readPlatformContent,
   type FirmModel,
   type LibrarySource,
   type LibraryView,
   type ModelImport,
   type ModelText,
   type ModelsView,
+  type PlatformContent,
   type PlatformModel,
 } from "./queries.ts";
 export {

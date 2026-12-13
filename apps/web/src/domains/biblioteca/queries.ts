@@ -3,7 +3,7 @@
 // general first (a module's only once a person chose that module and the firm has it); and whether the reader may
 // write (a sócio or an advogado). A model's text is read on its own page.
 import type { ImportProposal, ModelCheck } from "@onejur/rules/modelo-de-documento";
-import { read, type Claims, type Viewer } from "../../infra/db.ts";
+import { operatorRead, read, type Claims, type Viewer } from "../../infra/db.ts";
 
 export interface LibrarySource {
   id: string | null;
@@ -160,4 +160,28 @@ export async function readModel(
       ] as const,
   );
   return { viewer, model: results[0][0]?.v ?? null, models: results[1][0]?.v ?? null };
+}
+
+/** The platform's content as the operator's console reads it (IA-054). */
+export interface PlatformContent {
+  models: (PlatformModel & {
+    body: string;
+    instructions: string | null;
+    position: number;
+    updated_at: string;
+    retired_at: string | null;
+  })[];
+  sources: (Omit<LibrarySource, "id" | "verified_by" | "platform"> & { module_key: string | null })[];
+  modules: { key: string; name: string }[];
+  piece_kinds: { key: string; name: string }[];
+}
+
+export async function readPlatformContent(
+  claims: Claims,
+): Promise<{ viewer: Viewer; content: PlatformContent | null }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) => [tx<{ v: PlatformContent | null }[]>`select admin.platform_content() as v`] as const,
+  );
+  return { viewer, content: results[0][0]?.v ?? null };
 }

@@ -3223,3 +3223,20 @@ Testes: `papeis.test.ts` (6), pgTAP `docs/papel_do_modelo.sql` (8); os 37 de `ca
 
 Testes: `modelos.test.ts` (6), `modelo-de-documento.test.ts` (8), pgTAP `docs/modelo_de_um_documento.sql` (28).
 
+## F5, o conteúdo da plataforma no console do operador, 2026-12-13
+
+IA-054, a parte do operador (`/admin/conteudo`, no menu "Conteúdo"):
+
+- **Os modelos da plataforma**: o operador lê os 15, vivos e retirados, com o texto e a instrução de cada peça do
+  processo; muda um, cria um novo ou retira um. Um modelo geral muda onde está; o de um módulo muda virando um modelo
+  novo no lugar do antigo, que é retirado, para a versão publicada do módulo continuar nomeando o texto com que foi
+  publicada (o módulo versionado como dado). Um padrão por uso. As marcas são conferidas pela regra antes do banco, e
+  "Versão provisória" sai quando o curador revisa (D23). Um modelo retirado não é mais lido por nenhum escritório; as
+  cópias dos escritórios continuam deles.
+- **As fontes da plataforma**: guardadas como a peça cita, pelo mesmo leitor das fontes do escritório, com o módulo
+  quando são de um; retiradas dizendo por quê.
+- Só o operador, com o segundo fator; tudo no registro de auditoria.
+
+Testes: pgTAP `docs/conteudo_da_plataforma.sql` (11) e as portas na costura; `ops/operador.sql` confere que a leitura
+recusa quem não tem o segundo fator.
+
