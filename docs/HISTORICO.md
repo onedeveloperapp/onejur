@@ -2884,3 +2884,13 @@ Falta de AT-043 o que ainda não existe no OneJur: a justiça gratuita (CA-074, 
 peça (F5).
 
 Testes: pgTAP `msg/perguntas_na_conversa.sql` (15), `questions.test.ts` (5).
+
+Passeio de 13/12 (`f4x-viva.mjs`, 10 de 10, nenhum erro nas páginas): um caso com o relato e a ordem dos fatos prontos
+e duas perguntas abertas; a cliente escreve e o OneJur diz que são duas e faz a primeira; um áudio faz a pergunta
+voltar pedindo uma mensagem escrita; ela responde as duas, cada uma anotada; nenhuma resposta do turno no meio; a
+ordem dos fatos é escrita de novo; no caso, as duas respostas dizem que vieram pela conversa; cabe no celular.
+
+O passeio achou um defeito antigo: a conversa da equipe e o simulador ordenavam as mensagens pela hora do WhatsApp,
+que vem em segundos inteiros, e a resposta do cliente aparecia acima da mensagem que ela respondia, escrita no mesmo
+segundo. As duas passam a ordenar pela hora em que o OneJur recebeu ou escreveu cada mensagem (a hora mostrada segue a
+do WhatsApp). Teste: pgTAP `msg/perguntas_na_conversa.sql` (16).

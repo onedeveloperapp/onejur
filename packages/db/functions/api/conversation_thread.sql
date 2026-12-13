@@ -51,14 +51,16 @@ as $$
                          'id', n.id, 'body', n.body, 'at', n.created_at,
                          'by', (select b.display_name from core.profiles b where b.id = n.author)) order by n.created_at)
                        from msg.notes n where n.conversation_id = c.id), '[]'::jsonb),
-    'messages', coalesce((select jsonb_agg(x.m order by x.at) from (
-        select coalesce(m.wa_at, m.created_at) as at,
+    'messages', coalesce((select jsonb_agg(x.m order by x.at, x.id) from (
+        -- In the order OneJur received or wrote them: the vendor's time comes in whole seconds, and an answer would show
+        -- above the message it answers, written in the same second.
+        select m.created_at as at, m.id,
                jsonb_build_object('id', m.id, 'direction', m.direction, 'author', m.author, 'kind', m.kind,
                                   'body', m.body, 'state', m.state, 'error_code', m.error_code,
                                   'by', (select b.display_name from core.profiles b where b.id = m.sent_by),
                                   'at', coalesce(m.wa_at, m.created_at)) as m
         from msg.messages m where m.conversation_id = c.id
-        order by coalesce(m.wa_at, m.created_at) desc limit 50) x), '[]'::jsonb))
+        order by m.created_at desc, m.id desc limit 50) x), '[]'::jsonb))
   from core.memberships me
   join msg.conversations c on c.org_id = me.org_id and c.id = p_conversation
   left join core.people p on p.id = c.person_id

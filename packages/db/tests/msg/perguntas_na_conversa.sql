@@ -3,7 +3,7 @@
 -- asked or a question that waits; the client's text answers it, kept with the WhatsApp and the message, and the round
 -- complete has the order written again; a turn writes nothing over a question that waits; the notice of the questions
 -- is not sent while the conversation may be written to; nothing crosses firms.
-select plan(15);
+select plan(16);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, law_area, name, source) values (tests.id('firm_a'), 'consumidor', 'Consumidor', 'person');
@@ -97,6 +97,21 @@ insert into cases.answers (org_id, case_id, round, code, question)
 values (tests.id('firm_a'), tests.id('case_a'), 2, 'parte', 'Com quem você falou na companhia?');
 select is((select count(*)::int from private.notice_candidates(tests.id('case_a')) where kind = 'notice.case_questions'),
   0, 'the notice of the questions is not sent while the client may be written to in the conversation');
+
+-- ---------- The order the team reads ----------
+
+insert into msg.messages (org_id, conversation_id, number_id, direction, kind, body, state, author, created_at)
+select tests.id('firm_a'), tests.id('conv'), number_id, 'out', 'text', 'Pergunta escrita antes.', 'sent', 'onejur',
+       now() + interval '10 seconds' from msg.conversations where id = tests.id('conv');
+insert into msg.messages (org_id, conversation_id, number_id, direction, kind, body, state, author, created_at, wa_at)
+select tests.id('firm_a'), tests.id('conv'), number_id, 'in', 'text', 'Resposta no mesmo segundo.', 'received', 'client',
+       now() + interval '10.6 seconds', date_trunc('second', now() + interval '10 seconds')
+from msg.conversations where id = tests.id('conv');
+select tests.sign_in(tests.id('person_a'));
+select is((select jsonb_path_query_array(api.conversation_thread(tests.id('conv')) -> 'messages', '$[last - 1 to last].body')),
+  '["Pergunta escrita antes.", "Resposta no mesmo segundo."]'::jsonb,
+  'the team reads the messages in the order OneJur received or wrote them, not by the vendor''s whole seconds');
+select tests.sign_out();
 
 -- ---------- Nothing crosses firms ----------
 

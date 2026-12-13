@@ -7,13 +7,15 @@ as $$
     'firm', (select f.name from core.firms f where f.id = n.org_id),
     'display_phone', n.display_phone,
     'active', n.state = 'active',
-    'messages', coalesce((select jsonb_agg(x.m order by x.at) from (
-        select coalesce(m.wa_at, m.created_at) as at,
+    'messages', coalesce((select jsonb_agg(x.m order by x.at, x.id) from (
+        -- In the order OneJur received or wrote them: the vendor's time comes in whole seconds, and an answer would show
+        -- above the message it answers, written in the same second.
+        select m.created_at as at, m.id,
                jsonb_build_object('direction', m.direction, 'body', m.body, 'kind', m.kind, 'state', m.state,
                                   'at', coalesce(m.wa_at, m.created_at)) as m
         from msg.messages m join msg.conversations c on c.id = m.conversation_id
         where c.number_id = n.id and c.wa_id = p_wa_id
-        order by coalesce(m.wa_at, m.created_at) desc limit 50) x), '[]'::jsonb))
+        order by m.created_at desc, m.id desc limit 50) x), '[]'::jsonb))
   from msg.numbers n
   where n.provider = 'simulator' and n.phone_number_id = p_phone_number_id
 $$;
