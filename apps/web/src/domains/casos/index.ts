@@ -29,6 +29,7 @@ export {
   saveLawsuit,
   savePiece,
   approvePiece,
+  assumePieceSources,
   requestPiece,
   revisePiece,
   savePerson,

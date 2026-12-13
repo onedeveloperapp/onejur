@@ -148,3 +148,4 @@ grant execute on function worker.piece_target(uuid), worker.piece_written(uuid, 
   text), worker.piece_issue_target(uuid), worker.piece_reserve(uuid, bigint), worker.piece_issued(uuid, uuid, text[]),
   worker.reconcile_piece() to app_worker;
 grant execute on function api.piece_alike(uuid) to authenticated;
+grant execute on function api.piece_assume(uuid, int, text, text[]) to authenticated;

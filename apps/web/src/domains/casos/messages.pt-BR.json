@@ -1051,5 +1051,20 @@
   "piece.alike": "Parecidas com petições de outros casos do escritório",
   "piece.alike_case": "Caso {number}, {percent}% parecida",
   "piece.alike_high": "Confira se nada daquele caso ficou aqui",
-  "piece.blocker.unwritable": "Tem caracteres que o PDF não escreve ({chars}): troque-os por palavras ou outros sinais."
+  "piece.blocker.unwritable": "Tem caracteres que o PDF não escreve ({chars}): troque-os por palavras ou outros sinais.",
+  "piece.fill_title": "O que falta na petição",
+  "piece.fill": "Completar o texto",
+  "piece.filled": "Texto completado. O {brand} leu a versão de novo.",
+  "piece.ask_one": "Pedir ao {brand} para completar",
+  "piece.ask_one_note": "Complete cada trecho marcado como COMPLETAR com o que o caso, o relato do cliente e os documentos aceitos dizem, sem mudar o resto do texto. Mantenha a marca só onde nada disso diz o que falta.",
+  "piece.gap_times": "Aparece {times} vezes no texto.",
+  "piece.assume_title": "Assumir as fontes desta versão",
+  "piece.assume_line": "A biblioteca não tem estas fontes. Quem assume responde por elas nesta versão; uma versão nova é lida de novo.",
+  "piece.assume_confirm": "Conferi e assumo estas fontes para esta versão",
+  "piece.assume": "Assumir as fontes",
+  "piece.assumed_now": "Fontes assumidas para esta versão.",
+  "piece.assumed": "{name} assumiu {count} fontes nesta versão.",
+  "error.piece_source_unreadable": "Uma das fontes está escrita de um jeito que ninguém confere: mude o texto.",
+  "error.piece_sources_changed": "As fontes desta versão mudaram. Leia a lista de novo.",
+  "timeline.kind.case.piece_sources_assumed": "Fontes da petição assumidas por um advogado"
 }

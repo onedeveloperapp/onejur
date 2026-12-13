@@ -21,7 +21,15 @@ import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
-import { PieceActions, PieceStart, type PieceWords } from "./piece-actions.tsx";
+import {
+  PieceActions,
+  PieceAssume,
+  PieceFill,
+  PieceStart,
+  type AssumeWords,
+  type FillWords,
+  type PieceWords,
+} from "./piece-actions.tsx";
 
 const OPEN_SECONDS = 600;
 const STATUS_TONE: Record<CasePiece["status"], Tone> = {
@@ -65,6 +73,46 @@ function words(): PieceWords {
       "piece_blocked",
       "lawsuit_not_found",
     ]),
+  };
+}
+
+const ACT_ERRORS = [
+  "not_allowed",
+  "not_in_visit",
+  "piece_not_found",
+  "piece_not_revisable",
+  "piece_note",
+  "piece_not_in_review",
+  "piece_version_changed",
+  "piece_source_unreadable",
+  "piece_sources_changed",
+] as const;
+
+function fillWords(): FillWords {
+  return {
+    title: t("piece.fill_title"),
+    fill: t("piece.fill"),
+    filled: t("piece.filled"),
+    askOne: t("piece.ask_one"),
+    asked: t("piece.revised"),
+    askNote: t("piece.ask_one_note"),
+    times: t("piece.gap_times", { times: "{times}" }),
+    working: t("piece.working"),
+    failed: t("error.failed"),
+    errors: casesRefusals([...ACT_ERRORS]),
+  };
+}
+
+function assumeWords(): AssumeWords {
+  return {
+    title: t("piece.assume_title"),
+    line: t("piece.assume_line"),
+    confirm: t("piece.assume_confirm"),
+    assume: t("piece.assume"),
+    assumed: t("piece.assumed_now"),
+    working: t("piece.working"),
+    failed: t("error.failed"),
+    errors: casesRefusals([...ACT_ERRORS]),
   };
 }
 
@@ -177,14 +225,33 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
             </div>
           ) : null}
           {reading && reading.gaps.length > 0 ? (
-            <div className="flex flex-col gap-1 text-sm">
-              <span className="text-text-muted text-xs">{t("piece.gaps")}</span>
-              {reading.gaps.map((gap) => (
-                <span key={gap.mark} className="text-text-primary">
-                  {gap.label || gap.mark}
-                </span>
-              ))}
-            </div>
+            canWrite ? (
+              <PieceFill caseId={caseId} piece={piece.id} body={current.body} gaps={reading.gaps} words={fillWords()} />
+            ) : (
+              <div className="flex flex-col gap-1 text-sm">
+                <span className="text-text-muted text-xs">{t("piece.gaps")}</span>
+                {reading.gaps.map((gap) => (
+                  <span key={gap.mark} className="text-text-primary">
+                    {gap.label || gap.mark}
+                  </span>
+                ))}
+              </div>
+            )
+          ) : null}
+          {canWrite && uncovered.length > 0 && uncovered.every((source) => !source.gap) ? (
+            <PieceAssume
+              caseId={caseId}
+              piece={piece.id}
+              version={current.number}
+              hash={current.hash}
+              sources={uncovered.map((source) => ({ key: source.key, label: source.label }))}
+              words={assumeWords()}
+            />
+          ) : null}
+          {current.assumed ? (
+            <span className="text-text-muted text-xs">
+              {t("piece.assumed", { name: current.assumed.by ?? "", count: current.assumed.keys.length })}
+            </span>
           ) : null}
           {current.notes.length > 0 ? (
             <div className="flex flex-col gap-1 text-sm">

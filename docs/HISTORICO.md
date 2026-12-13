@@ -3353,3 +3353,18 @@ fica para quando o dono decidir a fonte (regra da identidade visual).
 
 Testes: `peca.test.ts` (5).
 
+## F5, completar a petição e assumir as fontes (0089), 2026-12-13
+
+- **IA-040**: cada `[COMPLETAR]` da versão em revisão vira um campo com as suas palavras e quantas vezes aparece;
+  "Completar o texto" escreve as respostas no lugar de cada marca e guarda uma versão do advogado, lida de novo pela
+  regra; "Pedir ao OneJur para completar" devolve ao OneJur, que completa do caso, do relato e dos documentos aceitos e
+  mantém a marca onde nada diz.
+- **IA-041** (0089, `api.piece_assume`): sócio ou advogado assume, para a versão e o hash que leu, exatamente as fontes
+  que a biblioteca não cobre, confirmando a lista; quem, quando e quais ficam na versão, no histórico do caso e no
+  registro, e o portão deixa a versão passar. Uma fonte escrita de um jeito que ninguém confere nunca é assumida; uma
+  versão nova é lida de novo. O OneJur nunca assume uma fonte.
+- **IA-049**: sem valor pedido, o valor da causa e o pedido de cada um dizem "o valor que este Juízo arbitrar"
+  (decisão do dono de 2026-10-27).
+
+Testes: pgTAP `cases/peca.sql` (28), a porta nova na costura.
+

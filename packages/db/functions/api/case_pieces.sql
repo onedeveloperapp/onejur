@@ -20,6 +20,10 @@ as $$
                    from docs.files f where f.id = p.file_id and f.state = 'stored'),
           'current', (select jsonb_build_object('number', v.number, 'body', v.body, 'author', v.author, 'note', v.note,
                                                 'notes', v.notes, 'reading', v.reading, 'hash', v.hash,
+                                                'assumed', case when v.assumed is not null then jsonb_build_object(
+                                                  'keys', v.assumed -> 'keys', 'at', v.assumed -> 'at',
+                                                  'by', (select pr.display_name from core.profiles pr
+                                                         where pr.id = (v.assumed ->> 'by')::uuid)) end,
                                                 'created_at', v.created_at,
                                                 'created_by', (select pr.display_name from core.profiles pr
                                                                where pr.id = v.created_by))

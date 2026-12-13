@@ -4,7 +4,7 @@
 -- the firm lets it and its issue asked; one the gate holds waits for a lawyer; a lawyer approves once, on the version
 -- and hash they read, never a blocked one; asks a new version; writes one by hand; an issue that lacks a fact waits;
 -- with no model of that use the piece fails saying why; nothing crosses firms.
-select plan(24);
+select plan(28);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, name, source) values (tests.id('firm_a'), 'Consumidor', 'person');
@@ -114,4 +114,23 @@ select tests.sign_out();
 select tests.sign_in(tests.id('person_b'));
 select is(api.piece_alike(tests.id('piece')), '[]'::jsonb, 'never another firm''s');
 select tests.sign_out();
+
+-- A lawyer takes on the sources the library does not answer for, for the version they read (IA-041).
+update lawsuits.pieces set status = 'review', approved_version = null, approved_hash = null, approved_at = null,
+  approved_by = null, approved_alone = false where id = tests.id('piece_2');
+update lawsuits.piece_versions set reading = jsonb_build_object('blockers', '["uncovered_citations"]'::jsonb,
+  'citations', '[{"key": "lei::10406#927", "label": "art. 927 da Lei nº 10.406", "covered": false, "gap": null}]'::jsonb)
+where piece_id = tests.id('piece_2');
+select tests.sign_in(tests.id('person_a'));
+select throws_ok(format('select api.piece_assume(%L, 1, %L, array[%L])', tests.id('piece_2'), repeat('d', 64),
+  'lei::8078#14'), '22023', 'piece_sources_changed', 'only the very sources the version names');
+select api.piece_assume(tests.id('piece_2'), 1, repeat('d', 64), array['lei::10406#927']);
+select results_eq($$ select reading -> 'blockers', assumed ->> 'by' from lawsuits.piece_versions
+                     where piece_id = tests.id('piece_2') $$,
+  $$ values ('[]'::jsonb, tests.id('person_a')::text) $$, 'taken on by them: the gate lets the version through');
+select lives_ok(format('select api.piece_approve(%L, 1, %L)', tests.id('piece_2'), repeat('d', 64)),
+  'and it may be approved');
+select tests.sign_out();
+select is((select count(*)::int from ops.audit_events where action = 'lawsuits.piece_sources_assumed'), 1,
+  'on the record');
 

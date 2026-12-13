@@ -844,6 +844,7 @@ export interface CasePiece {
       unwritable?: string[];
     };
     hash: string;
+    assumed: { keys: string[]; at: string; by: string | null } | null;
     created_at: string;
     created_by: string | null;
   } | null;

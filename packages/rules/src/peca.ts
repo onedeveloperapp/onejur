@@ -377,9 +377,11 @@ export function fillPiece(
               : ""
         }`
       : "",
-    VALOR_DA_CAUSA: anyValue ? moneyPrinted(total) : "valor a ser definido pelo juízo",
+    VALOR_DA_CAUSA: anyValue ? moneyPrinted(total) : "o valor que este Juízo arbitrar",
     PEDIDO_POR_PARTE: list(
-      claimants.map((c) => `${c.name}, ${c.claimCents ? moneyPrinted(c.claimCents) : "no valor que o juízo arbitrar"}`),
+      claimants.map(
+        (c) => `${c.name}, ${c.claimCents ? moneyPrinted(c.claimCents) : "o valor que este Juízo arbitrar"}`,
+      ),
     ),
     ADVOGADOS: lawsuit.lawyers.map((l) => [l.name, ...l.registrations].join("\n")).join("\n\n"),
     GRATUIDADE: free.length

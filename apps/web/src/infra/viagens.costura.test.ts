@@ -1953,6 +1953,21 @@ const CALLS: Record<string, Call> = {
       expect(["piece_not_found", "not_allowed"]).toContain(done.code);
     },
   },
+  "casos.assumePieceSources": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "casos.assumePieceSources",
+      )({
+        piece: randomUUID(),
+        version: 1,
+        hash: "a".repeat(64),
+        keys: ["lei::8078#14"],
+      })) as { ok: boolean; code?: string };
+      expect(["piece_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
   "casos.approvePiece": {
     kind: "action",
     run: async (d) => {

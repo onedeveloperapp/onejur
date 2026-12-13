@@ -620,3 +620,17 @@ export const approvePiece = action(
     return { id: input.piece };
   },
 );
+
+/** A lawyer takes on, for the version and hash they read, the sources the library does not answer for (IA-041). */
+export const assumePieceSources = action(
+  z.object({
+    piece: z.uuid(),
+    version: z.number().int().positive(),
+    hash: z.string().regex(/^[0-9a-f]{64}$/u),
+    keys: z.array(z.string().max(200)).min(1).max(100),
+  }),
+  async (input, { tx }) => {
+    await tx`select api.piece_assume(${input.piece}::uuid, ${input.version}, ${input.hash}, ${input.keys}::text[])`;
+    return { id: input.piece };
+  },
+);
