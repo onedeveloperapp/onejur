@@ -25,7 +25,7 @@ export const PRIORITY_AGE = 60;
 
 // ---------- People ----------
 
-const readDay = (value: string | null | undefined): { year: number; month: number; day: number } | null => {
+export const readDay = (value: string | null | undefined): { year: number; month: number; day: number } | null => {
   const match = /^(\d{4})-(\d{2})-(\d{2})/u.exec(value ?? "");
   if (!match) return null;
   const year = Number(match[1]);
