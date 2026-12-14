@@ -16,6 +16,18 @@ export const kinds: readonly KindDeclaration[] = [
     backoffSeconds: [10, 60, 300],
   },
   {
+    // What a client answered about the e-mail and the mobile a court's screen asks of a claimant (parity TB-081), read
+    // by the rule (contato-v1) into the person's record where it had nothing. Enqueued by the answer (E); the hourly
+    // net reads every such answer not read yet. Keyed by the answer.
+    kind: "cases.contact_read",
+    lane: "core",
+    trigger: "E",
+    reconciler: "worker.reconcile_contact_read",
+    leaseSeconds: 30,
+    maxAttempts: 3,
+    backoffSeconds: [10, 60],
+  },
+  {
     // OneJur's check of a document of a case (parity CA-040): the file attached to the task caso.documento.conferencia,
     // its answer read by the rule (@onejur/rules/conferencia), and the suggestion acting alone where the firm lets it
     // (document_check) or waiting for a person. Enqueued when the client finishes sending (E); a file still being

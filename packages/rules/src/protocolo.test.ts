@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   certificateExpiry,
+  contactOfAnswer,
   foldName,
   holdOf,
   lostFilingNumber,
@@ -111,4 +112,21 @@ test("a certificate's validity and the checks of each system's station", () => {
   assert.equal(certificateExpiry("2099-06-01", "2099-01-01"), "ok");
   assert.deepEqual(stationChecks("projudi"), ["access", "signer", "validity"]);
   assert.deepEqual(stationChecks("pje"), ["access", "signer", "validity", "authenticator"]);
+});
+
+test("contato-v1 reads the e-mail and the mobile a client wrote, and nothing it cannot be sure of", () => {
+  assert.deepEqual(contactOfAnswer("Meu e-mail é Maria.Teste@Exemplo.com.br e o celular (62) 99999-0000."), {
+    email: "maria.teste@exemplo.com.br",
+    phone: "5562999990000",
+  });
+  assert.deepEqual(contactOfAnswer("+55 62 99876-5432"), { email: null, phone: "5562998765432" });
+  assert.deepEqual(contactOfAnswer("fixo (62) 3212-3456, celular 62 9 9876 5432"), {
+    email: null,
+    phone: "5562998765432",
+  });
+  assert.deepEqual(contactOfAnswer("só tenho o fixo 62 3212-3456"), { email: null, phone: null });
+  assert.deepEqual(contactOfAnswer("não tenho e-mail"), { email: null, phone: null });
+  assert.deepEqual(contactOfAnswer("ana@exemplo.com"), { email: "ana@exemplo.com", phone: null });
+  assert.deepEqual(contactOfAnswer("CPF 123.456.789-09"), { email: null, phone: null });
+  assert.deepEqual(contactOfAnswer("CPF 119.876.543-21"), { email: null, phone: null });
 });

@@ -117,3 +117,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0111 | onejur | o raio-x pela oab | 2026-12-14 |
 | 0112 | onejur | os prazos em aberto do sistema anterior | 2026-12-14 |
 | 0113 | onejur | o que o onejur decide sozinho no protocolo | 2026-12-14 |
+| 0114 | onejur | o contato pedido ao cliente | 2026-12-14 |

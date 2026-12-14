@@ -457,6 +457,9 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
           {pkg.holds.map((hold) => (
             <li key={hold} className="text-text-primary text-sm">
               {has(`filing.hold.${hold}`) ? k(`filing.hold.${hold}`) : k("filing.held")}
+              {hold === "contact_missing" && pkg.contact_asked ? (
+                <span className="text-text-secondary-dark"> {k("filing.contact_asked")}</span>
+              ) : null}
             </li>
           ))}
           {pkg.problems.map((p) => (

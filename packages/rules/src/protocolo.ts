@@ -1,3 +1,5 @@
+import { normalizeMobileBr } from "@onejur/fields";
+
 /**
  * What holds a filing package (parity TB-073; docs/PLANO.md 4.8: the old `filing_blocker`, `filing_package_hold` and
  * `mayBeAtCourt` as one rule): a package is "ready to file" only when nothing here holds it, and the case, /protocolo,
@@ -166,4 +168,31 @@ export function certificateExpiry(
   const limit = new Date(`${today}T00:00:00Z`);
   limit.setUTCDate(limit.getUTCDate() + warnDays);
   return validUntil <= limit.toISOString().slice(0, 10) ? "soon" : "ok";
+}
+
+/**
+ * The e-mail and the mobile a client wrote in answer to what a court's screen asks of a claimant (`contato-v1`; parity
+ * TB-081): the first address written as one, and the first Brazilian mobile, as the database keeps it (55, the area
+ * code, the 9 and eight digits); null for what the answer does not say. Never a guess: a landline or a number cut short
+ * reads as nothing, and the client is asked again.
+ */
+export const CONTACT_RULE = "contato-v1";
+
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/gu;
+
+export function contactOfAnswer(text: string): { email: string | null; phone: string | null } {
+  const raw = String(text ?? "");
+  const found = raw.match(EMAIL)?.[0]?.toLowerCase() ?? null;
+  const email = found && found.length <= 160 ? found : null;
+  let phone: string | null = null;
+  for (const match of raw.replace(EMAIL, " ").matchAll(/\+?\(?\d[\d\s().-]{8,20}\d/gu)) {
+    // A CPF written with its dots is never a phone, whatever its digits.
+    if (/\d{3}\.\d{3}\.\d{3}-\d{2}/u.test(match[0])) continue;
+    const mobile = normalizeMobileBr(match[0]);
+    if (mobile.ok) {
+      phone = `55${mobile.digits}`;
+      break;
+    }
+  }
+  return { email, phone };
 }

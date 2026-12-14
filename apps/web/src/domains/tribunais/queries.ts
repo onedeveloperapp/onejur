@@ -196,6 +196,7 @@ export interface FilingRow {
     requested_alone: boolean;
     sign_waits: boolean;
     sign_asked: boolean;
+    contact_asked: boolean;
     i_sign: boolean;
     items: {
       position: number;

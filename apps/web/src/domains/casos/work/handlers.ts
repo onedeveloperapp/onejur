@@ -9,6 +9,7 @@ import { measureFile } from "@onejur/documents/measure";
 import { STAMP_BAND, stampVerification } from "@onejur/documents/stamp";
 import { paperFromModel, powerOfAttorney, type Attorney, type Grantor } from "@onejur/rules/papeis";
 import { assignSigners, planCase, type CaseClaimant, type Comarca, type StateCourt } from "@onejur/rules/processo";
+import { CONTACT_RULE, contactOfAnswer } from "@onejur/rules/protocolo";
 import { type Envelope, SignatureAuthError, SignatureUnavailableError } from "@onejur/signatures/types";
 import type { TransactionSql } from "postgres";
 import { runForJob } from "../../../infra/ai.ts";
@@ -105,6 +106,25 @@ export const handlers: Record<string, Handler> = {
       const [saved] = await tx<{ n: number }[]>`
         select worker.lawsuit_plan_save(${job.key}::uuid, ${tx.json(signed as never)}::jsonb) as n`;
       log("lawsuit_planned", { case: job.key, lawsuits: saved?.n ?? 0, rule: plan.rule });
+    };
+  },
+
+  // What a client answered about the contact a court's screen asks (parity TB-081), read by the rule (contato-v1) into
+  // the person's record where it had nothing. Nothing of the answer reaches a log: whether each was found, only.
+  "cases.contact_read": async ({ job, sql, log }) => {
+    const [row] = await sql<{ t: { answer: string } | null }[]>`
+      select worker.contact_read_target(${job.key}::uuid) as t`;
+    if (!row?.t) return;
+    const found = contactOfAnswer(row.t.answer);
+    return async (tx) => {
+      const [saved] = await tx<{ s: string }[]>`
+        select worker.contact_read_save(${job.key}::uuid, ${found.email}, ${found.phone}, ${CONTACT_RULE}) as s`;
+      log("contact_read", {
+        answer: job.key,
+        outcome: saved?.s,
+        email: found.email !== null,
+        phone: found.phone !== null,
+      });
     };
   },
 

@@ -64,6 +64,12 @@ begin
                                               -- whether the reader can ask it now.
                                               'sign_waits', k.status = 'built' and private.package_needs_signing(k.id)
                                                             and not private.package_sign_allowed(k.id),
+                                              -- The contact the court's screen asks, asked of the client and not
+                                              -- answered yet (TB-081).
+                                              'contact_asked', exists (select 1 from cases.answers a
+                                                                       where a.case_id = k.case_id
+                                                                         and a.person_id is not null
+                                                                         and a.answer is null),
                                               'sign_asked', k.sign_asked_at is not null
                                                             and k.sign_asked_at >= coalesce(k.built_at, k.sign_asked_at),
                                               'i_sign', exists (

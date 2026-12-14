@@ -3,7 +3,7 @@
 -- court_system to OneJur, else by a person (a new system asks again; TB-113); the
 -- unit, when its comarca has only one of its kind and no person gave one; for a case of an area, the class and the
 -- subject a lawyer confirmed for its area, type of case and kind, or OneJur's proposal asked of the worker. Opens and
--- closes what waits for a person.
+-- closes what waits for a person, and asks the client the contact the system's screen asks (TB-081).
 create or replace function private.lawsuit_derive(p_lawsuit uuid) returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -66,5 +66,8 @@ begin
   end if;
   perform private.enqueue('filing.package_check', k.id::text, l.org_id)
   from filing.packages k where k.lawsuit_id = l.id and k.status = 'built';
+  -- A system whose screen asks each claimant's e-mail and mobile has them asked of the client now, before the package
+  -- waits for them (TB-081).
+  perform private.contact_ask(l.case_id);
 end
 $$;

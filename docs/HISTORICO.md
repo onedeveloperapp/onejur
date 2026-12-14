@@ -3847,3 +3847,16 @@ Testes: pgTAP `lawsuits/prazos_trazidos.sql` (30) e `lawsuits/publicacoes_e_praz
   corrigido) e tirar da lista quando nenhuma audiência marcada a tem.
 
 Testes: pgTAP `lawsuits/decide_protocolo.sql` (18), `lawsuits/audiencistas.sql` (12) e `lawsuits/registro.sql` (12).
+
+## F6, o contato pedido ao cliente (0114), 2026-12-14
+
+- **O e-mail e o celular que a tela do tribunal pede** (TB-081; o dono de ONE: a pessoa só é perguntada do que só ela
+  sabe): quando um processo planejado vai a um sistema cuja tela recusa autor sem e-mail e celular (o eproc do TJSP), o
+  OneJur pergunta ao cliente, uma pergunta por pessoa (quem responde por um menor no lugar dele), como uma rodada das
+  perguntas do relato, no link e na conversa; nunca enquanto o cliente deve outra resposta (pergunta quando a rodada
+  acaba). A resposta é lida pela regra `contato-v1` (o primeiro e-mail escrito como um, o primeiro celular do Brasil,
+  nunca um fixo, um número cortado ou um CPF) e entra na ficha da pessoa só onde ela não tinha; os pacotes do caso são
+  conferidos de novo, e o relato não é reescrito por ela. Uma resposta que não diz é perguntada mais uma vez, nunca uma
+  terceira: o pacote espera e o cartão "Protocolo" diz que o OneJur já pediu.
+
+Testes: pgTAP `cases/contato_pedido.sql` (16) e a regra em `protocolo.test.ts`.
