@@ -21,6 +21,10 @@ begin
   if cardinality(coalesce(p_holds, '{}')) = 0 then
     select w.user_id into v_lawyer from lawsuits.lawyers w where w.lawsuit_id = k.lawsuit_id order by w.position limit 1;
     perform private.attention_open('filing.package_ready', k.org_id, 'package', k.id::text, k.case_id, v_lawyer);
+    -- A lawyer who never said how they file in this court's system is asked in place (TB-095).
+    perform private.attention_open('filing.way_to_choose', a.org_id, a.subject_type, a.subject_id, a.case_id, a.for_user,
+      null, null, null, a.detail)
+    from private.attention_way_to_choose() a where a.org_id = k.org_id and a.case_id = k.case_id;
   else
     perform private.attention_close('filing.package_ready', k.org_id, 'package', k.id::text);
   end if;

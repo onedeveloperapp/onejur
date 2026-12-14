@@ -119,11 +119,6 @@ export function PublicationActs({
           </Button>
         </span>
       ) : null}
-      {acked ? (
-        <p className="text-text-primary m-0 text-sm" role="status">
-          {words.acked}
-        </p>
-      ) : null}
       {settle && !asking ? (
         <span>
           <Button size="sm" variant="text" disabled={busy} onClick={() => setAsking(true)}>

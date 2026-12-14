@@ -1,7 +1,9 @@
 // The commands of the publications and the deadlines (parity TB-023 to TB-046; docs/PLANO.md F6). A page's
 // "use server" file calls these; the database decides who may and keeps the trail.
 import { z } from "zod";
-import { action } from "../../infra/action.ts";
+import type { TransactionSql } from "postgres";
+import { action, refusalCode } from "../../infra/action.ts";
+import { asServer } from "../../infra/db.ts";
 
 const CATEGORIES = ["prazo", "audiencia", "decisao", "pagamento", "ciencia", "outro"] as const;
 const text = (max: number) => z.string().trim().max(max);
@@ -186,3 +188,90 @@ export const saveReceipt = action(
     return { id: row?.id ?? "" };
   },
 );
+
+export const setFirmFilingWays = action(
+  z.object({ ways: z.array(z.enum(["browser", "extension", "hand"])).max(3) }),
+  async (input, { tx }) => {
+    await tx`select api.set_firm_filing_ways(${input.ways}::text[])`;
+    return { ways: input.ways };
+  },
+);
+
+export const setMyFilingWay = action(
+  z.object({
+    court: z.string().regex(/^[A-Z0-9]{2,8}$/u),
+    system: z.enum(["projudi", "eproc", "pje", "esaj", "outro"]),
+    way: z.enum(["browser", "extension", "hand"]),
+  }),
+  async (input, { tx }) => {
+    await tx`select api.set_my_filing_way(${input.court}, ${input.system}, ${input.way})`;
+    return { way: input.way };
+  },
+);
+
+export const approveBatch = action(
+  z.object({
+    court: z.string().regex(/^[A-Z0-9]{2,8}$/u),
+    system: z.enum(["projudi", "eproc", "pje", "esaj", "outro"]),
+    packages: z.array(z.uuid()).min(1).max(50),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.batch_approve(${input.court}, ${input.system}, ${input.packages}::uuid[]) as id`;
+    return { id: row?.id ?? "" };
+  },
+);
+
+export const stopBatch = action(z.object({ batch: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ n: number }[]>`select api.batch_stop(${input.batch}::uuid) as n`;
+  return { released: Number(row?.n ?? 0) };
+});
+
+const TOKEN = /^[A-Za-z0-9_-]{20,64}$/u;
+type Answer<T> = { ok: true; data: T } | { ok: false; code: string };
+
+async function byToken<T>(token: string, work: (tx: TransactionSql) => Promise<T>): Promise<Answer<T>> {
+  if (!TOKEN.test(token)) return { ok: false, code: "link_invalid" };
+  try {
+    return { ok: true, data: await asServer(work) };
+  } catch (error) {
+    return { ok: false, code: refusalCode(error) };
+  }
+}
+
+const STEPS = [
+  "distribuicao",
+  "audiencia",
+  "audiencia_realizada",
+  "manifestacao",
+  "sentenca",
+  "sentenca_parcial",
+  "sentenca_improcedente",
+  "acordo",
+  "recurso_re",
+  "transito",
+  "alvara",
+  "arquivamento",
+] as const;
+export type CourtStep = (typeof STEPS)[number];
+
+/** The test court receives a package a lawyer's batch sent it, and gives the number (TB-105). */
+export async function testCourtReceive(token: string, submission: unknown): Promise<Answer<{ number: string }>> {
+  const parsed = z.uuid().safeParse(submission);
+  if (!parsed.success) return { ok: false, code: "invalid" };
+  return byToken(token, async (tx) => {
+    const [row] = await tx<{ n: string }[]>`select test.court_receive(${token}, ${parsed.data}::uuid) as n`;
+    return { number: row?.n ?? "" };
+  });
+}
+
+/** One step of the test court on a lawsuit it holds (TB-105). */
+export async function testCourtStep(token: string, lawsuit: unknown, step: unknown): Promise<Answer<{ step: string }>> {
+  const parsed = z.object({ lawsuit: z.uuid(), step: z.enum(STEPS) }).safeParse({ lawsuit, step });
+  if (!parsed.success) return { ok: false, code: "invalid" };
+  return byToken(token, async (tx) => {
+    const [row] = await tx<{ s: string }[]>`
+      select test.court_step(${token}, ${parsed.data.lawsuit}::uuid, ${parsed.data.step}) as s`;
+    return { step: row?.s ?? parsed.data.step };
+  });
+}

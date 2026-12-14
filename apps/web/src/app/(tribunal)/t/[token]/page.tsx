@@ -1,0 +1,143 @@
+// The test court (parity TB-105; docs/PLANO.md F6, pronto 3): by the link the operator made for a test firm, a person
+// plays the court for that firm's test cases: receives the filings a lawyer's batch sent, giving each a number of 2099
+// and the receipt; and takes the steps a small-claims court takes, each written as a publication OneJur reads. It never
+// touches a real court nor a case that is not a test.
+import {
+  readTestCourt,
+  tribunaisRefusal as refusal,
+  tribunaisWords as t,
+  type TribunaisKey,
+} from "../../../../domains/tribunais/index.ts";
+import { Card, CardTitle } from "../../../../ui/card.tsx";
+import { PageHeader } from "../../../../ui/page-header.tsx";
+import { CourtButton, type CourtWords } from "./court-acts.tsx";
+
+export const metadata = { title: t("testcourt.title") };
+
+const k = (key: string, values?: Record<string, string | number>) => t(key as TribunaisKey, values);
+const STEPS = [
+  "distribuicao",
+  "audiencia",
+  "audiencia_realizada",
+  "manifestacao",
+  "sentenca",
+  "sentenca_parcial",
+  "sentenca_improcedente",
+  "acordo",
+  "recurso_re",
+  "transito",
+  "alvara",
+  "arquivamento",
+] as const;
+const ERRORS = [
+  "link_invalid",
+  "submission_not_found",
+  "not_a_test_case",
+  "already",
+  "archived",
+  "not_distributed",
+  "no_hearing",
+  "hearing_later",
+  "no_judgment",
+  "nothing_to_release",
+  "not_filed",
+];
+
+function cnjOf(cnj: string): string {
+  return `${cnj.slice(0, 7)}-${cnj.slice(7, 9)}.${cnj.slice(9, 13)}.${cnj.slice(13, 14)}.${cnj.slice(14, 16)}.${cnj.slice(16)}`;
+}
+
+const when = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }).format(
+    new Date(iso),
+  );
+
+export default async function TestCourtPage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const view = await readTestCourt(token).catch(() => ({ found: false }) as const);
+  if (!view.found) {
+    return (
+      <>
+        <PageHeader title={k("testcourt.title")} />
+        <p className="text-text-primary m-0 text-base">{k("testcourt.not_found")}</p>
+      </>
+    );
+  }
+  const words: CourtWords = {
+    receive: k("testcourt.receive"),
+    received: k("testcourt.received", { number: "{number}" }),
+    stepDone: k("testcourt.step_done"),
+    working: k("acts.working"),
+    failed: k("error.failed"),
+    errors: Object.fromEntries(ERRORS.map((code) => [code, refusal(code)])),
+  };
+  return (
+    <>
+      <PageHeader title={k("testcourt.title")} />
+      <p className="text-text-secondary-dark m-0 text-sm">{k("testcourt.hint", { firm: view.firm ?? "" })}</p>
+      <Card>
+        <CardTitle>{k("testcourt.waiting")}</CardTitle>
+        {(view.waiting ?? []).length === 0 ? (
+          <p className="text-text-secondary-dark m-0 text-sm">{k("testcourt.waiting_none")}</p>
+        ) : (
+          <ul className="flex flex-col">
+            {(view.waiting ?? []).map((w) => (
+              <li key={w.submission} className="border-grey-100 flex flex-col gap-2 border-b py-3 last:border-b-0">
+                <span className="text-text-primary text-sm font-semibold">
+                  {[
+                    w.court,
+                    w.comarca,
+                    k("queue.case", { number: w.case_number ?? "" }),
+                    k("testcourt.files", { count: w.files }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+                <CourtButton token={token} act="receive" target={w.submission} label={words.receive} words={words} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card>
+        <CardTitle>{k("testcourt.lawsuits")}</CardTitle>
+        {(view.lawsuits ?? []).length === 0 ? (
+          <p className="text-text-secondary-dark m-0 text-sm">{k("testcourt.lawsuits_none")}</p>
+        ) : (
+          <ul className="flex flex-col">
+            {(view.lawsuits ?? []).map((l) => (
+              <li key={l.lawsuit} className="border-grey-100 flex flex-col gap-2 border-b py-3 last:border-b-0">
+                <span className="text-text-primary text-sm font-semibold">
+                  {[l.court, cnjOf(l.cnj), k("queue.case", { number: l.case_number ?? "" })].join(" · ")}
+                </span>
+                {l.done.length > 0 ? (
+                  <span className="text-text-secondary-dark text-sm">
+                    {k("testcourt.done", { steps: l.done.map((s) => k(`testcourt.step.${s}`)).join(", ") })}
+                  </span>
+                ) : null}
+                {l.hearing_at ? (
+                  <span className="text-text-secondary-dark text-sm">
+                    {k("testcourt.hearing_at", { when: when(l.hearing_at) })}
+                  </span>
+                ) : null}
+                <span className="flex flex-wrap gap-2">
+                  {STEPS.filter((s) => !l.done.includes(s) && !l.done.includes("arquivamento")).map((s) => (
+                    <CourtButton
+                      key={s}
+                      token={token}
+                      act="step"
+                      target={l.lawsuit}
+                      step={s}
+                      label={k(`testcourt.step.${s}`)}
+                      words={words}
+                    />
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </>
+  );
+}

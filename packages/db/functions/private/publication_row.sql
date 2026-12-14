@@ -11,7 +11,7 @@ as $$
     'head', left(p.body, 600), 'tail', case when char_length(p.body) > 900 then right(p.body, 300) end,
     'length', char_length(p.body),
     'category', p.category, 'triaged_by', p.triaged_by, 'urgent', p.urgent, 'read_status', p.read_status,
-    'ack_owed', p.ack_owed, 'ack_mine', p.ack_owed and p.ack_user = auth.uid(), 'acked_at', p.acked_at,
+    'ack_owed', p.ack_owed, 'ack_mine', p.ack_owed and p.ack_user = auth.uid(), 'acked_at', p.acked_at, 'acked_mine', p.acked_by = auth.uid(),
     'case_id', p.case_id, 'case_number', (select c.number from cases.cases c where c.id = p.case_id),
     'lawsuit_id', p.lawsuit_id,
     'summary', coalesce(r.action ->> 'resumo_escritorio', r.triage ->> 'resumo'),

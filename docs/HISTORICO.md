@@ -3510,3 +3510,27 @@ Testes: pgTAP `lawsuits/audiencias.sql` (18) e a suíte inteira (2.905).
 
 Testes: pgTAP `lawsuits/pacote.sql` (17), as regras (`protocolo.test.ts`, `processo.test.ts`), `pdf-split.test.ts` e a
 suíte inteira (2.922).
+
+## F6, as formas de protocolar, o lote e o tribunal de teste (0097), 2026-12-14
+
+- **Formas** (TB-087): quem decide pelo escritório diz as formas (à mão sempre; o navegador do OneJur e a extensão
+  como o escritório deixa), com a versão dos termos do protocolo; cada advogado escolhe a sua em cada sistema, só entre
+  as que o escritório deixa e a tela do tribunal oferece (nunca o navegador onde o login pede o certificado). Um caso
+  de teste vai sempre ao tribunal de teste. Um pacote pronto num sistema em que o advogado nunca escolheu pede a
+  escolha no lugar (TB-095, a linha `filing.way_to_choose`).
+- **Lote** (TB-089): o advogado aprova, com o segundo fator da sessão, os pacotes prontos dos processos que assina num
+  sistema; cada um vira um envio reservado na hora, e nenhum pacote entra em dois lotes; parar o lote solta o que
+  nunca foi e guarda o que foi ou pode ter ido. O navegador do OneJur e a extensão chegam com o robô na próxima parte:
+  até lá um lote deles é recusado com o motivo, e o advogado protocola à mão com o pacote.
+- **Tribunal de teste** (TB-105, TB-106): o operador faz o link de um escritório de teste (`admin.test_court_link`);
+  pela página `/t/<token>`, uma pessoa faz o papel do tribunal: recebe o protocolo, dá um número de 2099 com os
+  dígitos certos e o recibo (o processo fica protocolado, o caso vai ao tribunal, o cliente é avisado) e anda com o
+  processo como um juizado, cada passo uma publicação que o OneJur lê.
+- **Telas**: `/protocolo` (cada sistema em quatro números, a forma do advogado, os pacotes dele, os lotes) e a página
+  do tribunal de teste.
+- **Passeio de 14/12** (`f6b-viva.mjs`, 22 de 25): publicação, triagem pelo OneJur, ciência, prazo escrito no caso,
+  contado e confirmado, audiência com quem vai de fora e resultado com acordo. Corrigidos: a vista ativa sem texto, a
+  publicação que sumia ao dar ciência, "Lido até" ao lado de "só na produção", o processo protocolado sem recibo dito
+  "Pronto para protocolar" e o prazo do pagamento do acordo que o recesso empurrava (o dia combinado é o dia).
+
+Testes: pgTAP `lawsuits/formas.sql` (16), a costura `pacote.costura.test.ts` e a suíte inteira (2.938).

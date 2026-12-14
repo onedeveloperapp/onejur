@@ -17,6 +17,7 @@ import {
 import { LiveTopics } from "../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../infra/session.ts";
 import { Button } from "../../../../ui/button.tsx";
+import { cn } from "../../../../ui/cn.ts";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
@@ -126,14 +127,15 @@ export default async function PublicationsPage({
               key={v}
               href={v === "triar" ? "/publicacoes" : `/publicacoes?ver=${v}`}
               aria-current={v === view ? "page" : undefined}
-              className={
+              className={cn(
+                "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold no-underline",
                 v === view
-                  ? "bg-primary text-primary-contrast rounded-full px-3 py-1.5 text-sm font-semibold"
-                  : "bg-grey-50 text-text-primary rounded-full px-3 py-1.5 text-sm font-semibold"
-              }
+                  ? "border-primary bg-primary-tint text-text-primary"
+                  : "border-grey-100 text-text-secondary-dark hover:bg-grey-25",
+              )}
             >
               {t(`publications.view.${v}` as TribunaisKey)}
-              {n >= 0 ? ` · ${n}` : ""}
+              {n >= 0 ? <span className="text-text-muted font-normal">{n}</span> : null}
             </Link>
           );
         })}

@@ -12,6 +12,7 @@ import {
 } from "../../../../domains/tribunais/index.ts";
 import { LiveTopics } from "../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../infra/session.ts";
+import { cn } from "../../../../ui/cn.ts";
 import { Card } from "../../../../ui/card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
@@ -58,13 +59,15 @@ export default async function DeadlinesPage({
             key={v}
             href={`/prazos?ver=${v}`}
             aria-current={v === view ? "page" : undefined}
-            className={
+            className={cn(
+              "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold no-underline",
               v === view
-                ? "bg-primary text-primary-contrast rounded-full px-3 py-1.5 text-sm font-semibold"
-                : "bg-grey-50 text-text-primary rounded-full px-3 py-1.5 text-sm font-semibold"
-            }
+                ? "border-primary bg-primary-tint text-text-primary"
+                : "border-grey-100 text-text-secondary-dark hover:bg-grey-25",
+            )}
           >
-            {t(`deadlines.view.${v}` as TribunaisKey)} · {d.counts[v]}
+            {t(`deadlines.view.${v}` as TribunaisKey)}
+            <span className="text-text-muted font-normal">{d.counts[v]}</span>
           </Link>
         ))}
       </nav>

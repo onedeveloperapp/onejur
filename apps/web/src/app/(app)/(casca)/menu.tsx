@@ -11,6 +11,7 @@ import {
   GearIcon,
   HouseIcon,
   NewspaperIcon,
+  StackIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 import { NavLink } from "../../../ui/nav-link.tsx";
@@ -43,6 +44,12 @@ export function Menu() {
         <NavLink href="/prazos" over={OVER}>
           <ClockIcon size={20} aria-hidden />
           {say("frame.menu.prazos")}
+        </NavLink>
+      </li>
+      <li>
+        <NavLink href="/protocolo" over={OVER}>
+          <StackIcon size={20} aria-hidden />
+          {say("frame.menu.protocolo")}
         </NavLink>
       </li>
       <li>

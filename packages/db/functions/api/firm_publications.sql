@@ -41,6 +41,8 @@ begin
                   or (x.triaged_user = auth.uid() and x.triaged_at > now() - interval '15 minutes')
                 when 'lendo' then x.read_status in ('waiting', 'reading')
                 when 'ciencia' then x.ack_owed
+                  -- What the reader acknowledged a moment ago stays, said done, until they ask for more.
+                  or (x.acked_by = auth.uid() and x.acked_at > now() - interval '15 minutes')
                 when 'sem_prazo' then exists (select 1 from private.attention_publication_no_deadline() a
                                               where a.org_id = firm and a.subject_id = x.id::text)
                 when 'triadas' then x.category is not null and x.active

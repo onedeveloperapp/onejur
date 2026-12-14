@@ -340,7 +340,7 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
           <Chip tone="success">
             {f.receipt
               ? t("filing.receipt", { day: courtDay(f.receipt.filed_on), number: cnjOf(f.receipt.number) })
-              : k("filing.ready")}
+              : k("filing.filed")}
           </Chip>
         ) : pkg?.status === "built" && pkg.checked ? (
           <Chip tone={ready ? "success" : "warning"}>{ready ? k("filing.ready") : k("filing.held")}</Chip>

@@ -1,6 +1,6 @@
 // What the screens of the publications and the deadlines read (parity TB-031, TB-032, TB-046), each in one read: the
 // rows api shapes, never a table (a publication's whole text and OneJur's reading reach a screen only as api cuts them).
-import { read, type Claims, type Viewer } from "../../infra/db.ts";
+import { asServer, read, type Claims, type Viewer } from "../../infra/db.ts";
 
 export type PublicationCategory = "prazo" | "audiencia" | "decisao" | "pagamento" | "ciencia" | "outro";
 
@@ -25,6 +25,7 @@ export interface PublicationRow {
   ack_owed: boolean;
   ack_mine: boolean;
   acked_at: string | null;
+  acked_mine: boolean;
   case_id: string | null;
   case_number: number | null;
   lawsuit_id: string | null;
@@ -228,4 +229,87 @@ export async function readCaseCourt(claims: Claims, caseId: string): Promise<Cas
     (tx) => [tx<{ v: CaseCourt | null }[]>`select api.case_court(${caseId}::uuid) as v`] as const,
   );
   return results[0][0]?.v ?? null;
+}
+
+export interface QueueSystem {
+  court: string;
+  system: "projudi" | "eproc" | "pje" | "esaj" | "outro";
+  name: string | null;
+  screen_ways: ("browser" | "extension")[];
+  my_way: "browser" | "extension" | "hand" | "test_court";
+  chosen: boolean;
+  ready: number;
+  building: number;
+  held: number;
+  none: number;
+  mine: {
+    package: string;
+    lawsuit: string;
+    case_id: string;
+    case_number: number | null;
+    client: string | null;
+    files: number;
+  }[];
+}
+
+export interface QueueBatch {
+  id: string;
+  system_key: string;
+  way: "browser" | "extension" | "test_court";
+  status: "approved" | "running" | "waiting" | "done" | "stopped";
+  turn: "lawyer" | "court" | "platform" | null;
+  stopped_reason: string | null;
+  approved_at: string;
+  ended_at: string | null;
+  lawyer: string | null;
+  mine: boolean;
+  count: number;
+  filed: number;
+}
+
+export interface FilingQueue {
+  test_firm: boolean;
+  firm_ways: ("browser" | "extension" | "hand")[];
+  can_decide: boolean;
+  systems: QueueSystem[];
+  batches: QueueBatch[];
+}
+
+export async function readFilingQueue(claims: Claims): Promise<{ viewer: Viewer; queue: FilingQueue | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: FilingQueue | null }[]>`select api.filing_queue() as v`] as const,
+  );
+  return { viewer, queue: results[0][0]?.v ?? null };
+}
+
+export interface TestCourtView {
+  found: boolean;
+  firm?: string;
+  waiting?: {
+    submission: string;
+    lawsuit: string;
+    court: string;
+    kind: string | null;
+    comarca: string | null;
+    case_number: number | null;
+    files: number;
+  }[];
+  lawsuits?: {
+    lawsuit: string;
+    cnj: string;
+    court: string;
+    kind: string | null;
+    comarca: string | null;
+    case_number: number | null;
+    done: string[];
+    hearing_at: string | null;
+  }[];
+}
+
+/** What the test court's page shows by its link (TB-105); a token that opens nothing shows nothing. */
+export async function readTestCourt(token: string): Promise<TestCourtView> {
+  if (!/^[A-Za-z0-9_-]{20,64}$/u.test(token)) return { found: false };
+  const [row] = await asServer((tx) => tx<{ v: TestCourtView }[]>`select test.court_view(${token}) as v`);
+  return row?.v ?? { found: false };
 }

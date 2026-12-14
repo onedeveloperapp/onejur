@@ -51,7 +51,10 @@ begin
       select firm, h.lawsuit_id, h.case_id, a.slug, a.name, (v_due - v_day), 'calendar', 'day', v_day, 'hearing', auth.uid()
       from ref.deadline_acts a where a.slug = 'pagamento_acordo'
       returning id into v_deadline;
-      perform private.enqueue('lawsuits.deadline_count', v_deadline::text, firm);
+      -- The day agreed is the day: no rule counts it (a settlement's payment is no procedural term, the courts'
+      -- recess never moves it). It is confirmed as any deadline is, by the firm or by OneJur.
+      perform worker.deadline_counted(v_deadline, jsonb_build_object('rule', 'dia-do-acordo-v1', 'dueOn', v_due,
+        'startsOn', v_day, 'skipped', '[]'::jsonb, 'assumptions', '[]'::jsonb), null, null);
     end if;
   end if;
   perform private.hearing_lines(h.id);

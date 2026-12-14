@@ -154,6 +154,11 @@ export function PublicationItem({
           ))}
         </ul>
       ) : null}
+      {p.acked_mine && !p.ack_owed ? (
+        <p className="text-text-primary m-0 text-sm" role="status">
+          {t("publication.acked")}
+        </p>
+      ) : null}
       {canTriage ? (
         <PublicationActs
           publication={p.id}

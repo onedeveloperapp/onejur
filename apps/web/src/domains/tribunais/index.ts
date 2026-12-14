@@ -1,6 +1,7 @@
 // The one door of the courts' domain (docs/PLANO.md 5.1): another domain, a page or a route imports only this.
 export {
   ackPublication,
+  approveBatch,
   closeDeadline,
   confirmDeadline,
   readDjenNow,
@@ -11,13 +12,21 @@ export {
   saveHearingResult,
   saveReceipt,
   saveSession,
+  setFirmFilingWays,
   setHearingAttendee,
+  setMyFilingWay,
   setSessionOral,
   settlePublicationDeadline,
+  stopBatch,
+  testCourtReceive,
+  testCourtStep,
+  type CourtStep,
   triagePublication,
 } from "./commands.ts";
 export {
   readCaseCourt,
+  readFilingQueue,
+  readTestCourt,
   readFirmDeadlines,
   readFirmPublications,
   type CaseCourt,
@@ -28,12 +37,16 @@ export {
   type DjenReading,
   type FirmDeadlines,
   type FilingRow,
+  type FilingQueue,
   type FirmPublications,
   type HearingRow,
   type PublicationCategory,
   type PublicationRow,
   type PublicationView,
+  type QueueBatch,
+  type QueueSystem,
   type SessionRow,
+  type TestCourtView,
 } from "./queries.ts";
 export {
   has as tribunaisHas,

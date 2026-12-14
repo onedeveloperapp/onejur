@@ -1,0 +1,199 @@
+// The firm's filing queue (parity TB-084, TB-087, TB-089; docs/PLANO.md F6, /protocolo): each court's system with its
+// lawsuits planned there in four numbers (ready, being built, held, with no package), the reader's way there, and the
+// ready packages they sign, filed as one batch by their way; the batches in course, whose turn it is, and those that
+// stopped. A test firm's filings go to the test court, never a real court's screen. Who decides for the firm says the
+// ways its lawyers may file by.
+import { StackIcon } from "@phosphor-icons/react/ssr";
+import Link from "next/link";
+import {
+  readFilingQueue,
+  tribunaisHas as has,
+  tribunaisRefusal as refusal,
+  tribunaisWords as t,
+  type QueueBatch,
+  type QueueSystem,
+  type TribunaisKey,
+} from "../../../../domains/tribunais/index.ts";
+import { LiveTopics } from "../../../../infra/live/live-root.tsx";
+import { currentClaims } from "../../../../infra/session.ts";
+import { Card, CardTitle } from "../../../../ui/card.tsx";
+import { CardFailed } from "../../../../ui/card-failed.tsx";
+import { Chip } from "../../../../ui/chip.tsx";
+import { EmptyState } from "../../../../ui/empty-state.tsx";
+import { Notice } from "../../../../ui/notice.tsx";
+import { PageHeader } from "../../../../ui/page-header.tsx";
+import { shownDay } from "../../../../ui/time.ts";
+import { Approve, FirmWays, MyWay, StopBatch, type QueueWords } from "./queue-acts.tsx";
+
+export const metadata = { title: t("queue.title") };
+
+const k = (key: string, values?: Record<string, string | number>) => t(key as TribunaisKey, values);
+const ERRORS = [
+  "not_allowed",
+  "not_in_visit",
+  "way_unknown",
+  "way_not_allowed",
+  "way_not_here",
+  "system_unknown",
+  "way_is_hand",
+  "way_not_ready",
+  "batch_empty",
+  "batch_not_ready",
+  "batch_not_found",
+  "factor_required",
+];
+
+function words(): QueueWords {
+  return {
+    ways: { browser: k("queue.way.browser"), extension: k("queue.way.extension"), hand: k("queue.way.hand") },
+    waySave: k("queue.way_choose"),
+    waySaved: k("queue.way_saved"),
+    way: k("queue.way"),
+    approve: k("queue.approve", { count: "{count}" }),
+    approved: k("queue.approved"),
+    firmSave: k("ways.save"),
+    firmSaved: k("ways.saved"),
+    stop: k("queue.batch_stop"),
+    stopped: k("queue.batch_stopped"),
+    working: k("acts.working"),
+    failed: k("error.failed"),
+    errors: Object.fromEntries(ERRORS.map((code) => [code, refusal(code)])),
+  };
+}
+
+function SystemCard({ s, firmWays, testFirm }: { s: QueueSystem; firmWays: string[]; testFirm: boolean }) {
+  const w = words();
+  const offered = (["browser", "extension", "hand"] as const).filter(
+    (way) => way === "hand" || (firmWays.includes(way) && s.screen_ways.includes(way)),
+  );
+  const systemName =
+    s.name ?? `${has(`filing.system.${s.system}`) ? k(`filing.system.${s.system}`) : s.system} do ${s.court}`;
+  return (
+    <Card>
+      <CardTitle icon={<StackIcon size={22} aria-hidden />}>{systemName}</CardTitle>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {(["ready", "building", "held", "none"] as const).map((n) => (
+          <div key={n} className="flex flex-col">
+            <dt className="text-text-secondary-dark text-xs">{k(`queue.${n}`)}</dt>
+            <dd className="text-text-primary m-0 text-2xl font-bold">{s[n]}</dd>
+          </div>
+        ))}
+      </dl>
+      {testFirm ? null : (
+        <>
+          <p className="text-text-primary m-0 text-sm">
+            {k("queue.way")}: <strong>{k(`queue.way.${s.my_way}`)}</strong>
+          </p>
+          <MyWay
+            court={s.court}
+            system={s.system}
+            current={s.my_way === "test_court" ? "hand" : s.my_way}
+            offered={offered}
+            words={w}
+          />
+        </>
+      )}
+      {s.mine.length > 0 ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-text-primary m-0 text-base font-bold">{k("queue.mine")}</h3>
+          {s.my_way === "hand" ? (
+            <>
+              <p className="text-text-secondary-dark m-0 text-sm">{k("queue.hand_line")}</p>
+              <ul className="flex flex-col gap-1">
+                {s.mine.map((m) => (
+                  <li key={m.package}>
+                    <Link className="text-primary text-sm font-semibold" href={`/casos/${m.case_id}#prazos`}>
+                      {[k("queue.case", { number: m.case_number ?? "" }), m.client].filter(Boolean).join(" · ")}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : s.my_way === "test_court" ? (
+            <Approve
+              court={s.court}
+              system={s.system}
+              packages={s.mine.map((m) => ({
+                id: m.package,
+                label: [k("queue.case", { number: m.case_number ?? "" }), m.client].filter(Boolean).join(" · "),
+              }))}
+              words={w}
+            />
+          ) : (
+            <p className="text-text-secondary-dark m-0 text-sm">{k("queue.way_not_ready")}</p>
+          )}
+        </section>
+      ) : null}
+    </Card>
+  );
+}
+
+function Batch({ b }: { b: QueueBatch }) {
+  const way = has(`queue.way.${b.way}`) ? k(`queue.way.${b.way}`) : b.way;
+  const live = b.status === "approved" || b.status === "running" || b.status === "waiting";
+  return (
+    <li className="border-grey-100 flex flex-col gap-1 border-b py-3 last:border-b-0">
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="text-text-primary text-sm font-semibold">
+          {k("queue.batch", { lawyer: b.lawyer ?? "", count: b.count, way })}
+        </span>
+        <Chip tone={b.status === "done" ? "success" : b.status === "stopped" ? "neutral" : "info"}>
+          {live && b.turn ? k(`queue.batch_turn.${b.turn}`) : k(`queue.batch_status.${b.status}`)}
+        </Chip>
+        <span className="text-text-muted text-xs">{shownDay(b.approved_at)}</span>
+      </span>
+      <span className="text-text-secondary-dark text-sm">
+        {k("queue.batch_filed", { filed: b.filed, count: b.count })}
+      </span>
+      {live && b.mine ? <StopBatch batch={b.id} words={words()} /> : null}
+    </li>
+  );
+}
+
+export default async function FilingQueuePage() {
+  const header = <PageHeader title={k("queue.title")} hint={k("queue.hint")} />;
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const read = await readFilingQueue(claims).catch(() => null);
+  const q = read?.queue;
+  if (!read || !read.viewer.ok || !q) {
+    return (
+      <>
+        {header}
+        <CardFailed what={k("queue.title")} />
+      </>
+    );
+  }
+  return (
+    <>
+      {header}
+      {q.test_firm ? <Notice tone="info">{k("queue.test_firm")}</Notice> : null}
+      {q.systems.length === 0 ? (
+        <Card>
+          <EmptyState icon={<StackIcon size={32} />} title={k("queue.empty_title")} line={k("queue.empty_line")} />
+        </Card>
+      ) : (
+        q.systems.map((s) => (
+          <SystemCard key={`${s.court}:${s.system}`} s={s} firmWays={q.firm_ways} testFirm={q.test_firm} />
+        ))
+      )}
+      {q.batches.length > 0 ? (
+        <Card>
+          <CardTitle icon={<StackIcon size={22} aria-hidden />}>{k("queue.batches")}</CardTitle>
+          <ul className="flex flex-col">
+            {q.batches.map((b) => (
+              <Batch key={b.id} b={b} />
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+      {q.can_decide && !q.test_firm ? (
+        <Card>
+          <CardTitle hint={k("ways.hint")}>{k("ways.title")}</CardTitle>
+          <FirmWays chosen={q.firm_ways} words={words()} />
+        </Card>
+      ) : null}
+      <LiveTopics topics={["protocolo"]} />
+    </>
+  );
+}

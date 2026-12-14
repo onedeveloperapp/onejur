@@ -2169,6 +2169,36 @@ const CALLS: Record<string, Call> = {
         }),
       ),
   },
+  "tribunais.readFilingQueue": { kind: "loader", run: (d, who) => settle(fn(d, "tribunais.readFilingQueue")(who)) },
+  "tribunais.readTestCourt": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.readTestCourt")("um-token-que-nao-abre-nada-aqui")),
+  },
+  "tribunais.setFirmFilingWays": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.setFirmFilingWays")({ ways: ["hand"] })),
+  },
+  "tribunais.setMyFilingWay": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.setMyFilingWay")({ court: "TJGO", system: "projudi", way: "hand" })),
+  },
+  "tribunais.approveBatch": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.approveBatch")({ court: "TJGO", system: "projudi", packages: [randomUUID()] })),
+  },
+  "tribunais.stopBatch": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.stopBatch")({ batch: randomUUID() })),
+  },
+  "tribunais.testCourtReceive": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.testCourtReceive")("um-token-que-nao-abre-nada-aqui", randomUUID())),
+  },
+  "tribunais.testCourtStep": {
+    kind: "action",
+    run: (d) =>
+      settle(fn(d, "tribunais.testCourtStep")("um-token-que-nao-abre-nada-aqui", randomUUID(), "distribuicao")),
+  },
   "tribunais.tribunaisWords": none("tribunais.tribunaisWords", "publications.title"),
   "tribunais.tribunaisHas": none("tribunais.tribunaisHas", "category.prazo"),
   "tribunais.tribunaisRefusal": none("tribunais.tribunaisRefusal", "not_allowed"),

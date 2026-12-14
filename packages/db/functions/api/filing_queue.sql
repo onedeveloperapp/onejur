@@ -1,0 +1,70 @@
+-- The firm's filing queue (parity TB-084, TB-087, TB-089): for each court's system, the lawsuits planned there in four
+-- numbers (ready, being built, held, with no package), the ready ones the reader signs with the way they file there, and
+-- the batches in course, whose turn it is, and those that stopped, with why. The numbers are those of the lists.
+create or replace function api.filing_queue() returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  firm uuid := private.court_reader();
+  me uuid := auth.uid();
+begin
+  if firm is null then
+    return null;
+  end if;
+  return jsonb_build_object(
+    'test_firm', exists (select 1 from core.firm_entitlements e where e.org_id = firm and e.test_since is not null),
+    'firm_ways', coalesce((select to_jsonb(f.ways) from filing.firm_settings f where f.org_id = firm),
+                          '["browser", "extension", "hand"]'::jsonb),
+    'can_decide', private.decides(),
+    'systems', coalesce((
+      select jsonb_agg(x order by x ->> 'court', x ->> 'system')
+      from (
+        select jsonb_build_object(
+          'court', r.court, 'system', r.sys,
+          'name', (select y.name from ref.screen_systems y where y.court = r.court and y.system = r.sys),
+          'screen_ways', coalesce((select to_jsonb(y.ways) from ref.screen_systems y
+                                   where y.court = r.court and y.system = r.sys), '[]'::jsonb),
+          'my_way', private.filing_way_of(me, firm, private.filing_system_key(r.court, r.sys)),
+          'chosen', exists (select 1 from filing.lawyer_ways w where w.user_id = me and w.org_id = firm
+                            and w.system_key = private.filing_system_key(r.court, r.sys)),
+          'ready', count(*) filter (where r.ready),
+          'building', count(*) filter (where r.building),
+          'held', count(*) filter (where r.held),
+          'none', count(*) filter (where r.package is null),
+          'mine', coalesce(jsonb_agg(jsonb_build_object(
+              'package', r.package, 'lawsuit', r.lawsuit, 'case_id', r.case_id, 'case_number', r.case_number,
+              'client', r.client, 'files', r.files) order by r.created_at)
+            filter (where r.ready and r.mine), '[]'::jsonb)) as x
+        from (
+          select l.court, coalesce(k.system, s.system) as sys, k.id as package, l.id as lawsuit, l.case_id, l.created_at,
+                 (select c.number from cases.cases c where c.id = l.case_id) as case_number,
+                 (select p.full_name from lawsuits.claimants cl join cases.parties pa on pa.id = cl.party_id
+                  join core.people p on p.id = pa.person_id where cl.lawsuit_id = l.id
+                  order by cl.position limit 1) as client,
+                 (select count(*) from filing.package_items i where i.package_id = k.id) as files,
+                 k.status = 'built' and k.hold_rule is not null and cardinality(k.holds) = 0
+                   and not exists (select 1 from filing.submissions u where u.package_id = k.id
+                                   and u.state in ('reserved', 'sending', 'unknown', 'filed')) as ready,
+                 k.status = 'building' or (k.status = 'built' and k.hold_rule is null) as building,
+                 k.status = 'failed' or (k.status = 'built' and cardinality(k.holds) > 0) as held,
+                 exists (select 1 from lawsuits.lawyers w where w.lawsuit_id = l.id and w.user_id = me) as mine
+          from lawsuits.lawsuits l
+          left join filing.packages k on k.lawsuit_id = l.id and k.status <> 'cancelled'
+          left join ref.court_systems s on s.court = l.court and s.kind = l.kind
+          where l.org_id = firm and l.status = 'planned' and l.confirmed_at is not null
+            and coalesce(k.system, s.system) is not null
+        ) r
+        group by r.court, r.sys
+      ) q (x)), '[]'::jsonb),
+    'batches', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', b.id, 'system_key', b.system_key, 'way', b.way, 'status', b.status, 'turn', b.turn,
+        'stopped_reason', b.stopped_reason, 'approved_at', b.approved_at, 'ended_at', b.ended_at,
+        'lawyer', (select p.display_name from core.profiles p where p.id = b.user_id), 'mine', b.user_id = me,
+        'count', (select count(*) from filing.submissions s where s.batch_id = b.id),
+        'filed', (select count(*) from filing.submissions s where s.batch_id = b.id and s.state = 'filed'))
+        order by b.approved_at desc)
+      from filing.batches b
+      where b.org_id = firm and (b.status in ('approved', 'running', 'waiting')
+                                 or b.ended_at > now() - interval '1 day')), '[]'::jsonb));
+end
+$$;
