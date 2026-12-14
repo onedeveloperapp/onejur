@@ -19,10 +19,11 @@
     "./codes": "./src/codes.ts",
     "./stamp": "./src/stamp.ts",
     "./docx-write": "./src/docx-write.ts",
-    "./cms": "./src/cms.ts"
+    "./cms": "./src/cms.ts",
+    "./pdf-split": "./src/pdf-split.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts src/codes.test.ts src/stamp.test.ts src/docx-write.test.ts src/cms.test.ts"
+    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts src/codes.test.ts src/stamp.test.ts src/docx-write.test.ts src/cms.test.ts src/pdf-split.test.ts"
   },
   "dependencies": {
     "fflate": "0.8.4",
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@types/qrcode": "1.5.6",
-    "@onejur/psc": "0.1.0"
+    "@onejur/psc": "0.1.0",
+    "sharp": "0.35.6"
   }
 }

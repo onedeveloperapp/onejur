@@ -868,5 +868,7 @@
   "job.lawsuits.djen_capture": "Ler o DJEN de uma inscrição na OAB",
   "job.lawsuits.publication_read": "Ler uma publicação do DJEN",
   "job.lawsuits.deadline_count": "Contar um prazo",
-  "job.lawsuits.session_limit": "Contar o limite de inscrição para sustentação oral"
+  "job.lawsuits.session_limit": "Contar o limite de inscrição para sustentação oral",
+  "job.filing.build_package": "Montar o pacote de protocolo de um processo",
+  "job.filing.package_check": "Conferir o que segura um pacote de protocolo"
 }

@@ -83,6 +83,9 @@ export function noticeBody(firm: string, item: NoticeItem): string | null {
       }).replace(/\s{2,}/gu, " ");
       break;
     }
+    case "notice.filed":
+      body = t("notice.filed", { court: text(item.params.court), number: text(item.params.number) });
+      break;
     case "notice.hearing_outcome": {
       const result = text(item.params.result);
       const key =

@@ -160,8 +160,33 @@ export interface SessionRow {
   origin: "publication" | "person";
 }
 
+export interface FilingRow {
+  lawsuit_id: string;
+  court: string;
+  kind: string | null;
+  status: "planned" | "filed" | "closed";
+  cnj: string | null;
+  filed_on: string | null;
+  confirmed: boolean;
+  piece_issued: boolean;
+  package: {
+    id: string;
+    status: "building" | "built" | "failed" | "cancelled";
+    system: string | null;
+    holds: string[];
+    checked: boolean;
+    failure: string | null;
+    problems: { key: string; code: string; label?: string }[];
+    built_at: string | null;
+    requested_alone: boolean;
+    items: { position: number; name: string; label: string; kind: string; bytes: number; file_id: string | null }[];
+  } | null;
+  receipt: { number: string; filed_on: string; file_id: string | null; before: boolean } | null;
+}
+
 export interface CaseCourt {
   today: string;
+  filing: FilingRow[];
   hearings: HearingRow[];
   sessions: SessionRow[];
   team: { id: string; name: string | null }[];

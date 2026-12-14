@@ -2,6 +2,7 @@
 import type { Handler } from "../../../infra/worker/types.ts";
 import { captureHandler } from "./capture.ts";
 import { countHandler } from "./counting.ts";
+import { buildHandler, checkHandler } from "./package.ts";
 import { readHandler } from "./reading.ts";
 import { sessionLimitHandler } from "./sessions.ts";
 
@@ -10,4 +11,6 @@ export const handlers: Record<string, Handler> = {
   "lawsuits.publication_read": readHandler,
   "lawsuits.deadline_count": countHandler,
   "lawsuits.session_limit": sessionLimitHandler,
+  "filing.build_package": buildHandler,
+  "filing.package_check": checkHandler,
 };

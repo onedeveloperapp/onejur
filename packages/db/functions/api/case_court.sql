@@ -16,6 +16,25 @@ begin
                                            order by l.created_at)
                           from lawsuits.lawsuits l where l.org_id = firm and l.case_id = p_case and l.cnj is not null),
                          '[]'::jsonb),
+    'filing', coalesce((select jsonb_agg(jsonb_build_object(
+        'lawsuit_id', l.id, 'court', l.court, 'kind', l.kind, 'status', l.status, 'cnj', l.cnj, 'filed_on', l.filed_on,
+        'confirmed', l.confirmed_at is not null,
+        'piece_issued', exists (select 1 from lawsuits.pieces p where p.lawsuit_id = l.id and p.status = 'issued'),
+        'package', (select jsonb_build_object('id', k.id, 'status', k.status, 'system', k.system, 'holds', to_jsonb(k.holds),
+                                              'checked', k.hold_rule is not null, 'failure', k.failure,
+                                              'problems', k.problems, 'built_at', k.built_at,
+                                              'requested_alone', k.requested_alone,
+                                              'items', coalesce((select jsonb_agg(jsonb_build_object(
+                                                  'position', i.position, 'name', i.name, 'label', i.label,
+                                                  'kind', i.kind, 'bytes', i.bytes, 'file_id', i.file_id)
+                                                  order by i.position)
+                                                from filing.package_items i where i.package_id = k.id), '[]'::jsonb))
+                    from filing.packages k where k.lawsuit_id = l.id and k.status <> 'cancelled'),
+        'receipt', (select jsonb_build_object('number', r.number, 'filed_on', r.filed_on, 'file_id', r.file_id,
+                                              'before', r.before_platform)
+                    from filing.receipts r where r.lawsuit_id = l.id))
+        order by l.created_at)
+      from lawsuits.lawsuits l where l.org_id = firm and l.case_id = p_case), '[]'::jsonb),
     'publications', coalesce((select jsonb_agg(private.publication_row(p) order by p.available_on desc, p.captured_at desc)
                               from (select x.* from lawsuits.publications x where x.org_id = firm and x.case_id = p_case
                                     order by x.available_on desc limit 50) p), '[]'::jsonb),

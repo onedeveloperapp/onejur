@@ -73,6 +73,16 @@ as $$
              'due', case when h.result = 'acordo' then to_char(h.settlement_due_on, 'DD/MM/YYYY') end)
     from c
     join lawsuits.hearings h on h.case_id = c.id and h.status = 'held' and h.reported_at > now() - interval '7 days'
+    union all
+    -- A lawsuit filed (TB-079): told once, with its number and its court, never for one filed before the case was in
+    -- OneJur.
+    select 'notice.filed', r.lawsuit_id::text, null::uuid, r.created_at,
+           jsonb_build_object('number', substr(r.number, 1, 7) || '-' || substr(r.number, 8, 2) || '.'
+                                || substr(r.number, 10, 4) || '.' || substr(r.number, 14, 1) || '.'
+                                || substr(r.number, 15, 2) || '.' || substr(r.number, 17, 4), 'court', l.court)
+    from c
+    join lawsuits.lawsuits l on l.case_id = c.id
+    join filing.receipts r on r.lawsuit_id = l.id and not r.before_platform and r.created_at > now() - interval '7 days'
   ),
   owed as (
     select distinct on (f.kind, f.occurrence, coalesce(r.wa_id, r.person_id::text))

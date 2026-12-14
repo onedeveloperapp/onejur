@@ -26,6 +26,10 @@ begin
   perform private.attention_close('lawsuits.piece_review', p.org_id, 'piece', p.id::text);
   perform private.record_event('case', p.case_id::text, p.org_id, 'case.piece_issued', '{}'::jsonb);
   perform private.record_audit('lawsuits.piece_issued', p.org_id, 'piece', p.id::text, '{}'::jsonb);
+  -- The filing package follows the issued petition where the firm lets OneJur ask it (request_package; TB-072).
+  if (select m.mode from private.autonomy_mode(p.org_id, 'request_package') m) = 'auto' then
+    perform private.package_start(p.lawsuit_id, true);
+  end if;
   perform private.enqueue('cases.state', p.case_id::text, p.org_id);
   return 'issued';
 end

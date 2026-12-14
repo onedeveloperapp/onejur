@@ -2,6 +2,11 @@
 -- domain's catalog by message_key), who it waits for, the page that answers it and the predicate of the hourly check.
 -- A seed, because a kind names a function, which the seeds find already made.
 insert into ref.attention_kinds (kind, grp, icon, message_key, for_functions, needs, place, predicate) values
+  ('filing.package_ready', 'trabalho', 'documento', 'tribunais.attention_package_ready',
+    array['socio', 'advogado']::core.firm_function[], '{}', null, 'private.attention_package_ready()'::regprocedure),
+  ('filing.package_problem', 'trabalho', 'documento', 'tribunais.attention_package_problem',
+    array['socio', 'advogado', 'controladoria']::core.firm_function[], '{}', null,
+    'private.attention_package_problem()'::regprocedure),
   ('lawsuits.hearing_no_result', 'trabalho', 'audiencia', 'tribunais.attention_hearing_no_result',
     array['socio', 'advogado', 'controladoria']::core.firm_function[], '{}', null,
     'private.attention_hearing_no_result()'::regprocedure),

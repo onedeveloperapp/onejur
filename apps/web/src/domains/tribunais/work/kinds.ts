@@ -55,4 +55,31 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [10, 60, 300],
   },
+  {
+    // The filing package of a lawsuit (parity TB-072): the issued petition, the claimants' signed powers of attorney
+    // and their accepted documents, in the order and under the names the court's system reads best, a photo made a PDF
+    // and a PDF cut under the system's limit, each file stored; what the system will not take said as a problem.
+    // Enqueued when the package is asked (E); the hourly net asks again every package still being built. Keyed by the
+    // package.
+    kind: "filing.build_package",
+    lane: "render",
+    trigger: "E",
+    reconciler: "worker.reconcile_package",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [60, 300],
+  },
+  {
+    // What holds a package, by the one rule (parity TB-073; @onejur/rules/protocolo), kept with the rule's version:
+    // ready for the lawsuit's lawyers, held with why, or built again when the lawsuit changed under it. Enqueued when
+    // the package is built (E); the hourly net reads every built package again, so what it says never stays behind its
+    // facts. Keyed by the package.
+    kind: "filing.package_check",
+    lane: "core",
+    trigger: "E",
+    reconciler: "worker.reconcile_package_check",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [10, 60, 300],
+  },
 ];

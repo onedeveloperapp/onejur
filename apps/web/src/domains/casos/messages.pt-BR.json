@@ -1110,5 +1110,12 @@
   "timeline.kind.case.piece_reopened": "Aprovação da petição reaberta",
   "piece.asked_client": "O {brand} perguntou ao cliente o que falta. A petição é escrita de novo com as respostas.",
   "timeline.kind.case.piece_asked_client": "O {brand} perguntou ao cliente o que falta na petição",
-  "timeline.kind.case.piece_redo": "O {brand} escreve a petição de novo com o relato atualizado"
+  "timeline.kind.case.piece_redo": "O {brand} escreve a petição de novo com o relato atualizado",
+  "lawsuit.check.no_signer": "Ninguém do escritório inscrito na OAB do estado do tribunal cabe em mais uma causa neste ano sem inscrição suplementar: escolha quem assina.",
+  "timeline.kind.case.signer_occasional": "O {brand} nomeou para assinar alguém inscrito em outro estado, dentro das 5 causas do ano",
+  "timeline.kind.case.publication_triaged": "Uma publicação do DJEN foi triada",
+  "timeline.kind.case.deadline_saved": "Um prazo foi escrito",
+  "timeline.kind.case.deadline_confirmed": "Um prazo foi confirmado",
+  "timeline.kind.case.hearing_saved": "Uma audiência foi registrada",
+  "timeline.kind.case.hearing_result": "O resultado de uma audiência foi dito"
 }

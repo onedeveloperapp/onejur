@@ -9,9 +9,11 @@ import {
   closeDeadline,
   confirmDeadline,
   recountDeadline,
+  requestPackage,
   saveDeadline,
   saveHearing,
   saveHearingResult,
+  saveReceipt,
   saveSession,
   setHearingAttendee,
   setSessionOral,
@@ -122,5 +124,18 @@ export async function sessionOralAction(
   oral: "registered" | "declined" | "pending" | "withdrawn",
 ): Promise<Outcome> {
   const r = await setSessionOral({ session, oral });
+  return onCase(caseId, r.ok, r.ok ? null : r.code);
+}
+
+export async function requestPackageAction(caseId: string, lawsuit: string): Promise<Outcome> {
+  const r = await requestPackage({ lawsuit });
+  return onCase(caseId, r.ok, r.ok ? null : r.code);
+}
+
+export async function receiptAction(
+  caseId: string,
+  input: { lawsuit: string; number: string; day: string; before: boolean },
+): Promise<Outcome> {
+  const r = await saveReceipt(input);
   return onCase(caseId, r.ok, r.ok ? null : r.code);
 }

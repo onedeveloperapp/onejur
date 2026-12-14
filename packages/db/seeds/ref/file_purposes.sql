@@ -55,3 +55,12 @@ insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hour
    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], 72,
    'Um documento do escritório que o OneJur lê para escrever o roteiro de uma área.')
 on conflict (purpose) do nothing;
+
+-- The filing package (parity TB-072, TB-079): each file the worker writes of a package, a PDF under the largest limit a
+-- court's system takes; and the court's receipt a person sends, a PDF or a photo of it.
+insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hours, description) values
+  ('filing_package', false, 31457280, array['application/pdf'], null,
+   'Um arquivo do pacote de protocolo que o OneJur monta.'),
+  ('filing_receipt', true, 10485760, array['application/pdf', 'image/jpeg', 'image/png'], 24,
+   'O recibo do protocolo que o tribunal deu.')
+on conflict (purpose) do nothing;

@@ -10,6 +10,7 @@ import {
   tribunaisHas as has,
   tribunaisRefusal as refusal,
   tribunaisWords as t,
+  type FilingRow,
   type HearingRow,
   type SessionRow,
   type TribunaisKey,
@@ -21,6 +22,7 @@ import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { DeadlineItem, deadlineActsWords } from "../../prazos/deadline-item.tsx";
 import { PublicationItem, publicationActsWords } from "../../publicacoes/publication-item.tsx";
 import { DeadlineForm, type DeadlineFormWords } from "./deadline-form.tsx";
+import { FilingActs, type FilingWords } from "./filing-acts.tsx";
 import {
   HearingActs,
   HearingForm,
@@ -292,6 +294,117 @@ function Session({ caseId, s, writes }: { caseId: string; s: SessionRow; writes:
   );
 }
 
+const FILING_ERRORS = [
+  "not_allowed",
+  "not_in_visit",
+  "lawsuit_not_found",
+  "package_not_now",
+  "lawsuit_not_planned",
+  "receipt_number",
+  "receipt_court",
+  "receipt_number_taken",
+  "receipt_day",
+  "receipt_day_before",
+];
+
+function filingWords(): FilingWords {
+  return {
+    request: k("filing.request"),
+    rebuild: k("filing.rebuild"),
+    requested: k("filing.requested"),
+    receiptOpen: k("filing.receipt_open"),
+    number: k("filing.receipt_number"),
+    day: k("filing.receipt_day"),
+    before: k("filing.receipt_before_check"),
+    save: k("filing.receipt_save"),
+    saved: k("filing.receipt_saved"),
+    working: k("acts.working"),
+    back: k("acts.back"),
+    failed: k("error.failed"),
+    errors: Object.fromEntries(FILING_ERRORS.map((code) => [code, refusal(code)])),
+  };
+}
+
+function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: boolean }) {
+  const pkg = f.package;
+  const system =
+    pkg?.system && has(`filing.system.${pkg.system}`) ? k(`filing.system.${pkg.system}`) : k("filing.system.outro");
+  const ready = pkg?.status === "built" && pkg.checked && pkg.holds.length === 0;
+  return (
+    <li className="border-grey-100 flex flex-col gap-2 border-b py-3 last:border-b-0">
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="text-text-primary text-sm font-bold">
+          {f.cnj ? `${f.court} · ${cnjOf(f.cnj)}` : t("filing.lawsuit", { court: f.court, system })}
+        </span>
+        {f.status === "filed" ? (
+          <Chip tone="success">
+            {f.receipt
+              ? t("filing.receipt", { day: courtDay(f.receipt.filed_on), number: cnjOf(f.receipt.number) })
+              : k("filing.ready")}
+          </Chip>
+        ) : pkg?.status === "built" && pkg.checked ? (
+          <Chip tone={ready ? "success" : "warning"}>{ready ? k("filing.ready") : k("filing.held")}</Chip>
+        ) : null}
+      </span>
+      {f.status === "planned" && !f.confirmed ? (
+        <span className="text-text-secondary-dark text-sm">{k("filing.waits_check")}</span>
+      ) : null}
+      {f.status === "planned" && f.confirmed && !f.piece_issued && !pkg ? (
+        <span className="text-text-secondary-dark text-sm">{k("filing.waits_piece")}</span>
+      ) : null}
+      {pkg?.status === "building" ? (
+        <span className="text-text-secondary-dark text-sm">{k("filing.building")}</span>
+      ) : null}
+      {pkg?.status === "built" && !pkg.checked ? (
+        <span className="text-text-secondary-dark text-sm">{k("filing.checking")}</span>
+      ) : null}
+      {pkg?.status === "failed" ? <span className="text-text-primary text-sm">{k("filing.failed")}</span> : null}
+      {pkg?.requested_alone && f.status === "planned" ? (
+        <span className="text-text-muted text-xs">{k("filing.alone")}</span>
+      ) : null}
+      {f.status === "planned" && pkg?.status === "built" && pkg.holds.length > 0 ? (
+        <ul className="flex flex-col gap-1">
+          {pkg.holds.map((hold) => (
+            <li key={hold} className="text-text-primary text-sm">
+              {has(`filing.hold.${hold}`) ? k(`filing.hold.${hold}`) : k("filing.held")}
+            </li>
+          ))}
+          {pkg.problems.map((p) => (
+            <li key={p.key + p.code} className="text-text-secondary-dark text-sm">
+              {has(`filing.problem.${p.code}`)
+                ? t(`filing.problem.${p.code}` as TribunaisKey, { name: p.label || k("filing.problem_file") })
+                : p.code}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {pkg && pkg.items.length > 0 && f.status === "planned" ? (
+        <details className="text-sm">
+          <summary className="text-primary cursor-pointer font-semibold">
+            {t("filing.files", { count: pkg.items.length })}
+          </summary>
+          <ol className="text-text-secondary-dark mt-2 flex flex-col gap-1">
+            {pkg.items.map((item) => (
+              <li key={item.position}>{item.name}</li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
+      {f.receipt?.before ? <span className="text-text-muted text-xs">{k("filing.receipt_before")}</span> : null}
+      {writes && f.status === "planned" ? (
+        <FilingActs
+          caseId={caseId}
+          lawsuit={f.lawsuit_id}
+          canRequest={f.confirmed && f.piece_issued && !pkg?.holds.includes("may_be_at_court")}
+          rebuild={Boolean(pkg)}
+          canReceipt={f.confirmed}
+          words={filingWords()}
+        />
+      ) : null}
+    </li>
+  );
+}
+
 function cnjOf(cnj: string): string {
   return `${cnj.slice(0, 7)}-${cnj.slice(7, 9)}.${cnj.slice(9, 13)}.${cnj.slice(13, 14)}.${cnj.slice(14, 16)}.${cnj.slice(16)}`;
 }
@@ -312,6 +425,16 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
       </CardTitle>
       {nothing && court.lawsuits.length === 0 ? (
         <p className="text-text-secondary-dark m-0 text-sm">{t("court.none")}</p>
+      ) : null}
+      {court.filing.length > 0 ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-text-primary m-0 text-base font-bold">{k("court.filing")}</h3>
+          <ul className="flex flex-col">
+            {court.filing.map((f) => (
+              <Filing key={f.lawsuit_id} caseId={caseId} f={f} writes={writes} />
+            ))}
+          </ul>
+        </section>
       ) : null}
       {court.lawsuits.length > 0 || court.deadlines.length > 0 ? (
         <section className="flex flex-col gap-2">

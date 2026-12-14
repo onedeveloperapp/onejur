@@ -167,3 +167,6 @@ insert into ref.settings (key, value) values
   ('djen_capture_attempts', '3'::jsonb),
   ('publication_ack_hours', '24'::jsonb)
 on conflict (key) do nothing;
+
+-- The filing package (parity TB-072): the longest name a file of a package gets, extension included.
+insert into ref.settings (key, value) values ('filing_name_max', '80'::jsonb) on conflict (key) do nothing;

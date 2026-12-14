@@ -13,6 +13,8 @@
  * - Who asks for priority: a claimant of sixty or more (Estatuto da Pessoa Idosa, art. 71; CPC, art. 1.048, I).
  */
 
+import { signersForState } from "./state-count.ts";
+
 export const LAWSUIT_PLAN_RULE = "processo-planejado-v1";
 export const FORUM_RULE_VERSION = "foro-v2";
 export const PROCEEDINGS_RULE_VERSION = "tipo-de-processo-v2";
@@ -242,7 +244,7 @@ export type PlannedLawsuit = {
   forum: { basis: ForumBasis; city: string; uf: string } | null;
   claimants: { partyId: string; reason: ClaimantReason; priority: boolean; claimCents: number | null }[];
   /** What the plan could not say and a person checks: where the claimants live, the court of the state, the comarca. */
-  toCheck: ("domicile_unknown" | "court_unknown" | "comarca_unknown" | "birth_unknown")[];
+  toCheck: ("domicile_unknown" | "court_unknown" | "comarca_unknown" | "birth_unknown" | "no_signer")[];
 };
 
 export type CasePlan = {
@@ -318,4 +320,54 @@ export function planCase(input: {
     };
   });
   return { lawsuits, family: kinds.family, ceilingCents, rule: LAWSUIT_PLAN_RULE };
+}
+
+/** A lawsuit of the plan with who signs it, by the rule of the five causes per state (TB-020a). */
+export type SignedLawsuit = PlannedLawsuit & {
+  signers: string[];
+  signerKind: "registered" | "occasional" | "none";
+  /** For an occasional signer: their causes in that state this year, this one counted. */
+  signerCount: number | null;
+};
+
+/**
+ * Who signs each lawsuit of a plan (parity TB-020a; inscricao-suplementar-v1 of ./state-count.ts): the signers
+ * registered at the bar of the court's state; with none, the first who stays within five causes there this year,
+ * counting what is already theirs and each lawsuit of the same plan given to them; with nobody who fits, the lawsuit
+ * waits for the firm ("no_signer"). A lawsuit with no court yet keeps every signer, as before the rule.
+ */
+export function assignSigners(
+  plan: CasePlan,
+  courts: readonly StateCourt[],
+  signers: readonly { id: string; ufs: readonly string[]; causes: Readonly<Record<string, number>> }[],
+): CasePlan & { lawsuits: SignedLawsuit[] } {
+  const extra = new Map<string, number>();
+  const lawsuits = plan.lawsuits.map((lawsuit): SignedLawsuit => {
+    const uf = courts.find((c) => c.acronym === lawsuit.court)?.uf ?? null;
+    if (!uf) return { ...lawsuit, signers: signers.map((s) => s.id), signerKind: "registered", signerCount: null };
+    const causes: Record<string, number> = {};
+    for (const s of signers) causes[s.id] = (s.causes[uf] ?? 0) + (extra.get(`${s.id}:${uf}`) ?? 0);
+    const choice = signersForState({
+      uf,
+      signers: signers.map((s) => ({ id: s.id, registeredUfs: [...s.ufs] })),
+      causes,
+    });
+    if (choice.kind === "none") {
+      return {
+        ...lawsuit,
+        toCheck: [...lawsuit.toCheck, "no_signer"],
+        signers: [],
+        signerKind: "none",
+        signerCount: null,
+      };
+    }
+    for (const id of choice.ids) extra.set(`${id}:${uf}`, (extra.get(`${id}:${uf}`) ?? 0) + 1);
+    return {
+      ...lawsuit,
+      signers: [...choice.ids],
+      signerKind: choice.kind,
+      signerCount: choice.kind === "occasional" ? choice.count : null,
+    };
+  });
+  return { ...plan, lawsuits };
 }

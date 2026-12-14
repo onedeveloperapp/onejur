@@ -1,5 +1,6 @@
 -- The lawsuits OneJur planned for a case (parity TB-016), as the rule @onejur/rules/processo planned them: each with its
--- kind, its forum, its state court and comarca, its claimants (why each is there, priority), the firm's signers, and
+-- kind, its forum, its state court and comarca, its claimants (why each is there, priority), who signs it (by the rule
+-- of the five causes per state; with nobody who fits, it waits for the firm, with why), and
 -- the opposing party the client's account named when it is in order.
 -- Only for a case with no lawsuit yet. Confirmed at once where the firm lets OneJur plan alone (create_lawsuits);
 -- otherwise, or where the plan left something to check, the line lawsuits.plan_check waits for the firm. On the case's
@@ -42,9 +43,21 @@ begin
            (x ->> 'claimCents')::bigint, (n - 1)::smallint
     from jsonb_array_elements(coalesce(l -> 'claimants', '[]'::jsonb)) with ordinality as t (x, n)
     where exists (select 1 from cases.parties p where p.id = (x ->> 'partyId')::uuid and p.case_id = c.id);
-    insert into lawsuits.lawyers (lawsuit_id, org_id, user_id, position)
-    select v_id, c.org_id, s.user_id, (row_number() over (order by s.chosen_at) - 1)::smallint
-    from core.firm_signers s where s.org_id = c.org_id;
+    -- Who signs, as the rule of the five causes per state named them (TB-020a); a plan of before it, every signer.
+    if l ? 'signers' then
+      insert into lawsuits.lawyers (lawsuit_id, org_id, user_id, position)
+      select v_id, c.org_id, x.id::uuid, (x.n - 1)::smallint
+      from jsonb_array_elements_text(l -> 'signers') with ordinality as x (id, n)
+      where exists (select 1 from core.firm_signers s where s.org_id = c.org_id and s.user_id = x.id::uuid);
+      if l ->> 'signerKind' = 'occasional' then
+        perform private.record_event('case', c.id::text, c.org_id, 'case.signer_occasional',
+          jsonb_build_object('lawsuit', v_id, 'court', l ->> 'court', 'count', (l ->> 'signerCount')::int));
+      end if;
+    else
+      insert into lawsuits.lawyers (lawsuit_id, org_id, user_id, position)
+      select v_id, c.org_id, s.user_id, (row_number() over (order by s.chosen_at) - 1)::smallint
+      from core.firm_signers s where s.org_id = c.org_id;
+    end if;
     if not v_auto or jsonb_array_length(coalesce(l -> 'toCheck', '[]'::jsonb)) > 0 then
       v_check := true;
       perform private.attention_open('lawsuits.plan_check', c.org_id, 'lawsuit', v_id::text, c.id);

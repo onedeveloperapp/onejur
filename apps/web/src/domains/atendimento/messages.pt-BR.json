@@ -634,5 +634,7 @@
   "notice.hearing_outcome.outro": "A audiência do seu processo aconteceu. O escritório avisa você do próximo passo.",
   "notices.kind.notice.hearing": "Audiência marcada",
   "notices.kind.notice.hearing_soon": "Lembrete da audiência",
-  "notices.kind.notice.hearing_outcome": "Resultado da audiência"
+  "notices.kind.notice.hearing_outcome": "Resultado da audiência",
+  "notice.filed": "A sua ação foi protocolada no {court} com o número {number}. O escritório avisa você de cada passo.",
+  "notices.kind.notice.filed": "Ação protocolada"
 }

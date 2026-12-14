@@ -8,7 +8,7 @@ import { blankPaper, writeOnPaper, type KeptPaper, type PaperMeasure } from "@on
 import { measureFile } from "@onejur/documents/measure";
 import { STAMP_BAND, stampVerification } from "@onejur/documents/stamp";
 import { paperFromModel, powerOfAttorney, type Attorney, type Grantor } from "@onejur/rules/papeis";
-import { planCase, type CaseClaimant, type Comarca, type StateCourt } from "@onejur/rules/processo";
+import { assignSigners, planCase, type CaseClaimant, type Comarca, type StateCourt } from "@onejur/rules/processo";
 import { type Envelope, SignatureAuthError, SignatureUnavailableError } from "@onejur/signatures/types";
 import type { TransactionSql } from "postgres";
 import { runForJob } from "../../../infra/ai.ts";
@@ -100,9 +100,10 @@ export const handlers: Record<string, Handler> = {
       courts: target.courts,
       comarcas: target.comarcas,
     });
+    const signed = assignSigners(plan, target.courts, target.signers);
     return async (tx) => {
       const [saved] = await tx<{ n: number }[]>`
-        select worker.lawsuit_plan_save(${job.key}::uuid, ${tx.json(plan as never)}::jsonb) as n`;
+        select worker.lawsuit_plan_save(${job.key}::uuid, ${tx.json(signed as never)}::jsonb) as n`;
       log("lawsuit_planned", { case: job.key, lawsuits: saved?.n ?? 0, rule: plan.rule });
     };
   },
@@ -426,7 +427,7 @@ interface PlanTarget {
   ceiling: number | string;
   courts: StateCourt[];
   comarcas: Comarca[];
-  signers: string[];
+  signers: { id: string; ufs: string[]; causes: Record<string, number> }[];
 }
 
 /** What the worker issues a paper from (worker.paper_target). */

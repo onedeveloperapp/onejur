@@ -167,3 +167,22 @@ export const setSessionOral = action(
     return { session: input.session, oral: input.oral };
   },
 );
+
+export const requestPackage = action(z.object({ lawsuit: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ id: string }[]>`select api.package_request(${input.lawsuit}::uuid) as id`;
+  return { id: row?.id ?? "" };
+});
+
+export const saveReceipt = action(
+  z.object({
+    lawsuit: z.uuid(),
+    number: text(30),
+    day: z.iso.date(),
+    before: z.boolean(),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.filing_receipt(${input.lawsuit}::uuid, ${input.number}, ${input.day}::date, null, ${input.before}) as id`;
+    return { id: row?.id ?? "" };
+  },
+);

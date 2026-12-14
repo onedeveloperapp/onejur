@@ -179,6 +179,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('lawsuits.hearing_result', array['person'], 'Disse o que uma audiência deu, ou que foi cancelada.'),
   ('lawsuits.session_saved', array['person'], 'Registrou uma sessão de julgamento.'),
   ('lawsuits.session_oral', array['person'], 'Disse se fez a inscrição para sustentação oral numa sessão.'),
+  ('filing.package_requested', array['person'], 'Pediu o pacote de protocolo de um processo.'),
+  ('filing.receipt', array['person'], 'Guardou o recibo do protocolo de um processo.'),
   ('lawsuits.piece_requested', array['person'], 'Pediu ao OneJur que escrevesse a peça de um processo.'),
   ('lawsuits.piece_revised', array['person'], 'Pediu ao OneJur uma nova versão de uma peça, dizendo o que mudar.'),
   ('lawsuits.piece_saved', array['person'], 'Escreveu uma versão de uma peça.'),

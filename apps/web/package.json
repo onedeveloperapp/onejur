@@ -16,6 +16,7 @@
     "@onejur/billing": "0.1.0",
     "@onejur/connectors": "0.1.0",
     "@onejur/content": "0.1.0",
+    "@onejur/courts": "0.1.0",
     "@onejur/design-tokens": "0.1.0",
     "@onejur/documents": "0.1.0",
     "@onejur/email": "0.1.0",

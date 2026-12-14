@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   ageOn,
+  assignSigners,
   cityKey,
   decideForum,
   districtKey,
@@ -188,4 +189,38 @@ test("a case's plan: the forum at home, the state court, the comarca by the cour
     comarcas,
   });
   assert.deepEqual([homeless.lawsuits[0]!.court, homeless.lawsuits[0]!.toCheck], [null, ["domicile_unknown"]]);
+});
+
+test("who signs each lawsuit of a plan: the registered in the state, else who still fits the five causes", () => {
+  const lawsuit = (court: string) => ({
+    kind: "juizado" as const,
+    court,
+    comarca: null,
+    forum: null,
+    claimants: [],
+    toCheck: [],
+  });
+  const plan = {
+    lawsuits: [lawsuit("TJGO"), lawsuit("TJSP"), lawsuit("TJSP")],
+    family: "single" as const,
+    ceilingCents: 1,
+    rule: "processo-planejado-v1" as const,
+  };
+  const courts = [
+    { acronym: "TJGO", uf: "GO" },
+    { acronym: "TJSP", uf: "SP" },
+  ];
+  const signed = assignSigners(plan, courts, [
+    { id: "ana", ufs: ["GO"], causes: { SP: 4 } },
+    { id: "bia", ufs: ["GO"], causes: { SP: 5 } },
+  ]);
+  assert.deepEqual(signed.lawsuits[0]?.signers, ["ana", "bia"]);
+  assert.equal(signed.lawsuits[0]?.signerKind, "registered");
+  // Ana has four causes in SP: the first lawsuit there is her fifth, the second would be her sixth and nobody fits.
+  assert.deepEqual(
+    [signed.lawsuits[1]?.signers, signed.lawsuits[1]?.signerKind, signed.lawsuits[1]?.signerCount],
+    [["ana"], "occasional", 5],
+  );
+  assert.deepEqual([signed.lawsuits[2]?.signers, signed.lawsuits[2]?.signerKind], [[], "none"]);
+  assert.deepEqual(signed.lawsuits[2]?.toCheck, ["no_signer"]);
 });

@@ -3487,3 +3487,26 @@ Falta de TB-055: a agenda Google, que espera o projeto Google publicado (TB-A08)
 pedido do resultado pelo WhatsApp (TB-053), que esperam os modelos da Meta.
 
 Testes: pgTAP `lawsuits/audiencias.sql` (18) e a suíte inteira (2.905).
+
+## F6, o pacote de protocolo e quem assina pelo estado (0096), 2026-12-14
+
+- **Quem assina** (TB-020a, pronto 2): o plano do processo nomeia, por processo, os inscritos na OAB do estado do
+  tribunal; sem nenhum, o primeiro que ainda cabe nas 5 causas do ano naquele estado (contando as protocoladas no ano,
+  as planejadas de casos vivos e as do mesmo plano), dito na linha do tempo; sem ninguém que caiba, o processo espera
+  "falta quem assina" (`assignSigners`, `@onejur/rules/processo`).
+- **Pacote** (TB-072): o esquema `filing`; `filing.build_package` na raia `render` monta, do sistema do tribunal, a
+  petição emitida, as procurações assinadas e os documentos aceitos de quem pede, na ordem e com os nomes de
+  `planFiling`, uma foto virando PDF e um PDF cortado pelo limite do sistema (`@onejur/documents/pdf-split`, só
+  pdf-lib: o trabalhador é um pacote só, sem módulo nativo; recomprimir imagens espera um serviço do servidor). O
+  OneJur pede o pacote quando a petição sai, onde o escritório deixa (`request_package`).
+- **O que segura** (TB-073): uma regra só (`@onejur/rules/protocolo`, `protocolo-segura-v1`), lida pelo trabalhador
+  (`filing.package_check`) e guardada com a versão, relida de hora em hora; um pacote que pode estar no tribunal nunca é
+  dito pronto nem montado de novo; um processo que mudou monta o pacote de novo. Pronto, espera o advogado do processo.
+- **Recibo** (TB-079, TB-021, TB-022): o número conferido pelos dígitos e pelo tribunal, o dia nunca adiante (antes do
+  caso só quando o advogado diz); o processo fica protocolado, o caso vai ao tribunal e o cliente é avisado pelo motor
+  dos avisos (pronto 6).
+- **Tela**: a parte "Protocolo" do cartão do caso, com o que segura o pacote em palavras simples, os arquivos na ordem
+  e o recibo.
+
+Testes: pgTAP `lawsuits/pacote.sql` (17), as regras (`protocolo.test.ts`, `processo.test.ts`), `pdf-split.test.ts` e a
+suíte inteira (2.922).

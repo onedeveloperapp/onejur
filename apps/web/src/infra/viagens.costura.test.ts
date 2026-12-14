@@ -2150,6 +2150,25 @@ const CALLS: Record<string, Call> = {
     kind: "action",
     run: (d) => settle(fn(d, "tribunais.setSessionOral")({ session: randomUUID(), oral: "registered" })),
   },
+  "tribunais.requestPackage": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.requestPackage")({ lawsuit: randomUUID() })),
+  },
+  "tribunais.saveReceipt": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "tribunais.saveReceipt",
+        )({
+          lawsuit: randomUUID(),
+          number: "0000001-88.2099.8.09.0001",
+          day: "2099-03-02",
+          before: false,
+        }),
+      ),
+  },
   "tribunais.tribunaisWords": none("tribunais.tribunaisWords", "publications.title"),
   "tribunais.tribunaisHas": none("tribunais.tribunaisHas", "category.prazo"),
   "tribunais.tribunaisRefusal": none("tribunais.tribunaisRefusal", "not_allowed"),
