@@ -1,6 +1,7 @@
 // The courts' handlers, by kind (docs/PLANO.md 4.5). Declared in kinds.ts.
 import { PermanentError, type Handler } from "../../../infra/worker/types.ts";
 import { amountHandler, indicesHandler, pathsHandler } from "./amounts.ts";
+import { briefHandler } from "./brief.ts";
 import { calendarHandler } from "./calendar.ts";
 import { captureHandler } from "./capture.ts";
 import { countHandler } from "./counting.ts";
@@ -31,6 +32,7 @@ export const handlers: Record<string, Handler> = {
   "filing.wait_reminder": waitReminder,
   "lawsuits.djen_probe": probeHandler,
   "lawsuits.read_course": courseHandler,
+  "lawsuits.hearing_brief": briefHandler,
   "ref.indices_fetch": indicesHandler,
   "lawsuits.amount_due": amountHandler,
   "lawsuits.judgment_paths": pathsHandler,

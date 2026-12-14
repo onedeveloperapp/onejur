@@ -80,7 +80,10 @@ begin
                              (select c.name from lawsuits.hearing_contacts c where c.id = h.attendee_contact)),
         'attendee_user', h.attendee_user, 'attendee_contact', h.attendee_contact,
         'result', h.result, 'result_note', h.result_note, 'settlement_cents', h.settlement_cents,
-        'settlement_due_on', h.settlement_due_on, 'cancel_reason', h.cancel_reason)
+        'settlement_due_on', h.settlement_due_on, 'cancel_reason', h.cancel_reason,
+        -- The guide OneJur wrote for who goes (TB-051), for this day and hour.
+        'brief', (select jsonb_build_object('state', b.state, 'output', b.output, 'written_at', b.written_at)
+                  from lawsuits.hearing_briefs b where b.hearing_id = h.id and b.for_starts_at = h.starts_at))
         order by h.status <> 'scheduled', h.starts_at)
       from lawsuits.hearings h where h.org_id = firm and h.case_id = p_case), '[]'::jsonb),
     'sessions', coalesce((select jsonb_agg(jsonb_build_object(

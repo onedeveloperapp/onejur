@@ -22,6 +22,7 @@ O domínio é tudo o que vem depois de a ação existir: a referência dos tribu
 - 2026-12-14, 0104: a vigia do DJEN (TB-015, sem o cartão do operador, que vem com TB-109), o histórico pelo número sob pedido (TB-030, pela recomendação da D31) e o número do protocolo perdido no DJEN (TB-086).
 - 2026-12-14, 0105: o andamento pelo número (TB-061: o Projudi do TJGO à noite, o agregador esperando a D32, o tribunal de teste fora da produção), os movimentos vistos e a leitura que chama alguém.
 - 2026-12-14, 0106: os índices do Banco Central, o valor devido com o próximo passo (TB-067) e os caminhos depois da decisão com o recomendado e a decisão do advogado (TB-068, sem a ciência do cliente no link).
+- 2026-12-14, 0107: os consoles do operador `/admin/tribunais` e `/admin/calendario` (TB-108, TB-109 sem as políticas da triagem e o raio-x, TB-015a) e o guia da audiência (TB-051 sem o WhatsApp).
 
 ## 1.1 Referência dos tribunais (dados da plataforma, escritos só pelo operador)
 

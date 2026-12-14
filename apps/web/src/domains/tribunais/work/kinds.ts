@@ -251,4 +251,14 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [10, 60],
   },
+  {
+    // The guide of a hearing for who goes (parity TB-051), two business days before it (I); the tick asks again.
+    kind: "lawsuits.hearing_brief",
+    lane: "ai-background",
+    trigger: "I",
+    reconciler: "worker.reconcile_hearing_brief",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [300, 1800],
+  },
 ];

@@ -6,7 +6,7 @@ import { CalendarAuthError, CalendarUnavailableError } from "@onejur/calendar/ty
 import { certificateFacts } from "@onejur/psc/certificate";
 import { challengeOf, newState, newVerifier } from "@onejur/psc/pkce";
 import { PscError } from "@onejur/psc/types";
-import { action, refusalCode } from "../../infra/action.ts";
+import { action, operatorAction, refusalCode } from "../../infra/action.ts";
 import { calendarProvider } from "../../infra/calendar.ts";
 import { serverCustody } from "../../infra/custody.ts";
 import { asServer, DatabaseRefusal } from "../../infra/db.ts";
@@ -635,3 +635,62 @@ export const decidePath = action(
     return { path: input.path };
   },
 );
+
+// ---------- The courts' console, for the operator (parity TB-108, TB-109) ----------
+
+const courtAcronym = z.string().regex(/^[A-Z]{2,8}$/u);
+
+/** Writes a day of a court's forensic calendar; the same day, kind and label again only says who wrote it last. */
+export const saveCalendarDay = operatorAction(
+  z.object({
+    court: courtAcronym,
+    day: z.iso.date(),
+    kind: z.enum(["closed", "partial", "suspended"]),
+    label: text(200),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select admin.calendar_day_save(${input.court}, ${input.day}::date, ${input.kind}, ${input.label}) as id`;
+    return { id: row?.id ?? null };
+  },
+);
+
+/** Takes a day out of a court's forensic calendar. */
+export const removeCalendarDay = operatorAction(z.object({ id: z.uuid() }), async (input, { tx }) => {
+  await tx`select admin.calendar_day_remove(${input.id}::uuid)`;
+  return { id: input.id };
+});
+
+/** Says a court's calendar of a year was checked today against the court's own act, at its https address. */
+export const checkCalendarYear = operatorAction(
+  z.object({ court: courtAcronym, year: z.number().int(), sourceUrl: text(600), note: text(1000) }),
+  async (input, { tx }) => {
+    await tx`
+      select admin.calendar_year_check(${input.court}, ${input.year}::int, ${input.sourceUrl}, ${input.note || null})`;
+    return { court: input.court, year: input.year };
+  },
+);
+
+/** Sets the ways OneJur files on a court's screen, with the court's written rule and the day it was read. */
+export const saveScreenSystem = operatorAction(
+  z.object({
+    key: z.string().regex(/^[a-z]+-[a-z]{4,5}$/u),
+    ways: z.array(z.enum(["browser", "extension"])).max(2),
+    ruleNote: text(2000),
+    ruleReadOn: z.iso.date().nullable(),
+    asksContact: z.boolean(),
+  }),
+  async (input, { tx }) => {
+    const ways = [...new Set(input.ways)];
+    await tx`
+      select admin.screen_system_save(${input.key}, ${ways}::text[], ${input.ruleNote || null},
+                                      ${input.ruleReadOn}::date, ${input.asksContact})`;
+    return { key: input.key, ways };
+  },
+);
+
+/** Retires a path OneJur learned at a system: the next filing there learns it again. */
+export const retireScreenMap = operatorAction(z.object({ map: z.uuid() }), async (input, { tx }) => {
+  await tx`select admin.screen_map_retire(${input.map}::uuid)`;
+  return { map: input.map };
+});

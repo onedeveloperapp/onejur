@@ -184,3 +184,5 @@ insert into ref.settings (key, value) values ('court_tracking', '"on"'::jsonb) o
 insert into ref.settings (key, value) values ('court_aggregator', '"none"'::jsonb) on conflict (key) do nothing;
 insert into ref.settings (key, value) values ('course_days', '7'::jsonb) on conflict (key) do nothing;
 insert into ref.settings (key, value) values ('course_retries', '3'::jsonb) on conflict (key) do nothing;
+-- The DJEN capture's health in the operator's console (parity TB-015a): a registration not read for these hours is late.
+insert into ref.settings (key, value) values ('djen_late_hours', '24'::jsonb) on conflict (key) do nothing;

@@ -884,5 +884,10 @@
   "job.lawsuits.read_course": "Ler no tribunal o andamento de um processo",
   "job.ref.indices_fetch": "Ler o IPCA e a Selic do Banco Central",
   "job.lawsuits.amount_due": "Atualizar o valor de uma condenação",
-  "job.lawsuits.judgment_paths": "Mostrar os caminhos depois de uma decisão"
+  "job.lawsuits.judgment_paths": "Mostrar os caminhos depois de uma decisão",
+  "console.courts": "Tribunais",
+  "console.calendar": "Calendário forense",
+  "overview.go.courts": "O DJEN vigiado, os sistemas de cada tribunal e as telas onde o {brand} protocola.",
+  "overview.go.calendar": "Os dias sem expediente ou com prazos suspensos de cada tribunal, ano a ano.",
+  "job.lawsuits.hearing_brief": "Escrever o guia de uma audiência"
 }

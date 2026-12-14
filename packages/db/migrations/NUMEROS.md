@@ -110,3 +110,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0104 | onejur | o djen vigiado e lido pelo numero | 2026-12-14 |
 | 0105 | onejur | o andamento de cada processo | 2026-12-14 |
 | 0106 | onejur | o valor devido e os caminhos da decisao | 2026-12-14 |
+| 0107 | onejur | o guia da audiencia | 2026-12-14 |

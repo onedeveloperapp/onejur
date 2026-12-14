@@ -1,6 +1,6 @@
 // What the screens of the publications and the deadlines read (parity TB-031, TB-032, TB-046), each in one read: the
 // rows api shapes, never a table (a publication's whole text and OneJur's reading reach a screen only as api cuts them).
-import { asServer, read, type Claims, type Viewer } from "../../infra/db.ts";
+import { asServer, operatorRead, read, type Claims, type Viewer } from "../../infra/db.ts";
 import { filingSheetOf, type FilingSheetData } from "./views/filing-sheet.ts";
 
 export type PublicationCategory = "prazo" | "audiencia" | "decisao" | "pagamento" | "ciencia" | "outro";
@@ -122,7 +122,18 @@ export interface DeadlineAct {
   kinds: string[];
 }
 
+export interface HearingBrief {
+  resumo?: string;
+  pontos_fortes?: { ponto: string; prova: string }[];
+  alegacoes_da_re?: { alegacao: string; resposta: string; prova: string }[];
+  perguntas_ao_cliente?: { pergunta: string; resposta_pelo_caso: string }[];
+  perguntas_do_advogado?: string[];
+  pontos_de_atencao?: { ponto: string; como_tratar: string }[];
+  acordo?: string;
+}
+
 export interface HearingRow {
+  brief: { state: "written" | "failed"; output: HearingBrief | null; written_at: string } | null;
   id: string;
   lawsuit_id: string;
   kind: "conciliacao" | "instrucao" | "una" | "outra";
@@ -444,4 +455,127 @@ export async function readPackageSheet(claims: Claims, packageId: string): Promi
     (tx) => [tx<{ v: unknown }[]>`select api.package_sheet(${packageId}::uuid) as v`] as const,
   );
   return filingSheetOf(results[0][0]?.v ?? null);
+}
+
+// ---------- The courts' console of the operator (parity TB-108, TB-109, TB-015a) ----------
+
+export type CourtSystemName = "projudi" | "eproc" | "pje" | "esaj" | "outro";
+export type ScreenWay = "browser" | "extension";
+
+/** A year of a court's forensic calendar: when it was checked against the court's act, and how many days it holds. */
+export interface ConsoleCalendarYear {
+  year: number;
+  checked_on: string | null;
+  days: number;
+}
+
+/** A state court as the console reads it: its calendar years, its systems, the DJEN's last look and its signals. */
+export interface ConsoleCourt {
+  court: string;
+  uf: string;
+  years: ConsoleCalendarYear[];
+  systems: { kind: "juizado" | "comum"; system: CourtSystemName; confirmed: boolean }[];
+  probe: {
+    at: string;
+    ok: boolean;
+    ms: number | null;
+    items: number | null;
+    without_text: number | null;
+    systems: Record<string, Record<string, number>>;
+    failure: string | null;
+  } | null;
+  /** The links of a kind that point mostly to another system than the one configured. */
+  signals: { kind: string; seen: string; configured: string }[];
+}
+
+export interface ConsoleScreenMap {
+  id: string;
+  version: number;
+  status: "learning" | "trusted" | "retired";
+  steps: number;
+  learned_at: string;
+  trusted_at: string | null;
+}
+
+/** A court screen OneJur files on, with the ways it allows, the rule read and the paths it learned there. */
+export interface ConsoleScreen {
+  key: string;
+  court: string;
+  system: CourtSystemName;
+  name: string;
+  host: string;
+  login_kind: "password_app" | "password_email" | "certificate";
+  ways: ScreenWay[];
+  asks_contact: boolean;
+  rule_note: string | null;
+  rule_read_on: string | null;
+  maps: ConsoleScreenMap[];
+}
+
+/** The whole console, in counts where it reads the firms (never a firm's content). */
+export interface CourtsConsole {
+  courts: ConsoleCourt[];
+  screens: ConsoleScreen[];
+  watch: { looks_day: number; failed_day: number; down: boolean };
+  capture: {
+    registrations: number;
+    never_read: number;
+    late: number;
+    failing: Record<string, number>;
+    oldest: string | null;
+    publications_day: number;
+  };
+  course: { lawsuits: number; read_week: number; failing: number; no_source: number };
+}
+
+export type CalendarDayKind = "closed" | "partial" | "suspended";
+
+export interface CalendarDayRow {
+  id: string;
+  day: string;
+  kind: CalendarDayKind;
+  label: string;
+  comarcas: string[];
+}
+
+/** A court's calendar in a year: the year's check (null before it was checked) and its days. */
+export interface CourtCalendar {
+  year: { checked_on: string | null; source_url: string | null; note: string | null } | null;
+  days: CalendarDayRow[];
+}
+
+/** The courts' console, for the operator; a person of a firm is refused by admin. */
+export async function readCourtsConsole(claims: Claims): Promise<{ viewer: Viewer; console: CourtsConsole | null }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) => [tx<{ v: CourtsConsole | null }[]>`select admin.courts_console() as v`] as const,
+  );
+  return { viewer, console: results[0][0]?.v ?? null };
+}
+
+/**
+ * A court's calendar in a year, for the operator, with the state courts and their years for the page's choice, in one
+ * transaction.
+ */
+export async function readCalendarDays(
+  claims: Claims,
+  court: string,
+  year: number,
+): Promise<{
+  viewer: Viewer;
+  calendar: CourtCalendar | null;
+  courts: Pick<ConsoleCourt, "court" | "uf" | "years">[];
+}> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) =>
+      [
+        tx<{ v: CourtCalendar | null }[]>`select admin.calendar_days(${court}, ${year}::int) as v`,
+        tx<{ v: Pick<ConsoleCourt, "court" | "uf" | "years">[] | null }[]>`
+          select jsonb_agg(jsonb_build_object('court', c ->> 'court', 'uf', c ->> 'uf', 'years', c -> 'years')
+                           order by c ->> 'court') as v
+          from jsonb_array_elements(admin.courts_console() -> 'courts') c`,
+      ] as const,
+  );
+  return { viewer, calendar: results[0][0]?.v ?? null, courts: results[1][0]?.v ?? [] };
 }

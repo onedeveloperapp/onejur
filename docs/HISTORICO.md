@@ -3713,3 +3713,21 @@ Testes: pgTAP `lawsuits/andamento.sql` (12).
   cliente.
 
 Testes: pgTAP `lawsuits/valor.sql` (10) e a recomendação em `paths-update.test.ts`.
+
+## F6, os consoles dos tribunais e o guia da audiência (0107), 2026-12-14
+
+- **Os consoles do operador** (TB-108, TB-109, TB-015a): `/admin/tribunais` mostra a vigia do DJEN (as olhadas e as
+  falhas do dia, se está fora), a saúde da captura dos escritórios só em números (inscrições, nunca lidas, atrasadas
+  além de `djen_late_hours`, falhas por código, a leitura mais velha, as publicações do dia), as leituras de andamento,
+  cada tribunal estadual com a última olhada e o sinal de links que apontam para outro sistema, e as telas dos
+  tribunais com as formas e a regra lida, e os caminhos aprendidos, que o operador retira; `/admin/calendario` escreve e
+  tira os dias do calendário forense de um tribunal e ano e marca o ano como conferido com a fonte. Funções do esquema
+  `admin`, só do operador com o segundo fator, auditadas; nunca o conteúdo de um escritório (D43).
+- **O guia da audiência** (TB-051): dois dias úteis antes, às 8h de Brasília, `lawsuits.hearing_brief` (raia
+  `ai-background`) escreve com a tarefa `audiencia.preparo` o guia de quem vai, a partir do que o caso tem (a audiência,
+  quem pede e quanto, o relato em ordem, os documentos aceitos, a peça); guardado para o dia e a hora da audiência (de
+  novo se ela muda), tocado no sino de quem vai e dos advogados, aberto no cartão do tribunal do caso, dito como do
+  OneJur, que pode errar. O WhatsApp a quem vai espera o app da Meta (TB-A14); o piso do escritório e os números da
+  unidade vêm com os seus domínios.
+
+Testes: pgTAP `ops/console_dos_tribunais.sql` (11) e `lawsuits/guia.sql` (8).

@@ -29,6 +29,8 @@ const CONSOLES = [
   { href: "/admin/cobranca", name: "console.billing", line: "overview.go.billing" },
   { href: "/admin/modulos", name: "console.modules", line: "overview.go.modules" },
   { href: "/admin/ia", name: "console.ai", line: "overview.go.ai" },
+  { href: "/admin/tribunais", name: "console.courts", line: "overview.go.courts" },
+  { href: "/admin/calendario", name: "console.calendar", line: "overview.go.calendar" },
   { href: "/admin/avisos", name: "console.announcements", line: "overview.go.announcements" },
   { href: "/admin/conteudo", name: "console.content", line: "overview.go.content" },
   { href: "/admin/termos", name: "console.terms", line: "overview.go.terms" },

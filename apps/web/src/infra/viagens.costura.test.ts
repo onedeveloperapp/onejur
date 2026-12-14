@@ -2352,6 +2352,63 @@ const CALLS: Record<string, Call> = {
         settle(fn(d, "tribunais.finishGoogleCalendar")({ code: "consentiu", state: "estado-que-nao-existe" })),
       ),
   },
+  // The courts' console: a person of a firm is refused by admin inside the operator's one transaction, and the
+  // operator's acts refuse anyone else.
+  "tribunais.readCourtsConsole": { kind: "loader", run: (d, who) => settle(fn(d, "tribunais.readCourtsConsole")(who)) },
+  "tribunais.readCalendarDays": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "tribunais.readCalendarDays")(who, "TJGO", 2099)),
+  },
+  "tribunais.saveCalendarDay": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(
+        d,
+        "tribunais.saveCalendarDay",
+      )({ court: "TJGO", day: "2099-03-24", kind: "closed", label: "Dia de teste" });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "tribunais.removeCalendarDay": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "tribunais.removeCalendarDay")({ id: randomUUID() });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "tribunais.checkCalendarYear": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(
+        d,
+        "tribunais.checkCalendarYear",
+      )({ court: "TJGO", year: 2099, sourceUrl: "https://www.tjgo.jus.br/", note: "" });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "tribunais.saveScreenSystem": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(
+        d,
+        "tribunais.saveScreenSystem",
+      )({
+        key: "projudi-tjgo",
+        ways: ["extension"],
+        ruleNote: "Uma regra lida",
+        ruleReadOn: "2099-03-24",
+        asksContact: false,
+      });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "tribunais.retireScreenMap": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "tribunais.retireScreenMap")({ map: randomUUID() });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
   "tribunais.tribunaisWords": none("tribunais.tribunaisWords", "publications.title"),
   "tribunais.tribunaisHas": none("tribunais.tribunaisHas", "category.prazo"),
   "tribunais.tribunaisRefusal": none("tribunais.tribunaisRefusal", "not_allowed"),

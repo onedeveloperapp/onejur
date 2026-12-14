@@ -233,6 +233,7 @@ function Hearing({
           {t("hearing.cancelled", { reason: h.cancel_reason ?? "" })}
         </span>
       ) : null}
+      {h.status === "scheduled" && h.brief ? <Brief brief={h.brief} /> : null}
       {writes && h.status === "scheduled" ? (
         <>
           <HearingActs caseId={caseId} hearing={h.id} past={h.past} team={team} contacts={contacts} words={words} />
@@ -256,6 +257,52 @@ function Hearing({
         </>
       ) : null}
     </li>
+  );
+}
+
+/** The guide OneJur wrote for who goes to a hearing (TB-051), opened on request, said as OneJur's, which may err. */
+function Brief({ brief }: { brief: NonNullable<HearingRow["brief"]> }) {
+  if (brief.state === "failed" || !brief.output) {
+    return <span className="text-text-secondary-dark text-xs">{k("brief.failed")}</span>;
+  }
+  const b = brief.output;
+  const list = (title: string, items: string[]) =>
+    items.length > 0 ? (
+      <section className="flex flex-col gap-1">
+        <h4 className="text-text-primary m-0 text-sm font-semibold">{title}</h4>
+        <ul className="text-text-secondary-dark m-0 flex list-disc flex-col gap-1 pl-5">
+          {items.map((item, index) => (
+            <li key={index}>{item}</li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
+  return (
+    <details className="text-sm">
+      <summary className="text-primary cursor-pointer font-semibold">{k("brief.title")}</summary>
+      <div className="mt-2 flex flex-col gap-3">
+        {b.resumo ? <p className="text-text-primary m-0">{b.resumo}</p> : null}
+        {list(
+          k("brief.strong"),
+          (b.pontos_fortes ?? []).map((p) => `${p.ponto} (${p.prova})`),
+        )}
+        {list(
+          k("brief.defences"),
+          (b.alegacoes_da_re ?? []).map((a) => `${a.alegacao}: ${a.resposta} (${a.prova})`),
+        )}
+        {list(
+          k("brief.client"),
+          (b.perguntas_ao_cliente ?? []).map((q) => `${q.pergunta} ${q.resposta_pelo_caso}`),
+        )}
+        {list(k("brief.lawyer"), b.perguntas_do_advogado ?? [])}
+        {list(
+          k("brief.attention"),
+          (b.pontos_de_atencao ?? []).map((p) => `${p.ponto}: ${p.como_tratar}`),
+        )}
+        {b.acordo ? list(k("brief.settlement"), [b.acordo]) : null}
+        <span className="text-text-muted text-xs">{k("brief.may_err")}</span>
+      </div>
+    </details>
   );
 }
 
