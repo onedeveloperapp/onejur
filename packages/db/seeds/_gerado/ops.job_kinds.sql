@@ -91,7 +91,10 @@ insert into ops.job_kinds (kind, lane, trigger, reconciler, source, module_key, 
   ('ops.retention', 'maintenance', 'P', null, null, null, 300, 3, '{600,3600}', null),
   ('ops.storage_remove', 'maintenance', 'E', 'worker.reconcile_storage_remove()'::regprocedure, null, null, 60, 6, '{60,300,900,3600}', null),
   ('ops.support_visit_lapse', 'maintenance', 'I', 'worker.reconcile_support_visit_lapse()'::regprocedure, null, null, 30, 5, '{60,300,900}', null),
-  ('ref.indices_fetch', 'external', 'P', null, 'bcb', null, 120, 3, '{600,3600}', null)
+  ('ops.work_rollup', 'maintenance', 'P', null, null, null, 120, 3, '{300,1800}', null),
+  ('ref.indices_fetch', 'external', 'P', null, 'bcb', null, 120, 3, '{600,3600}', null),
+  ('work.morning_email', 'send', 'P', null, null, null, 600, 3, '{120,300}', null),
+  ('work.night_summary', 'ai-interactive', 'E', 'worker.reconcile_night_summary()'::regprocedure, null, null, 120, 2, '{10}', null)
 on conflict (kind) do update set lane = excluded.lane, trigger = excluded.trigger, reconciler = excluded.reconciler,
   source = excluded.source, module_key = excluded.module_key,
   lease_seconds = excluded.lease_seconds, max_attempts = excluded.max_attempts,
@@ -108,5 +111,7 @@ insert into ops.schedules (kind, cadence) values
   ('ops.partitions', interval '1 day'),
   ('ops.reconcile', interval '1 hour'),
   ('ops.retention', interval '1 day'),
-  ('ref.indices_fetch', interval '1 day')
+  ('ops.work_rollup', interval '1 hour'),
+  ('ref.indices_fetch', interval '1 day'),
+  ('work.morning_email', interval '15 minutes')
 on conflict (kind) do update set cadence = excluded.cadence;

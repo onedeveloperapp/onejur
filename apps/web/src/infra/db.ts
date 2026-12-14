@@ -27,6 +27,8 @@ export interface Viewer {
   /** An operator of the platform, who belongs to no firm on purpose (code no_firm). */
   operator: boolean | null;
   waiting: number | null;
+  /** How many of the waiting are past their time: the bell turns red (TR-012). */
+  waiting_late: number | null;
   /**
    * A support visit (parity OP-017): the operator's session reading as this person, in a transaction Postgres keeps
    * read only. Derived by my_viewer from the database on each request, never from a cookie.

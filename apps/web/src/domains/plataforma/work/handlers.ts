@@ -79,6 +79,7 @@ export const handlers: Record<string, Handler> = {
         subject: rendered.subject,
         html,
         text,
+        ...(rendered.headers ? { headers: rendered.headers } : {}),
         tags: [{ name: "kind", value: notice.kind.replace(TAG_VALUE, "_") }],
         idempotencyKey: noticeKey(notice),
       },

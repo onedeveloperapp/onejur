@@ -19,6 +19,7 @@ export {
   type SpendDay,
 } from "./ai-console.ts";
 export {
+  decideApproval,
   discardModuleVersion,
   draftModuleVersion,
   holdDecision,
@@ -53,6 +54,9 @@ export {
   type PromptLabel,
 } from "./module-versions.ts";
 export {
+  readApprovals,
+  type ApprovalItem,
+  type ApprovalsPage,
   readAiConsole,
   readAiTask,
   readDocumentRead,

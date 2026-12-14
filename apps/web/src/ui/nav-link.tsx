@@ -27,7 +27,9 @@ export function NavLink({
   // The page under an overlay is the last address that was not one (React's "adjusting state when a prop changes").
   const [page, setPage] = useState(overlay ? null : path);
   if (!overlay && page !== path) setPage(path);
-  const active = page !== null && (exact ? page === href : within(page, href));
+  // A link may open its page in a way of its own (the Agenda's month, `?modo=mes`): the mark follows the page.
+  const target = href.split("?")[0] ?? href;
+  const active = page !== null && (exact ? page === target : within(page, target));
   return (
     <Link
       href={href}

@@ -105,6 +105,8 @@ export const saveHearing = action(
     mode: z.enum(["presencial", "videoconferencia", "hibrida"]),
     place: text(300),
     link: text(500),
+    /** A new hearing the publication of its lawsuit marked (the Agenda's list of what owes one, TR-043). */
+    publication: z.uuid().nullable().optional(),
   }),
   async (input, { tx }) => {
     const payload = {
@@ -114,6 +116,7 @@ export const saveHearing = action(
       mode: input.mode,
       place: input.place,
       link: input.link,
+      publication: input.publication ?? null,
     };
     const [row] = await tx<{ id: string }[]>`
       select api.hearing_save(${input.lawsuit}::uuid, ${input.hearing}::uuid, ${tx.json(payload)}::jsonb) as id`;

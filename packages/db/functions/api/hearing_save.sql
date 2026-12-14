@@ -1,7 +1,8 @@
 -- A person registers or changes a hearing of a lawsuit (parity TB-049): the kind, the day and hour in the court's zone
 -- (another zone where the comarca keeps one), presencial, by video or both, with the place or the link. With nobody
--- chosen, the lawsuit's first lawyer goes, as OneJur's choice. A held or cancelled hearing is not changed here.
--- Returns the hearing.
+-- chosen, the lawsuit's first lawyer goes, as OneJur's choice. A held or cancelled hearing is not changed here. A new
+-- hearing may be the one a publication of its lawsuit marked (the Agenda's list of what owes a hearing, TR-043): it
+-- keeps the publication, which then owes nothing more. Returns the hearing.
 create or replace function api.hearing_save(p_lawsuit uuid, p_hearing uuid, p_input jsonb) returns uuid
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -16,6 +17,7 @@ declare
   v_place text := nullif(btrim(coalesce(p_input ->> 'place', '')), '');
   v_link text := nullif(btrim(coalesce(p_input ->> 'link', '')), '');
   v_lawyer uuid;
+  v_pub uuid := nullif(p_input ->> 'publication', '')::uuid;
   v_id uuid;
 begin
   select * into l from lawsuits.lawsuits x where x.id = p_lawsuit and x.org_id = firm;
@@ -58,12 +60,21 @@ begin
     where id = h.id;
     v_id := h.id;
   else
+    if v_pub is not null and not exists (
+      select 1 from lawsuits.publications p
+      where p.id = v_pub and p.org_id = firm and p.lawsuit_id = l.id and p.category = 'audiencia'
+        and not exists (select 1 from lawsuits.hearings w where w.publication_id = p.id)) then
+      raise exception 'publication_not_found' using errcode = 'P0002';
+    end if;
     select w.user_id into v_lawyer from lawsuits.lawyers w where w.lawsuit_id = l.id order by w.position limit 1;
-    insert into lawsuits.hearings (org_id, lawsuit_id, case_id, kind, starts_at, zone, mode, place, link, attendee_user,
-      attendee_alone, origin, created_by)
-    values (firm, l.id, l.case_id, v_kind, v_at, v_zone, v_mode, left(v_place, 300), left(v_link, 500), v_lawyer,
-            v_lawyer is not null, 'person', auth.uid())
+    insert into lawsuits.hearings (org_id, lawsuit_id, case_id, publication_id, kind, starts_at, zone, mode, place,
+      link, attendee_user, attendee_alone, origin, created_by)
+    values (firm, l.id, l.case_id, v_pub, v_kind, v_at, v_zone, v_mode, left(v_place, 300), left(v_link, 500),
+            v_lawyer, v_lawyer is not null, 'person', auth.uid())
     returning id into v_id;
+    if v_pub is not null then
+      perform private.attention_close('lawsuits.publication_no_hearing', firm, 'publication', v_pub::text);
+    end if;
     if v_lawyer is not null then
       perform private.record_work('lawsuits.hearing_attendee', firm, l.case_id, 'hearing', v_id::text);
     end if;

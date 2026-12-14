@@ -1,5 +1,7 @@
 // Every kind the worker build knows, from each domain's declarations and handlers. A kind declared without a
 // handler, or a handler without a declaration, is a build error the test catches.
+import { handlers as agendaHandlers } from "../../domains/agenda/work/handlers.ts";
+import { kinds as agendaKinds } from "../../domains/agenda/work/kinds.ts";
 import { handlers as atendimentoHandlers } from "../../domains/atendimento/work/handlers.ts";
 import { kinds as atendimentoKinds } from "../../domains/atendimento/work/kinds.ts";
 import { handlers as bibliotecaHandlers } from "../../domains/biblioteca/work/handlers.ts";
@@ -18,6 +20,8 @@ import { kinds as plataformaKinds } from "../../domains/plataforma/work/kinds.ts
 import { handlers as plataformaHandlers } from "../../domains/plataforma/work/handlers.ts";
 import { handlers as tribunaisHandlers } from "../../domains/tribunais/work/handlers.ts";
 import { kinds as tribunaisKinds } from "../../domains/tribunais/work/kinds.ts";
+import { handlers as trabalhoHandlers } from "../../domains/trabalho/work/handlers.ts";
+import { kinds as trabalhoKinds } from "../../domains/trabalho/work/kinds.ts";
 import type { Handler, KindDeclaration, WorkerKind } from "./types.ts";
 
 const domains: readonly { kinds: readonly KindDeclaration[]; handlers: Record<string, Handler> }[] = [
@@ -30,6 +34,8 @@ const domains: readonly { kinds: readonly KindDeclaration[]; handlers: Record<st
   { kinds: atendimentoKinds, handlers: atendimentoHandlers },
   { kinds: bibliotecaKinds, handlers: bibliotecaHandlers },
   { kinds: tribunaisKinds, handlers: tribunaisHandlers },
+  { kinds: agendaKinds, handlers: agendaHandlers },
+  { kinds: trabalhoKinds, handlers: trabalhoHandlers },
 ];
 
 export function registry(): WorkerKind[] {

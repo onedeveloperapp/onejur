@@ -36,6 +36,7 @@ begin
     perform private.record_event('case', c.id::text, c.org_id, 'case.link_made', jsonb_build_object('link', v_link));
     perform private.record_event('case', c.id::text, c.org_id, 'case.link_sent',
       jsonb_build_object('link', v_link, 'how', 'whatsapp'));
+    perform private.record_work('cases.client_link_sent', c.org_id, c.id, 'case', c.id::text);
     v_body := btrim(i ->> 'body') || ' ' || rtrim(p_origin, '/') || '/c/' || v_token;
     -- A notice: the link goes when it comes due, and answers nobody (AT-052).
     insert into msg.messages (org_id, conversation_id, number_id, direction, kind, body, state, author, reply)

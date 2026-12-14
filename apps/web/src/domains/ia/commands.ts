@@ -9,6 +9,25 @@ import { EFFORTS } from "./ai-task.ts";
 import { AUTONOMY_MODES } from "./rules.ts";
 
 /** How OneJur takes one decision in the firm, from now on. */
+/**
+ * A person decides an answer of the AI that waited for them (TR-047): approved as it came or corrected, rejected with
+ * the reason, or returned with what to change. The database checks the function and the second factor.
+ */
+export const decideApproval = action(
+  z.object({
+    approval: z.uuid(),
+    verdict: z.enum(["approved", "rejected", "returned"]),
+    output: z.record(z.string(), z.unknown()).nullable(),
+    note: z.string().trim().max(2000).nullable(),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ r: string }[]>`
+      select api.decide_approval(${input.approval}::uuid, ${input.verdict},
+        ${input.output ? tx.json(input.output as never) : null}::jsonb, ${input.note}) as r`;
+    return { outcome: row?.r ?? "decided" };
+  },
+);
+
 export const setAutonomy = action(
   z.object({
     decision: z.string().regex(/^[a-z][a-z_]{2,40}$/u),

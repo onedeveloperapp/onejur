@@ -737,6 +737,7 @@
   "job.ops.partitions": "Meses das tabelas",
   "job.ops.retention": "Apagar o que passou do prazo",
   "job.ops.email_send": "Enviar um e-mail",
+  "job.work.morning_email": "Reservar o e-mail da manhã de cada pessoa",
   "job.ops.storage_remove": "Apagar arquivos",
   "job.ops.support_visit_lapse": "Fim de uma visita do suporte",
   "job.analytics.usage_rollup": "Resumo do uso da plataforma",
@@ -892,5 +893,7 @@
   "job.lawsuits.hearing_brief": "Escrever o guia de uma audiência",
   "job.lawsuits.class_propose": "Propor a classe e o assunto de um processo",
   "job.lawsuits.djen_xray": "Ler no DJEN o raio-x de uma inscrição",
-  "job.cases.contact_read": "Ler o contato que o cliente respondeu"
+  "job.cases.contact_read": "Ler o contato que o cliente respondeu",
+  "job.ops.work_rollup": "Somar o trabalho do {brand} do mês",
+  "job.work.night_summary": "Escrever o resumo da noite"
 }

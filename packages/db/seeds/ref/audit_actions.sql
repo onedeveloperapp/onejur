@@ -24,6 +24,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('core.logo_set', array['person'], 'Mandou o logo do escritório.'),
   ('core.color_set', array['person'], 'Escolheu a cor do escritório, ou a devolveu ao logo.'),
   ('core.letterhead_set', array['person'], 'Mandou o papel timbrado do escritório.'),
+  ('core.work_estimates_saved', array['person'], 'Ajustou as estimativas do trabalho do OneJur.'),
+  ('work.night_summary_asked', array['person'], 'Pediu ao OneJur o resumo da noite.'),
   ('core.letterhead_confirmed', array['person'], 'Conferiu a página de exemplo e confirmou o papel timbrado.'),
   ('core.letterhead_removed', array['person'], 'Tirou o papel timbrado do escritório.'),
   ('core.operation_saved', array['person'], 'Disse como o escritório trabalha e as áreas que atende.'),
@@ -254,5 +256,9 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('msg.attendant_test_asked', array['person'], 'Escreveu no celular de teste do atendente.'),
   ('msg.suggestion_asked', array['person'], 'Pediu ao OneJur uma sugestão de resposta numa conversa.'),
   ('msg.message_scheduled', array['person'], 'Deixou uma mensagem para enviar depois numa conversa.'),
-  ('msg.message_schedule_cancelled', array['person'], 'Desmarcou uma mensagem que ia sair depois.')
+  ('msg.message_schedule_cancelled', array['person'], 'Desmarcou uma mensagem que ia sair depois.'),
+  ('core.morning_email_set', array['person'], 'Ligou ou parou o próprio e-mail da manhã na Agenda.'),
+  ('core.morning_email_stopped', array['person', 'system'], 'Parou o próprio e-mail da manhã pelo link do e-mail.'),
+  ('core.agenda_link_made', array['person'], 'Gerou o próprio link de calendário da Agenda.'),
+  ('core.agenda_link_ended', array['person'], 'Encerrou o próprio link de calendário da Agenda.')
 on conflict (action) do update set actor_types = excluded.actor_types, description = excluded.description;

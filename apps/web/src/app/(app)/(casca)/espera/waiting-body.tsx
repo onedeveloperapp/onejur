@@ -24,6 +24,7 @@ export async function WaitingBody({
       <Waiting
         attention={read.attention.filter((row) => !leaveOut.includes(row.kind))}
         bell={notices ? read.bell : []}
+        decisions={read.attention.some((row) => row.kind === "ai.approval_waiting") ? "/aprovacoes" : undefined}
       />
       {notices && read.bell.some((n) => n.is_new) ? <BellSeen /> : null}
     </>

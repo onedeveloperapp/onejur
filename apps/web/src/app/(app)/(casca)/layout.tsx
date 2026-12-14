@@ -40,6 +40,7 @@ function Header({
   personName,
   personPhoto,
   waiting,
+  waitingLate,
   bellNew,
   support,
 }: {
@@ -47,6 +48,7 @@ function Header({
   personName: string | null;
   personPhoto: string | null;
   waiting: number;
+  waitingLate: number;
   bellNew: number;
   support: Frame["support"];
 }) {
@@ -86,6 +88,7 @@ function Header({
         <Bell
           key={bellNew}
           waiting={waiting}
+          late={waitingLate}
           unseen={bellNew}
           icon={<BellIcon size={20} aria-hidden />}
           words={{
@@ -234,6 +237,7 @@ export default async function CascaLayout({ children, gaveta }: { children: Reac
             personName={read?.frame.personName ?? null}
             personPhoto={read?.frame.personPhoto ?? null}
             waiting={viewer?.waiting ?? 0}
+            waitingLate={viewer?.waiting_late ?? 0}
             bellNew={read?.frame.bellNew ?? 0}
             support={read?.frame.support ?? {}}
           />

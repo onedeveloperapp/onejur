@@ -1,7 +1,8 @@
 -- What waits for the person who reads (docs/PLANO.md 4.2): their firm's rows that are for them, for their function,
 -- or for everyone, already showing, with who the kind needs (manages: the owner or an admin; decides: who decides for the
 -- firm, private.decides; both: either of them) and the page that answers it (place). The words come from the domain's catalog by message_key; detail
--- carries only ids and numbers.
+-- carries only ids and numbers. To who decides for the firm, the AI's answers waiting for another function come too,
+-- as "Para conferir": shown, never counted (counts false; parity TR-004, TR-012, TR-014).
 drop function if exists api.my_attention();
 create or replace function api.my_attention()
 returns table (
@@ -17,20 +18,28 @@ returns table (
   since timestamptz,
   due_at timestamptz,
   late_at timestamptz,
-  detail jsonb
+  detail jsonb,
+  counts boolean
 )
 language sql stable
 as $$
-  select a.id, a.kind, k.grp, k.icon, k.message_key, k.place, a.subject_type, a.subject_id, a.case_id, a.since, a.due_at,
-         a.late_at, a.detail
-  from ops.attention a
-  join ref.attention_kinds k on k.kind = a.kind
-  where a.shows_from <= now()
-    and (a.for_user = (select auth.uid())
-         or (a.for_user is null
-             and (a.for_functions is null or (select private.firm_function()) = any (a.for_functions))))
-    and (not k.needs && array['manages', 'decides']
-         or ('manages' = any (k.needs) and (select private.firm_role()) in ('owner', 'admin'))
-         or ('decides' = any (k.needs) and (select private.decides())))
-  order by coalesce(a.due_at, a.since), a.id
+  select x.* from (
+    select a.id, a.kind, k.grp, k.icon, k.message_key, k.place, a.subject_type, a.subject_id, a.case_id, a.since,
+           a.due_at, a.late_at, a.detail,
+           coalesce(a.for_user = (select auth.uid())
+                    or (a.for_user is null
+                        and (a.for_functions is null or (select private.firm_function()) = any (a.for_functions))),
+                    false) as counts
+    from ops.attention a
+    join ref.attention_kinds k on k.kind = a.kind
+    where a.shows_from <= now()
+      and (a.for_user = (select auth.uid())
+           or (a.for_user is null
+               and (a.for_functions is null or (select private.firm_function()) = any (a.for_functions)))
+           or (a.kind = 'ai.approval_waiting' and a.for_user is null and (select private.decides())))
+      and (not k.needs && array['manages', 'decides']
+           or ('manages' = any (k.needs) and (select private.firm_role()) in ('owner', 'admin'))
+           or ('decides' = any (k.needs) and (select private.decides())))
+  ) x
+  order by coalesce(x.due_at, x.since), x.id
 $$;

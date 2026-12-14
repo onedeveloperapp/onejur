@@ -101,6 +101,8 @@ export interface AttentionRow {
   due_at: Date | null;
   late_at: Date | null;
   detail: Record<string, unknown>;
+  /** False for "Para conferir": shown to who decides, never counted (TR-004, TR-012). */
+  counts: boolean;
 }
 
 /** One notice of the person's bell. */

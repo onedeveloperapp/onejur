@@ -33,6 +33,13 @@ begin
     v_filled := private.person_fill(v_person, d.read, d.id, d.kind);
   end if;
   perform private.need_sync(d.need_id);
+  -- OneJur's work (TR-049): the check it decided alone, and the record it filled from the document.
+  if p_how = 'onejur' then
+    perform private.record_work('docs.document_checked', d.org_id, d.case_id, 'case_document', d.id::text);
+  end if;
+  if cardinality(v_filled) > 0 then
+    perform private.record_work('docs.data_read', d.org_id, d.case_id, 'case_document', d.id::text);
+  end if;
   if p_how = 'onejur' then
     perform set_config('app.actor', 'ai', true);
   end if;

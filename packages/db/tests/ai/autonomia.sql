@@ -8,7 +8,7 @@
 -- change only where the task's code reads the note), the line closes and the task's domain takes it from there; the
 -- operator holds a decision for every firm and sets a task's ceiling; the hourly check reopens a missed line; an
 -- approved answer leaves past its time.
-select plan(70);
+select plan(72);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -203,6 +203,8 @@ select throws_ok(format('select api.decide_approval(%L, %L)', tests.id('approval
   'approval_unknown', 'another firm''s answer is unknown');
 select tests.sign_out();
 select tests.sign_in(tests.id('person_a'));
+select results_eq($$ select x ->> 'task', (x ->> 'can_decide')::boolean from jsonb_array_elements(api.approvals_page(1) -> 'items') x $$,
+  $$ values ('caso.documento.conferencia'::text, true) $$, 'the queue lists the answer that waits, which the reader decides');
 select throws_ok(format('select api.decide_approval(%L, %L, null, %L)', tests.id('approval2'), 'returned', 'Mude.'),
   '22023', 'not_revisable', 'an answer whose task reads no note is never returned');
 select throws_ok(format('select api.decide_approval(%L, %L)', tests.id('approval2'), 'rejected'), '22023',
@@ -212,6 +214,10 @@ select throws_ok(format('select api.decide_approval(%L, %L)', tests.id('approval
 select is(api.decide_approval(tests.id('approval2'), 'approved', '{"aceito": false}'), 'decided',
   'a person approves the answer as they corrected it');
 select is(api.decide_approval(tests.id('approval2'), 'approved'), 'already_decided', 'it is decided once');
+select results_eq($$ select (api.approvals_page(1) ->> 'total')::int,
+                            (select x ->> 'status' from jsonb_array_elements(api.approvals_page(1) -> 'recent') x
+                             where x ->> 'id' = tests.id('approval2')::text) $$,
+  $$ values (0, 'approved'::text) $$, 'and, decided, it leaves the queue for the latest decided');
 select tests.sign_out();
 select results_eq(
   $$ select status, final_output, edited, decided_by from ai.approvals where id = tests.id('approval2') $$,

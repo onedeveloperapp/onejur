@@ -2,7 +2,7 @@
 // it is due in São Paulo's days; where it opens; and a notice's link only inside the app.
 import { describe, expect, it } from "vitest";
 import type { AttentionRow, BellRow } from "../queries.ts";
-import { attentionItems, noticeItems } from "./waiting.tsx";
+import { attentionGroups, attentionItems, noticeItems } from "./waiting.tsx";
 
 const now = new Date("2026-12-10T15:00:00-03:00");
 
@@ -21,6 +21,7 @@ function row(over: Partial<AttentionRow>): AttentionRow {
     due_at: null,
     late_at: null,
     detail: {},
+    counts: true,
     ...over,
   };
 }
@@ -87,5 +88,27 @@ describe("the lines of what waits", () => {
     expect(items.map((i) => i.href)).toEqual(["/casos/x", undefined, undefined]);
     expect(items[0]).toMatchObject({ title: "Um aviso do OneJur.", line: "há 1 hora · novo", tone: "primary" });
     expect(items[1]?.tone).toBe("neutral");
+  });
+});
+
+describe("the groups of what waits (TR-004, TR-012)", () => {
+  it("puts each line in its group, and what another function decides in Para conferir", () => {
+    const groups = attentionGroups(
+      [
+        row({ id: 1, late_at: new Date("2026-12-10T10:00:00-03:00") }),
+        row({ id: 2, due_at: new Date("2026-12-09T12:00:00-03:00") }),
+        row({ id: 3, due_at: new Date("2026-12-12T12:00:00-03:00") }),
+        row({ id: 4 }),
+        row({ id: 5, due_at: new Date("2026-12-30T12:00:00-03:00") }),
+        row({ id: 6, counts: false, due_at: new Date("2026-12-01T12:00:00-03:00") }),
+      ],
+      now,
+    );
+    expect(groups.map((g) => [g.group, g.rows.map((r) => r.id)])).toEqual([
+      ["late", [1, 2]],
+      ["today", [3]],
+      ["one", [4, 5]],
+      ["review", [6]],
+    ]);
   });
 });

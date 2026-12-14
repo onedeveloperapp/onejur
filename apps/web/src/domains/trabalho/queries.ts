@@ -1,0 +1,118 @@
+// What the day's screens read (docs/PLANO.md F7): what OneJur did, for the page "Trabalho do OneJur" (the 12 months by
+// kind, with the firm's estimates) and for the Hoje (the period's lines and the month's total, from the same summary).
+import { read, type Claims, type Viewer } from "../../infra/db.ts";
+import type { WorkPage } from "./views/work.ts";
+
+export type { WorkKind, WorkPage } from "./views/work.ts";
+
+export async function readWorkPage(claims: Claims): Promise<{ viewer: Viewer; page: WorkPage | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: WorkPage | null }[]>`select api.work_page() as v`] as const,
+  );
+  return { viewer, page: results[0][0]?.v ?? null };
+}
+
+export interface WorkTimeline {
+  lines: { kind: string; count: number; last_at: string; first_at: string; case_id: string | null }[];
+  acts: number;
+  month_total: number;
+}
+
+/** What OneJur did since an instant, for the Hoje (TR-005). */
+export async function readWorkTimeline(claims: Claims, from: Date): Promise<WorkTimeline | null> {
+  const { results } = await read(
+    claims,
+    (tx) =>
+      [tx<{ v: WorkTimeline | null }[]>`select api.work_timeline(${from.toISOString()}::timestamptz) as v`] as const,
+  );
+  return results[0][0]?.v ?? null;
+}
+
+/** The firm's numbers of a period and of the span just before it (TR-003). */
+export interface HomeSpan {
+  answered: number;
+  alone_seconds: number | null;
+  team_seconds: number | null;
+  meetings: number;
+  leads: number;
+}
+
+export interface HomeNumbers {
+  now: HomeSpan;
+  before: HomeSpan;
+  team_waiting: number;
+}
+
+export async function readHomeNumbers(claims: Claims, from: Date, to: Date): Promise<HomeNumbers | null> {
+  const { results } = await read(
+    claims,
+    (tx) =>
+      [
+        tx<{ v: HomeNumbers | null }[]>`
+          select api.home_numbers(${from.toISOString()}::timestamptz, ${to.toISOString()}::timestamptz) as v`,
+      ] as const,
+  );
+  return results[0][0]?.v ?? null;
+}
+
+/** The week's deadlines and publications, for who works them (TR-006); null for anyone else. */
+export interface HomeWeek {
+  deadlines: {
+    count: number;
+    first: {
+      id: string;
+      case_id: string;
+      case_number: number | null;
+      act: string | null;
+      title: string;
+      urgent_on: string;
+      due_on: string | null;
+    }[];
+  };
+  publications: { triaged: number; acks: number };
+}
+
+export async function readHomeWeek(claims: Claims): Promise<{ ok: boolean; week: HomeWeek | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: HomeWeek | null }[]>`select api.home_week() as v`] as const,
+  );
+  return { ok: viewer.ok, week: results[0][0]?.v ?? null };
+}
+
+/** The firm's cases for the Hoje (TR-008, TR-009). */
+export interface HomeCases {
+  any: boolean;
+  stock: Record<string, number>;
+  latest: { id: string; number: number; stage: string; opened_at: string; client: string | null }[];
+  modules: { key: string; name: string }[];
+  portfolio_brought: boolean;
+}
+
+export async function readHomeCases(claims: Claims): Promise<HomeCases | null> {
+  const { results } = await read(
+    claims,
+    (tx) => [tx<{ v: HomeCases | null }[]>`select api.home_cases() as v`] as const,
+  );
+  return results[0][0]?.v ?? null;
+}
+
+/** The person's latest night's summary (TR-002), or null when never asked. */
+export interface NightSummary {
+  id: string;
+  from_at: string;
+  asked_at: string;
+  state: "asked" | "written" | "failed";
+  paragraphs: string[] | null;
+  failure: string | null;
+  written_at: string | null;
+}
+
+export async function readNightSummary(claims: Claims): Promise<NightSummary | null> {
+  const { results } = await read(
+    claims,
+    (tx) => [tx<{ v: NightSummary | null }[]>`select api.night_summary_mine() as v`] as const,
+  );
+  return results[0][0]?.v ?? null;
+}

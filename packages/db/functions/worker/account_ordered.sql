@@ -31,6 +31,7 @@ begin
       case when p_outcome = 'ready' then 'case.order_written' else 'case.order_to_approve' end,
       jsonb_build_object('round', o.rounds + 1));
     if p_outcome = 'ready' then
+      perform private.record_work('cases.account_ordered', o.org_id, o.case_id, 'case', o.case_id::text);
       perform private.order_questions(o.case_id);
     end if;
   else

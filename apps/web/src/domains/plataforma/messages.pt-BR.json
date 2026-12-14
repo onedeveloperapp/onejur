@@ -49,5 +49,11 @@
   "email.alert.deletion_due.heading": "Um pedido de exclusão de conta está perto do prazo",
   "email.alert.deletion_due.body_one": "Ninguém respondeu ainda. O prazo é {where}.",
   "email.alert.deletion_due.body_many": "Ninguém respondeu ainda a {count} pedidos. O prazo é {where}.",
-  "email.alert.deletion_due.hint": "Estão em Pedidos, no console: lá se exclui a conta ou se responde por que não."
+  "email.alert.deletion_due.hint": "Estão em Pedidos, no console: lá se exclui a conta ou se responde por que não.",
+  "waiting.group.late": "Atrasado",
+  "waiting.group.today": "Hoje e próximos dias",
+  "waiting.group.one": "O {brand} precisa de você",
+  "waiting.group.review": "Para conferir",
+  "waiting.review_hint": "De outra função do escritório: aparece aqui e não conta no sino.",
+  "waiting.decisions": "Ver todas as decisões"
 }

@@ -3904,3 +3904,41 @@ Testes: pgTAP `ops/raio_x_do_escritorio.sql` (10), a regra em `areas.test.ts` e 
 - Duas conciliações das leituras do DJEN ao mesmo tempo esperam uma pela outra (`worker.reconcile_djen_capture`); e o
   teste da costura tenta de novo a conciliação que travou com a limpeza de outro arquivo, como a próxima batida do
   trabalhador faria.
+
+## F7, o trabalho do dia (0117 e 0119), 2026-12-14
+
+- **O trabalho do OneJur** (TR-049, TR-050): cada tipo de trabalho tem a sua família, a posição e a decisão do
+  escritório que segue; os atos do atendimento, dos documentos e do relato entram no livro (o caso aberto pela conversa,
+  a resposta e o aviso ao cliente, o link do caso, o documento conferido sozinho ou aprovado por uma pessoa, a ficha
+  preenchida por um documento, o relato transcrito e posto em ordem, o papel para assinar); o ato de um escritório de
+  teste conta à parte. O resumo do mês é escrito de hora em hora (`ops.work_rollup`), e os meses anteriores foram somados
+  uma vez na migração. `/trabalho-do-onejur` mostra os 12 meses por família e tipo, as horas que uma pessoa levaria
+  pela estimativa do escritório, o valor delas só a quem decide, as peças aprovadas pelo OneJur ao lado da Recomendação
+  001/2024 da OAB, o que uma pessoa aprovou e os testes à parte, como se conta e a planilha; quem decide ajusta as
+  estimativas, registrado sem o custo.
+- **O que espera a pessoa** (TR-004, TR-012, TR-014): a lista do sino e do Hoje em quatro grupos (Atrasado, Hoje e
+  próximos dias, O OneJur precisa de você, Para conferir); a resposta da IA que outra função decide aparece a quem
+  decide pelo escritório como "Para conferir", sem contar; o número do sino fica vermelho quando algo passou do tempo; e
+  "Ver todas as decisões" leva à fila.
+- **As decisões** (TR-047, TR-048): `/aprovacoes`, fora do menu, com o que espera uma pessoa de todos os casos, 30 por
+  página, a conferência de um documento e a ordem dos fatos do relato decididas ali (aprovar, corrigir e aprovar,
+  devolver, recusar com o motivo) e as outras no seu lugar, e as últimas decididas com quem e quando.
+- **O Hoje** (TR-001 a TR-011): a saudação com o primeiro nome, o dia, o escritório e os módulos dele; "Só você decide";
+  o resumo da noite; os números do período (hoje, 7 dias, 30 dias) ao lado do período anterior (conversas atendidas,
+  a mediana das respostas do OneJur e da equipe, quem espera a equipe agora, reuniões marcadas e leads novos); o que o
+  OneJur fez, com o total do mês que a página diz; os prazos da semana e as intimações lidas para quem trabalha neles;
+  e os casos, com o Hoje vazio dizendo que o OneJur espera o primeiro caso e a carteira a trazer. Cada parte lê e falha
+  sozinha, e o Hoje acompanha o escritório.
+- **O resumo da noite** (TR-002): qualquer pessoa pede; o sistema conta os números desde as 19h do último dia útil e a
+  IA (`inicio.resumo_noite`, na raia interativa) escreve em volta deles, sem um número que não veio; a página diz que o
+  texto pode errar, e a cota de IA no limite é dita no lugar.
+- **A Agenda** (0118; TR-040 a TR-046; o canvas da Agenda, 2026-12-04): `/agenda?modo=mes|semana|dia` com os
+  calendários de Prazos (o fatal e o interno ao lado), Audiências (com as sessões e o limite de sustentação), Reuniões,
+  Publicações no dia em que o DJEN as deu e Recesso e feriados em faixa (só os dias dos tribunais com processo do
+  escritório), cada um ligado ou desligado; as pessoas como calendários; o mês pequeno; o endereço guarda o modo, o dia e
+  o que está desligado; no celular os dias viram cartões; uma leitura do intervalo visível. Adicionar prazo ou audiência
+  de um caso; o dia aberto ao lado com "Abrir o caso"; `/agenda` sem modo com as audiências por estado e as publicações
+  que devem uma audiência, cada uma a um clique do formulário (que liga as duas) ou de "Já está resolvida". O e-mail da
+  manhã (`work.morning_email`, das 7h às 12h de dia útil, uma vez por pessoa e dia, só o ato e o número do caso, parado
+  em um clique) com a prévia na Agenda, e o link de calendário de cada pessoa, guardado só pelo hash e terminado quando
+  ela sai do escritório. O prazo interno passou a ser 2 dias úteis por padrão, como a regra diz, na contagem e na Agenda.

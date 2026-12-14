@@ -4,7 +4,8 @@
 grant execute on function
   api.firm_autonomy(),
   api.set_autonomy(text, text, int),
-  api.decide_approval(uuid, text, jsonb, text)
+  api.decide_approval(uuid, text, jsonb, text),
+  api.approvals_page(int)
 to authenticated;
 grant execute on function
   admin.autonomy_hold(text, boolean, text),

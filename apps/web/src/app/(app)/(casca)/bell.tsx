@@ -12,13 +12,15 @@ export const BELL_SEEN = "onejur:bell-seen";
 
 interface BellProps {
   waiting: number;
+  /** How many of them are past their time: the count turns red (TR-012). */
+  late?: number;
   unseen: number;
   icon: ReactNode;
   /** What a reader hears: things waiting ({count}), with new notices ({new}), or nothing. */
   words: { waiting: string; unseen: string; none: string };
 }
 
-export function Bell({ waiting, unseen, icon, words }: BellProps) {
+export function Bell({ waiting, late = 0, unseen, icon, words }: BellProps) {
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     const looked = () => setSeen(true);
@@ -40,7 +42,7 @@ export function Bell({ waiting, unseen, icon, words }: BellProps) {
       className="border-grey-200 bg-background-paper text-text-primary hover:bg-grey-25 hover:text-text-primary relative inline-flex size-11 items-center justify-center rounded-md border"
     >
       {icon}
-      <Badge count={waiting + rang} corner />
+      <Badge count={waiting + rang} corner late={late > 0} />
     </Link>
   );
 }

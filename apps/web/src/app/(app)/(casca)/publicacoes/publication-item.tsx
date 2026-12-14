@@ -192,7 +192,12 @@ export function PublicationItem({
         />
       ) : null}
       {(noDeadline || noHearing) && p.case_id ? (
-        <Link className="text-primary text-sm font-semibold" href={`/casos/${p.case_id}#prazos`}>
+        // The hearing is registered where the publication that owes it is listed (the Agenda's list), which links the two
+        // and closes the line; a deadline on the case's card (TR-043).
+        <Link
+          className="text-primary text-sm font-semibold"
+          href={noHearing ? "/agenda" : `/casos/${p.case_id}#prazos`}
+        >
           {noHearing ? t("publication.register_hearing") : t("publication.count_deadline")}
         </Link>
       ) : null}

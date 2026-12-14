@@ -6,6 +6,7 @@ import {
   AddressBookIcon,
   BooksIcon,
   BriefcaseIcon,
+  CalendarBlankIcon,
   ChatsCircleIcon,
   ClockIcon,
   GearIcon,
@@ -44,6 +45,12 @@ export function Menu() {
         <NavLink href="/prazos" over={OVER}>
           <ClockIcon size={20} aria-hidden />
           {say("frame.menu.prazos")}
+        </NavLink>
+      </li>
+      <li>
+        <NavLink href="/agenda?modo=mes" over={OVER}>
+          <CalendarBlankIcon size={20} aria-hidden />
+          {say("frame.menu.agenda")}
         </NavLink>
       </li>
       <li>

@@ -17,6 +17,7 @@ begin
     update cases.accounts set state = 'ready', text = v_text, ready_at = now(), run_id = p_run where id = x.id;
     perform private.record_event('case', x.case_id::text, x.org_id, 'case.account_transcribed',
       jsonb_build_object('account', x.id));
+    perform private.record_work('cases.account_transcribed', x.org_id, x.case_id, 'account', x.id::text);
     perform private.account_take(x.case_id);
   else
     update cases.accounts

@@ -108,6 +108,7 @@ begin
         jsonb_build_object('number', v_number,
                            'origin', case when c.ad_referral is not null then 'ads' else 'conversation' end));
       v_opened := true;
+      perform private.record_work('cases.opened_from_chat', c.org_id, v_case, 'case', v_case::text);
       -- The conversation's thread says it (AT-049).
       perform private.record_event('conversation', c.id::text, c.org_id, 'conversation.case_opened',
         jsonb_build_object('number', v_number));
@@ -122,6 +123,7 @@ begin
         perform private.record_event('case', v_case::text, c.org_id, 'case.link_made', jsonb_build_object('link', v_link));
         perform private.record_event('case', v_case::text, c.org_id, 'case.link_sent',
           jsonb_build_object('link', v_link, 'how', 'whatsapp'));
+        perform private.record_work('cases.client_link_sent', c.org_id, v_case, 'case', v_case::text);
         v_reply := btrim(coalesce(v_reply || ' ', '') || coalesce(p_result ->> 'link_text', '') || ' '
                          || rtrim(p_origin, '/') || '/c/' || v_token);
       end if;

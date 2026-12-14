@@ -22,6 +22,8 @@ export interface RenderedEmail {
   to: string[];
   subject: string;
   content: EmailContent;
+  /** Extra headers a mail program reads, such as the one-click stop (List-Unsubscribe, RFC 8058). */
+  headers?: Readonly<Record<string, string>>;
 }
 
 export type EmailRenderer = (input: { sql: Sql; notice: NoticeRow }) => Promise<RenderedEmail | null>;

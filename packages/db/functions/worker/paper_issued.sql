@@ -29,6 +29,7 @@ begin
     jsonb_build_object('kind', x.kind, 'model', x.model, 'document', v_doc, 'version', coalesce(v_version, 1)));
   perform private.record_event('case', x.case_id::text, x.org_id, 'case.paper_issued',
     jsonb_build_object('paper', x.id, 'kind', x.kind, 'document', v_doc));
+  perform private.record_work('docs.papers_issued', x.org_id, x.case_id, 'case_paper', x.id::text);
   perform private.enqueue('cases.state', x.case_id::text, x.org_id);
   return 'issued';
 end

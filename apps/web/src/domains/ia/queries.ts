@@ -30,6 +30,50 @@ export interface AutonomyRow {
   can_change: boolean;
 }
 
+/** An answer of the AI that waits for a person, as the queue lists it (TR-047). */
+export interface ApprovalItem {
+  id: string;
+  task: string;
+  task_name: string;
+  revisable: boolean;
+  case_id: string | null;
+  case_number: number | null;
+  client: string | null;
+  created_at: string;
+  can_decide: boolean;
+  /** What the AI answered, for the answers the queue decides itself; null for the others, decided in their place. */
+  output: Record<string, unknown> | null;
+  document: { id: string; kind: string; file_id: string } | null;
+}
+
+export interface ApprovalsPage {
+  total: number;
+  page: number;
+  items: ApprovalItem[];
+  recent: {
+    id: string;
+    task_name: string;
+    status: "approved" | "rejected" | "returned" | "withdrawn";
+    edited: boolean;
+    case_id: string | null;
+    case_number: number | null;
+    decided_at: string;
+    decided_by: string | null;
+  }[];
+}
+
+/** The queue of the firm's answers that wait for a person, 30 a page, and the latest decided (TR-047). */
+export async function readApprovals(
+  claims: Claims,
+  page: number,
+): Promise<{ viewer: Viewer; queue: ApprovalsPage | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: ApprovalsPage | null }[]>`select api.approvals_page(${page}) as v`] as const,
+  );
+  return { viewer, queue: results[0][0]?.v ?? null };
+}
+
 /** The firm's decisions, the core's first, then each module's the firm has. */
 export async function readFirmAutonomy(claims: Claims): Promise<{ viewer: Viewer; decisions: AutonomyRow[] }> {
   const { viewer, results } = await read(
