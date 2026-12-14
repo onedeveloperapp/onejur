@@ -203,6 +203,7 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('admin.calendar_year_checked', array['operator'], 'Conferiu o calendário forense de um ano.'),
   ('admin.screen_system_saved', array['operator'], 'Mudou as formas de protocolar na tela de um tribunal.'),
   ('admin.screen_map_retired', array['operator'], 'Retirou um caminho aprendido na tela de um tribunal.'),
+  ('admin.xray_asked', array['operator'], 'Pediu o raio-x de uma inscrição na OAB no DJEN.'),
   ('filing.extension_linked', array['system'], 'Uma extensão foi vinculada a um advogado.'),
   ('filing.extension_ended', array['person'], 'Desvinculou uma extensão.'),
   ('core.lawyer_cpf_declared', array['person'], 'Declarou o próprio CPF para a assinatura em nuvem.'),

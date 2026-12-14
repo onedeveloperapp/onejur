@@ -723,3 +723,28 @@ export const sayJudgment = action(
     return { publication: input.publication };
   },
 );
+
+/** The operator asks the X-ray of an OAB registration (parity TB-035): counts only, read by the worker. */
+export const askXray = operatorAction(
+  z.object({ uf: z.string().trim().max(2), number: z.string().trim().max(10), days: z.number().int().min(1).max(30) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`select admin.xray_ask(${input.uf}, ${input.number}, ${input.days}) as id`;
+    return { id: row!.id };
+  },
+);
+
+export interface XrayCounts {
+  communications: number;
+  lawsuits: number;
+  byCourt: Record<string, number>;
+  byKind: Record<string, number>;
+  byMonth: Record<string, number>;
+  byClass: Record<string, number>;
+}
+
+/** An X-ray the operator asked: its state and counts. */
+export const readXray = operatorAction(z.object({ id: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ x: { state: string; counts: XrayCounts | null; failure: string | null } | null }[]>`
+    select admin.xray_read(${input.id}::uuid) as x`;
+  return { xray: row?.x ?? null };
+});

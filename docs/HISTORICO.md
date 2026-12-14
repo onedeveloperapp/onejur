@@ -3795,3 +3795,13 @@ Testes: pgTAP `lawsuits/certificados.sql` (8) e as regras em `protocolo.test.ts`
   não fecha a pergunta (`lawsuits.judgment_unclear`, `api.publication_judgment`).
 
 Testes: pgTAP `lawsuits/sentenca_perguntada.sql` (8).
+
+## F6, o raio-x pela OAB (0111), 2026-12-14
+
+- **O raio-x** (TB-035): no console `/admin/tribunais`, o operador dá uma inscrição na OAB e os dias (até 30); o
+  trabalhador lê o DJEN (`lawsuits.djen_xray`, o lugar único de onde o DJEN é lido) e guarda um dia só as contagens:
+  comunicações, processos, por tribunal, tipo, mês e classe (`ops.djen_xrays`), nunca um texto, uma parte ou um número.
+  A proposta de áreas no passo a passo do escritório a partir do raio-x fica para quando o passo a passo ganhar o
+  encaixe da fonte.
+
+Testes: pgTAP `ops/raio_x.sql` (6).

@@ -5,3 +5,7 @@ grant execute on function admin.courts_console(), admin.calendar_days(text, int)
   admin.calendar_year_check(text, int, text, text), admin.screen_system_save(text, text[], text, date, boolean),
   admin.screen_map_retire(uuid)
 to operator;
+-- The X-ray of an OAB registration (parity TB-035): asked and read by the operator, read from the DJEN by the worker.
+grant execute on function admin.xray_ask(text, text, int), admin.xray_read(uuid) to operator;
+grant execute on function worker.xray_target(uuid), worker.xray_saved(uuid, jsonb, text), worker.reconcile_djen_xray()
+  to app_worker;

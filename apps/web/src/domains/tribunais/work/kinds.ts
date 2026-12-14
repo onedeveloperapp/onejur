@@ -272,4 +272,15 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [60, 600],
   },
+  {
+    // The X-ray of an OAB registration the operator asked (parity TB-035): counts only. Enqueued by the ask (E).
+    kind: "lawsuits.djen_xray",
+    lane: "external",
+    trigger: "E",
+    reconciler: "worker.reconcile_djen_xray",
+    leaseSeconds: 300,
+    maxAttempts: 2,
+    backoffSeconds: [300],
+    source: "djen",
+  },
 ];

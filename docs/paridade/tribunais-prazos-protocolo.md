@@ -28,6 +28,7 @@ O domínio é tudo o que vem depois de a ação existir: a referência dos tribu
 - 2026-12-14, 0108: o sistema nomeado pelo OneJur e aprovado por uma pessoa (TB-017), a unidade única da comarca (TB-018), a classe e o assunto da ação de área propostos e confirmados (TB-019) e quem assina (TB-020).
 - 2026-12-14, 0109: o inventário de certificados com a conferência do posto e o aviso de vencimento (TB-077).
 - 2026-12-14, 0110: a sentença perguntada só quando o texto não diz, com o que um sim traz (TB-028).
+- 2026-12-14, 0111: o raio-x pela OAB no console do operador, só contagens (TB-035, sem a proposta de áreas no passo a passo).
 
 ## 1.1 Referência dos tribunais (dados da plataforma, escritos só pelo operador)
 

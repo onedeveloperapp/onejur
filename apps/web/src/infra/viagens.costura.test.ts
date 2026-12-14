@@ -2435,6 +2435,20 @@ const CALLS: Record<string, Call> = {
       expect(done).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
+  "tribunais.askXray": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "tribunais.askXray")({ uf: "GO", number: "12345", days: 7 });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "tribunais.readXray": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "tribunais.readXray")({ id: randomUUID() });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
   "tribunais.retireScreenMap": {
     kind: "action",
     run: async (d) => {

@@ -885,5 +885,20 @@
   "judgment.no": "Não é a sentença",
   "judgment.said": "Guardado. O {brand} segue com o que a resposta pede.",
   "attention_judgment_unclear": "Uma decisão não diz se é a sentença: diga ao {brand}",
-  "error.judgment_result": "Diga o que a sentença deu."
+  "error.judgment_result": "Diga o que a sentença deu.",
+  "console.xray": "Raio-x pela OAB",
+  "console.xray_hint": "O que o DJEN publicou de uma inscrição nos dias pedidos, só em números. Lido na hora pelo trabalhador e guardado um dia, nunca o texto.",
+  "console.xray_uf": "UF",
+  "console.xray_number": "Número da inscrição",
+  "console.xray_days": "Dias",
+  "console.xray_ask": "Ler no DJEN",
+  "console.xray_reading": "Lendo no DJEN",
+  "console.xray_failed": "O DJEN não respondeu agora. Tente de novo.",
+  "console.xray_communications": "{count} comunicações",
+  "console.xray_lawsuits": "{count} processos",
+  "console.xray_by_court": "Por tribunal",
+  "console.xray_by_kind": "Por tipo de comunicação",
+  "console.xray_by_month": "Por mês",
+  "console.xray_by_class": "Por classe",
+  "error.xray_invalid": "Confira a UF e o número da inscrição, e os dias, de 1 a 30."
 }

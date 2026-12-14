@@ -21,6 +21,7 @@ import {
 import { currentClaims } from "../../../../infra/session.ts";
 import { ConfirmButton, type ActsWords } from "../../../../ui/acts-menu.tsx";
 import { Card, CardTitle, SectionTitle } from "../../../../ui/card.tsx";
+import { XrayCard } from "./xray-card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
@@ -68,7 +69,16 @@ const MAP_TONE: Record<ConsoleScreenMap["status"], Tone> = {
   trusted: "success",
   retired: "neutral",
 };
-const CODES = ["not_operator", "map_not_found", "ways_invalid", "system_unknown", "invalid", "no_session", "in_visit"];
+const CODES = [
+  "not_operator",
+  "map_not_found",
+  "ways_invalid",
+  "system_unknown",
+  "invalid",
+  "no_session",
+  "in_visit",
+  "xray_invalid",
+];
 
 const systemName = (system: string) => (system in SYSTEM ? t(SYSTEM[system as CourtSystemName]) : system);
 const kindName = (kind: string) => (KIND[kind] ? t(KIND[kind]) : kind);
@@ -388,6 +398,26 @@ export default async function CourtsConsolePage() {
       <Watch watch={watch} />
       <Capture capture={capture} />
       <Course course={course} />
+      <Card>
+        <CardTitle hint={t("console.xray_hint")}>{t("console.xray")}</CardTitle>
+        <XrayCard
+          words={{
+            uf: t("console.xray_uf"),
+            number: t("console.xray_number"),
+            days: t("console.xray_days"),
+            ask: t("console.xray_ask"),
+            reading: t("console.xray_reading"),
+            failed: t("console.xray_failed"),
+            communications: t("console.xray_communications", { count: "{count}" }),
+            lawsuits: t("console.xray_lawsuits", { count: "{count}" }),
+            byCourt: t("console.xray_by_court"),
+            byKind: t("console.xray_by_kind"),
+            byMonth: t("console.xray_by_month"),
+            byClass: t("console.xray_by_class"),
+            errors: refusals(),
+          }}
+        />
+      </Card>
       <States courts={courts} />
       <Screens screens={screens} />
     </>

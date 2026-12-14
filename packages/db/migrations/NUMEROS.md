@@ -114,3 +114,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0108 | onejur | o sistema a unidade e a classe da acao | 2026-12-14 |
 | 0109 | onejur | o inventario de certificados | 2026-12-14 |
 | 0110 | onejur | a sentenca perguntada so quando o texto nao diz | 2026-12-14 |
+| 0111 | onejur | o raio-x pela oab | 2026-12-14 |
