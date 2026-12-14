@@ -2,18 +2,21 @@
 
 // The acts on a lawsuit's filing (parity TB-072, TB-079, TB-021): the package asked, or built again; and the court's
 // receipt kept, its number checked by its digits and its court, the day never ahead of today, an earlier day only when
-// the lawyer says the lawsuit was filed before the case was in OneJur. What came of each act is said where the person
+// the lawyer says the lawsuit was filed before the case was in OneJur; and, where the firm keeps the signature a
+// person's, the package's files signed at the lawyer's asking (TB-113). What came of each act is said where the person
 // acted; what was typed is kept when the server refuses.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../../../ui/button.tsx";
 import { Field } from "../../../../../ui/field.tsx";
 import { Switch } from "../../../../../ui/switch.tsx";
-import { receiptAction, requestPackageAction } from "../../prazos/actions.ts";
+import { receiptAction, requestPackageAction, signPackageAction } from "../../prazos/actions.ts";
 
 export interface FilingWords {
   request: string;
   rebuild: string;
+  sign: string;
+  signAsked: string;
   requested: string;
   receiptOpen: string;
   number: string;
@@ -33,11 +36,14 @@ export function FilingActs({
   canRequest,
   rebuild,
   canReceipt,
+  signPackage,
   words,
 }: {
   caseId: string;
   lawsuit: string;
   canRequest: boolean;
+  /** The package whose files the reader may ask OneJur to sign now, if any. */
+  signPackage?: string | null;
   rebuild: boolean;
   canReceipt: boolean;
   words: FilingWords;
@@ -72,6 +78,15 @@ export function FilingActs({
               onClick={() => void run(() => requestPackageAction(caseId, lawsuit), words.requested)}
             >
               {busy ? words.working : rebuild ? words.rebuild : words.request}
+            </Button>
+          ) : null}
+          {signPackage ? (
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => void run(() => signPackageAction(caseId, signPackage), words.signAsked)}
+            >
+              {busy ? words.working : words.sign}
             </Button>
           ) : null}
           {canReceipt ? (

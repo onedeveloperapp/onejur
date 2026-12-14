@@ -1,5 +1,6 @@
 -- What OneJur derives of a planned lawsuit (parity TB-017 to TB-019), in the transaction that wrote it: the court's
--- system the table gives its court and kind, named as OneJur's and approved by a person (a new system asks again); the
+-- system the table gives its court and kind, named as OneJur's and approved at once where the firm leaves the decision
+-- court_system to OneJur, else by a person (a new system asks again; TB-113); the
 -- unit, when its comarca has only one of its kind and no person gave one; for a case of an area, the class and the
 -- subject a lawyer confirmed for its area, type of case and kind, or OneJur's proposal asked of the worker. Opens and
 -- closes what waits for a person.
@@ -25,6 +26,10 @@ begin
     where id = l.id;
     if v_system is not null then
       perform private.record_work('lawsuits.system_named', l.org_id, l.case_id, 'lawsuit', l.id::text);
+      if (select m.mode from private.autonomy_mode(l.org_id, 'court_system') m) = 'auto' then
+        update lawsuits.lawsuits set system_approved_at = now() where id = l.id;
+        perform private.record_work('lawsuits.system_approved', l.org_id, l.case_id, 'lawsuit', l.id::text);
+      end if;
     end if;
   end if;
   if l.unit is null and l.comarca is not null then
@@ -48,8 +53,9 @@ begin
     end if;
   end if;
   select * into l from lawsuits.lawsuits x where x.id = p_lawsuit;
-  if l.system is not null and l.system_approved_at is null then
-    perform private.attention_open('lawsuits.system_approve', l.org_id, 'lawsuit', l.id::text, l.case_id);
+  if l.system is not null and l.system_approved_at is null and l.system_refused_reason is null then
+    perform private.attention_open('lawsuits.system_approve', l.org_id, 'lawsuit', l.id::text, l.case_id, null, null,
+      null, null, jsonb_build_object('system', l.system));
   else
     perform private.attention_close('lawsuits.system_approve', l.org_id, 'lawsuit', l.id::text);
   end if;

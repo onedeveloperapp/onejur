@@ -37,6 +37,7 @@ begin
     perform private.record_event('case', k.case_id::text, k.org_id, 'case.package_signed',
       jsonb_build_object('files', v_count));
   end if;
+  perform private.package_sign_line(k.id);
   perform private.enqueue('filing.package_check', k.id::text, k.org_id);
   return 'signed';
 end

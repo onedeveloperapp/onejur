@@ -13,6 +13,8 @@ insert into ref.attention_kinds (kind, grp, icon, message_key, for_functions, ne
   ('filing.cloud_signature_missing', 'trabalho', 'documento', 'tribunais.attention_cloud_signature_missing',
     array['socio', 'advogado']::core.firm_function[], '{}', '/protocolo',
     'private.attention_cloud_signature_missing()'::regprocedure),
+  ('filing.sign_waits', 'trabalho', 'documento', 'tribunais.attention_sign_waits',
+    array['socio', 'advogado']::core.firm_function[], '{}', null, 'private.attention_sign_waits()'::regprocedure),
   ('lawsuits.djen_down', 'trabalho', 'publicacao', 'tribunais.attention_djen_down',
     array['socio', 'advogado', 'controladoria']::core.firm_function[], '{}', '/publicacoes',
     'private.attention_djen_down()'::regprocedure),

@@ -13,5 +13,8 @@ grant execute on function worker.reconcile_djen_capture(), worker.djen_capture_t
 -- The hearings and the sessions of judgment (TB-049 to TB-057).
 grant execute on function api.hearing_save(uuid, uuid, jsonb), api.hearing_attendee(uuid, uuid, uuid, jsonb),
   api.hearing_result(uuid, jsonb), api.session_save(uuid, jsonb), api.session_oral(uuid, text) to authenticated;
+-- The firm's list of who goes to a hearing with no account (TB-111).
+grant execute on function api.hearing_contacts(), api.hearing_contact_save(uuid, text, text),
+  api.hearing_contact_remove(uuid) to authenticated;
 grant execute on function worker.reconcile_session_limit(), worker.session_limit_target(uuid),
   worker.session_limit_saved(uuid, jsonb, text) to app_worker;

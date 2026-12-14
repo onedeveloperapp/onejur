@@ -348,6 +348,10 @@ function Session({ caseId, s, writes }: { caseId: string; s: SessionRow; writes:
 
 const FILING_ERRORS = [
   "not_allowed",
+  "not_signer",
+  "nothing_to_sign",
+  "cloud_signature_missing",
+  "package_not_found",
   "not_in_visit",
   "lawsuit_not_found",
   "package_not_now",
@@ -363,6 +367,8 @@ function filingWords(): FilingWords {
   return {
     request: k("filing.request"),
     rebuild: k("filing.rebuild"),
+    sign: k("filing.sign_ask"),
+    signAsked: k("filing.sign_asked_said"),
     requested: k("filing.requested"),
     receiptOpen: k("filing.receipt_open"),
     number: k("filing.receipt_number"),
@@ -474,6 +480,11 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
           </ol>
         </details>
       ) : null}
+      {f.status === "planned" && pkg?.sign_waits && pkg.sign_asked ? (
+        <span className="text-text-secondary-dark text-sm">{k("filing.sign_asked")}</span>
+      ) : f.status === "planned" && pkg?.sign_waits && pkg.i_sign === false ? (
+        <span className="text-text-secondary-dark text-sm">{k("filing.sign_waits")}</span>
+      ) : null}
       {pkg && pkg.items.length > 0 && pkg.items.every((i) => i.signed) && f.status === "planned" ? (
         <span>
           <Chip tone="success">{k("filing.signed")}</Chip>
@@ -530,6 +541,7 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
           canRequest={f.confirmed && f.piece_issued && !pkg?.holds.includes("may_be_at_court")}
           rebuild={Boolean(pkg)}
           canReceipt={f.confirmed}
+          signPackage={pkg && pkg.sign_waits && !pkg.sign_asked && pkg.i_sign ? pkg.id : null}
           words={filingWords()}
         />
       ) : null}

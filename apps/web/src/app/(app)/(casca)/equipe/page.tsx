@@ -1,7 +1,8 @@
 // The team (parity ID-016, ID-017, ID-019): who is in the firm, the role of each in the account and their function in
 // the work, for every person of the firm; who manages it invites (the panel at /equipe/convidar), sees the seats and
-// the open invitations, and changes the team through each row's "⋯", only with the acts the person may take.
-import { DotsThreeIcon, UsersThreeIcon, EnvelopeSimpleIcon } from "@phosphor-icons/react/ssr";
+// the open invitations, and changes the team through each row's "⋯", only with the acts the person may take; who looks
+// after the hearings also sees who goes to them with no account (TB-111).
+import { DotsThreeIcon, UsersThreeIcon, EnvelopeSimpleIcon, GavelIcon } from "@phosphor-icons/react/ssr";
 import {
   identityRefusal,
   identityWords as t,
@@ -10,11 +11,18 @@ import {
   type TeamInvitation,
   type TeamPerson,
 } from "../../../../domains/identidade/index.ts";
+import {
+  readHearingContacts,
+  tribunaisRefusal,
+  tribunaisWords,
+  type HearingContact,
+} from "../../../../domains/tribunais/index.ts";
 import { LiveTopics } from "../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../infra/session.ts";
 import { Avatar } from "../../../../ui/avatar.tsx";
 import { ButtonLink } from "../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
+import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { LiveLine } from "../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../ui/live-words.ts";
@@ -30,6 +38,7 @@ import {
   setSignerAction,
   transferAction,
 } from "./actions.ts";
+import { ContactsList, type ContactRow, type ContactWords } from "./contacts-card.tsx";
 import { DAY, functionOptions, refusals, roleWord } from "./team-parts.tsx";
 
 export const metadata = { title: say("frame.menu.equipe") };
@@ -213,10 +222,72 @@ function InvitationRow({ invitation }: { invitation: TeamInvitation }) {
   );
 }
 
+const CONTACT_CODES = ["attendee_contact", "contact_phone_taken", "contact_goes", "attendee_not_found", "not_allowed"];
+
+function contactWords(): ContactWords {
+  const w = tribunaisWords;
+  return {
+    fix: w("contacts.fix"),
+    remove: w("contacts.remove"),
+    removeLine: w("contacts.remove_line"),
+    confirm: w("contacts.remove_confirm"),
+    name: w("contacts.name"),
+    phone: w("contacts.phone"),
+    save: w("contacts.save"),
+    saved: w("contacts.saved"),
+    back: t("team.back"),
+    working: t("team.working"),
+    failed: tribunaisRefusal("failed"),
+    errors: Object.fromEntries(CONTACT_CODES.map((code) => [code, tribunaisRefusal(code)])),
+  };
+}
+
+function contactRows(contacts: HearingContact[]): ContactRow[] {
+  return contacts.map((c) => ({
+    id: c.id,
+    name: c.name,
+    phone: c.phone,
+    goes:
+      c.goes > 0
+        ? c.next_at
+          ? tribunaisWords("contacts.goes_next", { count: c.goes, day: DAY.format(new Date(c.next_at)) })
+          : tribunaisWords("contacts.goes", { count: c.goes })
+        : null,
+    removable: c.goes === 0,
+  }));
+}
+
+/** Who goes to a hearing with no account in OneJur (TB-111): only for who looks after the hearings. */
+function ContactsCard({ contacts }: { contacts: HearingContact[] }) {
+  const w = tribunaisWords;
+  return (
+    <Card>
+      <CardTitle
+        icon={<GavelIcon size={22} aria-hidden />}
+        aside={contacts.length > 0 ? String(contacts.length) : undefined}
+      >
+        {w("contacts.title")}
+      </CardTitle>
+      {contacts.length > 0 ? (
+        <ContactsList rows={contactRows(contacts)} words={contactWords()} />
+      ) : (
+        <EmptyState
+          icon={<GavelIcon size={32} aria-hidden />}
+          title={w("contacts.empty_title")}
+          line={w("contacts.empty_line")}
+        />
+      )}
+    </Card>
+  );
+}
+
 export default async function TeamPage() {
   const claims = await currentClaims();
   if (!claims) return null;
-  const read = await readTeam(claims).catch(() => null);
+  const [read, contacts] = await Promise.all([
+    readTeam(claims).catch(() => null),
+    readHearingContacts(claims).catch(() => null),
+  ]);
   const header = <PageHeader title={t("team.title")} hint={t("team.hint")} aside={<LiveLine words={liveWords()} />} />;
   if (!read || !read.viewer.ok || !read.viewer.role) {
     return (
@@ -277,6 +348,7 @@ export default async function TeamPage() {
           </ul>
         </Card>
       ) : null}
+      {contacts ? <ContactsCard contacts={contacts} /> : null}
       <LiveTopics topics={["equipe", "cobranca"]} />
     </>
   );

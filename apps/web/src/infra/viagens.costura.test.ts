@@ -2283,6 +2283,10 @@ const CALLS: Record<string, Call> = {
     kind: "action",
     run: (d) => settle(fn(d, "tribunais.requestPackage")({ lawsuit: randomUUID() })),
   },
+  "tribunais.askPackageSign": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.askPackageSign")({ package: randomUUID() })),
+  },
   "tribunais.saveReceipt": {
     kind: "action",
     run: (d) =>
@@ -2297,6 +2301,19 @@ const CALLS: Record<string, Call> = {
           before: false,
         }),
       ),
+  },
+  "tribunais.readHearingContacts": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "tribunais.readHearingContacts")(who)),
+  },
+  "tribunais.saveHearingContact": {
+    kind: "action",
+    run: (d) =>
+      settle(fn(d, "tribunais.saveHearingContact")({ contact: randomUUID(), name: "Ana Teste", phone: "62999990000" })),
+  },
+  "tribunais.removeHearingContact": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.removeHearingContact")({ contact: randomUUID() })),
   },
   "tribunais.readFilingProfile": {
     kind: "loader",

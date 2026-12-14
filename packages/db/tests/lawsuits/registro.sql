@@ -1,11 +1,12 @@
 -- The lawsuit as a record (docs/PLANO.md F6; parity TB-017 to TB-020), with two firms: OneJur names the court's system
--- and a person approves it, or not with why; the package waits for the approval; the unit comes when the comarca has
+-- and a person approves it where the firm keeps that a person's (TB-113), or not with why; the package waits for the approval; the unit comes when the comarca has
 -- one of its kind; a lawsuit of an area waits for its class confirmed and its opposing party; the class a lawyer
 -- confirmed serves the next lawsuit of the kind; nothing crosses firms.
 select plan(12);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, name, source) values (tests.id('firm_a'), 'Consumidor', 'person');
+insert into ai.firm_autonomy (org_id, decision, mode) values (tests.id('firm_a'), 'court_system', 'approval');
 select tests.keep('area_a', (select id from core.firm_areas where org_id = tests.id('firm_a')));
 select tests.sign_in(tests.id('person_a'));
 select tests.keep('case_a', (api.open_case(tests.id('area_a'),

@@ -870,6 +870,8 @@ export interface LawsuitRecord {
   filed_on: string | null;
   system: string | null;
   system_approved_at: string | null;
+  /** Approved by OneJur, where the firm leaves the decision court_system to it (TB-113). */
+  system_alone: boolean;
   system_refused_reason: string | null;
   system_name: string | null;
   unit_by: "platform" | "person" | null;

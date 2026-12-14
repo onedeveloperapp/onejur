@@ -60,6 +60,18 @@ begin
                                               'checked', k.hold_rule is not null, 'failure', k.failure,
                                               'problems', k.problems, 'built_at', k.built_at,
                                               'requested_alone', k.requested_alone,
+                                              -- The files to sign wait for a lawyer to ask OneJur (TB-113), and
+                                              -- whether the reader can ask it now.
+                                              'sign_waits', k.status = 'built' and private.package_needs_signing(k.id)
+                                                            and not private.package_sign_allowed(k.id),
+                                              'sign_asked', k.sign_asked_at is not null
+                                                            and k.sign_asked_at >= coalesce(k.built_at, k.sign_asked_at),
+                                              'i_sign', exists (
+                                                select 1 from lawsuits.lawyers w
+                                                join core.connections c on c.org_id = k.org_id and c.owner_id = w.user_id
+                                                  and c.custody = 'cloud_signature' and c.status = 'connected'
+                                                  and (c.expires_at is null or c.expires_at > now() + interval '5 minutes')
+                                                where w.lawsuit_id = k.lawsuit_id and w.user_id = auth.uid()),
                                               'items', coalesce((select jsonb_agg(jsonb_build_object(
                                                   'position', i.position, 'name', i.name, 'label', i.label,
                                                   'kind', i.kind, 'bytes', i.bytes, 'file_id', i.file_id, 'signed', i.signed_file_id is not null)

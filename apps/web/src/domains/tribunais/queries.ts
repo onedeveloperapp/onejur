@@ -194,6 +194,9 @@ export interface FilingRow {
     problems: { key: string; code: string; label?: string }[];
     built_at: string | null;
     requested_alone: boolean;
+    sign_waits: boolean;
+    sign_asked: boolean;
+    i_sign: boolean;
     items: {
       position: number;
       name: string;
@@ -426,6 +429,24 @@ export interface FilingProfile {
   my_cpf: string | null;
   cloud: { status: string; expires_at: string | null; provider: string } | null;
   pscs: { slug: string; name: string }[];
+}
+
+/** Who goes to a hearing with no account in OneJur, the firm's list (TB-050, TB-111). */
+export interface HearingContact {
+  id: string;
+  name: string;
+  phone: string;
+  goes: number;
+  next_at: string | null;
+}
+
+/** The firm's list of who goes to a hearing with no account; null for who does not look after the hearings. */
+export async function readHearingContacts(claims: Claims): Promise<HearingContact[] | null> {
+  const { results } = await read(
+    claims,
+    (tx) => [tx<{ v: HearingContact[] | null }[]>`select api.hearing_contacts() as v`] as const,
+  );
+  return results[0][0]?.v ?? null;
 }
 
 export async function readFilingProfile(claims: Claims): Promise<{ viewer: Viewer; profile: FilingProfile | null }> {

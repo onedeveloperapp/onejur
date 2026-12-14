@@ -1,5 +1,5 @@
 -- A lawyer's cloud signature was just sealed (parity TB-074, TB-076): the packages of the lawsuits they sign that wait
--- for their files signed are signed now. Returns how many.
+-- for their files signed are signed now, where OneJur may sign by itself or a lawyer asked it (TB-113). Returns how many.
 create or replace function api.cloud_signature_ready() returns int
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -13,6 +13,7 @@ begin
   return (select count(private.enqueue('filing.sign_package', k.id::text, firm))::int
           from filing.packages k
           join lawsuits.lawyers w on w.lawsuit_id = k.lawsuit_id and w.user_id = auth.uid()
-          where k.org_id = firm and k.status = 'built' and private.package_needs_signing(k.id));
+          where k.org_id = firm and k.status = 'built' and private.package_needs_signing(k.id)
+            and private.package_sign_allowed(k.id));
 end
 $$;

@@ -1215,5 +1215,6 @@
   "deadlines_import.history_counts": "Na fila: {queued} · Já estavam: {already} · Vencidos: {past} · Não entraram: {refused}",
   "deadlines_import.csv_line": "Linha",
   "deadlines_import.part": "os prazos do sistema anterior",
-  "deadlines_import.sample": "Na primeira linha: {value}"
+  "deadlines_import.sample": "Na primeira linha: {value}",
+  "lawsuit.system_alone": "Aprovado pelo {brand}, como o escritório deixa."
 }

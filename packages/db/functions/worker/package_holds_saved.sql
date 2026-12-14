@@ -43,6 +43,7 @@ begin
   if 'files_to_sign' = any (coalesce(p_holds, '{}')) and worker.package_sign_target(k.id) is not null then
     perform private.enqueue('filing.sign_package', k.id::text, k.org_id);
   end if;
+  perform private.package_sign_line(k.id);
   perform private.attention_open('filing.cloud_signature_missing', a.org_id, a.subject_type, a.subject_id, a.case_id,
     a.for_user)
   from private.attention_cloud_signature_missing() a where a.org_id = k.org_id and a.case_id = k.case_id;

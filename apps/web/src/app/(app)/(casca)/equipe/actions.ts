@@ -12,6 +12,7 @@ import {
   setSigner,
   transferOwnership,
 } from "../../../../domains/identidade/index.ts";
+import { removeHearingContact, saveHearingContact } from "../../../../domains/tribunais/index.ts";
 import { requestOrigin } from "../../../../infra/session.ts";
 
 export interface InviteState {
@@ -67,5 +68,24 @@ export async function setSignerAction(person: string, signs: boolean): Promise<A
   const result = await setSigner({ person, signs });
   if (!result.ok) return { code: result.code };
   revalidatePath("/", "layout");
+  return { code: null };
+}
+
+/** Who goes to a hearing with no account, corrected or taken off the firm's list (TB-111). */
+export async function saveContactAction(input: {
+  contact: string;
+  name: string;
+  phone: string;
+}): Promise<{ code: string | null }> {
+  const result = await saveHearingContact(input);
+  if (!result.ok) return { code: result.code };
+  revalidatePath("/equipe");
+  return { code: null };
+}
+
+export async function removeContactAction(contact: string): Promise<{ code: string | null }> {
+  const result = await removeHearingContact({ contact });
+  if (!result.ok) return { code: result.code };
+  revalidatePath("/equipe");
   return { code: null };
 }

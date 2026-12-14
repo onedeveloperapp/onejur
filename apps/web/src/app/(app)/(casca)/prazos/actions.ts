@@ -16,6 +16,7 @@ import {
   recountDeadline,
   reopenCase,
   requestPackage,
+  askPackageSign,
   saveDeadline,
   saveHearing,
   saveHearingResult,
@@ -135,6 +136,11 @@ export async function sessionOralAction(
 
 export async function requestPackageAction(caseId: string, lawsuit: string): Promise<Outcome> {
   const r = await requestPackage({ lawsuit });
+  return onCase(caseId, r.ok, r.ok ? null : r.code);
+}
+
+export async function signPackageAction(caseId: string, pkg: string): Promise<Outcome> {
+  const r = await askPackageSign({ package: pkg });
   return onCase(caseId, r.ok, r.ok ? null : r.code);
 }
 

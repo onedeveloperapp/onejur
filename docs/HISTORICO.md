@@ -3831,3 +3831,19 @@ Testes: pgTAP `ops/raio_x.sql` (6).
 
 Testes: pgTAP `lawsuits/prazos_trazidos.sql` (30) e `lawsuits/publicacoes_e_prazos.sql` (26), a regra em
 `deadline-import.test.ts` e a leitura da planilha em `@onejur/import`.
+
+## F6, o que o OneJur decide sozinho no protocolo (0113), 2026-12-14
+
+- **O sistema do tribunal** (TB-017, TB-113): onde o escritório deixa a decisão `court_system` ao OneJur (o padrão), o
+  sistema que o OneJur nomeia é aprovado na hora e registrado como trabalho dele; onde uma pessoa decide, a linha espera
+  com o sistema nomeado. A linha passou a abrir com os mesmos valores que a conferência de hora em hora lê, e não volta
+  depois de uma recusa.
+- **A assinatura do pacote** (TB-076, TB-113): onde o escritório guarda a decisão `sign_package` a uma pessoa, o OneJur
+  nunca assina sozinho; o advogado do processo com a assinatura em nuvem viva é chamado (`filing.sign_waits`) e pede no
+  cartão "Protocolo" do caso ("Assinar os arquivos"); o OneJur assina na hora com a autorização de quem pediu, e um
+  pacote montado de novo pede de novo.
+- **Quem vai às audiências sem conta** (TB-111): em Equipe, para quem cuida das audiências, a lista do escritório com o
+  WhatsApp, as audiências marcadas de cada um e a próxima; corrigir o nome ou o número (o próximo guia vai ao número
+  corrigido) e tirar da lista quando nenhuma audiência marcada a tem.
+
+Testes: pgTAP `lawsuits/decide_protocolo.sql` (18), `lawsuits/audiencistas.sql` (12) e `lawsuits/registro.sql` (12).

@@ -181,7 +181,9 @@ function Lawsuit({
         <div className="flex flex-col gap-2 text-sm">
           <span className="text-text-primary">
             {t("lawsuit.system_named", { system: lawsuit.system_name ?? lawsuit.system })}
-            {lawsuit.system_approved_at ? ` ${t("lawsuit.system_is_approved")}` : ""}
+            {lawsuit.system_approved_at
+              ? ` ${lawsuit.system_alone ? t("lawsuit.system_alone") : t("lawsuit.system_is_approved")}`
+              : ""}
           </span>
           {lawsuit.system_refused_reason ? (
             <span className="text-text-secondary-dark">

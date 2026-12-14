@@ -186,6 +186,27 @@ export const requestPackage = action(z.object({ lawsuit: z.uuid() }), async (inp
   return { id: row?.id ?? "" };
 });
 
+/** The name or the WhatsApp of who goes to a hearing with no account, corrected (TB-111). */
+export const saveHearingContact = action(
+  z.object({ contact: z.uuid(), name: text(120), phone: text(30) }),
+  async (input, { tx }) => {
+    await tx`select api.hearing_contact_save(${input.contact}::uuid, ${input.name}, ${input.phone})`;
+    return {};
+  },
+);
+
+/** Who goes to a hearing with no account, taken off the firm's list (TB-111). */
+export const removeHearingContact = action(z.object({ contact: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.hearing_contact_remove(${input.contact}::uuid)`;
+  return {};
+});
+
+/** A lawyer of the lawsuit asks OneJur to sign the package's files, where the firm keeps that a person's (TB-113). */
+export const askPackageSign = action(z.object({ package: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.package_sign(${input.package}::uuid)`;
+  return {};
+});
+
 export const saveReceipt = action(
   z.object({
     lawsuit: z.uuid(),

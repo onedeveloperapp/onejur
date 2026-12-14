@@ -16,6 +16,7 @@ as $$
           'forum_uf', l.forum_uf, 'forum_reason', l.forum_reason, 'opponent_name', l.opponent_name,
           'opponent_doc', l.opponent_doc, 'subject', l.subject, 'family', l.family, 'origin', l.origin,
           'system', l.system, 'system_approved_at', l.system_approved_at, 'system_refused_reason', l.system_refused_reason,
+          'system_alone', l.system_approved_at is not null and l.system_approved_by is null,
           'system_name', (select s.name from ref.screen_systems s where s.court = l.court and s.system = l.system),
           'unit_by', l.unit_by, 'class_name', l.class_name, 'class_by', l.class_by,
           'class_confirmed_at', l.class_confirmed_at,
