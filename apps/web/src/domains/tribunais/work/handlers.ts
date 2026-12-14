@@ -1,5 +1,6 @@
 // The courts' handlers, by kind (docs/PLANO.md 4.5). Declared in kinds.ts.
 import type { Handler } from "../../../infra/worker/types.ts";
+import { calendarHandler } from "./calendar.ts";
 import { captureHandler } from "./capture.ts";
 import { countHandler } from "./counting.ts";
 import { buildHandler, checkHandler } from "./package.ts";
@@ -15,4 +16,5 @@ export const handlers: Record<string, Handler> = {
   "filing.build_package": buildHandler,
   "filing.package_check": checkHandler,
   "filing.sign_package": signHandler,
+  "lawsuits.calendar_sync": calendarHandler,
 };

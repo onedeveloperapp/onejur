@@ -3566,3 +3566,17 @@ Testes: pgTAP `lawsuits/formas.sql` (16), a costura `pacote.costura.test.ts` e a
 
 Testes: pgTAP `lawsuits/assinatura.sql` (14) e a costura `assinatura.costura.test.ts` (o `.p7s` lido de volta como o
 arquivo assinado pelo certificado do advogado, a custódia aberta uma vez, para aquele arquivo).
+
+## F6, a agenda Google das audiências (0099), 2026-12-14
+
+- **Agenda** (TB-055, TB-112, pronto 6): quem gerencia o escritório liga a agenda Google em Configurações, Conexões; o
+  estado fica dez minutos no servidor e só a mesma pessoa o toma; na volta, a permissão (o token de renovação, de um
+  fornecedor) é selada no cofre como conexão do escritório, e o OneJur faz na conta uma agenda própria das audiências.
+  `lawsuits.calendar_sync` (raia `external`, fonte `google-calendar`) escreve cada audiência como evento de id próprio,
+  com o ato e o número do caso, nunca o nome de alguém do caso, sem e-mail e sem convite, e o retira quando a audiência
+  é cancelada; a permissão retirada ou a agenda apagada param a agenda, dito a quem gerencia, sem tentar de novo até
+  alguém ligar outra vez. Fora da produção, o simulador do Google (`CALENDAR_FAKE=1`). Espera o dono: o projeto Google
+  publicado (TB-A08) e o domínio da volta.
+
+Testes: pgTAP `lawsuits/agenda.sql` (9) e a costura `agenda.costura.test.ts` (o evento sem nome de ninguém, retirado
+quando a audiência é cancelada).

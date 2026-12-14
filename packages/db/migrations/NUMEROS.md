@@ -102,3 +102,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0096 | onejur | o pacote de protocolo | 2026-12-14 |
 | 0097 | onejur | as formas de protocolar e o tribunal de teste | 2026-12-14 |
 | 0098 | onejur | a assinatura em nuvem do pacote | 2026-12-14 |
+| 0099 | onejur | a agenda google do escritorio | 2026-12-14 |

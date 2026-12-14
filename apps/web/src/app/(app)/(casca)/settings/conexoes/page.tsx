@@ -2,7 +2,7 @@
 // the firm account, who may end one (its token is discarded at once); and the lawyers' authorizations (ID-059,
 // ID-060), each read and ended by its own lawyer, the sócios and who manages; one the firm or the system ended stays
 // in its lawyer's list with why, since the bell sends them here. The cards that connect an account come with their
-// domains (WhatsApp in F4, signatures in F3, the calendar in F6), so until then the page says what will show here.
+// domains (WhatsApp in F4, signatures in F3, the Google calendar of hearings in F6).
 // The client's signature (parity CA-050) has its own card: the firm's signature account, and where the stand-in stands
 // (SIGNATURES_SIMULATOR, never in production), the stand-in to connect in its place.
 // The page follows the database (the mark conexoes): a token that expires or fails shows at once.
@@ -25,6 +25,7 @@ import type { Tone } from "../../../../../ui/tone.ts";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { standIn } from "../../../../../infra/stand-in.ts";
 import { connectSimulatorAction, disconnectAction, endCustodyAction } from "./actions.ts";
+import { CalendarCard } from "./calendar-card.tsx";
 import { WhatsappCard } from "./whatsapp-card.tsx";
 import { LOCALE } from "@onejur/content";
 
@@ -105,7 +106,13 @@ function Account({ c, end }: { c: FirmConnection; end: ReactNode }) {
   );
 }
 
-export default async function ConnectionsPage() {
+export default async function ConnectionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const agenda = typeof params.agenda === "string" && /^[a-z_]{2,40}$/u.test(params.agenda) ? params.agenda : null;
   const claims = await currentClaims();
   if (!claims) return null;
   const read = await readFirmConnections(claims).catch(() => null);
@@ -179,6 +186,7 @@ export default async function ConnectionsPage() {
         )}
       </Card>
       <WhatsappCard claims={claims} words={words} />
+      <CalendarCard claims={claims} said={agenda} />
       {view.manages ? (
         <Card>
           <CardTitle icon={<SignatureIcon size={22} aria-hidden />}>{t("connections.signature_card")}</CardTitle>

@@ -475,5 +475,21 @@
   "error.psc_expired": "A autorização venceu no PSC. Comece de novo.",
   "error.psc_refused": "O PSC recusou a autorização.",
   "error.certificate_not_yours": "O certificado do PSC não é do CPF que você declarou.",
-  "error.too_long": "O PSC deu mais de 7 dias. Comece de novo."
+  "error.too_long": "O PSC deu mais de 7 dias. Comece de novo.",
+  "attention_calendar_lost": "A agenda Google do escritório parou",
+  "calendar.title": "Agenda Google das audiências",
+  "calendar.hint": "O {brand} escreve cada audiência numa agenda própria da conta Google do escritório. O evento não nomeia ninguém do caso, não manda e-mail e não convida ninguém.",
+  "calendar.none": "Nenhuma agenda Google ligada. As audiências seguem no {brand} e nos avisos.",
+  "calendar.on": "Ligada desde {day}",
+  "calendar.lost": "A agenda Google parou: a permissão foi retirada ou a agenda foi apagada no Google. Ligue de novo para o {brand} voltar a escrever as audiências.",
+  "calendar.connected": "Agenda ligada. O {brand} está escrevendo as audiências nela.",
+  "calendar.connect": "Ligar a agenda Google",
+  "calendar.reconnect": "Ligar de novo",
+  "calendar.going": "Indo ao Google",
+  "error.calendar_unavailable": "A agenda Google não está disponível neste ambiente.",
+  "error.calendar_return_unknown": "A volta do Google não corresponde a uma ligação sua em curso. Comece de novo.",
+  "error.calendar_denied": "A permissão não foi dada no Google.",
+  "error.calendar_scope": "A permissão da agenda não foi marcada no Google. Ligue de novo e deixe-a marcada.",
+  "error.calendar_invalid": "O Google não devolveu a agenda. Tente de novo.",
+  "error.vault_unavailable": "O cofre deste ambiente não está pronto. Avise o suporte."
 }

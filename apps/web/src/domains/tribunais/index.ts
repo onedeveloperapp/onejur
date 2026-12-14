@@ -7,6 +7,7 @@ export {
   declareLawyerCpf,
   endCourtLogin,
   finishCloudSignature,
+  finishGoogleCalendar,
   giveCourtLogin,
   readDjenNow,
   recountDeadline,
@@ -22,6 +23,7 @@ export {
   setSessionOral,
   settlePublicationDeadline,
   startCloudSignature,
+  startGoogleCalendar,
   stopBatch,
   testCourtReceive,
   testCourtStep,
@@ -30,6 +32,7 @@ export {
 } from "./commands.ts";
 export {
   readCaseCourt,
+  readFirmCalendar,
   readFilingQueue,
   readPackageFiles,
   readTestCourt,

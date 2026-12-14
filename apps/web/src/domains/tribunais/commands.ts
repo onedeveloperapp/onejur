@@ -2,14 +2,17 @@
 // "use server" file calls these; the database decides who may and keeps the trail.
 import { z } from "zod";
 import type { TransactionSql } from "postgres";
+import { CalendarAuthError, CalendarUnavailableError } from "@onejur/calendar/types";
 import { certificateFacts } from "@onejur/psc/certificate";
 import { challengeOf, newState, newVerifier } from "@onejur/psc/pkce";
 import { PscError } from "@onejur/psc/types";
 import { action, refusalCode } from "../../infra/action.ts";
+import { calendarProvider } from "../../infra/calendar.ts";
 import { serverCustody } from "../../infra/custody.ts";
 import { asServer, DatabaseRefusal } from "../../infra/db.ts";
 import { pscProvider, type PscRow } from "../../infra/psc.ts";
 import { currentClaims, requestOrigin } from "../../infra/session.ts";
+import { serverVault } from "../../infra/vault.ts";
 import { beginCustody } from "../identidade/index.ts";
 
 const CATEGORIES = ["prazo", "audiencia", "decisao", "pagamento", "ciencia", "outro"] as const;
@@ -421,6 +424,88 @@ export async function finishCloudSignature(input: unknown): Promise<{ ok: true }
     return { ok: true };
   } catch (error) {
     if (error instanceof PscError) return { ok: false, code: `psc_${error.code}` };
+    throw error;
+  }
+}
+
+/** Who manages the firm starts connecting its Google calendar (TB-055): the state kept ten minutes, Google's address. */
+export async function startGoogleCalendar(): Promise<{ ok: true; url: string } | { ok: false; code: string }> {
+  const provider = calendarProvider();
+  if (!provider) return { ok: false, code: "calendar_unavailable" };
+  const state = newState();
+  const kept = await saveCalendarPending({ state });
+  if (!kept.ok) return { ok: false, code: kept.code };
+  return {
+    ok: true,
+    url: provider.authorizationUrl({ state, redirectUri: `${await requestOrigin()}/api/agenda/google/retorno` }),
+  };
+}
+
+const saveCalendarPending = action(z.object({ state: z.string() }), async (input, { tx }) => {
+  await tx`select api.calendar_pending_save(${input.state})`;
+  return { kept: true };
+});
+
+const takeCalendarPending = action(z.object({ state: z.string().max(200) }), async (input, { tx }) => {
+  const [row] = await tx<{ org: string | null }[]>`select api.calendar_pending_take(${input.state}) as org`;
+  if (!row?.org) throw new DatabaseRefusal("calendar_return_unknown");
+  return { org: row.org };
+});
+
+const beginCalendarConnection = action(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ c: { connection_id: string; org_id: string } }[]>`
+    select api.begin_connection('google.calendar', null, 'Agenda Google') as c`;
+  return { connectionId: row!.c.connection_id, orgId: row!.c.org_id };
+});
+
+const calendarConnected = action(
+  z.object({ connection: z.uuid(), calendar: z.string().min(3).max(300) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ n: number }[]>`
+      select api.calendar_connected(${input.connection}::uuid, ${input.calendar}, 'America/Sao_Paulo') as n`;
+    return { hearings: Number(row?.n ?? 0) };
+  },
+);
+
+/**
+ * The return from Google (TB-055): the connection in course taken once, the code exchanged for the grant, the grant
+ * sealed in the vault as the firm's connection (a vendor's token), the firm's calendar of hearings made in the account,
+ * and its hearings written to it. The event names nobody of the case and invites nobody.
+ */
+export async function finishGoogleCalendar(input: unknown): Promise<{ ok: true } | { ok: false; code: string }> {
+  const parsed = z.object({ code: z.string().min(2).max(2000), state: z.string().min(10).max(200) }).safeParse(input);
+  if (!parsed.success) return { ok: false, code: "calendar_return_unknown" };
+  const provider = calendarProvider();
+  if (!provider) return { ok: false, code: "calendar_unavailable" };
+  const pending = await takeCalendarPending({ state: parsed.data.state });
+  if (!pending.ok) return { ok: false, code: pending.code };
+  try {
+    const grant = await provider.exchangeCode({
+      code: parsed.data.code,
+      redirectUri: `${await requestOrigin()}/api/agenda/google/retorno`,
+    });
+    const begun = await beginCalendarConnection({});
+    if (!begun.ok) return { ok: false, code: begun.code };
+    const vault = serverVault();
+    if (!vault) return { ok: false, code: "vault_unavailable" };
+    const sealed = await vault.seal(
+      { orgId: begun.data.orgId, connectionId: begun.data.connectionId },
+      { refresh_token: grant.refreshToken },
+    );
+    if (sealed.kind === "refused") return { ok: false, code: sealed.code };
+    const calendar = await provider.createCalendar(
+      { refreshToken: grant.refreshToken },
+      {
+        name: "Audiências do escritório",
+        description: "As audiências dos processos do escritório, escritas pelo OneJur.",
+        timeZone: "America/Sao_Paulo",
+      },
+    );
+    const done = await calendarConnected({ connection: begun.data.connectionId, calendar: calendar.id });
+    return done.ok ? { ok: true } : { ok: false, code: done.code };
+  } catch (error) {
+    if (error instanceof CalendarAuthError) return { ok: false, code: "calendar_scope" };
+    if (error instanceof CalendarUnavailableError) return { ok: false, code: "calendar_unavailable" };
     throw error;
   }
 }

@@ -97,4 +97,18 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [60, 600],
   },
+  {
+    // A hearing written on the firm's Google calendar (parity TB-055): created or replaced by its own id, or taken out
+    // when cancelled; a stopped calendar is said and not tried again. Enqueued when a hearing is written or changed, and
+    // when the firm connects its calendar (E); the hourly net asks again every hearing whose event is behind it.
+    // Keyed by the hearing.
+    kind: "lawsuits.calendar_sync",
+    lane: "external",
+    trigger: "E",
+    reconciler: "worker.reconcile_calendar_sync",
+    source: "google-calendar",
+    leaseSeconds: 60,
+    maxAttempts: 5,
+    backoffSeconds: [60, 300, 1800],
+  },
 ];

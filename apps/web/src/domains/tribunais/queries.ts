@@ -343,3 +343,19 @@ export async function readPackageFiles(
   );
   return results[0][0]?.v ?? null;
 }
+
+export interface FirmCalendar {
+  state: "ok" | "lost" | null;
+  connected_at: string | null;
+  lost_reason: string | null;
+  can_manage: boolean;
+}
+
+/** The firm's Google calendar as its card shows it (TB-055). */
+export async function readFirmCalendar(claims: Claims): Promise<FirmCalendar | null> {
+  const { results } = await read(
+    claims,
+    (tx) => [tx<{ v: FirmCalendar | null }[]>`select api.firm_calendar() as v`] as const,
+  );
+  return results[0][0]?.v ?? null;
+}

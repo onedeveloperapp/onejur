@@ -50,6 +50,18 @@ const settle = async (work: Promise<unknown>) => {
   await work.catch(() => null);
 };
 
+/** Runs with the stand-in of Google's calendar standing, as on a development machine. */
+async function withCalendar(work: () => Promise<void>): Promise<void> {
+  const before = process.env.CALENDAR_FAKE;
+  process.env.CALENDAR_FAKE = "1";
+  try {
+    await work();
+  } finally {
+    if (before === undefined) delete process.env.CALENDAR_FAKE;
+    else process.env.CALENDAR_FAKE = before;
+  }
+}
+
 /** Runs with the signature platform's stand-in standing, as on a development machine. */
 async function withSimulator(work: () => Promise<void>): Promise<void> {
   const before = process.env.SIGNATURES_SIMULATOR;
@@ -2234,6 +2246,18 @@ const CALLS: Record<string, Call> = {
     kind: "action",
     run: (d) =>
       settle(fn(d, "tribunais.finishCloudSignature")({ code: "codigo-qualquer", state: "estado-que-nao-existe" })),
+  },
+  "tribunais.readFirmCalendar": { kind: "loader", run: (d, who) => settle(fn(d, "tribunais.readFirmCalendar")(who)) },
+  "tribunais.startGoogleCalendar": {
+    kind: "action",
+    run: (d) => withCalendar(() => settle(fn(d, "tribunais.startGoogleCalendar")())),
+  },
+  "tribunais.finishGoogleCalendar": {
+    kind: "action",
+    run: (d) =>
+      withCalendar(() =>
+        settle(fn(d, "tribunais.finishGoogleCalendar")({ code: "consentiu", state: "estado-que-nao-existe" })),
+      ),
   },
   "tribunais.tribunaisWords": none("tribunais.tribunaisWords", "publications.title"),
   "tribunais.tribunaisHas": none("tribunais.tribunaisHas", "category.prazo"),
