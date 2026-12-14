@@ -16,10 +16,11 @@ begin
   if v_way = 'hand' then
     raise exception 'way_is_hand' using errcode = '22023';
   end if;
-  -- The extension runs a batch with the lawyer's own session from its next part (0102); until then a batch of its is
-  -- refused with why, never left approved with nobody to run it. OneJur's browser needs the lawyer's court login there.
-  if v_way = 'extension' then
-    raise exception 'way_not_ready' using errcode = '22023';
+  -- The extension runs the batch in the lawyer's own session: it must be linked. OneJur's browser needs the lawyer's
+  -- court login there. Never a batch left approved with nobody to run it.
+  if v_way = 'extension' and not exists (select 1 from filing.extension_links e where e.user_id = me and e.org_id = firm
+                                         and e.linked_at is not null and e.ended_at is null) then
+    raise exception 'extension_not_linked' using errcode = '22023';
   end if;
   if v_way = 'browser' and not exists (
        select 1 from core.connections c join ref.screen_systems s on s.key = private.screen_key_of(v_key)

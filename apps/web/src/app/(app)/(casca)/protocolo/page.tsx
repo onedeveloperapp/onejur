@@ -30,6 +30,7 @@ import {
   CloudSignature,
   ConfirmHeld,
   CourtLogin,
+  ExtensionLink,
   FirmWays,
   MyWay,
   NotFiled,
@@ -59,6 +60,8 @@ const ERRORS = [
   "submission_not_found",
   "submission_not_held",
   "submission_not_unknown",
+  "extension_not_linked",
+  "link_not_found",
 ];
 
 function words(): QueueWords {
@@ -92,13 +95,27 @@ function words(): QueueWords {
     confirmedHeld: k("batch.confirmed"),
     notFiled: k("unknown.not_filed"),
     notFiledSaid: k("unknown.not_filed_said"),
+    linkShow: k("extension.show"),
+    linkCode: k("extension.code", { hour: "{hour}" }),
+    linkEnd: k("extension.end"),
+    linkEnded: k("extension.ended"),
     working: k("acts.working"),
     failed: k("error.failed"),
     errors: Object.fromEntries(ERRORS.map((code) => [code, refusal(code)])),
   };
 }
 
-function SystemCard({ s, firmWays, testFirm }: { s: QueueSystem; firmWays: string[]; testFirm: boolean }) {
+function SystemCard({
+  s,
+  firmWays,
+  testFirm,
+  linked,
+}: {
+  s: QueueSystem;
+  firmWays: string[];
+  testFirm: boolean;
+  linked: boolean;
+}) {
   const w = words();
   const offered = (["browser", "extension", "hand"] as const).filter(
     (way) => way === "hand" || (firmWays.includes(way) && s.screen_ways.includes(way)),
@@ -163,7 +180,9 @@ function SystemCard({ s, firmWays, testFirm }: { s: QueueSystem; firmWays: strin
                 ))}
               </ul>
             </>
-          ) : s.my_way === "test_court" || (s.my_way === "browser" && s.login?.status === "connected") ? (
+          ) : s.my_way === "test_court" ||
+            (s.my_way === "browser" && s.login?.status === "connected") ||
+            (s.my_way === "extension" && linked) ? (
             <Approve
               court={s.court}
               system={s.system}
@@ -175,6 +194,8 @@ function SystemCard({ s, firmWays, testFirm }: { s: QueueSystem; firmWays: strin
             />
           ) : s.my_way === "browser" ? (
             <p className="text-text-secondary-dark m-0 text-sm">{k("queue.login_first")}</p>
+          ) : s.my_way === "extension" ? (
+            <p className="text-text-secondary-dark m-0 text-sm">{k("queue.link_first")}</p>
           ) : (
             <p className="text-text-secondary-dark m-0 text-sm">{k("queue.way_not_ready")}</p>
           )}
@@ -282,7 +303,13 @@ export default async function FilingQueuePage({
         </Card>
       ) : (
         q.systems.map((s) => (
-          <SystemCard key={`${s.court}:${s.system}`} s={s} firmWays={q.firm_ways} testFirm={q.test_firm} />
+          <SystemCard
+            key={`${s.court}:${s.system}`}
+            s={s}
+            firmWays={q.firm_ways}
+            testFirm={q.test_firm}
+            linked={q.extension !== null}
+          />
         ))
       )}
       {!q.test_firm && q.systems.some((s) => s.signed) ? (
@@ -303,6 +330,26 @@ export default async function FilingQueuePage({
           {q.cloud?.status === "connected" ? null : (
             <CloudSignature hasCpf={q.my_cpf !== null} pscs={q.pscs} words={words()} />
           )}
+        </Card>
+      ) : null}
+      {!q.test_firm &&
+      q.firm_ways.includes("extension") &&
+      q.systems.some((s) => s.screen_ways.includes("extension")) ? (
+        <Card id="extensao">
+          <CardTitle hint={k("extension.hint")}>{k("extension.title")}</CardTitle>
+          {q.extension ? (
+            <p className="text-text-secondary-dark m-0 text-sm">
+              {k("extension.linked", { day: shownDay(q.extension.linked_at), version: q.extension.version ?? "" })}
+            </p>
+          ) : (
+            <>
+              <p className="text-text-secondary-dark m-0 text-sm">{k("extension.none")}</p>
+              <a className="text-primary text-sm font-semibold" href="/extensao/onejur-extensao.zip" download>
+                {k("extension.download")}
+              </a>
+            </>
+          )}
+          <ExtensionLink link={q.extension?.link ?? null} words={words()} />
         </Card>
       ) : null}
       {q.batches.length > 0 ? (

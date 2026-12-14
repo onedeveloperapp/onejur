@@ -23,6 +23,11 @@ begin
                                         'provider', substr(c.provider, 5))
               from core.connections c where c.org_id = firm and c.owner_id = me and c.custody = 'cloud_signature'
                 and c.status <> 'disconnected' order by c.updated_at desc limit 1),
+    -- The reader's linked extension (parity TB-098): when, which version, and its id to end it; never its token.
+    'extension', (select jsonb_build_object('link', e.id, 'linked_at', e.linked_at, 'version', e.version,
+                                            'last_seen_at', e.last_seen_at, 'label', e.label)
+                  from filing.extension_links e where e.user_id = me and e.org_id = firm and e.linked_at is not null
+                    and e.ended_at is null order by e.linked_at desc limit 1),
     'pscs', coalesce((select jsonb_agg(jsonb_build_object('slug', p.slug, 'name', p.name) order by p.name)
                       from ref.psc_providers p where p.active), '[]'::jsonb),
     'systems', coalesce((

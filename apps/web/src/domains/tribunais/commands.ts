@@ -14,6 +14,7 @@ import { pscProvider, type PscRow } from "../../infra/psc.ts";
 import { currentClaims, requestOrigin } from "../../infra/session.ts";
 import { serverVault } from "../../infra/vault.ts";
 import { beginCustody } from "../identidade/index.ts";
+import { hashOf, mintLinkCode } from "./extension-tokens.ts";
 
 const CATEGORIES = ["prazo", "audiencia", "decisao", "pagamento", "ciencia", "outro"] as const;
 const text = (max: number) => z.string().trim().max(max);
@@ -566,3 +567,48 @@ export const submissionNotFiled = action(z.object({ submission: z.uuid() }), asy
   await tx`select api.submission_not_filed(${input.submission}::uuid)`;
   return { submission: input.submission };
 });
+
+/**
+ * A lawyer, at aal2, asks the code that links their browser extension (parity TB-098): shown once, kept ten minutes as
+ * its SHA-256 alone, and typed by them in the extension's panel.
+ */
+export const startExtensionLink = action(z.object({}), async (_input, { tx }) => {
+  const code = mintLinkCode();
+  const [row] = await tx<{ until: string }[]>`select api.extension_link_begin(${hashOf(code)}) as until`;
+  return { code, until: row!.until };
+});
+
+export const endExtensionLink = action(z.object({ link: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.extension_link_end(${input.link}::uuid)`;
+  return { link: input.link };
+});
+
+/** The extension takes its link with the code typed (parity TB-098), as app_server: who and which firm, or null. */
+export async function extensionLinkTake(
+  codeHash: string,
+  tokenHash: string,
+  label: string | null,
+  version: string | null,
+): Promise<{ lawyer: string; firm: string } | null> {
+  const [row] = await asServer(
+    (tx) =>
+      tx<{ r: { lawyer: string; firm: string } | null }[]>`
+        select api.extension_link_take(${codeHash}, ${tokenHash}, ${label}, ${version}) as r`,
+  );
+  return row?.r ?? null;
+}
+
+/** One call of a linked extension, checked by its token's SHA-256 in the database (parity TB-098 to TB-101). */
+export async function extensionCall(
+  tokenHash: string,
+  version: string | null,
+  name: string,
+  args: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const [row] = await asServer(
+    (tx) =>
+      tx<{ r: Record<string, unknown> | null }[]>`
+        select api.extension_call(${tokenHash}, ${version}, ${name}, ${tx.json(args as never)}::jsonb) as r`,
+  );
+  return row?.r ?? { error: "not_found" };
+}

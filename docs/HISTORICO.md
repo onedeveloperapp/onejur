@@ -3621,3 +3621,24 @@ Testes: pgTAP `lawsuits/resultado.sql` (15) e `outcome.test.ts` das regras.
 Testes: pgTAP `lawsuits/tela.sql` (17) e a costura `navegador.costura.test.ts` (um Chromium de verdade contra o banco
 embutido e o tribunal substituto: o login conferido, o código pedido e tomado, o resumo segurado com a imagem, a
 confirmação, o recibo com o número de 2099 e o caminho de confiança).
+
+## F6, a extensão do advogado (0102), 2026-12-14
+
+- **A extensão** (TB-098 a TB-101, pronto 3, a segunda forma): a extensão do Chrome (`apps/web/extension/`, versão
+  0.7.0) protocola na sessão do próprio advogado o lote que ele aprovou, com o mesmo robô e as mesmas portas do
+  navegador do OneJur. O advogado pede em `/protocolo` o código de vínculo (sete letras, dez minutos, guardado só como
+  SHA-256) e o digita no painel da extensão, que passa a ter um token que o OneJur também guarda só como SHA-256
+  (`filing.extension_links`). Cada chamada (`/api/extensao/v1/...`) é conferida pelo token e age só sobre os lotes
+  daquele advogado (`api.extension_call`); um vínculo termina pelo advogado, por quem decide no escritório, por um novo
+  vínculo ou pela saída do advogado. Os arquivos do pacote vão por links de quinze minutos.
+- **A leitura de tela pedida pela extensão** (`filing.screen_plan`, raia `ai-interactive`): a chamada guarda a
+  estrutura da tela e espera o trabalhador, que lê com a IA em produção e com o planejador do tribunal substituto fora
+  dela (`work/screen-planner.ts`, o mesmo do navegador). Guardada um dia.
+- **O tribunal substituto no app** (`/tribunal-substituto`, fora da produção): as mesmas páginas do navegador, onde a
+  extensão de desenvolvimento protocola; o `smoke.mjs` da extensão a carrega num Chromium de verdade contra elas.
+- **O pacote**: o build do app empacota a extensão com o `APP_ORIGIN` (`extension/package.mjs`) em
+  `/extensao/onejur-extensao.zip`; sem o domínio do dono, o pacote chama a máquina de desenvolvimento. Ficaram fora as
+  consultas no tribunal pela extensão e o diagnóstico da versão 0.1 do sistema antigo.
+
+Testes: pgTAP `lawsuits/extensao.sql` (13), a costura `extensao.costura.test.ts` (o vínculo, a situação, o lote, o
+processo com os links dos arquivos, a tela lida pelo trabalhador e o resumo segurado) e o smoke da extensão.

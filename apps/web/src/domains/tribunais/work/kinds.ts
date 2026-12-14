@@ -147,4 +147,16 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [60, 600],
   },
+  {
+    // A court's screen the lawyer's extension asked OneJur to read (parity TB-099): the AI in production, the stand-in
+    // court's own planner outside it, from the screen's structure and the facts' names; the extension's call reads the
+    // answer. Enqueued by the call (E); keyed by the reading.
+    kind: "filing.screen_plan",
+    lane: "ai-interactive",
+    trigger: "E",
+    reconciler: "worker.reconcile_screen_plan",
+    leaseSeconds: 120,
+    maxAttempts: 2,
+    backoffSeconds: [5],
+  },
 ];

@@ -37,3 +37,6 @@ Thumbs.db
 
 # The Supabase CLI's local state (the linked project, its version check).
 supabase/.temp/
+
+# The extension zip the app build packs with its own origin (apps/web/extension/package.mjs).
+apps/web/public/extensao/*.zip

@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "tsBuildInfoFile": "../../../.cache/tsbuildinfo/web-extension.tsbuildinfo"
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["dist"]
+}

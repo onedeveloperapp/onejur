@@ -17,6 +17,8 @@ import {
   endLoginAction,
   firmWaysAction,
   giveLoginAction,
+  linkEndAction,
+  linkStartAction,
   myWayAction,
   notFiledAction,
   stopAction,
@@ -56,6 +58,10 @@ export interface QueueWords {
   confirmedHeld: string;
   notFiled: string;
   notFiledSaid: string;
+  linkShow: string;
+  linkCode: string;
+  linkEnd: string;
+  linkEnded: string;
   working: string;
   failed: string;
   errors: Record<string, string>;
@@ -417,5 +423,65 @@ export function NotFiled({ submission, words }: { submission: string; words: Que
       </span>
       <Said said={said} />
     </span>
+  );
+}
+
+/** The code that links the lawyer's extension (TB-098): shown once, for ten minutes; or the link ended. */
+export function ExtensionLink({ link, words }: { link: string | null; words: QueueWords }) {
+  const { busy, said, run } = useAct(words);
+  const [shown, setShown] = useState<{ code: string; until: string } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  if (link) {
+    return (
+      <span className="flex flex-col gap-1">
+        <span>
+          <Button
+            size="sm"
+            variant="text"
+            disabled={busy}
+            onClick={() => void run(() => linkEndAction(link), words.linkEnded)}
+          >
+            {busy ? words.working : words.linkEnd}
+          </Button>
+        </span>
+        <Said said={said} />
+      </span>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      {shown ? (
+        <p className="text-text-primary m-0 text-sm">
+          {words.linkCode.replace(
+            "{hour}",
+            new Date(shown.until).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+          )}
+          <strong className="ml-2 font-mono text-2xl tracking-widest">{shown.code}</strong>
+        </p>
+      ) : null}
+      <span>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={asking}
+          onClick={() =>
+            void (async () => {
+              setAsking(true);
+              setFailed(null);
+              const r = await linkStartAction().catch(() => ({ code: "failed" }) as { code: string });
+              setAsking(false);
+              if (r.code || !("linkCode" in r) || !r.linkCode || !r.until) {
+                return setFailed(words.errors[r.code ?? "failed"] ?? words.failed);
+              }
+              setShown({ code: r.linkCode, until: r.until });
+            })()
+          }
+        >
+          {asking ? words.working : words.linkShow}
+        </Button>
+      </span>
+      <Said said={failed} />
+    </div>
   );
 }

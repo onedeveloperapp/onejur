@@ -875,5 +875,6 @@
   "job.lawsuits.calendar_sync": "Escrever uma audiência na agenda Google do escritório",
   "job.lawsuits.outcome_read": "Ler o resultado de um processo numa publicação",
   "job.filing.browser_batch": "Protocolar um lote na tela do tribunal pelo navegador do {brand}",
-  "job.filing.login_check": "Conferir no tribunal um login que o advogado deu"
+  "job.filing.login_check": "Conferir no tribunal um login que o advogado deu",
+  "job.filing.screen_plan": "Ler uma tela do tribunal para a extensão do advogado"
 }

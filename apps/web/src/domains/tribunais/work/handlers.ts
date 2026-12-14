@@ -6,6 +6,7 @@ import { countHandler } from "./counting.ts";
 import { outcomeHandler } from "./outcome.ts";
 import { buildHandler, checkHandler } from "./package.ts";
 import { readHandler } from "./reading.ts";
+import { screenPlanHandler } from "./screen-planner.ts";
 import { sessionLimitHandler } from "./sessions.ts";
 import { signHandler } from "./signing.ts";
 
@@ -27,4 +28,5 @@ export const handlers: Record<string, Handler> = {
   "filing.sign_package": signHandler,
   "lawsuits.calendar_sync": calendarHandler,
   "lawsuits.outcome_read": outcomeHandler,
+  "filing.screen_plan": screenPlanHandler,
 };

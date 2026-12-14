@@ -2091,6 +2091,28 @@ const CALLS: Record<string, Call> = {
     kind: "action",
     run: (d) => settle(fn(d, "tribunais.recountDeadline")({ deadline: randomUUID(), portalOn: null })),
   },
+  "tribunais.handleExtensionCall": none("tribunais.handleExtensionCall", {
+    method: "GET",
+    path: ["situacao"],
+    authorization: null,
+    version: null,
+    body: null,
+  }),
+  "tribunais.standInCourtAnswer": none(
+    "tribunais.standInCourtAnswer",
+    "GET",
+    new URL("http://localhost/tribunal-substituto"),
+    null,
+    "/tribunal-substituto",
+  ),
+  "tribunais.startExtensionLink": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.startExtensionLink")({})),
+  },
+  "tribunais.endExtensionLink": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.endExtensionLink")({ link: randomUUID() })),
+  },
   "tribunais.giveBatchCode": {
     kind: "action",
     run: (d) => settle(fn(d, "tribunais.giveBatchCode")({ batch: randomUUID(), code: "123456" })),

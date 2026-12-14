@@ -8,7 +8,6 @@
 // reaches a real court. Its log holds ids, codes and counts only.
 import { measureFile } from "@onejur/documents/measure";
 import type { Browser, BrowserContext } from "playwright-core";
-import { runForJob } from "../../../infra/ai.ts";
 import { workerCustody } from "../../../infra/custody.ts";
 import { isProduction } from "../../../infra/stand-in.ts";
 import { objectReader, storeFailure } from "../../../infra/storage.ts";
@@ -19,9 +18,9 @@ import type { ExtensionFile, ExtensionFiling, ExtensionSystem } from "../robot/e
 import { filingFactsOf, type FilingFacts, type ToSend } from "../robot/facts.ts";
 import type { LearnedStep } from "../robot/map.ts";
 import type { OneAnswer, OneApi } from "../robot/one-api.ts";
-import { readPlan, screenForAi, type ScreenPlan } from "../robot/plan.ts";
 import type { PlanInput } from "../robot/runner.ts";
-import { standInCourtPage, standInPlan } from "../robot/stand-in-court.ts";
+import { standInCourtPage } from "../robot/stand-in-court.ts";
+import { planOf } from "./screen-planner.ts";
 
 /** What the browser's process hands the handlers: how to start Chromium and the script every page carries. */
 export interface BrowserEnv {
@@ -128,22 +127,6 @@ const filesOf = (sent: ToSend): ExtensionFile[] =>
           url: `${STORE}${item.bucket}:${item.storage_path}`,
         },
   );
-
-/** What a screen asks, read by the stand-in court's own planner outside production, and by the AI in production. */
-async function planOf(ctx: JobContext, orgId: string, filing: string, input: PlanInput): Promise<ScreenPlan | null> {
-  if (!isProduction()) return standInPlan(input);
-  const result = await runForJob(ctx, {
-    orgId,
-    task: "protocolo.tela",
-    input: { envio: filing, sistema: input.sistema },
-    messages: [{ role: "user", content: JSON.stringify({ ...input, tela: screenForAi(input.tela) }) }],
-    subjectType: "submission",
-    subjectId: filing,
-    requestedBy: null,
-  });
-  if (result.kind !== "finished" && result.kind !== "replayed") return null;
-  return readPlan(result.output);
-}
 
 /** OneJur's calls for the run of a batch, straight to the database, as the extension makes them over HTTP. */
 function apiOf(ctx: JobContext, start: StartRow, hooks: PageHooks): OneApi {

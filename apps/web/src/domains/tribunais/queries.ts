@@ -316,6 +316,13 @@ export interface FilingQueue {
   my_cpf: string | null;
   cloud: { connection: string; status: string; expires_at: string | null; provider: string } | null;
   pscs: { slug: string; name: string }[];
+  extension: {
+    link: string;
+    linked_at: string;
+    version: string | null;
+    last_seen_at: string | null;
+    label: string | null;
+  } | null;
   firm_ways: ("browser" | "extension" | "hand")[];
   can_decide: boolean;
   systems: QueueSystem[];

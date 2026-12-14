@@ -367,7 +367,7 @@
   "queue.way.test_court": "O tribunal de teste",
   "queue.way_choose": "Escolher a forma",
   "queue.way_saved": "Forma guardada.",
-  "queue.way_not_ready": "A extensão protocola na sua própria sessão do tribunal a partir da próxima parte. Até lá, protocole à mão com o pacote e guarde o recibo no caso, ou escolha o navegador do {brand}.",
+  "queue.way_not_ready": "Escolha como protocolar neste tribunal: pelo navegador do {brand}, pela extensão ou à mão.",
   "queue.mine": "Seus pacotes prontos neste sistema",
   "queue.approve": "Protocolar {count}",
   "queue.approved": "Lote aprovado. O protocolo segue pela sua forma.",
@@ -566,5 +566,17 @@
   "error.batch_not_asking": "O tribunal não está pedindo código para este lote agora.",
   "error.code_invalid": "Digite o código como o tribunal mandou.",
   "error.submission_not_held": "Este resumo não espera mais a sua confirmação.",
-  "error.submission_not_unknown": "Este protocolo já foi conferido."
+  "error.submission_not_unknown": "Este protocolo já foi conferido.",
+  "queue.link_first": "Vincule a sua extensão abaixo: ela protocola na sua própria sessão do tribunal os lotes que você aprovar.",
+  "extension.title": "Sua extensão",
+  "extension.hint": "A extensão do {brand} protocola na sua própria sessão do tribunal, no seu Chrome, os lotes que você aprovar. Você entra no tribunal e digita o código como sempre.",
+  "extension.none": "Instale a extensão no Chrome e vincule com o código que o {brand} mostra aqui.",
+  "extension.download": "Baixar a extensão",
+  "extension.show": "Mostrar o código de vínculo",
+  "extension.code": "Digite no painel da extensão, até {hour}:",
+  "extension.linked": "Extensão vinculada em {day}, versão {version}.",
+  "extension.end": "Desvincular a extensão",
+  "extension.ended": "Extensão desvinculada. Ela não abre mais nada.",
+  "error.extension_not_linked": "Vincule primeiro a sua extensão.",
+  "error.link_not_found": "Esta extensão já foi desvinculada."
 }

@@ -7,10 +7,12 @@ import {
   approveBatch,
   confirmSubmission,
   declareLawyerCpf,
+  endExtensionLink,
   endCourtLogin,
   giveBatchCode,
   giveCourtLogin,
   startCloudSignature,
+  startExtensionLink,
   setFirmFilingWays,
   setMyFilingWay,
   stopBatch,
@@ -89,5 +91,16 @@ export async function confirmHeldAction(submission: string): Promise<Outcome> {
 
 export async function notFiledAction(submission: string): Promise<Outcome> {
   const r = await submissionNotFiled({ submission });
+  return done(r.ok, r.ok ? null : r.code);
+}
+
+export async function linkStartAction(): Promise<{ code: string | null; linkCode?: string; until?: string }> {
+  const r = await startExtensionLink({});
+  if (!r.ok) return { code: r.code };
+  return { code: null, linkCode: r.data.code, until: r.data.until };
+}
+
+export async function linkEndAction(link: string): Promise<Outcome> {
+  const r = await endExtensionLink({ link });
   return done(r.ok, r.ok ? null : r.code);
 }

@@ -3,6 +3,8 @@ export {
   ackPublication,
   approveBatch,
   confirmSubmission,
+  endExtensionLink,
+  startExtensionLink,
   giveBatchCode,
   submissionNotFiled,
   closeDeadline,
@@ -70,3 +72,4 @@ export {
   type TribunaisKey,
 } from "./views/words.ts";
 export { courtDay, courtWeekday, daysBetween } from "./views/days.ts";
+export { EXTENSION_VERSION_HEADER, handleExtensionCall, standInCourtAnswer } from "./extension-api.ts";

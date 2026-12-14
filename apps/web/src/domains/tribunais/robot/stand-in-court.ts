@@ -18,11 +18,11 @@ export const STAND_IN_REFUSED_CODE = "000000";
 const html = (title: string, body: string) =>
   `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${title}</title></head><body>${body}</body></html>`;
 
-const loginPage = (error: boolean) =>
+const loginPage = (error: boolean, base: string) =>
   html(
     "Entrar",
     `<h1>Tribunal substituto do OneJur</h1>
-    <form id="kc-form-login" action="/sso/login-actions/authenticate" method="post">
+    <form id="kc-form-login" action="${base}/sso/login-actions/authenticate" method="post">
       <label for="username">CPF</label><input id="username" name="username" type="text">
       <label for="password">Senha</label><input id="password" name="password" type="password">
       ${error ? '<span id="input-error" class="kc-feedback-text" aria-live="polite">Usuário ou senha inválidos.</span>' : ""}
@@ -30,26 +30,26 @@ const loginPage = (error: boolean) =>
     </form>`,
   );
 
-const codePage = (error: boolean) =>
+const codePage = (error: boolean, base: string) =>
   html(
     "Autenticação",
-    `<form id="kc-otp-login-form" action="/sso/login-actions/otp" method="post">
+    `<form id="kc-otp-login-form" action="${base}/sso/login-actions/otp" method="post">
       <label for="otp">Código de autenticação</label><input id="otp" name="otp" type="text" autocomplete="off">
       ${error ? '<span id="input-error" class="kc-feedback-text" aria-live="polite">Código de autenticação inválido.</span>' : ""}
       <input id="kc-login" type="submit" value="Entrar">
     </form>`,
   );
 
-const SCREENS: Record<string, string> = {
+const screens = (base: string): Record<string, string> => ({
   painel: html(
     "Tribunal substituto",
     `<h1>Painel do advogado</h1>
-    <a id="lnkPeticaoInicial" href="/tribunal?acao=processo">Petição inicial</a>`,
+    <a id="lnkPeticaoInicial" href="${base}/tribunal?acao=processo">Petição inicial</a>`,
   ),
   processo: html(
     "Tribunal substituto",
     `<h1>Peticionamento (1 de 3) Informações do processo</h1>
-    <form action="/tribunal" method="get">
+    <form action="${base}/tribunal" method="get">
       <input type="hidden" name="acao" value="documentos">
       <label for="txtComarca">Comarca</label><input id="txtComarca" name="txtComarca" type="text">
       <label for="txtValorCausa">Valor da causa</label><input id="txtValorCausa" name="txtValorCausa" type="text">
@@ -62,7 +62,7 @@ const SCREENS: Record<string, string> = {
   documentos: html(
     "Tribunal substituto",
     `<h1>Peticionamento (2 de 3) Documentos</h1>
-    <form action="/tribunal?acao=resumo" method="post" enctype="multipart/form-data">
+    <form action="${base}/tribunal?acao=resumo" method="post" enctype="multipart/form-data">
       <label for="arquivo">Petição inicial</label><input id="arquivo" name="arquivo" type="file">
       <button type="submit" id="btnFinalizar">Finalizar</button>
     </form>`,
@@ -71,12 +71,12 @@ const SCREENS: Record<string, string> = {
     "Tribunal substituto",
     `<h1>Peticionamento (3 de 3) Resumo do ajuizamento</h1>
     <p>Confira os dados antes de confirmar.</p>
-    <form action="/tribunal" method="get" onsubmit="return confirm('Confirma o ajuizamento?')">
+    <form action="${base}/tribunal" method="get" onsubmit="return confirm('Confirma o ajuizamento?')">
       <input type="hidden" name="acao" value="recibo">
       <button type="submit" id="btnConfirmar">Confirmar ajuizamento</button>
     </form>`,
   ),
-};
+});
 
 /** A number of the year 2099 with its check digits, of a court of justice of the state (segment 8, court 09). */
 export function standInNumber(sequence: number): string {
@@ -93,22 +93,30 @@ const fields = (body: string | null): Record<string, string> => Object.fromEntri
 
 /**
  * The stand-in court's answer to a request of OneJur's browser, whatever host it asked. `sequence` gives each receipt
- * its own number. Never an HTTP redirect: the page moves on itself, as the browser's route serves only pages.
+ * its own number; `base` is where its pages are served (the app's own route), none for the browser's route, which
+ * answers for every host. The browser's route turns a redirect into a page that moves on itself.
  */
-export function standInCourtPage(method: string, url: URL, body: string | null, sequence: () => number): StandInAnswer {
+export function standInCourtPage(
+  method: string,
+  url: URL,
+  body: string | null,
+  sequence: () => number,
+  base = "",
+): StandInAnswer {
+  const at = base && url.pathname.startsWith(base) ? url.pathname.slice(base.length) || "/" : url.pathname;
   const page = (content: string) => ({ status: 200, html: content });
-  if (url.pathname.startsWith("/sso/login-actions/authenticate") && method === "POST") {
+  if (at.startsWith("/sso/login-actions/authenticate") && method === "POST") {
     const given = fields(body);
     const ok =
       Boolean(given.username?.trim()) && Boolean(given.password) && given.password !== STAND_IN_REFUSED_PASSWORD;
-    return page(ok ? codePage(false) : loginPage(true));
+    return page(ok ? codePage(false, base) : loginPage(true, base));
   }
-  if (url.pathname.startsWith("/sso/login-actions/otp") && method === "POST") {
+  if (at.startsWith("/sso/login-actions/otp") && method === "POST") {
     const given = fields(body);
     const ok = /^\d{6}$/u.test(given.otp ?? "") && given.otp !== STAND_IN_REFUSED_CODE;
-    return ok ? { redirect: "/tribunal?acao=painel" } : page(codePage(true));
+    return ok ? { redirect: `${base}/tribunal?acao=painel` } : page(codePage(true, base));
   }
-  if (url.pathname === "/tribunal") {
+  if (at === "/tribunal") {
     const acao = url.searchParams.get("acao") ?? "painel";
     if (acao === "recibo") {
       return page(
@@ -119,11 +127,11 @@ export function standInCourtPage(method: string, url: URL, body: string | null, 
         ),
       );
     }
-    const screen = SCREENS[acao];
+    const screen = screens(base)[acao];
     if (screen) return page(screen);
   }
   // Any other address of any court opens its sign-in, as a court's start sends a person who is not signed in.
-  return page(loginPage(false));
+  return page(loginPage(false, base));
 }
 
 const target = (id: string) => `0|#${id}|0`;
