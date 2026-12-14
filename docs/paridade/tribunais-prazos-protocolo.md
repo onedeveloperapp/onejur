@@ -16,6 +16,7 @@ O domínio é tudo o que vem depois de a ação existir: a referência dos tribu
 - 2026-12-14, 0098: o login de tribunal dado e selado (TB-088 sem a conferência pelo navegador), a assinatura em nuvem com o simulador do PSC (TB-074, TB-075) e o pacote assinado (TB-076); o pacote para baixar (TB-072).
 - 2026-12-14, 0099: a agenda Google das audiências com o simulador (TB-055, TB-112 a agenda), à espera do projeto Google (TB-A08).
 - 2026-12-14, 0100: o resultado de cada processo, lido pelas regras e confirmado como o escritório quer, e o caso encerrado pelo OneJur (TB-063 a TB-066, TB-069); o núcleo do robô portado, sem ligação.
+- 2026-12-14, 0101: o navegador do OneJur protocola o lote com o login selado do advogado (TB-088 a TB-097), o código pedido a cada lote, o primeiro protocolo de um sistema segurado no resumo até a confirmação, o caminho aprendido e de confiança, e o tribunal substituto fora da produção; a extensão vem na próxima parte.
 
 ## 1.1 Referência dos tribunais (dados da plataforma, escritos só pelo operador)
 

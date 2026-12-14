@@ -11,11 +11,14 @@ import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
 import {
   approveAction,
   authorizeAction,
+  batchCodeAction,
+  confirmHeldAction,
   declareCpfAction,
   endLoginAction,
   firmWaysAction,
   giveLoginAction,
   myWayAction,
+  notFiledAction,
   stopAction,
 } from "./actions.ts";
 import { Field } from "../../../../ui/field.tsx";
@@ -46,6 +49,13 @@ export interface QueueWords {
   psc: string;
   authorize: string;
   authorizing: string;
+  code: string;
+  codeSend: string;
+  codeSent: string;
+  confirmHeld: string;
+  confirmedHeld: string;
+  notFiled: string;
+  notFiledSaid: string;
   working: string;
   failed: string;
   errors: Record<string, string>;
@@ -340,5 +350,72 @@ export function CloudSignature({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** The court's code the lawyer types for their batch (TB-097): sealed for OneJur's browser, which waits for it. */
+export function BatchCode({ batch, words }: { batch: string; words: QueueWords }) {
+  const { busy, said, run } = useAct(words);
+  const [code, setCode] = useState("");
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-end gap-3">
+        <Field
+          name={`codigo-${batch}`}
+          label={words.code}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          value={code}
+          maxLength={12}
+          onChange={(e) => setCode(e.target.value)}
+        />
+        <Button
+          disabled={busy || code.trim().length < 4}
+          onClick={() => void run(() => batchCodeAction(batch, code), words.codeSent)}
+        >
+          {busy ? words.working : words.codeSend}
+        </Button>
+      </div>
+      <Said said={said} />
+    </div>
+  );
+}
+
+/** The lawyer's word on a court's summary OneJur held while it learns the system (TB-092). */
+export function ConfirmHeld({ submission, words }: { submission: string; words: QueueWords }) {
+  const { busy, said, run } = useAct(words);
+  return (
+    <span className="flex flex-col gap-1">
+      <span>
+        <Button
+          size="sm"
+          disabled={busy}
+          onClick={() => void run(() => confirmHeldAction(submission), words.confirmedHeld)}
+        >
+          {busy ? words.working : words.confirmHeld}
+        </Button>
+      </span>
+      <Said said={said} />
+    </span>
+  );
+}
+
+/** A filing whose answer OneJur could not read, that the lawyer says never got to the court (TB-094). */
+export function NotFiled({ submission, words }: { submission: string; words: QueueWords }) {
+  const { busy, said, run } = useAct(words);
+  return (
+    <span className="flex flex-col gap-1">
+      <span>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={() => void run(() => notFiledAction(submission), words.notFiledSaid)}
+        >
+          {busy ? words.working : words.notFiled}
+        </Button>
+      </span>
+      <Said said={said} />
+    </span>
   );
 }

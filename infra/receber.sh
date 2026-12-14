@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The one command a deploy key may run on the VPS (docs/PLANO.md 4.5). It takes the worker's package of the app on its
-# input (a tar holding main.mjs, main.mjs.map and manifest.json, as apps/web/worker/build.mjs makes them) for one
-# environment, refuses anything else, checks every file against the manifest's hash, installs it as
+# input (a tar holding main.mjs, navegador.mjs, their maps, pagina.js and manifest.json, as apps/web/worker/build.mjs
+# makes them) for one environment, refuses anything else, checks every file against the manifest's hash, installs it as
 # releases/<commit>, points the environment at it and recreates the worker service alone; the office suite beside it is
 # started when it is not running (its image pinned by the compose file, never by the package). A worker that does not
 # stay up is refused and the one before it comes back; the last ten releases are kept. The compose file and the
@@ -41,7 +41,7 @@ for path in "$incoming"/* "$incoming"/.[!.]*; do
   [ -e "$path" ] || [ -L "$path" ] || continue
   name="$(basename "$path")"
   case "$name" in
-    main.mjs | main.mjs.map | manifest.json)
+    main.mjs | main.mjs.map | navegador.mjs | navegador.mjs.map | pagina.js | manifest.json)
       if [ ! -f "$path" ] || [ -L "$path" ]; then
         echo "refused: $name is not a plain file" >&2
         exit 1
@@ -63,7 +63,7 @@ commit = manifest.get("commit", "")
 if not re.fullmatch(r"[0-9a-f]{40}", commit):
     sys.exit("refused: the manifest names no commit")
 files = manifest.get("files", {})
-if set(files) != {"main.mjs", "main.mjs.map"}:
+if set(files) != {"main.mjs", "main.mjs.map", "navegador.mjs", "navegador.mjs.map", "pagina.js"}:
     sys.exit("refused: the manifest lists other files than the worker's")
 for name, expected in files.items():
     with open(os.path.join(folder, name), "rb") as f:
@@ -80,7 +80,7 @@ else
   # The daemon runs without root: the container's user 1001 is a subordinate id of the project's user, so it reads
   # the release as any other user would. The environment's folder (mode 750) keeps the server's other users out.
   chmod 755 "$root/releases" "$incoming"
-  chmod 644 "$incoming/main.mjs" "$incoming/main.mjs.map" "$incoming/manifest.json"
+  chmod 644 "$incoming"/*
   mv "$incoming" "$root/releases/$commit"
 fi
 before="$(sed -n 's/^COMMIT=//p' "$root/.env" 2>/dev/null || true)"
@@ -108,6 +108,11 @@ if ! run_release "$commit"; then
   fi
   rm -rf "${root:?}/releases/$commit"
   exit 1
+fi
+# OneJur's browser takes the same release where its service and its environment exist; one that does not stay up is
+# said, never a reason to refuse the worker.
+if compose config --services | grep -qx navegador && [ -f "$root/navegador.env" ]; then
+  compose up -d --no-deps navegador || echo "the browser of $env_name did not start" >&2
 fi
 if compose config --services | grep -qx office; then
   compose up -d --no-deps office

@@ -16,8 +16,31 @@ try {
 } catch {
   // With no git at hand the bundle says "local".
 }
+// playwright-core reads its package.json and browsers.json beside it when it loads: in a bundle they are written into
+// the code, from the copy installed, so the browser's process is one file like the worker's.
+const playwrightJson = {
+  name: "playwright-json",
+  setup(b) {
+    b.onLoad({ filter: /playwright-core[\\/]lib[\\/]coreBundle\.js$/ }, (args) => {
+      const root = path.join(path.dirname(args.path), "..");
+      const text = fs.readFileSync(args.path, "utf8");
+      const read = (name) => fs.readFileSync(path.join(root, name), "utf8").trim();
+      const swaps = [
+        ['require(import_path8.default.join(packageRoot, "package.json"))', `(${read("package.json")})`],
+        ['require(import_path19.default.join(packageRoot, "browsers.json"))', `(${read("browsers.json")})`],
+      ];
+      let contents = text;
+      for (const [from, to] of swaps) {
+        if (!contents.includes(from)) throw new Error(`playwright-core changed: ${from} is not in coreBundle.js`);
+        contents = contents.replace(from, to);
+      }
+      return { contents, loader: "js" };
+    });
+  },
+};
 await build({
-  entryPoints: { main: path.join(here, "main.ts") },
+  plugins: [playwrightJson],
+  entryPoints: { main: path.join(here, "main.ts"), navegador: path.join(here, "navegador.ts") },
   outdir: out,
   outExtension: { ".js": ".mjs" },
   bundle: true,
@@ -27,22 +50,35 @@ await build({
   sourcemap: true,
   legalComments: "none",
   // A bundled dependency that calls require() finds it; under a name of its own, since one may import createRequire
-  // itself (fflate does).
+  // itself (fflate does). And __dirname, which playwright-core reads in an ES module.
   banner: {
-    js: "import { createRequire as requireOfBundle } from 'node:module'; const require = requireOfBundle(import.meta.url);",
+    js: "import { createRequire as requireOfBundle } from 'node:module'; const require = requireOfBundle(import.meta.url); const __filename = import.meta.filename; const __dirname = import.meta.dirname;",
   },
+  logLevel: "warning",
+});
+// The script every page OneJur's browser opens carries (robot/page-script.ts): its functions in each frame.
+await build({
+  entryPoints: [path.join(here, "..", "src", "domains", "tribunais", "robot", "page-script.ts")],
+  outfile: path.join(out, "pagina.js"),
+  bundle: true,
+  platform: "browser",
+  format: "iife",
+  target: "chrome120",
+  legalComments: "none",
   logLevel: "warning",
 });
 // What was bundled loads: with no database named it stops at that, and at nothing before it (a name declared twice, a
 // module that is not in the bundle), which only a run shows.
-const tried = spawnSync(process.execPath, [path.join(out, "main.mjs")], {
-  env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot },
-  encoding: "utf8",
-  timeout: 60_000,
-});
-if (!/DATABASE_URL is not set/u.test(tried.stderr)) {
-  console.error(`The worker's bundle does not load:\n${tried.stderr}`);
-  process.exit(1);
+for (const entry of ["main.mjs", "navegador.mjs"]) {
+  const tried = spawnSync(process.execPath, [path.join(out, entry)], {
+    env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot },
+    encoding: "utf8",
+    timeout: 60_000,
+  });
+  if (!/DATABASE_URL is not set/u.test(tried.stderr)) {
+    console.error(`The bundle ${entry} does not load:\n${tried.stderr}`);
+    process.exit(1);
+  }
 }
 const files = fs.readdirSync(out).sort();
 const manifest = {

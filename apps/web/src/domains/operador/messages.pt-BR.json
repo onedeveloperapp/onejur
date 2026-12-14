@@ -873,5 +873,7 @@
   "job.filing.package_check": "Conferir o que segura um pacote de protocolo",
   "job.filing.sign_package": "Assinar os arquivos de um pacote de protocolo",
   "job.lawsuits.calendar_sync": "Escrever uma audiência na agenda Google do escritório",
-  "job.lawsuits.outcome_read": "Ler o resultado de um processo numa publicação"
+  "job.lawsuits.outcome_read": "Ler o resultado de um processo numa publicação",
+  "job.filing.browser_batch": "Protocolar um lote na tela do tribunal pelo navegador do {brand}",
+  "job.filing.login_check": "Conferir no tribunal um login que o advogado deu"
 }

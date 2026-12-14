@@ -12,6 +12,7 @@ import {
   tribunaisWords as t,
   type QueueBatch,
   type QueueSystem,
+  type QueueUnknown,
   type TribunaisKey,
 } from "../../../../domains/tribunais/index.ts";
 import { LiveTopics } from "../../../../infra/live/live-root.tsx";
@@ -23,7 +24,18 @@ import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { shownDay } from "../../../../ui/time.ts";
-import { Approve, CloudSignature, CourtLogin, FirmWays, MyWay, StopBatch, type QueueWords } from "./queue-acts.tsx";
+import {
+  Approve,
+  BatchCode,
+  CloudSignature,
+  ConfirmHeld,
+  CourtLogin,
+  FirmWays,
+  MyWay,
+  NotFiled,
+  StopBatch,
+  type QueueWords,
+} from "./queue-acts.tsx";
 
 export const metadata = { title: t("queue.title") };
 
@@ -41,6 +53,12 @@ const ERRORS = [
   "batch_not_ready",
   "batch_not_found",
   "factor_required",
+  "court_login_missing",
+  "batch_not_asking",
+  "code_invalid",
+  "submission_not_found",
+  "submission_not_held",
+  "submission_not_unknown",
 ];
 
 function words(): QueueWords {
@@ -67,6 +85,13 @@ function words(): QueueWords {
     psc: k("cloud.psc"),
     authorize: k("cloud.authorize"),
     authorizing: k("cloud.authorizing"),
+    code: k("batch.code"),
+    codeSend: k("batch.code_send"),
+    codeSent: k("batch.code_sent"),
+    confirmHeld: k("batch.confirm"),
+    confirmedHeld: k("batch.confirmed"),
+    notFiled: k("unknown.not_filed"),
+    notFiledSaid: k("unknown.not_filed_said"),
     working: k("acts.working"),
     failed: k("error.failed"),
     errors: Object.fromEntries(ERRORS.map((code) => [code, refusal(code)])),
@@ -110,10 +135,14 @@ function SystemCard({ s, firmWays, testFirm }: { s: QueueSystem; firmWays: strin
           <h3 className="text-text-primary m-0 text-base font-bold">{k("login.title")}</h3>
           <p className="text-text-secondary-dark m-0 text-sm">
             {s.login?.status === "connected"
-              ? k("login.sealed", { day: shownDay(s.login.since) })
-              : s.login?.status === "error" || s.login?.status === "expired"
-                ? k("login.refused")
-                : k("login.none")}
+              ? s.login.check === "verified" && s.login.checked_at
+                ? k("login.verified", { day: shownDay(s.login.checked_at) })
+                : k("login.checking")
+              : s.login?.check === "refused" || s.login?.check === "blocked"
+                ? k(`login.${s.login.check}`)
+                : s.login?.status === "error" || s.login?.status === "expired"
+                  ? k("login.refused")
+                  : k("login.none")}
           </p>
           <CourtLogin court={s.court} system={s.system} connection={s.login?.connection ?? null} words={w} />
         </section>
@@ -134,7 +163,7 @@ function SystemCard({ s, firmWays, testFirm }: { s: QueueSystem; firmWays: strin
                 ))}
               </ul>
             </>
-          ) : s.my_way === "test_court" ? (
+          ) : s.my_way === "test_court" || (s.my_way === "browser" && s.login?.status === "connected") ? (
             <Approve
               court={s.court}
               system={s.system}
@@ -144,6 +173,8 @@ function SystemCard({ s, firmWays, testFirm }: { s: QueueSystem; firmWays: strin
               }))}
               words={w}
             />
+          ) : s.my_way === "browser" ? (
+            <p className="text-text-secondary-dark m-0 text-sm">{k("queue.login_first")}</p>
           ) : (
             <p className="text-text-secondary-dark m-0 text-sm">{k("queue.way_not_ready")}</p>
           )}
@@ -170,7 +201,52 @@ function Batch({ b }: { b: QueueBatch }) {
       <span className="text-text-secondary-dark text-sm">
         {k("queue.batch_filed", { filed: b.filed, count: b.count })}
       </span>
+      {b.status === "stopped" && b.stopped_reason && has(`batch.reason.${b.stopped_reason}`) ? (
+        <span className="text-text-secondary-dark text-sm">{k(`batch.reason.${b.stopped_reason}`)}</span>
+      ) : null}
+      {b.waiting_for === "code" ? (
+        b.mine ? (
+          <div className="flex flex-col gap-2">
+            <span className="text-text-primary text-sm">{k(`batch.code_asked_${b.code_kind ?? "app"}`)}</span>
+            <BatchCode batch={b.id} words={words()} />
+          </div>
+        ) : (
+          <span className="text-text-secondary-dark text-sm">{k("batch.code_waits")}</span>
+        )
+      ) : null}
+      {b.held.length > 0 ? (
+        <ul className="flex flex-col gap-2">
+          {b.held.map((h) => (
+            <li key={h.id} className="flex flex-col gap-1">
+              <span className="text-text-primary text-sm">{k("batch.held", { number: h.case_number ?? "" })}</span>
+              {h.summary_file ? (
+                <a
+                  className="text-primary text-sm font-semibold"
+                  href={`/api/arquivos/${h.summary_file}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {k("batch.summary")}
+                </a>
+              ) : null}
+              {b.mine ? <ConfirmHeld submission={h.id} words={words()} /> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {live && b.mine ? <StopBatch batch={b.id} words={words()} /> : null}
+    </li>
+  );
+}
+
+function Unknown({ u }: { u: QueueUnknown }) {
+  return (
+    <li className="border-grey-100 flex flex-col gap-1 border-b py-3 last:border-b-0">
+      <Link className="text-primary text-sm font-semibold" href={`/casos/${u.case_id}#prazos`}>
+        {[k("queue.case", { number: u.case_number ?? "" }), u.court].join(" · ")}
+      </Link>
+      <span className="text-text-secondary-dark text-sm">{k("unknown.line")}</span>
+      {u.mine ? <NotFiled submission={u.id} words={words()} /> : null}
     </li>
   );
 }
@@ -235,6 +311,16 @@ export default async function FilingQueuePage({
           <ul className="flex flex-col">
             {q.batches.map((b) => (
               <Batch key={b.id} b={b} />
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+      {q.unknown.length > 0 ? (
+        <Card>
+          <CardTitle hint={k("unknown.hint")}>{k("unknown.title")}</CardTitle>
+          <ul className="flex flex-col">
+            {q.unknown.map((u) => (
+              <Unknown key={u.id} u={u} />
             ))}
           </ul>
         </Card>

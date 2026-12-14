@@ -58,6 +58,10 @@ begin
   if p_expires_at is not null then
     perform private.enqueue('core.connection_expire', c.id::text, c.org_id, '{}'::jsonb, p_expires_at);
   end if;
+  -- A court login is checked by OneJur's browser as soon as it is sealed (parity TB-088).
+  if c.custody = 'court_login' then
+    perform private.enqueue('filing.login_check', c.id::text, c.org_id);
+  end if;
   perform private.record_audit('custody.sealed', c.org_id, 'connection', c.id::text,
     jsonb_build_object('custody', c.custody, 'provider', c.provider, 'key_version', p_key_version,
       'replaced', replaced));

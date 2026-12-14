@@ -3596,3 +3596,28 @@ quando a audiência é cancelada).
   testes que precisam de uma página ficam pulados até o jsdom entrar.
 
 Testes: pgTAP `lawsuits/resultado.sql` (15) e `outcome.test.ts` das regras.
+
+## F6, o lote na tela do tribunal pelo navegador do OneJur (0101), 2026-12-14
+
+- **O navegador do OneJur** (TB-088 a TB-097, pronto 3): um processo próprio no VPS (`worker/navegador.ts`, empacotado
+  como `navegador.mjs` com o script de cada página, `pagina.js`), na imagem do Playwright 1.65.2, que toma só a raia
+  `browser` e é o único com `COURT_LOGIN_KEYS`. O login de tribunal que o advogado dá é conferido logo
+  (`filing.login_check`): o navegador entra e para onde o tribunal pede o código; um login recusado encerra a custódia e
+  avisa o advogado. O lote aprovado (`filing.browser_batch`) é tomado sob um número (`worker.screen_batch_start`), cada
+  processo também; o código do tribunal é pedido ao advogado no OneJur (sino e o que espera por ele), selado para o
+  navegador e lido uma vez; enquanto o OneJur aprende o sistema, o primeiro protocolo para no resumo do tribunal, sem
+  enviar, com a imagem da tela guardada, até o advogado confirmar em `/protocolo`; o envio é marcado antes de apertar o
+  botão, então nada vai duas vezes; o recibo do tribunal protocola o processo, e o caminho confirmado vira o de
+  confiança do sistema (`ref.screen_maps`), que os próximos seguem. Uma resposta que o OneJur não leu para o lote e fica
+  para o advogado conferir no tribunal ("Não chegou ao tribunal" devolve o pacote).
+- **O tribunal substituto** (`robot/stand-in-court.ts`): fora da produção, toda requisição do navegador vai para ele,
+  qualquer que seja o sistema do lote, com o seu planejador no lugar da IA; uma senha "recusada" e um código "000000"
+  mostram as paradas. Em produção, a IA lê cada tela (`protocolo.tela`, raia `browser`) e o robô digita os valores.
+- **O núcleo portado**: o navegador, o login no tribunal e a execução do lote vieram do sistema antigo para
+  `domains/tribunais/robot/`, com os testes de página agora em jsdom (129 testes).
+- **A entrega**: o `receber.sh` aceita o navegador e o sobe com o trabalhador quando há `navegador.env`; o passo
+  `navegador` de `scripts/vps/preparar.mjs` faz o `navegador.env` no próprio servidor e sobe o serviço.
+
+Testes: pgTAP `lawsuits/tela.sql` (17) e a costura `navegador.costura.test.ts` (um Chromium de verdade contra o banco
+embutido e o tribunal substituto: o login conferido, o código pedido e tomado, o resumo segurado com a imagem, a
+confirmação, o recibo com o número de 2099 e o caminho de confiança).

@@ -522,3 +522,47 @@ export const reopenCase = action(z.object({ case: z.uuid() }), async (input, { t
   await tx`select api.case_reopen(${input.case}::uuid)`;
   return { case: input.case };
 });
+
+/**
+ * The court's code a lawyer types for their batch, when OneJur's browser asks it at the court's sign-in (parity TB-097;
+ * custody 2): sealed with the browser's public key, bound to that batch, read once by the browser and gone within two
+ * minutes. Never kept nor logged here.
+ */
+export async function giveBatchCode(input: unknown): Promise<{ ok: true } | { ok: false; code: string }> {
+  const parsed = z
+    .object({
+      batch: z.uuid(),
+      code: z
+        .string()
+        .trim()
+        .regex(/^[0-9A-Za-z]{4,12}$/u),
+    })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, code: "code_invalid" };
+  const claims = await currentClaims();
+  if (!claims) return { ok: false, code: "no_session" };
+  const place = await codePlace({ batch: parsed.data.batch });
+  if (!place.ok) return { ok: false, code: place.code };
+  const sealed = await serverCustody().sealBatchCode(
+    { orgId: place.data.org_id, connectionId: place.data.connection_id, ownerId: claims.sub },
+    parsed.data.batch,
+    parsed.data.code,
+  );
+  return sealed.kind === "sealed" ? { ok: true } : { ok: false, code: sealed.code };
+}
+
+const codePlace = action(z.object({ batch: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ p: { org_id: string; connection_id: string } }[]>`
+    select api.batch_code_place(${input.batch}::uuid) as p`;
+  return row!.p;
+});
+
+export const confirmSubmission = action(z.object({ submission: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.submission_confirm(${input.submission}::uuid)`;
+  return { submission: input.submission };
+});
+
+export const submissionNotFiled = action(z.object({ submission: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.submission_not_filed(${input.submission}::uuid)`;
+  return { submission: input.submission };
+});

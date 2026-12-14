@@ -2,6 +2,9 @@
 export {
   ackPublication,
   approveBatch,
+  confirmSubmission,
+  giveBatchCode,
+  submissionNotFiled,
   closeDeadline,
   confirmDeadline,
   declareLawyerCpf,
@@ -55,6 +58,7 @@ export {
   type PublicationRow,
   type PublicationView,
   type QueueBatch,
+  type QueueUnknown,
   type QueueSystem,
   type SessionRow,
   type TestCourtView,

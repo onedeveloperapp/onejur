@@ -100,6 +100,10 @@
         "transactions": 2,
         "why": "The lawyer starts the custody in their own session, then the login is sealed and stored as app_server with the court's public key: the app never holds the login in a transaction of the person (parity TB-088)."
       },
+      "tribunais.giveBatchCode": {
+        "transactions": 2,
+        "why": "The lawyer's session finds where their court's code is sealed, then the code is sealed and stored as app_server with the court's public key: the app never holds the code in a transaction of the person (parity TB-097)."
+      },
       "tribunais.finishCloudSignature": {
         "transactions": 3,
         "why": "Calls the PSC between transactions, never inside one: the authorization in course taken first, then the token sealed as app_server, then the packages waiting for it asked to be signed (docs/PLANO.md 4.5; parity TB-074)."

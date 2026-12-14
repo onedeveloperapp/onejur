@@ -5,13 +5,16 @@
 import { revalidatePath } from "next/cache";
 import {
   approveBatch,
+  confirmSubmission,
   declareLawyerCpf,
   endCourtLogin,
+  giveBatchCode,
   giveCourtLogin,
   startCloudSignature,
   setFirmFilingWays,
   setMyFilingWay,
   stopBatch,
+  submissionNotFiled,
 } from "../../../../domains/tribunais/index.ts";
 
 export type Outcome = { code: string | null };
@@ -72,4 +75,19 @@ export async function declareCpfAction(cpf: string): Promise<Outcome> {
 export async function authorizeAction(provider: string): Promise<{ code: string | null; url?: string }> {
   const r = await startCloudSignature({ provider });
   return r.ok ? { code: null, url: r.url } : { code: r.code };
+}
+
+export async function batchCodeAction(batch: string, code: string): Promise<Outcome> {
+  const r = await giveBatchCode({ batch, code });
+  return done(r.ok, r.ok ? null : r.code);
+}
+
+export async function confirmHeldAction(submission: string): Promise<Outcome> {
+  const r = await confirmSubmission({ submission });
+  return done(r.ok, r.ok ? null : r.code);
+}
+
+export async function notFiledAction(submission: string): Promise<Outcome> {
+  const r = await submissionNotFiled({ submission });
+  return done(r.ok, r.ok ? null : r.code);
 }

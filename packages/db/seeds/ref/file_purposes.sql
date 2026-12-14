@@ -71,3 +71,9 @@ insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hour
   ('filing_signed', false, 31457280, array['application/pkcs7-mime'], null,
    'A assinatura anexada de um arquivo do pacote de protocolo.')
 on conflict (purpose) do nothing;
+
+-- The picture OneJur's browser keeps of the court's summary it held for the lawyer's word (parity TB-092).
+insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hours, description) values
+  ('filing_screen', false, 5242880, array['image/png'], null,
+   'A tela de resumo do tribunal que o navegador do OneJur guardou para a confirmação do advogado.')
+on conflict (purpose) do nothing;

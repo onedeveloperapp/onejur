@@ -123,4 +123,28 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [10, 60, 300],
   },
+  {
+    // A batch a lawyer approved for OneJur's browser, filed on the court's screen with their sealed login (parity
+    // TB-088 to TB-097): the whole batch in one run, the court's code asked of the lawyer through OneJur, a held summary
+    // waited for. Its own claim on the batch guards it, so a lease that ends (an hour) never files twice. The browser's process
+    // alone takes this lane. Enqueued by the approval and the lawyer's word (E).
+    kind: "filing.browser_batch",
+    lane: "browser",
+    trigger: "E",
+    reconciler: "worker.reconcile_browser_batch",
+    leaseSeconds: 3600,
+    maxAttempts: 3,
+    backoffSeconds: [60, 300],
+  },
+  {
+    // A court login the lawyer just gave, checked by OneJur's browser: it signs in and stops where the court asks its
+    // code (parity TB-088). Enqueued when the login is sealed (E).
+    kind: "filing.login_check",
+    lane: "browser",
+    trigger: "E",
+    reconciler: "worker.reconcile_login_check",
+    leaseSeconds: 180,
+    maxAttempts: 3,
+    backoffSeconds: [60, 600],
+  },
 ];

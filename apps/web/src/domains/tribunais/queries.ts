@@ -260,7 +260,13 @@ export interface QueueSystem {
   screen_ways: ("browser" | "extension")[];
   my_way: "browser" | "extension" | "hand" | "test_court";
   chosen: boolean;
-  login: { connection: string; status: "pending" | "connected" | "error" | "expired"; since: string } | null;
+  login: {
+    connection: string;
+    status: "pending" | "connected" | "error" | "expired";
+    since: string;
+    check: "verified" | "refused" | "blocked" | null;
+    checked_at: string | null;
+  } | null;
   ready: number;
   building: number;
   held: number;
@@ -289,6 +295,20 @@ export interface QueueBatch {
   mine: boolean;
   count: number;
   filed: number;
+  waiting_for: "code" | "confirmation" | null;
+  code_kind: "app" | "email" | null;
+  asked_at: string | null;
+  held: { id: string; summary_file: string | null; held_at: string; case_number: number | null }[];
+}
+
+export interface QueueUnknown {
+  id: string;
+  lawsuit: string;
+  court: string;
+  case_id: string;
+  case_number: number | null;
+  sending_at: string | null;
+  mine: boolean;
 }
 
 export interface FilingQueue {
@@ -300,6 +320,7 @@ export interface FilingQueue {
   can_decide: boolean;
   systems: QueueSystem[];
   batches: QueueBatch[];
+  unknown: QueueUnknown[];
 }
 
 export async function readFilingQueue(claims: Claims): Promise<{ viewer: Viewer; queue: FilingQueue | null }> {

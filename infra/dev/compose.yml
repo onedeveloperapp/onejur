@@ -30,6 +30,38 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # OneJur's browser (docs/PLANO.md 4.5 and E7): the lane browser alone, in the image of the app's Playwright, with the
+  # court's private keys in navegador.env, which only this service reads. One Chromium with no window per job, closed at
+  # its end; outside production every request goes to the stand-in court (robot/stand-in-court.ts). The same release as
+  # the worker; it needs no public route and opens no port.
+  navegador:
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    command: ["node", "--enable-source-maps", "/app/releases/${COMMIT:?run receber.sh first}/navegador.mjs"]
+    env_file: navegador.env
+    environment:
+      COMMIT: ${COMMIT:?run receber.sh first}
+      WORKER_POOL: "2"
+      HOME: /tmp
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    volumes:
+      - ./releases:/app/releases:ro
+    user: "1001:1001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    shm_size: 512m
+    init: true
+    mem_limit: 1g
+    cpus: "1.0"
+    restart: unless-stopped
+    # A new version waits for the lawsuit under way: a batch stops between two lawsuits, never inside one.
+    stop_grace_period: 5m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # LibreOffice behind Gotenberg's API (docs/PLANO.md 4.5, the render lane: "o LibreOffice continua no Gotenberg
   # fixado"), pinned by its digest, with the metric fonts of Microsoft's in its image (9.12 item 12.16). It holds no key
   # and no file of its own: the worker sends it a Word document whose body it emptied and takes back the PDF, on the

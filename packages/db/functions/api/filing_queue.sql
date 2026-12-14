@@ -39,7 +39,8 @@ begin
           'chosen', exists (select 1 from filing.lawyer_ways w where w.user_id = me and w.org_id = firm
                             and w.system_key = private.filing_system_key(r.court, r.sys)),
           -- The reader's court login there (custody 2), as a state only: never the login itself.
-          'login', (select jsonb_build_object('connection', c.id, 'status', c.status, 'since', c.updated_at)
+          'login', (select jsonb_build_object('connection', c.id, 'status', c.status, 'since', c.updated_at,
+                                              'check', c.court_check, 'checked_at', c.court_checked_at)
                     from core.connections c
                     where c.org_id = firm and c.owner_id = me and c.custody = 'court_login' and c.status <> 'disconnected'
                       and c.provider = 'court.' || lower(r.court) || '.' || r.sys
@@ -83,10 +84,30 @@ begin
         'stopped_reason', b.stopped_reason, 'approved_at', b.approved_at, 'ended_at', b.ended_at,
         'lawyer', (select p.display_name from core.profiles p where p.id = b.user_id), 'mine', b.user_id = me,
         'count', (select count(*) from filing.submissions s where s.batch_id = b.id),
-        'filed', (select count(*) from filing.submissions s where s.batch_id = b.id and s.state = 'filed'))
+        'filed', (select count(*) from filing.submissions s where s.batch_id = b.id and s.state = 'filed'),
+        'waiting_for', b.waiting_for, 'code_kind', b.code_kind, 'asked_at', b.asked_at,
+        -- A filing held at the court's summary while OneJur learns the system, for the batch's lawyer's word.
+        'held', coalesce((select jsonb_agg(jsonb_build_object(
+            'id', s.id, 'summary_file', s.summary_file_id, 'held_at', s.held_at,
+            'case_number', (select c.number from cases.cases c join lawsuits.lawsuits l on l.case_id = c.id
+                            where l.id = s.lawsuit_id))
+            order by s.held_at)
+          from filing.submissions s where s.batch_id = b.id and s.state = 'reserved' and s.held_at is not null
+            and s.confirmed_at is null), '[]'::jsonb))
         order by b.approved_at desc)
       from filing.batches b
       where b.org_id = firm and (b.status in ('approved', 'running', 'waiting')
-                                 or b.ended_at > now() - interval '1 day')), '[]'::jsonb));
+                                 or b.ended_at > now() - interval '1 day')), '[]'::jsonb),
+    -- Filings whose answer OneJur could not read: the lawyer looks in the court's system and says where they stand.
+    'unknown', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', s.id, 'lawsuit', s.lawsuit_id, 'court', l.court, 'case_id', l.case_id,
+        'case_number', (select c.number from cases.cases c where c.id = l.case_id), 'sending_at', s.sending_at,
+        'mine', coalesce(b.user_id, s.created_by) = me)
+        order by s.sending_at)
+      from filing.submissions s
+      join lawsuits.lawsuits l on l.id = s.lawsuit_id
+      left join filing.batches b on b.id = s.batch_id
+      where s.org_id = firm and s.state = 'unknown'
+        and not exists (select 1 from filing.receipts r where r.lawsuit_id = l.id)), '[]'::jsonb));
 end
 $$;

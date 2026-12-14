@@ -25,6 +25,9 @@
  * origem    the address of the app (APP_ORIGIN of apps/web/.env.local), written over worker.env's line, then the worker
  *           recreated: what OneJur issues prints it with the code to check (parity CA-058) and the e-mails link to it.
  *           In development it is the machine's own server, where the walks run
+ * navegador OneJur's browser (the lane browser, worker/navegador.ts): navegador.env made on the server from its own
+ *           COURT_LOGIN_KEYS and the lines of worker.env it needs (the database's login, the store, the AI), copied there
+ *           and never through this machine, then the service started; run after cofre and before entrega
  * chave-ci  a new deploy key for the CI's dev job, its public half bound to `receber.sh <env>` for onejur, its private
  *           half and the server's host key written to the repository's secrets, then the private half deleted here
  * entrega   the worker of the commit built here and delivered through receber.sh, as the dev job does after a push
@@ -46,7 +49,19 @@ const key = value("--key", "~/.ssh/one_vps").replace(/^~/u, os.homedir());
 const ref = value("--ref", "origin/main");
 const env = value("--env", "dev");
 const REPO = "onedeveloperapp/onejur";
-const ALL = ["base", "projeto", "onejur", "segredos", "cofre", "ia", "aviso", "origem", "chave-ci", "entrega"];
+const ALL = [
+  "base",
+  "projeto",
+  "onejur",
+  "segredos",
+  "cofre",
+  "ia",
+  "aviso",
+  "origem",
+  "navegador",
+  "chave-ci",
+  "entrega",
+];
 const steps = value("--steps", ALL.join(",")).split(",");
 
 if (!host || !/^[\w.-]+$/u.test(host)) fail("--host is the server's address.");
@@ -275,6 +290,24 @@ if (steps.includes("origem")) {
   ).then((names) => console.log(`origem: ${origin}; worker.env holds ${names.trim()}; the worker was recreated.`));
 }
 
+if (steps.includes("navegador")) {
+  // The browser's environment on the server: its own court keys kept, and from worker.env only what it uses. Nothing of
+  // it passes through this machine; the names alone come back.
+  const dir = `/opt/onejur/${env}`;
+  await ssh(
+    `umask 077 && cd ${dir} && test -f navegador.env && ` +
+      `{ grep '^COURT_LOGIN_KEYS=' navegador.env; ` +
+      `grep -E '^(DATABASE_URL|DATABASE_SESSION_URL|DATABASE_SSL|SUPABASE_URL|STORAGE_S3_[A-Z_]+|ANTHROPIC_API_KEY|GEMINI_API_KEY|AI_FAKE_PROVIDER)=' worker.env; } ` +
+      `> navegador.env.next && chown onejur:onejur navegador.env.next && chmod 600 navegador.env.next && ` +
+      `mv navegador.env.next navegador.env && uid=$(id -u onejur) && ` +
+      `runuser -u onejur -- env HOME=/home/onejur XDG_RUNTIME_DIR=/run/user/$uid ` +
+      `docker compose --project-directory ${dir} -f ${dir}/compose.yml up -d --no-deps --force-recreate navegador >/dev/null 2>&1; ` +
+      `cut -d= -f1 navegador.env | tr '\\n' ' '`,
+    "",
+    { quiet: true },
+  ).then((names) => console.log(`navegador: navegador.env holds ${names.trim()}; the service was started.`));
+}
+
 if (steps.includes("chave-ci")) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "chave-ci-"));
   const file = path.join(folder, "deploy");
@@ -306,9 +339,24 @@ if (steps.includes("entrega")) {
     fail(`entrega builds the working tree's HEAD (${head.slice(0, 8)}): pass --ref HEAD or check out ${ref}.`);
   await run(process.execPath, [path.join(ROOT, "apps", "web", "worker", "build.mjs")]);
   const dist = path.join(ROOT, "apps", "web", "dist", "worker");
-  const pack = spawnSync("tar", ["-C", dist, "-cf", "-", "main.mjs", "main.mjs.map", "manifest.json"], {
-    maxBuffer: 1 << 26,
-  });
+  const pack = spawnSync(
+    "tar",
+    [
+      "-C",
+      dist,
+      "-cf",
+      "-",
+      "main.mjs",
+      "main.mjs.map",
+      "navegador.mjs",
+      "navegador.mjs.map",
+      "pagina.js",
+      "manifest.json",
+    ],
+    {
+      maxBuffer: 1 << 26,
+    },
+  );
   if (pack.status !== 0) fail("the worker's package could not be made.");
   await ssh(`runuser -u onejur -- /opt/onejur/receber.sh ${env}`, pack.stdout);
 }

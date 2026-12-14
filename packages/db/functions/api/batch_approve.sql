@@ -16,10 +16,16 @@ begin
   if v_way = 'hand' then
     raise exception 'way_is_hand' using errcode = '22023';
   end if;
-  -- OneJur's browser and the extension run a batch on a real court's screen with the robot of the next part of F6;
-  -- until then a batch of theirs is refused with why, never left approved with nobody to run it.
-  if v_way in ('browser', 'extension') then
+  -- The extension runs a batch with the lawyer's own session from its next part (0102); until then a batch of its is
+  -- refused with why, never left approved with nobody to run it. OneJur's browser needs the lawyer's court login there.
+  if v_way = 'extension' then
     raise exception 'way_not_ready' using errcode = '22023';
+  end if;
+  if v_way = 'browser' and not exists (
+       select 1 from core.connections c join ref.screen_systems s on s.key = private.screen_key_of(v_key)
+       where c.org_id = firm and c.owner_id = me and c.custody = 'court_login'
+         and c.provider = 'court.' || lower(s.court) || '.' || s.system and c.status in ('connected', 'error')) then
+    raise exception 'court_login_missing' using errcode = '22023';
   end if;
   if coalesce(cardinality(p_packages), 0) = 0 then
     raise exception 'batch_empty' using errcode = '22023';
@@ -44,6 +50,7 @@ begin
   select firm, k.id, k.lawsuit_id, v_way, 'reserved', v_batch, me
   from filing.packages k where k.id = any (p_packages);
   perform private.attention_close('filing.package_ready', firm, 'package', x::text) from unnest(p_packages) x;
+  perform private.enqueue('filing.browser_batch', v_batch::text, firm) where v_way = 'browser';
   perform private.record_audit('filing.batch_approved', firm, 'batch', v_batch::text,
     jsonb_build_object('way', v_way, 'count', v_count, 'system', v_key));
   return v_batch;

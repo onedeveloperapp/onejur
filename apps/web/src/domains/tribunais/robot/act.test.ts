@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -12,11 +13,6 @@ import {
   targetIn,
   watchChanges,
 } from "./act.ts";
-
-// These tests read a page's DOM. The web app's tests run in node with no DOM library installed, so a test that needs
-// one is skipped there; with jsdom in the app's dev dependencies and the jsdom environment pragma of vitest atop
-// this file, every one of them runs.
-const NO_DOM = typeof document === "undefined";
 
 // A step of an eproc as the extension meets it. Every person, number and address here is invented.
 const STEP = `
@@ -48,12 +44,11 @@ const STEP = `
 `;
 
 afterEach(() => {
-  if (NO_DOM) return;
   document.body.innerHTML = "";
 });
 
 describe("OneJur's extension acting on a court's screen", () => {
-  it.skipIf(NO_DOM)("types a value through the field's own setter and tells the page as typing does", () => {
+  it("types a value through the field's own setter and tells the page as typing does", () => {
     document.body.innerHTML = STEP;
     const seen: string[] = [];
     const field = document.getElementById("txtValor") as HTMLInputElement;
@@ -63,7 +58,7 @@ describe("OneJur's extension acting on a court's screen", () => {
     expect(seen).toEqual(["input", "keyup", "change", "blur"]);
   });
 
-  it.skipIf(NO_DOM)("never types in a password, a hidden or a read-only field", () => {
+  it("never types in a password, a hidden or a read-only field", () => {
     document.body.innerHTML = STEP;
     expect(act(document, { op: "fill", selector: "#pwdSenha", index: 0, value: "x" })).toBe(false);
     expect(act(document, { op: "fill", selector: "#hdnToken", index: 0, value: "x" })).toBe(false);
@@ -71,7 +66,7 @@ describe("OneJur's extension acting on a court's screen", () => {
     expect((document.getElementById("hdnToken") as HTMLInputElement).value).toBe("t0k3n");
   });
 
-  it.skipIf(NO_DOM)("picks a line of the system's list by its code, also as the map masked a long one", () => {
+  it("picks a line of the system's list by its code, also as the map masked a long one", () => {
     document.body.innerHTML = STEP;
     const changed = vi.fn();
     document.getElementById("selClasse")?.addEventListener("change", changed);
@@ -83,7 +78,7 @@ describe("OneJur's extension acting on a court's screen", () => {
     expect(act(document, { op: "select", selector: "#selClasse", index: 0, code: "999" })).toBe(false);
   });
 
-  it.skipIf(NO_DOM)("picks a line by the words of a fact, and none when the words do not tell one line", () => {
+  it("picks a line by the words of a fact, and none when the words do not tell one line", () => {
     document.body.innerHTML = STEP;
     expect(
       act(document, {
@@ -100,7 +95,7 @@ describe("OneJur's extension acting on a court's screen", () => {
     expect(plainWords("  Atraso  de VOO ")).toBe("atraso de voo");
   });
 
-  it.skipIf(NO_DOM)("ticks a box with a click, as a person's, and never presses a disabled button", () => {
+  it("ticks a box with a click, as a person's, and never presses a disabled button", () => {
     document.body.innerHTML = STEP;
     const pressed = vi.fn();
     document.getElementById("btnProxima")?.addEventListener("click", pressed);
@@ -112,7 +107,7 @@ describe("OneJur's extension acting on a court's screen", () => {
     expect(act(document, { op: "click", selector: "#btnDesligado", index: 0 })).toBe(false);
   });
 
-  it.skipIf(NO_DOM)("attaches a package's file to a file field and tells the page", () => {
+  it("attaches a package's file to a file field and tells the page", () => {
     document.body.innerHTML = STEP;
     const field = document.getElementById("arquivo") as HTMLInputElement;
     const changed = vi.fn();
@@ -154,14 +149,14 @@ describe("OneJur's extension acting on a court's screen", () => {
     ).toBe(false);
   });
 
-  it.skipIf(NO_DOM)("finds nothing for a selector the page cannot read or an element that is not there", () => {
+  it("finds nothing for a selector the page cannot read or an element that is not there", () => {
     document.body.innerHTML = STEP;
     expect(targetIn(document, "#[bad", 0)).toBeNull();
     expect(targetIn(document, "#btnProxima", 3)).toBeNull();
     expect(act(document, { op: "click", selector: "#naoExiste", index: 0 })).toBe(false);
   });
 
-  it.skipIf(NO_DOM)("reads the frame's text for the receipt, and how long the frame has been still", async () => {
+  it("reads the frame's text for the receipt, and how long the frame has been still", async () => {
     document.body.innerHTML = "<h1>Processo distribuído</h1><p>Processo 1000123-07.2099.8.26.0100</p>";
     expect(frameText(document)).toContain("1000123-07.2099.8.26.0100");
     let clock = 1_000;
@@ -173,7 +168,7 @@ describe("OneJur's extension acting on a court's screen", () => {
     expect(watched.stillFor()).toBe(0);
   });
 
-  it.skipIf(NO_DOM)("reads each innermost line of the frame's tables, its cells joined, for a lookup (0314)", () => {
+  it("reads each innermost line of the frame's tables, its cells joined, for a lookup (0314)", () => {
     // A layout table holding the court's list: its line would join every lawsuit of the list in one.
     document.body.innerHTML = `
       <table><tr><td>
@@ -190,37 +185,31 @@ describe("OneJur's extension acting on a court's screen", () => {
     ]);
   });
 
-  it.skipIf(NO_DOM)(
-    "brings each element into view before acting on it, as a person scrolls to a field (2026-11-26)",
-    () => {
-      document.body.innerHTML = STEP;
-      const scrolled: string[] = [];
-      // jsdom draws nothing, so it has no scrolling of its own: each element says it was asked.
-      for (const element of Array.from(document.querySelectorAll("input, select, button"))) {
-        (element as HTMLElement).scrollIntoView = () => scrolled.push(element.id);
-      }
-      act(document, { op: "fill", selector: "#txtValor", index: 0, value: "10.000,00" });
-      act(document, { op: "select", selector: "#selClasse", index: 0, code: "436" });
-      act(document, { op: "check", selector: "#chkRenuncia", index: 0, on: true });
-      act(document, { op: "click", selector: "#btnProxima", index: 0 });
-      expect(scrolled).toEqual(["txtValor", "selClasse", "chkRenuncia", "btnProxima"]);
-      // Nothing it may not act on is scrolled to: a password stays where it is.
-      act(document, { op: "fill", selector: "#pwdSenha", index: 0, value: "x" });
-      expect(scrolled).not.toContain("pwdSenha");
-    },
-  );
+  it("brings each element into view before acting on it, as a person scrolls to a field (2026-11-26)", () => {
+    document.body.innerHTML = STEP;
+    const scrolled: string[] = [];
+    // jsdom draws nothing, so it has no scrolling of its own: each element says it was asked.
+    for (const element of Array.from(document.querySelectorAll("input, select, button"))) {
+      (element as HTMLElement).scrollIntoView = () => scrolled.push(element.id);
+    }
+    act(document, { op: "fill", selector: "#txtValor", index: 0, value: "10.000,00" });
+    act(document, { op: "select", selector: "#selClasse", index: 0, code: "436" });
+    act(document, { op: "check", selector: "#chkRenuncia", index: 0, on: true });
+    act(document, { op: "click", selector: "#btnProxima", index: 0 });
+    expect(scrolled).toEqual(["txtValor", "selClasse", "chkRenuncia", "btnProxima"]);
+    // Nothing it may not act on is scrolled to: a password stays where it is.
+    act(document, { op: "fill", selector: "#pwdSenha", index: 0, value: "x" });
+    expect(scrolled).not.toContain("pwdSenha");
+  });
 
-  it.skipIf(NO_DOM)(
-    "leaves a list as a person's hand does: taken, changed, left, so a page that reloads the next list does",
-    () => {
-      document.body.innerHTML = STEP;
-      const seen: string[] = [];
-      const list = document.getElementById("selClasse") as HTMLSelectElement;
-      for (const type of ["focus", "input", "change", "blur"]) list.addEventListener(type, () => seen.push(type));
-      expect(act(document, { op: "select", selector: "#selClasse", index: 0, code: "436" })).toBe(true);
-      expect(seen).toEqual(["focus", "input", "change", "blur"]);
-    },
-  );
+  it("leaves a list as a person's hand does: taken, changed, left, so a page that reloads the next list does", () => {
+    document.body.innerHTML = STEP;
+    const seen: string[] = [];
+    const list = document.getElementById("selClasse") as HTMLSelectElement;
+    for (const type of ["focus", "input", "change", "blur"]) list.addEventListener(type, () => seen.push(type));
+    expect(act(document, { op: "select", selector: "#selClasse", index: 0, code: "436" })).toBe(true);
+    expect(seen).toEqual(["focus", "input", "change", "blur"]);
+  });
 });
 
 describe("the element read again right before OneJur acts (0317)", () => {
@@ -232,7 +221,7 @@ describe("the element read again right before OneJur acts (0317)", () => {
     <label for="selTipo">Tipo</label><select id="selTipo" name="selTipo"><option value="1">Um</option></select>
   `;
 
-  it.skipIf(NO_DOM)("acts only where the element still bears the words the robot read", () => {
+  it("acts only where the element still bears the words the robot read", () => {
     document.body.innerHTML = PAGE;
     let pressed = 0;
     document.getElementById("acao")?.addEventListener("click", () => (pressed += 1));
@@ -248,38 +237,35 @@ describe("the element read again right before OneJur acts (0317)", () => {
     expect(pressed).toBe(2);
   });
 
-  it.skipIf(NO_DOM)(
-    "checks a lookup's press on the live words, and types a lookup's value in a text field alone",
-    () => {
-      document.body.innerHTML = PAGE;
-      const link = document.getElementById("acao");
-      if (link) link.textContent = "Tomar ciência";
-      // Even read so by the robot, a press of a lookup whose live words are not the search's is refused.
-      expect(
-        act(document, { op: "click", selector: "#acao", index: 0, expect: { label: "Tomar ciência", lookup: true } }),
-      ).toBe(false);
-      expect(
-        act(document, {
-          op: "fill",
-          selector: "#txtCpf",
-          index: 0,
-          value: "52998224725",
-          expect: { label: "CPF", lookup: true },
-        }),
-      ).toBe(true);
-      expect(
-        stillTheElement(document.getElementById("selTipo") as Element, {
-          op: "select",
-          selector: "#selTipo",
-          index: 0,
-          code: "1",
-          expect: { label: "Tipo", lookup: true },
-        }),
-      ).toBe(false);
-    },
-  );
+  it("checks a lookup's press on the live words, and types a lookup's value in a text field alone", () => {
+    document.body.innerHTML = PAGE;
+    const link = document.getElementById("acao");
+    if (link) link.textContent = "Tomar ciência";
+    // Even read so by the robot, a press of a lookup whose live words are not the search's is refused.
+    expect(
+      act(document, { op: "click", selector: "#acao", index: 0, expect: { label: "Tomar ciência", lookup: true } }),
+    ).toBe(false);
+    expect(
+      act(document, {
+        op: "fill",
+        selector: "#txtCpf",
+        index: 0,
+        value: "52998224725",
+        expect: { label: "CPF", lookup: true },
+      }),
+    ).toBe(true);
+    expect(
+      stillTheElement(document.getElementById("selTipo") as Element, {
+        op: "select",
+        selector: "#selTipo",
+        index: 0,
+        code: "1",
+        expect: { label: "Tipo", lookup: true },
+      }),
+    ).toBe(false);
+  });
 
-  it.skipIf(NO_DOM)("tells the page a field was left where the browser told no one, as in a tab in the back", () => {
+  it("tells the page a field was left where the browser told no one, as in a tab in the back", () => {
     document.body.innerHTML = PAGE;
     const field = document.getElementById("txtCpf") as HTMLInputElement;
     const seen: string[] = [];
@@ -291,7 +277,7 @@ describe("the element read again right before OneJur acts (0317)", () => {
     expect(seen).toEqual(["blur", "focusout"]);
   });
 
-  it.skipIf(NO_DOM)("knows the court's sign-in by its password, or by the words of a certificate's way in", () => {
+  it("knows the court's sign-in by its password, or by the words of a certificate's way in", () => {
     document.body.innerHTML = `<form><input type="text" name="login"><input type="password" name="senha"></form>`;
     expect(pageSignedOut(document)).toBe(true);
     document.body.innerHTML = `<button type="button">Certificado digital</button>`;
