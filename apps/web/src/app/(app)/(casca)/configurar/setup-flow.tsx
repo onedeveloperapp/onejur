@@ -20,6 +20,8 @@ import { StateLine } from "../../../../ui/state-line.tsx";
 import { Switch } from "../../../../ui/switch.tsx";
 import { TextAreaField } from "../../../../ui/text-area-field.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
+import { FilingFields, type FilingFieldsData } from "../protocolo/filing-fields.tsx";
+import { shownWay, type Way } from "../protocolo/ways.ts";
 import { BrandCard, type BrandData } from "../settings/escritorio/brand-card.tsx";
 import { confirmLetterheadAction } from "../settings/escritorio/letterhead-actions.ts";
 import { LetterheadCard, type LetterheadData } from "../settings/escritorio/letterhead-card.tsx";
@@ -36,6 +38,7 @@ import {
   askPersonalityAction,
   inviteStepAction,
   saveOfficeStepAction,
+  saveFilingStepAction,
   saveOperationAction,
   saveTeamAction,
   saveYouAction,
@@ -43,7 +46,7 @@ import {
 } from "./actions.ts";
 import { ProfileView } from "./setup-profile.tsx";
 import { useScriptsStep, type ScriptsData } from "./setup-scripts.tsx";
-import { SETUP_KEYS, type SetupStepKey } from "./setup-steps.ts";
+import { setupKeys, type SetupStepKey } from "./setup-steps.ts";
 import type { SetupWord, SetupWords } from "./setup-words.ts";
 
 export interface SetupData {
@@ -111,6 +114,8 @@ export interface SetupData {
     siteRead: boolean;
   };
   scripts: ScriptsData;
+  /** The step "Como o escritório protocola" / "Como você protocola" (parity TB-110). */
+  filing: FilingFieldsData;
   ufs: string[];
   functions: { value: string; label: string }[];
 }
@@ -181,7 +186,7 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
   const router = useRouter();
   const w: Say = (key, values) => (values ? fillTemplate(words.say[key], values) : words.say[key]);
   const firm = data.kind === "firm";
-  const keys = SETUP_KEYS[data.kind];
+  const keys = setupKeys(data.kind, data.me.lawyer);
   const ends = (key: SetupStepKey) => keys[keys.length - 1] === key;
   const [index, setIndex] = useState(() => Math.max(0, keys.indexOf(data.start)));
   const [refusals, setRefusals] = useState<Partial<Record<SetupStepKey, StepState>>>({});
@@ -336,6 +341,39 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
     return true;
   };
 
+  // Step "Protocolo": the firm's ways as chosen on screen (none but by hand before a choice), and the person's way in
+  // each system they changed; one press saves the firm's first, then each way changed or never said.
+  const filing = data.filing;
+  const [firmDraft, setFirmDraft] = useState<Way[]>(() =>
+    filing.firmDecided ? filing.firmWays : (["hand"] satisfies Way[]),
+  );
+  const [firmTouched, setFirmTouched] = useState(false);
+  const [wayDrafts, setWayDrafts] = useState<Record<string, Way>>({});
+  const saveFiling = async (leaving: boolean): Promise<boolean> => {
+    if (!filing.read) return true;
+    const firmWays = filing.firmForm ? firmDraft : filing.firmWays;
+    const sendFirm = filing.firmForm && (firmTouched || (!leaving && !filing.firmDecided));
+    const ways = filing.lawyer
+      ? filing.systems
+          .map((system) => ({ system, way: shownWay(system, wayDrafts[system.key], firmWays) }))
+          .filter(({ system, way }) =>
+            leaving ? wayDrafts[system.key] !== undefined && way !== system.chosen : way !== system.chosen,
+          )
+          .map(({ system, way }) => ({ key: system.key, court: system.court, system: system.system, way }))
+      : [];
+    if (!sendFirm && ways.length === 0) return true;
+    const state = await saveFilingStepAction({ firmWays: sendFirm ? firmDraft : null, ways });
+    if (!settle("protocolo", state)) return false;
+    // What was chosen stays on screen as it is now saved; the page read again brings it as the saved one.
+    setFirmTouched(false);
+    return true;
+  };
+  const filingMessage = (code: string) => words.filing.queue.errors[code] ?? words.errors[code] ?? words.failed;
+  const filingRefusal = (field: string) => {
+    const state = refusals.protocolo;
+    return state?.code && state.field === field ? filingMessage(state.code) : null;
+  };
+
   // The end of the setup, run by the last step's own press right after its save: it is told whether the WhatsApp is
   // in place by that save, never by the screen as it was when the press began.
   const finish = async (whatsapp: boolean): Promise<boolean> => {
@@ -404,7 +442,7 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
       done: data.done.voce,
       busyLabel: w("setup.working"),
       // A successful save of this step put the WhatsApp in place: when it is the last step, it ends the setup.
-      onPrimary: async (form) => (await saveYou(form, false)) && (firm ? true : finish(true)),
+      onPrimary: async (form) => (await saveYou(form, false)) && (ends("voce") ? finish(true) : true),
       onLeave: (form) => saveYou(form, true),
       content: (
         <>
@@ -797,6 +835,37 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
             </fieldset>
           ) : null}
           {general("equipe")}
+        </>
+      ),
+    },
+    protocolo: {
+      key: "protocolo",
+      label: w("setup.step.protocolo"),
+      title: firm ? w("setup.filing_title_firm") : w("setup.filing_title_me"),
+      hint: firm ? w("setup.filing_hint_firm") : w("setup.filing_hint_me"),
+      done: data.done.protocolo,
+      busyLabel: w("setup.working"),
+      onPrimary: async () => (await saveFiling(false)) && (ends("protocolo") ? finish(hasWhatsapp) : true),
+      onLeave: () => saveFiling(true),
+      content: (
+        <>
+          <FilingFields
+            data={filing}
+            words={words.filing}
+            firmDraft={firmDraft}
+            onFirmToggle={(way, on) => {
+              setFirmTouched(true);
+              setFirmDraft((current) =>
+                on ? [...new Set([...current, way])] : current.filter((item) => item !== way),
+              );
+            }}
+            drafts={wayDrafts}
+            onWay={(key, way) => setWayDrafts((current) => ({ ...current, [key]: way }))}
+            errorAt={filingRefusal}
+          />
+          {refusals.protocolo?.code && !refusals.protocolo.field ? (
+            <Notice tone="error">{filingMessage(refusals.protocolo.code)}</Notice>
+          ) : null}
         </>
       ),
     },

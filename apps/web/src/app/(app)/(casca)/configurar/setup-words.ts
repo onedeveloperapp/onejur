@@ -6,6 +6,9 @@ import {
   identityTemplate,
   type IdentidadeKey,
 } from "../../../../domains/identidade/index.ts";
+import type { FilingFieldsWords } from "../protocolo/filing-fields.tsx";
+import { queueWords } from "../protocolo/queue-words.ts";
+import { tribunaisWords } from "../../../../domains/tribunais/index.ts";
 import type { BrandWords } from "../settings/escritorio/brand-card.tsx";
 import { brandWords } from "../settings/escritorio/brand-words.ts";
 import type { LetterheadWords } from "../settings/escritorio/letterhead-card.tsx";
@@ -28,6 +31,7 @@ export const SETUP_WORD_KEYS = [
   "setup.step.escritorio",
   "setup.step.operacao",
   "setup.step.equipe",
+  "setup.step.protocolo",
   "setup.step.roteiros",
   "setup.security_title",
   "setup.security_hint",
@@ -118,6 +122,10 @@ export const SETUP_WORD_KEYS = [
   "setup.signers_lead",
   "setup.signers_none",
   "setup.signer_switch",
+  "setup.filing_title_firm",
+  "setup.filing_hint_firm",
+  "setup.filing_title_me",
+  "setup.filing_hint_me",
   "setup.step.perfil",
   "setup.profile_title",
   "setup.profile_hint",
@@ -318,6 +326,8 @@ export interface SetupWords {
   office: OfficeFieldsWords;
   /** The letterhead's card, in the same step. */
   letterhead: LetterheadWords;
+  /** The step "Como o escritório protocola" and "Como você protocola": its fields, its acts and their refusals. */
+  filing: FilingFieldsWords;
 }
 
 /** Every code a step's acts may be refused with, so none is said in the general words when it has its own. */
@@ -388,5 +398,24 @@ export function setupWords(): SetupWords {
     brand: brandWords(),
     letterhead: letterheadWords(),
     office: officeFieldsWords(),
+    filing: filingWords(),
+  };
+}
+
+/** The filing step's words: its own from this catalog, the ways, the court login and the extension from the courts'. */
+export function filingWords(): FilingFieldsWords {
+  return {
+    firmLegend: identityTemplate("setup.filing_firm_legend"),
+    firmLead: identityTemplate("setup.filing_firm_lead"),
+    firmChosen: identityTemplate("setup.filing_firm_chosen"),
+    notDecider: identityTemplate("setup.filing_not_decider"),
+    mineLegend: identityTemplate("setup.filing_mine_legend"),
+    mineLead: identityTemplate("setup.filing_mine_lead"),
+    loginTitle: tribunaisWords("login.title"),
+    extensionTitle: tribunaisWords("extension.title"),
+    extensionDownload: tribunaisWords("extension.download"),
+    testFirm: tribunaisWords("queue.test_firm"),
+    readFailed: identityTemplate("setup.filing_read_failed"),
+    queue: queueWords(),
   };
 }

@@ -22,7 +22,8 @@ import {
 export type Outcome = { code: string | null };
 
 const done = (ok: boolean, code: string | null): Outcome => {
-  if (ok) revalidatePath("/protocolo");
+  // The queue, the setups and the settings read these choices: every page is read again.
+  if (ok) revalidatePath("/", "layout");
   return { code: ok ? null : (code ?? "failed") };
 };
 

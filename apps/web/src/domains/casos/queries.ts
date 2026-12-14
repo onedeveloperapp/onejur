@@ -901,3 +901,26 @@ export interface PieceAlike {
   case_number: number;
   percent: number;
 }
+
+export interface DjenLawsuit {
+  cnj: string;
+  court: string;
+  publications: number;
+  first_on: string;
+  last_on: string;
+  unit: string | null;
+  class_name: string | null;
+  active: string[];
+  passive: string[];
+}
+
+/** The lawsuits the DJEN already shows of the firm that no case has (parity TB-033), to complete and import. */
+export async function readDjenLawsuits(
+  claims: Claims,
+): Promise<{ viewer: Viewer; seen: { count: number; rows: DjenLawsuit[] } | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: { count: number; rows: DjenLawsuit[] } | null }[]>`select api.firm_djen_lawsuits() as v`] as const,
+  );
+  return { viewer, seen: results[0][0]?.v ?? null };
+}

@@ -7,3 +7,4 @@ grant execute on function
   worker.lookup_djen_target(uuid), worker.lookup_djen_saved(uuid, text), worker.reconcile_lookup_djen(),
   worker.djen_stand_in_process(text), worker.reconcile_djen_history()
 to app_worker;
+grant execute on function api.firm_djen_lawsuits() to authenticated;

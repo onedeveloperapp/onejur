@@ -35,75 +35,13 @@ import {
   MyWay,
   NotFiled,
   StopBatch,
-  type QueueWords,
 } from "./queue-acts.tsx";
+import { cloudLineOf, extensionLineOf, loginLineOf, queueWords } from "./queue-words.ts";
 
 export const metadata = { title: t("queue.title") };
 
 const k = (key: string, values?: Record<string, string | number>) => t(key as TribunaisKey, values);
-const ERRORS = [
-  "not_allowed",
-  "not_in_visit",
-  "way_unknown",
-  "way_not_allowed",
-  "way_not_here",
-  "system_unknown",
-  "way_is_hand",
-  "way_not_ready",
-  "batch_empty",
-  "batch_not_ready",
-  "batch_not_found",
-  "factor_required",
-  "court_login_missing",
-  "batch_not_asking",
-  "code_invalid",
-  "submission_not_found",
-  "submission_not_held",
-  "submission_not_unknown",
-  "extension_not_linked",
-  "link_not_found",
-];
-
-function words(): QueueWords {
-  return {
-    ways: { browser: k("queue.way.browser"), extension: k("queue.way.extension"), hand: k("queue.way.hand") },
-    waySave: k("queue.way_choose"),
-    waySaved: k("queue.way_saved"),
-    way: k("queue.way"),
-    approve: k("queue.approve", { count: "{count}" }),
-    approved: k("queue.approved"),
-    firmSave: k("ways.save"),
-    firmSaved: k("ways.saved"),
-    stop: k("queue.batch_stop"),
-    stopped: k("queue.batch_stopped"),
-    loginUser: k("login.user"),
-    loginPassword: k("login.password"),
-    loginGive: k("login.give"),
-    loginGiven: k("login.given"),
-    loginEnd: k("login.end"),
-    loginEnded: k("login.ended"),
-    cpf: k("cloud.cpf"),
-    cpfSave: k("cloud.cpf_save"),
-    cpfSaved: k("cloud.cpf_saved"),
-    psc: k("cloud.psc"),
-    authorize: k("cloud.authorize"),
-    authorizing: k("cloud.authorizing"),
-    code: k("batch.code"),
-    codeSend: k("batch.code_send"),
-    codeSent: k("batch.code_sent"),
-    confirmHeld: k("batch.confirm"),
-    confirmedHeld: k("batch.confirmed"),
-    notFiled: k("unknown.not_filed"),
-    notFiledSaid: k("unknown.not_filed_said"),
-    linkShow: k("extension.show"),
-    linkCode: k("extension.code", { hour: "{hour}" }),
-    linkEnd: k("extension.end"),
-    linkEnded: k("extension.ended"),
-    working: k("acts.working"),
-    failed: k("error.failed"),
-    errors: Object.fromEntries(ERRORS.map((code) => [code, refusal(code)])),
-  };
-}
+const words = queueWords;
 
 function SystemCard({
   s,
@@ -150,17 +88,7 @@ function SystemCard({
       {!testFirm && s.my_way === "browser" ? (
         <section className="flex flex-col gap-2">
           <h3 className="text-text-primary m-0 text-base font-bold">{k("login.title")}</h3>
-          <p className="text-text-secondary-dark m-0 text-sm">
-            {s.login?.status === "connected"
-              ? s.login.check === "verified" && s.login.checked_at
-                ? k("login.verified", { day: shownDay(s.login.checked_at) })
-                : k("login.checking")
-              : s.login?.check === "refused" || s.login?.check === "blocked"
-                ? k(`login.${s.login.check}`)
-                : s.login?.status === "error" || s.login?.status === "expired"
-                  ? k("login.refused")
-                  : k("login.none")}
-          </p>
+          <p className="text-text-secondary-dark m-0 text-sm">{loginLineOf(s.login)}</p>
           <CourtLogin court={s.court} system={s.system} connection={s.login?.connection ?? null} words={w} />
         </section>
       ) : null}
@@ -320,13 +248,7 @@ export default async function FilingQueuePage({
               {said === "ok" ? k("cloud.authorized") : refusal(said)}
             </Notice>
           ) : null}
-          <p className="text-text-secondary-dark m-0 text-sm">
-            {q.cloud?.status === "connected" && q.cloud.expires_at
-              ? k("cloud.live", { provider: q.cloud.provider, day: shownDay(q.cloud.expires_at) })
-              : q.my_cpf
-                ? k("cloud.none_with_cpf", { cpf: q.my_cpf })
-                : k("cloud.none")}
-          </p>
+          <p className="text-text-secondary-dark m-0 text-sm">{cloudLineOf(q.cloud, q.my_cpf)}</p>
           {q.cloud?.status === "connected" ? null : (
             <CloudSignature hasCpf={q.my_cpf !== null} pscs={q.pscs} words={words()} />
           )}
@@ -338,12 +260,10 @@ export default async function FilingQueuePage({
         <Card id="extensao">
           <CardTitle hint={k("extension.hint")}>{k("extension.title")}</CardTitle>
           {q.extension ? (
-            <p className="text-text-secondary-dark m-0 text-sm">
-              {k("extension.linked", { day: shownDay(q.extension.linked_at), version: q.extension.version ?? "" })}
-            </p>
+            <p className="text-text-secondary-dark m-0 text-sm">{extensionLineOf(q.extension)}</p>
           ) : (
             <>
-              <p className="text-text-secondary-dark m-0 text-sm">{k("extension.none")}</p>
+              <p className="text-text-secondary-dark m-0 text-sm">{extensionLineOf(null)}</p>
               <a className="text-primary text-sm font-semibold" href="/extensao/onejur-extensao.zip" download>
                 {k("extension.download")}
               </a>

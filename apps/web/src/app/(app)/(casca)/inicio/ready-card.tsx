@@ -10,7 +10,15 @@ import { identityWords as t, type FirmSetupStep, type SetupFacts } from "../../.
 import { AttentionList, type AttentionItem } from "../../../../ui/attention-list.tsx";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
 
-const STEPS: readonly FirmSetupStep[] = ["assina", "escritorio", "operacao", "equipe", "perfil", "roteiros"];
+const STEPS: readonly FirmSetupStep[] = [
+  "assina",
+  "escritorio",
+  "operacao",
+  "equipe",
+  "protocolo",
+  "perfil",
+  "roteiros",
+];
 
 /** The kinds of attention this card already shows, left out of the list beside it so nothing is said twice. */
 export const READY_KINDS = [
@@ -18,6 +26,7 @@ export const READY_KINDS = [
   "core.setup_office",
   "core.setup_operation",
   "core.setup_team",
+  "core.setup_filing",
   "core.setup_personality",
   "core.setup_area_scripts",
 ];

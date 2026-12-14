@@ -7,9 +7,11 @@ language plpgsql volatile security definer set search_path = ''
 as $$
 declare
   -- The steps of the firm's setup that a fact decides, in the order of the setup; later phases add theirs.
-  v_steps constant text[] := array['assina', 'escritorio', 'operacao', 'equipe', 'perfil', 'roteiros'];
+  v_steps constant text[] := array['assina', 'escritorio', 'operacao', 'equipe', 'protocolo', 'perfil',
+    'roteiros'];
   v_kinds constant text[] := array['core.setup_signer', 'core.setup_office', 'core.setup_operation',
-    'core.setup_team', 'core.setup_personality', 'core.setup_area_scripts', 'core.my_whatsapp', 'core.my_bar'];
+    'core.setup_team', 'core.setup_filing', 'core.setup_personality', 'core.setup_area_scripts', 'core.my_whatsapp',
+    'core.my_bar', 'core.my_filing'];
   v_owed text[];
 begin
   if p_org is null or not exists (select 1 from core.firms f where f.id = p_org) then

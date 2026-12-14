@@ -3742,3 +3742,19 @@ Testes: pgTAP `ops/console_dos_tribunais.sql` (11) e `lawsuits/guia.sql` (8).
   aceitar a decisão tira o que o OneJur propôs e ninguém confirmou. Só funções, sem migração.
 
 Testes: pgTAP `lawsuits/prazos_da_decisao.sql` (7).
+
+## F6, o protocolo no passo a passo e os processos que o DJEN já mostra, 2026-12-14
+
+- **Os passos do protocolo** (TB-110): no passo a passo do escritório, "Como o escritório protocola" depois da equipe
+  (quem decide escolhe as formas: o navegador, a extensão; à mão sempre), feito quando `filing.firm_settings` tem a
+  linha do escritório (`core.setup_filing`); no de cada advogado, "Como você protocola", com a forma por sistema dos
+  estados e tribunais do escritório, o login de tribunal e o vínculo da extensão no mesmo passo, feito quando o
+  advogado disse uma forma (`core.my_filing`). Só funções, gatilhos e sementes que se reaplicam.
+- **Os cartões em Configurações, Atuação** (TB-111): "Protocolo nos tribunais" (as formas do escritório, a sua por
+  sistema, o login só como estado, a extensão) e "Assinatura em nuvem". Os audiencistas de fora esperam uma porta
+  própria de leitura e escrita, e os certificados (TB-077) ficam para depois.
+- **Os processos que o DJEN já mostra** (TB-033): em `/casos/importar`, para quem trabalha os processos, os números
+  das publicações do escritório que nenhum caso tem, contados, e a planilha nas colunas da importação para completar o
+  cliente e importar (`api.firm_djen_lawsuits`, `/api/importar/djen`).
+
+Testes: pgTAP `core/protocolo_no_passo.sql` (20), `core/passo_a_passo.sql` atualizado e `lawsuits/importar_djen.sql` (5).

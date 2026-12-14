@@ -1117,5 +1117,9 @@
   "timeline.kind.case.deadline_saved": "Um prazo foi escrito",
   "timeline.kind.case.deadline_confirmed": "Um prazo foi confirmado",
   "timeline.kind.case.hearing_saved": "Uma audiência foi registrada",
-  "timeline.kind.case.hearing_result": "O resultado de uma audiência foi dito"
+  "timeline.kind.case.hearing_result": "O resultado de uma audiência foi dito",
+  "import.djen.title": "Processos que o DJEN já mostra",
+  "import.djen.hint": "As publicações das inscrições do escritório trouxeram processos que nenhum caso tem. A planilha vem nas colunas da importação: complete o cliente e importe aqui.",
+  "import.djen.count": "{count} processos nas publicações do escritório ainda sem caso.",
+  "import.djen.download": "Baixar a planilha para completar"
 }

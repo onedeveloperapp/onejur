@@ -36,3 +36,9 @@ create trigger area_scripts_setup after insert or update of status or delete on 
 drop trigger if exists area_script_writings_setup on core.area_script_writings;
 create trigger area_script_writings_setup after insert or update or delete on core.area_script_writings
   for each row execute function private.setup_changed();
+drop trigger if exists firm_settings_setup on filing.firm_settings;
+create trigger firm_settings_setup after insert or delete on filing.firm_settings
+  for each row execute function private.setup_changed();
+drop trigger if exists lawyer_ways_setup on filing.lawyer_ways;
+create trigger lawyer_ways_setup after insert or delete on filing.lawyer_ways
+  for each row execute function private.setup_changed();

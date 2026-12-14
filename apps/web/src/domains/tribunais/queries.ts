@@ -382,6 +382,43 @@ export async function readFilingQueue(claims: Claims): Promise<{ viewer: Viewer;
   return { viewer, queue: results[0][0]?.v ?? null };
 }
 
+/** A court's system a lawyer is asked how they file in (parity TB-110, TB-111), with their court login as a state. */
+export interface ProfileSystem {
+  /** The key of the choice ("TJGO:projudi"). */
+  key: string;
+  court: string;
+  system: "projudi" | "eproc" | "pje" | "esaj" | "outro";
+  name: string;
+  screen_ways: ("browser" | "extension")[];
+  chosen: "browser" | "extension" | "hand" | null;
+  login: QueueSystem["login"];
+}
+
+/** How whoever reads files in the courts (docs/PLANO.md 4.3): the setups and the settings read it in one call. */
+export interface FilingProfile {
+  lawyer: boolean;
+  test_firm: boolean;
+  can_decide: boolean;
+  /** Who decides for the firm said its ways: the fact of the firm's step. */
+  firm_decided: boolean;
+  firm_ways: ("browser" | "extension" | "hand")[];
+  /** The person said a way once: the fact of their own step. */
+  said: boolean;
+  systems: ProfileSystem[];
+  extension: { link: string; linked_at: string; version: string | null } | null;
+  my_cpf: string | null;
+  cloud: { status: string; expires_at: string | null; provider: string } | null;
+  pscs: { slug: string; name: string }[];
+}
+
+export async function readFilingProfile(claims: Claims): Promise<{ viewer: Viewer; profile: FilingProfile | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: FilingProfile | null }[]>`select api.filing_profile() as v`] as const,
+  );
+  return { viewer, profile: results[0][0]?.v ?? null };
+}
+
 export interface TestCourtView {
   found: boolean;
   firm?: string;

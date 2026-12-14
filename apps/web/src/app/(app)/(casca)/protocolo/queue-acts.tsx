@@ -217,17 +217,22 @@ export function StopBatch({ batch, words }: { batch: string; words: QueueWords }
   );
 }
 
-/** The lawyer's court login for OneJur's browser (TB-088): given once and sealed; ended at once. */
+/**
+ * The lawyer's court login for OneJur's browser (TB-088): given once and sealed; ended at once. Outlined where it acts
+ * inside a form whose own button goes on (a setup's step).
+ */
 export function CourtLogin({
   court,
   system,
   connection,
   words,
+  outlined = false,
 }: {
   court: string;
   system: System;
   connection: string | null;
   words: QueueWords;
+  outlined?: boolean;
 }) {
   const { busy, said, run } = useAct(words);
   const [login, setLogin] = useState("");
@@ -254,6 +259,7 @@ export function CourtLogin({
         />
         <Button
           size="sm"
+          variant={outlined ? "outline" : undefined}
           disabled={busy || login.trim().length < 3 || password.length < 4}
           onClick={() =>
             void run(async () => {

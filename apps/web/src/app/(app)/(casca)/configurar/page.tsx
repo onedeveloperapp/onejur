@@ -14,6 +14,7 @@ import {
   type SetupFacts,
   type TeamPerson,
 } from "../../../../domains/identidade/index.ts";
+import { readFilingProfile, type FilingProfile } from "../../../../domains/tribunais/index.ts";
 import { LiveTopics } from "../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../infra/session.ts";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
@@ -21,12 +22,14 @@ import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { shownDay } from "../../../../ui/time.ts";
 import { functionOptions } from "../equipe/team-parts.tsx";
+import type { FilingFieldsData } from "../protocolo/filing-fields.tsx";
+import { extensionLineOf, loginLineOf } from "../protocolo/queue-words.ts";
 import { brandData } from "../settings/escritorio/brand-words.ts";
 import { letterheadData } from "../settings/escritorio/letterhead-words.ts";
 import { officeRead, officeValues } from "../settings/escritorio/office-words.ts";
 import { scriptsData } from "./scripts-data.ts";
 import { SetupFlow, type SetupData } from "./setup-flow.tsx";
-import { SETUP_KEYS, type SetupStepKey } from "./setup-steps.ts";
+import { setupKeys, type SetupStepKey } from "./setup-steps.ts";
 import { setupWords } from "./setup-words.ts";
 
 export const metadata = { title: t("setup.title_firm") };
@@ -71,6 +74,45 @@ function profileOf(facts: SetupFacts, personality: Personality | null): SetupDat
   };
 }
 
+/**
+ * The step "Como o escritório protocola" / "Como você protocola" (parity TB-110): the firm's ways are asked here of who
+ * decides for the firm, in the firm's setup or, in their own, while nobody said them; a partner's or a lawyer's own way
+ * in each system they are asked about.
+ */
+function filingOf(profile: FilingProfile | null, firmFlow: boolean): FilingFieldsData {
+  if (!profile) {
+    return {
+      read: false,
+      testFirm: false,
+      firmForm: false,
+      firmDecided: false,
+      firmWays: [],
+      lawyer: false,
+      systems: [],
+      extension: { link: null, line: "" },
+    };
+  }
+  return {
+    read: true,
+    testFirm: profile.test_firm,
+    firmForm: profile.can_decide && (firmFlow || !profile.firm_decided),
+    firmDecided: profile.firm_decided,
+    firmWays: profile.firm_ways,
+    lawyer: profile.lawyer,
+    systems: profile.systems.map((system) => ({
+      key: system.key,
+      court: system.court,
+      system: system.system,
+      name: system.name,
+      screenWays: system.screen_ways,
+      chosen: system.chosen,
+      loginLine: loginLineOf(system.login),
+      connection: system.login?.connection ?? null,
+    })),
+    extension: { link: profile.extension?.link ?? null, line: extensionLineOf(profile.extension) },
+  };
+}
+
 function startOf(asked: string | undefined, keys: readonly SetupStepKey[], done: SetupData["done"]): SetupStepKey {
   if (asked && (keys as readonly string[]).includes(asked)) return asked as SetupStepKey;
   return keys.find((key) => !done[key]) ?? keys[1] ?? "seguranca";
@@ -79,7 +121,11 @@ function startOf(asked: string | undefined, keys: readonly SetupStepKey[], done:
 export default async function SetupPage({ searchParams }: { searchParams: Promise<{ passo?: string }> }) {
   const claims = await currentClaims();
   if (!claims) return null;
-  const read = await readSetup(claims).catch(() => null);
+  const [read, filingRead] = await Promise.all([
+    readSetup(claims).catch(() => null),
+    readFilingProfile(claims).catch(() => null),
+  ]);
+  const profile = filingRead?.viewer.ok ? filingRead.profile : null;
   const facts = read?.viewer.ok ? read.facts : null;
   const me: TeamPerson | undefined = read?.people.find((person) => person.is_me);
   if (!read || !facts || !me || !read.profile) {
@@ -92,13 +138,20 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   }
   const firmFlow = facts.manages;
   const lawyer = LAWYER.has(me.firm_function);
-  const keys = SETUP_KEYS[firmFlow ? "firm" : "person"];
+  const keys = setupKeys(firmFlow ? "firm" : "person", lawyer);
+  const filing = filingOf(profile, firmFlow);
+  // Done by the facts of the database (private.setup_owed): the firm's ways said, and a lawyer's own way said once.
+  const filingDone =
+    profile !== null &&
+    (firmFlow ? Boolean(facts.done.protocolo) : !filing.firmForm || profile.firm_decided) &&
+    (!lawyer || profile.said);
   const done: SetupData["done"] = {
     seguranca: true,
     voce: read.profile.whatsapp !== null && (!lawyer || read.registrations.length > 0),
     escritorio: Boolean(facts.done.escritorio),
     operacao: Boolean(facts.done.operacao),
     equipe: Boolean(facts.done.equipe),
+    protocolo: filingDone,
     perfil: Boolean(facts.done.perfil),
     roteiros: Boolean(facts.done.roteiros),
   };
@@ -139,6 +192,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     },
     profile: profileOf(facts, read.personality),
     scripts: scriptsData(facts, read.scripts),
+    filing,
     ufs: [...UFS],
     functions: functionOptions(),
   };
@@ -150,7 +204,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       />
       {read.viewer.visit ? <Notice tone="info">{t("setup.in_visit")}</Notice> : null}
       <SetupFlow data={data} words={setupWords()} />
-      <LiveTopics topics={["configuracao", "equipe", "documentos"]} />
+      <LiveTopics topics={["configuracao", "equipe", "documentos", "protocolo"]} />
     </>
   );
 }

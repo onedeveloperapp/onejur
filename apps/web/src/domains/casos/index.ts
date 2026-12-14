@@ -101,6 +101,7 @@ export {
 } from "./queries.ts";
 export { readCaseAccounts, type AccountOrder, type CaseAccount, type CaseAccounts } from "./queries.ts";
 export {
+  readDjenLawsuits,
   readImport,
   readImportLines,
   readKnownLawsuits,
@@ -141,3 +142,4 @@ export {
   t as casesWords,
   type CasosKey,
 } from "./views/words.ts";
+export type { DjenLawsuit } from "./queries.ts";

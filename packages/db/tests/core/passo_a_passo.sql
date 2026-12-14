@@ -14,17 +14,19 @@ select tests.member(tests.id('firm_a'), tests.id('clerk_a'), 'atendimento');
 select results_eq(
   $$ select kind, subject_id from ops.attention
      where org_id = tests.id('firm_a') and kind like 'core.%' and subject_type = 'setup_step' order by kind $$,
-  $$ values ('core.setup_area_scripts', 'roteiros'), ('core.setup_office', 'escritorio'),
-            ('core.setup_operation', 'operacao'), ('core.setup_personality', 'perfil'), ('core.setup_signer', 'assina') $$,
-  'A owes who signs, where it is, how it works, its profile and its scripts; with three people, not its team'
+  $$ values ('core.setup_area_scripts', 'roteiros'), ('core.setup_filing', 'protocolo'),
+            ('core.setup_office', 'escritorio'), ('core.setup_operation', 'operacao'),
+            ('core.setup_personality', 'perfil'), ('core.setup_signer', 'assina') $$,
+  'A owes who signs, where it is, how it works, how it files, its profile and its scripts; with three people, not its team'
 );
 select results_eq(
   $$ select kind, for_user from ops.attention
      where org_id = tests.id('firm_a') and subject_type = 'person' order by kind, for_user $$,
   $$ select * from (values ('core.my_bar', tests.id('person_a')), ('core.my_bar', tests.id('lawyer_a')),
+       ('core.my_filing', tests.id('person_a')), ('core.my_filing', tests.id('lawyer_a')),
        ('core.my_whatsapp', tests.id('person_a')), ('core.my_whatsapp', tests.id('lawyer_a')),
        ('core.my_whatsapp', tests.id('clerk_a'))) v(k, u) order by k, u $$,
-  'each person owes their WhatsApp, and the partner and the lawyer their registration'
+  'each person owes their WhatsApp, and the partner and the lawyer their registration and how they file'
 );
 select is(
   (select count(*)::int from ops.attention where org_id = tests.id('firm_b') and kind = 'core.setup_team'),
@@ -187,8 +189,8 @@ select is(api.answer_setup(), 'unchanged', 'once');
 select is((select setup from api.my_viewer()), null, 'the home opens');
 select results_eq(
   $$ select kind from api.my_attention() where kind like 'core.%' order by kind $$,
-  $$ values ('core.setup_signer') $$,
-  'the owner''s bell shows who signs, still owed'
+  $$ values ('core.my_filing'), ('core.setup_filing'), ('core.setup_signer') $$,
+  'the owner''s bell shows who signs and how the firm and they file, still owed'
 );
 select ok((select my_answered_at is not null from api.setup_view()), 'their own setup was answered with the firm''s');
 select tests.sign_out();
@@ -204,8 +206,8 @@ select is((select setup from api.my_viewer()), 'person', 'the lawyer''s setup op
 select is(api.answer_my_setup(), 'changed', 'they set it aside');
 select results_eq(
   $$ select kind from api.my_attention() where kind like 'core.%' order by kind $$,
-  $$ values ('core.my_bar'), ('core.my_whatsapp') $$,
-  'and their bell shows their registration and their WhatsApp'
+  $$ values ('core.my_bar'), ('core.my_filing'), ('core.my_whatsapp') $$,
+  'and their bell shows their registration, how they file and their WhatsApp'
 );
 select is((select setup from api.my_viewer()), 'person', 'without a WhatsApp, the setup still opens: it is required');
 select is(api.set_my_whatsapp('62 99999 0002'), 'changed', 'they give it');

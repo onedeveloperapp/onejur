@@ -7,13 +7,18 @@
 --   core.setup_office     the firm never said where it is (the address of the power of attorney);
 --   core.setup_operation  the firm never said how it works, or has no area;
 --   core.setup_team       the firm does not work alone and has nobody else, joined or invited;
+--   core.setup_filing     who decides for the firm never said the ways its lawyers may file by (filing.firm_settings,
+--                         parity TB-110): until then every way is open to them;
 --   core.setup_personality the firm has no approved profile (ID-035): shown only once there is something for the
 --                         person to do, a draft to read or a writing that failed, never while OneJur writes;
 --   core.setup_area_scripts an own area of the firm (served by no module) has no script in force, or the firm has no
 --                         area at all (ID-036): shown, as the profile's, only with a draft to read or a writing that
 --                         failed;
 --   core.my_whatsapp      the person never gave their own WhatsApp (required: the owner, 2026-11-14);
---   core.my_bar           a partner or a lawyer with no registration at the bar.
+--   core.my_bar           a partner or a lawyer with no registration at the bar;
+--   core.my_filing        a partner or a lawyer who never said how they file (no filing.lawyer_ways row of theirs in the
+--                         firm, parity TB-110): the step "Como você protocola" writes one for each court's system it
+--                         asks about, by hand included; a system met later is asked in place (filing.way_to_choose).
 -- While a setup was never answered it is on the screen in place of the home, step by step, so its lines wait unseen
 -- (shows_from infinity) and show once it is answered: the firm's since it was founded, a person's since they joined.
 -- Who manages the firm answers their own setup with the firm's.
@@ -64,6 +69,10 @@ as $$
         and i.expires_at > now()
     )
   union all
+  select 'core.setup_filing', 'setup_step', 'protocolo', null::uuid, firm.created_at, firm.shows
+  from firm
+  where not exists (select 1 from filing.firm_settings s where s.org_id = firm.id)
+  union all
   select 'core.setup_personality', 'setup_step', 'perfil', null::uuid, firm.created_at,
          case when exists (select 1 from core.firm_personalities p where p.org_id = firm.id and p.status = 'draft')
                 or exists (select 1 from core.personality_writings w where w.org_id = firm.id and w.status = 'failed')
@@ -98,4 +107,9 @@ as $$
   from people p
   where p.firm_function in ('socio', 'advogado')
     and not exists (select 1 from core.bar_registrations b where b.user_id = p.user_id)
+  union all
+  select 'core.my_filing', 'person', p.user_id::text, p.user_id, p.created_at, p.shows
+  from people p
+  where p.firm_function in ('socio', 'advogado')
+    and not exists (select 1 from filing.lawyer_ways w where w.user_id = p.user_id and w.org_id = p_org)
 $$;

@@ -1367,6 +1367,7 @@ const CALLS: Record<string, Call> = {
   },
   "casos.casesImportWords": none("casos.casesImportWords"),
   "casos.readImport": { kind: "loader", run: (d, who) => fn(d, "casos.readImport")(who) },
+  "casos.readDjenLawsuits": { kind: "loader", run: (d, who) => settle(fn(d, "casos.readDjenLawsuits")(who)) },
   "casos.readImportLines": { kind: "loader", run: (d, who) => fn(d, "casos.readImportLines")(who, randomUUID()) },
   "casos.readKnownLawsuits": {
     kind: "loader",
@@ -2244,6 +2245,10 @@ const CALLS: Record<string, Call> = {
           before: false,
         }),
       ),
+  },
+  "tribunais.readFilingProfile": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "tribunais.readFilingProfile")(who)),
   },
   "tribunais.readFilingQueue": { kind: "loader", run: (d, who) => settle(fn(d, "tribunais.readFilingQueue")(who)) },
   "tribunais.readCourseNow": {

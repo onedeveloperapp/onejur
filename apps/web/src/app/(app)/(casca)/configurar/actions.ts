@@ -24,6 +24,7 @@ import {
   withdrawAreaScript,
 } from "../../../../domains/identidade/index.ts";
 import { finishUpload, startUpload } from "../../../../domains/documentos/index.ts";
+import { setFirmFilingWays, setMyFilingWay } from "../../../../domains/tribunais/index.ts";
 import { requestOrigin } from "../../../../infra/session.ts";
 import { saveOfficeAction } from "../settings/escritorio/actions.ts";
 
@@ -131,6 +132,26 @@ export async function saveTeamAction(input: {
   for (const signer of input.signers) {
     const result = await setSigner(signer);
     if (!result.ok) return refused(result.code, `signer:${signer.person}`);
+  }
+  return settled();
+}
+
+/**
+ * Step "Como o escritório protocola" / "Como você protocola" (parity TB-110): the firm's ways first, when who decides
+ * said them here, since a lawyer's way is never beyond them; then the person's way in each system they changed or never
+ * said, each through the courts' commands, which check the firm's ways and the court's screen again.
+ */
+export async function saveFilingStepAction(input: {
+  firmWays: ("browser" | "extension" | "hand")[] | null;
+  ways: { key: string; court: string; system: "projudi" | "eproc" | "pje" | "esaj" | "outro"; way: string }[];
+}): Promise<StepState> {
+  if (input.firmWays) {
+    const firm = await setFirmFilingWays({ ways: input.firmWays });
+    if (!firm.ok) return refused(firm.code, "firm");
+  }
+  for (const choice of input.ways) {
+    const mine = await setMyFilingWay({ court: choice.court, system: choice.system, way: choice.way });
+    if (!mine.ok) return refused(mine.code, `way:${choice.key}`);
   }
   return settled();
 }
