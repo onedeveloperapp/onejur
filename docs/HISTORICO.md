@@ -3860,3 +3860,16 @@ Testes: pgTAP `lawsuits/decide_protocolo.sql` (18), `lawsuits/audiencistas.sql` 
   terceira: o pacote espera e o cartão "Protocolo" diz que o OneJur já pediu.
 
 Testes: pgTAP `cases/contato_pedido.sql` (16) e a regra em `protocolo.test.ts`.
+
+## F6, cada pedido com a parte de cada um (sem migração), 2026-12-14
+
+- **`pedidos-v2`** (TB-A17, a parte do resultado; regra nova com testes, `resultado-v2` para os fatos lidos dela): um
+  pedido cujos valores vão cada um a um autor ("R$ 5.000,00 ao primeiro autor e R$ 3.000,00 à segunda autora") ou vêm
+  cada um de um réu numa cláusula própria ("condeno a primeira ré ... condeno a segunda ré ...") guarda a parte de cada
+  um, com as palavras do tribunal, e o valor do pedido é a soma; um total escrito antes da parte de cada autor ("R$
+  10.000,00, sendo R$ 5.000,00 para cada autor") lê a parte de cada autor. Os fatos lidos antes ficam com a versão que
+  os leu.
+- **O que a sentença decidiu de cada pedido no caso** (TB-065): o cartão "No tribunal" mostra, sob a sentença, cada
+  pedido concedido ou negado, com o valor, "para cada autor" quando é, e as partes de cada um.
+
+Testes: a regra em `outcome.test.ts`.

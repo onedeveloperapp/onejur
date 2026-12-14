@@ -7,7 +7,7 @@
  * ends a lawsuit, an order to pay costs is never a release, and a value is read only beside the condemnation. Pure.
  */
 
-export const OUTCOME_RULE = "resultado-v1";
+export const OUTCOME_RULE = "resultado-v2";
 
 /** Where a judgment's operative part begins: the last of these marks ("Ante o exposto", "Isto posto" and their kin). */
 
@@ -207,17 +207,20 @@ export type JudgmentReading = {
   perClaimant: boolean;
   /** The words of the court the reading comes from, at most 400 characters. */
   words: string;
-  /** What the operative part decided of each claim it names (`pedidos-v1`); none for a settlement. */
+  /** What the operative part decided of each claim it names (`pedidos-v2`); none for a settlement. */
   claims: ClaimReading[];
 };
 
 /**
- * The result of each claim of a lawsuit (`pedidos-v1`): what the operative part of a judgment decided of each request
+ * The result of each claim of a lawsuit (`pedidos-v2`): what the operative part of a judgment decided of each request
  * of the petition it names (moral damages, material damages, lost profits, the refund of the ticket), granted with
  * the value set beside it or denied. Only what a clause of the operative part says: a claim it does not name is not
- * read, and a clause that names a claim with no decision in it decides nothing.
+ * read, and a clause that names a claim with no decision in it decides nothing. Since v2 (parity TB-A17): a claim whose
+ * values go each to a claimant ("R$ 5.000,00 ao primeiro autor e R$ 3.000,00 à segunda autora"), or come each from a
+ * defendant in a clause of its own ("condeno a primeira ré ... e a segunda ré ..."), keeps each share; and a total
+ * written before what is each claimant's ("R$ 10.000,00, sendo R$ 5.000,00 para cada autor") reads the claimant's.
  */
-export const CLAIMS_RULE = "pedidos-v1";
+export const CLAIMS_RULE = "pedidos-v2";
 
 export type ClaimKind = "danos_morais" | "danos_materiais" | "lucros_cessantes" | "restituicao";
 export const CLAIM_KINDS: readonly ClaimKind[] = ["danos_morais", "danos_materiais", "lucros_cessantes", "restituicao"];
@@ -225,11 +228,32 @@ export const CLAIM_KINDS: readonly ClaimKind[] = ["danos_morais", "danos_materia
 export type ClaimReading = {
   claim: ClaimKind;
   result: "concedido" | "negado";
-  /** The value set beside a claim granted, in cents. */
+  /** The value set beside a claim granted, in cents: the sum of its shares when it has them. */
   cents: number | null;
   /** The value is each claimant's. */
   perClaimant: boolean;
+  /** The values of a claim split by the court, each with the court's words for whom it goes to or who pays it. */
+  shares?: ClaimShare[];
 };
+
+export type ClaimShare = {
+  cents: number;
+  /** Whom the value goes to, in the court's words ("ao primeiro autor"), when it says. */
+  to: string | null;
+  /** Who pays it, in the court's words ("a primeira ré"), when it says. */
+  from: string | null;
+};
+
+/** A claimant named right after a value: by order ("ao primeiro autor") or by name ("à autora Maria Teste"). */
+const TO_CLAIMANT =
+  /^\s*(?:\([^)]{0,80}\)\s*)?,?\s*((?:ao|à|a|para o|para a|em favor d[oa])\s+(?:(?:primeir|segund|terceir|quart|quint)[oa]\s+(?:autora|autor|requerente|reclamante|demandante|passageir[oa])|(?:autora|autor|requerente|reclamante|passageir[oa])\s+\p{Lu}[\p{L}]+(?:\s+(?:d[aeo]s?\s+)?\p{Lu}[\p{L}]+){0,4}))/u;
+
+/** A defendant named by order before what it is condemned to ("a primeira ré", "a segunda requerida"). */
+const DEFENDANT =
+  /\b(?:primeir|segund|terceir|quart)[oa]s? (?:re|requerid[oa]|reclamad[oa]|demandad[oa]|promovid[oa])\b/g;
+
+/** What may stand between a total and what each claimant gets of it ("R$ 10.000,00, sendo R$ 5.000,00 para cada"). */
+const TOTAL_THEN_EACH = /^[\s,(]*(?:sendo|ou seja|isto e|correspondente a|equivalente a|dos quais)?[\s,:]*(?:de\s*)?$/;
 
 /** Where a text names each claim, on the folded text. A "danos morais e materiais" names both. */
 const CLAIM_MENTIONS: readonly (readonly [ClaimKind, RegExp])[] = [
@@ -280,6 +304,7 @@ export function readClaims(text: string): ClaimReading[] {
   const marks = [...folded.matchAll(OPERATIVE_MARK)];
   const from = marks.length ? (marks[marks.length - 1]?.index ?? 0) : 0;
   const claims = new Map<ClaimKind, ClaimReading>();
+  const firstDefendant = new Map<ClaimKind, string | null>();
   const leads = [...folded.slice(from).matchAll(DECISION)].map((match) => ({
     at: from + (match.index ?? 0),
     granted: match[1] === undefined,
@@ -323,7 +348,18 @@ export function readClaims(text: string): ClaimReading[] {
     const mentionBetween = (low: number, high: number, self: number) =>
       mentions.some((other, place) => place !== self && other.at >= low && other.at < high);
     mentions.forEach((mention, place) => {
-      if (claims.has(mention.claim)) return;
+      const existing = claims.get(mention.claim);
+      const segmentStart = place > 0 ? (mentions[place - 1]?.end ?? 0) : 0;
+      const segmentEnd = mentions.find((other, at) => at > place && other.claim !== mention.claim)?.at ?? clause.length;
+      const defendants = [...clause.slice(segmentStart, mention.at).matchAll(DEFENDANT)];
+      const defendantMatch = defendants[defendants.length - 1];
+      const defendant = defendantMatch
+        ? clauseRaw.slice(
+            segmentStart + (defendantMatch.index ?? 0),
+            segmentStart + (defendantMatch.index ?? 0) + defendantMatch[0].length,
+          )
+        : null;
+      if (existing && !(defendant && existing.result === "concedido" && firstDefendant.get(mention.claim))) return;
       const before = decisions.filter((decision) => decision.end <= mention.at).pop();
       const after = decisions.find((decision) => decision.at >= mention.end);
       const verb = mention.claim === "restituicao" && /^(?:restituir|reembolsar|devolver)$/.test(mention.word);
@@ -349,7 +385,21 @@ export function readClaims(text: string): ClaimReading[] {
               ? next
               : (prevFits ?? nextFits(160));
         let picked = chosen;
+        // A total written before what each claimant gets of it reads the claimant's.
         if (chosen) {
+          const each = values.find(
+            (value) =>
+              value.at >= chosen.end &&
+              value.at - chosen.end <= 40 &&
+              TOTAL_THEN_EACH.test(clause.slice(chosen.end, value.at)) &&
+              PER_CLAIMANT.test(clause.slice(value.end)),
+          );
+          if (each) {
+            picked = each;
+            perHint = true;
+          }
+        }
+        if (chosen && picked === chosen) {
           const earlier = [...values].reverse().find((value) => value.end <= chosen.at);
           if (
             earlier &&
@@ -367,7 +417,7 @@ export function readClaims(text: string): ClaimReading[] {
           valueStart = picked.at;
         }
       }
-      claims.set(mention.claim, {
+      const reading: ClaimReading = {
         claim: mention.claim,
         result: granted ? "concedido" : "negado",
         cents,
@@ -376,7 +426,37 @@ export function readClaims(text: string): ClaimReading[] {
           (perHint ||
             PER_CLAIMANT.test(clause.slice(valueEnd)) ||
             PER_CLAIMANT_BEFORE.test(clause.slice(Math.max(0, valueStart - 160), valueStart))),
-      });
+      };
+      // Values each to a claimant, on the side of the claim where its value was read.
+      if (granted && cents !== null) {
+        const after = valueStart >= mention.end;
+        const low = after ? mention.end : segmentStart;
+        const high = after ? segmentEnd : mention.at;
+        const shares = values
+          .filter((value) => value.at >= low && value.end <= high && value.cents !== null)
+          .map((value) => ({ value, to: TO_CLAIMANT.exec(clauseRaw.slice(value.end))?.[1] ?? null }))
+          .filter((share) => share.to !== null);
+        if (shares.length >= 2) {
+          reading.shares = shares.map((share) => ({ cents: share.value.cents ?? 0, to: share.to, from: defendant }));
+          reading.cents = reading.shares.reduce((sum, share) => sum + share.cents, 0);
+          reading.perClaimant = false;
+        }
+      }
+      if (!existing) {
+        claims.set(mention.claim, reading);
+        firstDefendant.set(mention.claim, defendant);
+        return;
+      }
+      // The same claim condemned again to another defendant, in a clause of its own: each defendant's share.
+      if (reading.result === "concedido" && reading.cents !== null && existing.cents !== null && defendant) {
+        const before = existing.shares ?? [
+          { cents: existing.cents, to: null, from: firstDefendant.get(mention.claim) ?? null },
+        ];
+        const added = reading.shares ?? [{ cents: reading.cents, to: null, from: defendant }];
+        existing.shares = [...before, ...added];
+        existing.cents = existing.shares.reduce((sum, share) => sum + share.cents, 0);
+        existing.perClaimant = false;
+      }
     });
   }
   return [...claims.values()];

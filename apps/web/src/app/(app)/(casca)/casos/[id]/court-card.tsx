@@ -595,13 +595,18 @@ function Facts({ caseId, facts, writes }: { caseId: string; facts: FilingRow["fa
                 {[
                   k(`outcome.kind.${f.kind}`),
                   f.result && has(`outcome.result.${f.result}`) ? k(`outcome.result.${f.result}`) : null,
-                  f.cents ? t("outcome.value", { value: money(f.cents) }) : null,
+                  f.cents
+                    ? f.per_claimant
+                      ? t("outcome.value_each", { value: money(f.cents) })
+                      : t("outcome.value", { value: money(f.cents) })
+                    : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
               </span>
               {f.status === "to_confirm" ? <Chip tone="warning">{k("outcome.to_confirm")}</Chip> : null}
             </span>
+            {f.claims.length > 0 ? <Claims claims={f.claims} /> : null}
             {f.words ? <span className="text-text-secondary-dark text-xs">{f.words}</span> : null}
             {f.status === "corrected" && f.corrected_reason ? (
               <span className="text-text-secondary-dark text-xs">
@@ -616,6 +621,41 @@ function Facts({ caseId, facts, writes }: { caseId: string; facts: FilingRow["fa
       </ul>
       <span className="text-text-muted text-xs">{t("outcome.may_err")}</span>
     </div>
+  );
+}
+
+/** What a judgment decided of each claim, each value with whom it goes to or who pays it (TB-065, TB-A17). */
+function Claims({ claims }: { claims: FilingRow["facts"][number]["claims"] }) {
+  return (
+    <ul className="text-text-primary flex flex-col gap-0.5 text-sm">
+      {claims.map((c) => (
+        <li key={c.claim}>
+          {[
+            has(`outcome.claim.${c.claim}`) ? k(`outcome.claim.${c.claim}`) : c.claim,
+            k(`outcome.claim_result.${c.result}`),
+            c.cents && !c.shares?.length
+              ? c.perClaimant
+                ? t("outcome.value_each", { value: money(c.cents) })
+                : money(c.cents)
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          {c.shares?.length ? (
+            <span className="text-text-secondary-dark">
+              {" · "}
+              {c.shares
+                .map((share) =>
+                  [money(share.cents), share.to, share.from ? t("outcome.paid_by", { who: share.from }) : null]
+                    .filter(Boolean)
+                    .join(" "),
+                )
+                .join("; ")}
+            </span>
+          ) : null}
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -215,6 +215,14 @@ export interface FilingRow {
     cents: number | null;
     release: string | null;
     words: string | null;
+    per_claimant: boolean;
+    claims: {
+      claim: string;
+      result: "concedido" | "negado";
+      cents: number | null;
+      perClaimant: boolean;
+      shares?: { cents: number; to: string | null; from: string | null }[];
+    }[];
     status: "kept" | "to_confirm" | "corrected";
     by_platform: boolean;
     corrected_reason: string | null;

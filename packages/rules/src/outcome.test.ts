@@ -115,6 +115,65 @@ describe("what a lawsuit came to, read by rule", () => {
       [{ claim: "danos_morais", result: "concedido", cents: 300000, perClaimant: false }],
     );
     assert.deepEqual(readClaims("Ante o exposto, julgo procedente o pedido. Sem custas."), []);
+  });
+
+  it("keeps each claimant's and each defendant's share, and reads what each claimant gets of a total (pedidos-v2)", () => {
+    // Two claimants with values of their own.
+    assert.deepEqual(
+      readClaims(
+        "Ante o exposto, JULGO PROCEDENTE o pedido para condenar a ré a pagar, a título de danos morais, R$ 5.000,00 ao primeiro autor e R$ 3.000,00 à segunda autora.",
+      ),
+      [
+        {
+          claim: "danos_morais",
+          result: "concedido",
+          cents: 800000,
+          perClaimant: false,
+          shares: [
+            { cents: 500000, to: "ao primeiro autor", from: null },
+            { cents: 300000, to: "à segunda autora", from: null },
+          ],
+        },
+      ],
+    );
+    // Two defendants, each in a clause of its own.
+    assert.deepEqual(
+      readClaims(
+        "Ante o exposto, condeno a primeira ré ao pagamento de R$ 5.000,00 a título de danos morais; condeno a segunda ré ao pagamento de R$ 2.000,00 a título de danos morais.",
+      ),
+      [
+        {
+          claim: "danos_morais",
+          result: "concedido",
+          cents: 700000,
+          perClaimant: false,
+          shares: [
+            { cents: 500000, to: null, from: "primeira ré" },
+            { cents: 200000, to: null, from: "segunda ré" },
+          ],
+        },
+      ],
+    );
+    // A total written before each claimant's part of it.
+    assert.deepEqual(
+      readClaims(
+        "Isto posto, condeno a ré a pagar, a título de danos morais, R$ 10.000,00, sendo R$ 5.000,00 para cada autor.",
+      ),
+      [{ claim: "danos_morais", result: "concedido", cents: 500000, perClaimant: true }],
+    );
+    assert.deepEqual(
+      readClaims(
+        "Ante o exposto, condeno a ré a pagar, a título de danos morais, R$ 8.000,00 (R$ 4.000,00 para cada autor).",
+      ),
+      [{ claim: "danos_morais", result: "concedido", cents: 400000, perClaimant: true }],
+    );
+    // A claim named again with no other defendant keeps its first reading.
+    assert.deepEqual(
+      readClaims(
+        "Ante o exposto, condeno a ré a pagar R$ 3.000,00 por danos morais. Os danos morais serão corrigidos e condeno a ré ao pagamento de juros.",
+      ),
+      [{ claim: "danos_morais", result: "concedido", cents: 300000, perClaimant: false }],
+    );
     // The judgment's reading carries them, and a settlement has none.
     assert.equal(
       readJudgment(

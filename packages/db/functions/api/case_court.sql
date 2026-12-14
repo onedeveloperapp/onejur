@@ -86,6 +86,9 @@ begin
                     from filing.packages k where k.lawsuit_id = l.id and k.status <> 'cancelled'),
         'facts', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'kind', f.kind, 'result', f.result,
                                               'cents', f.cents, 'release', f.release, 'words', f.words,
+                                              -- What the judgment decided of each claim, with its shares (TB-065,
+                                              -- TB-A17).
+                                              'per_claimant', f.per_claimant, 'claims', f.claims,
                                               'status', f.status, 'by_platform', f.by_platform,
                                               'corrected_reason', f.corrected_reason, 'at', f.created_at)
                                             order by f.created_at)
