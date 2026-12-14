@@ -871,5 +871,9 @@
   "brief.lawyer": "Perguntas para fazer ao cliente",
   "brief.attention": "Pontos de atenção",
   "brief.settlement": "Acordo",
-  "brief.may_err": "O {brand} escreveu este guia com o que o caso tem e pode errar. Confira antes da audiência."
+  "brief.may_err": "O {brand} escreveu este guia com o que o caso tem e pode errar. Confira antes da audiência.",
+  "filing.hold.system_unapproved": "O sistema do tribunal que o {brand} nomeou espera a aprovação do escritório.",
+  "filing.hold.opponent_missing": "O processo ainda não nomeia a parte contrária.",
+  "attention_system_approve": "O {brand} nomeou o sistema do tribunal de um processo: aprove ou diga por que não",
+  "attention_class_confirm": "A classe e o assunto de um processo esperam a confirmação de um advogado"
 }

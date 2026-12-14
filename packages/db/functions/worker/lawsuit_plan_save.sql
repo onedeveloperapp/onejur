@@ -58,6 +58,10 @@ begin
       select v_id, c.org_id, s.user_id, (row_number() over (order by s.chosen_at) - 1)::smallint
       from core.firm_signers s where s.org_id = c.org_id;
     end if;
+    update lawsuits.lawsuits set signers_named_at = now()
+    where id = v_id and exists (select 1 from lawsuits.lawyers w where w.lawsuit_id = v_id);
+    -- The system, the unit and the class OneJur derives (TB-017 to TB-019).
+    perform private.lawsuit_derive(v_id);
     if not v_auto or jsonb_array_length(coalesce(l -> 'toCheck', '[]'::jsonb)) > 0 then
       v_check := true;
       perform private.attention_open('lawsuits.plan_check', c.org_id, 'lawsuit', v_id::text, c.id);

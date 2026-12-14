@@ -31,7 +31,11 @@ as $$
                       (select g.person_id from cases.parties g where g.guardian_of = pa.id order by g.position limit 1),
                       pa.person_id)
                     where cl.lawsuit_id = l.id and (pe.email is null or pe.phone is null))),
-    'classConfirmed', null,
+    -- A case of an area files under the class a lawyer confirmed (TB-019), against the party it names.
+    'classConfirmed', case when c.area_id is null then null else l.class_confirmed_at is not null end,
+    'opponentMissing', c.area_id is not null and l.opponent_name is null,
+    -- The court's system OneJur named waits for a person's approval (TB-017).
+    'systemApproved', l.system is null or l.system_approved_at is not null,
     'problems', jsonb_array_length(k.problems),
     'submissions', coalesce((select jsonb_agg(jsonb_build_object('state', s.state)) from filing.submissions s
                              where s.package_id = k.id), '[]'::jsonb))

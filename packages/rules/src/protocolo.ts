@@ -5,7 +5,7 @@
  * ready. Pure: the facts are handed in.
  */
 
-export const FILING_HOLD_RULE = "protocolo-segura-v1";
+export const FILING_HOLD_RULE = "protocolo-segura-v2";
 
 /** The states of a submission of a package to a court (by the channel, OneJur's browser or the extension). */
 export type SubmissionState =
@@ -37,6 +37,10 @@ export type HoldCode =
   | "contact_missing"
   /** A case of an area whose class and subject nobody confirmed. */
   | "class_unconfirmed"
+  /** A case of an area with no opposing party named. */
+  | "opponent_missing"
+  /** The court's system OneJur named for the lawsuit, not approved by a person of the firm. */
+  | "system_unapproved"
   /** A part of the package the system will not take (a file it cannot read, a page too large, a petition too large). */
   | "package_problem"
   /** May already be at the court. */
@@ -54,6 +58,10 @@ export interface HoldInput {
   contactMissing: boolean;
   /** Null where the lawsuit needs no confirmed class (not a case of an area). */
   classConfirmed: boolean | null;
+  /** A case of an area with no opposing party (absent: none missing). */
+  opponentMissing?: boolean;
+  /** The court's system OneJur named was approved by a person, or there is none to approve (absent: approved). */
+  systemApproved?: boolean;
   problems: number;
   submissions: readonly { state: SubmissionState }[];
 }
@@ -67,7 +75,9 @@ export function holdOf(input: HoldInput): HoldCode[] {
   if (input.powersMissing > 0) holds.push("power_missing");
   if (input.signers === 0) holds.push("no_signer");
   if (input.builtFor !== null && input.builtFor !== input.lawsuitNow) holds.push("lawsuit_changed");
+  if (input.systemApproved === false) holds.push("system_unapproved");
   if (input.classConfirmed === false) holds.push("class_unconfirmed");
+  if (input.opponentMissing === true) holds.push("opponent_missing");
   if (input.contactMissing) holds.push("contact_missing");
   if (input.problems > 0) holds.push("package_problem");
   if (input.filesToSign > 0) holds.push("files_to_sign");
@@ -135,4 +145,25 @@ export function lostFilingNumber(filing: LostFiling, seen: readonly DjenSeen[]):
     found.add(c.cnj);
   }
   return found.size === 1 ? [...found][0]! : null;
+}
+
+/** What a lawyer checks at their own computer before filing in a system with their certificate (parity TB-077). */
+export const STATION_CHECKS = ["access", "signer", "validity", "authenticator"] as const;
+export type StationCheck = (typeof STATION_CHECKS)[number];
+
+/** The checks of a system: the authenticator only where the PJe asks it (its PJeOffice signs at the station). */
+export const stationChecks = (system: "projudi" | "eproc" | "pje" | "esaj" | "outro"): StationCheck[] =>
+  STATION_CHECKS.filter((check) => check !== "authenticator" || system === "pje");
+
+/** A certificate the lawyer said ends on a day already past, or within the days given (parity TB-077). Pure. */
+export function certificateExpiry(
+  validUntil: string | null,
+  today: string,
+  warnDays = 30,
+): "expired" | "soon" | "ok" | "unknown" {
+  if (!validUntil) return "unknown";
+  if (validUntil < today) return "expired";
+  const limit = new Date(`${today}T00:00:00Z`);
+  limit.setUTCDate(limit.getUTCDate() + warnDays);
+  return validUntil <= limit.toISOString().slice(0, 10) ? "soon" : "ok";
 }

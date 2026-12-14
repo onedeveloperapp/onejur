@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  certificateExpiry,
   foldName,
   holdOf,
   lostFilingNumber,
   mayBeAtCourt,
   packageWord,
+  stationChecks,
   type DjenSeen,
   type HoldInput,
 } from "./protocolo.ts";
@@ -94,4 +96,19 @@ test("with two candidates, an older day, another court or a known number, nothin
   assert.equal(lostFilingNumber({ ...lost, court: "TJSP" }, [a]), null);
   assert.equal(lostFilingNumber({ ...lost, known: [a.cnj] }, [a]), null);
   assert.equal(lostFilingNumber(lost, [seenOf(a.cnj, [["Outra Pessoa Teste", "active"]])]), null);
+});
+
+test("a system not approved and a case of an area with no opposing party hold the package", () => {
+  assert.deepEqual(holdOf({ ...clear, systemApproved: false }), ["system_unapproved"]);
+  assert.deepEqual(holdOf({ ...clear, classConfirmed: true, opponentMissing: true }), ["opponent_missing"]);
+  assert.deepEqual(holdOf({ ...clear, systemApproved: true, opponentMissing: false }), []);
+});
+
+test("a certificate's validity and the checks of each system's station", () => {
+  assert.equal(certificateExpiry(null, "2099-01-01"), "unknown");
+  assert.equal(certificateExpiry("2098-12-31", "2099-01-01"), "expired");
+  assert.equal(certificateExpiry("2099-01-20", "2099-01-01"), "soon");
+  assert.equal(certificateExpiry("2099-06-01", "2099-01-01"), "ok");
+  assert.deepEqual(stationChecks("projudi"), ["access", "signer", "validity"]);
+  assert.deepEqual(stationChecks("pje"), ["access", "signer", "validity", "authenticator"]);
 });

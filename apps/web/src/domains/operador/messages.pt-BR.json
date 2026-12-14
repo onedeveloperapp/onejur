@@ -889,5 +889,6 @@
   "console.calendar": "Calendário forense",
   "overview.go.courts": "O DJEN vigiado, os sistemas de cada tribunal e as telas onde o {brand} protocola.",
   "overview.go.calendar": "Os dias sem expediente ou com prazos suspensos de cada tribunal, ano a ano.",
-  "job.lawsuits.hearing_brief": "Escrever o guia de uma audiência"
+  "job.lawsuits.hearing_brief": "Escrever o guia de uma audiência",
+  "job.lawsuits.class_propose": "Propor a classe e o assunto de um processo"
 }

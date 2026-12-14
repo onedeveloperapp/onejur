@@ -789,6 +789,15 @@ export interface LawsuitRecord {
   confirmed_at: string | null;
   confirmed_by: string | null;
   filed_on: string | null;
+  system: string | null;
+  system_approved_at: string | null;
+  system_refused_reason: string | null;
+  system_name: string | null;
+  unit_by: "platform" | "person" | null;
+  class_name: string | null;
+  class_by: "platform" | "person" | null;
+  class_confirmed_at: string | null;
+  area_case: boolean;
   claimants: {
     party_id: string;
     name: string;

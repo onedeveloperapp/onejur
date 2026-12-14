@@ -3758,3 +3758,19 @@ Testes: pgTAP `lawsuits/prazos_da_decisao.sql` (7).
   cliente e importar (`api.firm_djen_lawsuits`, `/api/importar/djen`).
 
 Testes: pgTAP `core/protocolo_no_passo.sql` (20), `core/passo_a_passo.sql` atualizado e `lawsuits/importar_djen.sql` (5).
+
+## F6, o sistema, a unidade e a classe da ação (0108), 2026-12-14
+
+- **O sistema do tribunal** (TB-017): ao planejar ou editar a ação, o OneJur nomeia o sistema que a tabela dá ao tribunal
+  e ao tipo, dito como seu, e uma pessoa do escritório aprova, ou não aprova dizendo por quê (o dono de ONE,
+  2026-10-27); o pacote espera a aprovação (`system_unapproved`, regra `protocolo-segura-v2`).
+- **A unidade** (TB-018): quando a comarca tem uma só unidade do tipo da ação, o OneJur a dá, com a origem dita no
+  cartão; uma pessoa que escreve outra fica com a sua. O foro pelo bairro segue no robô (`forumOfDistrict`).
+- **A classe e o assunto da ação de área** (TB-019): o OneJur propõe pelas tabelas do CNJ (`protocolo.classe`,
+  `lawsuits.class_propose`), um advogado confirma ou escreve, e o que ele confirmou vale para a área, o tipo de caso e o
+  tipo de ação (`filing.case_type_filings`), de modo que o próximo processo desse tipo já vem com a classe; o pacote
+  espera a classe confirmada e a parte contrária (`opponent_missing`).
+- **Quem assina** (TB-020): `signers_named_at` diz quando o OneJur nomeou os advogados no plano; ele não os nomeia de
+  novo depois que uma pessoa mudou.
+
+Testes: pgTAP `lawsuits/registro.sql` (12) e as duas retenções novas em `protocolo.test.ts`.

@@ -25,6 +25,7 @@ O domínio é tudo o que vem depois de a ação existir: a referência dos tribu
 - 2026-12-14, 0107: os consoles do operador `/admin/tribunais` e `/admin/calendario` (TB-108, TB-109 sem as políticas da triagem e o raio-x, TB-015a) e o guia da audiência (TB-051 sem o WhatsApp).
 - 2026-12-14, sem migração: os prazos da sentença, do acordo e do acórdão, a reabertura pelos embargos e o aceitar que tira o que ninguém confirmou (TB-040, sem a sentença dada em audiência contada do dia da audiência).
 - 2026-12-14, sem migração: os passos do protocolo no passo a passo do escritório e do advogado (TB-110), os cartões de Atuação (TB-111 sem os audiencistas de fora e os certificados) e os processos que o DJEN já mostra na importação (TB-033).
+- 2026-12-14, 0108: o sistema nomeado pelo OneJur e aprovado por uma pessoa (TB-017), a unidade única da comarca (TB-018), a classe e o assunto da ação de área propostos e confirmados (TB-019) e quem assina (TB-020).
 
 ## 1.1 Referência dos tribunais (dados da plataforma, escritos só pelo operador)
 

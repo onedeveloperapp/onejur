@@ -20,6 +20,7 @@ import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
 import { LawsuitForm, type LawsuitFormWords } from "./lawsuit-form.tsx";
+import { ClassConfirm, SystemDecision, type RecordWords } from "./lawsuit-record-acts.tsx";
 
 const STATUS_TONE: Record<LawsuitRecord["status"], Tone> = { planned: "primary", filed: "success", closed: "neutral" };
 
@@ -78,6 +79,24 @@ function formWords(): LawsuitFormWords {
   };
 }
 
+function recordWords(): RecordWords {
+  return {
+    approve: t("lawsuit.system_approve"),
+    approved: t("lawsuit.system_approved_said"),
+    refuse: t("lawsuit.system_refuse"),
+    refuseReason: t("lawsuit.system_refuse_reason"),
+    refused: t("lawsuit.system_refused_said"),
+    className: t("lawsuit.class"),
+    subject: t("lawsuit.subject"),
+    confirm: t("lawsuit.class_confirm"),
+    confirmed: t("lawsuit.class_confirmed_said"),
+    back: t("lawsuit.record_back"),
+    working: t("lawsuit.record_working"),
+    failed: t("lawsuit.record_failed"),
+    errors: casesRefusals(["lawsuit_not_found", "refuse_reason", "class_invalid", "lawsuit_not_area", "not_allowed"]),
+  };
+}
+
 function Lawsuit({
   caseId,
   lawsuit,
@@ -99,7 +118,11 @@ function Lawsuit({
   const facts: [string, string | null][] = [
     [t("lawsuit.court"), lawsuit.court_name ?? lawsuit.court],
     [t("lawsuit.comarca"), lawsuit.comarca],
-    [t("lawsuit.unit"), lawsuit.unit],
+    [
+      t("lawsuit.unit"),
+      lawsuit.unit ? `${lawsuit.unit}${lawsuit.unit_by === "platform" ? ` · ${t("lawsuit.unit_by_one")}` : ""}` : null,
+    ],
+    [t("lawsuit.class"), lawsuit.class_name],
     [t("lawsuit.kind"), lawsuit.kind ? t(`lawsuit.kind.${lawsuit.kind}`) : null],
     [t("lawsuit.forum"), forum],
     [t("lawsuit.forum_reason"), lawsuit.forum_basis !== "domicile" ? lawsuit.forum_reason : null],
@@ -154,6 +177,38 @@ function Lawsuit({
             </div>
           ))}
       </dl>
+      {lawsuit.system && lawsuit.status === "planned" ? (
+        <div className="flex flex-col gap-2 text-sm">
+          <span className="text-text-primary">
+            {t("lawsuit.system_named", { system: lawsuit.system_name ?? lawsuit.system })}
+            {lawsuit.system_approved_at ? ` ${t("lawsuit.system_is_approved")}` : ""}
+          </span>
+          {lawsuit.system_refused_reason ? (
+            <span className="text-text-secondary-dark">
+              {t("lawsuit.system_refused", { reason: lawsuit.system_refused_reason })}
+            </span>
+          ) : null}
+          {canEdit && !lawsuit.system_approved_at ? (
+            <SystemDecision caseId={caseId} lawsuit={lawsuit.id} words={recordWords()} />
+          ) : null}
+        </div>
+      ) : null}
+      {lawsuit.area_case && lawsuit.status === "planned" && !lawsuit.class_confirmed_at ? (
+        <div className="flex flex-col gap-2 text-sm">
+          <span className="text-text-primary">
+            {lawsuit.class_name ? t("lawsuit.class_proposed") : t("lawsuit.class_waiting")}
+          </span>
+          {canEdit && lawsuit.class_name ? (
+            <ClassConfirm
+              caseId={caseId}
+              lawsuit={lawsuit.id}
+              className={lawsuit.class_name}
+              subject={lawsuit.subject ?? ""}
+              words={recordWords()}
+            />
+          ) : null}
+        </div>
+      ) : null}
       <div className="flex flex-col gap-1 text-sm">
         <span className="text-text-muted text-xs">{t("lawsuit.claimants")}</span>
         {lawsuit.claimants.map((claimant) => (

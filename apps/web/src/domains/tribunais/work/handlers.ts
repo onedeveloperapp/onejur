@@ -10,6 +10,7 @@ import { historyHandler, lookupHandler, probeHandler } from "./djen-watch.ts";
 import { outcomeHandler } from "./outcome.ts";
 import { buildHandler, checkHandler } from "./package.ts";
 import { readHandler } from "./reading.ts";
+import { classHandler } from "./registro.ts";
 import { screenPlanHandler } from "./screen-planner.ts";
 import { sessionLimitHandler } from "./sessions.ts";
 import { signHandler } from "./signing.ts";
@@ -32,6 +33,7 @@ export const handlers: Record<string, Handler> = {
   "filing.wait_reminder": waitReminder,
   "lawsuits.djen_probe": probeHandler,
   "lawsuits.read_course": courseHandler,
+  "lawsuits.class_propose": classHandler,
   "lawsuits.hearing_brief": briefHandler,
   "ref.indices_fetch": indicesHandler,
   "lawsuits.amount_due": amountHandler,

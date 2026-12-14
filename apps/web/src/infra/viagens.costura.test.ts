@@ -1945,6 +1945,20 @@ const CALLS: Record<string, Call> = {
     },
   },
   "casos.readCaseLawsuits": { kind: "loader", run: (d, who) => fn(d, "casos.readCaseLawsuits")(who, randomUUID()) },
+  "casos.decideLawsuitSystem": {
+    kind: "action",
+    run: (d) => settle(fn(d, "casos.decideLawsuitSystem")({ id: randomUUID(), approve: true, reason: "" })),
+  },
+  "casos.confirmLawsuitClass": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "casos.confirmLawsuitClass",
+        )({ id: randomUUID(), className: "Procedimento Comum Cível", subject: "Dano moral" }),
+      ),
+  },
   "casos.saveLawsuit": {
     kind: "action",
     run: async (d) => {

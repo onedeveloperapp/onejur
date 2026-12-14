@@ -113,7 +113,7 @@ describe.skipIf(!url)("the filing package", () => {
         select status, holds, hold_rule from filing.packages where id = ${asked!.id}`,
       (rows) => rows[0]?.hold_rule !== null && rows[0]?.hold_rule !== undefined,
     );
-    expect(built[0]).toMatchObject({ status: "built", hold_rule: "protocolo-segura-v1" });
+    expect(built[0]).toMatchObject({ status: "built", hold_rule: "protocolo-segura-v2" });
     // The TJGO's Projudi takes each file signed: the files wait for the lawyer's cloud signature too.
     expect(built[0]!.holds).toEqual(["power_missing", "files_to_sign"]);
     const items = await admin<{ name: string; kind: string; stored: boolean }[]>`

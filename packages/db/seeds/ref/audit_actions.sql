@@ -194,6 +194,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('filing.extension_code', array['person'], 'Pediu o código para vincular a extensão.'),
   ('lawsuits.history_asked', array['person'], 'Pediu a leitura do histórico de um processo no DJEN.'),
   ('lawsuits.path_decided', array['person'], 'Decidiu o caminho depois de uma decisão.'),
+  ('lawsuits.system_decided', array['person'], 'Aprovou ou não o sistema do tribunal de um processo.'),
+  ('lawsuits.class_confirmed', array['person'], 'Confirmou a classe e o assunto de um processo.'),
   ('admin.calendar_day_saved', array['operator'], 'Gravou um dia do calendário forense.'),
   ('admin.calendar_day_removed', array['operator'], 'Tirou um dia do calendário forense.'),
   ('admin.calendar_year_checked', array['operator'], 'Conferiu o calendário forense de um ano.'),

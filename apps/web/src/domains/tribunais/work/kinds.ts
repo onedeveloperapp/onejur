@@ -261,4 +261,15 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [300, 1800],
   },
+  {
+    // The class and subject of a lawsuit of an area, proposed by OneJur for a lawyer to confirm (parity TB-019).
+    // Enqueued when the lawsuit is planned or saved (E); the hourly net asks again.
+    kind: "lawsuits.class_propose",
+    lane: "ai-background",
+    trigger: "E",
+    reconciler: "worker.reconcile_class_propose",
+    leaseSeconds: 120,
+    maxAttempts: 3,
+    backoffSeconds: [60, 600],
+  },
 ];

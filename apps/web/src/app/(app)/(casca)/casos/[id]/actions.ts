@@ -18,6 +18,8 @@ import {
   makeClientLink,
   markLinkSent,
   refreshSignature,
+  confirmLawsuitClass,
+  decideLawsuitSystem,
   saveLawsuit,
   approvePiece,
   discardPiece,
@@ -311,4 +313,26 @@ export async function reopenPieceAction(caseId: string, piece: string): Promise<
   if (!done.ok) return { code: done.code };
   revalidatePath(`/casos/${caseId}`);
   return { code: null };
+}
+
+export async function decideSystemAction(
+  caseId: string,
+  id: string,
+  approve: boolean,
+  reason: string,
+): Promise<{ code: string | null }> {
+  const r = await decideLawsuitSystem({ id, approve, reason });
+  if (r.ok) revalidatePath(`/casos/${caseId}`);
+  return { code: r.ok ? null : r.code };
+}
+
+export async function confirmClassAction(
+  caseId: string,
+  id: string,
+  className: string,
+  subject: string,
+): Promise<{ code: string | null }> {
+  const r = await confirmLawsuitClass({ id, className, subject });
+  if (r.ok) revalidatePath(`/casos/${caseId}`);
+  return { code: r.ok ? null : r.code };
 }

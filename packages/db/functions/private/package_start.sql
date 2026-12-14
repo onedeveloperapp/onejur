@@ -27,7 +27,8 @@ begin
     v_id := k.id;
   else
     insert into filing.packages (org_id, lawsuit_id, case_id, system, requested_by, requested_alone)
-    values (l.org_id, l.id, l.case_id, (select s.system from ref.court_systems s where s.court = l.court and s.kind = l.kind),
+    values (l.org_id, l.id, l.case_id,
+            coalesce(l.system, (select s.system from ref.court_systems s where s.court = l.court and s.kind = l.kind)),
             case when p_alone then null else auth.uid() end, p_alone)
     returning id into v_id;
   end if;

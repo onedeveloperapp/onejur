@@ -671,3 +671,21 @@ export const reopenPiece = action(z.object({ piece: z.uuid() }), async (input, {
   await tx`select api.piece_reopen(${input.piece}::uuid)`;
   return { id: input.piece };
 });
+
+/** A person approves the court's system OneJur named for a lawsuit, or does not, saying why (parity TB-017). */
+export const decideLawsuitSystem = action(
+  z.object({ id: z.uuid(), approve: z.boolean(), reason: z.string().trim().max(500) }),
+  async (input, { tx }) => {
+    await tx`select api.lawsuit_system_decide(${input.id}::uuid, ${input.approve}, ${input.reason || null})`;
+    return { id: input.id };
+  },
+);
+
+/** A lawyer confirms or writes the class and the subject of a lawsuit of an area (parity TB-019). */
+export const confirmLawsuitClass = action(
+  z.object({ id: z.uuid(), className: z.string().trim().max(80), subject: z.string().trim().max(300) }),
+  async (input, { tx }) => {
+    await tx`select api.lawsuit_class_confirm(${input.id}::uuid, ${input.className}, ${input.subject})`;
+    return { id: input.id };
+  },
+);

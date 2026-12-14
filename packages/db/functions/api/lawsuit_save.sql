@@ -45,6 +45,8 @@ begin
   set court = coalesce(nullif(f ->> 'court', ''), court),
       comarca = nullif(btrim(coalesce(f ->> 'comarca', '')), ''),
       unit = nullif(btrim(coalesce(f ->> 'unit', '')), ''),
+      unit_by = case when nullif(btrim(coalesce(f ->> 'unit', '')), '') is distinct from unit then 'person'
+                     else unit_by end,
       kind = coalesce(nullif(f ->> 'kind', ''), kind),
       forum_basis = coalesce(nullif(f ->> 'forum_basis', ''), forum_basis),
       forum_city = coalesce(nullif(btrim(coalesce(f ->> 'forum_city', '')), ''), forum_city),
@@ -70,6 +72,7 @@ begin
                   where me.org_id = firm and me.user_id = (u.v #>> '{}')::uuid);
   end if;
   perform private.attention_close('lawsuits.plan_check', firm, 'lawsuit', l.id::text);
+  perform private.lawsuit_derive(l.id);
   perform private.record_audit('lawsuits.saved', firm, 'lawsuit', l.id::text, '{}'::jsonb);
   perform private.record_event('case', l.case_id::text, firm, 'case.lawsuit_saved', '{}'::jsonb);
   perform private.enqueue('cases.state', l.case_id::text, firm);

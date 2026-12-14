@@ -27,6 +27,8 @@ export {
   refreshSignature,
   retryPaper,
   revertImport,
+  confirmLawsuitClass,
+  decideLawsuitSystem,
   saveLawsuit,
   savePiece,
   approvePiece,
