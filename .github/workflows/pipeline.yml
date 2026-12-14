@@ -100,7 +100,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [checar, banco]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # A migration applies every grant, policy and trigger again through the pooler, about one a second.
+    timeout-minutes: 20
     concurrency:
       group: dev
       cancel-in-progress: false
