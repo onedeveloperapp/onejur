@@ -242,3 +242,30 @@ describe("the movements the case's lawyer explains (movimento-advogado-v1)", () 
     }
   });
 });
+
+it("the facts a publication says, as the test court writes them", async () => {
+  const { factsOfPublication } = await import("./outcome.ts");
+  const kinds = (text: string) => factsOfPublication(text).map((f) => [f.kind, f.result, f.cents]);
+  assert.deepEqual(
+    kinds(
+      "Ante o exposto, JULGO PROCEDENTE o pedido para condenar a parte ré ao pagamento de R$ 5.000,00 a título de danos morais.",
+    ),
+    [["sentenca", "procedente", 500000]],
+  );
+  assert.deepEqual(
+    kinds(
+      "Ante o exposto, JULGO PARCIALMENTE PROCEDENTE o pedido para condenar a parte ré ao pagamento de R$ 2.000,00 a título de danos morais, e improcedentes os demais pedidos.",
+    ),
+    [["sentenca", "parcial", 200000]],
+  );
+  assert.deepEqual(
+    kinds("HOMOLOGO o acordo celebrado entre as partes, e julgo extinto o processo com resolução do mérito."),
+    [["acordo", "acordo", null]],
+  );
+  assert.deepEqual(kinds("Certifico que a sentença transitou em julgado."), [["transito", null, null]]);
+  assert.deepEqual(kinds("Expeça-se alvará em favor da parte autora para o levantamento do valor depositado."), [
+    ["alvara", null, null],
+  ]);
+  assert.deepEqual(kinds("Arquivem-se os autos definitivamente."), [["arquivamento", null, null]]);
+  assert.deepEqual(kinds("Intime-se a parte autora para, no prazo de 15 (quinze) dias, apresentar réplica."), []);
+});

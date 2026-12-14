@@ -30,5 +30,9 @@ begin
   end if;
   perform private.publication_deadline_from_reading(p.id);
   perform private.publication_hearing_from_reading(p.id);
+  -- What the court decided is read into facts of the lawsuit (TB-063).
+  if p_category in ('decisao', 'pagamento', 'ciencia') and p.lawsuit_id is not null and p.outcome_read_at is null then
+    perform private.enqueue('lawsuits.outcome_read', p.id::text, p.org_id);
+  end if;
 end
 $$;

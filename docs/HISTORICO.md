@@ -3580,3 +3580,19 @@ arquivo assinado pelo certificado do advogado, a custódia aberta uma vez, para 
 
 Testes: pgTAP `lawsuits/agenda.sql` (9) e a costura `agenda.costura.test.ts` (o evento sem nome de ninguém, retirado
 quando a audiência é cancelada).
+
+## F6, o resultado de cada processo (0100), 2026-12-14
+
+- **Fatos do processo** (TB-063 a TB-066): cada publicação triada como decisão, pagamento ou ciência é lida pelas regras
+  (`factsOfPublication`, em `@onejur/rules/outcome`: resultado-v1, sentença, acórdão, acordo, trânsito, depósito,
+  alvará, arquivamento) em `lawsuits.outcome_read` (raia `core`); os fatos ficam em `lawsuits.facts` como do OneJur,
+  com as palavras do tribunal ao lado, ou esperam a confirmação de uma pessoa onde o escritório quer (`record_outcome`).
+  Cada publicação é lida uma vez. Um fato é corrigido com o motivo, nunca apagado. A IA não decide nada aqui.
+- **O caso encerrado** (TB-069): quando todos os processos de um caso foram arquivados de vez, o OneJur encerra o caso
+  como seu, se o escritório deixa (`close_case`), ou pede a alguém que o encerre; o cartão do tribunal no caso diz que
+  foi o OneJur e o reabre com um clique.
+- **O núcleo do robô** (para o pronto 3): o plano, o mapa aprendido de cada tela, o runner, a busca do número e o
+  protocolo da extensão vieram do sistema antigo para `apps/web/src/domains/tribunais/robot/`, ainda sem ligação; 31
+  testes que precisam de uma página ficam pulados até o jsdom entrar.
+
+Testes: pgTAP `lawsuits/resultado.sql` (15) e `outcome.test.ts` das regras.

@@ -548,3 +548,56 @@ export function acordaoForClient(result: AcordaoResult, appellant: "autor" | "re
   if (appellant === "autor") return appealWon ? "procedente" : "improcedente";
   return appealWon ? "improcedente" : "procedente";
 }
+
+/** A fact of a lawsuit read from a publication: what it is, and what the words set. */
+export type PublicationFact = {
+  kind: FactKind;
+  result: JudgmentResult | "acordo" | AcordaoResult | null;
+  cents: number | null;
+  perClaimant: boolean;
+  claims: ClaimReading[];
+  release: ReleaseKind | null;
+  words: string | null;
+};
+
+/**
+ * The facts a publication of a lawsuit says (resultado-v1, with acordao-v1 and pedidos-v1): an acórdão; else a
+ * judgment or a settlement homologated, with the value and the claims its operative part sets; a certificate that the
+ * judgment became final; a release with its value; else what its words say as a movement would (an archive for good, a
+ * deposit, an appeal). The court's words, decoded, are what is read; nothing is supposed.
+ */
+export function factsOfPublication(text: string, documentType: string | null = null): PublicationFact[] {
+  const body = decodeEntities(text);
+  const none = { cents: null, perClaimant: false, claims: [] as ClaimReading[], release: null, words: null };
+  if (isAcordao(documentType, body)) {
+    const acordao = readAcordao(body);
+    return acordao ? [{ ...none, kind: "acordao", result: acordao.result, words: acordao.words }] : [];
+  }
+  const judgment = readJudgment(body);
+  if (judgment) {
+    return [
+      {
+        kind: judgment.result === "acordo" ? "acordo" : "sentenca",
+        result: judgment.result,
+        cents: judgment.cents,
+        perClaimant: judgment.perClaimant,
+        claims: judgment.claims,
+        release: null,
+        words: judgment.words,
+      },
+    ];
+  }
+  if (certifiesFinal(body)) return [{ ...none, kind: "transito", result: null }];
+  const release = readRelease(body);
+  if (release) return [{ ...none, kind: "alvara", result: null, cents: release.cents, release: release.release }];
+  const moved = movementFact(body.slice(0, 600));
+  if (!moved || moved.kind === "sentenca") return [];
+  return [
+    {
+      ...none,
+      kind: moved.kind,
+      result: moved.kind === "acordo" ? "acordo" : null,
+      release: moved.kind === "alvara" ? moved.release : null,
+    },
+  ];
+}

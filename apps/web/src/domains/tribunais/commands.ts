@@ -509,3 +509,16 @@ export async function finishGoogleCalendar(input: unknown): Promise<{ ok: true }
     throw error;
   }
 }
+
+export const decideFact = action(
+  z.object({ fact: z.uuid(), how: z.enum(["confirm", "correct"]), reason: text(500) }),
+  async (input, { tx }) => {
+    await tx`select api.fact_decide(${input.fact}::uuid, ${input.how}, ${input.reason || null})`;
+    return { fact: input.fact };
+  },
+);
+
+export const reopenCase = action(z.object({ case: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.case_reopen(${input.case}::uuid)`;
+  return { case: input.case };
+});

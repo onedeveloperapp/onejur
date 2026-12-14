@@ -12,6 +12,7 @@ begin
   end if;
   return jsonb_build_object(
     'today', private.brasilia_today(),
+    'closed_by_platform', (select c.closed_by_platform_at from cases.cases c where c.id = p_case and c.stage = 'closed'),
     'lawsuits', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'cnj', l.cnj, 'court', l.court, 'kind', l.kind)
                                            order by l.created_at)
                           from lawsuits.lawsuits l where l.org_id = firm and l.case_id = p_case and l.cnj is not null),
@@ -30,6 +31,12 @@ begin
                                                   order by i.position)
                                                 from filing.package_items i where i.package_id = k.id), '[]'::jsonb))
                     from filing.packages k where k.lawsuit_id = l.id and k.status <> 'cancelled'),
+        'facts', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'kind', f.kind, 'result', f.result,
+                                              'cents', f.cents, 'release', f.release, 'words', f.words,
+                                              'status', f.status, 'by_platform', f.by_platform,
+                                              'corrected_reason', f.corrected_reason, 'at', f.created_at)
+                                            order by f.created_at)
+                           from lawsuits.facts f where f.lawsuit_id = l.id), '[]'::jsonb),
         'receipt', (select jsonb_build_object('number', r.number, 'filed_on', r.filed_on, 'file_id', r.file_id,
                                               'before', r.before_platform)
                     from filing.receipts r where r.lawsuit_id = l.id))

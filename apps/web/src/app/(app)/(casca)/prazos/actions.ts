@@ -7,8 +7,10 @@
 import { revalidatePath } from "next/cache";
 import {
   closeDeadline,
+  decideFact,
   confirmDeadline,
   recountDeadline,
+  reopenCase,
   requestPackage,
   saveDeadline,
   saveHearing,
@@ -137,5 +139,18 @@ export async function receiptAction(
   input: { lawsuit: string; number: string; day: string; before: boolean },
 ): Promise<Outcome> {
   const r = await saveReceipt(input);
+  return onCase(caseId, r.ok, r.ok ? null : r.code);
+}
+
+export async function factAction(
+  caseId: string,
+  input: { fact: string; how: "confirm" | "correct"; reason: string },
+): Promise<Outcome> {
+  const r = await decideFact(input);
+  return onCase(caseId, r.ok, r.ok ? null : r.code);
+}
+
+export async function reopenAction(caseId: string): Promise<Outcome> {
+  const r = await reopenCase({ case: caseId });
   return onCase(caseId, r.ok, r.ok ? null : r.code);
 }

@@ -111,4 +111,16 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [60, 300, 1800],
   },
+  {
+    // What a lawsuit came to, read from a publication triaged as a decision, a payment or a notice (parity TB-063 to
+    // TB-066): its facts kept as OneJur's, or waiting for a person; and whether the case is over (TB-069). Enqueued by
+    // the triage (E); the hourly net asks again every such publication not read. Keyed by the publication.
+    kind: "lawsuits.outcome_read",
+    lane: "core",
+    trigger: "E",
+    reconciler: "worker.reconcile_outcome_read",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [10, 60, 300],
+  },
 ];

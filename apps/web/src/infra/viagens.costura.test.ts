@@ -2091,6 +2091,14 @@ const CALLS: Record<string, Call> = {
     kind: "action",
     run: (d) => settle(fn(d, "tribunais.recountDeadline")({ deadline: randomUUID(), portalOn: null })),
   },
+  "tribunais.decideFact": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.decideFact")({ fact: randomUUID(), how: "confirm", reason: "" })),
+  },
+  "tribunais.reopenCase": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.reopenCase")({ case: randomUUID() })),
+  },
   "tribunais.saveHearing": {
     kind: "action",
     run: (d) =>

@@ -3,6 +3,7 @@ import type { Handler } from "../../../infra/worker/types.ts";
 import { calendarHandler } from "./calendar.ts";
 import { captureHandler } from "./capture.ts";
 import { countHandler } from "./counting.ts";
+import { outcomeHandler } from "./outcome.ts";
 import { buildHandler, checkHandler } from "./package.ts";
 import { readHandler } from "./reading.ts";
 import { sessionLimitHandler } from "./sessions.ts";
@@ -17,4 +18,5 @@ export const handlers: Record<string, Handler> = {
   "filing.package_check": checkHandler,
   "filing.sign_package": signHandler,
   "lawsuits.calendar_sync": calendarHandler,
+  "lawsuits.outcome_read": outcomeHandler,
 };

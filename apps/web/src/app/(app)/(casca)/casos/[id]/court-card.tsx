@@ -22,6 +22,7 @@ import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { DeadlineItem, deadlineActsWords } from "../../prazos/deadline-item.tsx";
 import { PublicationItem, publicationActsWords } from "../../publicacoes/publication-item.tsx";
 import { DeadlineForm, type DeadlineFormWords } from "./deadline-form.tsx";
+import { FactActs, ReopenCase, type FactWords } from "./fact-acts.tsx";
 import { FilingActs, type FilingWords } from "./filing-acts.tsx";
 import {
   HearingActs,
@@ -401,6 +402,7 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
         </a>
       ) : null}
       {f.receipt?.before ? <span className="text-text-muted text-xs">{k("filing.receipt_before")}</span> : null}
+      <Facts caseId={caseId} facts={f.facts} writes={writes} />
       {writes && f.status === "planned" ? (
         <FilingActs
           caseId={caseId}
@@ -412,6 +414,64 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
         />
       ) : null}
     </li>
+  );
+}
+
+const FACT_ERRORS = ["fact_not_found", "correct_reason", "case_not_reopenable"];
+
+function errorsOf(codes: string[]): Record<string, string> {
+  return Object.fromEntries(codes.map((c) => [c, k(`error.${c}`)]));
+}
+
+function factWords(): FactWords {
+  return {
+    confirm: k("outcome.confirm"),
+    confirmed: k("outcome.confirmed"),
+    correct: k("outcome.correct"),
+    reason: k("outcome.correct_reason"),
+    corrected: k("outcome.corrected_saved"),
+    back: k("acts.back"),
+    working: k("acts.working"),
+    failed: k("error.failed"),
+    errors: errorsOf(FACT_ERRORS),
+  };
+}
+
+/** What OneJur read of a lawsuit's outcome: each fact with the court's words, said as OneJur's, that it may err. */
+function Facts({ caseId, facts, writes }: { caseId: string; facts: FilingRow["facts"]; writes: boolean }) {
+  if (facts.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-text-primary text-sm font-semibold">{k("outcome.title")}</span>
+      <ul className="flex flex-col gap-2">
+        {facts.map((f) => (
+          <li key={f.id} className="flex flex-col gap-1">
+            <span className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-text-primary font-semibold">
+                {[
+                  k(`outcome.kind.${f.kind}`),
+                  f.result && has(`outcome.result.${f.result}`) ? k(`outcome.result.${f.result}`) : null,
+                  f.cents ? t("outcome.value", { value: money(f.cents) }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+              {f.status === "to_confirm" ? <Chip tone="warning">{k("outcome.to_confirm")}</Chip> : null}
+            </span>
+            {f.words ? <span className="text-text-secondary-dark text-xs">{f.words}</span> : null}
+            {f.status === "corrected" && f.corrected_reason ? (
+              <span className="text-text-secondary-dark text-xs">
+                {t("outcome.corrected", { reason: f.corrected_reason })}
+              </span>
+            ) : null}
+            {writes && f.status !== "corrected" ? (
+              <FactActs caseId={caseId} fact={f.id} waiting={f.status === "to_confirm"} words={factWords()} />
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <span className="text-text-muted text-xs">{t("outcome.may_err")}</span>
+    </div>
   );
 }
 
@@ -433,6 +493,25 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
       <CardTitle icon={<ClockIcon size={22} aria-hidden />} hint={t("court.hint")}>
         {t("court.title")}
       </CardTitle>
+      {court.closed_by_platform ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-text-primary m-0 text-sm">
+            {t("outcome.closed", { day: courtDay(court.closed_by_platform.slice(0, 10)) })}
+          </p>
+          {writes ? (
+            <ReopenCase
+              caseId={caseId}
+              words={{
+                reopen: k("outcome.reopen"),
+                reopened: k("outcome.reopened"),
+                working: k("acts.working"),
+                failed: k("error.failed"),
+                errors: errorsOf(FACT_ERRORS),
+              }}
+            />
+          ) : null}
+        </div>
+      ) : null}
       {nothing && court.lawsuits.length === 0 ? (
         <p className="text-text-secondary-dark m-0 text-sm">{t("court.none")}</p>
       ) : null}

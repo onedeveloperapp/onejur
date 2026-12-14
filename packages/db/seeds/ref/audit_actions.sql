@@ -189,6 +189,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('core.lawyer_cpf_declared', array['person'], 'Declarou o próprio CPF para a assinatura em nuvem.'),
   ('core.cloud_signature_authorized', array['person'], 'Autorizou o OneJur no PSC do próprio certificado em nuvem.'),
   ('core.calendar_connected', array['person'], 'Ligou a agenda Google do escritório para as audiências.'),
+  ('lawsuits.fact_decided', array['person'], 'Confirmou ou corrigiu o que o OneJur leu do resultado de um processo.'),
+  ('cases.reopened', array['person'], 'Reabriu um caso que o OneJur tinha encerrado.'),
   ('lawsuits.piece_requested', array['person'], 'Pediu ao OneJur que escrevesse a peça de um processo.'),
   ('lawsuits.piece_revised', array['person'], 'Pediu ao OneJur uma nova versão de uma peça, dizendo o que mudar.'),
   ('lawsuits.piece_saved', array['person'], 'Escreveu uma versão de uma peça.'),

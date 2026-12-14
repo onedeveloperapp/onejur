@@ -190,11 +190,24 @@ export interface FilingRow {
       signed: boolean;
     }[];
   } | null;
+  facts: {
+    id: string;
+    kind: string;
+    result: string | null;
+    cents: number | null;
+    release: string | null;
+    words: string | null;
+    status: "kept" | "to_confirm" | "corrected";
+    by_platform: boolean;
+    corrected_reason: string | null;
+    at: string;
+  }[];
   receipt: { number: string; filed_on: string; file_id: string | null; before: boolean } | null;
 }
 
 export interface CaseCourt {
   today: string;
+  closed_by_platform: string | null;
   filing: FilingRow[];
   hearings: HearingRow[];
   sessions: SessionRow[];
