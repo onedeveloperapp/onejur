@@ -192,6 +192,7 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('filing.submission_not_filed', array['person'], 'Disse que um protocolo não chegou ao tribunal.'),
   ('filing.login_checked', array['system'], 'O navegador do OneJur conferiu um login de tribunal.'),
   ('filing.extension_code', array['person'], 'Pediu o código para vincular a extensão.'),
+  ('lawsuits.history_asked', array['person'], 'Pediu a leitura do histórico de um processo no DJEN.'),
   ('filing.extension_linked', array['system'], 'Uma extensão foi vinculada a um advogado.'),
   ('filing.extension_ended', array['person'], 'Desvinculou uma extensão.'),
   ('core.lawyer_cpf_declared', array['person'], 'Declarou o próprio CPF para a assinatura em nuvem.'),

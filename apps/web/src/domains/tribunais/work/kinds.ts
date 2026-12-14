@@ -170,4 +170,40 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [60, 600],
   },
+  {
+    // One look an hour at the DJEN, a state court at a time (parity TB-015): whether it answered, in how long, what it
+    // saw; a DJEN that stopped answering is told to the firms that read it.
+    kind: "lawsuits.djen_probe",
+    lane: "external",
+    trigger: "P",
+    every: "1 hour",
+    leaseSeconds: 60,
+    maxAttempts: 1,
+    backoffSeconds: [60],
+    source: "djen",
+  },
+  {
+    // A lawsuit's history in the DJEN, by its number, on the lawyer's request (parity TB-030). Enqueued by the request
+    // (E); the hourly net asks again every reading asked and not done.
+    kind: "lawsuits.djen_history",
+    lane: "external",
+    trigger: "E",
+    reconciler: "worker.reconcile_djen_history",
+    leaseSeconds: 120,
+    maxAttempts: 4,
+    backoffSeconds: [300, 1800, 7200],
+    source: "djen",
+  },
+  {
+    // A filing whose answer was lost, looked for in the DJEN (parity TB-086): an hour after it went, then every six
+    // hours within ten days, until the one act that matches it.
+    kind: "filing.lookup_djen",
+    lane: "external",
+    trigger: "I",
+    reconciler: "worker.reconcile_lookup_djen",
+    leaseSeconds: 120,
+    maxAttempts: 2,
+    backoffSeconds: [600],
+    source: "djen",
+  },
 ];

@@ -877,5 +877,8 @@
   "job.filing.browser_batch": "Protocolar um lote na tela do tribunal pelo navegador do {brand}",
   "job.filing.login_check": "Conferir no tribunal um login que o advogado deu",
   "job.filing.screen_plan": "Ler uma tela do tribunal para a extensão do advogado",
-  "job.filing.wait_reminder": "Lembrar os advogados de um pacote pronto há dias"
+  "job.filing.wait_reminder": "Lembrar os advogados de um pacote pronto há dias",
+  "job.lawsuits.djen_probe": "Olhar o DJEN de um tribunal",
+  "job.lawsuits.djen_history": "Ler no DJEN o histórico de um processo",
+  "job.filing.lookup_djen": "Procurar no DJEN o número de um protocolo perdido"
 }

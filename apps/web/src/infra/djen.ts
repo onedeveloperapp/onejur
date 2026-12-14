@@ -30,8 +30,10 @@ export class StandInDjen implements DjenClient {
     return row?.items ?? [];
   }
 
-  async listByProcess(): Promise<DjenCommunication[]> {
-    return [];
+  async listByProcess(input: { cnj: string }): Promise<DjenCommunication[]> {
+    const [row] = await this.sql<{ items: DjenCommunication[] }[]>`
+      select worker.djen_stand_in_process(${input.cnj}) as items`;
+    return row?.items ?? [];
   }
 
   certificateUrl(hash: string): string {
@@ -39,6 +41,7 @@ export class StandInDjen implements DjenClient {
   }
 
   async probe(): Promise<DjenProbe> {
+    // The stand-in answers every look, with nothing seen: the watch of development never says the DJEN is down.
     return { items: 0, withoutText: 0, systems: {} };
   }
 }

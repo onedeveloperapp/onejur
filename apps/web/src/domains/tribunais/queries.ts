@@ -204,6 +204,7 @@ export interface FilingRow {
     at: string;
   }[];
   receipt: { number: string; filed_on: string; file_id: string | null; before: boolean } | null;
+  history: { state: "asked" | "read" | "failed" | null; read_at: string | null; count: number | null };
 }
 
 export interface CaseCourt {

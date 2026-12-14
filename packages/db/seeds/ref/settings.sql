@@ -173,3 +173,8 @@ insert into ref.settings (key, value) values ('filing_name_max', '80'::jsonb) on
 -- A package ready with no filing (parity TB-082): its lawyers are reminded after these days, at most these rounds.
 insert into ref.settings (key, value) values ('filing_wait_days', '3'::jsonb) on conflict (key) do nothing;
 insert into ref.settings (key, value) values ('filing_wait_rounds', '3'::jsonb) on conflict (key) do nothing;
+-- The DJEN watched and read by a lawsuit's number (parity TB-015, TB-030; the recommendation of D31).
+insert into ref.settings (key, value) values ('djen_down_hours', '3'::jsonb) on conflict (key) do nothing;
+insert into ref.settings (key, value) values ('djen_history_months', '12'::jsonb) on conflict (key) do nothing;
+insert into ref.settings (key, value) values ('djen_history_month_cap', '200'::jsonb) on conflict (key) do nothing;
+insert into ref.settings (key, value) values ('djen_history_recent_days', '15'::jsonb) on conflict (key) do nothing;

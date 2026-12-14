@@ -107,3 +107,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0101 | onejur | o lote na tela do tribunal | 2026-12-14 |
 | 0102 | onejur | a extensao do advogado | 2026-12-14 |
 | 0103 | onejur | a ficha e o que volta do protocolo | 2026-12-14 |
+| 0104 | onejur | o djen vigiado e lido pelo numero | 2026-12-14 |

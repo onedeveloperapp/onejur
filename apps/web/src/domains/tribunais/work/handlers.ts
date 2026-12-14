@@ -3,6 +3,7 @@ import { PermanentError, type Handler } from "../../../infra/worker/types.ts";
 import { calendarHandler } from "./calendar.ts";
 import { captureHandler } from "./capture.ts";
 import { countHandler } from "./counting.ts";
+import { historyHandler, lookupHandler, probeHandler } from "./djen-watch.ts";
 import { outcomeHandler } from "./outcome.ts";
 import { buildHandler, checkHandler } from "./package.ts";
 import { readHandler } from "./reading.ts";
@@ -26,6 +27,9 @@ const waitReminder: Handler =
 
 export const handlers: Record<string, Handler> = {
   "filing.wait_reminder": waitReminder,
+  "lawsuits.djen_probe": probeHandler,
+  "lawsuits.djen_history": historyHandler,
+  "filing.lookup_djen": lookupHandler,
   "filing.browser_batch": browserOnly,
   "filing.login_check": browserOnly,
   "lawsuits.djen_capture": captureHandler,

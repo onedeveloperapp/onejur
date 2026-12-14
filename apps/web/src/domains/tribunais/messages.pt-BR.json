@@ -201,7 +201,7 @@
   "error.deadline_title": "Dê um nome ao prazo.",
   "error.start_day": "Escolha o dia de que o prazo corre.",
   "error.act_unknown": "Esse ato não existe mais.",
-  "error.lawsuit_not_found": "O processo não está mais aqui.",
+  "error.lawsuit_not_found": "Este processo não está mais aqui.",
   "error.portal_day": "O dia da intimação não pode ser depois de hoje.",
   "error.deadline_closed": "O prazo já foi concluído ou cancelado.",
   "error.deadline_not_open": "Só um prazo em aberto é cumprido.",
@@ -692,5 +692,14 @@
   "sheet.priority_elderly": "Idoso, 60 anos ou mais",
   "sheet.priority_elderly_80": "Idoso, 80 anos ou mais",
   "sheet.priority_who": "De {names}",
-  "sheet.file": "Arquivo {position}: {label}"
+  "sheet.file": "Arquivo {position}: {label}",
+  "history.ask": "Ler o histórico no DJEN",
+  "history.ask_again": "Ler o histórico de novo",
+  "history.asked": "O {brand} está lendo no DJEN o histórico deste processo.",
+  "history.asked_said": "Pedido. O {brand} lê o histórico no DJEN pelo número.",
+  "history.read": "Histórico lido no DJEN em {day}: {count} publicações dos últimos meses. O que já passou entrou resolvido.",
+  "history.failed": "O DJEN não respondeu à leitura do histórico.",
+  "attention_djen_down": "O DJEN não responde há algumas horas: as publicações podem atrasar",
+  "error.history_already": "O histórico deste processo já foi pedido.",
+  "error.history_cap": "O escritório chegou ao limite de leituras de histórico deste mês."
 }

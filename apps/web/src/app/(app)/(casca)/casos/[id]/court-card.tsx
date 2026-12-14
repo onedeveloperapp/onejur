@@ -23,7 +23,7 @@ import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { DeadlineItem, deadlineActsWords } from "../../prazos/deadline-item.tsx";
 import { PublicationItem, publicationActsWords } from "../../publicacoes/publication-item.tsx";
 import { DeadlineForm, type DeadlineFormWords } from "./deadline-form.tsx";
-import { FactActs, ReopenCase, type FactWords } from "./fact-acts.tsx";
+import { AskHistory, FactActs, ReopenCase, type FactWords } from "./fact-acts.tsx";
 import { FilingActs, type FilingWords } from "./filing-acts.tsx";
 import {
   HearingActs,
@@ -409,6 +409,34 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
       ) : null}
       {f.receipt?.before ? <span className="text-text-muted text-xs">{k("filing.receipt_before")}</span> : null}
       <Facts caseId={caseId} facts={f.facts} writes={writes} />
+      {f.cnj ? (
+        <span className="flex flex-col gap-1">
+          {f.history.state === "read" && f.history.read_at ? (
+            <span className="text-text-secondary-dark text-xs">
+              {t("history.read", { day: courtDay(f.history.read_at.slice(0, 10)), count: f.history.count ?? 0 })}
+            </span>
+          ) : f.history.state === "asked" ? (
+            <span className="text-text-secondary-dark text-xs">{k("history.asked")}</span>
+          ) : f.history.state === "failed" ? (
+            <span className="text-text-secondary-dark text-xs">{k("history.failed")}</span>
+          ) : null}
+          {writes && (f.history.state === null || f.history.state === "failed") ? (
+            <AskHistory
+              caseId={caseId}
+              lawsuit={f.lawsuit_id}
+              again={f.history.state === "failed"}
+              words={{
+                ask: k("history.ask"),
+                askAgain: k("history.ask_again"),
+                asked: k("history.asked_said"),
+                working: k("acts.working"),
+                failed: k("error.failed"),
+                errors: errorsOf(FACT_ERRORS),
+              }}
+            />
+          ) : null}
+        </span>
+      ) : null}
       {writes && f.status === "planned" ? (
         <FilingActs
           caseId={caseId}
@@ -423,7 +451,14 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
   );
 }
 
-const FACT_ERRORS = ["fact_not_found", "correct_reason", "case_not_reopenable"];
+const FACT_ERRORS = [
+  "fact_not_found",
+  "correct_reason",
+  "case_not_reopenable",
+  "history_already",
+  "history_cap",
+  "lawsuit_not_found",
+];
 
 function errorsOf(codes: string[]): Record<string, string> {
   return Object.fromEntries(codes.map((c) => [c, k(`error.${c}`)]));

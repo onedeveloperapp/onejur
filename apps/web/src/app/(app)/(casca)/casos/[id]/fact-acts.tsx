@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../../../ui/button.tsx";
 import { Field } from "../../../../../ui/field.tsx";
-import { factAction, reopenAction } from "../../prazos/actions.ts";
+import { factAction, historyAction, reopenAction } from "../../prazos/actions.ts";
 
 export interface FactWords {
   confirm: string;
@@ -125,6 +125,58 @@ export function ReopenCase({
         }
       >
         {busy ? words.working : words.reopen}
+      </Button>
+      {said ? (
+        <span className="text-text-primary text-sm" role="status">
+          {said}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** A lawsuit's history read in the DJEN by its number, on request (TB-030): asked once, or again after a failure. */
+export function AskHistory({
+  caseId,
+  lawsuit,
+  again,
+  words,
+}: {
+  caseId: string;
+  lawsuit: string;
+  again: boolean;
+  words: {
+    ask: string;
+    askAgain: string;
+    asked: string;
+    working: string;
+    failed: string;
+    errors: Record<string, string>;
+  };
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [, start] = useTransition();
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <Button
+        size="sm"
+        variant="text"
+        disabled={busy}
+        onClick={() =>
+          void (async () => {
+            setBusy(true);
+            setSaid(null);
+            const result = await historyAction(caseId, lawsuit).catch(() => ({ code: "failed" }));
+            setBusy(false);
+            if (result.code) return setSaid(words.errors[result.code] ?? words.failed);
+            setSaid(words.asked);
+            start(() => router.refresh());
+          })()
+        }
+      >
+        {busy ? words.working : again ? words.askAgain : words.ask}
       </Button>
       {said ? (
         <span className="text-text-primary text-sm" role="status">

@@ -19,6 +19,7 @@ begin
                          '[]'::jsonb),
     'filing', coalesce((select jsonb_agg(jsonb_build_object(
         'lawsuit_id', l.id, 'court', l.court, 'kind', l.kind, 'status', l.status, 'cnj', l.cnj, 'filed_on', l.filed_on,
+        'history', jsonb_build_object('state', l.history_state, 'read_at', l.history_read_at, 'count', l.history_count),
         'confirmed', l.confirmed_at is not null,
         'piece_issued', exists (select 1 from lawsuits.pieces p where p.lawsuit_id = l.id and p.status = 'issued'),
         'package', (select jsonb_build_object('id', k.id, 'status', k.status, 'system', k.system, 'holds', to_jsonb(k.holds),

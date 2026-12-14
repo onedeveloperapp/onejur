@@ -612,3 +612,8 @@ export async function extensionCall(
   );
   return row?.r ?? { error: "not_found" };
 }
+
+export const askDjenHistory = action(z.object({ lawsuit: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.djen_history_ask(${input.lawsuit}::uuid)`;
+  return { lawsuit: input.lawsuit };
+});

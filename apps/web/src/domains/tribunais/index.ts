@@ -2,6 +2,7 @@
 export {
   ackPublication,
   approveBatch,
+  askDjenHistory,
   confirmSubmission,
   endExtensionLink,
   startExtensionLink,

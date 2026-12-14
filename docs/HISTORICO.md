@@ -3660,3 +3660,22 @@ processo com os links dos arquivos, a tela lida pelo trabalhador e o resumo segu
   advogado (`filing.submission_unknown`), aberta pelo trabalho que grava o resultado.
 
 Testes: pgTAP `lawsuits/ficha.sql` (11) e `filing-sheet.test.ts` (8, com cada chave da ficha no catálogo).
+
+## F6, o DJEN vigiado e lido pelo número (0104), 2026-12-14
+
+- **A vigia** (TB-015): `lawsuits.djen_probe`, uma olhada por hora num tribunal estadual por vez (o olhado há mais
+  tempo, no último dia útil), guardada 30 dias em `ops.djen_probes`: se respondeu, em quanto tempo, quantas vieram sem
+  texto e para qual sistema apontam os links por tipo de ação. Sem resposta nas horas da configuração
+  (`djen_down_hours`, 3), cada escritório que lê o DJEN vê "O DJEN não responde" (`lawsuits.djen_down`), que fecha
+  quando ele volta. O cartão do operador vem com o console dos tribunais (TB-109).
+- **O histórico pelo número** (TB-030; a recomendação da D31, que segue até o dono decidir): o advogado pede no cartão
+  do tribunal do caso "Ler o histórico no DJEN"; uma vez por ação, só os últimos meses da configuração
+  (`djen_history_months`, 12) e com teto mensal por escritório (`djen_history_month_cap`, 200). O que já passou entra
+  resolvido (sem ciência, sem prazo, sem triagem); só os dias recentes (`djen_history_recent_days`, 15) são lidos como
+  qualquer publicação.
+- **O número do protocolo perdido** (TB-086): um protocolo sem resposta lida há mais de uma hora, em até dez dias, é
+  procurado no DJEN pelas inscrições dos advogados da ação; o número vem do único ato que bate o tribunal, os autores, a
+  parte contrária e o dia (`numero-no-djen-v1`, em `@onejur/rules/protocolo`); com dois candidatos, nada é tomado. O
+  protocolo achado vira protocolado pela mesma função do recibo (`private.submission_filed`).
+
+Testes: pgTAP `lawsuits/djen.sql` (13) e a regra do número perdido em `protocolo.test.ts`.

@@ -7,4 +7,6 @@ as $$
          null::timestamptz, '{}'::jsonb, null::core.firm_function[]
   from lawsuits.publications p
   where p.category is null and p.read_status in ('read', 'failed', 'none')
+    -- What a lawsuit's history brought of the days already passed enters resolved, with nothing to triage (TB-030).
+    and not (p.origin = 'history' and p.read_status = 'none')
 $$;

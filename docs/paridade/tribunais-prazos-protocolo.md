@@ -19,6 +19,7 @@ O domínio é tudo o que vem depois de a ação existir: a referência dos tribu
 - 2026-12-14, 0101: o navegador do OneJur protocola o lote com o login selado do advogado (TB-088 a TB-097), o código pedido a cada lote, o primeiro protocolo de um sistema segurado no resumo até a confirmação, o caminho aprendido e de confiança, e o tribunal substituto fora da produção; a extensão vem na próxima parte.
 - 2026-12-14, 0102: a extensão do advogado (TB-098 a TB-101): vínculo por código, chamadas por token, o mesmo robô e as mesmas portas do navegador, a tela lida pelo trabalhador, o tribunal substituto no app fora da produção; sem as consultas pela extensão.
 - 2026-12-14, 0103: a ficha da terceira forma (TB-080), o contato pedido pela tela (TB-081 sem a pergunta ao cliente no chat e no link), o lembrete do pacote parado no sino (TB-082 sem o WhatsApp) e o que voltou de um protocolo (TB-083).
+- 2026-12-14, 0104: a vigia do DJEN (TB-015, sem o cartão do operador, que vem com TB-109), o histórico pelo número sob pedido (TB-030, pela recomendação da D31) e o número do protocolo perdido no DJEN (TB-086).
 
 ## 1.1 Referência dos tribunais (dados da plataforma, escritos só pelo operador)
 

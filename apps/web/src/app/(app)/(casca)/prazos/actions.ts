@@ -6,6 +6,7 @@
 // argument. Through the courts' commands, which the database checks again.
 import { revalidatePath } from "next/cache";
 import {
+  askDjenHistory,
   closeDeadline,
   decideFact,
   confirmDeadline,
@@ -152,5 +153,10 @@ export async function factAction(
 
 export async function reopenAction(caseId: string): Promise<Outcome> {
   const r = await reopenCase({ case: caseId });
+  return onCase(caseId, r.ok, r.ok ? null : r.code);
+}
+
+export async function historyAction(caseId: string, lawsuit: string): Promise<Outcome> {
+  const r = await askDjenHistory({ lawsuit });
   return onCase(caseId, r.ok, r.ok ? null : r.code);
 }

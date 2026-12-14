@@ -2246,6 +2246,10 @@ const CALLS: Record<string, Call> = {
       ),
   },
   "tribunais.readFilingQueue": { kind: "loader", run: (d, who) => settle(fn(d, "tribunais.readFilingQueue")(who)) },
+  "tribunais.askDjenHistory": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.askDjenHistory")({ lawsuit: randomUUID() })),
+  },
   "tribunais.readPackageSheet": {
     kind: "loader",
     run: (d, who) => settle(fn(d, "tribunais.readPackageSheet")(who, randomUUID())),
