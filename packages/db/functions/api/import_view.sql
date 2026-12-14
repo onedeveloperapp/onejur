@@ -32,7 +32,7 @@ as $$
                         'by', (select p.display_name from core.profiles p where p.id = b.created_by),
                         'counts', private.import_counts(b.id)) as b
                       from ops.import_batches b
-                      where b.org_id = me.org_id
+                      where b.org_id = me.org_id and b.kind = 'portfolio'
                       order by b.created_at desc
                       limit 10) x))
   from core.memberships me

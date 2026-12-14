@@ -1,6 +1,8 @@
 // The one door of the cases (docs/PLANO.md 5.1): another domain, a page or a route imports only this.
 export {
   addImportLines,
+  bringDeadlines,
+  keepPreviousDay,
   answerSimulator,
   answerForClient,
   answerLinkOrder,
@@ -103,10 +105,16 @@ export {
 } from "./queries.ts";
 export { readCaseAccounts, type AccountOrder, type CaseAccount, type CaseAccounts } from "./queries.ts";
 export {
+  previewDeadlineImport,
+  readDeadlineImport,
   readDjenLawsuits,
   readImport,
   readImportLines,
   readKnownLawsuits,
+  type DeadlineImportBatch,
+  type DeadlineImportView,
+  type DeadlinePreview,
+  type DeadlinePreviewLine,
   type ImportAreaChoice,
   type ImportBatch,
   type ImportCounts,
@@ -135,6 +143,7 @@ export {
 export {
   cpf as casesCpf,
   cpfMiddle as casesCpfMiddle,
+  deadlinesImportWords as casesDeadlinesImportWords,
   phone as casesPhone,
   day as casesDay,
   has as casesHas,
@@ -145,3 +154,9 @@ export {
   type CasosKey,
 } from "./views/words.ts";
 export type { DjenLawsuit } from "./queries.ts";
+export {
+  previousDayDifference,
+  type DeadlineCounts,
+  type DeadlineOutcome,
+  type DeadlineRefusal,
+} from "./views/deadline-import.ts";

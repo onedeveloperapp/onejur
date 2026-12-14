@@ -10,7 +10,7 @@ confirmed go to the server, a few at a time, through the database's own function
 | `./table`     | The headers found under a report's title, a person's choice of another line, a column's letters                                                       |
 | `./csv`       | A text export in its encoding, by its delimiter, with quoted cells                                                                                    |
 | `./xlsx`      | A workbook by its shared and inline strings, its numbers and its dates (1900 or 1904), never a number Excel rounded turned into twenty digits         |
-| `./mapping`   | Which column is which fact of a lawsuit, guessed from the names systems give them; the person confirms                                                |
+| `./mapping`   | Which column is which fact of a lawsuit, or of an open deadline of the previous system (its lines and their days, parity TB-044); the person confirms |
 | `./dates`     | A day as a spreadsheet writes it, day first unless the column says otherwise                                                                          |
 | `./names`     | Two ways of writing one person's name told for one                                                                                                    |
 | `./portfolio` | Each line as what it would do (open a case, nothing because the firm has it or the file repeats it, or why it cannot be read) and the area it goes to |

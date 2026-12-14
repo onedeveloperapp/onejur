@@ -3805,3 +3805,29 @@ Testes: pgTAP `lawsuits/sentenca_perguntada.sql` (8).
   encaixe da fonte.
 
 Testes: pgTAP `ops/raio_x.sql` (6).
+
+## F6, o caso por parte (sem migração), 2026-12-14
+
+- **O cartão do tribunal dividido por parte** (TB-085): o caso mostra, cada um quando algo dele pede o escritório ou
+  mostra o que o tribunal fez, os cartões "Protocolo" (o pacote de cada processo ainda a protocolar, o que o segura, a
+  ficha e o recibo, e a forma do advogado neste sistema com "Trocar a forma" e "Protocolar" no próprio cartão), "No
+  tribunal" (o andamento, o que o processo deu, o valor devido, os caminhos, o histórico do DJEN e o caso encerrado pelo
+  OneJur), "Prazos", "Audiências" (com as sessões de julgamento) e "Publicações". Os avisos levam ao cartão da sua parte.
+
+## F6, os prazos em aberto do sistema anterior (0112), 2026-12-14
+
+- **A planilha do sistema anterior** (TB-044; o canvas "Prazos em aberto do sistema anterior", M7 item J, o dono de ONE
+  em 2026-12-05): em `/casos/importar`, depois da carteira, o escritório manda a planilha dos prazos em aberto; o
+  navegador a lê (cada fato pela sua coluna, "Prazo fatal" como o dia e nunca como o ato, os dias na ordem da coluna) e
+  o banco diz, antes de gravar, o que cada linha vira pela regra `trazidos-v1`: recusada com o porquê, de um processo
+  que o escritório não tem (trazido antes pela carteira), já vencida, já aberta (o mesmo processo, até um dia útil de
+  distância, o mesmo ato ou as mesmas palavras) ou para a fila. Gravar lê de novo e decide de novo numa transação.
+- **O prazo trazido**: guarda o dia antigo (`previous_due_on`); com o início e um ato de prazo conhecido, o OneJur o
+  conta e mostra a diferença em dias úteis; sem eles, espera no dia antigo (`previous_system`). Nenhum é confirmado
+  sozinho: espera quem cuida dos prazos pelo menor dos dois dias, e um clique o confirma no dia antigo. Um prazo perto de
+  outro do mesmo processo diz qual talvez repita, nos dois (`lawsuits.deadline_may_repeat`), e nunca é descartado.
+- **A linha do prazo vencido** (TB-046): a conferência de hora em hora lia valores trocados e corrigia, toda hora, as
+  linhas que os comandos abriam; agora as duas leem o mesmo.
+
+Testes: pgTAP `lawsuits/prazos_trazidos.sql` (30) e `lawsuits/publicacoes_e_prazos.sql` (26), a regra em
+`deadline-import.test.ts` e a leitura da planilha em `@onejur/import`.

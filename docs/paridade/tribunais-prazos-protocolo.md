@@ -29,6 +29,8 @@ O domínio é tudo o que vem depois de a ação existir: a referência dos tribu
 - 2026-12-14, 0109: o inventário de certificados com a conferência do posto e o aviso de vencimento (TB-077).
 - 2026-12-14, 0110: a sentença perguntada só quando o texto não diz, com o que um sim traz (TB-028).
 - 2026-12-14, 0111: o raio-x pela OAB no console do operador, só contagens (TB-035, sem a proposta de áreas no passo a passo).
+- 2026-12-14, sem migração: o cartão do tribunal dividido por parte, com a escolha da forma e o protocolar no cartão do caso (TB-085); a batida do navegador é a do `worker.tick` em `ops.worker_beats`, vista no console dos trabalhos (TB-A15 a).
+- 2026-12-14, 0112: os prazos em aberto do sistema anterior, trazidos por uma planilha com a prévia antes de gravar, o dia antigo ao lado da contagem do OneJur e o que talvez repita dito (TB-044, sem a abertura pelo DJEN de uma ação que o escritório não tem, que é do módulo em F13); a linha de prazo vencido passa a abrir com os mesmos valores que a conferência da atenção lê.
 
 ## 1.1 Referência dos tribunais (dados da plataforma, escritos só pelo operador)
 

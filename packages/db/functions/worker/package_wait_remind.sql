@@ -19,7 +19,7 @@ begin
   update filing.packages set waits_told = waits_told + 1, waits_told_at = now() where id = k.id;
   perform private.notify(w.user_id, k.org_id, 'protocolo', 'tribunais.bell.package_waits',
     'package_waits:' || k.id::text || ':' || (k.waits_told + 1)::text,
-    jsonb_build_object('days', extract(day from now() - k.ready_at)::int), '/casos/' || k.case_id::text || '#prazos')
+    jsonb_build_object('days', extract(day from now() - k.ready_at)::int), '/casos/' || k.case_id::text || '#protocolo')
   from lawsuits.lawyers w where w.lawsuit_id = k.lawsuit_id;
   if k.waits_told + 1 < v_rounds then
     perform private.enqueue('filing.wait_reminder', k.id::text, k.org_id, '{}'::jsonb,

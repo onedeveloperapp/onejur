@@ -19,6 +19,18 @@ export function importWords(): Record<string, string> {
   );
 }
 
+/**
+ * The words of the island that brings the previous system's open deadlines (parity TB-044): its own, and the import's
+ * it shares with the portfolio (reading a file, choosing the columns).
+ */
+export function deadlinesImportWords(): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(messages)
+      .filter(([key]) => /^(?:deadlines_import|import|error)\./u.test(key))
+      .map(([key, text]) => [key, withBrand(text)]),
+  );
+}
+
 /** Whether the catalog has words for a key built from data (a line's code). */
 export function has(key: string): key is CasosKey {
   return key in messages;

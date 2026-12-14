@@ -41,6 +41,20 @@ begin
                                                      order by x.at desc limit 8) m), '[]'::jsonb))
                    from lawsuits.course_reads r where r.lawsuit_id = l.id),
         'confirmed', l.confirmed_at is not null,
+        -- The reader's way in this lawsuit's system, whether they sign it, and what the system and the firm offer
+        -- (TB-085: the choice and the filing answered on the case's own card).
+        'mine', exists (select 1 from lawsuits.lawyers w where w.lawsuit_id = l.id and w.user_id = auth.uid()),
+        'system_key', coalesce((select k.system from filing.packages k where k.lawsuit_id = l.id and k.status <> 'cancelled'),
+                               l.system),
+        'my_way', private.filing_way_of(auth.uid(), firm, private.filing_system_key(l.court,
+                    coalesce((select k.system from filing.packages k where k.lawsuit_id = l.id and k.status <> 'cancelled'),
+                             l.system, 'outro'))),
+        'screen_ways', coalesce((select to_jsonb(s.ways) from ref.screen_systems s where s.court = l.court
+                                 and s.system = coalesce((select k.system from filing.packages k
+                                                          where k.lawsuit_id = l.id and k.status <> 'cancelled'), l.system)),
+                                '[]'::jsonb),
+        'firm_ways', coalesce((select to_jsonb(f.ways) from filing.firm_settings f where f.org_id = firm),
+                              '["browser", "extension", "hand"]'::jsonb),
         'piece_issued', exists (select 1 from lawsuits.pieces p where p.lawsuit_id = l.id and p.status = 'issued'),
         'package', (select jsonb_build_object('id', k.id, 'status', k.status, 'system', k.system, 'holds', to_jsonb(k.holds),
                                               'checked', k.hold_rule is not null, 'failure', k.failure,

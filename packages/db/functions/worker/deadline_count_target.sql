@@ -1,7 +1,7 @@
 -- What the count of a deadline reads (parity TB-036, TB-039, TB-041): the term, where its lawsuit runs (the court, its
 -- justice, the comarca, the kind and the system the court's table gives it), the court's calendar of the years the
 -- term may cross (the year it starts and the two after), and the firm's internal days for its act. Null for a deadline
--- gone or cancelled.
+-- gone or cancelled, and for one of the previous system, which has no term to count (TB-044).
 create or replace function worker.deadline_count_target(p_deadline uuid) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -27,5 +27,5 @@ as $$
   from lawsuits.deadlines d
   join lawsuits.lawsuits l on l.id = d.lawsuit_id and l.org_id = d.org_id
   left join ref.courts c on c.acronym = l.court
-  where d.id = p_deadline and d.status <> 'cancelled'
+  where d.id = p_deadline and d.status <> 'cancelled' and d.trigger <> 'previous_system'
 $$;

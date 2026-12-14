@@ -42,6 +42,17 @@ function fn(doors: Doors, name: string): (...args: unknown[]) => Promise<unknown
 
 const reservation = { purpose: "upload", name: "Viagens.pdf", mime: "application/pdf", bytes: 10 };
 
+/** A line of a spreadsheet of the previous system's deadlines whose number is none (TB-044). */
+const DEADLINE_LINE = {
+  line: 2,
+  cnj: "sem número",
+  title: "Recurso inominado",
+  due_on: "2099-03-20",
+  starts_on: null,
+  starts_unread: false,
+  responsible: null,
+};
+
 /** A token of the right shape that opens nothing. */
 const TOKEN = "viagens-token-que-nao-abre-nada";
 
@@ -1409,6 +1420,33 @@ const CALLS: Record<string, Call> = {
     run: async (d) => {
       const done = (await fn(d, "casos.discardImport")({ batch: randomUUID() })) as { ok: boolean };
       expect(done.ok).toBe(false);
+    },
+  },
+  "casos.casesDeadlinesImportWords": none("casos.casesDeadlinesImportWords"),
+  "casos.previousDayDifference": none("casos.previousDayDifference", "2099-03-20", "2099-03-24"),
+  "casos.readDeadlineImport": { kind: "loader", run: (d, who) => fn(d, "casos.readDeadlineImport")(who) },
+  "casos.previewDeadlineImport": {
+    kind: "loader",
+    run: (d, who) => fn(d, "casos.previewDeadlineImport")(who, [DEADLINE_LINE]),
+  },
+  "casos.bringDeadlines": {
+    kind: "action",
+    run: async (d) => {
+      // A line whose number is none: the spreadsheet is kept with it refused and counted, and nothing else.
+      const brought = (await fn(
+        d,
+        "casos.bringDeadlines",
+      )({ source: "Viagens", file: "", lines: [DEADLINE_LINE] })) as {
+        ok: boolean;
+      };
+      expect(brought.ok).toBe(true);
+    },
+  },
+  "casos.keepPreviousDay": {
+    kind: "action",
+    run: async (d) => {
+      const kept = (await fn(d, "casos.keepPreviousDay")({ deadline: randomUUID() })) as { ok: boolean; code?: string };
+      expect(kept).toMatchObject({ ok: false, code: "deadline_not_found" });
     },
   },
   "casos.openCaseFor": {

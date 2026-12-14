@@ -10,6 +10,14 @@ import { action, refusalCode } from "../../infra/action.ts";
 import { asServer, DatabaseRefusal, write, type Claims } from "../../infra/db.ts";
 import { standIn } from "../../infra/stand-in.ts";
 import { objectStore } from "../../infra/storage.ts";
+import {
+  DEADLINE_IMPORT_RULE,
+  deadlineLinesInput,
+  decideDeadlineLines,
+  numbersOf,
+  type DeadlineContext,
+  type DeadlineCounts,
+} from "./views/deadline-import.ts";
 
 const text = (max: number) => z.string().trim().max(max).optional().default("");
 const mark = z.object({ document: z.uuid(), kind: z.string().max(40) });
@@ -353,6 +361,32 @@ export const revertImport = action(z.object({ batch: z.uuid() }), async (input, 
 export const discardImport = action(z.object({ batch: z.uuid() }), async (input, { tx }) => {
   await tx`select api.import_discard(${input.batch}::uuid)`;
   return null;
+});
+
+/**
+ * The previous system's open deadlines brought (parity TB-044): in one transaction, what the firm has is read, the
+ * import's rule decides each line over it (views/deadline-import.ts) and the database writes what it decided, with the
+ * rule's version, checking its shape and its firm. Returns the batch and how many lines came to each outcome.
+ */
+export const bringDeadlines = action(
+  z.object({ source: text(60), file: text(200), lines: deadlineLinesInput }),
+  async (input, { tx }) => {
+    const [read] = await tx<{ c: DeadlineContext | null }[]>`
+      select api.deadline_import_context(${numbersOf(input.lines)}::text[]) as c`;
+    if (!read?.c) throw new Error("deadline_context_missing");
+    const decided = decideDeadlineLines(input.lines, read.c);
+    const [row] = await tx<{ brought: { batch: string; counts: { lines: number } & DeadlineCounts } }[]>`
+      select api.deadline_import_bring(${input.source}, ${input.file}, ${DEADLINE_IMPORT_RULE},
+        ${tx.json(decided as never)}::jsonb) as brought`;
+    if (!row) throw new Error("deadlines_not_brought");
+    return row.brought;
+  },
+);
+
+/** A deadline brought from the previous system confirmed on that system's day, with one click (parity TB-044). */
+export const keepPreviousDay = action(z.object({ deadline: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ day: string }[]>`select api.deadline_keep_previous(${input.deadline}::uuid)::text as day`;
+  return { day: row?.day ?? null };
 });
 
 const audioInput = z.object({

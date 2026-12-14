@@ -1,7 +1,9 @@
 -- Keeps the count of a deadline (parity TB-036 to TB-038, TB-042) and settles it as the firm lets: a new count waits
 -- for who looks after the deadlines, or is confirmed by OneJur on the day the rule gave (deadline_confirm); a count
 -- that changed under a deadline already confirmed never moves it: the deadline goes to be seen again, with why. A count
--- the rule refused is said, and asked again by a person. Returns the outcome.
+-- the rule refused is said, and asked again by a person. A deadline brought from the previous system is never
+-- confirmed by OneJur alone, whatever the firm lets it do: who looks after the deadlines sees both days (TB-044).
+-- Returns the outcome.
 create or replace function worker.deadline_counted(p_deadline uuid, p_result jsonb, p_internal date, p_failure text)
 returns text
 language plpgsql volatile security definer set search_path = ''
@@ -41,7 +43,8 @@ begin
     end if;
     return 'same';
   end if;
-  if (select m.mode from private.autonomy_mode(d.org_id, 'deadline_confirm') m) = 'auto' then
+  if d.previous_due_on is null
+     and (select m.mode from private.autonomy_mode(d.org_id, 'deadline_confirm') m) = 'auto' then
     update lawsuits.deadlines
     set status = 'open', confirmed_on = v_due, confirmed_at = now(), confirmed_by = null, confirmed_alone = true,
         review_reason = null, updated_at = now()

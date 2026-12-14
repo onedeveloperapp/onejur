@@ -900,5 +900,8 @@
   "console.xray_by_kind": "Por tipo de comunicação",
   "console.xray_by_month": "Por mês",
   "console.xray_by_class": "Por classe",
-  "error.xray_invalid": "Confira a UF e o número da inscrição, e os dias, de 1 a 30."
+  "error.xray_invalid": "Confira a UF e o número da inscrição, e os dias, de 1 a 30.",
+  "court.filing_hint": "O pacote de cada processo ainda a protocolar, o que o segura e a sua forma de protocolar neste tribunal.",
+  "court.in_court": "No tribunal",
+  "court.in_court_hint": "O que o tribunal fez em cada processo: o andamento, o que o processo deu, o valor devido e os caminhos depois da decisão."
 }

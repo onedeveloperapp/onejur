@@ -4,6 +4,15 @@ import type { PaperMissing } from "@onejur/rules/papeis";
 import type { ScriptDocumentKind } from "@onejur/rules/area-script";
 import type { CaseLine, CaseStage, CaseStep, CaseTab, Holder } from "@onejur/rules/caso";
 import { asServer, read, type Claims, type Viewer } from "../../infra/db.ts";
+import {
+  deadlineCounts,
+  deadlineLinesInput,
+  decideDeadlineLines,
+  numbersOf,
+  type DeadlineContext,
+  type DeadlineCounts,
+  type DecidedLine,
+} from "./views/deadline-import.ts";
 
 /** What a case may be of: the firm's own areas and the area of each module it has. */
 export interface CaseChoice {
@@ -703,6 +712,76 @@ export async function readKnownLawsuits(claims: Claims, cnjs: string[]): Promise
     (tx) => [tx<{ known: string[] | null }[]>`select api.import_known(${clean}::text[]) as known`] as const,
   );
   return { viewer, known: results[0][0]?.known ?? [] };
+}
+
+/** A spreadsheet of the previous system's open deadlines brought, with how its lines came out (parity TB-044). */
+export interface DeadlineImportBatch {
+  id: string;
+  source: string | null;
+  file_name: string | null;
+  created_at: string;
+  mine: boolean;
+  by: string | null;
+  counts: { lines: number } & DeadlineCounts;
+}
+
+export interface DeadlineImportView {
+  can: boolean;
+  max_lines: number;
+  /** Deadlines brought that wait for who looks after the deadlines. */
+  waiting: number;
+  batches: DeadlineImportBatch[];
+}
+
+/** The part of /casos/importar that brings the previous system's open deadlines, in one read. */
+export async function readDeadlineImport(claims: Claims): Promise<{ viewer: Viewer; view: DeadlineImportView | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ view: DeadlineImportView | null }[]>`select api.deadline_import_view() as view`] as const,
+  );
+  return { viewer, view: results[0][0]?.view ?? null };
+}
+
+/** What a line of the spreadsheet comes to, as the screen says it before anything is written. */
+export type DeadlinePreviewLine = Pick<DecidedLine, "line" | "outcome" | "code" | "cnj" | "title" | "due_on" | "twin">;
+
+export type DeadlinePreview =
+  { ok: true; lines: DeadlinePreviewLine[]; counts: DeadlineCounts } | { ok: false; code: string };
+
+/**
+ * What each line of a spreadsheet of open deadlines would come to (parity TB-044), written nowhere: the import's rule
+ * over what the firm has now, in one read. The lines as the browser read them, the first thousand.
+ */
+export async function previewDeadlineImport(
+  claims: Claims,
+  lines: unknown,
+): Promise<{ viewer: Viewer | null; preview: DeadlinePreview }> {
+  const parsed = deadlineLinesInput.safeParse(lines);
+  if (!parsed.success) return { viewer: null, preview: { ok: false, code: "invalid" } };
+  const numbers = numbersOf(parsed.data);
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ c: DeadlineContext | null }[]>`select api.deadline_import_context(${numbers}::text[]) as c`] as const,
+  );
+  const context = results[0][0]?.c;
+  if (!viewer.ok || !context) return { viewer, preview: { ok: false, code: viewer.ok ? "failed" : viewer.code } };
+  const decided = decideDeadlineLines(parsed.data, context);
+  return {
+    viewer,
+    preview: {
+      ok: true,
+      counts: deadlineCounts(decided),
+      lines: decided.map(({ line, outcome, code, cnj, title, due_on, twin }) => ({
+        line,
+        outcome,
+        code,
+        cnj,
+        title,
+        due_on,
+        twin,
+      })),
+    },
+  };
 }
 
 /** One account of the client: who sent it, its text, where it stands. */

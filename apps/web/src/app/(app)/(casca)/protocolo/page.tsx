@@ -101,7 +101,7 @@ function SystemCard({
               <ul className="flex flex-col gap-1">
                 {s.mine.map((m) => (
                   <li key={m.package}>
-                    <Link className="text-primary text-sm font-semibold" href={`/casos/${m.case_id}#prazos`}>
+                    <Link className="text-primary text-sm font-semibold" href={`/casos/${m.case_id}#protocolo`}>
                       {[k("queue.case", { number: m.case_number ?? "" }), m.client].filter(Boolean).join(" · ")}
                     </Link>
                   </li>
@@ -191,7 +191,7 @@ function Batch({ b }: { b: QueueBatch }) {
 function Unknown({ u }: { u: QueueUnknown }) {
   return (
     <li className="border-grey-100 flex flex-col gap-1 border-b py-3 last:border-b-0">
-      <Link className="text-primary text-sm font-semibold" href={`/casos/${u.case_id}#prazos`}>
+      <Link className="text-primary text-sm font-semibold" href={`/casos/${u.case_id}#protocolo`}>
         {[k("queue.case", { number: u.case_number ?? "" }), u.court].join(" · ")}
       </Link>
       <span className="text-text-secondary-dark text-sm">{k("unknown.line")}</span>

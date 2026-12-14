@@ -5,7 +5,16 @@ import { composeCnj, formatCnj } from "@onejur/rules/cnj";
 import { strToU8, zipSync } from "fflate";
 import { decodeText, detectDelimiter, parseDelimited, readCsv } from "./csv.ts";
 import { parseDateValue, resolveDateOrder } from "./dates.ts";
-import { guessColumnMapping, missingRequired, normalizeHeader } from "./mapping.ts";
+import {
+  deadlineHeaderScore,
+  deadlineLines,
+  deadlineLinesCsv,
+  guessColumnMapping,
+  guessDeadlineMapping,
+  missingDeadlineFields,
+  missingRequired,
+  normalizeHeader,
+} from "./mapping.ts";
 import { namesMatch, nameWords, SLUG_FROM, SLUG_TO } from "./names.ts";
 import {
   buildPortfolioPreview,
@@ -19,7 +28,7 @@ import {
   withAreas,
 } from "./portfolio.ts";
 import { readSpreadsheet } from "./read.ts";
-import { columnLetters, headerChoices, sniffSpreadsheet, tableOf, withHeaderAt } from "./table.ts";
+import { columnLetters, headerChoices, type ParsedTable, sniffSpreadsheet, tableOf, withHeaderAt } from "./table.ts";
 import { excelDate, numberOf, readXlsx } from "./xlsx.ts";
 
 /** The few matchers these tests use, over node's own assert. */
@@ -752,5 +761,82 @@ describe("a firm's portfolio, line by line", () => {
         ["52998224725", ""],
       ]),
     ).toEqual(new Map([["12345678909", "Pedro Teste"]]));
+  });
+});
+
+describe("a spreadsheet of the previous system's open deadlines", () => {
+  // Every number and text here is invented.
+  const table: ParsedTable = {
+    headers: ["Processo", "Descrição", "Data fatal", "Data da publicação", "Responsável", "Observação"],
+    rows: [
+      [formatCnj(GOIAS)!, "Contrarrazões ao recurso inominado", "10/12/2099", "25/11/2099", "Ana", ""],
+      [formatCnj(SAO_PAULO)!, "Manifestação sobre o laudo", "15/12/2099", "", "", "urgente"],
+      [formatCnj(LEADING)!, "Réplica", "13/12/2099", "ontem", "", ""],
+      ["", "", "", "", "", ""],
+    ],
+    lines: [3, 4, 5, 6],
+    format: "xlsx",
+    sheet: null,
+  };
+
+  it("reads which column is each fact by its header, a fatal day never taken for what to do", () => {
+    const mapping = guessDeadlineMapping(table.headers);
+    expect(mapping).toEqual({ cnj: 0, title: 1, due_on: 2, starts_on: 3, responsible: 4 });
+    expect(missingDeadlineFields(mapping)).toEqual([]);
+    expect(guessDeadlineMapping(["Prazo fatal", "Prazo"])).toEqual({ due_on: 0, title: 1 });
+    expect(guessDeadlineMapping(["Nº do processo", "Prazo em dias", "Vencimento"])).toEqual({ cnj: 0, due_on: 2 });
+    expect(missingDeadlineFields({ cnj: 0 })).toEqual(["title", "due_on"]);
+    expect(deadlineHeaderScore(table.headers)).toBe(5);
+    expect(deadlineHeaderScore(["Relatório gerado em 05/12/2099", "", ""])).toBe(0);
+  });
+
+  it("reads each filled line with its days as the server takes them, its line in the file, and a start that is no day", () => {
+    expect(deadlineLines(table, guessDeadlineMapping(table.headers))).toEqual([
+      {
+        line: 3,
+        cnj: formatCnj(GOIAS),
+        title: "Contrarrazões ao recurso inominado",
+        due_on: "2099-12-10",
+        starts_on: "2099-11-25",
+        starts_unread: false,
+        responsible: "Ana",
+      },
+      {
+        line: 4,
+        cnj: formatCnj(SAO_PAULO),
+        title: "Manifestação sobre o laudo",
+        due_on: "2099-12-15",
+        starts_on: null,
+        starts_unread: false,
+        responsible: null,
+      },
+      {
+        line: 5,
+        cnj: formatCnj(LEADING),
+        title: "Réplica",
+        due_on: "2099-12-13",
+        starts_on: null,
+        starts_unread: true,
+        responsible: null,
+      },
+    ]);
+  });
+
+  it("writes lines as a CSV Excel opens in Brazil, quoting what must be", () => {
+    const csv = deadlineLinesCsv(
+      [
+        {
+          line: 9,
+          cnj: "1",
+          title: 'Recurso; "urgente"',
+          due_on: "2099-11-30",
+          starts_on: null,
+          starts_unread: false,
+          responsible: null,
+        },
+      ],
+      ["Linha", "Número do processo", "O que fazer", "Vence em"],
+    );
+    expect(csv).toBe('﻿Linha;Número do processo;O que fazer;Vence em\r\n9;1;"Recurso; ""urgente""";30/11/2099\r\n');
   });
 });

@@ -14,6 +14,10 @@ begin
   if d.status in ('cancelled', 'done') then
     raise exception 'deadline_closed' using errcode = '22023';
   end if;
+  -- A deadline of the previous system has no term to count: it is confirmed on its own day (TB-044).
+  if d.trigger = 'previous_system' then
+    raise exception 'deadline_not_counted' using errcode = '22023';
+  end if;
   if p_portal_on is not null and (d.trigger <> 'publication' or p_portal_on > private.brasilia_today()) then
     raise exception 'portal_day' using errcode = '22023';
   end if;

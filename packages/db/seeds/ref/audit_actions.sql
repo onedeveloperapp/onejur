@@ -175,6 +175,7 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('lawsuits.deadline_confirmed', array['person'], 'Confirmou um prazo.'),
   ('lawsuits.deadline_closed', array['person'], 'Concluiu, reabriu ou cancelou um prazo.'),
   ('lawsuits.deadline_recount', array['person'], 'Pediu que o OneJur contasse um prazo de novo.'),
+  ('lawsuits.deadlines_brought', array['person'], 'Trouxe de uma planilha os prazos em aberto do sistema anterior.'),
   ('lawsuits.hearing_saved', array['person'], 'Registrou ou mudou uma audiência.'),
   ('lawsuits.hearing_attendee', array['person'], 'Escolheu quem vai a uma audiência.'),
   ('lawsuits.hearing_result', array['person'], 'Disse o que uma audiência deu, ou que foi cancelada.'),

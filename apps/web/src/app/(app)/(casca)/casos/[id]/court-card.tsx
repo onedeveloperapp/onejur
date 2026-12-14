@@ -2,7 +2,7 @@
 // new one written for a lawsuit in court; and the publications the DJEN brought of them, newest first, with what
 // OneJur read and the acts. A case with no lawsuit in court yet says what will come. Its own read: when it fails,
 // only this card says so.
-import { ClockIcon, GavelIcon, NewspaperIcon } from "@phosphor-icons/react/ssr";
+import { ClockIcon, GavelIcon, NewspaperIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   courtDay,
@@ -25,6 +25,9 @@ import { PublicationItem, publicationActsWords } from "../../publicacoes/publica
 import { DeadlineForm, type DeadlineFormWords } from "./deadline-form.tsx";
 import { AskHistory, CourseActs, DecidePath, FactActs, ReopenCase, type FactWords } from "./fact-acts.tsx";
 import { FilingActs, type FilingWords } from "./filing-acts.tsx";
+import { Approve, MyWay } from "../../protocolo/queue-acts.tsx";
+import { queueWords } from "../../protocolo/queue-words.ts";
+import { offeredWays } from "../../protocolo/ways.ts";
 import {
   HearingActs,
   HearingForm,
@@ -374,6 +377,38 @@ function filingWords(): FilingWords {
   };
 }
 
+/** The lawyer's way in this lawsuit's system and, the package ready, the filing itself, answered here (TB-085). */
+function WayHere({ f, ready }: { f: FilingRow; ready: boolean }) {
+  if (!f.system_key) return null;
+  const words = queueWords();
+  const testCourt = f.my_way === "test_court";
+  const current = f.my_way === "test_court" ? "hand" : f.my_way;
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-text-primary text-sm">
+        {k("queue.way")}: <strong>{k(`queue.way.${f.my_way}`)}</strong>
+      </span>
+      {testCourt ? null : (
+        <MyWay
+          court={f.court}
+          system={f.system_key}
+          current={current}
+          offered={offeredWays({ screenWays: f.screen_ways }, f.firm_ways)}
+          words={words}
+        />
+      )}
+      {ready && f.package && f.my_way !== "hand" ? (
+        <Approve
+          court={f.court}
+          system={f.system_key}
+          packages={[{ id: f.package.id, label: t("filing.lawsuit", { court: f.court, system: f.system_key }) }]}
+          words={words}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: boolean }) {
   const pkg = f.package;
   const system =
@@ -487,6 +522,7 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
           ) : null}
         </span>
       ) : null}
+      {writes && f.status === "planned" && f.mine && f.system_key ? <WayHere f={f} ready={ready} /> : null}
       {writes && f.status === "planned" ? (
         <FilingActs
           caseId={caseId}
@@ -708,46 +744,71 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
   const writes = court.can_triage;
   const nothing = court.publications.length === 0 && court.deadlines.length === 0 && court.hearings.length === 0;
   const lawsuitOptions = court.lawsuits.map((l) => ({ id: l.id, label: `${l.court} · ${cnjOf(l.cnj)}` }));
-  return (
-    <Card id="prazos">
-      <CardTitle icon={<ClockIcon size={22} aria-hidden />} hint={t("court.hint")}>
-        {t("court.title")}
-      </CardTitle>
-      {court.closed_by_platform ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-text-primary m-0 text-sm">
-            {t("outcome.closed", { day: courtDay(court.closed_by_platform.slice(0, 10)) })}
-          </p>
-          {writes ? (
-            <ReopenCase
-              caseId={caseId}
-              words={{
-                reopen: k("outcome.reopen"),
-                reopened: k("outcome.reopened"),
-                working: k("acts.working"),
-                failed: k("error.failed"),
-                errors: errorsOf(FACT_ERRORS),
-              }}
-            />
-          ) : null}
-        </div>
+  const planned = court.filing.filter((f) => f.status === "planned");
+  const inCourt = court.filing.filter((f) => f.status !== "planned");
+  const closed = court.closed_by_platform ? (
+    <div className="flex flex-col gap-2">
+      <p className="text-text-primary m-0 text-sm">
+        {t("outcome.closed", { day: courtDay(court.closed_by_platform.slice(0, 10)) })}
+      </p>
+      {writes ? (
+        <ReopenCase
+          caseId={caseId}
+          words={{
+            reopen: k("outcome.reopen"),
+            reopened: k("outcome.reopened"),
+            working: k("acts.working"),
+            failed: k("error.failed"),
+            errors: errorsOf(FACT_ERRORS),
+          }}
+        />
       ) : null}
-      {nothing && court.lawsuits.length === 0 ? (
+    </div>
+  ) : null;
+  if (nothing && court.lawsuits.length === 0 && court.filing.length === 0) {
+    return (
+      <Card id="prazos">
+        <CardTitle icon={<ClockIcon size={22} aria-hidden />} hint={t("court.hint")}>
+          {t("court.title")}
+        </CardTitle>
+        {closed}
         <p className="text-text-secondary-dark m-0 text-sm">{t("court.none")}</p>
-      ) : null}
-      {court.filing.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-text-primary m-0 text-base font-bold">{k("court.filing")}</h3>
+      </Card>
+    );
+  }
+  // One card per part (TB-085): each opens when something of it asks the firm or shows what the court did.
+  return (
+    <>
+      {planned.length > 0 ? (
+        <Card id="protocolo">
+          <CardTitle icon={<ScalesIcon size={22} aria-hidden />} hint={k("court.filing_hint")}>
+            {k("court.filing")}
+          </CardTitle>
           <ul className="flex flex-col">
-            {court.filing.map((f) => (
+            {planned.map((f) => (
               <Filing key={f.lawsuit_id} caseId={caseId} f={f} writes={writes} />
             ))}
           </ul>
-        </section>
+        </Card>
+      ) : null}
+      {inCourt.length > 0 || closed ? (
+        <Card id="no-tribunal">
+          <CardTitle icon={<GavelIcon size={22} aria-hidden />} hint={k("court.in_court_hint")}>
+            {k("court.in_court")}
+          </CardTitle>
+          {closed}
+          <ul className="flex flex-col">
+            {inCourt.map((f) => (
+              <Filing key={f.lawsuit_id} caseId={caseId} f={f} writes={writes} />
+            ))}
+          </ul>
+        </Card>
       ) : null}
       {court.lawsuits.length > 0 || court.deadlines.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-text-primary m-0 text-base font-bold">{t("court.deadlines")}</h3>
+        <Card id="prazos">
+          <CardTitle icon={<ClockIcon size={22} aria-hidden />} hint={t("court.hint")}>
+            {t("court.deadlines")}
+          </CardTitle>
           {court.deadlines.length > 0 ? (
             <ul className="flex flex-col">
               {court.deadlines.map((d) => (
@@ -766,14 +827,11 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
           {writes && court.lawsuits.length > 0 ? (
             <DeadlineForm caseId={caseId} lawsuits={lawsuitOptions} acts={court.acts} words={formWords()} />
           ) : null}
-        </section>
+        </Card>
       ) : null}
-      {court.hearings.length > 0 || (writes && court.lawsuits.length > 0) ? (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-text-primary m-0 flex items-center gap-2 text-base font-bold">
-            <GavelIcon size={18} aria-hidden />
-            {k("court.hearings")}
-          </h3>
+      {court.hearings.length > 0 || court.sessions.length > 0 || (writes && court.lawsuits.length > 0) ? (
+        <Card id="audiencias">
+          <CardTitle icon={<GavelIcon size={22} aria-hidden />}>{k("court.hearings")}</CardTitle>
           {court.hearings.length > 0 ? (
             <ul className="flex flex-col">
               {court.hearings.map((h) => (
@@ -792,36 +850,33 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
           {writes && court.lawsuits.length > 0 ? (
             <HearingForm caseId={caseId} lawsuits={lawsuitOptions} hearing={null} words={hearingWords()} />
           ) : null}
-        </section>
-      ) : null}
-      {court.sessions.length > 0 || (writes && court.lawsuits.length > 0) ? (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-text-primary m-0 text-base font-bold">{k("court.sessions")}</h3>
-          {court.sessions.length > 0 ? (
-            <ul className="flex flex-col">
-              {court.sessions.map((s) => (
-                <Session key={s.id} caseId={caseId} s={s} writes={writes} />
-              ))}
-            </ul>
+          {court.sessions.length > 0 || (writes && court.lawsuits.length > 0) ? (
+            <section className="flex flex-col gap-2">
+              <h3 className="text-text-primary m-0 text-base font-bold">{k("court.sessions")}</h3>
+              {court.sessions.length > 0 ? (
+                <ul className="flex flex-col">
+                  {court.sessions.map((s) => (
+                    <Session key={s.id} caseId={caseId} s={s} writes={writes} />
+                  ))}
+                </ul>
+              ) : null}
+              {writes && court.lawsuits[0] ? (
+                <SessionForm caseId={caseId} lawsuit={court.lawsuits[0].id} words={sessionWords()} />
+              ) : null}
+            </section>
           ) : null}
-          {writes && court.lawsuits[0] ? (
-            <SessionForm caseId={caseId} lawsuit={court.lawsuits[0].id} words={sessionWords()} />
-          ) : null}
-        </section>
+        </Card>
       ) : null}
       {court.publications.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-text-primary m-0 flex items-center gap-2 text-base font-bold">
-            <NewspaperIcon size={18} aria-hidden />
-            {t("court.publications")}
-          </h3>
+        <Card id="publicacoes">
+          <CardTitle icon={<NewspaperIcon size={22} aria-hidden />}>{t("court.publications")}</CardTitle>
           <ul className="flex flex-col">
             {court.publications.map((p) => (
               <PublicationItem key={p.id} p={p} canTriage={writes} showCase={false} words={publicationActsWords()} />
             ))}
           </ul>
-        </section>
+        </Card>
       ) : null}
-    </Card>
+    </>
   );
 }

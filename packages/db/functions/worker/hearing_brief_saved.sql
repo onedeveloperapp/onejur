@@ -21,7 +21,7 @@ begin
     perform private.record_work('lawsuits.hearing_brief', h.org_id, h.case_id, 'hearing', h.id::text);
     perform private.notify(u.user_id, h.org_id, 'audiencia', 'tribunais.bell.hearing_brief',
       'hearing_brief:' || h.id::text || ':' || extract(epoch from h.starts_at)::bigint::text, '{}'::jsonb,
-      '/casos/' || h.case_id::text || '#prazos')
+      '/casos/' || h.case_id::text || '#audiencias')
     from (select h.attendee_user as user_id where h.attendee_user is not null
           union select w.user_id from lawsuits.lawyers w where w.lawsuit_id = h.lawsuit_id) u;
   end if;

@@ -4,7 +4,7 @@
 -- deadline the rule accepted; the deadline is counted and confirmed as the firm lets; a count that moves under a
 -- confirmed day sends it to be seen again; a cancelled publication sends its deadline to be seen again; nothing
 -- crosses firms.
-select plan(25);
+select plan(26);
 
 select tests.two_firms();
 insert into core.bar_registrations (user_id, uf, number) values (tests.id('person_a'), 'GO', '12345')
@@ -69,6 +69,8 @@ select is(worker.deadline_counted(tests.id('deadline'),
 select results_eq($$ select status, confirmed_on, confirmed_alone, internal_on from lawsuits.deadlines
                      where id = tests.id('deadline') $$,
   $$ values ('open', '2099-03-24'::date, true, '2099-03-20'::date) $$, 'with its internal day');
+select is(worker.attention_reconcile('lawsuits.deadline_overdue'), 0,
+  'the hourly check finds the line of the open deadline as the command left it');
 select is(worker.deadline_counted(tests.id('deadline'),
   '{"rule": "prazo-v3", "dueOn": "2099-03-25", "assumptions": []}'::jsonb, null, null), 'review',
   'a count that moved never moves a confirmed day: it goes to be seen again');

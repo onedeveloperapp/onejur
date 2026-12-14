@@ -1,13 +1,22 @@
 // The import of a portfolio (parity CA-086 to CA-091; docs/PLANO.md F3, pronto 5): the firm's lawsuits from the system
 // it used before become cases. One read gives who may bring one, the limits, the courts, the areas and the latest
-// batches; the spreadsheet is read in the browser by the island, which sends only the lines the person confirmed.
-import { casesImportWords, casesWords as t, readDjenLawsuits, readImport } from "../../../../../domains/casos/index.ts";
+// batches; the spreadsheet is read in the browser by the island, which sends only the lines the person confirmed. Its
+// second part brings the open deadlines of that system (TB-044), with a read of its own.
+import {
+  casesDeadlinesImportWords,
+  casesImportWords,
+  casesWords as t,
+  readDeadlineImport,
+  readDjenLawsuits,
+  readImport,
+} from "../../../../../domains/casos/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { buttonClass, ButtonLink } from "../../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { DeadlinesImport } from "./deadlines-import.tsx";
 import { ImportFlow } from "./import-flow.tsx";
 
 export const metadata = { title: t("import.title") };
@@ -35,8 +44,12 @@ export default async function ImportPage() {
       </>
     );
   }
-  // The lawsuits the DJEN already shows that no case has (TB-033): read only by who works the firm's lawsuits.
-  const djen = await readDjenLawsuits(claims).catch(() => null);
+  // The lawsuits the DJEN already shows that no case has (TB-033): read only by who works the firm's lawsuits. The
+  // previous system's open deadlines are brought by who brings the portfolio.
+  const [djen, deadlines] = await Promise.all([
+    readDjenLawsuits(claims).catch(() => null),
+    read.view.can ? readDeadlineImport(claims).catch(() => null) : null,
+  ]);
   const seen = djen?.viewer.ok ? djen.seen : null;
   return (
     <>
@@ -53,7 +66,14 @@ export default async function ImportPage() {
         </Card>
       ) : null}
       <ImportFlow view={read.view} words={casesImportWords()} />
-      <LiveTopics topics={["casos"]} />
+      {!read.view.can ? null : deadlines?.viewer.ok && deadlines.view ? (
+        deadlines.view.can ? (
+          <DeadlinesImport view={deadlines.view} words={casesDeadlinesImportWords()} />
+        ) : null
+      ) : (
+        <CardFailed what={t("deadlines_import.part")} />
+      )}
+      <LiveTopics topics={["casos", "prazos"]} />
     </>
   );
 }

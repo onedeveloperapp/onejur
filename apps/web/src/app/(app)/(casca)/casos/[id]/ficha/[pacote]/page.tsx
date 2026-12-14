@@ -67,7 +67,7 @@ export default async function FilingSheetPage({ params }: { params: Promise<{ id
   if (!UUID.test(id) || !UUID.test(pacote)) notFound();
   const back = (
     <Link
-      href={`/casos/${id}#prazos`}
+      href={`/casos/${id}#protocolo`}
       className="text-text-secondary-dark inline-flex items-center gap-1.5 text-sm no-underline"
     >
       <ArrowLeftIcon size={16} aria-hidden />
@@ -100,7 +100,7 @@ export default async function FilingSheetPage({ params }: { params: Promise<{ id
             title={t("sheet.gone_title")}
             line={t("sheet.gone_line")}
             action={
-              <ButtonLink href={`/casos/${id}#prazos`} variant="outline" size="sm">
+              <ButtonLink href={`/casos/${id}#protocolo`} variant="outline" size="sm">
                 {t("sheet.back")}
               </ButtonLink>
             }
@@ -129,7 +129,7 @@ export default async function FilingSheetPage({ params }: { params: Promise<{ id
       ) : null}
       <SheetGuide
         steps={steps.map(shownStep)}
-        receiptHref={`/casos/${id}#prazos`}
+        receiptHref={`/casos/${id}#protocolo`}
         words={{
           steps: t("sheet.steps"),
           stepOf: t("sheet.step_of", { number: "{number}", count: "{count}" }),

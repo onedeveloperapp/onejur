@@ -12,6 +12,10 @@ declare
   r ops.import_rows;
   v_left int;
 begin
+  -- A spreadsheet of the previous system's deadlines (TB-044) is no portfolio: its deadlines are settled one by one.
+  if b.kind <> 'portfolio' then
+    raise exception 'batch_not_found' using errcode = 'P0002';
+  end if;
   if b.state not in ('applying', 'done', 'reverting') then
     raise exception 'batch_not_written' using errcode = '22023';
   end if;

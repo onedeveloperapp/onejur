@@ -3,7 +3,8 @@
 // The acts on one deadline (parity TB-037, TB-038, TB-039, TB-046): confirm, on the rule's day by default, another day
 // asking why; say it was done, or open it again; count it again, with the day the lawyer was intimated in the court's
 // own system when that came first; cancel it, saying why. What came of each act is said where the person acted; what
-// was typed is kept when the server refuses.
+// was typed is kept when the server refuses. A deadline of the previous system, never counted (TB-044), is not counted
+// again.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { DeadlineStatus } from "../../../../domains/tribunais/index.ts";
@@ -41,6 +42,7 @@ export function DeadlineActs({
   status,
   ruleDay,
   publication,
+  countable = true,
   canConfirm,
   words,
 }: {
@@ -48,6 +50,8 @@ export function DeadlineActs({
   status: DeadlineStatus;
   ruleDay: string | null;
   publication: boolean;
+  /** Whether the rule counts it: a deadline of the previous system has no term to count. */
+  countable?: boolean;
   canConfirm: boolean;
   words: DeadlineActsWords;
 }) {
@@ -177,9 +181,11 @@ export function DeadlineActs({
           ) : null}
           {status !== "done" && status !== "cancelled" ? (
             <>
-              <Button size="sm" variant="text" disabled={busy} onClick={() => setOpen("recount")}>
-                {words.recount}
-              </Button>
+              {countable ? (
+                <Button size="sm" variant="text" disabled={busy} onClick={() => setOpen("recount")}>
+                  {words.recount}
+                </Button>
+              ) : null}
               <Button size="sm" variant="text" disabled={busy} onClick={() => setOpen("cancel")}>
                 {words.cancel}
               </Button>

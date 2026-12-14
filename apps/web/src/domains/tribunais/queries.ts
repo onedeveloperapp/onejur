@@ -218,6 +218,11 @@ export interface FilingRow {
   }[];
   receipt: { number: string; filed_on: string; file_id: string | null; before: boolean } | null;
   history: { state: "asked" | "read" | "failed" | null; read_at: string | null; count: number | null };
+  mine: boolean;
+  system_key: "projudi" | "eproc" | "pje" | "esaj" | "outro" | null;
+  my_way: "browser" | "extension" | "hand" | "test_court";
+  screen_ways: ("browser" | "extension")[];
+  firm_ways: ("browser" | "extension" | "hand")[];
   amount: {
     total: number;
     deposited: number;
