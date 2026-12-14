@@ -28,6 +28,9 @@ begin
     perform private.attention_close('lawsuits.outcome_fact', firm, 'publication', f.publication_id::text);
   end if;
   perform private.record_audit('lawsuits.fact_decided', firm, 'fact', f.id::text, jsonb_build_object('how', p_how));
+  if p_how = 'confirm' then
+    perform private.judgment_deadlines(f.id);
+  end if;
   perform private.case_close_check(f.case_id);
   perform private.enqueue('lawsuits.amount_due', f.lawsuit_id::text, firm);
   perform private.enqueue('lawsuits.judgment_paths', f.lawsuit_id::text, firm);

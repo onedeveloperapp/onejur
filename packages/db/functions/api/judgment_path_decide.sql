@@ -17,6 +17,16 @@ begin
   update lawsuits.judgment_paths set decided_option = p_option, decided_by = auth.uid(), decided_at = now()
   where id = j.id;
   perform private.attention_close('lawsuits.judgment_path', firm, 'path', j.id::text);
+  -- Accepting the decision takes away the deadlines of it OneJur proposed and nobody confirmed (TB-040).
+  if p_option = 'aceitar' then
+    update lawsuits.deadlines d set status = 'cancelled', done_reason = 'A decisão foi aceita.', done_at = now(),
+      done_by = auth.uid(), updated_at = now()
+    where d.lawsuit_id = j.lawsuit_id and d.origin = 'judgment' and d.status in ('counting', 'to_confirm')
+      and d.publication_id = (select f.publication_id from lawsuits.facts f where f.id = j.fact_id);
+    perform private.deadline_lines(d.id) from lawsuits.deadlines d
+    where d.lawsuit_id = j.lawsuit_id and d.origin = 'judgment' and d.status = 'cancelled'
+      and d.done_at > now() - interval '1 minute';
+  end if;
   perform private.record_audit('lawsuits.path_decided', firm, 'path', j.id::text, jsonb_build_object('option', p_option));
   perform private.record_event('case', j.case_id::text, firm, 'case.path_decided', jsonb_build_object('option', p_option));
 end

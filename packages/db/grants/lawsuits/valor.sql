@@ -5,3 +5,4 @@ grant execute on function worker.index_rates_saved(text, jsonb), worker.amount_t
   worker.reconcile_amount_due(), worker.paths_target(uuid), worker.paths_saved(uuid, jsonb, text, text),
   worker.reconcile_judgment_paths()
 to app_worker;
+grant execute on function worker.embargos_decided(uuid) to app_worker;

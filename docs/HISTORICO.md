@@ -3731,3 +3731,14 @@ Testes: pgTAP `lawsuits/valor.sql` (10) e a recomendação em `paths-update.test
   unidade vêm com os seus domínios.
 
 Testes: pgTAP `ops/console_dos_tribunais.sql` (11) e `lawsuits/guia.sql` (8).
+
+## F6, os prazos da decisão, 2026-12-14
+
+- **Os prazos que uma decisão abre** (TB-040): quando o OneJur guarda uma sentença, um acordo homologado ou um acórdão
+  de uma publicação (ou uma pessoa confirma o fato), escreve os prazos pelos atos do calendário forense: da sentença, os
+  embargos e o recurso do tipo da ação (o inominado no juizado, a apelação na vara); do acordo, só os embargos; do
+  acórdão, os embargos e os recursos extraordinários que cabem. Cada ato uma vez por publicação, contado pela regra e
+  confirmado como o escritório deixa. A decisão dos embargos (`embargos-v1`) reabre o prazo do recurso a partir dela;
+  aceitar a decisão tira o que o OneJur propôs e ninguém confirmou. Só funções, sem migração.
+
+Testes: pgTAP `lawsuits/prazos_da_decisao.sql` (7).
