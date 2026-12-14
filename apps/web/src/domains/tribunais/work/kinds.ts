@@ -206,4 +206,16 @@ export const kinds: readonly KindDeclaration[] = [
     backoffSeconds: [600],
     source: "djen",
   },
+  {
+    // The course of a lawsuit read at its court by the number (parity TB-061): kept for its day, at night for TJGO's
+    // Projudi (I), at once when a person asks (E); one reading at a time (source court_course).
+    kind: "lawsuits.read_course",
+    lane: "external",
+    trigger: "I",
+    reconciler: "worker.reconcile_read_course",
+    leaseSeconds: 120,
+    maxAttempts: 2,
+    backoffSeconds: [600],
+    source: "court_course",
+  },
 ];

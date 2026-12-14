@@ -3,6 +3,8 @@ export {
   ackPublication,
   approveBatch,
   askDjenHistory,
+  readCourseNow,
+  seeMovements,
   confirmSubmission,
   endExtensionLink,
   startExtensionLink,

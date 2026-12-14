@@ -23,7 +23,7 @@ import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { DeadlineItem, deadlineActsWords } from "../../prazos/deadline-item.tsx";
 import { PublicationItem, publicationActsWords } from "../../publicacoes/publication-item.tsx";
 import { DeadlineForm, type DeadlineFormWords } from "./deadline-form.tsx";
-import { AskHistory, FactActs, ReopenCase, type FactWords } from "./fact-acts.tsx";
+import { AskHistory, CourseActs, FactActs, ReopenCase, type FactWords } from "./fact-acts.tsx";
 import { FilingActs, type FilingWords } from "./filing-acts.tsx";
 import {
   HearingActs,
@@ -408,6 +408,7 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
         </Link>
       ) : null}
       {f.receipt?.before ? <span className="text-text-muted text-xs">{k("filing.receipt_before")}</span> : null}
+      {f.cnj ? <Course caseId={caseId} f={f} writes={writes} /> : null}
       <Facts caseId={caseId} facts={f.facts} writes={writes} />
       {f.cnj ? (
         <span className="flex flex-col gap-1">
@@ -512,6 +513,61 @@ function Facts({ caseId, facts, writes }: { caseId: string; facts: FilingRow["fa
         ))}
       </ul>
       <span className="text-text-muted text-xs">{t("outcome.may_err")}</span>
+    </div>
+  );
+}
+
+/** What the court shows of a lawsuit (TB-061): the last reading, the latest movements, the unseen counted. */
+function Course({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: boolean }) {
+  const c = f.course;
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="text-text-primary text-sm font-semibold">{k("course.title")}</span>
+        {c && c.unseen > 0 ? <Chip tone="info">{t("course.unseen", { count: c.unseen })}</Chip> : null}
+      </span>
+      <span className="text-text-secondary-dark text-xs">
+        {!c
+          ? k("course.waiting")
+          : c.secret
+            ? k("course.secret")
+            : c.failure === "no_source"
+              ? k("course.no_source")
+              : c.failure
+                ? k("course.failed")
+                : c.last_ok_at
+                  ? [t("course.read", { day: courtDay(c.last_ok_at.slice(0, 10)) }), c.status]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : k("course.waiting")}
+      </span>
+      {c && c.movements.length > 0 ? (
+        <ul className="flex flex-col gap-1">
+          {c.movements.map((m) => (
+            <li key={m.id} className="text-sm">
+              <span className="text-text-muted text-xs">{courtDay(m.at.slice(0, 10))}</span>{" "}
+              <span className={m.seen ? "text-text-secondary-dark" : "text-text-primary font-semibold"}>{m.title}</span>
+              {m.detail ? <span className="text-text-secondary-dark"> · {m.detail}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {writes ? (
+        <CourseActs
+          caseId={caseId}
+          lawsuit={f.lawsuit_id}
+          unseen={c?.unseen ?? 0}
+          words={{
+            now: k("course.now"),
+            asked: k("course.asked"),
+            seen: k("course.seen"),
+            seenSaid: k("course.seen_said"),
+            working: k("acts.working"),
+            failed: k("error.failed"),
+            errors: errorsOf(FACT_ERRORS),
+          }}
+        />
+      ) : null}
     </div>
   );
 }

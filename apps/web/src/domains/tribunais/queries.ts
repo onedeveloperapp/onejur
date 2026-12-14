@@ -205,6 +205,16 @@ export interface FilingRow {
   }[];
   receipt: { number: string; filed_on: string; file_id: string | null; before: boolean } | null;
   history: { state: "asked" | "read" | "failed" | null; read_at: string | null; count: number | null };
+  course: {
+    last_ok_at: string | null;
+    failure: string | null;
+    secret: boolean;
+    found: boolean | null;
+    status: string | null;
+    asked: boolean;
+    unseen: number;
+    movements: { id: string; at: string; title: string; detail: string | null; seen: boolean }[];
+  } | null;
 }
 
 export interface CaseCourt {

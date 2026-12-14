@@ -880,5 +880,6 @@
   "job.filing.wait_reminder": "Lembrar os advogados de um pacote pronto há dias",
   "job.lawsuits.djen_probe": "Olhar o DJEN de um tribunal",
   "job.lawsuits.djen_history": "Ler no DJEN o histórico de um processo",
-  "job.filing.lookup_djen": "Procurar no DJEN o número de um protocolo perdido"
+  "job.filing.lookup_djen": "Procurar no DJEN o número de um protocolo perdido",
+  "job.lawsuits.read_course": "Ler no tribunal o andamento de um processo"
 }

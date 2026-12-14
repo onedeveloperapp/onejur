@@ -701,5 +701,17 @@
   "history.failed": "O DJEN não respondeu à leitura do histórico.",
   "attention_djen_down": "O DJEN não responde há algumas horas: as publicações podem atrasar",
   "error.history_already": "O histórico deste processo já foi pedido.",
-  "error.history_cap": "O escritório chegou ao limite de leituras de histórico deste mês."
+  "error.history_cap": "O escritório chegou ao limite de leituras de histórico deste mês.",
+  "course.title": "Andamento no tribunal",
+  "course.unseen": "{count} novos",
+  "course.waiting": "O {brand} lê o andamento deste processo no tribunal pelo número.",
+  "course.secret": "Processo em segredo de justiça: o tribunal não mostra o andamento.",
+  "course.no_source": "O {brand} ainda não lê o andamento deste tribunal. As publicações do DJEN continuam chegando.",
+  "course.failed": "O {brand} não conseguiu ler o andamento. Tenta de novo em uma semana.",
+  "course.read": "Lido no tribunal em {day}",
+  "course.now": "Ler o andamento agora",
+  "course.asked": "Pedido. O {brand} lê agora.",
+  "course.seen": "Vi os movimentos",
+  "course.seen_said": "Pronto.",
+  "attention_course_stuck": "O {brand} não consegue ler o andamento de um processo no tribunal"
 }

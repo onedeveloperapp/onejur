@@ -617,3 +617,13 @@ export const askDjenHistory = action(z.object({ lawsuit: z.uuid() }), async (inp
   await tx`select api.djen_history_ask(${input.lawsuit}::uuid)`;
   return { lawsuit: input.lawsuit };
 });
+
+export const readCourseNow = action(z.object({ lawsuit: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.course_read_now(${input.lawsuit}::uuid)`;
+  return { lawsuit: input.lawsuit };
+});
+
+export const seeMovements = action(z.object({ lawsuit: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ n: number }[]>`select api.movements_seen(${input.lawsuit}::uuid) as n`;
+  return { seen: row?.n ?? 0 };
+});

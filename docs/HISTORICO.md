@@ -3679,3 +3679,18 @@ Testes: pgTAP `lawsuits/ficha.sql` (11) e `filing-sheet.test.ts` (8, com cada ch
   protocolo achado vira protocolado pela mesma função do recibo (`private.submission_filed`).
 
 Testes: pgTAP `lawsuits/djen.sql` (13) e a regra do número perdido em `protocolo.test.ts`.
+
+## F6, o andamento de cada processo (0105), 2026-12-14
+
+- **O andamento pelo número** (TB-061): cada processo com número é lido no tribunal pelo número, nunca com o login de
+  um advogado (`lawsuits.read_course`, raia `external`, uma leitura por vez): o Projudi do TJGO pelo webservice público,
+  de noite entre 22h e 6h por cortesia, na hora quando uma pessoa pede; nos outros tribunais, o agregador que a
+  plataforma escolher (`court_aggregator`, "none" até a D32 do dono, com a chave no ambiente do trabalhador). A última
+  leitura fica em `lawsuits.course_reads`; cada movimento uma vez, pelo id da fonte, em `lawsuits.movements`, com as
+  palavras do tribunal; o cartão do tribunal no caso mostra os últimos, conta os não vistos ("Vi os movimentos") e lê
+  na hora ("Ler o andamento agora"). Um processo em segredo não mostra nada; uma leitura que falha é tentada de novo
+  em uma semana e, depois de três, chama alguém (`lawsuits.course_stuck`). Fora da produção, o andamento de um processo
+  de escritório de teste vem do tribunal de teste; nenhum tribunal de verdade é perguntado.
+- TB-062 (o teste comparativo das fontes) segue no pacote dos tribunais, esperando as chaves de teste da D32.
+
+Testes: pgTAP `lawsuits/andamento.sql` (12).

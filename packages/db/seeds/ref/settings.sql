@@ -178,3 +178,9 @@ insert into ref.settings (key, value) values ('djen_down_hours', '3'::jsonb) on 
 insert into ref.settings (key, value) values ('djen_history_months', '12'::jsonb) on conflict (key) do nothing;
 insert into ref.settings (key, value) values ('djen_history_month_cap', '200'::jsonb) on conflict (key) do nothing;
 insert into ref.settings (key, value) values ('djen_history_recent_days', '15'::jsonb) on conflict (key) do nothing;
+-- The course of each lawsuit (parity TB-061): read or not, by which aggregator outside TJGO's Projudi ('none' until the
+-- owner chooses one, D32), every how many days, and how many failures before a person is called.
+insert into ref.settings (key, value) values ('court_tracking', '"on"'::jsonb) on conflict (key) do nothing;
+insert into ref.settings (key, value) values ('court_aggregator', '"none"'::jsonb) on conflict (key) do nothing;
+insert into ref.settings (key, value) values ('course_days', '7'::jsonb) on conflict (key) do nothing;
+insert into ref.settings (key, value) values ('course_retries', '3'::jsonb) on conflict (key) do nothing;

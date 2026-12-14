@@ -20,6 +20,17 @@ begin
     'filing', coalesce((select jsonb_agg(jsonb_build_object(
         'lawsuit_id', l.id, 'court', l.court, 'kind', l.kind, 'status', l.status, 'cnj', l.cnj, 'filed_on', l.filed_on,
         'history', jsonb_build_object('state', l.history_state, 'read_at', l.history_read_at, 'count', l.history_count),
+        -- What the court shows of it (TB-061): the last reading, the unseen movements and the latest ones.
+        'course', (select jsonb_build_object('last_ok_at', r.last_ok_at, 'failure', r.failure, 'secret', r.secret,
+                                             'found', r.found, 'status', r.status, 'asked', r.asked_by is not null,
+                                             'unseen', (select count(*) from lawsuits.movements m
+                                                        where m.lawsuit_id = l.id and m.seen_at is null),
+                                             'movements', coalesce((select jsonb_agg(jsonb_build_object(
+                                                 'id', m.id, 'at', m.at, 'title', m.title, 'detail', m.detail,
+                                                 'seen', m.seen_at is not null) order by m.at desc)
+                                               from (select * from lawsuits.movements x where x.lawsuit_id = l.id
+                                                     order by x.at desc limit 8) m), '[]'::jsonb))
+                   from lawsuits.course_reads r where r.lawsuit_id = l.id),
         'confirmed', l.confirmed_at is not null,
         'piece_issued', exists (select 1 from lawsuits.pieces p where p.lawsuit_id = l.id and p.status = 'issued'),
         'package', (select jsonb_build_object('id', k.id, 'status', k.status, 'system', k.system, 'holds', to_jsonb(k.holds),

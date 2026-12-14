@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../../../ui/button.tsx";
 import { Field } from "../../../../../ui/field.tsx";
-import { factAction, historyAction, reopenAction } from "../../prazos/actions.ts";
+import { courseNowAction, factAction, historyAction, movementsSeenAction, reopenAction } from "../../prazos/actions.ts";
 
 export interface FactWords {
   confirm: string;
@@ -177,6 +177,68 @@ export function AskHistory({
         }
       >
         {busy ? words.working : again ? words.askAgain : words.ask}
+      </Button>
+      {said ? (
+        <span className="text-text-primary text-sm" role="status">
+          {said}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** A lawsuit's course read now, or its new movements said seen (TB-061): what came of each said where it was pressed. */
+export function CourseActs({
+  caseId,
+  lawsuit,
+  unseen,
+  words,
+}: {
+  caseId: string;
+  lawsuit: string;
+  unseen: number;
+  words: {
+    now: string;
+    asked: string;
+    seen: string;
+    seenSaid: string;
+    working: string;
+    failed: string;
+    errors: Record<string, string>;
+  };
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [, start] = useTransition();
+  const run = async (act: () => Promise<{ code: string | null }>, ok: string) => {
+    setBusy(true);
+    setSaid(null);
+    const result = await act().catch(() => ({ code: "failed" }));
+    setBusy(false);
+    if (result.code) return setSaid(words.errors[result.code] ?? words.failed);
+    setSaid(ok);
+    start(() => router.refresh());
+  };
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      {unseen > 0 ? (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={() => void run(() => movementsSeenAction(caseId, lawsuit), words.seenSaid)}
+        >
+          {busy ? words.working : words.seen}
+        </Button>
+      ) : null}
+      <Button
+        size="sm"
+        variant="text"
+        disabled={busy}
+        onClick={() => void run(() => courseNowAction(caseId, lawsuit), words.asked)}
+      >
+        {busy ? words.working : words.now}
       </Button>
       {said ? (
         <span className="text-text-primary text-sm" role="status">

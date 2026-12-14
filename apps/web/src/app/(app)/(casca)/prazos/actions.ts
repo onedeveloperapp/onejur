@@ -7,6 +7,8 @@
 import { revalidatePath } from "next/cache";
 import {
   askDjenHistory,
+  readCourseNow,
+  seeMovements,
   closeDeadline,
   decideFact,
   confirmDeadline,
@@ -158,5 +160,15 @@ export async function reopenAction(caseId: string): Promise<Outcome> {
 
 export async function historyAction(caseId: string, lawsuit: string): Promise<Outcome> {
   const r = await askDjenHistory({ lawsuit });
+  return onCase(caseId, r.ok, r.ok ? null : r.code);
+}
+
+export async function courseNowAction(caseId: string, lawsuit: string): Promise<Outcome> {
+  const r = await readCourseNow({ lawsuit });
+  return onCase(caseId, r.ok, r.ok ? null : r.code);
+}
+
+export async function movementsSeenAction(caseId: string, lawsuit: string): Promise<Outcome> {
+  const r = await seeMovements({ lawsuit });
   return onCase(caseId, r.ok, r.ok ? null : r.code);
 }
