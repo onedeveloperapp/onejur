@@ -67,6 +67,8 @@ jobs:
         run: npm run -s test:db:tools
       - name: The generated policies and kinds of work are current
         run: npm run -s check:db:gen
+      - name: The Chromium of the app's playwright-core, for OneJur's browser in the seam
+        run: node node_modules/playwright-core/cli.js install --with-deps chromium-headless-shell
       - name: The worker against the database (the seam)
         run: npm run -s test:costura
       - name: The worker bundles

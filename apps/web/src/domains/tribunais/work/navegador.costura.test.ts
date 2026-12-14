@@ -6,6 +6,7 @@
 // number, and the path it followed becomes the system's trusted one. An invented firm, lawyer and client; no request
 // leaves the machine. Run by npm run test:costura, which gives EMBEDDED_DB_URL.
 import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { generateCourtKeyPair } from "@onejur/connectors";
@@ -28,7 +29,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 /** Whether Chromium of this playwright-core is installed here: a machine without it skips the walk. */
 function chromiumHere(): boolean {
   try {
-    return Boolean(chromium.executablePath());
+    // Headless, Playwright runs its headless shell, installed beside the full Chromium under the same revision.
+    const exe = chromium.executablePath();
+    const shell = /^(.*[\\/])chromium-(\d+)[\\/]/u.exec(exe);
+    return existsSync(exe) || (shell !== null && existsSync(`${shell[1]}chromium_headless_shell-${shell[2]}`));
   } catch {
     return false;
   }
