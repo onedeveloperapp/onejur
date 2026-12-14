@@ -42,6 +42,7 @@ export {
   readFirmCalendar,
   readFilingQueue,
   readPackageFiles,
+  readPackageSheet,
   readTestCourt,
   readFirmDeadlines,
   readFirmPublications,
@@ -72,4 +73,16 @@ export {
   type TribunaisKey,
 } from "./views/words.ts";
 export { courtDay, courtWeekday, daysBetween } from "./views/days.ts";
+export {
+  filingFilesOf,
+  filingGuideOf,
+  lackOf,
+  missingRows,
+  type FilingFiles,
+  type FilingSheetData,
+  type GuideStep,
+  type SheetGroup,
+  type SheetRow,
+  type SheetWords,
+} from "./views/filing-sheet.ts";
 export { EXTENSION_VERSION_HEADER, handleExtensionCall, standInCourtAnswer } from "./extension-api.ts";

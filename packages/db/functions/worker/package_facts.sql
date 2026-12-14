@@ -20,7 +20,17 @@ as $$
     'filesToSign', (select count(*)::int from filing.package_items i
                     join ref.court_systems s on s.court = l.court and s.kind = l.kind and s.signed_files = 'p7s'
                     where i.package_id = k.id and i.signed_file_id is null),
-    'contactMissing', false,
+    -- The court's screen refuses a claimant with no e-mail and mobile (TB-081; the eproc of TJSP): who answers for a
+    -- minor is asked in their place.
+    'contactMissing', exists (
+      select 1 from ref.screen_systems z
+      where z.key = private.screen_key_of(private.filing_system_key(l.court, k.system)) and z.asks_contact
+        and exists (select 1 from lawsuits.claimants cl
+                    join cases.parties pa on pa.id = cl.party_id
+                    join core.people pe on pe.id = coalesce(
+                      (select g.person_id from cases.parties g where g.guardian_of = pa.id order by g.position limit 1),
+                      pa.person_id)
+                    where cl.lawsuit_id = l.id and (pe.email is null or pe.phone is null))),
     'classConfirmed', null,
     'problems', jsonb_array_length(k.problems),
     'submissions', coalesce((select jsonb_agg(jsonb_build_object('state', s.state)) from filing.submissions s

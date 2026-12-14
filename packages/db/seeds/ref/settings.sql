@@ -170,3 +170,6 @@ on conflict (key) do nothing;
 
 -- The filing package (parity TB-072): the longest name a file of a package gets, extension included.
 insert into ref.settings (key, value) values ('filing_name_max', '80'::jsonb) on conflict (key) do nothing;
+-- A package ready with no filing (parity TB-082): its lawyers are reminded after these days, at most these rounds.
+insert into ref.settings (key, value) values ('filing_wait_days', '3'::jsonb) on conflict (key) do nothing;
+insert into ref.settings (key, value) values ('filing_wait_rounds', '3'::jsonb) on conflict (key) do nothing;

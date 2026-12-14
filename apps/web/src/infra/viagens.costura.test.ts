@@ -74,6 +74,28 @@ async function withSimulator(work: () => Promise<void>): Promise<void> {
   }
 }
 
+/** A sheet of a package as the database answers it, for the pure functions of the third way. */
+const SHEET = {
+  packageId: "00000000-0000-4000-8000-000000000001",
+  lawsuitId: null,
+  caseId: null,
+  kind: "juizado",
+  court: "TJGO",
+  courtState: "GO",
+  system: "projudi",
+  screen: null,
+  comarca: "Anápolis",
+  unit: null,
+  incident: null,
+  valueCents: null,
+  codes: { class: 436, subject: null, moral: 7779 },
+  areaFiling: null,
+  claimants: [],
+  defendant: null,
+  lawyers: [],
+  files: [],
+};
+
 const none = (name: string, ...args: unknown[]): Call => ({
   kind: "none",
   run: (d) => settle(Promise.resolve(fn(d, name)(...args))),
@@ -2224,6 +2246,19 @@ const CALLS: Record<string, Call> = {
       ),
   },
   "tribunais.readFilingQueue": { kind: "loader", run: (d, who) => settle(fn(d, "tribunais.readFilingQueue")(who)) },
+  "tribunais.readPackageSheet": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "tribunais.readPackageSheet")(who, randomUUID())),
+  },
+  "tribunais.filingGuideOf": none("tribunais.filingGuideOf", SHEET, { files: "court", today: "2099-01-04" }),
+  "tribunais.filingFilesOf": none("tribunais.filingFilesOf", SHEET),
+  "tribunais.missingRows": none("tribunais.missingRows", []),
+  "tribunais.lackOf": none("tribunais.lackOf", {
+    id: "x",
+    title: { key: "sheet.title" },
+    hint: { key: "sheet.title" },
+    groups: [],
+  }),
   "tribunais.readTestCourt": {
     kind: "action",
     run: (d) => settle(fn(d, "tribunais.readTestCourt")("um-token-que-nao-abre-nada-aqui")),

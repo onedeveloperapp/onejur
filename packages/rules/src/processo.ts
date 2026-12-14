@@ -25,6 +25,9 @@ export const FORUM_REASON_MIN = 8;
 /** The age from which a claimant asks for priority. */
 export const PRIORITY_AGE = 60;
 
+/** The age from which the priority among the elderly is special (Estatuto da Pessoa Idosa, art. 71, § 5º). */
+export const SPECIAL_PRIORITY_AGE = 80;
+
 // ---------- People ----------
 
 export const readDay = (value: string | null | undefined): { year: number; month: number; day: number } | null => {

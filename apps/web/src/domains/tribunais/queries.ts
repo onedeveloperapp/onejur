@@ -1,6 +1,7 @@
 // What the screens of the publications and the deadlines read (parity TB-031, TB-032, TB-046), each in one read: the
 // rows api shapes, never a table (a publication's whole text and OneJur's reading reach a screen only as api cuts them).
 import { asServer, read, type Claims, type Viewer } from "../../infra/db.ts";
+import { filingSheetOf, type FilingSheetData } from "./views/filing-sheet.ts";
 
 export type PublicationCategory = "prazo" | "audiencia" | "decisao" | "pagamento" | "ciencia" | "outro";
 
@@ -399,4 +400,16 @@ export async function readFirmCalendar(claims: Claims): Promise<FirmCalendar | n
     (tx) => [tx<{ v: FirmCalendar | null }[]>`select api.firm_calendar() as v`] as const,
   );
   return results[0][0]?.v ?? null;
+}
+
+/**
+ * The sheet of who files a package by hand (TB-080), read and shaped for its guide; null for a package not ready to
+ * file, or of another firm. A reader who does not work the firm's lawsuits is refused by the database (`not_allowed`).
+ */
+export async function readPackageSheet(claims: Claims, packageId: string): Promise<FilingSheetData | null> {
+  const { results } = await read(
+    claims,
+    (tx) => [tx<{ v: unknown }[]>`select api.package_sheet(${packageId}::uuid) as v`] as const,
+  );
+  return filingSheetOf(results[0][0]?.v ?? null);
 }

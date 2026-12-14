@@ -3,6 +3,7 @@
 // OneJur read and the acts. A case with no lawsuit in court yet says what will come. Its own read: when it fails,
 // only this card says so.
 import { ClockIcon, GavelIcon, NewspaperIcon } from "@phosphor-icons/react/ssr";
+import Link from "next/link";
 import {
   courtDay,
   courtWeekday,
@@ -400,6 +401,11 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
         <a className="text-primary text-sm font-semibold" href={`/api/protocolo/pacote/${pkg.id}`} download>
           {k("filing.download")}
         </a>
+      ) : null}
+      {writes && ready && f.status === "planned" && pkg ? (
+        <Link className="text-primary text-sm font-semibold" href={`/casos/${caseId}/ficha/${pkg.id}`}>
+          {t("sheet.open")}
+        </Link>
       ) : null}
       {f.receipt?.before ? <span className="text-text-muted text-xs">{k("filing.receipt_before")}</span> : null}
       <Facts caseId={caseId} facts={f.facts} writes={writes} />

@@ -61,6 +61,9 @@ begin
   where id = s.id;
   perform private.record_event('case', l.case_id::text, s.org_id, 'case.filing_unknown',
     jsonb_build_object('submission', s.id, 'batch', s.batch_id));
+  perform private.attention_open('filing.submission_unknown', s.org_id, 'submission', s.id::text, l.case_id,
+    (select b.user_id from filing.batches b where b.id = s.batch_id), null, null, null,
+    jsonb_build_object('court', l.court, 'state', 'unknown'));
   perform private.screen_batch_stop(s.batch_id, 'unknown');
   return 'unknown';
 end

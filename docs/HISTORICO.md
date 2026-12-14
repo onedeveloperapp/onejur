@@ -3642,3 +3642,21 @@ confirmação, o recibo com o número de 2099 e o caminho de confiança).
 
 Testes: pgTAP `lawsuits/extensao.sql` (13), a costura `extensao.costura.test.ts` (o vínculo, a situação, o lote, o
 processo com os links dos arquivos, a tela lida pelo trabalhador e o resumo segurado) e o smoke da extensão.
+
+## F6, a ficha e o que volta do protocolo (0103), 2026-12-14
+
+- **A ficha, a terceira forma** (TB-080): quem protocola à mão abre, no cartão do tribunal do caso, "Protocolar à mão:
+  ver a ficha" (`/casos/[id]/ficha/[pacote]`): a tela do tribunal passo a passo, pelos nomes de cada sistema (eproc do
+  TJSP e do TJRJ, PJe, e-SAJ, genérico para o Projudi), cada valor lido do caso pronto para copiar como o campo aceita
+  (comarca, rito, classe e assunto com os códigos do CNJ, valor da causa ou "o juiz define", advogados com a OAB,
+  autores com quem responde pelo menor, endereço e contato, a parte contrária, prioridade da pessoa idosa, os arquivos
+  na ordem); o que falta é dito como falta, nunca preenchido. A leitura é aberta só sob pedido (`api.package_sheet`).
+- **O contato que a tela pede** (TB-081): onde a tela do tribunal recusa autor sem e-mail e celular (o eproc do TJSP),
+  o pacote fica segurado ("contact_missing") até o caso ter os dois, de quem responde pelo menor no lugar dele.
+- **O pacote pronto há dias** (TB-082): depois dos dias da configuração (`filing_wait_days`, 3), os advogados da ação
+  são lembrados no sino, em dia útil às 9h, no máximo nas rodadas da configuração (`filing_wait_rounds`, 3), por
+  `filing.wait_reminder` (raia `send`, por instante guardado). O WhatsApp espera o modelo da Meta.
+- **O que voltou de um protocolo** (TB-083): recusado, falhou ou enviado sem resposta lida é uma linha do que espera o
+  advogado (`filing.submission_unknown`), aberta pelo trabalho que grava o resultado.
+
+Testes: pgTAP `lawsuits/ficha.sql` (11) e `filing-sheet.test.ts` (8, com cada chave da ficha no catálogo).

@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { holdOf, mayBeAtCourt, packageWord, type HoldInput } from "./protocolo.ts";
+import {
+  foldName,
+  holdOf,
+  lostFilingNumber,
+  mayBeAtCourt,
+  packageWord,
+  type DjenSeen,
+  type HoldInput,
+} from "./protocolo.ts";
 
 const clear: HoldInput = {
   builtFor: "abc",
@@ -49,4 +57,41 @@ test("a package that may be at the court is never ready, whatever else", () => {
   for (const state of ["reserved", "refused", "failed", "unavailable", "released"] as const) {
     assert.equal(mayBeAtCourt([{ state }]), false, state);
   }
+});
+
+const seenOf = (cnj: string, names: [string, "active" | "passive"][], day = "2099-03-10"): DjenSeen => ({
+  court: "TJGO",
+  cnj,
+  availableOn: day,
+  parties: names.map(([name, side]) => ({ name, side })),
+});
+
+test("a lost filing takes the one number that names its claimants and its opponent", () => {
+  const lost = {
+    court: "TJGO",
+    sentOn: "2099-03-09",
+    claimants: ["Maria da Silva Teste"],
+    opponent: "Empresa Ré de Teste Ltda",
+    known: [],
+  };
+  const right = seenOf("00000018820998090001", [
+    ["MARIA DA SILVA TESTE", "active"],
+    ["EMPRESA RE DE TESTE LTDA", "passive"],
+  ]);
+  assert.equal(lostFilingNumber(lost, [right]), "00000018820998090001");
+  assert.equal(foldName("Empresa Ré  de Teste-Ltda"), "EMPRESA RE DE TESTE LTDA");
+});
+
+test("with two candidates, an older day, another court or a known number, nothing is taken", () => {
+  const lost = { court: "TJGO", sentOn: "2099-03-09", claimants: ["Maria da Silva Teste"], opponent: null, known: [] };
+  const a = seenOf("00000018820998090001", [["Maria da Silva Teste", "active"]]);
+  const b = seenOf("00000027720998090001", [["Maria da Silva Teste", "active"]]);
+  assert.equal(lostFilingNumber(lost, [a, b]), null);
+  assert.equal(
+    lostFilingNumber(lost, [seenOf("00000018820998090001", [["Maria da Silva Teste", "active"]], "2099-03-01")]),
+    null,
+  );
+  assert.equal(lostFilingNumber({ ...lost, court: "TJSP" }, [a]), null);
+  assert.equal(lostFilingNumber({ ...lost, known: [a.cnj] }, [a]), null);
+  assert.equal(lostFilingNumber(lost, [seenOf(a.cnj, [["Outra Pessoa Teste", "active"]])]), null);
 });

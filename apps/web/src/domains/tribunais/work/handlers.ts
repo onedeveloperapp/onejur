@@ -16,7 +16,16 @@ const browserOnly: Handler = async () => {
   throw new PermanentError("browser_lane_only");
 };
 
+// A package ready for days: the reminder is the database's own work, in the job's final transaction.
+const waitReminder: Handler =
+  async ({ job, log }) =>
+  async (tx) => {
+    const [row] = await tx<{ r: string }[]>`select worker.package_wait_remind(${job.key}::uuid) as r`;
+    log("package_wait", { package: job.key, outcome: row?.r });
+  };
+
 export const handlers: Record<string, Handler> = {
+  "filing.wait_reminder": waitReminder,
   "filing.browser_batch": browserOnly,
   "filing.login_check": browserOnly,
   "lawsuits.djen_capture": captureHandler,

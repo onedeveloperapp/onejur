@@ -159,4 +159,15 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 2,
     backoffSeconds: [5],
   },
+  {
+    // A package ready for days with no filing (parity TB-082): its lawyers reminded on the bell, on a business day, at
+    // most the rounds of the setting. Kept for its day when the package is ready (I); the tick asks again.
+    kind: "filing.wait_reminder",
+    lane: "send",
+    trigger: "I",
+    reconciler: "worker.reconcile_wait_reminder",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [60, 600],
+  },
 ];

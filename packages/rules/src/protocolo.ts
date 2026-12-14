@@ -79,3 +79,60 @@ export function packageWord(built: boolean, holds: readonly HoldCode[]): "ready"
   if (holds.length > 0) return "held";
   return built ? "ready" : "building";
 }
+
+/** The rule that finds the number of a filing whose answer was lost, in what the DJEN published (parity TB-086). */
+export const LOST_NUMBER_RULE = "numero-no-djen-v1";
+
+/** A communication of the DJEN as the rule reads it: the court, the number, the day and who it names on each side. */
+export interface DjenSeen {
+  court: string;
+  cnj: string;
+  availableOn: string;
+  parties: readonly { name: string; side: "active" | "passive" | null }[];
+}
+
+/** A filing whose number is lost: its court, the day it went, who claims and who is sued. */
+export interface LostFiling {
+  court: string;
+  sentOn: string;
+  claimants: readonly string[];
+  opponent: string | null;
+  /** The numbers the firm's lawsuits already have: never taken again. */
+  known: readonly string[];
+}
+
+/** A name as two writings of it compare: no accents, no case, single spaces. */
+export function foldName(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/gu, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9 ]/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+}
+
+/**
+ * The number of a lost filing (parity TB-086): of the communications of the same court made available on or after the
+ * day it went, those naming every claimant on the side that sues and, when the opponent is known, the opponent on the
+ * side sued, with a number of 20 digits no lawsuit of the firm has. Only one such number is taken: with two candidates,
+ * or none, the answer is null and a person looks. Pure.
+ */
+export function lostFilingNumber(filing: LostFiling, seen: readonly DjenSeen[]): string | null {
+  const claimants = filing.claimants.map(foldName).filter(Boolean);
+  if (claimants.length === 0) return null;
+  const opponent = filing.opponent ? foldName(filing.opponent) : null;
+  const known = new Set(filing.known);
+  const found = new Set<string>();
+  for (const c of seen) {
+    if (c.court !== filing.court || c.availableOn < filing.sentOn || !/^\d{20}$/u.test(c.cnj) || known.has(c.cnj)) {
+      continue;
+    }
+    const active = c.parties.filter((p) => p.side !== "passive").map((p) => foldName(p.name));
+    const passive = c.parties.filter((p) => p.side !== "active").map((p) => foldName(p.name));
+    if (!claimants.every((name) => active.includes(name))) continue;
+    if (opponent && !passive.some((name) => name === opponent || name.startsWith(`${opponent} `))) continue;
+    found.add(c.cnj);
+  }
+  return found.size === 1 ? [...found][0]! : null;
+}
