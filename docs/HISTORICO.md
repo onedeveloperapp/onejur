@@ -3885,3 +3885,22 @@ Testes: a regra em `outcome.test.ts`.
   pelo raio-x. Sem inscrição lida ainda, um botão pede a leitura; nada é lido para um escritório que já escolheu.
 
 Testes: pgTAP `ops/raio_x_do_escritorio.sql` (10), a regra em `areas.test.ts` e os sinais em `xray.test.ts`.
+
+## F6, o passeio de 0112 a 0115 (sem migração), 2026-12-14
+
+- Percorridas logado, no projeto de desenvolvimento com o build de produção: os cartões do caso por parte, cada pedido
+  da sentença com as partes, o pacote que espera um advogado pedir a assinatura, o contato que a tela do tribunal pede
+  já perguntado ao cliente, quem vai às audiências sem conta em Equipe (corrigido o WhatsApp), a parte dos prazos do
+  sistema anterior em `/casos/importar` e as áreas propostas pelo DJEN no passo "Como trabalha".
+- O que o passeio achou: a seleção "Sua forma neste sistema", com uma opção longa, passava da largura do celular (o
+  campo de seleção do kit fica dentro do que o contém); e a contagem de audiências de quem vai saía com a sintaxe de
+  plural escrita, que o catálogo não lê (dois textos, um e muitos, e um teste que recusa essa sintaxe em qualquer
+  catálogo).
+- O calendário de 2026 do TJGO corrigido (0116): o Dia do Servidor Público passou de 28 para 30/10 (Decreto
+  Judiciário 5.123/2026), 07/12 foi ponto facultativo com os prazos passados ao dia útil seguinte (Decreto 5.998/2026)
+  e o Dia do Evangélico suspendeu expediente e prazos em 30/11 em Águas Lindas de Goiás, Cocalzinho de Goiás, Luziânia
+  e Planaltina; lido nas notícias dos tribunais de Goiás, a confirmar pelo operador na publicação do tribunal. O
+  calendário de 2027 do TJGO ainda não foi publicado (o de 2026 saiu em abril de 2026).
+- Duas conciliações das leituras do DJEN ao mesmo tempo esperam uma pela outra (`worker.reconcile_djen_capture`); e o
+  teste da costura tenta de novo a conciliação que travou com a limpeza de outro arquivo, como a próxima batida do
+  trabalhador faria.

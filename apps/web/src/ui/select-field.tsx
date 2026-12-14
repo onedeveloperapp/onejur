@@ -29,7 +29,7 @@ export function SelectField({
   const hintId = hint ? `${selectId}-dica` : undefined;
   const errorId = error ? `${selectId}-erro` : undefined;
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div className={cn("flex max-w-full min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={selectId} className="text-text-primary text-sm font-semibold">
         {label}
       </label>
@@ -39,7 +39,8 @@ export function SelectField({
         aria-invalid={error ? true : undefined}
         aria-describedby={[errorId, hintId].filter(Boolean).join(" ") || undefined}
         className={cn(
-          "bg-background-paper text-text-primary h-11 rounded-md border px-3 text-base",
+          // A long option never pushes the field past its container on a phone.
+          "bg-background-paper text-text-primary h-11 max-w-full min-w-0 rounded-md border px-3 text-base",
           error ? "border-error" : "border-grey-200",
         )}
         {...select}

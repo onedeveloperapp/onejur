@@ -47,4 +47,21 @@ describe("the lines of the catalogs", () => {
     }
     expect(found).toEqual([]);
   });
+
+  it("never use a syntax fill() does not read", () => {
+    // fill() puts in {name} and nothing else: a plural written as ICU ({count, plural, ...}) went out as it was
+    // written, braces and all (the team's card of who goes to hearings, the walk of F6, 2026-12-14). A count is said
+    // by two keys, one and many.
+    const found: string[] = [];
+    for (const catalog of files(src, (n) => n === "messages.pt-BR.json")) {
+      for (const [key, text] of Object.entries(
+        JSON.parse(fs.readFileSync(catalog, "utf8")) as Record<string, unknown>,
+      )) {
+        if (typeof text === "string" && /\{[a-z][a-zA-Z0-9]*\s*,/u.test(text)) {
+          found.push(`${path.relative(src, catalog)}: ${key}`);
+        }
+      }
+    }
+    expect(found).toEqual([]);
+  });
 });

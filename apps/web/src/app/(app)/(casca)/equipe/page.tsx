@@ -249,9 +249,14 @@ function contactRows(contacts: HearingContact[]): ContactRow[] {
     phone: c.phone,
     goes:
       c.goes > 0
-        ? c.next_at
-          ? tribunaisWords("contacts.goes_next", { count: c.goes, day: DAY.format(new Date(c.next_at)) })
-          : tribunaisWords("contacts.goes", { count: c.goes })
+        ? [
+            c.goes === 1
+              ? tribunaisWords("contacts.goes_one")
+              : tribunaisWords("contacts.goes_many", { count: c.goes }),
+            c.next_at ? tribunaisWords("contacts.next", { day: DAY.format(new Date(c.next_at)) }) : null,
+          ]
+            .filter(Boolean)
+            .join(", ")
         : null,
     removable: c.goes === 0,
   }));

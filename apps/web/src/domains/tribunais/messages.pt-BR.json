@@ -924,8 +924,6 @@
   "contacts.phone": "WhatsApp com DDD",
   "contacts.save": "Salvar",
   "contacts.saved": "Corrigido. O próximo guia vai para este número.",
-  "contacts.goes": "{count, plural, one {vai a # audiência} other {vai a # audiências}}",
-  "contacts.goes_next": "{count, plural, one {vai a # audiência} other {vai a # audiências}}, a próxima em {day}",
   "error.contact_phone_taken": "Este WhatsApp já é de outra pessoa da lista.",
   "error.contact_goes": "Esta pessoa vai a uma audiência marcada: troque quem vai na audiência antes.",
   "error.attendee_not_found": "Esta pessoa não está mais na lista.",
@@ -937,5 +935,8 @@
   "outcome.claim.restituicao": "Restituição",
   "outcome.claim_result.concedido": "concedido",
   "outcome.claim_result.negado": "negado",
-  "outcome.paid_by": "quem paga: {who}"
+  "outcome.paid_by": "quem paga: {who}",
+  "contacts.goes_one": "vai a 1 audiência",
+  "contacts.goes_many": "vai a {count} audiências",
+  "contacts.next": "a próxima em {day}"
 }

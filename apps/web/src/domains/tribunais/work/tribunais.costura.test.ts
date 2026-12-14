@@ -119,7 +119,16 @@ describe.skipIf(!url)("the DJEN to a confirmed deadline", () => {
         parties: [],
         lawyers: [{ uf: "GO", number: "76543" }],
       })}::jsonb)`;
-    await admin`select worker.reconcile_djen_capture()`;
+    // The reconciler writes the readings of every firm, and another file's cleanup deletes a firm at the same time: a
+    // deadlock between them is what the worker's next tick retries, so the test retries it too.
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        await admin`select worker.reconcile_djen_capture()`;
+        break;
+      } catch (thrown) {
+        if ((thrown as { code?: string }).code !== "40P01" || attempt >= 3) throw thrown;
+      }
+    }
 
     const kept = await until(
       () => admin<{ id: string; lawsuit_id: string | null }[]>`
