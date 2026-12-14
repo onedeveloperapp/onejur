@@ -76,6 +76,8 @@ begin
         and c.status <> 'disconnected' order by c.updated_at desc limit 1) end,
     'pscs', case when v_lawyer then coalesce((
       select jsonb_agg(jsonb_build_object('slug', p.slug, 'name', p.name) order by p.name)
-      from ref.psc_providers p where p.active), '[]'::jsonb) else '[]'::jsonb end);
+      from ref.psc_providers p where p.active), '[]'::jsonb) else '[]'::jsonb end,
+    -- The certificates the lawyer said, by system (TB-077): never the certificate itself.
+    'certificates', case when v_lawyer then api.my_certificates() else '[]'::jsonb end);
 end
 $$;

@@ -694,3 +694,19 @@ export const retireScreenMap = operatorAction(z.object({ map: z.uuid() }), async
   await tx`select admin.screen_map_retire(${input.map}::uuid)`;
   return { map: input.map };
 });
+
+/** A lawyer says what certificate they file with in a system, or removes it (parity TB-077): never the certificate. */
+export const saveCertificate = action(
+  z.object({
+    system: z.enum(["projudi", "eproc", "pje", "esaj", "outro"]),
+    kind: z.enum(["a1", "a3_token", "a3_card", "cloud"]).nullable(),
+    issuer: z.string().trim().max(80),
+    validUntil: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/u),
+    checks: z.array(z.enum(["access", "signer", "validity", "authenticator"])).max(4),
+  }),
+  async (input, { tx }) => {
+    await tx`select api.certificate_save(${input.system}, ${input.kind}, ${input.issuer || null},
+      ${input.validUntil || null}::date, ${input.checks}::text[])`;
+    return { system: input.system };
+  },
+);

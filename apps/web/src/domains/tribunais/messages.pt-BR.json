@@ -875,5 +875,7 @@
   "filing.hold.system_unapproved": "O sistema do tribunal que o {brand} nomeou espera a aprovação do escritório.",
   "filing.hold.opponent_missing": "O processo ainda não nomeia a parte contrária.",
   "attention_system_approve": "O {brand} nomeou o sistema do tribunal de um processo: aprove ou diga por que não",
-  "attention_class_confirm": "A classe e o assunto de um processo esperam a confirmação de um advogado"
+  "attention_class_confirm": "A classe e o assunto de um processo esperam a confirmação de um advogado",
+  "attention_certificate_expiry": "Um certificado seu vence em breve: renove antes de protocolar",
+  "error.certificate_invalid": "Confira o tipo, quem emitiu e a validade do certificado."
 }

@@ -11,7 +11,12 @@ import {
   readPractice,
   type BarRegistration,
 } from "../../../../../domains/identidade/index.ts";
-import { readFilingProfile, tribunaisWords, type FilingProfile } from "../../../../../domains/tribunais/index.ts";
+import {
+  readFilingProfile,
+  tribunaisRefusal,
+  tribunaisWords,
+  type FilingProfile,
+} from "../../../../../domains/tribunais/index.ts";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { ActsMenu, type ActsWords } from "../../../../../ui/acts-menu.tsx";
 import { ButtonLink } from "../../../../../ui/button.tsx";
@@ -26,6 +31,8 @@ import { cloudLineOf, extensionLineOf, loginLineOf, queueWords } from "../../pro
 import { offeredWays } from "../../protocolo/ways.ts";
 import { removeRegistrationAction } from "./actions.ts";
 import { kindWord, refusals } from "./practice-parts.tsx";
+import { CertificateForm, type CertificateWords } from "./certificates-card.tsx";
+import { certificateExpiry, stationChecks } from "@onejur/rules/protocolo";
 
 export const metadata = { title: t("settings.practice") };
 
@@ -146,6 +153,71 @@ function CloudCard({ profile }: { profile: FilingProfile }) {
   );
 }
 
+function certificateWords(): CertificateWords {
+  return {
+    kind: t("practice.cert_kind"),
+    kinds: {
+      a1: t("practice.cert_kind.a1"),
+      a3_token: t("practice.cert_kind.a3_token"),
+      a3_card: t("practice.cert_kind.a3_card"),
+      cloud: t("practice.cert_kind.cloud"),
+    },
+    none: t("practice.cert_none"),
+    issuer: t("practice.cert_issuer"),
+    validUntil: t("practice.cert_valid_until"),
+    checks: {
+      access: t("practice.cert_check.access"),
+      signer: t("practice.cert_check.signer"),
+      validity: t("practice.cert_check.validity"),
+      authenticator: t("practice.cert_check.authenticator"),
+    },
+    checksTitle: t("practice.cert_checks"),
+    save: t("practice.cert_save"),
+    saved: t("practice.cert_saved"),
+    working: t("practice.cert_working"),
+    failed: t("practice.cert_failed"),
+    errors: Object.fromEntries(
+      ["certificate_invalid", "system_unknown", "not_allowed"].map((code) => [code, tribunaisRefusal(code)]),
+    ),
+  };
+}
+
+/** The certificate of each system the lawyer files in (TB-077), with when it ends; never the certificate itself. */
+function CertificatesCard({ profile }: { profile: FilingProfile }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const systems = [...new Map(profile.systems.map((s) => [s.system, s])).values()];
+  if (systems.length === 0) return null;
+  return (
+    <Card id="certificados">
+      <CardTitle icon={<IdentificationCardIcon size={22} aria-hidden />} hint={t("practice.cert_hint")}>
+        {t("practice.cert_title")}
+      </CardTitle>
+      <ul className="flex flex-col">
+        {systems.map((s) => {
+          const mine = profile.certificates.find((c) => c.system === s.system) ?? null;
+          const expiry = certificateExpiry(mine?.valid_until ?? null, today);
+          return (
+            <li key={s.system} className="border-grey-100 flex flex-col gap-2 border-b py-3 last:border-b-0">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="text-text-primary text-sm font-semibold">{s.name}</span>
+                {mine && expiry !== "ok" && expiry !== "unknown" ? (
+                  <Chip tone={expiry === "expired" ? "error" : "warning"}>{t(`practice.cert_${expiry}`)}</Chip>
+                ) : null}
+              </span>
+              <CertificateForm
+                system={s.system}
+                checks={stationChecks(s.system)}
+                value={mine}
+                words={certificateWords()}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
 export default async function PracticePage() {
   const claims = await currentClaims();
   if (!claims) return null;
@@ -189,6 +261,7 @@ export default async function PracticePage() {
         filing?.viewer.ok && filing.profile ? (
           <>
             <FilingCard profile={filing.profile} />
+            <CertificatesCard profile={filing.profile} />
             <CloudCard profile={filing.profile} />
           </>
         ) : (

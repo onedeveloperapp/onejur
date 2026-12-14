@@ -196,6 +196,7 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('lawsuits.path_decided', array['person'], 'Decidiu o caminho depois de uma decisão.'),
   ('lawsuits.system_decided', array['person'], 'Aprovou ou não o sistema do tribunal de um processo.'),
   ('lawsuits.class_confirmed', array['person'], 'Confirmou a classe e o assunto de um processo.'),
+  ('filing.certificate_saved', array['person'], 'Disse o certificado com que protocola num sistema.'),
   ('admin.calendar_day_saved', array['operator'], 'Gravou um dia do calendário forense.'),
   ('admin.calendar_day_removed', array['operator'], 'Tirou um dia do calendário forense.'),
   ('admin.calendar_year_checked', array['operator'], 'Conferiu o calendário forense de um ano.'),

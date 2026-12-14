@@ -395,7 +395,17 @@ export interface ProfileSystem {
 }
 
 /** How whoever reads files in the courts (docs/PLANO.md 4.3): the setups and the settings read it in one call. */
+export interface ProfileCertificate {
+  system: "projudi" | "eproc" | "pje" | "esaj" | "outro";
+  kind: "a1" | "a3_token" | "a3_card" | "cloud";
+  issuer: string | null;
+  valid_until: string | null;
+  checks: ("access" | "signer" | "validity" | "authenticator")[];
+  station_checked_at: string | null;
+}
+
 export interface FilingProfile {
+  certificates: ProfileCertificate[];
   lawyer: boolean;
   test_firm: boolean;
   can_decide: boolean;

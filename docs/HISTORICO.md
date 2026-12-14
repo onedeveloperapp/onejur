@@ -3774,3 +3774,14 @@ Testes: pgTAP `core/protocolo_no_passo.sql` (20), `core/passo_a_passo.sql` atual
   novo depois que uma pessoa mudou.
 
 Testes: pgTAP `lawsuits/registro.sql` (12) e as duas retenções novas em `protocolo.test.ts`.
+
+## F6, o inventário de certificados (0109), 2026-12-14
+
+- **Os certificados do advogado** (TB-077): em Configurações, Atuação, cada advogado diz, por sistema em que protocola,
+  o tipo do certificado (A1, A3 em token ou cartão, em nuvem), quem emitiu, até quando vale e o que já conferiu no
+  computador (entrar no sistema, o assinador, a validade e, no PJe, o PJeOffice), com o dia da conferência
+  (`filing.certificate_inventory`). Um certificado que vence em até 30 dias, ou já venceu, é dito a ele
+  (`filing.certificate_expiry`). Nada do certificado em si: nenhum arquivo, chave ou PIN, e o teste confere que a
+  tabela não tem coluna de credencial. As regras `stationChecks` e `certificateExpiry` em `@onejur/rules/protocolo`.
+
+Testes: pgTAP `lawsuits/certificados.sql` (8) e as regras em `protocolo.test.ts`.

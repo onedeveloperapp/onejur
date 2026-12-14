@@ -2277,6 +2277,16 @@ const CALLS: Record<string, Call> = {
     kind: "action",
     run: (d) => settle(fn(d, "tribunais.decidePath")({ path: randomUUID(), option: "aceitar" })),
   },
+  "tribunais.saveCertificate": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "tribunais.saveCertificate",
+        )({ system: "projudi", kind: "a3_token", issuer: "", validUntil: "", checks: [] }),
+      ),
+  },
   "tribunais.askDjenHistory": {
     kind: "action",
     run: (d) => settle(fn(d, "tribunais.askDjenHistory")({ lawsuit: randomUUID() })),
