@@ -622,7 +622,6 @@
   "notice.hearing_kind.conciliacao": "de conciliação",
   "notice.hearing_kind.instrucao": "de instrução e julgamento",
   "notice.hearing_kind.una": "de conciliação, instrução e julgamento",
-  "notice.hearing_kind.outra": "",
   "notice.hearing_where.presencial": "no fórum: {place}",
   "notice.hearing_where.presencial_unknown": "no fórum",
   "notice.hearing_where.video": "por vídeo, neste endereço: {link}",
