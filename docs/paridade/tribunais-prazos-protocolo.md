@@ -10,6 +10,7 @@ O domínio é tudo o que vem depois de a ação existir: a referência dos tribu
 
 - 2026-12-14, 0093: a referência semeada (TB-001, TB-003 a TB-008, TB-013, TB-014 como dado; TB-002, TB-009 e TB-010 em parte, sem os consoles de `/admin/tribunais`), as regras puras (TB-020a em parte: `signersForState`, sem o uso no plano da ação; TB-045 como está) e os adaptadores.
 - 2026-12-14, 0094: a captura do DJEN por inscrição (TB-023), a leitura única com a regra `leitura-publicacao-v1` (TB-024, TB-026 em parte: a audiência é lida e conferida, mas ainda não gravada; TB-027 em parte: sem a seção do link do cliente), TB-029, TB-031 e TB-032 (sem a vista "conferir", que a D28 tirou), os prazos (TB-036 a TB-039, TB-042 pela regra, TB-043, TB-046) e o prazo interno por ato (TB-041 sem o cartão em Regras).
+- 2026-12-14, 0095: as audiências (TB-049, TB-050, TB-052 a gravação pela pessoa, TB-056), os avisos ao cliente da audiência (TB-054, pelo motor de F4), o prazo do pagamento do acordo (TB-047) e as sessões de julgamento com o limite de sustentação (TB-057, sem a leitura da pauta); e o fuso de cada tribunal (TB-001).
 
 ## 1.1 Referência dos tribunais (dados da plataforma, escritos só pelo operador)
 

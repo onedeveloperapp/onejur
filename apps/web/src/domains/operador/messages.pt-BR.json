@@ -867,5 +867,6 @@
   "job.lawsuits.piece_facts_write": "Escrever os fatos da petição para o cliente",
   "job.lawsuits.djen_capture": "Ler o DJEN de uma inscrição na OAB",
   "job.lawsuits.publication_read": "Ler uma publicação do DJEN",
-  "job.lawsuits.deadline_count": "Contar um prazo"
+  "job.lawsuits.deadline_count": "Contar um prazo",
+  "job.lawsuits.session_limit": "Contar o limite de inscrição para sustentação oral"
 }

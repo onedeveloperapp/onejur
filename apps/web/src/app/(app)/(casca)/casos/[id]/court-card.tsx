@@ -2,18 +2,33 @@
 // new one written for a lawsuit in court; and the publications the DJEN brought of them, newest first, with what
 // OneJur read and the acts. A case with no lawsuit in court yet says what will come. Its own read: when it fails,
 // only this card says so.
-import { ClockIcon, NewspaperIcon } from "@phosphor-icons/react/ssr";
+import { ClockIcon, GavelIcon, NewspaperIcon } from "@phosphor-icons/react/ssr";
 import {
+  courtDay,
+  courtWeekday,
   readCaseCourt,
+  tribunaisHas as has,
   tribunaisRefusal as refusal,
   tribunaisWords as t,
+  type HearingRow,
+  type SessionRow,
+  type TribunaisKey,
 } from "../../../../../domains/tribunais/index.ts";
+import { Chip } from "../../../../../ui/chip.tsx";
 import type { Claims } from "../../../../../infra/db.ts";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { DeadlineItem, deadlineActsWords } from "../../prazos/deadline-item.tsx";
 import { PublicationItem, publicationActsWords } from "../../publicacoes/publication-item.tsx";
 import { DeadlineForm, type DeadlineFormWords } from "./deadline-form.tsx";
+import {
+  HearingActs,
+  HearingForm,
+  SessionForm,
+  SessionOral,
+  type HearingWords,
+  type SessionWords,
+} from "./hearing-acts.tsx";
 
 const FORM_ERRORS = [
   "not_allowed",
@@ -47,6 +62,236 @@ function formWords(): DeadlineFormWords {
   };
 }
 
+const HEARING_ERRORS = [
+  "not_allowed",
+  "not_in_visit",
+  "hearing_when",
+  "hearing_where",
+  "hearing_link",
+  "hearing_kind",
+  "hearing_zone",
+  "hearing_not_found",
+  "hearing_closed",
+  "hearing_not_yet",
+  "hearing_result",
+  "settlement_due",
+  "attendee_contact",
+  "attendee_one",
+  "cancel_reason",
+  "session_when",
+  "session_not_found",
+  "lawsuit_not_found",
+];
+
+const k = (key: string) => t(key as TribunaisKey);
+
+function hearingWords(): HearingWords {
+  return {
+    newHearing: k("hearing.new"),
+    lawsuit: k("court.lawsuit"),
+    edit: k("hearing.edit"),
+    kind: k("hearing.kind"),
+    kinds: {
+      conciliacao: k("hearing.kind.conciliacao"),
+      instrucao: k("hearing.kind.instrucao"),
+      una: k("hearing.kind.una"),
+      outra: k("hearing.kind.outra"),
+    },
+    day: k("hearing.day"),
+    time: k("hearing.time"),
+    mode: k("hearing.mode"),
+    modes: {
+      presencial: k("hearing.mode.presencial"),
+      videoconferencia: k("hearing.mode.videoconferencia"),
+      hibrida: k("hearing.mode.hibrida"),
+    },
+    place: k("hearing.place"),
+    link: k("hearing.link"),
+    save: k("hearing.save"),
+    saved: k("hearing.saved"),
+    who: k("hearing.who"),
+    whoTeam: k("hearing.who_team"),
+    whoList: k("hearing.who_list"),
+    whoNew: k("hearing.who_new"),
+    whoName: k("hearing.who_name"),
+    whoPhone: k("hearing.who_phone"),
+    whoSave: k("hearing.who_save"),
+    whoSaved: k("hearing.who_saved"),
+    result: k("hearing.result"),
+    results: {
+      acordo: k("hearing.result.acordo"),
+      sem_acordo: k("hearing.result.sem_acordo"),
+      instrucao: k("hearing.result.instrucao"),
+      sentenca: k("hearing.result.sentenca"),
+      outro: k("hearing.result.outro"),
+    },
+    resultNote: k("hearing.result_note"),
+    settlementValue: k("hearing.settlement_value"),
+    settlementDue: k("hearing.settlement_due"),
+    resultSave: k("hearing.result_save"),
+    resultSaved: k("hearing.result_saved"),
+    cancel: k("hearing.cancel"),
+    cancelReason: k("hearing.cancel_reason"),
+    cancelSave: k("hearing.cancel_save"),
+    cancelSaved: k("hearing.cancel_saved"),
+    working: k("acts.working"),
+    back: k("acts.back"),
+    failed: k("error.failed"),
+    errors: Object.fromEntries(HEARING_ERRORS.map((code) => [code, refusal(code)])),
+  };
+}
+
+function sessionWords(): SessionWords {
+  return {
+    registered: k("session.oral.registered"),
+    declined: k("session.oral.declined"),
+    registeredSaved: k("session.registered_saved"),
+    declinedSaved: k("session.declined_saved"),
+    newSession: k("session.new"),
+    kind: k("session.kind"),
+    kinds: { virtual: k("session.kind.virtual"), presencial: k("session.kind.presencial") },
+    day: k("session.day"),
+    hour: k("session.hour"),
+    pauta: k("session.pauta"),
+    save: k("session.save"),
+    saved: k("session.saved"),
+    working: k("acts.working"),
+    back: k("acts.back"),
+    failed: k("error.failed"),
+    errors: Object.fromEntries(HEARING_ERRORS.map((code) => [code, refusal(code)])),
+  };
+}
+
+const money = (cents: number) =>
+  new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
+
+function Hearing({
+  caseId,
+  h,
+  writes,
+  team,
+  contacts,
+  lawsuits,
+}: {
+  caseId: string;
+  h: HearingRow;
+  writes: boolean;
+  team: { id: string; name: string | null }[];
+  contacts: { id: string; name: string }[];
+  lawsuits: { id: string; label: string }[];
+}) {
+  const words = hearingWords();
+  const zone =
+    h.zone !== "America/Sao_Paulo"
+      ? ` ${k("hearing.zone").replace("{zone}", h.zone.split("/")[1]?.replace("_", " ") ?? "")}`
+      : "";
+  return (
+    <li className="border-grey-100 flex flex-col gap-2 border-b py-3 last:border-b-0">
+      <span className="flex flex-wrap items-center gap-2">
+        <Chip
+          tone={
+            h.status === "scheduled" ? (h.past ? "warning" : "primary") : h.status === "held" ? "success" : "neutral"
+          }
+        >
+          {t("hearing.at", { day: courtWeekday(h.day), time: h.time })}
+          {zone}
+        </Chip>
+        <span className="text-text-primary text-sm font-bold">{k(`hearing.kind.${h.kind}`)}</span>
+        <span className="text-text-secondary-dark text-sm">{k(`hearing.mode.${h.mode}`)}</span>
+      </span>
+      {h.place ? <span className="text-text-secondary-dark text-sm">{h.place}</span> : null}
+      {h.link ? (
+        <a className="text-primary text-sm font-semibold break-all" href={h.link} target="_blank" rel="noreferrer">
+          {h.link}
+        </a>
+      ) : null}
+      <span className="text-text-secondary-dark text-sm">
+        {h.attendee
+          ? h.attendee_alone
+            ? t("hearing.attendee_alone", { name: h.attendee })
+            : t("hearing.attendee", { name: h.attendee })
+          : k("hearing.attendee_none")}
+      </span>
+      {h.origin === "publication" ? (
+        <span className="text-text-muted text-xs">{k("hearing.from_publication")}</span>
+      ) : null}
+      {h.status === "held" && h.result ? (
+        <span className="text-text-primary text-sm font-semibold">
+          {k(`hearing.result.${h.result}`)}
+          {h.result === "acordo" && h.settlement_cents && h.settlement_due_on
+            ? ` · ${t("hearing.settlement", { value: money(h.settlement_cents), day: courtDay(h.settlement_due_on) })}`
+            : ""}
+        </span>
+      ) : null}
+      {h.result_note ? <p className="text-text-secondary-dark m-0 text-sm">{h.result_note}</p> : null}
+      {h.status === "cancelled" ? (
+        <span className="text-text-secondary-dark text-sm">
+          {t("hearing.cancelled", { reason: h.cancel_reason ?? "" })}
+        </span>
+      ) : null}
+      {writes && h.status === "scheduled" ? (
+        <>
+          <HearingActs caseId={caseId} hearing={h.id} past={h.past} team={team} contacts={contacts} words={words} />
+          {!h.past ? (
+            <HearingForm
+              caseId={caseId}
+              lawsuits={lawsuits}
+              hearing={{
+                lawsuit: h.lawsuit_id,
+                hearing: h.id,
+                kind: h.kind,
+                day: h.day,
+                time: h.time,
+                mode: h.mode,
+                place: h.place ?? "",
+                link: h.link ?? "",
+              }}
+              words={words}
+            />
+          ) : null}
+        </>
+      ) : null}
+    </li>
+  );
+}
+
+function Session({ caseId, s, writes }: { caseId: string; s: SessionRow; writes: boolean }) {
+  const failure = s.limit_failure
+    ? has(`session.limit_failure.${s.limit_failure}`)
+      ? k(`session.limit_failure.${s.limit_failure}`)
+      : k("session.limit_failure.other")
+    : null;
+  return (
+    <li className="border-grey-100 flex flex-col gap-2 border-b py-3 last:border-b-0">
+      <span className="flex flex-wrap items-center gap-2">
+        <Chip tone="info">
+          {courtWeekday(s.session_on)}
+          {s.session_hour ? ` · ${s.session_hour}` : ""}
+        </Chip>
+        <span className="text-text-primary text-sm font-bold">{k(`session.kind.${s.session_kind}`)}</span>
+        {s.oral !== "pending" ? <Chip tone="success">{k(`session.oral.${s.oral}`)}</Chip> : null}
+      </span>
+      {s.limit_on ? (
+        <span
+          className={
+            s.oral === "pending" ? "text-text-primary text-sm font-semibold" : "text-text-secondary-dark text-sm"
+          }
+        >
+          {s.limit_hour
+            ? t("session.limit_hour", { day: courtDay(s.limit_on), hour: s.limit_hour })
+            : t("session.limit", { day: courtDay(s.limit_on) })}
+          {s.limit_basis ? ` · ${s.limit_basis}` : ""}
+        </span>
+      ) : failure ? (
+        <span className="text-text-primary text-sm">{failure}</span>
+      ) : (
+        <span className="text-text-secondary-dark text-sm">{k("session.limit_counting")}</span>
+      )}
+      {writes && s.oral === "pending" ? <SessionOral caseId={caseId} session={s.id} words={sessionWords()} /> : null}
+    </li>
+  );
+}
+
 function cnjOf(cnj: string): string {
   return `${cnj.slice(0, 7)}-${cnj.slice(7, 9)}.${cnj.slice(9, 13)}.${cnj.slice(13, 14)}.${cnj.slice(14, 16)}.${cnj.slice(16)}`;
 }
@@ -58,7 +303,8 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
   if (court === undefined) return <CardFailed what={t("court.title")} />;
   if (court === null) return null;
   const writes = court.can_triage;
-  const nothing = court.publications.length === 0 && court.deadlines.length === 0;
+  const nothing = court.publications.length === 0 && court.deadlines.length === 0 && court.hearings.length === 0;
+  const lawsuitOptions = court.lawsuits.map((l) => ({ id: l.id, label: `${l.court} · ${cnjOf(l.cnj)}` }));
   return (
     <Card id="prazos">
       <CardTitle icon={<ClockIcon size={22} aria-hidden />} hint={t("court.hint")}>
@@ -86,12 +332,48 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
             </ul>
           ) : null}
           {writes && court.lawsuits.length > 0 ? (
-            <DeadlineForm
-              caseId={caseId}
-              lawsuits={court.lawsuits.map((l) => ({ id: l.id, label: `${l.court} · ${cnjOf(l.cnj)}` }))}
-              acts={court.acts}
-              words={formWords()}
-            />
+            <DeadlineForm caseId={caseId} lawsuits={lawsuitOptions} acts={court.acts} words={formWords()} />
+          ) : null}
+        </section>
+      ) : null}
+      {court.hearings.length > 0 || (writes && court.lawsuits.length > 0) ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-text-primary m-0 flex items-center gap-2 text-base font-bold">
+            <GavelIcon size={18} aria-hidden />
+            {k("court.hearings")}
+          </h3>
+          {court.hearings.length > 0 ? (
+            <ul className="flex flex-col">
+              {court.hearings.map((h) => (
+                <Hearing
+                  key={h.id}
+                  caseId={caseId}
+                  h={h}
+                  writes={writes}
+                  team={court.team}
+                  contacts={court.contacts}
+                  lawsuits={lawsuitOptions}
+                />
+              ))}
+            </ul>
+          ) : null}
+          {writes && court.lawsuits.length > 0 ? (
+            <HearingForm caseId={caseId} lawsuits={lawsuitOptions} hearing={null} words={hearingWords()} />
+          ) : null}
+        </section>
+      ) : null}
+      {court.sessions.length > 0 || (writes && court.lawsuits.length > 0) ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-text-primary m-0 text-base font-bold">{k("court.sessions")}</h3>
+          {court.sessions.length > 0 ? (
+            <ul className="flex flex-col">
+              {court.sessions.map((s) => (
+                <Session key={s.id} caseId={caseId} s={s} writes={writes} />
+              ))}
+            </ul>
+          ) : null}
+          {writes && court.lawsuits[0] ? (
+            <SessionForm caseId={caseId} lawsuit={court.lawsuits[0].id} words={sessionWords()} />
           ) : null}
         </section>
       ) : null}

@@ -61,3 +61,11 @@ insert into ref.courts (acronym, name, justice, uf, ufs, cnj_segment, cnj_code) 
   ('TRF6', 'Tribunal Regional Federal da 6ª Região', 'federal', null, array['MG']::text[], '4', '06')
 on conflict (acronym) do update set name = excluded.name, justice = excluded.justice, uf = excluded.uf,
   ufs = excluded.ufs, cnj_segment = excluded.cnj_segment, cnj_code = excluded.cnj_code;
+
+-- The zone each court says its hours in (parity TB-001): Brasília unless the court's state keeps another.
+update ref.courts set zone = case acronym
+  when 'TJAC' then 'America/Rio_Branco' when 'TJAM' then 'America/Manaus' when 'TJMT' then 'America/Cuiaba'
+  when 'TJMS' then 'America/Campo_Grande' when 'TJRO' then 'America/Porto_Velho' when 'TJRR' then 'America/Boa_Vista'
+  when 'TRT11' then 'America/Manaus' when 'TRT14' then 'America/Porto_Velho' when 'TRT23' then 'America/Cuiaba'
+  when 'TRT24' then 'America/Campo_Grande' else zone end
+where acronym in ('TJAC', 'TJAM', 'TJMT', 'TJMS', 'TJRO', 'TJRR', 'TRT11', 'TRT14', 'TRT23', 'TRT24');

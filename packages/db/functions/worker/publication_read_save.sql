@@ -37,6 +37,7 @@ begin
   if p.category is not null then
     -- A person triaged it before the reading ended: what follows their triage reads it now.
     perform private.publication_deadline_from_reading(p.id);
+    perform private.publication_hearing_from_reading(p.id);
     return 'read';
   end if;
   perform private.attention_open('lawsuits.publication_triage', p.org_id, 'publication', p.id::text, p.case_id);

@@ -37,6 +37,7 @@ export interface PublicationRow {
     code: string | null;
   } | null;
   deadline_settled: boolean;
+  has_hearing: boolean;
   deadlines: { id: string; title: string; status: DeadlineStatus; day: string | null }[];
 }
 
@@ -119,8 +120,52 @@ export interface DeadlineAct {
   kinds: string[];
 }
 
+export interface HearingRow {
+  id: string;
+  lawsuit_id: string;
+  kind: "conciliacao" | "instrucao" | "una" | "outra";
+  starts_at: string;
+  zone: string;
+  day: string;
+  time: string;
+  mode: "presencial" | "videoconferencia" | "hibrida";
+  place: string | null;
+  link: string | null;
+  origin: "publication" | "person";
+  status: "scheduled" | "held" | "cancelled";
+  past: boolean;
+  attendee_alone: boolean;
+  attendee: string | null;
+  attendee_user: string | null;
+  attendee_contact: string | null;
+  result: "acordo" | "sem_acordo" | "instrucao" | "sentenca" | "outro" | null;
+  result_note: string | null;
+  settlement_cents: number | null;
+  settlement_due_on: string | null;
+  cancel_reason: string | null;
+}
+
+export interface SessionRow {
+  id: string;
+  body: string;
+  session_kind: "virtual" | "presencial";
+  session_on: string;
+  session_hour: string | null;
+  pauta_on: string | null;
+  limit_on: string | null;
+  limit_hour: string | null;
+  limit_basis: string | null;
+  limit_failure: string | null;
+  oral: "pending" | "registered" | "declined";
+  origin: "publication" | "person";
+}
+
 export interface CaseCourt {
   today: string;
+  hearings: HearingRow[];
+  sessions: SessionRow[];
+  team: { id: string; name: string | null }[];
+  contacts: { id: string; name: string }[];
   lawsuits: { id: string; cnj: string; court: string; kind: string | null }[];
   publications: PublicationRow[];
   deadlines: DeadlineRow[];

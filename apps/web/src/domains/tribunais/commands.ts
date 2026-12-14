@@ -81,3 +81,89 @@ export const recountDeadline = action(
     return { deadline: input.deadline };
   },
 );
+
+export const saveHearing = action(
+  z.object({
+    lawsuit: z.uuid(),
+    hearing: z.uuid().nullable(),
+    kind: z.enum(["conciliacao", "instrucao", "una", "outra"]),
+    day: z.iso.date(),
+    time: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/u),
+    mode: z.enum(["presencial", "videoconferencia", "hibrida"]),
+    place: text(300),
+    link: text(500),
+  }),
+  async (input, { tx }) => {
+    const payload = {
+      kind: input.kind,
+      day: input.day,
+      time: input.time,
+      mode: input.mode,
+      place: input.place,
+      link: input.link,
+    };
+    const [row] = await tx<{ id: string }[]>`
+      select api.hearing_save(${input.lawsuit}::uuid, ${input.hearing}::uuid, ${tx.json(payload)}::jsonb) as id`;
+    return { id: row?.id ?? "" };
+  },
+);
+
+export const setHearingAttendee = action(
+  z.object({
+    hearing: z.uuid(),
+    user: z.uuid().nullable(),
+    contact: z.uuid().nullable(),
+    name: text(120),
+    phone: text(30),
+  }),
+  async (input, { tx }) => {
+    const fresh = input.name ? { name: input.name, phone: input.phone } : null;
+    await tx`select api.hearing_attendee(${input.hearing}::uuid, ${input.user}::uuid, ${input.contact}::uuid,
+      ${fresh === null ? null : tx.json(fresh)}::jsonb)`;
+    return { hearing: input.hearing };
+  },
+);
+
+export const saveHearingResult = action(
+  z.object({
+    hearing: z.uuid(),
+    result: z.enum(["acordo", "sem_acordo", "instrucao", "sentenca", "outro", "cancelada"]),
+    note: text(2000),
+    settlementCents: z.number().int().positive().nullable(),
+    settlementDueOn: z.iso.date().nullable(),
+  }),
+  async (input, { tx }) => {
+    const payload = {
+      result: input.result,
+      note: input.note,
+      settlement_cents: input.settlementCents,
+      settlement_due_on: input.settlementDueOn,
+    };
+    await tx`select api.hearing_result(${input.hearing}::uuid, ${tx.json(payload)}::jsonb)`;
+    return { hearing: input.hearing, result: input.result };
+  },
+);
+
+export const saveSession = action(
+  z.object({
+    lawsuit: z.uuid(),
+    sessionKind: z.enum(["virtual", "presencial"]),
+    day: z.iso.date(),
+    hour: text(5),
+    pautaOn: z.iso.date().nullable(),
+  }),
+  async (input, { tx }) => {
+    const payload = { session_kind: input.sessionKind, day: input.day, hour: input.hour, pauta_on: input.pautaOn };
+    const [row] = await tx<{ id: string }[]>`
+      select api.session_save(${input.lawsuit}::uuid, ${tx.json(payload)}::jsonb) as id`;
+    return { id: row?.id ?? "" };
+  },
+);
+
+export const setSessionOral = action(
+  z.object({ session: z.uuid(), oral: z.enum(["registered", "declined", "pending", "withdrawn"]) }),
+  async (input, { tx }) => {
+    await tx`select api.session_oral(${input.session}::uuid, ${input.oral})`;
+    return { session: input.session, oral: input.oral };
+  },
+);

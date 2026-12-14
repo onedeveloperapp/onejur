@@ -32,6 +32,9 @@ export function publicationActsWords(): ActsWords {
     noDeadline: t("publication.no_deadline"),
     noDeadlineReason: t("publication.no_deadline_reason"),
     noDeadlineSaved: t("publication.no_deadline_saved"),
+    settled: t("publication.settled"),
+    settledReason: t("publication.settled_reason"),
+    settledSaved: t("publication.settled_saved"),
     working: t("acts.working"),
     cancel: t("acts.back"),
     failed: t("error.failed"),
@@ -62,15 +65,10 @@ export function PublicationItem({
   const notTaken =
     p.deadline_read && !accepted && p.deadline_read.code ? word(`refused.${p.deadline_read.code}`) : null;
   const action = p.action ? word(`action.${p.action}`) : null;
-  const noDeadline =
-    canTriage &&
-    p.category === "prazo" &&
-    p.lawsuit_id !== null &&
-    p.active &&
-    !p.deadline_settled &&
-    p.deadlines.length === 0 &&
-    p.read_status !== "waiting" &&
-    p.read_status !== "reading";
+  const read = p.read_status !== "waiting" && p.read_status !== "reading";
+  const open = canTriage && p.lawsuit_id !== null && p.active && !p.deadline_settled && read;
+  const noDeadline = open && p.category === "prazo" && p.deadlines.length === 0;
+  const noHearing = open && p.category === "audiencia" && !p.has_hearing;
   return (
     <li className="border-grey-100 flex flex-col gap-3 border-b py-4 last:border-b-0">
       <span className="flex flex-wrap items-center gap-2">
@@ -163,12 +161,13 @@ export function PublicationItem({
           triage={p.category === null && p.read_status !== "waiting" && p.read_status !== "reading"}
           ack={p.ack_owed}
           noDeadline={noDeadline}
+          noHearing={noHearing}
           words={words}
         />
       ) : null}
-      {noDeadline && p.case_id ? (
+      {(noDeadline || noHearing) && p.case_id ? (
         <Link className="text-primary text-sm font-semibold" href={`/casos/${p.case_id}#prazos`}>
-          {t("publication.count_deadline")}
+          {noHearing ? t("publication.register_hearing") : t("publication.count_deadline")}
         </Link>
       ) : null}
     </li>

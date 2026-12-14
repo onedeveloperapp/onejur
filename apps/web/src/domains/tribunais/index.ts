@@ -6,6 +6,11 @@ export {
   readDjenNow,
   recountDeadline,
   saveDeadline,
+  saveHearing,
+  saveHearingResult,
+  saveSession,
+  setHearingAttendee,
+  setSessionOral,
   settlePublicationDeadline,
   triagePublication,
 } from "./commands.ts";
@@ -21,9 +26,11 @@ export {
   type DjenReading,
   type FirmDeadlines,
   type FirmPublications,
+  type HearingRow,
   type PublicationCategory,
   type PublicationRow,
   type PublicationView,
+  type SessionRow,
 } from "./queries.ts";
 export {
   has as tribunaisHas,

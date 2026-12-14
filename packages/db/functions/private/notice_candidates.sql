@@ -1,7 +1,7 @@
 -- The process notices a case owes its people, from the case's own record (parity AT-058; D55): a refused document asked
 -- again at once and, if still refused, again after the days of the setting; every document received, with what comes
 -- next; the questions of the client's account still unanswered, once per round; and the facts of the petition to
--- check, once ready and a day later. One per person, kind and occurrence, and one phone once per family (the first by
+-- check, once ready and a day later; a hearing marked or changed, the day before it, and what it gave. One per person, kind and occurrence, and one phone once per family (the first by
 -- position); what was already reserved is owed no more. due_at says when
 -- each is due; a closed or refused case owes nothing.
 create or replace function private.notice_candidates(p_case uuid)
@@ -56,6 +56,23 @@ as $$
     join lawsuits.piece_facts f on f.case_id = c.id
     cross join (values ('notice.piece_facts'), ('notice.piece_facts_again')) k (kind)
     where f.status = 'ready' and f.ready_at is not null
+    union all
+    -- A hearing (TB-049, TB-054): told when it is marked or changed and again the day before, while it is still ahead;
+    -- what it gave told minutes after a person said it, so a correction arrives first, never the settlement's value.
+    select k.kind, h.id::text || ':' || floor(extract(epoch from h.starts_at))::bigint, null::uuid,
+           case when k.kind = 'notice.hearing_soon' then h.starts_at - interval '1 day' else h.updated_at end,
+           jsonb_build_object('kind', h.kind, 'mode', h.mode,
+             'day', to_char(h.starts_at at time zone h.zone, 'DD/MM/YYYY'),
+             'time', to_char(h.starts_at at time zone h.zone, 'HH24:MI'), 'place', h.place, 'link', h.link)
+    from c
+    join lawsuits.hearings h on h.case_id = c.id and h.status = 'scheduled' and h.starts_at > now()
+    cross join (values ('notice.hearing'), ('notice.hearing_soon')) k (kind)
+    union all
+    select 'notice.hearing_outcome', h.id::text, null::uuid, h.reported_at + interval '10 minutes',
+           jsonb_build_object('result', h.result,
+             'due', case when h.result = 'acordo' then to_char(h.settlement_due_on, 'DD/MM/YYYY') end)
+    from c
+    join lawsuits.hearings h on h.case_id = c.id and h.status = 'held' and h.reported_at > now() - interval '7 days'
   ),
   owed as (
     select distinct on (f.kind, f.occurrence, coalesce(r.wa_id, r.person_id::text))

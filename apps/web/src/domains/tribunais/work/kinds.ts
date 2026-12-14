@@ -43,4 +43,16 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [10, 60, 300],
   },
+  {
+    // The limit to register for oral argument at a session of judgment (parity TB-057; sustentacao-v2), counted by the
+    // court's rule over its calendar, never after the true one. Enqueued when a session is read or written (E); the
+    // hourly net asks again every session with no limit and no failure. Keyed by the session.
+    kind: "lawsuits.session_limit",
+    lane: "core",
+    trigger: "E",
+    reconciler: "worker.reconcile_session_limit",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [10, 60, 300],
+  },
 ];

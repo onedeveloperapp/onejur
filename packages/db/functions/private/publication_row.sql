@@ -20,6 +20,7 @@ as $$
     'deadline_read', case when r.deadline is not null then jsonb_build_object(
       'accepted', r.deadline -> 'accepted', 'code', r.deadline ->> 'code') end,
     'deadline_settled', p.deadline_settled_at is not null,
+    'has_hearing', exists (select 1 from lawsuits.hearings h where h.publication_id = p.id),
     'deadlines', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'title', d.title, 'status', d.status,
                                                                'day', coalesce(d.confirmed_on, d.due_on)))
                            from lawsuits.deadlines d where d.publication_id = p.id and d.status <> 'cancelled'), '[]'))

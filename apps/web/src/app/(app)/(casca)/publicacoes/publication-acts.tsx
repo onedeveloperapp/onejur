@@ -19,6 +19,9 @@ export interface ActsWords {
   ack: string;
   acked: string;
   noDeadline: string;
+  settled: string;
+  settledReason: string;
+  settledSaved: string;
   noDeadlineReason: string;
   noDeadlineSaved: string;
   working: string;
@@ -35,6 +38,7 @@ export function PublicationActs({
   triage,
   ack,
   noDeadline,
+  noHearing = false,
   words,
 }: {
   publication: string;
@@ -42,6 +46,7 @@ export function PublicationActs({
   triage: boolean;
   ack: boolean;
   noDeadline: boolean;
+  noHearing?: boolean;
   words: ActsWords;
 }) {
   const router = useRouter();
@@ -61,6 +66,10 @@ export function PublicationActs({
     after();
     start(() => router.refresh());
   };
+  const settle = noDeadline || noHearing;
+  const label = noHearing ? words.settled : words.noDeadline;
+  const reasonLabel = noHearing ? words.settledReason : words.noDeadlineReason;
+  const savedWords = noHearing ? words.settledSaved : words.noDeadlineSaved;
   const order = suggested ? [suggested, ...ORDER.filter((c) => c !== suggested)] : ORDER;
   return (
     <div className="flex flex-col gap-3">
@@ -115,18 +124,18 @@ export function PublicationActs({
           {words.acked}
         </p>
       ) : null}
-      {noDeadline && !asking ? (
+      {settle && !asking ? (
         <span>
           <Button size="sm" variant="text" disabled={busy} onClick={() => setAsking(true)}>
-            {words.noDeadline}
+            {label}
           </Button>
         </span>
       ) : null}
-      {noDeadline && asking ? (
+      {settle && asking ? (
         <div className="flex flex-col gap-2">
           <Field
             name={`sem-prazo-${publication}`}
-            label={words.noDeadlineReason}
+            label={reasonLabel}
             value={why}
             maxLength={300}
             onChange={(event) => setWhy(event.target.value)}
@@ -140,12 +149,12 @@ export function PublicationActs({
                   () => noDeadlineAction(publication, why),
                   () => {
                     setAsking(false);
-                    setSaid(words.noDeadlineSaved);
+                    setSaid(savedWords);
                   },
                 )
               }
             >
-              {busy ? words.working : words.noDeadline}
+              {busy ? words.working : label}
             </Button>
             <Button size="sm" variant="text" disabled={busy} onClick={() => setAsking(false)}>
               {words.cancel}

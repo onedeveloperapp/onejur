@@ -1,5 +1,5 @@
--- A publication of a deadline that opened none is settled by a person (parity TB-043): linked to a deadline of its
--- lawsuit already kept, or said to need none, with why.
+-- A publication of a deadline (or of a hearing) that opened none is settled by a person (parity TB-043, TB-056): linked
+-- to a deadline of its lawsuit already kept, or said to need none ("Já está resolvida"), with why.
 create or replace function api.publication_settle_deadline(p_publication uuid, p_deadline uuid, p_reason text)
 returns void
 language plpgsql volatile security definer set search_path = ''
@@ -25,6 +25,7 @@ begin
   end if;
   update lawsuits.publications set deadline_settled_at = now(), deadline_settled_by = auth.uid() where id = p.id;
   perform private.attention_close('lawsuits.publication_no_deadline', firm, 'publication', p.id::text);
+  perform private.attention_close('lawsuits.publication_no_hearing', firm, 'publication', p.id::text);
   perform private.record_audit('lawsuits.publication_deadline_settled', firm, 'publication', p.id::text,
     jsonb_build_object('linked', p_deadline is not null));
 end

@@ -2,9 +2,20 @@
 
 // The acts on a deadline (parity TB-037, TB-038, TB-039, TB-046): confirmed on the rule's day or another with why,
 // done, opened again or cancelled with why, counted again (with the day of the intimation in the court's own system),
-// or written for a lawsuit. Through the courts' commands, which the database checks again.
+// or written for a lawsuit; a hearing registered, who goes and what it gave; a session of judgment and the word on oral
+// argument. Through the courts' commands, which the database checks again.
 import { revalidatePath } from "next/cache";
-import { closeDeadline, confirmDeadline, recountDeadline, saveDeadline } from "../../../../domains/tribunais/index.ts";
+import {
+  closeDeadline,
+  confirmDeadline,
+  recountDeadline,
+  saveDeadline,
+  saveHearing,
+  saveHearingResult,
+  saveSession,
+  setHearingAttendee,
+  setSessionOral,
+} from "../../../../domains/tribunais/index.ts";
 
 export type Outcome = { code: string | null };
 
@@ -49,4 +60,67 @@ export async function saveDeadlineAction(caseId: string, input: NewDeadline): Pr
     revalidatePath(`/casos/${caseId}`);
   }
   return { code: r.ok ? null : r.code };
+}
+
+const onCase = (caseId: string, ok: boolean, code: string | null): Outcome => {
+  if (ok) {
+    revalidatePath("/prazos");
+    revalidatePath(`/casos/${caseId}`);
+  }
+  return { code: ok ? null : (code ?? "failed") };
+};
+
+export interface HearingInput {
+  lawsuit: string;
+  hearing: string | null;
+  kind: "conciliacao" | "instrucao" | "una" | "outra";
+  day: string;
+  time: string;
+  mode: "presencial" | "videoconferencia" | "hibrida";
+  place: string;
+  link: string;
+}
+
+export async function saveHearingAction(caseId: string, input: HearingInput): Promise<Outcome> {
+  const r = await saveHearing(input);
+  return onCase(caseId, r.ok, r.ok ? null : r.code);
+}
+
+export async function attendeeAction(
+  caseId: string,
+  input: { hearing: string; user: string | null; contact: string | null; name: string; phone: string },
+): Promise<Outcome> {
+  const r = await setHearingAttendee(input);
+  return onCase(caseId, r.ok, r.ok ? null : r.code);
+}
+
+export async function hearingResultAction(
+  caseId: string,
+  input: {
+    hearing: string;
+    result: "acordo" | "sem_acordo" | "instrucao" | "sentenca" | "outro" | "cancelada";
+    note: string;
+    settlementCents: number | null;
+    settlementDueOn: string | null;
+  },
+): Promise<Outcome> {
+  const r = await saveHearingResult(input);
+  return onCase(caseId, r.ok, r.ok ? null : r.code);
+}
+
+export async function saveSessionAction(
+  caseId: string,
+  input: { lawsuit: string; sessionKind: "virtual" | "presencial"; day: string; hour: string; pautaOn: string | null },
+): Promise<Outcome> {
+  const r = await saveSession(input);
+  return onCase(caseId, r.ok, r.ok ? null : r.code);
+}
+
+export async function sessionOralAction(
+  caseId: string,
+  session: string,
+  oral: "registered" | "declined" | "pending" | "withdrawn",
+): Promise<Outcome> {
+  const r = await setSessionOral({ session, oral });
+  return onCase(caseId, r.ok, r.ok ? null : r.code);
 }

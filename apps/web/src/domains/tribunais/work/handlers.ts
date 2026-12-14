@@ -3,9 +3,11 @@ import type { Handler } from "../../../infra/worker/types.ts";
 import { captureHandler } from "./capture.ts";
 import { countHandler } from "./counting.ts";
 import { readHandler } from "./reading.ts";
+import { sessionLimitHandler } from "./sessions.ts";
 
 export const handlers: Record<string, Handler> = {
   "lawsuits.djen_capture": captureHandler,
   "lawsuits.publication_read": readHandler,
   "lawsuits.deadline_count": countHandler,
+  "lawsuits.session_limit": sessionLimitHandler,
 };

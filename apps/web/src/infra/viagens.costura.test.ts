@@ -2079,6 +2079,77 @@ const CALLS: Record<string, Call> = {
     kind: "action",
     run: (d) => settle(fn(d, "tribunais.recountDeadline")({ deadline: randomUUID(), portalOn: null })),
   },
+  "tribunais.saveHearing": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "tribunais.saveHearing",
+        )({
+          lawsuit: randomUUID(),
+          hearing: null,
+          kind: "conciliacao",
+          day: "2099-03-10",
+          time: "14:00",
+          mode: "presencial",
+          place: "Fórum",
+          link: "",
+        }),
+      ),
+  },
+  "tribunais.setHearingAttendee": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "tribunais.setHearingAttendee",
+        )({
+          hearing: randomUUID(),
+          user: null,
+          contact: null,
+          name: "Paulo Audiencista",
+          phone: "62988887777",
+        }),
+      ),
+  },
+  "tribunais.saveHearingResult": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "tribunais.saveHearingResult",
+        )({
+          hearing: randomUUID(),
+          result: "sem_acordo",
+          note: "",
+          settlementCents: null,
+          settlementDueOn: null,
+        }),
+      ),
+  },
+  "tribunais.saveSession": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "tribunais.saveSession",
+        )({
+          lawsuit: randomUUID(),
+          sessionKind: "virtual",
+          day: "2099-04-20",
+          hour: "",
+          pautaOn: null,
+        }),
+      ),
+  },
+  "tribunais.setSessionOral": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.setSessionOral")({ session: randomUUID(), oral: "registered" })),
+  },
   "tribunais.tribunaisWords": none("tribunais.tribunaisWords", "publications.title"),
   "tribunais.tribunaisHas": none("tribunais.tribunaisHas", "category.prazo"),
   "tribunais.tribunaisRefusal": none("tribunais.tribunaisRefusal", "not_allowed"),

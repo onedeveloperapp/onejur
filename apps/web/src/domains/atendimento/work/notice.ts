@@ -63,6 +63,35 @@ export function noticeBody(firm: string, item: NoticeItem): string | null {
     case "notice.piece_facts_again":
       body = t("notice.piece_facts_again");
       break;
+    case "notice.hearing":
+    case "notice.hearing_soon": {
+      const kindKey = `notice.hearing_kind.${text(item.params.kind)}`;
+      const kind = has(kindKey) ? t(kindKey as AtendimentoKey) : "";
+      const video = text(item.params.mode) !== "presencial";
+      const where = video
+        ? text(item.params.link)
+          ? t("notice.hearing_where.video", { link: text(item.params.link) })
+          : t("notice.hearing_where.video_unknown")
+        : text(item.params.place)
+          ? t("notice.hearing_where.presencial", { place: text(item.params.place) })
+          : t("notice.hearing_where.presencial_unknown");
+      body = t(item.kind as AtendimentoKey, {
+        kind,
+        day: text(item.params.day),
+        time: text(item.params.time),
+        where,
+      }).replace(/\s{2,}/gu, " ");
+      break;
+    }
+    case "notice.hearing_outcome": {
+      const result = text(item.params.result);
+      const key =
+        result === "acordo" && !text(item.params.due)
+          ? "notice.hearing_outcome.acordo_no_day"
+          : `notice.hearing_outcome.${result}`;
+      body = has(key) ? t(key as AtendimentoKey, { due: text(item.params.due) }) : t("notice.hearing_outcome.outro");
+      break;
+    }
     default:
       return null;
   }

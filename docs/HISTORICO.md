@@ -3467,3 +3467,23 @@ Testes: pgTAP `lawsuits/referencia.sql` (9), as regras (231), os contratos (111,
 
 Testes: pgTAP `lawsuits/publicacoes_e_prazos.sql` (25), a costura `tribunais.costura.test.ts` (do dublê do DJEN ao prazo
 confirmado pelo OneJur) e as portas.
+
+## F6, as audiências e as sessões de julgamento (0095), 2026-12-14
+
+- **Audiências** (TB-049, TB-050, TB-052, TB-056): a audiência que uma publicação marca é registrada no fuso do tribunal
+  (`ref.courts.zone`) onde o escritório deixa (`publication_hearing`), com o advogado do processo indo como escolha do
+  OneJur; uma pessoa registra, muda, escolhe quem vai (alguém do escritório, da lista de quem vai sem conta, ou outra
+  pessoa, que entra na lista) e diz o que a audiência deu, só depois dela; o acordo com dia de pagamento vira prazo do
+  ato `pagamento_acordo`. Uma publicação de audiência sem audiência espera alguém registrá-la ou dizer que já está
+  resolvida. A audiência sem resultado chama duas horas depois do início.
+- **Avisos ao cliente** (TB-054, pronto 6): pelo motor dos avisos do processo (D55), a audiência marcada ou mudada, o
+  lembrete na véspera e o resultado, dez minutos depois de uma pessoa dizê-lo, nunca com o valor do acordo.
+- **Sessões de julgamento** (TB-057): registradas por uma pessoa (a leitura da pauta pelo OneJur vem com o resultado),
+  com o limite de inscrição para sustentação oral contado por `sustentacao-v2` sobre o calendário do tribunal
+  (`lawsuits.session_limit`), e a linha que espera "Inscrição feita" ou "Sem sustentação oral".
+- **Telas**: as audiências e as sessões no cartão "Publicações e prazos" do caso.
+
+Falta de TB-055: a agenda Google, que espera o projeto Google publicado (TB-A08); e o guia da audiência (TB-051) e o
+pedido do resultado pelo WhatsApp (TB-053), que esperam os modelos da Meta.
+
+Testes: pgTAP `lawsuits/audiencias.sql` (18) e a suíte inteira (2.905).

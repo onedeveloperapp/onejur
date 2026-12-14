@@ -1,4 +1,5 @@
--- What a case has of the court (parity TB-032, TB-046): its publications, newest first, and its deadlines, open ones by
+-- What a case has of the court (parity TB-032, TB-046, TB-049, TB-057): its publications, newest first; its deadlines,
+-- its hearings (with who of the team or of the firm's list may go) and its sessions of judgment; open deadlines by
 -- their day, with the lawsuits in court a deadline may be written for and the acts it may be of. Null for a case the reader cannot see.
 create or replace function api.case_court(p_case uuid) returns jsonb
 language plpgsql stable security definer set search_path = ''
@@ -23,6 +24,31 @@ begin
                                                      coalesce(d.confirmed_on, d.due_on) nulls last)
                            from lawsuits.deadlines d where d.org_id = firm and d.case_id = p_case
                              and d.status <> 'cancelled'), '[]'::jsonb),
+    'hearings', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', h.id, 'lawsuit_id', h.lawsuit_id, 'kind', h.kind, 'starts_at', h.starts_at, 'zone', h.zone,
+        'day', to_char(h.starts_at at time zone h.zone, 'YYYY-MM-DD'), 'time', to_char(h.starts_at at time zone h.zone, 'HH24:MI'),
+        'mode', h.mode, 'place', h.place, 'link', h.link, 'origin', h.origin, 'status', h.status,
+        'past', h.starts_at < now(), 'attendee_alone', h.attendee_alone,
+        'attendee', coalesce((select p.display_name from core.profiles p where p.id = h.attendee_user),
+                             (select c.name from lawsuits.hearing_contacts c where c.id = h.attendee_contact)),
+        'attendee_user', h.attendee_user, 'attendee_contact', h.attendee_contact,
+        'result', h.result, 'result_note', h.result_note, 'settlement_cents', h.settlement_cents,
+        'settlement_due_on', h.settlement_due_on, 'cancel_reason', h.cancel_reason)
+        order by h.status <> 'scheduled', h.starts_at)
+      from lawsuits.hearings h where h.org_id = firm and h.case_id = p_case), '[]'::jsonb),
+    'sessions', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', s.id, 'body', s.body, 'session_kind', s.session_kind, 'session_on', s.session_on,
+        'session_hour', s.session_hour, 'pauta_on', s.pauta_on, 'limit_on', s.limit_on, 'limit_hour', s.limit_hour,
+        'limit_basis', s.limit_rule ->> 'basis', 'limit_failure', s.limit_failure, 'oral', s.oral, 'origin', s.origin)
+        order by s.session_on)
+      from lawsuits.judgment_sessions s where s.org_id = firm and s.case_id = p_case and s.status = 'scheduled'),
+      '[]'::jsonb),
+    'team', coalesce((select jsonb_agg(jsonb_build_object('id', m.user_id, 'name', p.display_name)
+                                       order by p.display_name)
+                      from core.memberships m join core.profiles p on p.id = m.user_id
+                      where m.org_id = firm and m.firm_function in ('socio', 'advogado')), '[]'::jsonb),
+    'contacts', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name) order by c.name)
+                          from lawsuits.hearing_contacts c where c.org_id = firm), '[]'::jsonb),
     'acts', coalesce((select jsonb_agg(jsonb_build_object('slug', a.slug, 'name', a.name, 'days', a.days,
                                                           'counting', a.counting, 'kinds', to_jsonb(a.proceeding_kinds))
                                        order by a.position)
