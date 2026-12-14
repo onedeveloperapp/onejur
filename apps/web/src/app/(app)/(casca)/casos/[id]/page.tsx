@@ -43,6 +43,7 @@ import { AccountCard } from "./account-card.tsx";
 import { DocumentsCard } from "./documents-card.tsx";
 import { PapersCard } from "./papers-card.tsx";
 import { LinkCard } from "./link-card.tsx";
+import { CourtCard } from "./court-card.tsx";
 import { LawsuitsCard } from "./lawsuits-card.tsx";
 import { MeetingsCard } from "./meetings-card.tsx";
 import { PiecesCard } from "./pieces-card.tsx";
@@ -420,6 +421,7 @@ export default async function CasePage({
       />
       <LawsuitsCard caseId={top.id} claims={claims} />
       <PiecesCard caseId={top.id} claims={claims} />
+      <CourtCard caseId={top.id} claims={claims} />
       <MeetingsCard caseId={top.id} claims={claims} />
       <NoticesCard caseId={top.id} claims={claims} />
       <div className="grid gap-6 lg:grid-cols-2">

@@ -7,8 +7,10 @@ import {
   BooksIcon,
   BriefcaseIcon,
   ChatsCircleIcon,
+  ClockIcon,
   GearIcon,
   HouseIcon,
+  NewspaperIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 import { NavLink } from "../../../ui/nav-link.tsx";
@@ -29,6 +31,18 @@ export function Menu() {
         <NavLink href="/casos" over={OVER}>
           <BriefcaseIcon size={20} aria-hidden />
           {say("frame.menu.casos")}
+        </NavLink>
+      </li>
+      <li>
+        <NavLink href="/publicacoes" over={OVER}>
+          <NewspaperIcon size={20} aria-hidden />
+          {say("frame.menu.publicacoes")}
+        </NavLink>
+      </li>
+      <li>
+        <NavLink href="/prazos" over={OVER}>
+          <ClockIcon size={20} aria-hidden />
+          {say("frame.menu.prazos")}
         </NavLink>
       </li>
       <li>

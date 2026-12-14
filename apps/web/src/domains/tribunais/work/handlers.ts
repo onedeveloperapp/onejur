@@ -1,0 +1,11 @@
+// The courts' handlers, by kind (docs/PLANO.md 4.5). Declared in kinds.ts.
+import type { Handler } from "../../../infra/worker/types.ts";
+import { captureHandler } from "./capture.ts";
+import { countHandler } from "./counting.ts";
+import { readHandler } from "./reading.ts";
+
+export const handlers: Record<string, Handler> = {
+  "lawsuits.djen_capture": captureHandler,
+  "lawsuits.publication_read": readHandler,
+  "lawsuits.deadline_count": countHandler,
+};

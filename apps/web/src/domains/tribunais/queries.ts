@@ -1,0 +1,161 @@
+// What the screens of the publications and the deadlines read (parity TB-031, TB-032, TB-046), each in one read: the
+// rows api shapes, never a table (a publication's whole text and OneJur's reading reach a screen only as api cuts them).
+import { read, type Claims, type Viewer } from "../../infra/db.ts";
+
+export type PublicationCategory = "prazo" | "audiencia" | "decisao" | "pagamento" | "ciencia" | "outro";
+
+export interface PublicationRow {
+  id: string;
+  court: string;
+  cnj: string | null;
+  available_on: string;
+  kind: string;
+  document_type: string | null;
+  unit: string | null;
+  origin: "oab" | "history" | "test";
+  active: boolean;
+  cancel_reason: string | null;
+  head: string;
+  tail: string | null;
+  length: number;
+  category: PublicationCategory | null;
+  triaged_by: "platform" | "person" | null;
+  urgent: boolean;
+  read_status: "waiting" | "reading" | "read" | "failed" | "none";
+  ack_owed: boolean;
+  ack_mine: boolean;
+  acked_at: string | null;
+  case_id: string | null;
+  case_number: number | null;
+  lawsuit_id: string | null;
+  summary: string | null;
+  suggested: PublicationCategory | null;
+  action: string | null;
+  action_reason: string | null;
+  deadline_read: {
+    accepted: { days: number; counting: string; act: string | null } | null;
+    code: string | null;
+  } | null;
+  deadline_settled: boolean;
+  deadlines: { id: string; title: string; status: DeadlineStatus; day: string | null }[];
+}
+
+export interface DjenReading {
+  registration: string;
+  uf: string;
+  number: string;
+  person: string | null;
+  through: string | null;
+  last_at: string | null;
+  last_code: string | null;
+  failed: boolean;
+  left_out: number;
+  next_at: string;
+}
+
+export type PublicationView = "triar" | "lendo" | "ciencia" | "sem_prazo" | "triadas" | "canceladas" | "todas";
+
+export interface FirmPublications {
+  view: PublicationView;
+  counts: Record<"triar" | "lendo" | "ciencia" | "ciencia_minha" | "sem_prazo" | "canceladas", number>;
+  items: PublicationRow[];
+  reading: DjenReading[];
+  can_triage: boolean;
+}
+
+export type DeadlineStatus = "counting" | "to_confirm" | "open" | "review" | "done" | "cancelled";
+
+export interface DeadlineRow {
+  id: string;
+  title: string;
+  act: string | null;
+  days: number;
+  counting: "business" | "calendar";
+  trigger: "publication" | "day";
+  start_on: string;
+  portal_on: string | null;
+  status: DeadlineStatus;
+  origin: string;
+  due_on: string | null;
+  internal_on: string | null;
+  day: string | null;
+  confirmed_on: string | null;
+  confirmed_alone: boolean;
+  confirm_reason: string | null;
+  confirmed_by: string | null;
+  review_reason: string | null;
+  count_failure: string | null;
+  rule: string | null;
+  assumptions: { code: string; years?: number[]; day?: string; label?: string }[];
+  skipped: { from: string; to: string; reason: string; label: string }[];
+  moved: { from: string; to: string; reason: string; label: string } | null;
+  published_on: string | null;
+  case_id: string;
+  case_number: number | null;
+  lawsuit_id: string;
+  cnj: string | null;
+  court: string | null;
+  publication_id: string | null;
+  done_at: string | null;
+  done_reason: string | null;
+}
+
+export type DeadlineView = "confirmar" | "proximos" | "vencidos" | "rever" | "contando" | "concluidos";
+
+export interface FirmDeadlines {
+  view: DeadlineView;
+  today: string;
+  counts: Record<DeadlineView, number>;
+  items: DeadlineRow[];
+  can_confirm: boolean;
+  can_write: boolean;
+}
+
+export interface DeadlineAct {
+  slug: string;
+  name: string;
+  days: number;
+  counting: "business" | "calendar";
+  kinds: string[];
+}
+
+export interface CaseCourt {
+  today: string;
+  lawsuits: { id: string; cnj: string; court: string; kind: string | null }[];
+  publications: PublicationRow[];
+  deadlines: DeadlineRow[];
+  acts: DeadlineAct[];
+  can_triage: boolean;
+  can_confirm: boolean;
+}
+
+export async function readFirmPublications(
+  claims: Claims,
+  view: PublicationView,
+  search: string | null,
+): Promise<{ viewer: Viewer; publications: FirmPublications | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: FirmPublications | null }[]>`select api.firm_publications(${view}, ${search}, 50) as v`] as const,
+  );
+  return { viewer, publications: results[0][0]?.v ?? null };
+}
+
+export async function readFirmDeadlines(
+  claims: Claims,
+  view: DeadlineView,
+): Promise<{ viewer: Viewer; deadlines: FirmDeadlines | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: FirmDeadlines | null }[]>`select api.firm_deadlines(${view}, 100) as v`] as const,
+  );
+  return { viewer, deadlines: results[0][0]?.v ?? null };
+}
+
+export async function readCaseCourt(claims: Claims, caseId: string): Promise<CaseCourt | null> {
+  const { results } = await read(
+    claims,
+    (tx) => [tx<{ v: CaseCourt | null }[]>`select api.case_court(${caseId}::uuid) as v`] as const,
+  );
+  return results[0][0]?.v ?? null;
+}

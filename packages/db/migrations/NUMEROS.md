@@ -97,3 +97,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0091 | onejur | as saidas da peca | 2026-12-13 |
 | 0092 | onejur | a peca pergunta ao cliente | 2026-12-13 |
 | 0093 | onejur | a referencia dos tribunais | 2026-12-14 |
+| 0094 | onejur | as publicacoes e os prazos | 2026-12-14 |

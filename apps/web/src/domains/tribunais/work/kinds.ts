@@ -1,0 +1,46 @@
+// The courts' kinds of work (docs/PLANO.md 4.5, lines 28, 29 and 76 to 78). Data only: read by the generator of
+// ops.job_kinds.
+import type { KindDeclaration } from "../../../infra/worker/types.ts";
+
+export const kinds: readonly KindDeclaration[] = [
+  {
+    // The DJEN read for one registration at the bar of a person of a firm (parity TB-023): the days still to read, a
+    // listing whole or an error, fewer days asked when one listing cannot hold them, each communication kept once by
+    // its hash. Due at the instant the reading is next due (I: a new registration and "Ler o DJEN agora" make it due
+    // now); one registration at a time, from the one place the worker runs (source djen). Keyed by registration and firm.
+    kind: "lawsuits.djen_capture",
+    lane: "external",
+    trigger: "I",
+    reconciler: "worker.reconcile_djen_capture",
+    source: "djen",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [300, 900],
+  },
+  {
+    // OneJur's one reading of a publication (parity TB-024 to TB-027): the triage, the deadline or the hearing the text
+    // gives, checked by the rule before anything is taken, and what the publication asks of the firm. Enqueued when a
+    // publication is kept (E) or a person's triage asks a part never read; the hourly net asks again every publication
+    // still waiting. Keyed by the publication.
+    kind: "lawsuits.publication_read",
+    lane: "ai-background",
+    trigger: "E",
+    reconciler: "worker.reconcile_publication_read",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [60, 600],
+  },
+  {
+    // A deadline counted by the rule over the court's calendar (parity TB-036 to TB-042; prazo-v3): settled as the firm
+    // lets, or sent to be seen again when the count moved under a confirmed day. Enqueued when a deadline is written,
+    // asked again or its calendar changes (E); the hourly net asks again every deadline still being counted. Keyed by
+    // the deadline.
+    kind: "lawsuits.deadline_count",
+    lane: "core",
+    trigger: "E",
+    reconciler: "worker.reconcile_deadline_count",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [10, 60, 300],
+  },
+];

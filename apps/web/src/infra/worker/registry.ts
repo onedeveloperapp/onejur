@@ -16,6 +16,8 @@ import { kinds as identidadeKinds } from "../../domains/identidade/work/kinds.ts
 import { handlers as identidadeHandlers } from "../../domains/identidade/work/handlers.ts";
 import { kinds as plataformaKinds } from "../../domains/plataforma/work/kinds.ts";
 import { handlers as plataformaHandlers } from "../../domains/plataforma/work/handlers.ts";
+import { handlers as tribunaisHandlers } from "../../domains/tribunais/work/handlers.ts";
+import { kinds as tribunaisKinds } from "../../domains/tribunais/work/kinds.ts";
 import type { Handler, KindDeclaration, WorkerKind } from "./types.ts";
 
 const domains: readonly { kinds: readonly KindDeclaration[]; handlers: Record<string, Handler> }[] = [
@@ -27,6 +29,7 @@ const domains: readonly { kinds: readonly KindDeclaration[]; handlers: Record<st
   { kinds: casosKinds, handlers: casosHandlers },
   { kinds: atendimentoKinds, handlers: atendimentoHandlers },
   { kinds: bibliotecaKinds, handlers: bibliotecaHandlers },
+  { kinds: tribunaisKinds, handlers: tribunaisHandlers },
 ];
 
 export function registry(): WorkerKind[] {

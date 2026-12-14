@@ -34,10 +34,11 @@
     "./paths": "./src/paths.ts",
     "./update": "./src/update.ts",
     "./state-count": "./src/state-count.ts",
-    "./courts": "./src/courts.ts"
+    "./courts": "./src/courts.ts",
+    "./publicacao": "./src/publicacao.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts src/areas.test.ts src/firm-name.test.ts src/referral.test.ts src/meetings.test.ts src/cliente-agora.test.ts src/modelos.test.ts src/modelo-de-documento.test.ts src/processo.test.ts src/peca.test.ts src/deadlines.test.ts src/internal-deadline.test.ts src/sessions.test.ts src/outcome.test.ts src/judgment.test.ts src/paths-update.test.ts src/courts.test.ts src/state-count.test.ts"
+    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts src/areas.test.ts src/firm-name.test.ts src/referral.test.ts src/meetings.test.ts src/cliente-agora.test.ts src/modelos.test.ts src/modelo-de-documento.test.ts src/processo.test.ts src/peca.test.ts src/deadlines.test.ts src/internal-deadline.test.ts src/sessions.test.ts src/outcome.test.ts src/judgment.test.ts src/paths-update.test.ts src/courts.test.ts src/state-count.test.ts src/publicacao.test.ts"
   },
   "dependencies": {
     "@onejur/fields": "0.1.0",

@@ -2015,6 +2015,76 @@ const CALLS: Record<string, Call> = {
       expect(["piece_not_found", "not_allowed"]).toContain(done.code);
     },
   },
+  "tribunais.readFirmPublications": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "tribunais.readFirmPublications")(who, "triar", null)),
+  },
+  "tribunais.readFirmDeadlines": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "tribunais.readFirmDeadlines")(who, "proximos")),
+  },
+  "tribunais.readCaseCourt": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "tribunais.readCaseCourt")(who, randomUUID())),
+  },
+  "tribunais.triagePublication": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.triagePublication")({ publication: randomUUID(), category: "prazo" })),
+  },
+  "tribunais.ackPublication": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.ackPublication")({ publication: randomUUID() })),
+  },
+  "tribunais.settlePublicationDeadline": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "tribunais.settlePublicationDeadline",
+        )({ publication: randomUUID(), deadline: null, reason: "Não abre." }),
+      ),
+  },
+  "tribunais.readDjenNow": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.readDjenNow")({ registration: null })),
+  },
+  "tribunais.saveDeadline": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "tribunais.saveDeadline",
+        )({
+          lawsuit: randomUUID(),
+          act: "replica",
+          title: "",
+          days: null,
+          counting: null,
+          startOn: "2099-03-02",
+          publication: null,
+        }),
+      ),
+  },
+  "tribunais.confirmDeadline": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.confirmDeadline")({ deadline: randomUUID(), day: "2099-03-24", reason: "" })),
+  },
+  "tribunais.closeDeadline": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.closeDeadline")({ deadline: randomUUID(), how: "done", reason: "" })),
+  },
+  "tribunais.recountDeadline": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.recountDeadline")({ deadline: randomUUID(), portalOn: null })),
+  },
+  "tribunais.tribunaisWords": none("tribunais.tribunaisWords", "publications.title"),
+  "tribunais.tribunaisHas": none("tribunais.tribunaisHas", "category.prazo"),
+  "tribunais.tribunaisRefusal": none("tribunais.tribunaisRefusal", "not_allowed"),
+  "tribunais.courtDay": none("tribunais.courtDay", "2099-03-24"),
+  "tribunais.courtWeekday": none("tribunais.courtWeekday", "2099-03-24"),
+  "tribunais.daysBetween": none("tribunais.daysBetween", "2099-03-01", "2099-03-24"),
   "biblioteca.bibliotecaWords": none("biblioteca.bibliotecaWords", "library.title"),
   "biblioteca.bibliotecaHas": none("biblioteca.bibliotecaHas", "kind.lei"),
   "biblioteca.bibliotecaRefusal": none("biblioteca.bibliotecaRefusal", "source_exists"),

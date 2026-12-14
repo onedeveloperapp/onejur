@@ -11,6 +11,7 @@ import ia from "../domains/ia/messages.pt-BR.json" with { type: "json" };
 import identidade from "../domains/identidade/messages.pt-BR.json" with { type: "json" };
 import operador from "../domains/operador/messages.pt-BR.json" with { type: "json" };
 import plataforma from "../domains/plataforma/messages.pt-BR.json" with { type: "json" };
+import tribunais from "../domains/tribunais/messages.pt-BR.json" with { type: "json" };
 import { LOCALE, type Locale } from "@onejur/content";
 import { fill } from "./catalog.ts";
 
@@ -18,7 +19,7 @@ type Catalogs = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 /** Each language's catalogs (parity SP-048): a second language is a new entry here, which the compiler asks for. */
 const BY_LOCALE: Readonly<Record<Locale, Catalogs>> = {
-  "pt-BR": { atendimento, biblioteca, casos, escritorio, ia, identidade, operador, plataforma },
+  "pt-BR": { atendimento, biblioteca, casos, escritorio, ia, identidade, operador, plataforma, tribunais },
 };
 const CATALOGS = BY_LOCALE[LOCALE];
 

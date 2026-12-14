@@ -52,7 +52,7 @@ insert into ai.tasks (key, name, lanes, shadow, revisable, approver_functions) v
   ('publicacao.acao', 'A ação que uma publicação pede', array['ai-background'], false, false, array['socio', 'advogado', 'controladoria']::core.firm_function[]),
   ('publicacao.audiencia', 'A audiência que uma publicação marca', array['ai-background'], false, false, array['socio', 'advogado', 'controladoria']::core.firm_function[]),
   ('publicacao.prazo', 'O prazo que uma publicação abre', array['ai-background'], false, false, array['socio', 'advogado', 'controladoria']::core.firm_function[]),
-  ('publicacao.triagem', 'A triagem de uma publicação', array['ai-background'], true, false, array['socio', 'advogado', 'controladoria']::core.firm_function[]),
+  ('publicacao.triagem', 'A triagem de uma publicação', array['ai-background'], false, false, array['socio', 'advogado', 'controladoria']::core.firm_function[]),
   ('site.artigo', 'Um artigo do site', array['ai-background'], false, false, array['socio', 'advogado']::core.firm_function[]),
   ('site.pagina', 'Uma página do site', array['ai-background'], false, false, array['socio']::core.firm_function[]),
   ('site.pautas', 'As pautas do site', array['ai-background'], false, false, array['socio']::core.firm_function[]),
@@ -84,9 +84,11 @@ insert into ai.autonomy_decisions (key, stage, position, task, modes, default_mo
   ('request_package', 'protocolo', 410, null, array['auto', 'approval'], 'auto', null, false),
   ('sign_package', 'protocolo', 420, null, array['auto', 'approval'], 'auto', null, true),
   ('file_lawsuit', 'protocolo', 430, null, array['auto', 'approval'], 'auto', null, true),
-  ('publication_triage', 'publicacoes', 510, 'publicacao.triagem', array['auto', 'approval'], 'auto', null, false),
-  ('publication_deadline', 'publicacoes', 520, 'publicacao.prazo', array['auto', 'approval'], 'auto', null, false),
-  ('publication_hearing', 'publicacoes', 530, 'publicacao.audiencia', array['auto', 'approval'], 'auto', null, false),
+  -- The publications' three decisions are read by the reading's own code (worker.publication_read_save): the AI's
+  -- answer never waits as an approval of its own, and what a person decides waits on the publication itself.
+  ('publication_triage', 'publicacoes', 510, null, array['auto', 'approval'], 'auto', null, false),
+  ('publication_deadline', 'publicacoes', 520, null, array['auto', 'approval'], 'auto', null, false),
+  ('publication_hearing', 'publicacoes', 530, null, array['auto', 'approval'], 'auto', null, false),
   ('deadline_confirm', 'publicacoes', 540, null, array['auto', 'approval'], 'auto', null, false),
   ('record_outcome', 'resultado', 610, null, array['auto', 'approval'], 'auto', null, false),
   ('close_case', 'resultado', 620, null, array['auto', 'approval'], 'auto', null, false),

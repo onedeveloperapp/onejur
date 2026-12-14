@@ -156,3 +156,14 @@ on conflict (key) do nothing;
 -- The small-claims court's ceiling, in minimum wages (Lei 9.099/1995, art. 3, I), counted for each claimant.
 insert into ref.settings (key, value) values ('small_claims_minimum_wages', '40'::jsonb)
 on conflict (key) do nothing;
+
+-- The reading of the DJEN (parity TB-023, TB-024): how many days back a new registration is read, how many days one
+-- listing asks, every how many hours a registration is read again, how many passing failures before the firm is told,
+-- and after how many hours an acknowledgement owed is late.
+insert into ref.settings (key, value) values
+  ('djen_capture_first_days', '30'::jsonb),
+  ('djen_capture_window_days', '7'::jsonb),
+  ('djen_capture_hours', '6'::jsonb),
+  ('djen_capture_attempts', '3'::jsonb),
+  ('publication_ack_hours', '24'::jsonb)
+on conflict (key) do nothing;

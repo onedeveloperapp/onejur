@@ -162,6 +162,8 @@ select tests.sign_out();
 -- ---------- Shadow and replay ----------
 
 select tests.sign_out();
+-- A task the operator keeps in shadow (the triage of a publication stands for one here).
+update ai.tasks set shadow = true where key = 'publicacao.triagem';
 select tests.sign_in(tests.id('person_a'));
 select is(api.set_autonomy('publication_triage', 'approval'), 'changed', 'a partner has a person decide the triage');
 select tests.as_worker();

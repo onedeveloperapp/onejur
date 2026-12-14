@@ -3424,3 +3424,46 @@ Testes: pgTAP `cases/peca.sql` (37), `caso.test.ts`, as portas na costura.
 
 Testes: pgTAP `cases/peca.sql` (42) e a suíte inteira (2.853).
 
+
+## F6, a referência dos tribunais, as regras dos prazos e os adaptadores (0093), 2026-12-14
+
+- **Referência** (TB-001 a TB-010, TB-013, TB-014): os sistemas de cada tribunal por tipo de ação (90 linhas, nenhuma
+  confirmada), as unidades do TJGO (254), os foros por bairro do TJRJ (189), o calendário forense do TJGO de 2026 (33
+  dias), os 15 atos de prazo, as 13 regras de sustentação oral, o canal MNI do TJGO (desligado, sem credencial), os
+  sistemas de tela com as notas das regras lidas, os 8 PSC e os códigos do CNJ, semeados das linhas da plataforma. Um
+  sistema de tela nunca liga uma forma antes de a regra escrita ser lida, nem oferece o navegador do OneJur onde o login
+  pede o certificado (TB-A10, pela tabela).
+- **Regras** (`packages/rules`): `prazo-v3`, `sustentacao-v2`, o resultado, a sentença, os caminhos, a atualização e os
+  tribunais, como estavam, com `JUSTICES` definido uma vez; e `signersForState` (`inscricao-suplementar-v1`, TB-020a):
+  os inscritos no estado do tribunal, senão o primeiro que ainda cabe nas 5 causas do ano, senão ninguém, com o motivo.
+- **Adaptadores**: `packages/courts`, `psc`, `calendar` e `indices`, e o `.p7s` em `packages/documents/cms`, com o nome
+  novo e os testes de contrato.
+
+Testes: pgTAP `lawsuits/referencia.sql` (9), as regras (231), os contratos (111, 29, 17, 9, 11).
+
+## F6, as publicações do DJEN e os prazos (0094), 2026-12-14
+
+- **Captura** (TB-023, TB-029): `lawsuits.djen_capture` por inscrição na OAB de quem é do escritório, na raia `external`
+  com a fonte `djen` em concorrência 1, devido quando a leitura vence (a cada 6 horas, os primeiros 30 dias de uma
+  inscrição nova) e na hora por "Ler o DJEN agora". A listagem é inteira ou erro, com menos dias quando não cabe; cada
+  comunicação fica uma vez no escritório pelo hash, ligada à ação de mesmo número; o que não pode ser guardado é contado.
+  Uma comunicação que o tribunal cancela depois manda os prazos dela a rever. Fora da produção, o dublê
+  (`DJEN_SIMULATOR=1`, `lawsuits.djen_stand_in`) ou nada: uma inscrição inventada nunca chega à API. A leitura parada
+  avisa quem gerencia.
+- **Leitura** (TB-024 a TB-027): `lawsuits.publication_read`, uma por publicação, com as quatro tarefas em vigor
+  (triagem, prazo, audiência, ação) até a avaliação de F9; o prazo e a audiência só são tomados quando a regra
+  `leitura-publicacao-v1` (as 29 conferências do SQL antigo, agora em `packages/rules/src/publicacao.ts`, 69 testes)
+  mostra que o texto os diz sem dúvida. A triagem com certeza vale onde o escritório deixa; a sem certeza vai a uma
+  pessoa (D28, a recomendação: a amostra por categoria saiu, e `publicacao.triagem` deixou de ser só sombra). A ciência
+  é devida ao advogado a quem foi endereçada, nunca para o histórico.
+- **Prazos** (TB-036 a TB-043, TB-046): `lawsuits.deadline_count` conta pela regra sobre o calendário do tribunal, com o
+  prazo interno do escritório (`lawsuits.internal_days`), e confirma onde o escritório deixa, senão espera quem cuida dos
+  prazos; uma contagem que muda nunca mexe num dia confirmado: o prazo vai a rever. Atenção: publicação a triar,
+  ciência devida, publicação de prazo sem prazo, prazo a confirmar, a rever, vencido, leitura do DJEN parada.
+- **Telas**: `/publicacoes` (uma fila, não uma tabela: as palavras do tribunal, o que o OneJur leu, as seis respostas a
+  um clique, a ciência, a busca pelo número a partir de 7 dígitos fora do endereço, a leitura de cada inscrição),
+  `/prazos` (o que espera confirmação primeiro, com o dia, a distância, o interno e como a regra contou) e o cartão
+  "Publicações e prazos" do caso, com "Novo prazo".
+
+Testes: pgTAP `lawsuits/publicacoes_e_prazos.sql` (25), a costura `tribunais.costura.test.ts` (do dublê do DJEN ao prazo
+confirmado pelo OneJur) e as portas.

@@ -1,0 +1,194 @@
+"use client";
+
+// The acts on one publication (parity TB-024, TB-031, TB-043): the six answers a click away, the one OneJur suggests
+// first; "Estou ciente"; and, for a deadline publication that opened none, saying why it opens none (counting it is
+// done on the case, where the lawsuit is). A triaged one stays on the list, said triaged, until the person asks for the
+// next ones. What came of each act is said where the person acted; what was typed is kept when the server refuses.
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import type { PublicationCategory } from "../../../../domains/tribunais/index.ts";
+import { Button } from "../../../../ui/button.tsx";
+import { Field } from "../../../../ui/field.tsx";
+import { ackAction, noDeadlineAction, readNowAction, triageAction } from "./actions.ts";
+
+export interface ActsWords {
+  answer: string;
+  categories: Record<PublicationCategory, string>;
+  hints: Record<PublicationCategory, string>;
+  answered: string;
+  ack: string;
+  acked: string;
+  noDeadline: string;
+  noDeadlineReason: string;
+  noDeadlineSaved: string;
+  working: string;
+  cancel: string;
+  failed: string;
+  errors: Record<string, string>;
+}
+
+const ORDER: readonly PublicationCategory[] = ["prazo", "audiencia", "decisao", "pagamento", "ciencia", "outro"];
+
+export function PublicationActs({
+  publication,
+  suggested,
+  triage,
+  ack,
+  noDeadline,
+  words,
+}: {
+  publication: string;
+  suggested: PublicationCategory | null;
+  triage: boolean;
+  ack: boolean;
+  noDeadline: boolean;
+  words: ActsWords;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [answered, setAnswered] = useState<PublicationCategory | null>(null);
+  const [acked, setAcked] = useState(false);
+  const [why, setWhy] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [, start] = useTransition();
+  const run = async (act: () => Promise<{ code: string | null }>, after: () => void) => {
+    setBusy(true);
+    setSaid(null);
+    const result = await act().catch(() => ({ code: "failed" }));
+    setBusy(false);
+    if (result.code) return setSaid(words.errors[result.code] ?? words.failed);
+    after();
+    start(() => router.refresh());
+  };
+  const order = suggested ? [suggested, ...ORDER.filter((c) => c !== suggested)] : ORDER;
+  return (
+    <div className="flex flex-col gap-3">
+      {triage && !answered ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-text-primary mb-1 text-sm font-semibold">{words.answer}</legend>
+          <span className="flex flex-wrap gap-2">
+            {order.map((category) => (
+              <Button
+                key={category}
+                size="sm"
+                variant={category === suggested ? "primary" : "outline"}
+                title={words.hints[category]}
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    () => triageAction(publication, category),
+                    () => setAnswered(category),
+                  )
+                }
+              >
+                {words.categories[category]}
+              </Button>
+            ))}
+          </span>
+        </fieldset>
+      ) : null}
+      {answered ? (
+        <p className="text-text-primary m-0 text-sm" role="status">
+          {words.answered.replace("{category}", words.categories[answered].toLowerCase())}
+        </p>
+      ) : null}
+      {ack && !acked ? (
+        <span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              void run(
+                () => ackAction(publication),
+                () => setAcked(true),
+              )
+            }
+          >
+            {busy ? words.working : words.ack}
+          </Button>
+        </span>
+      ) : null}
+      {acked ? (
+        <p className="text-text-primary m-0 text-sm" role="status">
+          {words.acked}
+        </p>
+      ) : null}
+      {noDeadline && !asking ? (
+        <span>
+          <Button size="sm" variant="text" disabled={busy} onClick={() => setAsking(true)}>
+            {words.noDeadline}
+          </Button>
+        </span>
+      ) : null}
+      {noDeadline && asking ? (
+        <div className="flex flex-col gap-2">
+          <Field
+            name={`sem-prazo-${publication}`}
+            label={words.noDeadlineReason}
+            value={why}
+            maxLength={300}
+            onChange={(event) => setWhy(event.target.value)}
+          />
+          <span className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              disabled={busy || why.trim().length < 4}
+              onClick={() =>
+                void run(
+                  () => noDeadlineAction(publication, why),
+                  () => {
+                    setAsking(false);
+                    setSaid(words.noDeadlineSaved);
+                  },
+                )
+              }
+            >
+              {busy ? words.working : words.noDeadline}
+            </Button>
+            <Button size="sm" variant="text" disabled={busy} onClick={() => setAsking(false)}>
+              {words.cancel}
+            </Button>
+          </span>
+        </div>
+      ) : null}
+      {said ? (
+        <p className="text-text-primary m-0 text-sm" role="status">
+          {said}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** "Ler o DJEN agora" (TB-023): the readings of the firm's registrations are due now; how many is said. */
+export function ReadNow({ words }: { words: { read: string; done: string; working: string; failed: string } }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [, start] = useTransition();
+  return (
+    <span className="flex flex-wrap items-center gap-3">
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          const result = await readNowAction().catch(() => ({ code: "failed" as string | null, count: 0 }));
+          setBusy(false);
+          setSaid(result.code ? words.failed : words.done.replace("{count}", String(result.count ?? 0)));
+          start(() => router.refresh());
+        }}
+      >
+        {busy ? words.working : words.read}
+      </Button>
+      {said ? (
+        <span className="text-text-primary text-sm" role="status">
+          {said}
+        </span>
+      ) : null}
+    </span>
+  );
+}
