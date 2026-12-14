@@ -8,7 +8,16 @@ import { useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { SelectField } from "../../../../ui/select-field.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
-import { approveAction, endLoginAction, firmWaysAction, giveLoginAction, myWayAction, stopAction } from "./actions.ts";
+import {
+  approveAction,
+  authorizeAction,
+  declareCpfAction,
+  endLoginAction,
+  firmWaysAction,
+  giveLoginAction,
+  myWayAction,
+  stopAction,
+} from "./actions.ts";
 import { Field } from "../../../../ui/field.tsx";
 
 type Way = "browser" | "extension" | "hand";
@@ -31,6 +40,12 @@ export interface QueueWords {
   loginGiven: string;
   loginEnd: string;
   loginEnded: string;
+  cpf: string;
+  cpfSave: string;
+  cpfSaved: string;
+  psc: string;
+  authorize: string;
+  authorizing: string;
   working: string;
   failed: string;
   errors: Record<string, string>;
@@ -248,6 +263,82 @@ export function CourtLogin({
         </span>
       ) : null}
       <Said said={said} />
+    </div>
+  );
+}
+
+/** The lawyer's cloud signature (TB-074): the CPF declared once, then OneJur authorized at their PSC. */
+export function CloudSignature({
+  hasCpf,
+  pscs,
+  words,
+}: {
+  hasCpf: boolean;
+  pscs: { slug: string; name: string }[];
+  words: QueueWords;
+}) {
+  const { busy, said, run } = useAct(words);
+  const [cpf, setCpf] = useState("");
+  const [psc, setPsc] = useState(pscs[0]?.slug ?? "");
+  const [going, setGoing] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!hasCpf) {
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-end gap-3">
+          <Field
+            name="cpf-advogado"
+            label={words.cpf}
+            inputMode="numeric"
+            value={cpf}
+            maxLength={14}
+            onChange={(e) => setCpf(e.target.value)}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy || cpf.replace(/\D/gu, "").length !== 11}
+            onClick={() => void run(() => declareCpfAction(cpf), words.cpfSaved)}
+          >
+            {busy ? words.working : words.cpfSave}
+          </Button>
+        </div>
+        <Said said={said} />
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-end gap-3">
+        <SelectField
+          name="psc"
+          label={words.psc}
+          value={psc}
+          options={pscs.map((p) => ({ value: p.slug, label: p.name }))}
+          onChange={(e) => setPsc(e.target.value)}
+        />
+        <Button
+          size="sm"
+          disabled={going || !psc}
+          onClick={async () => {
+            setGoing(true);
+            setFailed(null);
+            const r = await authorizeAction(psc).catch(() => ({ code: "failed" as string | null, url: undefined }));
+            if (r.code || !r.url) {
+              setGoing(false);
+              return setFailed(words.errors[r.code ?? "failed"] ?? words.failed);
+            }
+            window.location.assign(r.url);
+          }}
+        >
+          {going ? words.authorizing : words.authorize}
+        </Button>
+      </div>
+      {failed ? (
+        <p className="text-text-primary m-0 text-sm" role="status">
+          {failed}
+        </p>
+      ) : null}
     </div>
   );
 }

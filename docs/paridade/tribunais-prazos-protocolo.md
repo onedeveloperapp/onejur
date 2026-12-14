@@ -13,6 +13,7 @@ O domínio é tudo o que vem depois de a ação existir: a referência dos tribu
 - 2026-12-14, 0095: as audiências (TB-049, TB-050, TB-052 a gravação pela pessoa, TB-056), os avisos ao cliente da audiência (TB-054, pelo motor de F4), o prazo do pagamento do acordo (TB-047) e as sessões de julgamento com o limite de sustentação (TB-057, sem a leitura da pauta); e o fuso de cada tribunal (TB-001).
 - 2026-12-14, 0096: quem assina pelo estado no plano (TB-020a), o pacote por sistema (TB-072, sem os passos do e-SAJ e sem recomprimir imagens), a regra única do que segura (TB-073), o recibo (TB-079, TB-021 sem o histórico do DJEN), o caso que vai ao tribunal (TB-022) e o aviso de protocolo ao cliente.
 - 2026-12-14, 0097: as formas do escritório e do advogado (TB-087, em /protocolo, sem o cartão de Configurações), o lote aprovado e parado (TB-089, só para o tribunal de teste até o robô), a escolha pedida no lugar (TB-095 sem o WhatsApp), a fila /protocolo (TB-084) e o tribunal de teste com o link do operador (TB-105, TB-106 sem as ferramentas de voo do módulo).
+- 2026-12-14, 0098: o login de tribunal dado e selado (TB-088 sem a conferência pelo navegador), a assinatura em nuvem com o simulador do PSC (TB-074, TB-075) e o pacote assinado (TB-076); o pacote para baixar (TB-072).
 
 ## 1.1 Referência dos tribunais (dados da plataforma, escritos só pelo operador)
 

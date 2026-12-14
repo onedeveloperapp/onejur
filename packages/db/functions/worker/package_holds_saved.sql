@@ -33,6 +33,14 @@ begin
   else
     perform private.attention_close('filing.package_problem', k.org_id, 'package', k.id::text);
   end if;
+  -- Files to sign go to the lawsuit's lawyer's cloud signature when one is live (TB-076); with none, the lawyer is
+  -- asked to authorize OneJur at their PSC (TB-075).
+  if 'files_to_sign' = any (coalesce(p_holds, '{}')) and worker.package_sign_target(k.id) is not null then
+    perform private.enqueue('filing.sign_package', k.id::text, k.org_id);
+  end if;
+  perform private.attention_open('filing.cloud_signature_missing', a.org_id, a.subject_type, a.subject_id, a.case_id,
+    a.for_user)
+  from private.attention_cloud_signature_missing() a where a.org_id = k.org_id and a.case_id = k.case_id;
   perform private.enqueue('cases.state', k.case_id::text, k.org_id);
   return case when cardinality(coalesce(p_holds, '{}')) = 0 then 'ready' else 'held' end;
 end

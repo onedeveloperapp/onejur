@@ -186,6 +186,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('filing.lawyer_way', array['person'], 'Escolheu a forma de protocolar num sistema de tribunal.'),
   ('filing.batch_approved', array['person'], 'Aprovou um lote de protocolos.'),
   ('filing.batch_stopped', array['person'], 'Parou um lote de protocolos.'),
+  ('core.lawyer_cpf_declared', array['person'], 'Declarou o próprio CPF para a assinatura em nuvem.'),
+  ('core.cloud_signature_authorized', array['person'], 'Autorizou o OneJur no PSC do próprio certificado em nuvem.'),
   ('lawsuits.piece_requested', array['person'], 'Pediu ao OneJur que escrevesse a peça de um processo.'),
   ('lawsuits.piece_revised', array['person'], 'Pediu ao OneJur uma nova versão de uma peça, dizendo o que mudar.'),
   ('lawsuits.piece_saved', array['person'], 'Escreveu uma versão de uma peça.'),

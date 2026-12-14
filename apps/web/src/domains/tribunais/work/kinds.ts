@@ -82,4 +82,19 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [10, 60, 300],
   },
+  {
+    // The files of a package signed with a lawyer's cloud signature, where the court's system takes each file signed
+    // (parity TB-076; custody 1): the custody opened for those files alone, a .p7s of each kept beside it. Enqueued when
+    // the rule finds files to sign and a lawyer of the lawsuit has a live authorization, or when one authorizes (E);
+    // the hourly net asks again every package with files to sign and someone to sign. One PSC call at a time per two
+    // (source psc). Keyed by the package.
+    kind: "filing.sign_package",
+    lane: "external",
+    trigger: "E",
+    reconciler: "worker.reconcile_package_sign",
+    source: "psc",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [60, 600],
+  },
 ];

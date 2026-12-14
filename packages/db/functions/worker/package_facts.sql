@@ -17,7 +17,9 @@ as $$
     'signers', (select count(*)::int from lawsuits.lawyers w where w.lawsuit_id = l.id),
     'caseHolds', c.stage in ('closed', 'refused')
                  or exists (select 1 from cases.case_pauses x where x.case_id = c.id and x.ended_at is null),
-    'filesToSign', 0,
+    'filesToSign', (select count(*)::int from filing.package_items i
+                    join ref.court_systems s on s.court = l.court and s.kind = l.kind and s.signed_files = 'p7s'
+                    where i.package_id = k.id and i.signed_file_id is null),
     'contactMissing', false,
     'classConfirmed', null,
     'problems', jsonb_array_length(k.problems),

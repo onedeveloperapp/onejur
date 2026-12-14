@@ -26,7 +26,7 @@ begin
                                               'requested_alone', k.requested_alone,
                                               'items', coalesce((select jsonb_agg(jsonb_build_object(
                                                   'position', i.position, 'name', i.name, 'label', i.label,
-                                                  'kind', i.kind, 'bytes', i.bytes, 'file_id', i.file_id)
+                                                  'kind', i.kind, 'bytes', i.bytes, 'file_id', i.file_id, 'signed', i.signed_file_id is not null)
                                                   order by i.position)
                                                 from filing.package_items i where i.package_id = k.id), '[]'::jsonb))
                     from filing.packages k where k.lawsuit_id = l.id and k.status <> 'cancelled'),

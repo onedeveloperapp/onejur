@@ -64,3 +64,10 @@ insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hour
   ('filing_receipt', true, 10485760, array['application/pdf', 'image/jpeg', 'image/png'], 24,
    'O recibo do protocolo que o tribunal deu.')
 on conflict (purpose) do nothing;
+
+-- The attached signature (.p7s) of a file of a package (parity TB-076), which the worker writes after the lawyer's PSC
+-- signed: what a court's system that takes each file signed receives.
+insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hours, description) values
+  ('filing_signed', false, 31457280, array['application/pkcs7-mime'], null,
+   'A assinatura anexada de um arquivo do pacote de protocolo.')
+on conflict (purpose) do nothing;

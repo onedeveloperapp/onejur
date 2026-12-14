@@ -5,6 +5,7 @@ import { countHandler } from "./counting.ts";
 import { buildHandler, checkHandler } from "./package.ts";
 import { readHandler } from "./reading.ts";
 import { sessionLimitHandler } from "./sessions.ts";
+import { signHandler } from "./signing.ts";
 
 export const handlers: Record<string, Handler> = {
   "lawsuits.djen_capture": captureHandler,
@@ -13,4 +14,5 @@ export const handlers: Record<string, Handler> = {
   "lawsuits.session_limit": sessionLimitHandler,
   "filing.build_package": buildHandler,
   "filing.package_check": checkHandler,
+  "filing.sign_package": signHandler,
 };

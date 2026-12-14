@@ -2,10 +2,14 @@
 // "use server" file calls these; the database decides who may and keeps the trail.
 import { z } from "zod";
 import type { TransactionSql } from "postgres";
+import { certificateFacts } from "@onejur/psc/certificate";
+import { challengeOf, newState, newVerifier } from "@onejur/psc/pkce";
+import { PscError } from "@onejur/psc/types";
 import { action, refusalCode } from "../../infra/action.ts";
 import { serverCustody } from "../../infra/custody.ts";
-import { asServer } from "../../infra/db.ts";
-import { currentClaims } from "../../infra/session.ts";
+import { asServer, DatabaseRefusal } from "../../infra/db.ts";
+import { pscProvider, type PscRow } from "../../infra/psc.ts";
+import { currentClaims, requestOrigin } from "../../infra/session.ts";
 import { beginCustody } from "../identidade/index.ts";
 
 const CATEGORIES = ["prazo", "audiencia", "decisao", "pagamento", "ciencia", "outro"] as const;
@@ -314,3 +318,109 @@ export const endCourtLogin = action(z.object({ connection: z.uuid() }), async (i
   const [row] = await tx<{ outcome: string }[]>`select api.end_custody(${input.connection}::uuid) as outcome`;
   return { outcome: row?.outcome ?? "unchanged" };
 });
+
+export const declareLawyerCpf = action(z.object({ cpf: text(20) }), async (input, { tx }) => {
+  await tx`select api.declare_lawyer_cpf(${input.cpf})`;
+  return { declared: true };
+});
+
+const DAY_SECONDS = 86_400;
+
+/**
+ * A lawyer starts authorizing OneJur at the PSC of their own cloud certificate (parity TB-074; custody 1), at aal2:
+ * their custody is started, the state and the PKCE verifier kept on the server for ten minutes, and the PSC's address
+ * returned, where they authorize with their own factors, which never pass through OneJur. For at most 7 days.
+ */
+export async function startCloudSignature(
+  input: unknown,
+): Promise<{ ok: true; url: string } | { ok: false; code: string }> {
+  const parsed = z.object({ provider: z.string().regex(/^[a-z][a-z0-9]{1,30}$/u) }).safeParse(input);
+  if (!parsed.success) return { ok: false, code: "psc_unknown" };
+  const verifier = newVerifier();
+  const state = newState();
+  const kept = await beginSignature({ provider: parsed.data.provider, state, verifier });
+  if (!kept.ok) return { ok: false, code: kept.code };
+  const psc = await pscProvider(kept.data);
+  if (!psc) return { ok: false, code: "psc_unavailable" };
+  const url = psc.provider.authorizeUrl({
+    clientId: psc.clientId,
+    redirectUri: `${await requestOrigin()}/api/psc/retorno`,
+    state,
+    codeChallenge: challengeOf(verifier),
+    scope: "signature_session",
+    lifetimeSeconds: 7 * DAY_SECONDS,
+    loginHint: kept.data.cpf ?? undefined,
+  });
+  return { ok: true, url };
+}
+
+/** The custody started and the authorization in course kept, in one transaction of the lawyer's own session. */
+const beginSignature = action(
+  z.object({ provider: z.string().regex(/^[a-z][a-z0-9]{1,30}$/u), state: z.string(), verifier: z.string() }),
+  async (input, { tx }) => {
+    const [begun] = await tx<{ s: { connection_id: string } }[]>`
+      select api.begin_custody('cloud_signature', ${`psc.${input.provider}`}, ${input.provider}) as s`;
+    const [row] = await tx<{ r: (PscRow & { cpf: string | null }) | null }[]>`
+      select api.psc_pending_save(${begun!.s.connection_id}::uuid, ${input.provider}, ${input.state},
+        ${input.verifier}) as r`;
+    if (!row?.r) throw new DatabaseRefusal("psc_unknown");
+    return row.r;
+  },
+);
+
+const takePending = action(z.object({ state: z.string().max(200) }), async (input, { tx }) => {
+  const [row] = await tx<
+    { p: (PscRow & { org_id: string; connection: string; verifier: string; cpf: string | null }) | null }[]
+  >`
+    select api.psc_pending_take(${input.state}) as p`;
+  if (!row?.p) throw new DatabaseRefusal("psc_return_unknown");
+  return row.p;
+});
+
+const signatureReady = action(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ n: number }[]>`select api.cloud_signature_ready() as n`;
+  return { packages: Number(row?.n ?? 0) };
+});
+
+/**
+ * The return from the PSC (parity TB-074): the authorization in course taken once, the code exchanged with the
+ * verifier, the certificate read and taken only when it is the declared CPF's, and the session's token sealed in the
+ * vault as the lawyer's custody until it ends (at most 7 days). The packages waiting for their files signed are signed.
+ */
+export async function finishCloudSignature(input: unknown): Promise<{ ok: true } | { ok: false; code: string }> {
+  const parsed = z.object({ code: z.string().min(4).max(2000), state: z.string().min(10).max(200) }).safeParse(input);
+  if (!parsed.success) return { ok: false, code: "psc_return_unknown" };
+  const claims = await currentClaims();
+  if (!claims) return { ok: false, code: "no_session" };
+  const pending = await takePending({ state: parsed.data.state });
+  if (!pending.ok) return { ok: false, code: pending.code };
+  const p = pending.data;
+  const psc = await pscProvider(p);
+  if (!psc) return { ok: false, code: "psc_unavailable" };
+  try {
+    const token = await psc.provider.exchangeCode({
+      clientId: psc.clientId,
+      clientSecret: psc.clientSecret,
+      code: parsed.data.code,
+      redirectUri: `${await requestOrigin()}/api/psc/retorno`,
+      codeVerifier: p.verifier,
+    });
+    const certificates = await psc.provider.certificates(token.accessToken);
+    const mine = certificates
+      .map((c) => ({ c, facts: certificateFacts(c.pem) }))
+      .find(({ facts }) => !facts.authority && facts.cpf !== null && facts.cpf === p.cpf);
+    if (!mine) return { ok: false, code: "certificate_not_yours" };
+    const seconds = Math.min(token.expiresIn, 7 * DAY_SECONDS);
+    const sealed = await serverCustody().sealCloudSignature(
+      { orgId: p.org_id, connectionId: p.connection, ownerId: claims.sub },
+      { access_token: token.accessToken, alias: mine.c.alias, serial: mine.facts.serialHex },
+      new Date(Date.now() + seconds * 1000 - 60_000).toISOString(),
+    );
+    if (sealed.kind !== "sealed") return { ok: false, code: sealed.code };
+    await signatureReady({});
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof PscError) return { ok: false, code: `psc_${error.code}` };
+    throw error;
+  }
+}

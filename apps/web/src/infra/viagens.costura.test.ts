@@ -2222,6 +2222,19 @@ const CALLS: Record<string, Call> = {
     kind: "loader",
     run: (d, who) => settle(fn(d, "tribunais.readPackageFiles")(who, randomUUID())),
   },
+  "tribunais.declareLawyerCpf": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.declareLawyerCpf")({ cpf: "123.456.789-09" })),
+  },
+  "tribunais.startCloudSignature": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.startCloudSignature")({ provider: "birdid" })),
+  },
+  "tribunais.finishCloudSignature": {
+    kind: "action",
+    run: (d) =>
+      settle(fn(d, "tribunais.finishCloudSignature")({ code: "codigo-qualquer", state: "estado-que-nao-existe" })),
+  },
   "tribunais.tribunaisWords": none("tribunais.tribunaisWords", "publications.title"),
   "tribunais.tribunaisHas": none("tribunais.tribunaisHas", "category.prazo"),
   "tribunais.tribunaisRefusal": none("tribunais.tribunaisRefusal", "not_allowed"),

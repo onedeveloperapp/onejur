@@ -5,8 +5,10 @@
 import { revalidatePath } from "next/cache";
 import {
   approveBatch,
+  declareLawyerCpf,
   endCourtLogin,
   giveCourtLogin,
+  startCloudSignature,
   setFirmFilingWays,
   setMyFilingWay,
   stopBatch,
@@ -60,4 +62,14 @@ export async function giveLoginAction(
 export async function endLoginAction(connection: string): Promise<Outcome> {
   const r = await endCourtLogin({ connection });
   return done(r.ok, r.ok ? null : r.code);
+}
+
+export async function declareCpfAction(cpf: string): Promise<Outcome> {
+  const r = await declareLawyerCpf({ cpf });
+  return done(r.ok, r.ok ? null : r.code);
+}
+
+export async function authorizeAction(provider: string): Promise<{ code: string | null; url?: string }> {
+  const r = await startCloudSignature({ provider });
+  return r.ok ? { code: null, url: r.url } : { code: r.code };
 }

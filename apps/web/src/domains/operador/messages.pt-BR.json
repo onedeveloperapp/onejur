@@ -870,5 +870,6 @@
   "job.lawsuits.deadline_count": "Contar um prazo",
   "job.lawsuits.session_limit": "Contar o limite de inscrição para sustentação oral",
   "job.filing.build_package": "Montar o pacote de protocolo de um processo",
-  "job.filing.package_check": "Conferir o que segura um pacote de protocolo"
+  "job.filing.package_check": "Conferir o que segura um pacote de protocolo",
+  "job.filing.sign_package": "Assinar os arquivos de um pacote de protocolo"
 }

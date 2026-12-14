@@ -180,7 +180,15 @@ export interface FilingRow {
     problems: { key: string; code: string; label?: string }[];
     built_at: string | null;
     requested_alone: boolean;
-    items: { position: number; name: string; label: string; kind: string; bytes: number; file_id: string | null }[];
+    items: {
+      position: number;
+      name: string;
+      label: string;
+      kind: string;
+      bytes: number;
+      file_id: string | null;
+      signed: boolean;
+    }[];
   } | null;
   receipt: { number: string; filed_on: string; file_id: string | null; before: boolean } | null;
 }
@@ -235,6 +243,7 @@ export interface QueueSystem {
   court: string;
   system: "projudi" | "eproc" | "pje" | "esaj" | "outro";
   name: string | null;
+  signed: boolean;
   screen_ways: ("browser" | "extension")[];
   my_way: "browser" | "extension" | "hand" | "test_court";
   chosen: boolean;
@@ -271,6 +280,9 @@ export interface QueueBatch {
 
 export interface FilingQueue {
   test_firm: boolean;
+  my_cpf: string | null;
+  cloud: { connection: string; status: string; expires_at: string | null; provider: string } | null;
+  pscs: { slug: string; name: string }[];
   firm_ways: ("browser" | "extension" | "hand")[];
   can_decide: boolean;
   systems: QueueSystem[];

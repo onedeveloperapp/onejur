@@ -390,6 +390,11 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
           </ol>
         </details>
       ) : null}
+      {pkg && pkg.items.length > 0 && pkg.items.every((i) => i.signed) && f.status === "planned" ? (
+        <span>
+          <Chip tone="success">{k("filing.signed")}</Chip>
+        </span>
+      ) : null}
       {pkg?.status === "built" && pkg.items.length > 0 && f.status === "planned" ? (
         <a className="text-primary text-sm font-semibold" href={`/api/protocolo/pacote/${pkg.id}`} download>
           {k("filing.download")}

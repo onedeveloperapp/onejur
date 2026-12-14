@@ -23,7 +23,7 @@ import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { shownDay } from "../../../../ui/time.ts";
-import { Approve, CourtLogin, FirmWays, MyWay, StopBatch, type QueueWords } from "./queue-acts.tsx";
+import { Approve, CloudSignature, CourtLogin, FirmWays, MyWay, StopBatch, type QueueWords } from "./queue-acts.tsx";
 
 export const metadata = { title: t("queue.title") };
 
@@ -61,6 +61,12 @@ function words(): QueueWords {
     loginGiven: k("login.given"),
     loginEnd: k("login.end"),
     loginEnded: k("login.ended"),
+    cpf: k("cloud.cpf"),
+    cpfSave: k("cloud.cpf_save"),
+    cpfSaved: k("cloud.cpf_saved"),
+    psc: k("cloud.psc"),
+    authorize: k("cloud.authorize"),
+    authorizing: k("cloud.authorizing"),
     working: k("acts.working"),
     failed: k("error.failed"),
     errors: Object.fromEntries(ERRORS.map((code) => [code, refusal(code)])),
@@ -169,7 +175,14 @@ function Batch({ b }: { b: QueueBatch }) {
   );
 }
 
-export default async function FilingQueuePage() {
+export default async function FilingQueuePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const said =
+    typeof params.assinatura === "string" && /^[a-z_]{2,40}$/u.test(params.assinatura) ? params.assinatura : null;
   const header = <PageHeader title={k("queue.title")} hint={k("queue.hint")} />;
   const claims = await currentClaims();
   if (!claims) return null;
@@ -196,6 +209,26 @@ export default async function FilingQueuePage() {
           <SystemCard key={`${s.court}:${s.system}`} s={s} firmWays={q.firm_ways} testFirm={q.test_firm} />
         ))
       )}
+      {!q.test_firm && q.systems.some((s) => s.signed) ? (
+        <Card id="assinatura">
+          <CardTitle hint={k("cloud.hint")}>{k("cloud.title")}</CardTitle>
+          {said ? (
+            <Notice tone={said === "ok" ? "success" : "warning"}>
+              {said === "ok" ? k("cloud.authorized") : refusal(said)}
+            </Notice>
+          ) : null}
+          <p className="text-text-secondary-dark m-0 text-sm">
+            {q.cloud?.status === "connected" && q.cloud.expires_at
+              ? k("cloud.live", { provider: q.cloud.provider, day: shownDay(q.cloud.expires_at) })
+              : q.my_cpf
+                ? k("cloud.none_with_cpf", { cpf: q.my_cpf })
+                : k("cloud.none")}
+          </p>
+          {q.cloud?.status === "connected" ? null : (
+            <CloudSignature hasCpf={q.my_cpf !== null} pscs={q.pscs} words={words()} />
+          )}
+        </Card>
+      ) : null}
       {q.batches.length > 0 ? (
         <Card>
           <CardTitle icon={<StackIcon size={22} aria-hidden />}>{k("queue.batches")}</CardTitle>

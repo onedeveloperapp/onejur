@@ -3548,3 +3548,21 @@ Testes: pgTAP `lawsuits/formas.sql` (16), a costura `pacote.costura.test.ts` e a
   caso vai ao tribunal, o cliente é avisado, e a distribuição e a audiência viram publicações que o OneJur lê.
   Corrigidos: os números da fila não somavam depois do lote (entrou "Em lote") e o tribunal de teste oferecia passos
   que ainda não podiam ser dados.
+
+## F6, a assinatura em nuvem do pacote (0098), 2026-12-14
+
+- **Custódia 1** (TB-074, TB-075): o advogado declara o próprio CPF e autoriza o OneJur no PSC do seu certificado em
+  nuvem, em `/protocolo`; o estado e o verificador do PKCE ficam dez minutos no servidor (`core.psc_pending`) e só a
+  mesma pessoa os toma, uma vez; na volta (`/api/psc/retorno`), o código é trocado, o certificado é lido e tomado só
+  quando é do CPF declarado, e o token da sessão é selado no cofre como custódia daquele advogado, por até 7 dias. O
+  certificado, a chave e os fatores nunca passam pelo OneJur. Sem autorização viva, quem assina um processo cujo
+  tribunal pede o arquivo assinado é chamado (`filing.cloud_signature_missing`). Fora da produção, o simulador do PSC
+  (`PSC_FAKE=1`), que o app e o trabalhador compartilham por um segredo.
+- **Pacote assinado** (TB-076): `filing.sign_package` (raia `external`, fonte `psc`) abre a custódia só para os
+  arquivos que declara (o SHA-256 de cada um), prepara o CMS de cada arquivo em volta do certificado do advogado, pede
+  ao PSC as assinaturas numa chamada, monta cada `.p7s` e o guarda ao lado do arquivo; o ZIP do pacote leva os `.p7s`.
+  Uma falha fica guardada no pacote e não se repete na mesma hora (o passo de costura achou o laço: a conferência pedia
+  a assinatura de novo em seguida); um token que o PSC não aceita mais encerra a custódia.
+
+Testes: pgTAP `lawsuits/assinatura.sql` (14) e a costura `assinatura.costura.test.ts` (o `.p7s` lido de volta como o
+arquivo assinado pelo certificado do advogado, a custódia aberta uma vez, para aquele arquivo).

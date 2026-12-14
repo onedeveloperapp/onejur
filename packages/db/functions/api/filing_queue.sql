@@ -16,12 +16,23 @@ begin
     'firm_ways', coalesce((select to_jsonb(f.ways) from filing.firm_settings f where f.org_id = firm),
                           '["browser", "extension", "hand"]'::jsonb),
     'can_decide', private.decides(),
+    -- The reader's cloud signature (custody 1): the CPF they declared (its last digits) and their authorization's state.
+    'my_cpf', (select '***.' || substr(l.cpf, 7, 3) || '-' || substr(l.cpf, 10, 2) from core.lawyer_cpfs l
+               where l.user_id = me),
+    'cloud', (select jsonb_build_object('connection', c.id, 'status', c.status, 'expires_at', c.expires_at,
+                                        'provider', substr(c.provider, 5))
+              from core.connections c where c.org_id = firm and c.owner_id = me and c.custody = 'cloud_signature'
+                and c.status <> 'disconnected' order by c.updated_at desc limit 1),
+    'pscs', coalesce((select jsonb_agg(jsonb_build_object('slug', p.slug, 'name', p.name) order by p.name)
+                      from ref.psc_providers p where p.active), '[]'::jsonb),
     'systems', coalesce((
       select jsonb_agg(x order by x ->> 'court', x ->> 'system')
       from (
         select jsonb_build_object(
           'court', r.court, 'system', r.sys,
           'name', (select y.name from ref.screen_systems y where y.court = r.court and y.system = r.sys),
+          'signed', exists (select 1 from ref.court_systems y where y.court = r.court and y.system = r.sys
+                            and y.signed_files = 'p7s'),
           'screen_ways', coalesce((select to_jsonb(y.ways) from ref.screen_systems y
                                    where y.court = r.court and y.system = r.sys), '[]'::jsonb),
           'my_way', private.filing_way_of(me, firm, private.filing_system_key(r.court, r.sys)),
