@@ -3534,3 +3534,17 @@ suíte inteira (2.922).
   "Pronto para protocolar" e o prazo do pagamento do acordo que o recesso empurrava (o dia combinado é o dia).
 
 Testes: pgTAP `lawsuits/formas.sql` (16), a costura `pacote.costura.test.ts` e a suíte inteira (2.938).
+
+## F6, o login de tribunal selado, o pacote para baixar e o passeio do protocolo, 2026-12-14
+
+- **Login de tribunal** (TB-088, pronto 1): o advogado cuja forma é o navegador do OneJur dá o seu login em
+  `/protocolo`; a custódia começa na sessão dele, com o segundo fator, e o login é selado com a chave pública do
+  navegador (`Custody.sealCourtLogin`), então o app nunca o lê de volta; a fila mostra só o estado; "Apagar o login"
+  encerra na hora.
+- **Pacote para baixar** (TB-072, TB-080): `/api/protocolo/pacote/<id>` entrega o pacote num ZIP, na ordem e nos nomes
+  do sistema do tribunal (`@onejur/documents/zip`), para quem protocola à mão.
+- **Passeio de 14/12** (`f6c-viva.mjs`, 16 de 16): num escritório de teste, o pacote pronto aparece em `/protocolo`, a
+  sócia protocola um lote, a página do tribunal de teste recebe e dá um número de 2099, o processo fica protocolado, o
+  caso vai ao tribunal, o cliente é avisado, e a distribuição e a audiência viram publicações que o OneJur lê.
+  Corrigidos: os números da fila não somavam depois do lote (entrou "Em lote") e o tribunal de teste oferecia passos
+  que ainda não podiam ser dados.

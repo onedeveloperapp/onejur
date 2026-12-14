@@ -238,10 +238,12 @@ export interface QueueSystem {
   screen_ways: ("browser" | "extension")[];
   my_way: "browser" | "extension" | "hand" | "test_court";
   chosen: boolean;
+  login: { connection: string; status: "pending" | "connected" | "error" | "expired"; since: string } | null;
   ready: number;
   building: number;
   held: number;
   none: number;
+  sending: number;
   mine: {
     package: string;
     lawsuit: string;
@@ -312,4 +314,20 @@ export async function readTestCourt(token: string): Promise<TestCourtView> {
   if (!/^[A-Za-z0-9_-]{20,64}$/u.test(token)) return { found: false };
   const [row] = await asServer((tx) => tx<{ v: TestCourtView }[]>`select test.court_view(${token}) as v`);
   return row?.v ?? { found: false };
+}
+
+/** The files of a filing package to download whole (TB-072), or null for one the reader cannot see. */
+export async function readPackageFiles(
+  claims: Claims,
+  pkg: string,
+): Promise<{ case_number: number | null; files: { name: string; bucket: string; path: string }[] } | null> {
+  const { results } = await read(
+    claims,
+    (tx) =>
+      [
+        tx<{ v: { case_number: number | null; files: { name: string; bucket: string; path: string }[] } | null }[]>`
+          select api.package_files(${pkg}::uuid) as v`,
+      ] as const,
+  );
+  return results[0][0]?.v ?? null;
 }

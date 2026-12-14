@@ -3,7 +3,10 @@
 import { z } from "zod";
 import type { TransactionSql } from "postgres";
 import { action, refusalCode } from "../../infra/action.ts";
+import { serverCustody } from "../../infra/custody.ts";
 import { asServer } from "../../infra/db.ts";
+import { currentClaims } from "../../infra/session.ts";
+import { beginCustody } from "../identidade/index.ts";
 
 const CATEGORIES = ["prazo", "audiencia", "decisao", "pagamento", "ciencia", "outro"] as const;
 const text = (max: number) => z.string().trim().max(max);
@@ -275,3 +278,39 @@ export async function testCourtStep(token: string, lawsuit: unknown, step: unkno
     return { step: row?.s ?? parsed.data.step };
   });
 }
+
+/**
+ * A lawyer gives their own login at a court's system, for OneJur's browser (parity TB-088; custody 2): the custody is
+ * started at aal2 for themself, then the login is sealed with the court's public keys, so the app never reads it back
+ * and only OneJur's browser opens it, for a batch the lawyer approved. Nothing of it is kept here or returned.
+ */
+export async function giveCourtLogin(input: unknown): Promise<{ ok: true } | { ok: false; code: string }> {
+  const parsed = z
+    .object({
+      court: z.string().regex(/^[A-Z0-9]{2,8}$/u),
+      system: z.enum(["projudi", "eproc", "pje", "esaj", "outro"]),
+      login: z.string().trim().min(3).max(120),
+      password: z.string().min(4).max(200),
+    })
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, code: "login_invalid" };
+  const { court, system, login, password } = parsed.data;
+  const claims = await currentClaims();
+  if (!claims) return { ok: false, code: "no_session" };
+  const started = await beginCustody({
+    custody: "court_login",
+    provider: `court.${court.toLowerCase()}.${system}`,
+    label: `${court} ${system}`,
+  });
+  if (!started.ok) return { ok: false, code: started.code };
+  const sealed = await serverCustody().sealCourtLogin(
+    { orgId: started.data.orgId, connectionId: started.data.connectionId, ownerId: claims.sub },
+    { login, password },
+  );
+  return sealed.kind === "sealed" ? { ok: true } : { ok: false, code: sealed.code };
+}
+
+export const endCourtLogin = action(z.object({ connection: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.end_custody(${input.connection}::uuid) as outcome`;
+  return { outcome: row?.outcome ?? "unchanged" };
+});

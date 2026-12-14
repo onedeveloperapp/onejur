@@ -1,9 +1,16 @@
 "use server";
 
 // The acts of the filing queue (parity TB-087, TB-089): the firm's ways, a lawyer's way in a court's system, a batch
-// approved at aal2 and a batch stopped. Through the courts' commands, which the database checks again.
+// approved at aal2 and a batch stopped; the lawyer's court login sealed or ended (custody 2), never kept nor logged here. Through the courts' commands, which the database checks again.
 import { revalidatePath } from "next/cache";
-import { approveBatch, setFirmFilingWays, setMyFilingWay, stopBatch } from "../../../../domains/tribunais/index.ts";
+import {
+  approveBatch,
+  endCourtLogin,
+  giveCourtLogin,
+  setFirmFilingWays,
+  setMyFilingWay,
+  stopBatch,
+} from "../../../../domains/tribunais/index.ts";
 
 export type Outcome = { code: string | null };
 
@@ -37,5 +44,20 @@ export async function approveAction(
 
 export async function stopAction(batch: string): Promise<Outcome> {
   const r = await stopBatch({ batch });
+  return done(r.ok, r.ok ? null : r.code);
+}
+
+export async function giveLoginAction(
+  court: string,
+  system: "projudi" | "eproc" | "pje" | "esaj" | "outro",
+  login: string,
+  password: string,
+): Promise<Outcome> {
+  const r = await giveCourtLogin({ court, system, login, password });
+  return done(r.ok, r.ok ? null : r.code);
+}
+
+export async function endLoginAction(connection: string): Promise<Outcome> {
+  const r = await endCourtLogin({ connection });
   return done(r.ok, r.ok ? null : r.code);
 }

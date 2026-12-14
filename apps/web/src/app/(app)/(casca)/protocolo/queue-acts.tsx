@@ -8,7 +8,8 @@ import { useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { SelectField } from "../../../../ui/select-field.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
-import { approveAction, firmWaysAction, myWayAction, stopAction } from "./actions.ts";
+import { approveAction, endLoginAction, firmWaysAction, giveLoginAction, myWayAction, stopAction } from "./actions.ts";
+import { Field } from "../../../../ui/field.tsx";
 
 type Way = "browser" | "extension" | "hand";
 type System = "projudi" | "eproc" | "pje" | "esaj" | "outro";
@@ -24,6 +25,12 @@ export interface QueueWords {
   firmSaved: string;
   stop: string;
   stopped: string;
+  loginUser: string;
+  loginPassword: string;
+  loginGive: string;
+  loginGiven: string;
+  loginEnd: string;
+  loginEnded: string;
   working: string;
   failed: string;
   errors: Record<string, string>;
@@ -176,5 +183,71 @@ export function StopBatch({ batch, words }: { batch: string; words: QueueWords }
       </span>
       <Said said={said} />
     </span>
+  );
+}
+
+/** The lawyer's court login for OneJur's browser (TB-088): given once and sealed; ended at once. */
+export function CourtLogin({
+  court,
+  system,
+  connection,
+  words,
+}: {
+  court: string;
+  system: System;
+  connection: string | null;
+  words: QueueWords;
+}) {
+  const { busy, said, run } = useAct(words);
+  const [login, setLogin] = useState("");
+  const [password, setPassword] = useState("");
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <Field
+          name={`login-${court}-${system}`}
+          label={words.loginUser}
+          autoComplete="off"
+          value={login}
+          maxLength={120}
+          onChange={(e) => setLogin(e.target.value)}
+        />
+        <Field
+          name={`senha-${court}-${system}`}
+          label={words.loginPassword}
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          maxLength={200}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <Button
+          size="sm"
+          disabled={busy || login.trim().length < 3 || password.length < 4}
+          onClick={() =>
+            void run(async () => {
+              const r = await giveLoginAction(court, system, login, password);
+              if (!r.code) setPassword("");
+              return r;
+            }, words.loginGiven)
+          }
+        >
+          {busy ? words.working : words.loginGive}
+        </Button>
+      </div>
+      {connection ? (
+        <span>
+          <Button
+            size="sm"
+            variant="text"
+            disabled={busy}
+            onClick={() => void run(() => endLoginAction(connection), words.loginEnded)}
+          >
+            {words.loginEnd}
+          </Button>
+        </span>
+      ) : null}
+      <Said said={said} />
+    </div>
   );
 }

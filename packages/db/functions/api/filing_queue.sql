@@ -27,10 +27,17 @@ begin
           'my_way', private.filing_way_of(me, firm, private.filing_system_key(r.court, r.sys)),
           'chosen', exists (select 1 from filing.lawyer_ways w where w.user_id = me and w.org_id = firm
                             and w.system_key = private.filing_system_key(r.court, r.sys)),
+          -- The reader's court login there (custody 2), as a state only: never the login itself.
+          'login', (select jsonb_build_object('connection', c.id, 'status', c.status, 'since', c.updated_at)
+                    from core.connections c
+                    where c.org_id = firm and c.owner_id = me and c.custody = 'court_login' and c.status <> 'disconnected'
+                      and c.provider = 'court.' || lower(r.court) || '.' || r.sys
+                    order by c.updated_at desc limit 1),
           'ready', count(*) filter (where r.ready),
           'building', count(*) filter (where r.building),
           'held', count(*) filter (where r.held),
           'none', count(*) filter (where r.package is null),
+          'sending', count(*) filter (where r.sending),
           'mine', coalesce(jsonb_agg(jsonb_build_object(
               'package', r.package, 'lawsuit', r.lawsuit, 'case_id', r.case_id, 'case_number', r.case_number,
               'client', r.client, 'files', r.files) order by r.created_at)
@@ -45,8 +52,12 @@ begin
                  k.status = 'built' and k.hold_rule is not null and cardinality(k.holds) = 0
                    and not exists (select 1 from filing.submissions u where u.package_id = k.id
                                    and u.state in ('reserved', 'sending', 'unknown', 'filed')) as ready,
+                 exists (select 1 from filing.submissions u where u.package_id = k.id
+                         and u.state in ('reserved', 'sending', 'unknown', 'filed')) as sending,
                  k.status = 'building' or (k.status = 'built' and k.hold_rule is null) as building,
-                 k.status = 'failed' or (k.status = 'built' and cardinality(k.holds) > 0) as held,
+                 k.status = 'failed' or (k.status = 'built' and cardinality(k.holds) > 0
+                   and not exists (select 1 from filing.submissions u where u.package_id = k.id
+                                   and u.state in ('reserved', 'sending', 'unknown', 'filed'))) as held,
                  exists (select 1 from lawsuits.lawyers w where w.lawsuit_id = l.id and w.user_id = me) as mine
           from lawsuits.lawsuits l
           left join filing.packages k on k.lawsuit_id = l.id and k.status <> 'cancelled'

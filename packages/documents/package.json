@@ -20,10 +20,11 @@
     "./stamp": "./src/stamp.ts",
     "./docx-write": "./src/docx-write.ts",
     "./cms": "./src/cms.ts",
-    "./pdf-split": "./src/pdf-split.ts"
+    "./pdf-split": "./src/pdf-split.ts",
+    "./zip": "./src/zip.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts src/codes.test.ts src/stamp.test.ts src/docx-write.test.ts src/cms.test.ts src/pdf-split.test.ts"
+    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts src/codes.test.ts src/stamp.test.ts src/docx-write.test.ts src/cms.test.ts src/pdf-split.test.ts src/zip.test.ts"
   },
   "dependencies": {
     "fflate": "0.8.4",

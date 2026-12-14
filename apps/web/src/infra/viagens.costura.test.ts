@@ -2199,6 +2199,29 @@ const CALLS: Record<string, Call> = {
     run: (d) =>
       settle(fn(d, "tribunais.testCourtStep")("um-token-que-nao-abre-nada-aqui", randomUUID(), "distribuicao")),
   },
+  "tribunais.giveCourtLogin": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "tribunais.giveCourtLogin",
+        )({
+          court: "TJGO",
+          system: "projudi",
+          login: "usuario.teste",
+          password: "senha-de-teste",
+        }),
+      ),
+  },
+  "tribunais.endCourtLogin": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.endCourtLogin")({ connection: randomUUID() })),
+  },
+  "tribunais.readPackageFiles": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "tribunais.readPackageFiles")(who, randomUUID())),
+  },
   "tribunais.tribunaisWords": none("tribunais.tribunaisWords", "publications.title"),
   "tribunais.tribunaisHas": none("tribunais.tribunaisHas", "category.prazo"),
   "tribunais.tribunaisRefusal": none("tribunais.tribunaisRefusal", "not_allowed"),

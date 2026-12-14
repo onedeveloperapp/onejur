@@ -5,3 +5,4 @@ grant execute on function worker.package_build_target(uuid), worker.package_rese
   worker.package_built(uuid, jsonb, jsonb, text, text), worker.package_facts(uuid),
   worker.package_holds_saved(uuid, text[], text), worker.reconcile_package(), worker.reconcile_package_check()
   to app_worker;
+grant execute on function api.package_files(uuid) to authenticated;

@@ -1,5 +1,5 @@
 // The firm's filing queue (parity TB-084, TB-087, TB-089; docs/PLANO.md F6, /protocolo): each court's system with its
-// lawsuits planned there in four numbers (ready, being built, held, with no package), the reader's way there, and the
+// lawsuits planned there in five numbers (ready, being built, held, with no package, in a batch), the reader's way there, and the
 // ready packages they sign, filed as one batch by their way; the batches in course, whose turn it is, and those that
 // stopped. A test firm's filings go to the test court, never a real court's screen. Who decides for the firm says the
 // ways its lawyers may file by.
@@ -23,7 +23,7 @@ import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { shownDay } from "../../../../ui/time.ts";
-import { Approve, FirmWays, MyWay, StopBatch, type QueueWords } from "./queue-acts.tsx";
+import { Approve, CourtLogin, FirmWays, MyWay, StopBatch, type QueueWords } from "./queue-acts.tsx";
 
 export const metadata = { title: t("queue.title") };
 
@@ -55,6 +55,12 @@ function words(): QueueWords {
     firmSaved: k("ways.saved"),
     stop: k("queue.batch_stop"),
     stopped: k("queue.batch_stopped"),
+    loginUser: k("login.user"),
+    loginPassword: k("login.password"),
+    loginGive: k("login.give"),
+    loginGiven: k("login.given"),
+    loginEnd: k("login.end"),
+    loginEnded: k("login.ended"),
     working: k("acts.working"),
     failed: k("error.failed"),
     errors: Object.fromEntries(ERRORS.map((code) => [code, refusal(code)])),
@@ -71,8 +77,8 @@ function SystemCard({ s, firmWays, testFirm }: { s: QueueSystem; firmWays: strin
   return (
     <Card>
       <CardTitle icon={<StackIcon size={22} aria-hidden />}>{systemName}</CardTitle>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {(["ready", "building", "held", "none"] as const).map((n) => (
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {(["ready", "building", "held", "none", "sending"] as const).map((n) => (
           <div key={n} className="flex flex-col">
             <dt className="text-text-secondary-dark text-xs">{k(`queue.${n}`)}</dt>
             <dd className="text-text-primary m-0 text-2xl font-bold">{s[n]}</dd>
@@ -93,6 +99,19 @@ function SystemCard({ s, firmWays, testFirm }: { s: QueueSystem; firmWays: strin
           />
         </>
       )}
+      {!testFirm && s.my_way === "browser" ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-text-primary m-0 text-base font-bold">{k("login.title")}</h3>
+          <p className="text-text-secondary-dark m-0 text-sm">
+            {s.login?.status === "connected"
+              ? k("login.sealed", { day: shownDay(s.login.since) })
+              : s.login?.status === "error" || s.login?.status === "expired"
+                ? k("login.refused")
+                : k("login.none")}
+          </p>
+          <CourtLogin court={s.court} system={s.system} connection={s.login?.connection ?? null} words={w} />
+        </section>
+      ) : null}
       {s.mine.length > 0 ? (
         <section className="flex flex-col gap-2">
           <h3 className="text-text-primary m-0 text-base font-bold">{k("queue.mine")}</h3>
@@ -135,7 +154,7 @@ function Batch({ b }: { b: QueueBatch }) {
     <li className="border-grey-100 flex flex-col gap-1 border-b py-3 last:border-b-0">
       <span className="flex flex-wrap items-center gap-2">
         <span className="text-text-primary text-sm font-semibold">
-          {k("queue.batch", { lawyer: b.lawyer ?? "", count: b.count, way })}
+          {k("queue.batch", { lawyer: b.lawyer ?? "", way })}
         </span>
         <Chip tone={b.status === "done" ? "success" : b.status === "stopped" ? "neutral" : "info"}>
           {live && b.turn ? k(`queue.batch_turn.${b.turn}`) : k(`queue.batch_status.${b.status}`)}

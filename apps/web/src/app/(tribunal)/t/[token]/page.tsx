@@ -43,6 +43,22 @@ const ERRORS = [
   "not_filed",
 ];
 
+const JUDGMENTS = ["sentenca", "sentenca_parcial", "sentenca_improcedente", "acordo"];
+
+/** Whether a step may be taken now, as the database checks it: once, before the archive, after what it needs. */
+function stepOpen(step: string, done: readonly string[], hearingAt: string | null): boolean {
+  if (done.includes(step) || done.includes("arquivamento")) return false;
+  const judged = done.some((s) => JUDGMENTS.includes(s));
+  if (JUDGMENTS.includes(step)) return done.includes("distribuicao") && !judged;
+  if (step === "audiencia" || step === "manifestacao") return done.includes("distribuicao");
+  if (step === "audiencia_realizada")
+    return done.includes("audiencia") && hearingAt !== null && Date.parse(hearingAt) <= Date.now();
+  if (step === "recurso_re" || step === "transito" || step === "arquivamento") return judged;
+  if (step === "alvara")
+    return (done.includes("transito") || done.includes("acordo")) && !done.includes("sentenca_improcedente");
+  return true;
+}
+
 function cnjOf(cnj: string): string {
   return `${cnj.slice(0, 7)}-${cnj.slice(7, 9)}.${cnj.slice(9, 13)}.${cnj.slice(13, 14)}.${cnj.slice(14, 16)}.${cnj.slice(16)}`;
 }
@@ -121,7 +137,7 @@ export default async function TestCourtPage({ params }: { params: Promise<{ toke
                   </span>
                 ) : null}
                 <span className="flex flex-wrap gap-2">
-                  {STEPS.filter((s) => !l.done.includes(s) && !l.done.includes("arquivamento")).map((s) => (
+                  {STEPS.filter((s) => stepOpen(s, l.done, l.hearing_at)).map((s) => (
                     <CourtButton
                       key={s}
                       token={token}

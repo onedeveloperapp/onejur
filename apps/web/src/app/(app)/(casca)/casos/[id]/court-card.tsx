@@ -390,6 +390,11 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
           </ol>
         </details>
       ) : null}
+      {pkg?.status === "built" && pkg.items.length > 0 && f.status === "planned" ? (
+        <a className="text-primary text-sm font-semibold" href={`/api/protocolo/pacote/${pkg.id}`} download>
+          {k("filing.download")}
+        </a>
+      ) : null}
       {f.receipt?.before ? <span className="text-text-muted text-xs">{k("filing.receipt_before")}</span> : null}
       {writes && f.status === "planned" ? (
         <FilingActs
