@@ -6,6 +6,8 @@ import { filingSheetOf, type FilingSheetData } from "./views/filing-sheet.ts";
 export type PublicationCategory = "prazo" | "audiencia" | "decisao" | "pagamento" | "ciencia" | "outro";
 
 export interface PublicationRow {
+  judgment_asked: boolean;
+  judgment: boolean | null;
   id: string;
   court: string;
   cnj: string | null;

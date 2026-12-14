@@ -12,7 +12,7 @@ import {
   type TribunaisKey,
 } from "../../../../domains/tribunais/index.ts";
 import { Chip } from "../../../../ui/chip.tsx";
-import { PublicationActs, type ActsWords } from "./publication-acts.tsx";
+import { JudgmentQuestion, PublicationActs, type ActsWords } from "./publication-acts.tsx";
 
 const CATEGORIES: readonly PublicationCategory[] = ["prazo", "audiencia", "decisao", "pagamento", "ciencia", "outro"];
 const ERRORS = ["not_allowed", "not_in_visit", "publication_not_found", "publication_not_triaged", "settle_reason"];
@@ -158,6 +158,27 @@ export function PublicationItem({
         <p className="text-text-primary m-0 text-sm" role="status">
           {t("publication.acked")}
         </p>
+      ) : null}
+      {canTriage && p.judgment_asked ? (
+        <JudgmentQuestion
+          publication={p.id}
+          words={{
+            question: t("judgment.question"),
+            yes: {
+              procedente: t("judgment.yes.procedente"),
+              parcial: t("judgment.yes.parcial"),
+              improcedente: t("judgment.yes.improcedente"),
+            },
+            no: t("judgment.no"),
+            said: t("judgment.said"),
+            working: t("acts.working"),
+            failed: t("error.failed"),
+            errors: {
+              judgment_result: t("error.judgment_result"),
+              publication_not_found: t("error.publication_not_found"),
+            },
+          }}
+        />
       ) : null}
       {canTriage ? (
         <PublicationActs

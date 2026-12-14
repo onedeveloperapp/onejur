@@ -7,6 +7,7 @@ export {
   decidePath,
   readCourseNow,
   saveCertificate,
+  sayJudgment,
   seeMovements,
   confirmSubmission,
   endExtensionLink,

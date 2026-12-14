@@ -9,7 +9,7 @@ import { useState, useTransition } from "react";
 import type { PublicationCategory } from "../../../../domains/tribunais/index.ts";
 import { Button } from "../../../../ui/button.tsx";
 import { Field } from "../../../../ui/field.tsx";
-import { ackAction, noDeadlineAction, readNowAction, triageAction } from "./actions.ts";
+import { ackAction, noDeadlineAction, readNowAction, triageAction, judgmentAction } from "./actions.ts";
 
 export interface ActsWords {
   answer: string;
@@ -194,5 +194,56 @@ export function ReadNow({ words }: { words: { read: string; done: string; workin
         </span>
       ) : null}
     </span>
+  );
+}
+
+/** Whether a decision is the lawsuit's judgment, asked only when its words do not say it (TB-028). */
+export function JudgmentQuestion({
+  publication,
+  words,
+}: {
+  publication: string;
+  words: {
+    question: string;
+    yes: Record<"procedente" | "parcial" | "improcedente", string>;
+    no: string;
+    said: string;
+    working: string;
+    failed: string;
+    errors: Record<string, string>;
+  };
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [, start] = useTransition();
+  const answer = async (is: boolean, result: "procedente" | "parcial" | "improcedente" | null) => {
+    setBusy(true);
+    setSaid(null);
+    const r = await judgmentAction(publication, is, result).catch(() => ({ code: "failed" }));
+    setBusy(false);
+    if (r.code) return setSaid(words.errors[r.code] ?? words.failed);
+    setSaid(words.said);
+    start(() => router.refresh());
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-text-primary text-sm">{words.question}</span>
+      <span className="flex flex-wrap gap-2">
+        {(["procedente", "parcial", "improcedente"] as const).map((result) => (
+          <Button key={result} size="sm" variant="outline" disabled={busy} onClick={() => void answer(true, result)}>
+            {busy ? words.working : words.yes[result]}
+          </Button>
+        ))}
+        <Button size="sm" variant="text" disabled={busy} onClick={() => void answer(false, null)}>
+          {words.no}
+        </Button>
+      </span>
+      {said ? (
+        <p className="text-text-primary m-0 text-sm" role="status">
+          {said}
+        </p>
+      ) : null}
+    </div>
   );
 }

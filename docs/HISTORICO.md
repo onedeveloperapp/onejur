@@ -3785,3 +3785,13 @@ Testes: pgTAP `lawsuits/registro.sql` (12) e as duas retenções novas em `proto
   tabela não tem coluna de credencial. As regras `stationChecks` e `certificateExpiry` em `@onejur/rules/protocolo`.
 
 Testes: pgTAP `lawsuits/certificados.sql` (8) e as regras em `protocolo.test.ts`.
+
+## F6, a sentença perguntada só quando o texto não diz (0110), 2026-12-14
+
+- **A decisão que não diz o que é** (TB-028; `sentenca-v1`, `acordo-v1`, `embargos-v1`; o dono de ONE, 2026-11-05):
+  quando as regras não leem numa publicação triada como decisão nem a sentença nem outro fato, e o texto não diz que
+  não é a sentença, o OneJur pergunta uma vez ao escritório, na própria publicação ("É a sentença?", com o que ela deu);
+  um sim vira o fato da sentença dito como da pessoa, com os prazos, os caminhos e o fim do caso que a sentença traz; um
+  não fecha a pergunta (`lawsuits.judgment_unclear`, `api.publication_judgment`).
+
+Testes: pgTAP `lawsuits/sentenca_perguntada.sql` (8).

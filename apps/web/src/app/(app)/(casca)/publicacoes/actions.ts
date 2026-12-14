@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import {
   ackPublication,
   readDjenNow,
+  sayJudgment,
   settlePublicationDeadline,
   triagePublication,
   type PublicationCategory,
@@ -41,4 +42,13 @@ export async function readNowAction(): Promise<Outcome> {
   if (!r.ok) return { code: r.code };
   revalidatePath("/publicacoes");
   return { code: null, count: r.data.count };
+}
+
+export async function judgmentAction(
+  publication: string,
+  is: boolean,
+  result: "procedente" | "parcial" | "improcedente" | null,
+): Promise<Outcome> {
+  const r = await sayJudgment({ publication, is, result });
+  return done(r.ok, r.ok ? null : r.code);
 }

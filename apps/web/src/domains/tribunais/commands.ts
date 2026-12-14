@@ -710,3 +710,16 @@ export const saveCertificate = action(
     return { system: input.system };
   },
 );
+
+/** A person says whether a decision is the lawsuit's judgment and, if it is, what it gave (parity TB-028). */
+export const sayJudgment = action(
+  z.object({
+    publication: z.uuid(),
+    is: z.boolean(),
+    result: z.enum(["procedente", "parcial", "improcedente"]).nullable(),
+  }),
+  async (input, { tx }) => {
+    await tx`select api.publication_judgment(${input.publication}::uuid, ${input.is}, ${input.result})`;
+    return { publication: input.publication };
+  },
+);

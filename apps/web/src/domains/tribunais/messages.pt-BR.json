@@ -877,5 +877,13 @@
   "attention_system_approve": "O {brand} nomeou o sistema do tribunal de um processo: aprove ou diga por que não",
   "attention_class_confirm": "A classe e o assunto de um processo esperam a confirmação de um advogado",
   "attention_certificate_expiry": "Um certificado seu vence em breve: renove antes de protocolar",
-  "error.certificate_invalid": "Confira o tipo, quem emitiu e a validade do certificado."
+  "error.certificate_invalid": "Confira o tipo, quem emitiu e a validade do certificado.",
+  "judgment.question": "As palavras desta decisão não dizem se ela é a sentença do processo. É a sentença?",
+  "judgment.yes.procedente": "Sim, procedente",
+  "judgment.yes.parcial": "Sim, procedente em parte",
+  "judgment.yes.improcedente": "Sim, improcedente",
+  "judgment.no": "Não é a sentença",
+  "judgment.said": "Guardado. O {brand} segue com o que a resposta pede.",
+  "attention_judgment_unclear": "Uma decisão não diz se é a sentença: diga ao {brand}",
+  "error.judgment_result": "Diga o que a sentença deu."
 }
