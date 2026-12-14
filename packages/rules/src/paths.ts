@@ -112,3 +112,30 @@ export function pathsAfter(input: PathsInput): Path[] {
 export function pathOpen(input: PathsInput, option: PathOption): boolean {
   return pathsAfter(input).some((path) => path.option === option);
 }
+
+/** What the decision gave, against what was asked: what the recommendation compares. */
+export type Granted = {
+  result: "procedente" | "parcial" | "improcedente" | "provido" | "desprovido" | "nao_conhecido" | null;
+  askedCents: number | null;
+  grantedCents: number | null;
+};
+
+/** The appeal of each stage and kind, in the order the rule offers them. */
+const APPEALS: readonly PathOption[] = ["recurso_inominado", "apelacao", "recurso_especial", "recurso_extraordinario"];
+
+/**
+ * The way OneJur recommends after a decision (caminhos-v2), comparing what was asked with what was granted: a decision
+ * against the client, or one that granted less than half of what was asked, recommends the appeal the rule opens; a
+ * decision that granted most of it recommends accepting it. The lawyer decides; this only says which to look at first.
+ */
+export function recommendedPath(input: PathsInput & Granted): PathOption {
+  const open = pathsAfter(input).map((path) => path.option);
+  const appeal = APPEALS.find((option) => open.includes(option)) ?? "aceitar";
+  if (input.result === "improcedente" || input.result === "desprovido" || input.result === "nao_conhecido") {
+    return input.stage === "sentenca" ? appeal : "aceitar";
+  }
+  if (input.askedCents && input.grantedCents !== null && input.grantedCents < input.askedCents / 2) {
+    return appeal;
+  }
+  return "aceitar";
+}

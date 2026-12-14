@@ -2254,6 +2254,10 @@ const CALLS: Record<string, Call> = {
     kind: "action",
     run: (d) => settle(fn(d, "tribunais.seeMovements")({ lawsuit: randomUUID() })),
   },
+  "tribunais.decidePath": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tribunais.decidePath")({ path: randomUUID(), option: "aceitar" })),
+  },
   "tribunais.askDjenHistory": {
     kind: "action",
     run: (d) => settle(fn(d, "tribunais.askDjenHistory")({ lawsuit: randomUUID() })),

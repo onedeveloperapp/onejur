@@ -29,6 +29,8 @@ begin
   end if;
   perform private.record_audit('lawsuits.fact_decided', firm, 'fact', f.id::text, jsonb_build_object('how', p_how));
   perform private.case_close_check(f.case_id);
+  perform private.enqueue('lawsuits.amount_due', f.lawsuit_id::text, firm);
+  perform private.enqueue('lawsuits.judgment_paths', f.lawsuit_id::text, firm);
   perform private.enqueue('cases.state', f.case_id::text, firm);
 end
 $$;

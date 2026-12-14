@@ -47,11 +47,13 @@ insert into ops.job_kinds (kind, lane, trigger, reconciler, source, module_key, 
   ('filing.screen_plan', 'ai-interactive', 'E', 'worker.reconcile_screen_plan()'::regprocedure, null, null, 120, 2, '{5}', null),
   ('filing.sign_package', 'external', 'E', 'worker.reconcile_package_sign()'::regprocedure, 'psc', null, 300, 3, '{60,600}', null),
   ('filing.wait_reminder', 'send', 'I', 'worker.reconcile_wait_reminder()'::regprocedure, null, null, 30, 5, '{60,600}', null),
+  ('lawsuits.amount_due', 'maintenance', 'E', 'worker.reconcile_amount_due()'::regprocedure, null, null, 60, 3, '{60,600}', null),
   ('lawsuits.calendar_sync', 'external', 'E', 'worker.reconcile_calendar_sync()'::regprocedure, 'google-calendar', null, 60, 5, '{60,300,1800}', null),
   ('lawsuits.deadline_count', 'core', 'E', 'worker.reconcile_deadline_count()'::regprocedure, null, null, 30, 5, '{10,60,300}', null),
   ('lawsuits.djen_capture', 'external', 'I', 'worker.reconcile_djen_capture()'::regprocedure, 'djen', null, 300, 3, '{300,900}', null),
   ('lawsuits.djen_history', 'external', 'E', 'worker.reconcile_djen_history()'::regprocedure, 'djen', null, 120, 4, '{300,1800,7200}', null),
   ('lawsuits.djen_probe', 'external', 'P', null, 'djen', null, 60, 1, '{60}', null),
+  ('lawsuits.judgment_paths', 'core', 'E', 'worker.reconcile_judgment_paths()'::regprocedure, null, null, 30, 3, '{10,60}', null),
   ('lawsuits.outcome_read', 'core', 'E', 'worker.reconcile_outcome_read()'::regprocedure, null, null, 30, 5, '{10,60,300}', null),
   ('lawsuits.piece_facts_write', 'ai-background', 'E', 'worker.reconcile_piece()'::regprocedure, null, null, 300, 3, '{60,300}', null),
   ('lawsuits.piece_issue', 'render', 'E', 'worker.reconcile_piece()'::regprocedure, null, null, 120, 3, '{30,120}', null),
@@ -84,7 +86,8 @@ insert into ops.job_kinds (kind, lane, trigger, reconciler, source, module_key, 
   ('ops.reconcile', 'maintenance', 'P', null, null, null, 120, 3, '{300,900}', null),
   ('ops.retention', 'maintenance', 'P', null, null, null, 300, 3, '{600,3600}', null),
   ('ops.storage_remove', 'maintenance', 'E', 'worker.reconcile_storage_remove()'::regprocedure, null, null, 60, 6, '{60,300,900,3600}', null),
-  ('ops.support_visit_lapse', 'maintenance', 'I', 'worker.reconcile_support_visit_lapse()'::regprocedure, null, null, 30, 5, '{60,300,900}', null)
+  ('ops.support_visit_lapse', 'maintenance', 'I', 'worker.reconcile_support_visit_lapse()'::regprocedure, null, null, 30, 5, '{60,300,900}', null),
+  ('ref.indices_fetch', 'external', 'P', null, 'bcb', null, 120, 3, '{600,3600}', null)
 on conflict (kind) do update set lane = excluded.lane, trigger = excluded.trigger, reconciler = excluded.reconciler,
   source = excluded.source, module_key = excluded.module_key,
   lease_seconds = excluded.lease_seconds, max_attempts = excluded.max_attempts,
@@ -100,5 +103,6 @@ insert into ops.schedules (kind, cadence) values
   ('ops.health_probe', interval '10 minutes'),
   ('ops.partitions', interval '1 day'),
   ('ops.reconcile', interval '1 hour'),
-  ('ops.retention', interval '1 day')
+  ('ops.retention', interval '1 day'),
+  ('ref.indices_fetch', interval '1 day')
 on conflict (kind) do update set cadence = excluded.cadence;

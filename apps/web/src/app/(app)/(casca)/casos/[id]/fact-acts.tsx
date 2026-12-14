@@ -7,7 +7,14 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../../../ui/button.tsx";
 import { Field } from "../../../../../ui/field.tsx";
-import { courseNowAction, factAction, historyAction, movementsSeenAction, reopenAction } from "../../prazos/actions.ts";
+import {
+  courseNowAction,
+  factAction,
+  historyAction,
+  movementsSeenAction,
+  pathAction,
+  reopenAction,
+} from "../../prazos/actions.ts";
 
 export interface FactWords {
   confirm: string;
@@ -246,5 +253,57 @@ export function CourseActs({
         </span>
       ) : null}
     </span>
+  );
+}
+
+/** The lawyer's decision of the way after a decision (TB-068): one press per way, the recommended one filled. */
+export function DecidePath({
+  caseId,
+  path,
+  options,
+  recommended,
+  words,
+}: {
+  caseId: string;
+  path: string;
+  options: { option: string; label: string }[];
+  recommended: string | null;
+  words: { decided: string; working: string; failed: string; errors: Record<string, string> };
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [, start] = useTransition();
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <Button
+            key={o.option}
+            size="sm"
+            variant={o.option === recommended ? "primary" : "outline"}
+            disabled={busy}
+            onClick={() =>
+              void (async () => {
+                setBusy(true);
+                setSaid(null);
+                const result = await pathAction(caseId, path, o.option).catch(() => ({ code: "failed" }));
+                setBusy(false);
+                if (result.code) return setSaid(words.errors[result.code] ?? words.failed);
+                setSaid(words.decided);
+                start(() => router.refresh());
+              })()
+            }
+          >
+            {busy ? words.working : o.label}
+          </Button>
+        ))}
+      </span>
+      {said ? (
+        <p className="text-text-primary m-0 text-sm" role="status">
+          {said}
+        </p>
+      ) : null}
+    </div>
   );
 }

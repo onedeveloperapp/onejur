@@ -627,3 +627,11 @@ export const seeMovements = action(z.object({ lawsuit: z.uuid() }), async (input
   const [row] = await tx<{ n: number }[]>`select api.movements_seen(${input.lawsuit}::uuid) as n`;
   return { seen: row?.n ?? 0 };
 });
+
+export const decidePath = action(
+  z.object({ path: z.uuid(), option: z.string().regex(/^[a-z_]{3,40}$/u) }),
+  async (input, { tx }) => {
+    await tx`select api.judgment_path_decide(${input.path}::uuid, ${input.option})`;
+    return { path: input.path };
+  },
+);

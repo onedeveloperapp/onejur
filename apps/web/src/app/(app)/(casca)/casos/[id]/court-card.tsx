@@ -23,7 +23,7 @@ import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { DeadlineItem, deadlineActsWords } from "../../prazos/deadline-item.tsx";
 import { PublicationItem, publicationActsWords } from "../../publicacoes/publication-item.tsx";
 import { DeadlineForm, type DeadlineFormWords } from "./deadline-form.tsx";
-import { AskHistory, CourseActs, FactActs, ReopenCase, type FactWords } from "./fact-acts.tsx";
+import { AskHistory, CourseActs, DecidePath, FactActs, ReopenCase, type FactWords } from "./fact-acts.tsx";
 import { FilingActs, type FilingWords } from "./filing-acts.tsx";
 import {
   HearingActs,
@@ -410,6 +410,8 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
       {f.receipt?.before ? <span className="text-text-muted text-xs">{k("filing.receipt_before")}</span> : null}
       {f.cnj ? <Course caseId={caseId} f={f} writes={writes} /> : null}
       <Facts caseId={caseId} facts={f.facts} writes={writes} />
+      <Amount f={f} />
+      <Paths caseId={caseId} f={f} writes={writes} />
       {f.cnj ? (
         <span className="flex flex-col gap-1">
           {f.history.state === "read" && f.history.read_at ? (
@@ -459,6 +461,8 @@ const FACT_ERRORS = [
   "history_already",
   "history_cap",
   "lawsuit_not_found",
+  "path_not_found",
+  "path_not_open",
 ];
 
 function errorsOf(codes: string[]): Record<string, string> {
@@ -513,6 +517,78 @@ function Facts({ caseId, facts, writes }: { caseId: string; facts: FilingRow["fa
         ))}
       </ul>
       <span className="text-text-muted text-xs">{t("outcome.may_err")}</span>
+    </div>
+  );
+}
+
+/** What a final judgment is worth now and the next step against its deposit (TB-067): OneJur never moves money. */
+function Amount({ f }: { f: FilingRow }) {
+  const a = f.amount;
+  if (!a) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-text-primary text-sm font-semibold">{k("amount.title")}</span>
+      <span className="text-text-primary text-sm">
+        {t("amount.total", { value: money(a.total), day: courtDay(a.until) })}
+        {a.deposited > 0 ? ` · ${t("amount.deposited", { value: money(a.deposited) })}` : ""}
+      </span>
+      <span className="text-text-secondary-dark text-sm">
+        {t(`amount.step.${a.step}` as TribunaisKey, { short: money(a.short), fine: money(a.fine) })}
+      </span>
+      {a.missing > 0 ? <span className="text-text-muted text-xs">{k("amount.missing")}</span> : null}
+      <span className="text-text-muted text-xs">{k("amount.rule")}</span>
+    </div>
+  );
+}
+
+/** The ways after the latest decision, the recommended one, and the lawyer's decision (TB-068). */
+function Paths({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: boolean }) {
+  const p = f.paths;
+  if (!p) return null;
+  const label = (option: string) => (has(`path.${option}`) ? k(`path.${option}`) : option);
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-text-primary text-sm font-semibold">{k(`path.title.${p.stage}`)}</span>
+      <ul className="flex flex-col gap-1">
+        {p.options.map((o) => (
+          <li key={o.option} className="text-sm">
+            <span className="text-text-primary font-semibold">{label(o.option)}</span>
+            {o.option === p.recommended ? (
+              <span className="text-text-secondary-dark"> · {k("path.recommended")}</span>
+            ) : null}
+            {o.costs ? (
+              <span className="text-text-secondary-dark">
+                {" · "}
+                {[
+                  o.costs.preparo ? k("path.cost.preparo") : null,
+                  o.costs.fees ? t("path.cost.fees", { min: o.costs.fees.min, max: o.costs.fees.max }) : null,
+                  o.costs.suspended ? k("path.cost.suspended") : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            ) : null}
+            {o.grounds.length > 0 ? <span className="text-text-muted text-xs"> ({o.grounds.join("; ")})</span> : null}
+          </li>
+        ))}
+      </ul>
+      {p.decided ? (
+        <span className="text-text-primary text-sm">{t("path.decided", { option: label(p.decided) })}</span>
+      ) : writes ? (
+        <DecidePath
+          caseId={caseId}
+          path={p.id}
+          options={p.options.map((o) => ({ option: o.option, label: label(o.option) }))}
+          recommended={p.recommended}
+          words={{
+            decided: k("path.decided_said"),
+            working: k("acts.working"),
+            failed: k("error.failed"),
+            errors: errorsOf(FACT_ERRORS),
+          }}
+        />
+      ) : null}
+      <span className="text-text-muted text-xs">{k("path.may_err")}</span>
     </div>
   );
 }

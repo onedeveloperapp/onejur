@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { pathOpen, pathsAfter } from "./paths.ts";
+import { pathOpen, pathsAfter, recommendedPath } from "./paths.ts";
 import { depositShortfall, enforcementFine, monthsBetween, updateAmount } from "./update.ts";
 
 describe("caminhos-v2: what may follow a decision", () => {
@@ -90,4 +90,28 @@ describe("atualizacao-v1: a condemnation updated by Lei 14.905/2024", () => {
     assert.deepEqual(depositShortfall(300_000, 250_000), { kind: "a_menor", shortCents: 50_000 });
     assert.equal(enforcementFine(300_000), 30_000);
   });
+});
+
+it("the recommendation appeals a sentence against the client or one that granted less than half", () => {
+  const base = { kind: "juizado" as const, stage: "sentenca" as const };
+  assert.equal(
+    recommendedPath({ ...base, result: "improcedente", askedCents: 1_000_000, grantedCents: null }),
+    "recurso_inominado",
+  );
+  assert.equal(
+    recommendedPath({ ...base, result: "parcial", askedCents: 1_000_000, grantedCents: 300_000 }),
+    "recurso_inominado",
+  );
+  assert.equal(
+    recommendedPath({ ...base, result: "parcial", askedCents: 1_000_000, grantedCents: 800_000 }),
+    "aceitar",
+  );
+  assert.equal(
+    recommendedPath({ kind: "comum", stage: "sentenca", result: "improcedente", askedCents: null, grantedCents: null }),
+    "apelacao",
+  );
+  assert.equal(
+    recommendedPath({ kind: "juizado", stage: "acordao", result: "desprovido", askedCents: null, grantedCents: null }),
+    "aceitar",
+  );
 });

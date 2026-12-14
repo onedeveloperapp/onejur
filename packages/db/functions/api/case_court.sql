@@ -20,6 +20,15 @@ begin
     'filing', coalesce((select jsonb_agg(jsonb_build_object(
         'lawsuit_id', l.id, 'court', l.court, 'kind', l.kind, 'status', l.status, 'cnj', l.cnj, 'filed_on', l.filed_on,
         'history', jsonb_build_object('state', l.history_state, 'read_at', l.history_read_at, 'count', l.history_count),
+        -- What its judgment is worth now (TB-067) and the ways after its latest decision (TB-068).
+        'amount', (select jsonb_build_object('total', a.total_cents, 'deposited', a.deposited_cents, 'short', a.short_cents,
+                                             'fine', a.fine_cents, 'step', a.step, 'until', a.until,
+                                             'missing', cardinality(a.missing))
+                   from lawsuits.amounts a where a.lawsuit_id = l.id),
+        'paths', (select jsonb_build_object('id', j.id, 'stage', j.stage, 'options', j.options,
+                                            'recommended', j.recommended, 'decided', j.decided_option,
+                                            'decided_at', j.decided_at)
+                  from lawsuits.judgment_paths j where j.lawsuit_id = l.id order by j.created_at desc limit 1),
         -- What the court shows of it (TB-061): the last reading, the unseen movements and the latest ones.
         'course', (select jsonb_build_object('last_ok_at', r.last_ok_at, 'failure', r.failure, 'secret', r.secret,
                                              'found', r.found, 'status', r.status, 'asked', r.asked_by is not null,

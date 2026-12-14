@@ -218,4 +218,37 @@ export const kinds: readonly KindDeclaration[] = [
     backoffSeconds: [600],
     source: "court_course",
   },
+  {
+    // The monthly rates of the IPCA and the Selic from the Banco Central (parity TB-067), once a day.
+    kind: "ref.indices_fetch",
+    lane: "external",
+    trigger: "P",
+    every: "1 day",
+    leaseSeconds: 120,
+    maxAttempts: 3,
+    backoffSeconds: [600, 3600],
+    source: "bcb",
+  },
+  {
+    // What a final judgment is worth today against its deposit, with the next step (parity TB-067). Enqueued by the
+    // facts of a lawsuit (E); the hourly net keeps each amount current to the day.
+    kind: "lawsuits.amount_due",
+    lane: "maintenance",
+    trigger: "E",
+    reconciler: "worker.reconcile_amount_due",
+    leaseSeconds: 60,
+    maxAttempts: 3,
+    backoffSeconds: [60, 600],
+  },
+  {
+    // The ways after a sentence or a judgment of appeal, with the one recommended (parity TB-068). Enqueued by the
+    // facts of a lawsuit (E); the hourly net asks again every decision with no ways.
+    kind: "lawsuits.judgment_paths",
+    lane: "core",
+    trigger: "E",
+    reconciler: "worker.reconcile_judgment_paths",
+    leaseSeconds: 30,
+    maxAttempts: 3,
+    backoffSeconds: [10, 60],
+  },
 ];

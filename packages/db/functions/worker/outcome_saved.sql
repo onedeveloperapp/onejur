@@ -32,6 +32,9 @@ begin
       perform private.attention_open('lawsuits.outcome_fact', p.org_id, 'publication', p.id::text, p.case_id);
     end if;
     perform private.case_close_check(p.case_id);
+    -- What the judgment is worth, and the ways after a decision (TB-067, TB-068).
+    perform private.enqueue('lawsuits.amount_due', p.lawsuit_id::text, p.org_id);
+    perform private.enqueue('lawsuits.judgment_paths', p.lawsuit_id::text, p.org_id);
     perform private.enqueue('cases.state', p.case_id::text, p.org_id);
   end if;
   return v_count;

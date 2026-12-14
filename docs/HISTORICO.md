@@ -3694,3 +3694,22 @@ Testes: pgTAP `lawsuits/djen.sql` (13) e a regra do número perdido em `protocol
 - TB-062 (o teste comparativo das fontes) segue no pacote dos tribunais, esperando as chaves de teste da D32.
 
 Testes: pgTAP `lawsuits/andamento.sql` (12).
+
+## F6, o valor devido e os caminhos da decisão (0106), 2026-12-14
+
+- **Os índices** (TB-067): `ref.indices_fetch`, uma vez por dia, lê do Banco Central as taxas mensais do IPCA (SGS 433)
+  e da Selic (SGS 4390) para `ref.index_rates`, dado da plataforma; fora da produção, o dublê (`INDICES_FAKE=1`) com
+  taxas inventadas, e o Banco Central nunca é perguntado de uma máquina de desenvolvimento.
+- **O valor devido** (TB-067): a condenação transitada (fatos guardados: a decisão ou o acordo com valor, e o trânsito)
+  é atualizada pela regra `atualizacao-v1` (o IPCA e a Selic menos o IPCA desde 30/08/2024, Lei 14.905/2024) e, contra
+  o depositado, diz o próximo passo: levantamento, complementação, cumprimento com a multa de 10% ou esperar os quinze
+  dias úteis (`lawsuits.amount_due`, raia `maintenance`, atualizado a cada dia). O que pede o advogado abre
+  `lawsuits.amount_step`. O OneJur nunca move dinheiro. Antes de 30/08/2024, o índice da sentença é o IPCA com juros de
+  1% ao mês, até a leitura do índice de cada sentença.
+- **Os caminhos depois da decisão** (TB-068): depois de uma sentença ou de um acórdão guardados, os caminhos que a regra
+  `caminhos-v2` abre, com os custos para o cliente e o fundamento, e o recomendado (`recommendedPath`: a decisão contra
+  o cliente, ou que deu menos da metade do pedido, recomenda o recurso; senão, aceitar); o advogado decide no cartão, com
+  o segundo fator (`api.judgment_path_decide`). A ciência do cliente sobre os custos, no link, vem com o link do
+  cliente.
+
+Testes: pgTAP `lawsuits/valor.sql` (10) e a recomendação em `paths-update.test.ts`.

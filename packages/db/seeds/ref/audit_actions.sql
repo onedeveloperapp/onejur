@@ -193,6 +193,7 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('filing.login_checked', array['system'], 'O navegador do OneJur conferiu um login de tribunal.'),
   ('filing.extension_code', array['person'], 'Pediu o código para vincular a extensão.'),
   ('lawsuits.history_asked', array['person'], 'Pediu a leitura do histórico de um processo no DJEN.'),
+  ('lawsuits.path_decided', array['person'], 'Decidiu o caminho depois de uma decisão.'),
   ('filing.extension_linked', array['system'], 'Uma extensão foi vinculada a um advogado.'),
   ('filing.extension_ended', array['person'], 'Desvinculou uma extensão.'),
   ('core.lawyer_cpf_declared', array['person'], 'Declarou o próprio CPF para a assinatura em nuvem.'),

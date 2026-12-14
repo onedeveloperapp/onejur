@@ -205,6 +205,27 @@ export interface FilingRow {
   }[];
   receipt: { number: string; filed_on: string; file_id: string | null; before: boolean } | null;
   history: { state: "asked" | "read" | "failed" | null; read_at: string | null; count: number | null };
+  amount: {
+    total: number;
+    deposited: number;
+    short: number;
+    fine: number;
+    step: "levantamento" | "complementacao" | "cumprimento" | "aguardar";
+    until: string;
+    missing: number;
+  } | null;
+  paths: {
+    id: string;
+    stage: "sentenca" | "acordao";
+    options: {
+      option: string;
+      grounds: string[];
+      costs: { preparo: boolean; fees: { min: number; max: number; base: string } | null; suspended: boolean } | null;
+    }[];
+    recommended: string | null;
+    decided: string | null;
+    decided_at: string | null;
+  } | null;
   course: {
     last_ok_at: string | null;
     failure: string | null;
