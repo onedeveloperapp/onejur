@@ -154,3 +154,26 @@ export function proposeAreas(signs: readonly LawsuitSign[]): { areas: AreaPropos
     .sort((a, b) => b.lawsuits - a.lawsuits || LAW_AREAS.indexOf(a.area) - LAW_AREAS.indexOf(b.area));
   return { areas, untold };
 }
+
+/**
+ * The proposals of a firm's registrations read as one (the firm's setup, parity TB-035): the lawsuits of each area
+ * summed, the share and the mark computed again. A lawsuit two of the firm's lawyers both follow counts twice: the
+ * counts are kept without the numbers, so a proposal says which areas, never how many lawsuits exactly.
+ */
+export function mergeAreaProposals(lists: readonly (readonly AreaProposal[])[]): AreaProposal[] {
+  const counts = new Map<LawArea, number>();
+  for (const list of lists) {
+    for (const item of list) {
+      if (isLawArea(item.area) && Number.isSafeInteger(item.lawsuits) && item.lawsuits > 0) {
+        counts.set(item.area, (counts.get(item.area) ?? 0) + item.lawsuits);
+      }
+    }
+  }
+  const told = [...counts.values()].reduce((sum, value) => sum + value, 0);
+  return [...counts.entries()]
+    .map(([area, lawsuits]) => {
+      const share = told > 0 ? Math.round((100 * lawsuits) / told) : 0;
+      return { area, lawsuits, share, proposed: lawsuits >= 3 || share >= 10 };
+    })
+    .sort((a, b) => b.lawsuits - a.lawsuits || LAW_AREAS.indexOf(a.area) - LAW_AREAS.indexOf(b.area));
+}

@@ -358,7 +358,16 @@ export const saveOperation = action(
     saturdays: z.boolean(),
     previousSystem: z.enum(["nenhum", "astrea", "advbox", "projuris", "planilha", "outro"]).nullable(),
     keepsFinance: z.boolean().nullable(),
-    areas: z.array(z.object({ lawArea: z.string().max(40).nullable(), name: z.string().max(80).nullable() })).max(40),
+    areas: z
+      .array(
+        z.object({
+          lawArea: z.string().max(40).nullable(),
+          name: z.string().max(80).nullable(),
+          /** Proposed by OneJur from the DJEN and kept by the person (TB-035). */
+          xray: z.boolean().optional(),
+        }),
+      )
+      .max(40),
   }),
   async (input, { tx }) => {
     const operation = {
@@ -371,7 +380,9 @@ export const saveOperation = action(
       previous_system: input.previousSystem,
       keeps_finance: input.keepsFinance,
     };
-    const areas = input.areas.map((area) => (area.lawArea ? { law_area: area.lawArea } : { name: area.name }));
+    const areas = input.areas.map((area) =>
+      area.lawArea ? { law_area: area.lawArea, ...(area.xray ? { source: "xray" } : {}) } : { name: area.name },
+    );
     const [row] = await tx<{ areas: number }[]>`
       select api.save_operation(${tx.json(operation)}::jsonb, ${tx.json(areas)}::jsonb) as areas`;
     return { areas: row?.areas ?? 0 };

@@ -24,7 +24,7 @@ import {
   withdrawAreaScript,
 } from "../../../../domains/identidade/index.ts";
 import { finishUpload, startUpload } from "../../../../domains/documentos/index.ts";
-import { setFirmFilingWays, setMyFilingWay } from "../../../../domains/tribunais/index.ts";
+import { askFirmXray, setFirmFilingWays, setMyFilingWay } from "../../../../domains/tribunais/index.ts";
 import { requestOrigin } from "../../../../infra/session.ts";
 import { saveOfficeAction } from "../settings/escritorio/actions.ts";
 
@@ -96,7 +96,7 @@ export async function saveOperationAction(input: {
   saturdays: boolean;
   previousSystem: string | null;
   keepsFinance: boolean | null;
-  areas: { lawArea: string | null; name: string | null }[];
+  areas: { lawArea: string | null; name: string | null; xray?: boolean }[];
 }): Promise<StepState> {
   const saved = await saveOperation(input);
   if (!saved.ok) {
@@ -253,4 +253,10 @@ export async function answerSetupAction(kind: "firm" | "person"): Promise<StepSt
   const result = kind === "firm" ? await answerSetup({}) : await answerMySetup({});
   if (!result.ok) return refused(result.code);
   return settled();
+}
+
+/** OneJur reads the DJEN of the person's registrations to propose the firm's areas (TB-035). */
+export async function askFirmXrayAction(): Promise<{ code: string | null }> {
+  const asked = await askFirmXray({});
+  return { code: asked.ok ? null : asked.code };
 }

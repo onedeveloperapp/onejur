@@ -440,6 +440,23 @@ export interface FilingProfile {
   pscs: { slug: string; name: string }[];
 }
 
+/** What OneJur read of the DJEN of each registration for the firm's setup (TB-035): counts and areas only. */
+export interface FirmXrayRow {
+  uf: string;
+  number: string;
+  state: "asked" | "read" | "failed";
+  lawsuits: number | null;
+  areas: { area: string; lawsuits: number; share: number; proposed: boolean }[];
+}
+
+export async function readFirmXray(claims: Claims): Promise<FirmXrayRow[]> {
+  const { results } = await read(
+    claims,
+    (tx) => [tx<{ v: FirmXrayRow[] | null }[]>`select api.firm_xray() as v`] as const,
+  );
+  return results[0][0]?.v ?? [];
+}
+
 /** Who goes to a hearing with no account in OneJur, the firm's list (TB-050, TB-111). */
 export interface HearingContact {
   id: string;

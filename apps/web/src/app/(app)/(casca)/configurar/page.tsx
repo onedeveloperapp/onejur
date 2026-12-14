@@ -14,7 +14,13 @@ import {
   type SetupFacts,
   type TeamPerson,
 } from "../../../../domains/identidade/index.ts";
-import { readFilingProfile, type FilingProfile } from "../../../../domains/tribunais/index.ts";
+import { mergeAreaProposals } from "@onejur/rules/areas";
+import {
+  readFilingProfile,
+  readFirmXray,
+  type FilingProfile,
+  type FirmXrayRow,
+} from "../../../../domains/tribunais/index.ts";
 import { LiveTopics } from "../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../infra/session.ts";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
@@ -118,12 +124,32 @@ function startOf(asked: string | undefined, keys: readonly SetupStepKey[], done:
   return keys.find((key) => !done[key]) ?? keys[1] ?? "seguranca";
 }
 
+/**
+ * What OneJur read of the DJEN for the areas (TB-035), for a firm that has not chosen its own: reading while any
+ * registration is, the areas of all read summed; nothing read yet when no registration was asked.
+ */
+function xrayOf(rows: FirmXrayRow[] | null): SetupData["areas"]["xray"] {
+  if (rows === null) return null;
+  if (rows.length === 0) return { state: "none", lawsuits: 0, proposal: [] };
+  if (rows.some((row) => row.state === "asked")) return { state: "reading", lawsuits: 0, proposal: [] };
+  const read = rows.filter((row) => row.state === "read");
+  if (read.length === 0) return { state: "failed", lawsuits: 0, proposal: [] };
+  return {
+    state: "read",
+    lawsuits: read.reduce((sum, row) => sum + (row.lawsuits ?? 0), 0),
+    proposal: mergeAreaProposals(read.map((row) => row.areas as Parameters<typeof mergeAreaProposals>[0][number])).map(
+      (item) => ({ area: item.area, lawsuits: item.lawsuits, proposed: item.proposed }),
+    ),
+  };
+}
+
 export default async function SetupPage({ searchParams }: { searchParams: Promise<{ passo?: string }> }) {
   const claims = await currentClaims();
   if (!claims) return null;
-  const [read, filingRead] = await Promise.all([
+  const [read, filingRead, xrayRows] = await Promise.all([
     readSetup(claims).catch(() => null),
     readFilingProfile(claims).catch(() => null),
+    readFirmXray(claims).catch(() => null),
   ]);
   const profile = filingRead?.viewer.ok ? filingRead.profile : null;
   const facts = read?.viewer.ok ? read.facts : null;
@@ -180,6 +206,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       fixed: active.flatMap((area) => (area.source === "module" && area.law_area ? [area.law_area] : [])),
       own: active.flatMap((area) => (area.law_area ? [] : [area.name])),
       max: facts.areas_max,
+      xray: active.some((area) => area.source !== "module") ? null : xrayOf(xrayRows),
     },
     team: {
       worksAlone: facts.operation?.team_answered_at ? (facts.operation.works_alone ?? null) : null,

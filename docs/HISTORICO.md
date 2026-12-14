@@ -3873,3 +3873,15 @@ Testes: pgTAP `cases/contato_pedido.sql` (16) e a regra em `protocolo.test.ts`.
   pedido concedido ou negado, com o valor, "para cada autor" quando é, e as partes de cada um.
 
 Testes: a regra em `outcome.test.ts`.
+
+## F6, as áreas propostas pelo raio-x (0115), 2026-12-14
+
+- **O raio-x do escritório no passo a passo** (TB-035; o dono de ONE, 2026-11-20): quando alguém de um escritório que
+  ainda não disse as suas áreas dá a inscrição na OAB, o OneJur lê o DJEN dos últimos 30 dias dela (`lawsuits.djen_xray`,
+  o lugar único de onde o DJEN é lido), guarda só as contagens e as áreas que os processos dizem pela regra `areas-v1`
+  (o tribunal, a classe, o tipo e se o texto nomeia o INSS; nunca uma companhia aérea, porque a área do módulo só
+  aparece por escolha), e o passo "Como trabalha" marca as áreas propostas com quantos processos cada uma teve no DJEN,
+  dizendo que o OneJur pode errar; a pessoa confere, tira ou acrescenta, e a área mantida fica registrada como proposta
+  pelo raio-x. Sem inscrição lida ainda, um botão pede a leitura; nada é lido para um escritório que já escolheu.
+
+Testes: pgTAP `ops/raio_x_do_escritorio.sql` (10), a regra em `areas.test.ts` e os sinais em `xray.test.ts`.

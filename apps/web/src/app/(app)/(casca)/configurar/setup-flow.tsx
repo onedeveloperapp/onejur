@@ -35,6 +35,7 @@ import {
 import {
   answerSetupAction,
   approvePersonalityAction,
+  askFirmXrayAction,
   askPersonalityAction,
   inviteStepAction,
   saveOfficeStepAction,
@@ -88,6 +89,12 @@ export interface SetupData {
     fixed: string[];
     own: string[];
     max: number | null;
+    /** What OneJur read of the DJEN to propose the areas (TB-035); null once the firm chose its own. */
+    xray: {
+      state: "none" | "reading" | "read" | "failed";
+      lawsuits: number;
+      proposal: { area: string; lawsuits: number; proposed: boolean }[];
+    } | null;
   };
   team: {
     worksAlone: boolean | null;
@@ -274,6 +281,7 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
   const saveOperation = async (form: HTMLFormElement, leaving: boolean): Promise<boolean> => {
     const sent = new FormData(form);
     const lawAreas = [...new Set([...data.areas.fixed, ...sent.getAll("area").map(String)])];
+    const proposedKeys = new Set(data.areas.xray?.proposal.filter((item) => item.proposed).map((item) => item.area));
     const owned = [...own, ...(ownDraft.trim() ? [ownDraft.trim()] : [])];
     if (lawAreas.length + owned.length === 0) return leaving ? true : refuse("operacao", "no_areas", "areas");
     const hoursFrom = text(sent, "hoursFrom");
@@ -290,7 +298,7 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
       previousSystem: text(sent, "system") || null,
       keepsFinance: yesNo(sent, "finance"),
       areas: [
-        ...lawAreas.map((lawArea) => ({ lawArea, name: null })),
+        ...lawAreas.map((lawArea) => ({ lawArea, name: null, xray: proposedKeys.has(lawArea) })),
         ...owned.map((name) => ({ lawArea: null, name })),
       ],
     });
@@ -548,6 +556,7 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
           <fieldset className="flex flex-col gap-3">
             <Legend>{w("setup.areas_legend")}</Legend>
             <p className="text-text-secondary-dark text-sm">{w("setup.areas_lead")}</p>
+            <XrayLine xray={data.areas.xray} canAsk={data.me.registrations.length > 0} w={w} />
             <div className="flex flex-wrap gap-2">
               {data.areas.offered.map((area) =>
                 data.areas.fixed.includes(area.key) ? (
@@ -559,9 +568,15 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
                     key={area.key}
                     name="area"
                     value={area.key}
-                    defaultChecked={data.areas.chosen.includes(area.key)}
+                    defaultChecked={
+                      data.areas.chosen.includes(area.key) ||
+                      Boolean(data.areas.xray?.proposal.some((item) => item.area === area.key && item.proposed))
+                    }
                   >
                     {area.name}
+                    {proposalCount(data.areas.xray, area.key)
+                      ? ` · ${w("setup.xray_lawsuits", { count: proposalCount(data.areas.xray, area.key) })}`
+                      : ""}
                   </ToggleChip>
                 ),
               )}
@@ -1023,5 +1038,60 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
         working: w("setup.working"),
       }}
     />
+  );
+}
+
+/** How many lawsuits of the DJEN told an area, for its chip (TB-035). */
+function proposalCount(xray: SetupData["areas"]["xray"], key: string): number {
+  return xray?.proposal.find((item) => item.area === key)?.lawsuits ?? 0;
+}
+
+/**
+ * What OneJur read of the DJEN to propose the areas (TB-035), said above the chips: reading, read (the proposal marked
+ * below, which may err), nothing found, or failed; where nothing was read yet, the person asks it.
+ */
+function XrayLine({ xray, canAsk, w }: { xray: SetupData["areas"]["xray"]; canAsk: boolean; w: Say }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (!xray) return null;
+  if (xray.state === "none") {
+    if (!canAsk) return null;
+    return (
+      <span className="flex flex-col gap-1">
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const result = await askFirmXrayAction().catch(() => ({ code: "failed" }));
+            setBusy(false);
+            setFailed(Boolean(result.code));
+            router.refresh();
+          }}
+        >
+          {busy ? w("setup.working") : w("setup.xray_ask")}
+        </Button>
+        {failed ? <span className="text-text-primary text-sm">{w("setup.xray_failed")}</span> : null}
+      </span>
+    );
+  }
+  const line =
+    xray.state === "reading"
+      ? w("setup.xray_reading")
+      : xray.state === "failed"
+        ? w("setup.xray_failed")
+        : xray.proposal.length === 0
+          ? w("setup.xray_none")
+          : w("setup.xray_read");
+  return (
+    <span className="flex flex-col gap-0.5" role="status">
+      <span className="text-text-primary text-sm">{line}</span>
+      {xray.state === "read" && xray.proposal.length > 0 ? (
+        <span className="text-text-muted text-xs">{w("setup.xray_may_err")}</span>
+      ) : null}
+    </span>
   );
 }

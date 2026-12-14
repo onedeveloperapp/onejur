@@ -1030,5 +1030,12 @@
   "practice.cert_working": "Salvando",
   "practice.cert_failed": "Não foi possível agora. Tente de novo.",
   "practice.cert_expired": "Vencido",
-  "practice.cert_soon": "Vence em até 30 dias"
+  "practice.cert_soon": "Vence em até 30 dias",
+  "setup.xray_reading": "O {brand} está lendo o que o DJEN publicou das suas inscrições nos últimos 30 dias para propor as áreas.",
+  "setup.xray_read": "O {brand} leu o que o DJEN publicou das suas inscrições nos últimos 30 dias e marcou as áreas que mais aparecem. Confira, tire ou acrescente.",
+  "setup.xray_lawsuits": "{count} no DJEN",
+  "setup.xray_none": "O DJEN não mostrou processos das suas inscrições nos últimos 30 dias. Escolha as áreas abaixo.",
+  "setup.xray_failed": "O {brand} não conseguiu ler o DJEN agora. Escolha as áreas abaixo.",
+  "setup.xray_ask": "Propor as áreas pelo DJEN",
+  "setup.xray_may_err": "O {brand} propõe pelo tribunal e pela classe de cada processo e pode errar."
 }

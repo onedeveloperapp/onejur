@@ -1,6 +1,7 @@
 -- The person adds a registration at the bar (parity ID-020): one per state, one principal, and a registration is one
 -- person's in the whole platform, said without saying whose. The number is cleaned as the bar writes it: digits and
--- an ending letter, no zeros before. On the record; the team's mark of the person's firm moves. Returns its id.
+-- an ending letter, no zeros before. On the record; the team's mark of the person's firm moves; a firm still to say
+-- its areas has the DJEN of it read to propose them (TB-035). Returns its id.
 create or replace function api.add_bar_registration(p_uf text, p_number text, p_kind text default 'principal')
 returns uuid
 language plpgsql volatile security definer set search_path = ''
@@ -37,6 +38,7 @@ begin
   perform private.record_audit('core.bar_registration_added', private.firm(), 'bar_registration', new_id::text,
     jsonb_build_object('uf', clean_uf, 'kind', clean_kind));
   perform private.mark_firm(private.firm(), 'equipe');
+  perform private.firm_xray_ask(private.firm(), clean_uf, clean_number);
   return new_id;
 end
 $$;

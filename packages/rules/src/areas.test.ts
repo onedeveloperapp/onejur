@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { areaOfLawsuit, type LawsuitSign, proposeAreas } from "@onejur/rules/areas";
+import { areaOfLawsuit, type LawsuitSign, mergeAreaProposals, proposeAreas } from "@onejur/rules/areas";
 
 const sign = (over: Partial<LawsuitSign>): LawsuitSign => ({
   court: "TJGO",
@@ -77,5 +77,27 @@ describe("proposeAreas", () => {
 
   it("proposes nothing from nothing", () => {
     assert.deepEqual(proposeAreas([]), { areas: [], untold: 0 });
+  });
+});
+
+describe("mergeAreaProposals", () => {
+  it("sums the areas of the firm's registrations and marks them again", () => {
+    const merged = mergeAreaProposals([
+      [{ area: "consumidor", lawsuits: 2, share: 100, proposed: false }],
+      [
+        { area: "consumidor", lawsuits: 1, share: 4, proposed: false },
+        { area: "familia", lawsuits: 25, share: 96, proposed: true },
+      ],
+    ]);
+    assert.deepEqual(merged, [
+      { area: "familia", lawsuits: 25, share: 89, proposed: true },
+      { area: "consumidor", lawsuits: 3, share: 11, proposed: true },
+    ]);
+  });
+  it("leaves out what is not an area OneJur knows", () => {
+    assert.deepEqual(
+      mergeAreaProposals([[{ area: "astrologia" as never, lawsuits: 4, share: 100, proposed: true }]]),
+      [],
+    );
   });
 });

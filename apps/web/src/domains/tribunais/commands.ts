@@ -186,6 +186,12 @@ export const requestPackage = action(z.object({ lawsuit: z.uuid() }), async (inp
   return { id: row?.id ?? "" };
 });
 
+/** OneJur asked to read the DJEN of the person's registrations for the firm's setup's areas (TB-035). */
+export const askFirmXray = action(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ n: number }[]>`select api.firm_xray_ask() as n`;
+  return { asked: row?.n ?? 0 };
+});
+
 /** The name or the WhatsApp of who goes to a hearing with no account, corrected (TB-111). */
 export const saveHearingContact = action(
   z.object({ contact: z.uuid(), name: text(120), phone: text(30) }),

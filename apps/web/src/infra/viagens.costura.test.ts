@@ -2302,6 +2302,8 @@ const CALLS: Record<string, Call> = {
         }),
       ),
   },
+  "tribunais.readFirmXray": { kind: "loader", run: (d, who) => settle(fn(d, "tribunais.readFirmXray")(who)) },
+  "tribunais.askFirmXray": { kind: "action", run: (d) => settle(fn(d, "tribunais.askFirmXray")({})) },
   "tribunais.readHearingContacts": {
     kind: "loader",
     run: (d, who) => settle(fn(d, "tribunais.readHearingContacts")(who)),
