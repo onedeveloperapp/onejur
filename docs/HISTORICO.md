@@ -4118,3 +4118,41 @@ acrescentarem funções e telas, e os ganchos que cada parte preencheu (`private
   caso sem palavras no histórico (um teste lê cada `record_event` de caso); um menu dentro de um parágrafo, que fazia a
   hidratação falhar; o "0 no mês" do Hoje sobre os atos que ele listava (`private.record_work` move o resumo do mês); o
   zero com sinal; a tabela do resultado cortada; o valor em dinheiro partido em duas linhas.
+
+## O WhatsApp Web no piloto (0129), 2026-12-15
+
+O dono pôs o app do OneJur na Meta para depois do piloto
+([2026-12-15](decisoes/2026-12-15-whatsapp-web-no-piloto.md)): no piloto, os dois números ligam pelo WhatsApp Web, o
+OpenWA da plataforma, e o número do OneJur só fala com a equipe dos escritórios.
+
+- **O número do escritório pelo QR** (AT-005): quem gerencia aceita o risco no diálogo de Conexões e o OneJur prepara
+  um QR (`api.web_link_begin`, `msg.web_links`, versão do risco `2026-12-15`). O trabalhador faz a sessão no OpenWA,
+  escreve o QR à medida que ele muda e grava o celular que o leu (`msg.web_link`, `worker.web_link_progress`,
+  `worker.web_link_linked`); a página se relê a cada 4 segundos enquanto o QR vale (`ui/qr-link.tsx`). Um celular que já
+  é o número de outro escritório, ou o do OneJur, é recusado; ler de novo usa a mesma sessão e o mesmo número, e só pelo
+  mesmo celular; um número antigo do WhatsApp Web volta com as conversas dele.
+- **O que se encerra no OpenWA** (AT-009): toda sessão que nenhum número, nenhuma ligação aberta e nenhum número do
+  OneJur segura é encerrada pelo trabalhador (`msg.web_unlink`), e a rede (`worker.reconcile_web_unlink`) pega o que
+  ficou para trás.
+- **Quem não responde**: a cada 5 minutos o trabalhador pergunta ao OpenWA por cada sessão (`msg.web_watch`); um número
+  sem resposta por `web_offline_minutes` (15) avisa uma vez, no sino, quem gerencia o escritório; uma sessão que o
+  OpenWA perdeu desliga o número com o motivo `session_gone`. O do OneJur vira o alerta `platform_whatsapp` aos
+  operadores.
+- **O eco**: o OpenWA conta toda mensagem que a sessão envia, as do próprio OneJur também, antes ou depois de o
+  trabalhador guardar o id; `api.whatsapp_deliver` reconhece o eco de uma mensagem do OneJur pelo mesmo texto à mesma
+  pessoa nos últimos 10 minutos e lhe dá o id, em vez de gravá-la como escrita no celular.
+- **A porta do trabalhador** (`infra/worker/openwa-ingress.ts`): o OpenWA entrega ao trabalhador pela rede dos serviços
+  (`http://worker:8790/openwa`), nunca de fora; a assinatura é conferida antes de ler, e o que o banco não aceitou
+  volta como 503 para o OpenWA reenviar.
+- **O número do OneJur** (`msg.platform_numbers`, `/admin/whatsapp`): só o operador o liga pelo QR, lê de novo ou
+  desliga. As linhas do sino da lista `team_whatsapp_keys` (o código do tribunal, o lote parado, a confirmação do
+  primeiro protocolo, o pacote esperando, o guia da audiência, o cliente esperando, a conversa passada, o WhatsApp do
+  escritório parado) vão também ao WhatsApp da pessoa (`private.team_whatsapp_due` em `private.notify`, `msg.team_whatsapp`),
+  no máximo `team_whatsapp_per_hour` (6) por hora; uma linha lida antes de sair é pulada. Cada pessoa recusa no Perfil
+  ("Receber no meu WhatsApp os avisos urgentes", `api.set_my_team_whatsapp`).
+- **O servidor**: o serviço `openwa` (OpenWA 0.29.1, whatsapp-web.js, SQLite, sem painel nem porta) nos três
+  `infra/*/compose.yml`; o passo `whatsapp` de `scripts/vps/preparar.mjs` faz no servidor a chave do OpenWA e o segredo
+  das entregas, sem passar por esta máquina, e o `receber.sh` sobe o OpenWA onde há `openwa.env`, sem recriá-lo a cada
+  versão do trabalhador.
+- **O que fica:** um chip para o número do OneJur e o celular do escritório piloto para ler os QRs; a memória do OpenWA
+  por sessão, medida no servidor (AT-A14); a API oficial depois do piloto (`docs/temporario.json`).

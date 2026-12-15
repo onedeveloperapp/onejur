@@ -221,3 +221,14 @@ insert into ref.settings (key, value) values
   ('health_connections_percent', '80'::jsonb),
   ('health_pool_waiting', '5'::jsonb)
 on conflict (key) do nothing;
+-- WhatsApp Web through the platform's OpenWA (the user, 2026-12-15): how long a number may stay offline before who
+-- manages its firm is told (web_offline_minutes); the lines of the bell that also go to the person's own WhatsApp from
+-- OneJur's number (team_whatsapp_keys, by their catalog key), and how many at most to one person in an hour.
+insert into ref.settings (key, value) values
+  ('web_offline_minutes', '15'::jsonb),
+  ('team_whatsapp_keys', '["tribunais.bell.batch_code", "tribunais.bell.batch_stopped", "tribunais.bell.batch_confirm",
+    "tribunais.bell.package_waits", "tribunais.bell.hearing_brief", "atendimento.bell_client_waits",
+    "atendimento.bell_passed", "atendimento.bell_web_offline", "atendimento.bell_web_gone"]'::jsonb),
+  ('team_whatsapp_per_hour', '6'::jsonb),
+  ('alert_platform_whatsapp', '1'::jsonb)
+on conflict (key) do nothing;

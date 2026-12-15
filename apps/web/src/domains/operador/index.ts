@@ -1,7 +1,10 @@
 // The one door of the operator's domain (docs/PLANO.md 5.1): another domain, a page or a route imports only this.
 export {
+  beginPlatformLink,
+  cancelPlatformLink,
   declineDeletion,
   deleteAccount,
+  disconnectPlatformNumber,
   discardDeadJobs,
   endCourtesy,
   endVisit,
@@ -45,6 +48,7 @@ export {
   readFoundingInvitations,
   readJobs,
   readPlatformNumbers,
+  readPlatformWhatsapp,
   readSettings,
   USAGE_DAYS,
   type AccessEventRow,
@@ -71,6 +75,7 @@ export {
   type FoundingInvitation,
   type PlatformHealth,
   type PlatformNumbers,
+  type PlatformWhatsapp,
   type SettingRow,
 } from "./queries.ts";
 export {

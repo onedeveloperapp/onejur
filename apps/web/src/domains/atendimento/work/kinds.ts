@@ -184,4 +184,49 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [20, 60, 180, 300],
   },
+  {
+    // A linking of a number by WhatsApp Web, of a firm or OneJur's own (the user, 2026-12-15): the session made or
+    // started at the platform's OpenWA, each QR written on the linking as it comes, until the phone reads it (the number
+    // recorded) or five minutes pass. Keyed by the linking.
+    kind: "msg.web_link",
+    lane: "external",
+    trigger: "E",
+    reconciler: "worker.reconcile_web_link",
+    leaseSeconds: 420,
+    maxAttempts: 3,
+    backoffSeconds: [5, 30],
+  },
+  {
+    // A session of OpenWA no number uses any more, unlinked from the phone and removed (the user, 2026-12-15). Keyed by
+    // the session.
+    kind: "msg.web_unlink",
+    lane: "external",
+    trigger: "E",
+    reconciler: "worker.reconcile_web_unlink",
+    leaseSeconds: 60,
+    maxAttempts: 5,
+    backoffSeconds: [60, 300, 900],
+  },
+  {
+    // Whether each number of WhatsApp Web answers, asked of OpenWA every five minutes (the user, 2026-12-15): offline
+    // for long tells who manages the firm; OneJur's own raises an alert to the operators.
+    kind: "msg.web_watch",
+    lane: "external",
+    trigger: "P",
+    leaseSeconds: 120,
+    maxAttempts: 1,
+    backoffSeconds: [60],
+    every: "5 minutes",
+  },
+  {
+    // A line of the bell that cannot wait, sent to the person's own WhatsApp from OneJur's number (the user,
+    // 2026-12-15), claimed once before the call. Keyed by its reservation (ops.outbound_notices).
+    kind: "msg.team_whatsapp",
+    lane: "send",
+    trigger: "E",
+    reconciler: "worker.reconcile_team_whatsapp",
+    leaseSeconds: 45,
+    maxAttempts: 3,
+    backoffSeconds: [30, 120],
+  },
 ];

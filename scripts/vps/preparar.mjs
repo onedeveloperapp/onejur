@@ -31,6 +31,11 @@
  *           SUPABASE_SECRET_KEY for the project's metrics,
  *           which the user writes there: the owner's bucket and keys, D46), then the service started; nothing of it
  *           passes through this machine
+ * whatsapp  WhatsApp Web through OpenWA (the user, 2026-12-15, for the pilot): openwa.env made on the server with a key of
+ *           its own (API_MASTER_KEY, made there once and kept), and the worker's OPENWA_URL, OPENWA_API_KEY (the same key),
+ *           OPENWA_WEBHOOK_URL (its ingress, http://worker:8790/openwa) and OPENWA_WEBHOOK_SECRET (made there once and
+ *           kept) written over worker.env's lines; then OpenWA started and the worker recreated. No value passes through
+ *           this machine; the names alone come back
  * navegador OneJur's browser (the lane browser, worker/navegador.ts): navegador.env made on the server from its own
  *           COURT_LOGIN_KEYS and the lines of worker.env it needs (the database's login, the store, the AI), copied there
  *           and never through this machine, then the service started; run after cofre and before entrega
@@ -64,6 +69,7 @@ const ALL = [
   "ia",
   "aviso",
   "origem",
+  "whatsapp",
   "navegador",
   "copias",
   "chave-ci",
@@ -296,6 +302,29 @@ if (steps.includes("origem")) {
     `APP_ORIGIN=${origin}\n`,
     { quiet: true },
   ).then((names) => console.log(`origem: ${origin}; worker.env holds ${names.trim()}; the worker was recreated.`));
+}
+
+if (steps.includes("whatsapp")) {
+  // OpenWA's key and the webhook's secret are made on the server, once, and kept: a session linked by a QR stays linked
+  // to the key it was made under. Nothing of them passes through this machine; the names alone come back.
+  const dir = `/opt/onejur/${env}`;
+  const asOnejur = "uid=$(id -u onejur) && runuser -u onejur -- env HOME=/home/onejur XDG_RUNTIME_DIR=/run/user/$uid";
+  await ssh(
+    `umask 077 && cd ${dir} && ` +
+      `if ! grep -qs '^API_MASTER_KEY=' openwa.env; then ` +
+      `printf 'API_MASTER_KEY=%s\n' "$(openssl rand -hex 32)" > openwa.env.next && ` +
+      `chown onejur:onejur openwa.env.next && chmod 600 openwa.env.next && mv openwa.env.next openwa.env; fi && ` +
+      `k="$(sed -n 's/^API_MASTER_KEY=//p' openwa.env)" && s="$(sed -n 's/^OPENWA_WEBHOOK_SECRET=//p' worker.env)" && ` +
+      `{ [ -n "$s" ] || s="$(openssl rand -hex 32)"; } && ` +
+      `{ grep -Ev '^OPENWA_(URL|API_KEY|WEBHOOK_URL|WEBHOOK_SECRET)=' worker.env || true; ` +
+      `printf 'OPENWA_URL=http://openwa:2785\nOPENWA_API_KEY=%s\nOPENWA_WEBHOOK_URL=http://worker:8790/openwa\nOPENWA_WEBHOOK_SECRET=%s\n' "$k" "$s"; } ` +
+      `> worker.env.next && chown onejur:onejur worker.env.next && chmod 600 worker.env.next && mv worker.env.next worker.env && ` +
+      `${asOnejur} docker compose --project-directory ${dir} -f ${dir}/compose.yml up -d --no-deps openwa >/dev/null 2>&1 && ` +
+      `${asOnejur} docker compose --project-directory ${dir} -f ${dir}/compose.yml up -d --no-deps --force-recreate worker >/dev/null 2>&1; ` +
+      `echo "openwa.env: $(cut -d= -f1 openwa.env | tr '\n' ' ')· worker.env: $(cut -d= -f1 worker.env | grep '^OPENWA_' | tr '\n' ' ')"`,
+    "",
+    { quiet: true },
+  ).then((names) => console.log(`whatsapp: ${names.trim()}; OpenWA started and the worker recreated.`));
 }
 
 if (steps.includes("navegador")) {

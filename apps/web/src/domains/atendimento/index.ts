@@ -4,6 +4,8 @@ export {
   askSuggestion,
   addNote,
   archiveRoom,
+  beginWebLink,
+  cancelWebLink,
   connectWhatsappSimulator,
   decideMeeting,
   disconnectWhatsapp,
@@ -71,6 +73,7 @@ export {
   type Thread,
   type ThreadEvent,
   type ThreadMessage,
+  type WebLink,
   type WhatsAppNumber,
   type WhatsAppView,
 } from "./queries.ts";

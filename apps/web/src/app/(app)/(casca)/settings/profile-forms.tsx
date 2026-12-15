@@ -8,7 +8,7 @@ import { Field } from "../../../../ui/field.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PhoneField } from "../../../../ui/phone-field.tsx";
 import { SelectField } from "../../../../ui/select-field.tsx";
-import { saveProfileAction, saveWhatsappAction, setNewsAction, type SaveState } from "./actions.ts";
+import { saveProfileAction, saveWhatsappAction, type SaveState } from "./actions.ts";
 import { useKeptForm } from "../../../../ui/kept-form.ts";
 
 export interface SaveWords {
@@ -101,7 +101,20 @@ export function WhatsappForm({
 }
 
 /** A switch that saves at once: it moves under the finger, and goes back with the refusal when the save fails. */
-export function NewsSwitch({ on, label, hint, words }: { on: boolean; label: string; hint: string; words: SaveWords }) {
+/** A choice of the person's own that saves as it is flipped: the news by e-mail, the urgent lines on WhatsApp. */
+export function SettingSwitch({
+  on,
+  label,
+  hint,
+  words,
+  run,
+}: {
+  on: boolean;
+  label: string;
+  hint: string;
+  words: SaveWords;
+  run: (on: boolean) => Promise<SaveState>;
+}) {
   const [shown, setShown] = useOptimistic(on);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -117,7 +130,7 @@ export function NewsSwitch({ on, label, hint, words }: { on: boolean; label: str
             const next = event.target.checked;
             start(async () => {
               setShown(next);
-              const { code } = await setNewsAction(next);
+              const { code } = await run(next);
               setError(code ? (words.errors[code] ?? words.failed) : null);
             });
           }}

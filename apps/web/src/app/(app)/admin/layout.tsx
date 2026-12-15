@@ -116,6 +116,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             <NavLink href="/admin/auditoria">{t("console.trails")}</NavLink>
           </li>
           <li>
+            <NavLink href="/admin/whatsapp">{t("console.whatsapp")}</NavLink>
+          </li>
+          <li>
             <NavLink href="/admin/configuracoes">{t("console.settings")}</NavLink>
           </li>
         </ul>

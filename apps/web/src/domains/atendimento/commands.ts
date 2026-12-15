@@ -34,6 +34,21 @@ export const disconnectWhatsapp = action(z.object({ number: z.uuid() }), async (
 });
 
 /**
+ * Who manages the firm links the firm's number by the QR of WhatsApp Web, after reading its risk (the user, 2026-12-15:
+ * the way of the pilot): the worker makes the session at the platform's OpenWA and writes its QR on the linking.
+ */
+export const beginWebLink = action(z.object({ accept: z.literal(true) }), async (input, { tx }) => {
+  const [row] = await tx<{ id: string }[]>`select api.web_link_begin(${input.accept}) as id`;
+  return { link: row!.id };
+});
+
+/** Who manages the firm stops a linking by QR still open; a session made for it alone is ended at OpenWA. */
+export const cancelWebLink = action(z.object({ link: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ done: boolean }[]>`select api.web_link_cancel(${input.link}::uuid) as done`;
+  return { done: row?.done === true };
+});
+
+/**
  * Who manages the firm accepts the risk of WhatsApp Web for the process notices out of the 24 hours, or takes the
  * acceptance back (D34, D55): recorded in the firm and in the audit.
  */

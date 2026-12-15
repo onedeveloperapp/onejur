@@ -7,6 +7,7 @@ grant execute on function api.remove_my_photo() to authenticated;
 grant execute on function api.set_my_profile(text, text) to authenticated;
 grant execute on function api.set_my_whatsapp(text) to authenticated;
 grant execute on function api.set_my_news(boolean) to authenticated;
+grant execute on function api.set_my_team_whatsapp(boolean) to authenticated;
 grant execute on function api.my_bar_registrations() to authenticated;
 grant execute on function api.add_bar_registration(text, text, text) to authenticated;
 grant execute on function api.remove_bar_registration(uuid) to authenticated;

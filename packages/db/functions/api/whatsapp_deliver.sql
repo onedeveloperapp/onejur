@@ -19,6 +19,8 @@ declare
   v_rank jsonb := '{"sending": 0, "unconfirmed": 1, "sent": 2, "delivered": 3, "read": 4, "failed": 5}'::jsonb;
   v_word text;
   v_new boolean;
+  v_own uuid;
+  v_own_id text;
 begin
   if p_provider is null or p_provider not in ('meta', 'openwa', 'simulator') or jsonb_typeof(p_events) <> 'array' then
     raise exception 'delivery_invalid' using errcode = '22023';
@@ -145,6 +147,31 @@ begin
     elsif e ->> 'type' = 'echo' then
       v_wa := regexp_replace(coalesce(e ->> 'to', ''), '[^0-9]', '', 'g');
       continue when v_wa !~ '^[0-9]{8,15}$';
+      -- WhatsApp Web tells of every message its session sends, OneJur's own included, before or after the worker kept
+      -- the id the gateway answered: such an echo is OneJur's message (the same text to the same person, sent in the last
+      -- ten minutes), never the phone's, and gives its id to the message that has none yet (the user, 2026-12-15).
+      if n.provider = 'openwa' and e ->> 'kind' = 'text'
+         and not exists (select 1 from msg.messages y where y.number_id = n.id
+                         and y.wa_message_id = e ->> 'providerMessageId') then
+        select x.id, x.wa_message_id into v_own, v_own_id
+        from msg.messages x
+        join msg.conversations cv on cv.id = x.conversation_id
+        where x.number_id = n.id and cv.wa_id = v_wa and x.direction = 'out' and x.author <> 'phone'
+          and x.state <> 'failed' and x.created_at > now() - interval '10 minutes'
+          and x.body is not distinct from left(e ->> 'body', 4096)
+        order by (x.wa_message_id is null) desc, x.created_at
+        limit 1;
+        if v_own is not null then
+          if v_own_id is null then
+            update msg.messages
+            set wa_message_id = e ->> 'providerMessageId',
+                state = case when state = 'unconfirmed' then 'sent' else state end, updated_at = now()
+            where id = v_own;
+          end if;
+          v_applied := v_applied + 1;
+          continue;
+        end if;
+      end if;
       if n.provider <> 'simulator'
          and not exists (select 1 from msg.conversations x where x.number_id = n.id and x.wa_id = v_wa) then
         perform private.usage_event('conversa.nova', n.org_id, null, n.provider);

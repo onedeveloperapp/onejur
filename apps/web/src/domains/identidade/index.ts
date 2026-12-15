@@ -62,6 +62,7 @@ export {
   setMemberFunction,
   setMemberRole,
   setMyNews,
+  setMyTeamWhatsapp,
   setMyPhoto,
   setMyProfile,
   setMyWhatsapp,

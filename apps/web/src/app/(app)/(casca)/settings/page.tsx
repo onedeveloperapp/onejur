@@ -1,6 +1,6 @@
 // Perfil (parity ID-039): the person's photo, name and time zone, their e-mail and the way to a new password
 // (app/_conta/profile-card.tsx), their own WhatsApp (required: by it a hearing is linked to them, the owner,
-// 2026-11-14), whether the platform's news reach them by e-mail, and leaving the firm. Each card saves its own part.
+// 2026-11-14) with whether the urgent lines of their bell reach it too (2026-12-15), whether the platform's news reach them by e-mail, and leaving the firm. Each card saves its own part.
 // Their own data (export and erasure) has its page beside this one.
 import { BellRingingIcon, BellSimpleIcon, SignOutIcon, WhatsappLogoIcon } from "@phosphor-icons/react/ssr";
 import {
@@ -15,9 +15,9 @@ import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
-import { leaveAction } from "./actions.ts";
+import { leaveAction, setNewsAction, setTeamWhatsappAction } from "./actions.ts";
 import { AccountSaid, ProfileCard, saveWords } from "../../../_conta/profile-card.tsx";
-import { NewsSwitch, WhatsappForm } from "./profile-forms.tsx";
+import { SettingSwitch, WhatsappForm } from "./profile-forms.tsx";
 import { PushDevice } from "./push-device.tsx";
 import { atendimentoWords as wa } from "../../../../domains/atendimento/index.ts";
 import { pushPublicKey } from "../../../../infra/push/send.ts";
@@ -71,6 +71,15 @@ export default async function ProfilePage({
           label={t("profile.whatsapp_field")}
           words={{ ...saveWords(), savedWhatsapp: t("profile.whatsapp_saved") }}
         />
+        {profile.whatsapp ? (
+          <SettingSwitch
+            on={profile.team_whatsapp}
+            label={t("profile.team_whatsapp_switch")}
+            hint={t("profile.team_whatsapp_hint")}
+            words={saveWords()}
+            run={setTeamWhatsappAction}
+          />
+        ) : null}
       </Card>
       {pushKey ? (
         <Card>
@@ -94,11 +103,12 @@ export default async function ProfilePage({
       ) : null}
       <Card>
         <CardTitle icon={<BellSimpleIcon size={22} aria-hidden />}>{t("profile.news")}</CardTitle>
-        <NewsSwitch
+        <SettingSwitch
           on={profile.news_by_email}
           label={t("profile.news_switch")}
           hint={t("profile.news_hint")}
           words={saveWords()}
+          run={setNewsAction}
         />
       </Card>
       <Card>

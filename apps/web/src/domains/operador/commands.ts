@@ -261,6 +261,27 @@ export const withdrawAnnouncement = operatorAction(z.object({ announcement: z.uu
   return null;
 });
 
+/**
+ * Links OneJur's own WhatsApp by the QR of WhatsApp Web, or reads the QR again for the number in use (the user,
+ * 2026-12-15): the worker makes the session at the platform's OpenWA and writes its QR.
+ */
+export const beginPlatformLink = operatorAction(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ id: string }[]>`select admin.platform_link_begin() as id`;
+  return { link: row?.id ?? null };
+});
+
+/** Stops a linking of OneJur's WhatsApp still open. */
+export const cancelPlatformLink = operatorAction(z.object({ link: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ done: boolean }[]>`select admin.platform_link_cancel(${input.link}::uuid) as done`;
+  return { done: row?.done === true };
+});
+
+/** Cuts OneJur's own WhatsApp: nothing more goes to the teams' WhatsApp, and the phone is unlinked at OpenWA. */
+export const disconnectPlatformNumber = operatorAction(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ done: boolean }[]>`select admin.platform_number_disconnect() as done`;
+  return { done: row?.done === true };
+});
+
 /** Changes a number of the platform's configuration, within its range (parity OP-025; rule 4). */
 export const saveSetting = operatorAction(
   z.object({ key: z.string().max(60), value: z.number().int() }),

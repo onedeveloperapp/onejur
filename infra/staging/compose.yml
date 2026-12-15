@@ -102,6 +102,43 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # WhatsApp Web through OpenWA (the user, 2026-12-15, for the pilot; docs/decisoes/2026-12-15-whatsapp-web-no-piloto.md):
+  # the sessions of the firms' numbers and of OneJur's own, each a Chromium of whatsapp-web.js, kept in its volume so a
+  # restart does not ask for the QR again. Only the worker speaks to it, on the services' own network: it opens no port,
+  # serves no dashboard, and sends its webhooks to the worker's ingress (OPENWA_WEBHOOK_URL, http://worker:8790/openwa,
+  # the one private host SSRF_ALLOWED_HOSTS lets it reach). Its key (API_MASTER_KEY, the worker's OPENWA_API_KEY) is in
+  # openwa.env, which the preparation step makes on the server (scripts/vps/preparar.mjs --steps whatsapp) and nobody
+  # prints; receber.sh starts it only where openwa.env exists, and never recreates it for a release of the worker.
+  openwa:
+    image: ghcr.io/rmyndharis/openwa:0.29.1
+    env_file:
+      - path: openwa.env
+        required: false
+    environment:
+      PORT: "2785"
+      NODE_ENV: production
+      DATABASE_TYPE: sqlite
+      STORAGE_TYPE: local
+      ENGINE_TYPE: whatsapp-web.js
+      AUTO_START_SESSIONS: "true"
+      SERVE_DASHBOARD: "false"
+      ENABLE_SWAGGER: "false"
+      SSRF_ALLOWED_HOSTS: worker
+      BASE_URL: http://openwa:2785
+    volumes:
+      - openwa-dados:/app/data
+    init: true
+    shm_size: 512m
+    mem_limit: 1536m
+    cpus: "1.0"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # LibreOffice behind Gotenberg's API (docs/PLANO.md 4.5, the render lane: "o LibreOffice continua no Gotenberg
   # fixado"), pinned by its digest, with the metric fonts of Microsoft's in its image (9.12 item 12.16). It holds no key
   # and no file of its own: the worker sends it a Word document whose body it emptied and takes back the PDF, on the
@@ -127,3 +164,4 @@ services:
 
 volumes:
   copias-trabalho:
+  openwa-dados:

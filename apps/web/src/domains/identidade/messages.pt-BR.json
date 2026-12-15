@@ -249,6 +249,8 @@
   "profile.whatsapp_field": "Seu WhatsApp",
   "profile.whatsapp_missing": "Falta o seu WhatsApp.",
   "profile.whatsapp_saved": "WhatsApp salvo.",
+  "profile.team_whatsapp_switch": "Receber no meu WhatsApp os avisos urgentes",
+  "profile.team_whatsapp_hint": "O {brand} manda do número dele as linhas urgentes do seu sino, como um código que o tribunal pede ou um cliente esperando resposta, no máximo seis por hora. O sino continua com todas.",
   "profile.news": "Novidades do {brand}",
   "profile.news_switch": "Receber as novidades do {brand} por e-mail",
   "profile.news_hint": "Os recibos e os avisos da sua conta chegam sempre.",

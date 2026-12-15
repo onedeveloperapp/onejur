@@ -132,3 +132,24 @@ grant execute on function worker.question_target(uuid), worker.question_write(uu
 -- The client's waits (AT-052): read by the firm's people; written only by the rules of the triggers.
 grant select on msg.waits to authenticated;
 grant execute on function worker.wait_window(uuid), worker.reconcile_wait_window() to app_worker;
+-- WhatsApp Web through the platform's OpenWA (the user, 2026-12-15): who manages the firm account begins and stops a
+-- linking by QR; the worker, the only one that speaks to OpenWA, writes how each linking goes, applies what a session
+-- delivers, ends the sessions no number uses, watches whether each number answers, and sends the lines of the bell that
+-- cannot wait to the people's own WhatsApp from OneJur's number.
+grant execute on function api.web_link_begin(boolean), api.web_link_cancel(uuid) to authenticated;
+grant execute on function
+  worker.openwa_deliver(jsonb),
+  worker.web_link_target(uuid),
+  worker.reconcile_web_link(),
+  worker.web_link_progress(uuid, text, text),
+  worker.web_link_linked(uuid, text),
+  worker.web_link_ended(uuid, text, text),
+  worker.web_unlink_due(text),
+  worker.web_unlinked(text),
+  worker.reconcile_web_unlink(),
+  worker.web_watch_targets(),
+  worker.web_watch_saved(text, uuid, text),
+  worker.team_whatsapp_claim(bigint),
+  worker.team_whatsapp_sent(bigint, text, text),
+  worker.reconcile_team_whatsapp()
+to app_worker;

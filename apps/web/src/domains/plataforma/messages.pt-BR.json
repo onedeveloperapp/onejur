@@ -130,5 +130,10 @@
   "email.alert.pool_waiting.heading": "Clientes esperando conexão no pooler",
   "email.alert.pool_waiting.body_one": "Havia {code} clientes esperando uma conexão do pooler na janela de 15 minutos que começou às {since}.",
   "email.alert.pool_waiting.body_many": "Clientes seguiam esperando no pooler em {count} leituras da janela que começou às {since}, na última {code}.",
-  "email.alert.pool_waiting.hint": "A espera no pooler deixa as telas lentas. Vale conferir as vagas do pooler e quem as ocupa."
+  "email.alert.pool_waiting.hint": "A espera no pooler deixa as telas lentas. Vale conferir as vagas do pooler e quem as ocupa.",
+  "email.alert.platform_whatsapp.subject": "{brand}: o WhatsApp do {brand} não responde",
+  "email.alert.platform_whatsapp.heading": "O número que avisa as equipes não responde",
+  "email.alert.platform_whatsapp.body_one": "O OpenWA disse {code} do número do {brand} na janela que começou às {since}.",
+  "email.alert.platform_whatsapp.body_many": "O OpenWA disse {code} do número do {brand} {count} vezes na janela que começou às {since}.",
+  "email.alert.platform_whatsapp.hint": "Enquanto ele não responde, as linhas urgentes ficam só no sino. Confira o celular do número e, se preciso, leia o QR de novo em /admin/whatsapp."
 }

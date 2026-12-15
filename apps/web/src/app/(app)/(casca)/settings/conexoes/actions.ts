@@ -11,6 +11,8 @@ import {
 } from "../../../../../domains/identidade/index.ts";
 import {
   acceptWebRisk,
+  beginWebLink,
+  cancelWebLink,
   connectWhatsappSimulator,
   disconnectWhatsapp,
 } from "../../../../../domains/atendimento/index.ts";
@@ -56,6 +58,22 @@ export async function disconnectWhatsappAction(number: string): Promise<{ code: 
 /** Accepts the risk of WhatsApp Web for the process notices out of the 24 hours, or takes it back (D34, D55). */
 export async function acceptWebRiskAction(accept: boolean): Promise<{ code: string | null }> {
   const done = await acceptWebRisk({ accept });
+  if (!done.ok) return { code: done.code };
+  revalidatePath("/settings/conexoes");
+  return { code: null };
+}
+
+/** Links the firm's number by the QR of WhatsApp Web, the risk read and accepted in the dialog (the user, 2026-12-15). */
+export async function beginWebLinkAction(): Promise<{ code: string | null }> {
+  const done = await beginWebLink({ accept: true });
+  if (!done.ok) return { code: done.code };
+  revalidatePath("/settings/conexoes");
+  return { code: null };
+}
+
+/** Stops the linking by QR still open. */
+export async function cancelWebLinkAction(link: string): Promise<{ code: string | null }> {
+  const done = await cancelWebLink({ link });
   if (!done.ok) return { code: done.code };
   revalidatePath("/settings/conexoes");
   return { code: null };

@@ -45,6 +45,7 @@ const CONSOLES = [
   { href: "/admin/artigos", name: "console.articles", line: "overview.go.articles" },
   { href: "/admin/trabalhos", name: "console.jobs", line: "overview.go.jobs" },
   { href: "/admin/auditoria", name: "console.trails", line: "overview.go.trails" },
+  { href: "/admin/whatsapp", name: "console.whatsapp", line: "overview.go.whatsapp" },
   { href: "/admin/configuracoes", name: "console.settings", line: "overview.go.settings" },
 ] as const;
 
@@ -106,6 +107,7 @@ const ALERT_KINDS = [
   "db_memory",
   "db_connections",
   "pool_waiting",
+  "platform_whatsapp",
 ] as const;
 
 const known = <T extends string>(list: readonly T[], value: string): value is T =>

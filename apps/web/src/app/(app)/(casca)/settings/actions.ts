@@ -4,7 +4,13 @@
 // reads the settings again. Leaving the firm takes the person to /comecar.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { leaveFirm, setMyNews, setMyProfile, setMyWhatsapp } from "../../../../domains/identidade/index.ts";
+import {
+  leaveFirm,
+  setMyNews,
+  setMyProfile,
+  setMyTeamWhatsapp,
+  setMyWhatsapp,
+} from "../../../../domains/identidade/index.ts";
 import { removePushDevice, savePushDevice } from "../../../../domains/atendimento/index.ts";
 
 export interface SaveState {
@@ -34,6 +40,10 @@ export async function saveWhatsappAction(_previous: SaveState, form: FormData): 
 
 export async function setNewsAction(on: boolean): Promise<SaveState> {
   return settled(await setMyNews({ on }));
+}
+
+export async function setTeamWhatsappAction(on: boolean): Promise<SaveState> {
+  return settled(await setMyTeamWhatsapp({ on }));
 }
 
 export async function leaveAction(): Promise<{ code: string | null }> {

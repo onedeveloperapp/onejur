@@ -780,6 +780,13 @@ const CALLS: Record<string, Call> = {
       expect(answer.ok).toBe(true);
     },
   },
+  "identidade.setMyTeamWhatsapp": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(d, "identidade.setMyTeamWhatsapp")({ on: false })) as { ok: boolean };
+      expect(answer.ok).toBe(true);
+    },
+  },
   "identidade.addBarRegistration": {
     kind: "action",
     run: async (d) => {
@@ -1516,6 +1523,31 @@ const CALLS: Record<string, Call> = {
     run: async (d) => {
       const saved = await fn(d, "operador.saveSetting")({ key: "invitation_days", value: 7 });
       expect(saved).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.readPlatformWhatsapp": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "operador.readPlatformWhatsapp")(who)),
+  },
+  "operador.beginPlatformLink": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "operador.beginPlatformLink")({});
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.cancelPlatformLink": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "operador.cancelPlatformLink")({ link: randomUUID() });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "operador.disconnectPlatformNumber": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "operador.disconnectPlatformNumber")({});
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
   "operador.saveSupportChannels": {
@@ -3280,6 +3312,20 @@ const CALLS: Record<string, Call> = {
     kind: "action",
     run: async (d) => {
       const done = (await fn(d, "atendimento.acceptWebRisk")({ accept: false })) as { ok: boolean };
+      expect(done).toHaveProperty("ok");
+    },
+  },
+  "atendimento.beginWebLink": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.beginWebLink")({ accept: true })) as { ok: boolean };
+      expect(done).toHaveProperty("ok");
+    },
+  },
+  "atendimento.cancelWebLink": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "atendimento.cancelWebLink")({ link: randomUUID() })) as { ok: boolean };
       expect(done).toHaveProperty("ok");
     },
   },

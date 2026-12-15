@@ -115,6 +115,8 @@ export interface MyProfile {
   whatsapp: string | null;
   time_zone: string;
   news_by_email: boolean;
+  /** Whether the urgent lines of their bell reach their WhatsApp too, from the platform's number (2026-12-15). */
+  team_whatsapp: boolean;
   /** The photo of the person in the firm, with the state of its file. */
   photo_file_id: string | null;
   photo_state: "reserved" | "stored" | "rejected" | null;

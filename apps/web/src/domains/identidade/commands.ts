@@ -133,6 +133,12 @@ export const setMyNews = action(z.object({ on: z.boolean() }), async (input, { t
   return { changed: row?.outcome === "changed" };
 });
 
+/** Whether the urgent lines of the person's bell reach their own WhatsApp too, from the platform's number (2026-12-15). */
+export const setMyTeamWhatsapp = action(z.object({ on: z.boolean() }), async (input, { tx }) => {
+  const [row] = await tx<{ outcome: string }[]>`select api.set_my_team_whatsapp(${input.on}) as outcome`;
+  return { changed: row?.outcome === "changed" };
+});
+
 /** Adds a registration at the bar of the person (parity ID-020). */
 export const addBarRegistration = action(
   z.object({

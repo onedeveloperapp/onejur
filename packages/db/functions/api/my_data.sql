@@ -20,7 +20,8 @@ begin
         select jsonb_agg(jsonb_build_object('criado_em', f.created_at, 'situacao', f.status) order by f.created_at)
         from auth.mfa_factors f where f.user_id = uid), '[]'::jsonb)),
     'preferencias', (
-      select jsonb_build_object('whatsapp', s.whatsapp, 'fuso_horario', s.time_zone, 'novidades_por_email', s.news_by_email)
+      select jsonb_build_object('whatsapp', s.whatsapp, 'fuso_horario', s.time_zone, 'novidades_por_email', s.news_by_email,
+        'avisos_urgentes_no_whatsapp', s.team_whatsapp)
       from core.person_settings s where s.user_id = uid),
     'oab', coalesce((
       select jsonb_agg(jsonb_build_object('uf', b.uf, 'numero', b.number, 'tipo', b.kind, 'desde', b.created_at)

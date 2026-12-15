@@ -3,8 +3,8 @@
 # input (a tar holding main.mjs, navegador.mjs, copias.mjs, their maps, pagina.js and manifest.json, as
 # apps/web/worker/build.mjs makes them) for one environment, refuses anything else, checks every file against the
 # manifest's hash, installs it as releases/<commit>, points the environment at it and recreates the worker service
-# alone; the browser and the copies follow where they exist, and the office suite beside it is started when it is not
-# running (its image pinned by the compose file, never by the package). A worker that does not
+# alone; the browser and the copies follow where they exist, and the office suite and WhatsApp Web's OpenWA beside it are
+# started when they are not running (its image pinned by the compose file, never by the package). A worker that does not
 # stay up is refused and the one before it comes back; the last ten releases are kept. The compose file and the
 # env files reach the server only by the preparation step, checked by hash, never through here: a package can bring
 # no compose file, Dockerfile or volume, so the key that delivers it is worth no more than the app's own code.
@@ -36,15 +36,16 @@ flock -n 9 || {
 # The secrets of each service stay apart (docs/PLANO.md 4.5 and F9): an env file holding a name its service must not
 # have stops the delivery before anything changes. Only the names are read, never a value: no service but navegador
 # has the court logins' private keys; the worker has neither the postgres login nor the secret key; the copies have no
-# AI key and no vault.
+# AI key and no vault; OpenWA has its own key and nothing of OneJur's (the user, 2026-12-15).
 forbidden_names() {
   case "$1" in
     worker.env) echo "COURT_LOGIN_KEYS DUMP_DATABASE_URL BACKUP_DRILL_IDENTITY SUPABASE_SECRET_KEY" ;;
     navegador.env) echo "VAULT_KEYS DUMP_DATABASE_URL BACKUP_DRILL_IDENTITY SUPABASE_SECRET_KEY" ;;
     copias.env) echo "VAULT_KEYS COURT_LOGIN_KEYS ANTHROPIC_API_KEY GEMINI_API_KEY" ;;
+    openwa.env) echo "VAULT_KEYS COURT_LOGIN_KEYS DUMP_DATABASE_URL BACKUP_DRILL_IDENTITY SUPABASE_SECRET_KEY DATABASE_URL ANTHROPIC_API_KEY GEMINI_API_KEY" ;;
   esac
 }
-for file in worker.env navegador.env copias.env; do
+for file in worker.env navegador.env copias.env openwa.env; do
   [ -f "$root/$file" ] || continue
   names="$(sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' "$root/$file")"
   for name in $(forbidden_names "$file"); do
@@ -144,6 +145,11 @@ if compose config --services | grep -qx copias && grep -qs '^DUMP_DATABASE_URL='
 fi
 if compose config --services | grep -qx office; then
   compose up -d --no-deps office
+fi
+# WhatsApp Web's OpenWA (the user, 2026-12-15) runs where openwa.env holds its key; brought up when it is not running,
+# never recreated by a release of the worker, so its sessions stay linked.
+if compose config --services | grep -qx openwa && grep -qs '^API_MASTER_KEY=' "$root/openwa.env"; then
+  compose up -d --no-deps openwa || echo "the OpenWA of $env_name did not start" >&2
 fi
 # The ten latest releases stay, the running one always among them.
 ls -1t "$root/releases" | tail -n +11 | while read -r old; do

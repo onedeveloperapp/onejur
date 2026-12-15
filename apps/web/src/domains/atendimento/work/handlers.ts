@@ -19,6 +19,7 @@ import { clientNotice } from "./notice.ts";
 import { push } from "./push.ts";
 import { signatureLink } from "./signature.ts";
 import { turn } from "./turn.ts";
+import { teamWhatsapp, webLink, webUnlink, webWatch } from "./web.ts";
 
 interface SendTarget extends WhatsAppTarget {
   to: string;
@@ -47,6 +48,10 @@ export const handlers: Record<string, Handler> = {
   "msg.attendant_test": attendantTest,
   "msg.suggest": suggest,
   "msg.send_scheduled": sendScheduled,
+  "msg.web_link": webLink,
+  "msg.web_unlink": webUnlink,
+  "msg.web_watch": webWatch,
+  "msg.team_whatsapp": teamWhatsapp,
   "msg.send": async ({ job, sql, log }) => {
     const [row] = await sql.begin(
       (tx) => tx<{ t: SendTarget | null }[]>`select worker.message_send_claim(${job.key}::uuid) as t`,

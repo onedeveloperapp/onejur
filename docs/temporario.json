@@ -179,6 +179,17 @@
         "paths": ["apps/web/src/domains/financeiro/work/contas-lembrete.ts"],
         "notes": "Nada sai: o passo passa a ir pelo modelo aprovado."
       }
+    },
+    {
+      "id": "whatsapp-so-pelo-whatsapp-web-no-piloto",
+      "what": "No piloto, o número do escritório e o do OneJur ligam só pelo WhatsApp Web (o OpenWA da plataforma): Conexões não oferece a API oficial e diz que ela chega depois do piloto.",
+      "owner": "dono",
+      "ends_when": "O piloto termina, e o app do OneJur na Meta existe com o cadastro de provedor de tecnologia (o dono, 2026-12-15).",
+      "review_on": "2027-03-01",
+      "leaves_with": {
+        "paths": ["apps/web/src/app/(app)/(casca)/settings/conexoes/whatsapp-card.tsx"],
+        "notes": "A linha wa.official_soon dá lugar à ligação pela API oficial; o WhatsApp Web fica como escolha do escritório (2026-11-11), e o número do OneJur pode passar à API oficial."
+      }
     }
   ]
 }

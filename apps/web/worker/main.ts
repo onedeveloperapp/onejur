@@ -6,6 +6,8 @@ import postgres from "postgres";
 import { announceAiKeys } from "../src/infra/ai.ts";
 import { POOLED } from "../src/infra/pooler.ts";
 import { announceVaultKey } from "../src/infra/vault.ts";
+import { openWaPlatform } from "../src/infra/whatsapp.ts";
+import { startOpenWaIngress } from "../src/infra/worker/openwa-ingress.ts";
 import { registry } from "../src/infra/worker/registry.ts";
 import { startWorker } from "../src/infra/worker/runtime.ts";
 
@@ -65,11 +67,18 @@ await announceAiKeys(work)
   .then((reported) => log("ai_keys", { reported }))
   .catch((error: unknown) => log("ai_keys_failed", { name: (error as Error)?.name ?? "error" }));
 
+// The door where the platform's OpenWA delivers what its sessions receive (the user, 2026-12-15), where OpenWA is set.
+const openWa = openWaPlatform();
+const ingress = openWa
+  ? startOpenWaIngress({ sql: work, url: openWa.webhookUrl, secret: openWa.webhookSecret, log })
+  : null;
+
 let stopping = false;
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, () => {
     if (stopping) return;
     stopping = true;
+    ingress?.close();
     void worker
       .stop()
       .then(() => Promise.all([work.end({ timeout: 5 }), session.end({ timeout: 5 })]))

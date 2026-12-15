@@ -14,11 +14,30 @@ export interface WhatsAppNumber {
   phone_number_id: string | null;
   connected_at: string;
   disconnected_at: string | null;
+  disconnect_reason: string | null;
+  /** Only for WhatsApp Web: whether the session answers, and since when it does not. */
+  web_state: "ready" | "offline" | null;
+  web_offline_since: string | null;
+}
+
+/** A linking of the firm's number by the QR of WhatsApp Web, open or ended in the last ten minutes. */
+export interface WebLink {
+  id: string;
+  state: "asked" | "starting" | "qr" | "linked" | "expired" | "failed" | "cancelled";
+  /** The QR is read again for the number in use. */
+  again: boolean;
+  /** Only for who manages the firm account. */
+  qr: string | null;
+  qr_at: string | null;
+  failure: string | null;
+  created_at: string;
+  ended_at: string | null;
 }
 
 export interface WhatsAppView {
   manages: boolean;
   number: WhatsAppNumber | null;
+  link: WebLink | null;
   /** The firm's acceptance of the risk of WhatsApp Web for the process notices (D34, D55), or null. */
   web_risk: { accepted_at: string; accepted_by: string | null } | null;
 }

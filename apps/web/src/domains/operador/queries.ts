@@ -554,6 +554,45 @@ export interface SettingRow {
   updated_at: Date | null;
 }
 
+/** OneJur's own WhatsApp as the console reads it (the user, 2026-12-15). */
+export interface PlatformWhatsapp {
+  number: {
+    id: string;
+    display_phone: string;
+    state: "active" | "disconnected";
+    web_state: "ready" | "offline";
+    web_offline_since: string | null;
+    web_checked_at: string | null;
+    connected_at: string;
+    disconnected_at: string | null;
+    disconnect_reason: string | null;
+  } | null;
+  link: {
+    id: string;
+    state: "asked" | "starting" | "qr" | "linked" | "expired" | "failed" | "cancelled";
+    again: boolean;
+    qr: string | null;
+    qr_at: string | null;
+    failure: string | null;
+    created_at: string;
+    ended_at: string | null;
+  } | null;
+  /** What went to the teams' WhatsApp in seven days, by how it ended. */
+  sends: Record<string, number>;
+  /** The lines of the bell that go to the teams' WhatsApp too (team_whatsapp_keys). */
+  keys: string[];
+}
+
+export async function readPlatformWhatsapp(
+  claims: Claims,
+): Promise<{ viewer: Viewer; whatsapp: PlatformWhatsapp | null }> {
+  const { viewer, results } = await operatorRead(
+    claims,
+    (tx) => [tx<{ read: PlatformWhatsapp }[]>`select admin.platform_whatsapp() as read`] as const,
+  );
+  return { viewer, whatsapp: results[0][0]?.read ?? null };
+}
+
 export async function readSettings(claims: Claims): Promise<{ viewer: Viewer; settings: readonly SettingRow[] }> {
   const { viewer, results } = await operatorRead(
     claims,

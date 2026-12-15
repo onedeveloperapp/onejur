@@ -28,6 +28,7 @@ const ALERTS = [
   "db_memory",
   "db_connections",
   "pool_waiting",
+  "platform_whatsapp",
 ] as const;
 type AlertKind = (typeof ALERTS)[number];
 
