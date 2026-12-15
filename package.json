@@ -31,6 +31,7 @@
     "db:gen": "node scripts/db/embedded.mjs --no-tests --then \"node scripts/db/gerar.mjs\"",
     "check:db:gen": "node scripts/db/embedded.mjs --no-tests --then \"node scripts/db/gerar.mjs --check\"",
     "check:db": "node scripts/check-db.mjs",
+    "brand:assets": "node scripts/brand-assets.mjs",
     "prepare": "husky"
   },
   "devDependencies": {

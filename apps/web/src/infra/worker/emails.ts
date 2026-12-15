@@ -4,9 +4,10 @@ import { emails as agenda } from "../../domains/agenda/work/emails.ts";
 import { emails as escritorio } from "../../domains/escritorio/work/emails.ts";
 import { emails as identidade } from "../../domains/identidade/work/emails.ts";
 import { emails as plataforma } from "../../domains/plataforma/work/emails.ts";
+import { emails as site } from "../../domains/site/work/emails.ts";
 import type { EmailRenderer } from "../notices.ts";
 
-const domains: readonly Record<string, EmailRenderer>[] = [agenda, escritorio, identidade, plataforma];
+const domains: readonly Record<string, EmailRenderer>[] = [agenda, escritorio, identidade, plataforma, site];
 
 /** The renderer of each kind of notice; a kind two domains render is an error. */
 export function emailRenderers(): Record<string, EmailRenderer> {

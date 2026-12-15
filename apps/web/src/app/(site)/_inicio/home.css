@@ -1,0 +1,129 @@
+/*
+  The motion of the site's home (parity SP-016; docs/PLANO.md 4.6), CSS first, transform and opacity only, loaded by
+  the home alone. Nothing here runs forever: each animation has a count, so a page nobody touches ends up doing no
+  work, and the layer below each one is still and whole for a visitor who asked for less motion (the base layer of
+  globals.css stops every animation and transition then).
+
+  - The entrance of the top: the copy rises line by line, then the window, then its loose cards. CSS on purpose: it
+    starts with the first paint, where a script would first hide a title the visitor is already reading. The first
+    keyframe is 0.01, not 0: an element painted at opacity 0 is not counted as painted, and the title is the largest
+    element of the page.
+  - The wash of the deep top drifts six half cycles of 8 s, alternate, so it ends where it started.
+  - The loose cards float ten half cycles, then rest.
+  - The radar turns once per example while its examples change by themselves (data-running), one pass.
+  - A block below the fold rises once when it reaches 85% of the screen (data-reveal, set by the one watcher).
+*/
+
+@keyframes mkt-rise {
+  from {
+    opacity: 0.01;
+    transform: translateY(var(--rise-distance, var(--motion-reveal-distance, 2.5rem))) scale(var(--rise-scale, 1));
+  }
+}
+
+@keyframes mkt-aurora {
+  from {
+    transform: translate3d(-3%, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(3%, 4%, 0) scale(1.08);
+  }
+}
+
+@keyframes mkt-float {
+  to {
+    transform: translateY(calc(var(--motion-float-distance, 0.4rem) * -1));
+  }
+}
+
+@keyframes mkt-sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mkt-blip {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+}
+
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-hero-copy] > *,
+    [data-hero] [data-composition-frame],
+    [data-hero] [data-composition-satellite] {
+      /* backwards: hidden while it waits its turn, and nothing lingers once it has arrived. */
+      animation: mkt-rise var(--motion-duration-3, 800ms) var(--motion-ease, ease-out) backwards;
+    }
+
+    [data-hero-copy] > :nth-child(2) {
+      animation-delay: 0.12s;
+    }
+
+    [data-hero-copy] > :nth-child(3) {
+      animation-delay: 0.24s;
+    }
+
+    [data-hero-copy] > :nth-child(4) {
+      animation-delay: 0.36s;
+    }
+
+    [data-hero-copy] > :nth-child(n + 5) {
+      animation-delay: 0.48s;
+    }
+
+    [data-hero] [data-composition-frame] {
+      animation-delay: 0.6s;
+    }
+
+    [data-hero] [data-composition-satellite] {
+      --rise-distance: calc(var(--motion-reveal-distance, 2.5rem) / 2);
+      --rise-scale: 0.96;
+      animation-delay: 1.05s;
+    }
+
+    [data-hero] [data-composition-satellite] + [data-composition-satellite] {
+      animation-delay: 1.13s;
+    }
+
+    .mkt-aurora {
+      animation: mkt-aurora 8s ease-in-out 6 alternate;
+    }
+
+    .mkt-float {
+      animation: mkt-float calc(var(--motion-float-duration, 6s) / 2) cubic-bezier(0.37, 0, 0.63, 1)
+        var(--float-delay, 0s) 10 alternate;
+    }
+
+    .mkt-sweep[data-running="true"] {
+      animation: mkt-sweep var(--sweep-cycle, 6s) linear var(--sweep-turns, 5);
+    }
+
+    .mkt-sweep[data-running="true"] ~ .mkt-blip {
+      animation: mkt-blip var(--sweep-cycle, 6s) ease-out var(--blip-delay, 0s) var(--sweep-turns, 5);
+    }
+
+    /* A block below the fold waits hidden, then rises once; a block of several rises one child after the other. */
+    [data-reveal="hidden"]:not([data-reveal-stagger]),
+    [data-reveal-stagger][data-reveal="hidden"] > * {
+      opacity: 0;
+      transform: translateY(var(--motion-reveal-distance, 2.5rem));
+    }
+
+    [data-reveal="shown"]:not([data-reveal-stagger]),
+    [data-reveal-stagger][data-reveal="shown"] > * {
+      transition:
+        opacity var(--motion-duration-3, 800ms) var(--motion-ease, ease-out),
+        transform var(--motion-duration-3, 800ms) var(--motion-ease, ease-out);
+      transition-delay: calc(var(--reveal-i, 0) * var(--reveal-stagger, 0s));
+    }
+  }
+}

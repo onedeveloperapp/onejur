@@ -12,6 +12,7 @@ import ia from "../domains/ia/messages.pt-BR.json" with { type: "json" };
 import identidade from "../domains/identidade/messages.pt-BR.json" with { type: "json" };
 import operador from "../domains/operador/messages.pt-BR.json" with { type: "json" };
 import plataforma from "../domains/plataforma/messages.pt-BR.json" with { type: "json" };
+import site from "../domains/site/messages.pt-BR.json" with { type: "json" };
 import trabalho from "../domains/trabalho/messages.pt-BR.json" with { type: "json" };
 import tribunais from "../domains/tribunais/messages.pt-BR.json" with { type: "json" };
 import { LOCALE, type Locale } from "@onejur/content";
@@ -31,6 +32,7 @@ const BY_LOCALE: Readonly<Record<Locale, Catalogs>> = {
     identidade,
     operador,
     plataforma,
+    site,
     trabalho,
     tribunais,
   },

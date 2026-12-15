@@ -1,6 +1,6 @@
 import { layout } from "@onejur/email";
 import type { TransactionSql } from "postgres";
-import { emailSender, emailSimulated } from "../../../infra/email.ts";
+import { emailLogo, emailSender, emailSimulated } from "../../../infra/email.ts";
 import { noticeKey, type NoticeRow } from "../../../infra/notices.ts";
 import { objectReader, storeFailure } from "../../../infra/storage.ts";
 import { emailRenderers } from "../../../infra/worker/emails.ts";
@@ -72,7 +72,7 @@ export const handlers: Record<string, Handler> = {
     const render = emailRenderers()[notice.kind];
     const rendered = render ? await render({ sql, notice }) : null;
     if (!rendered) return done(notice.id, "skipped", render ? "nothing_to_send" : "no_renderer");
-    const { html, text } = layout(rendered.content);
+    const { html, text } = layout(rendered.content, { logo: emailLogo() });
     const outcome = await emailSender().send(
       {
         to: rendered.to,

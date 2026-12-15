@@ -2,12 +2,16 @@
 // person chose on this device (parity ID-012). The frame (menu,
 // header with the bell and the drawer of what waits, the line "o OneJur está atrasado") is the layout of (casca), so
 // the kit's page, which is not published, can draw the frame with invented data and no session.
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { BRAND_ICONS } from "../../ui/brand-icons.ts";
 import { rootClass } from "../../ui/font.ts";
 import { THEME_COOKIE, themeFrom } from "../../ui/theme.ts";
 import "../globals.css";
 import { LOCALE } from "@onejur/content";
+
+export const metadata: Metadata = { icons: BRAND_ICONS };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const dark = themeFrom((await cookies()).get(THEME_COOKIE)?.value) === "dark";

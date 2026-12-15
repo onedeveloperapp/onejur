@@ -2,7 +2,7 @@
 
 // The operator changes the platform's configuration (parity OP-025; rule 4): one number at a time, and the channels
 // of OneJur's own support (parity ID-069).
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { saveSetting, saveSupportChannels } from "../../../../domains/operador/index.ts";
 
 export interface SettingState {
@@ -28,5 +28,7 @@ export async function saveSupportAction(_previous: SettingState, form: FormData)
   const done = await saveSupportChannels({ whatsapp: text(form, "whatsapp"), email: text(form, "email") });
   if (!done.ok) return { code: done.code, saved: false };
   revalidatePath("/admin/configuracoes");
+  // The site's support button reads the channels at its build: the site is built again at the next visit.
+  if (done.data.changed) revalidateTag("site:configuracao", "max");
   return { code: null, saved: true };
 }

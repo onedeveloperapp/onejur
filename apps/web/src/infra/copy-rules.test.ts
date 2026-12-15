@@ -8,7 +8,8 @@ import { BRAND, withBrand } from "@onejur/content";
 
 const src = path.resolve(__dirname, "..");
 const BANNED = ["desbloqueie", "potencialize", "sem esforço", "soluções inovadoras"];
-const EMOJI = /\p{Extended_Pictographic}/u;
+// © stays on purpose (the site's footer), though Unicode counts it among the pictographs.
+const EMOJI = /(?!\u00A9)\p{Extended_Pictographic}/u;
 // The name written before 2026-12-10 (Onejuri) is a wrong name too. A lowercase onejur stays: it is the domain.
 const WRONG_NAMES = /\b(?:ONE|Onejur|ONEJUR|One [Jj]ur|One[Jj]uri|Onej[uú]ri|ONEJURI|onejuri)\b/u;
 

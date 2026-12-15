@@ -267,5 +267,20 @@ describe("the frame of a message", () => {
       'Falhas & avisos\n\nA rota "x" falhou.\n\nAbrir: https://example.com/a?b=1&c=2\n\nVocê recebe este aviso porque opera a plataforma.',
     );
     assert.equal(escapeHtml(`<'&">`), "&lt;&#39;&amp;&quot;&gt;");
+    assert.ok(!html.includes("<img"), "no logo unless the sender gives one");
+  });
+
+  it("draws the logo it is given at the top of the card, at its size, and says nothing of it in the text", () => {
+    const content = { preview: "Prévia", heading: "Bem-vindo", paragraphs: ["Olá."], notes: [] };
+    const { html, text } = layout(content, {
+      logo: { src: "https://example.com/brand/logo.png?v=1&x=2", alt: "Marca", width: 146, height: 32 },
+    });
+    assert.ok(
+      html.includes(
+        '<img src="https://example.com/brand/logo.png?v=1&amp;x=2" alt="Marca" width="146" height="32" style="display:block;border:0;width:146px;height:32px">',
+      ),
+    );
+    assert.ok(html.indexOf("<img") < html.indexOf("<h1 style="), "the logo comes before the heading");
+    assert.equal(text, layout(content).text);
   });
 });

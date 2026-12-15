@@ -3945,3 +3945,48 @@ Testes: pgTAP `ops/raio_x_do_escritorio.sql` (10), a regra em `areas.test.ts` e 
 - O aviso de um momento ao lado do sino quando algo novo passa do tempo (TR-012). O passeio logado de F7 (o Hoje, o
   Trabalho do OneJur com a planilha, as Decisões com uma resposta decidida e a Agenda no mês e na lista de audiências,
   no celular também) passou em tudo; a espera que não foi medida no período diz "Nada medido", nunca um zero.
+
+## F8, o site público e a marca (0120), 2026-12-14
+
+- **O site** (SP-001 a SP-021, SP-A02 a SP-A05): um layout raiz próprio em `app/(site)/`, sem prefixo de língua (uma
+  língua só; o plano 5.1 previa `[locale]/`, e a regra do site diz por que não), estático, sem tema de cliente nem
+  catálogo no HTML; o que a moldura lê da plataforma (a empresa que opera, a ação principal, se a ajuda e o blog têm
+  artigo, os canais de suporte) é lido na construção e de novo quando um comando do operador move a etiqueta
+  (`site:configuracao`, `site:artigos`, `site:termos`), nunca numa visita; na construção sem banco, os padrões mais
+  seguros. O domínio novo `domains/site` traz a moldura (cabeçalho escuro no início que flutua ao rolar, menu do celular
+  num `dialog`, rodapé com a linha da empresa escondida enquanto vazia), o `pageMetadata` com o canônico e o cartão
+  social, os dados estruturados (`Organization`, `BreadcrumbList`, `FAQPage`, `TechArticle`, `BlogPosting`), o mapa e o
+  robots, e a 404 de verdade (`global-not-found`).
+- **O início** (SP-001, SP-015, SP-016, SP-A05): portado seção por seção da planta do modelo de 2026-11-07 (`docs/DESIGN.md`,
+  reescrito só com as linhas que valem): a janela do escritório sobre a faixa escura, o telefone com a conversa do cliente,
+  o radar do acompanhamento, os objetos do dia a dia de um caso (o calendário contado por `@onejur/rules/deadlines`, a
+  pasta nomeada por `@onejur/courts/filing`), o painel do que o OneJur decide sozinho, a chegada sem recomeçar, as
+  perguntas e o fechamento, com a barra fixa no celular. Movimento só em CSS, com fim e pausa; as ilhas ao lado da
+  página. O título "Você advoga. O OneJur cuida da rotina." é uma proposta, à espera do dono.
+- **O contato** (SP-002; D5): "Falar com a equipe" é a ação principal enquanto o cadastro é por convite; o formulário
+  com um campo-armadilha, até 5 mensagens por rede por hora (a rede guardada só como HMAC do IP com
+  `PUBLIC_FORMS_IP_SALT`, nunca o IP), a mensagem gravada em `pub.leads` com auditoria e um e-mail à equipe
+  (`ALERT_EMAIL_TO`, com o Reply-To de quem escreveu).
+- **As páginas legais** (SP-006, SP-A02, SP-A03): uma descrição própria cada uma, e os dois estados ditos com palavras
+  diferentes (ainda não publicado, ou não foi possível ler).
+- **A ajuda e o blog como artigos do operador** (SP-007, SP-008, SP-028, SP-029, SP-A04, SP-A14; D13): `pub.articles` e
+  `pub.article_groups`; `/ajuda` com a busca sobre os artigos já trazidos, por categoria, o artigo com até quatro
+  vizinhos; `/blog` com os 50 mais novos; os links da ajuda e do blog só com o primeiro artigo publicado; uma leitura
+  que falha na regeneração mantém a última página boa. O console `/admin/artigos` escreve, publica, tira do site,
+  ordena e apaga, cada ato com auditoria, e move a etiqueta só quando o que o site mostra mudou. Sem comentários.
+- **Os consoles do site** (SP-013, SP-014, SP-030, SP-031): `/admin/site` (a empresa com o CNPJ conferido, a cidade, a
+  ação principal), `/admin/leads` (marcar como respondido, apagar com o motivo, a planilha), e o botão de suporte do site,
+  sem script, só quando há um canal escrito em `/admin/configuracoes`.
+- **A marca** (SP-020, SP-022, SP-033, SP-034, SP-040, SP-058, SP-A12, SP-A16; D12): o logo provisório em quatro mestres
+  SVG (o símbolo de hoje e OneJur em Urbanist ExtraBold, em traços), o componente `Logo` que só os lê, e
+  `npm run brand:assets`, que deriva as marcas de 512 e 192, o ícone de 180, os favicons claro e escuro, o PNG dos
+  e-mails (agora no topo de cada e-mail) e o ícone da extensão; o cartão social sai de `app/opengraph-image.tsx`.
+- **O ofício do site** (SP-051, SP-052, SP-053, SP-056): a regra do site, as duas skills e os dois ganchos reescritos
+  (uma língua, estático por etiqueta, sem MUI nem GSAP), e o script dos orçamentos, que a CI roda, conferindo em cada
+  página pública a marcação (20 kB), o CSS (15 kB), o JavaScript, um `h1`, uma descrição que nenhuma outra tem, o
+  canônico, nenhuma chave do catálogo no texto e a 404 de verdade. O início tem 210 kB de JavaScript, e não 185: a
+  única página longa, cujo payload RSC embutido (cerca de 26 kB) conta como JavaScript.
+- **Achado na construção:** o Next manda a uma rota todo componente de cliente que o grafo do servidor alcança, até por
+  um barril; a busca da ajuda e os formulários do console iam em toda página pública (cerca de 3,7 kB). As ilhas de uma
+  página só passaram a uma porta do navegador (`client.ts`, `client.console.ts`), que a regra das fronteiras aceita, e a
+  lição foi à regra do site, à das fronteiras e à skill.

@@ -2,7 +2,10 @@
  * The boundaries of the tree as one rule of the lint (.claude/rules/web-boundaries.md; docs/PLANO.md 5.1), so a slice
  * cannot lean on another's insides and the worker never carries the app:
  *
- * - a domain, a page or a route imports another domain only through its `index.ts`; the worker's registry
+ * - a domain, a page or a route imports another domain only through its `index.ts`, or a door of the browser
+ *   (`client.ts`, or `client.<scope>.ts` for the islands of another group of pages): the islands and the pure helpers
+ *   they run, so a page carries no island it does not draw, since Next ships to a route every client component its
+ *   server graph reaches, through a barrel too; the worker's registry
  *   (`src/infra/worker/`) alone reaches a domain's `work/`, and the resolver of the catalogs
  *   (`src/infra/messages.ts`) alone reads a domain's `messages.pt-BR.json`;
  * - a module of a product area (`pax`) is reached only through the modules' registry, never by the core;
@@ -31,7 +34,8 @@ const rule = {
     type: "problem",
     schema: [],
     messages: {
-      throughIndex: "Another domain is imported only through its index.ts ({{target}}).",
+      throughIndex:
+        "Another domain is imported only through its index.ts, or a client.ts door for an island ({{target}}).",
       moduleThroughRegistry: "A module ({{module}}) is reached only through src/{{registry}}, never by the core.",
       dbOnlyInSlices: "The db module enters only a domain's queries.ts or commands.ts, or src/infra/.",
       providerOnlyInInfra:
@@ -81,7 +85,8 @@ const rule = {
       }
       if (/^infra\/worker\//u.test(fromSrc ?? "") && /^domains\/[^/]+\/work\//u.test(target)) return;
       if (fromSrc === "infra/messages.ts" && /^domains\/[^/]+\/messages\.pt-BR\.json$/u.test(target)) return;
-      if (!/^domains\/[^/]+\/index\.tsx?$/u.test(target)) report("throughIndex", { target });
+      if (!/^domains\/[^/]+\/(?:index\.tsx?|client(?:\.[a-z]+)?\.ts)$/u.test(target))
+        report("throughIndex", { target });
     }
 
     return {

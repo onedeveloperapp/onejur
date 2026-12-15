@@ -33,7 +33,7 @@ const ARBITRARY_ALLOWED = /^(?:\d+(?:\.\d+)?(?:d|s|l)?v[hw]|calc\(.*var\(--.*\))
 const RAW_HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})(?![\w-])/;
 const RAW_COLOR_FN = /\b(?:rgba?|oklch)\s*\(/;
 const RAW_HSL = /\bhsla?\(\s*(?!var\()/;
-const ICON_LIB_IMPORT = /from\s+["'](?:@phosphor-icons\/|lucide-react|react-icons|@tabler\/icons|@mui\/icons-material)/;
+const ICON_LIB_IMPORT = /from\s+["'](?:lucide-react|react-icons|@tabler\/icons|@mui\/icons-material)/;
 /**
  * The heading face (Urbanist, as on MedChina's clinical-source home since
  * 2026-10-26) is set heavy: ExtraBold on the display scale, Bold below it. In
@@ -46,16 +46,8 @@ const LIGHT_WEIGHT = /\bfont-(?:thin|extralight|light|normal|medium)\b/;
 const JSX_TEXT = />\s*([A-Za-zÀ-ÿ][^<>{}]*?\s+\S+\s+\S+[^<>{}]*?)\s*</;
 const ATTR_TEXT = /\b(?:alt|aria-label|placeholder)=["'][A-Za-zÀ-ÿ][^"']+["']/;
 
-/**
- * Copy files: a `components/marketing/home-copy/<locale>.ts` file holds a
- * page's structured copy. Such a file IS strings by definition, so the
- * hardcoded-copy and visual checks have nothing to say about it. None exists
- * today (the copy lives in the `marketing` namespace of the message catalog);
- * the pattern stays for a page whose copy outgrows flat keys.
- *
- * Nothing else is exempt: every public page composes the marketing library.
- */
-const COPY_FILE_PATTERNS = [/\/components\/marketing\/home-copy\//];
+/** Nothing is exempt from the visual checks but the social card's route below. */
+const COPY_FILE_PATTERNS = [];
 
 /**
  * Open Graph / Twitter card routes — exempt for a different reason than the
@@ -70,12 +62,8 @@ const COPY_FILE_PATTERNS = [/\/components\/marketing\/home-copy\//];
  */
 const SATORI_IMAGE_PATTERN = /\/(opengraph|twitter)-image\.tsx$/;
 
-/**
- * The public pages: app/[locale]/(marketing)/** (path-based locales, phase 7.1)
- * and the campaign pages of app/[locale]/(funil)/**, which compose the same
- * library without the site chrome (docs/DESIGN.md: one design system).
- */
-const MARKETING_PAGES = /\/app\/(?:\[locale\]\/)?\((?:marketing|funil)\)\//;
+/** The public pages: app/(site)/** (one language, no prefix; .claude/rules/marketing.md). */
+const MARKETING_PAGES = /\/app\/\(site\)\//;
 
 function lint(filePath, content) {
   const p = filePath.replace(/\\/g, "/");
@@ -120,53 +108,43 @@ function lint(filePath, content) {
       const text = line.match(JSX_TEXT);
       if (text)
         advisories.push(
-          `[hardcoded-copy?] ${at}: JSX text "${text[1].slice(0, 60)}" — marketing copy goes through the marketing namespace of the message catalog (packages/content/messages/pt-BR.json).`,
+          `[hardcoded-copy?] ${at}: JSX text "${text[1].slice(0, 60)}" — the site's copy goes through the site domain's catalog (apps/web/src/domains/site/messages.pt-BR.json).`,
         );
       if (ATTR_TEXT.test(line))
         advisories.push(
-          `[hardcoded-copy?] ${at}: literal alt/aria-label/placeholder — translate it via the marketing namespace.`,
+          `[hardcoded-copy?] ${at}: literal alt/aria-label/placeholder — say it through the site domain's catalog.`,
         );
     }
   });
 
-  if (/from\s+["']@?gsap/.test(content) && !/^\s*["']use client["']/m.test(content))
-    violations.push(
-      `[gsap-server] GSAP imported without "use client" — GSAP lives only in marketing client components (Reveal/useGSAP).`,
-    );
+  if (/from\s+["']@?gsap/.test(content))
+    violations.push(`[gsap] GSAP imported — the site's motion is CSS only (.claude/rules/marketing.md).`);
 
   if (file !== "json-ld.tsx" && /application\/ld\+json/.test(content))
     violations.push(
-      `[seo-jsonld] hand-written ld+json script — structured data goes through <JsonLd> (components/marketing/json-ld.tsx) per docs/SEO.md.`,
+      `[seo-jsonld] hand-written ld+json script — structured data goes through the site domain's JsonLd (domains/site/views/json-ld.tsx).`,
     );
 
-  if (isPage && file === "page.tsx" && !content.includes("@/components/marketing/"))
+  if (isPage && file === "page.tsx" && !/domains\/site\/index\.ts/.test(content))
     violations.push(
-      `[library-bypass] marketing page without a single @/components/marketing/* import — pages compose Section/SectionHeader and the archetypes, never raw layout.`,
+      `[library-bypass] public page with no import of the site domain's door (domains/site/index.ts) — pages compose Section/SectionHeader and the site's components, never raw layout.`,
     );
 
   // Imagery advisories (never block — imagery is a judgment call).
   if (!isExempt && /<img[\s>]/.test(content))
-    advisories.push(
-      `[raw-img] a raw <img> tag — use next/image (via <ProductShot> in marketing) for sizing/format/lazy-loading.`,
-    );
+    advisories.push(`[raw-img] a raw <img> tag — use next/image for sizing, format and lazy loading.`);
   if (/from\s+["']next\/image["']/.test(content) && !/\bsizes=/.test(content))
     advisories.push(
       `[image-sizes] next/image used without a sizes= prop — add one so the browser fetches a sensibly sized webp/avif (LCP).`,
     );
 
-  // New public page → declared in the locale routing and present in the sitemap.
+  // A new public page enters the sitemap, or is named in its comment as noindex.
   if (isPage && file === "page.tsx" && p.includes("/src/app/")) {
     const route = routeFromPath(p);
     if (route) {
       const webRoot = p.slice(0, p.indexOf("/src/app/"));
-      const internal = `/${route}`;
       const prefix = "/" + route.split("/")[0];
-      const routing = tryRead(join(webRoot, "src", "i18n", "routing.ts"));
       const sitemap = tryRead(join(webRoot, "src", "app", "sitemap.ts"));
-      if (routing && !routing.includes(`"${internal}"`))
-        advisories.push(
-          `[route] ${internal} is not declared in src/i18n/routing.ts — every public page is declared there (pathnames), which is also what makes the middleware treat it as public.`,
-        );
       if (sitemap && !sitemap.includes(prefix))
         advisories.push(
           `[route] ${prefix} not found in src/app/sitemap.ts — an indexed page enters the sitemap; a noindex one is named in its exclusion comment.`,
@@ -177,7 +155,7 @@ function lint(filePath, content) {
   return { violations, advisories };
 }
 
-/** app/[locale]/(marketing)/planos/page.tsx → "planos"; the home ("") returns null. */
+/** app/(site)/contato/page.tsx → "contato"; the home ("") returns null. */
 function routeFromPath(p) {
   const rel = p.split(MARKETING_PAGES)[1];
   if (!rel) return null;
@@ -205,7 +183,7 @@ process.stdin.on("end", () => {
 
     for (const toolPath of extractToolPaths(input)) {
       const p = normalizeToolPath(toolPath);
-      const isMarketing = MARKETING_PAGES.test(p) || /\/components\/marketing\//.test(p);
+      const isMarketing = MARKETING_PAGES.test(p) || /\/domains\/site\/views\//.test(p);
       if (!isMarketing || !LINTABLE.test(p)) continue;
 
       // PostToolUse: the file is already on disk — lint the real result.

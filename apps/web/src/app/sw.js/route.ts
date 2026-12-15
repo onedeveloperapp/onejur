@@ -1,7 +1,9 @@
 // OneJur's service worker (parity AT-054), served at the root so it covers every page of the app: it shows the short
 // notice the worker encrypted for this device and opens what it points at. It keeps nothing and answers no request of
 // the pages: it is here for the notices alone. A notice of a conversation is not shown while the attendance is in
-// front of the person, which says it itself.
+// front of the person, which says it itself. Each notice carries the square mark the brand's script derives.
+import { BRAND_IMAGES } from "../../ui/brand-icons.ts";
+
 const SCRIPT = `
 self.addEventListener("install", () => { self.skipWaiting(); });
 self.addEventListener("activate", (event) => { event.waitUntil(self.clients.claim()); });
@@ -25,7 +27,7 @@ self.addEventListener("push", (event) => {
       } catch { return false; }
     });
     if (watching && tag.startsWith("c")) return;
-    await self.registration.showNotification(title, { body, tag, renotify: true, data: { href } });
+    await self.registration.showNotification(title, { body, tag, renotify: true, icon: ${JSON.stringify(BRAND_IMAGES.mark192)}, data: { href } });
   })());
 });
 

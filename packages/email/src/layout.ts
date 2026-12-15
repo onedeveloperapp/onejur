@@ -1,6 +1,6 @@
-// The frame of every e-mail OneJur writes: a heading, paragraphs, at most one action and the notes at the foot, as
-// HTML with inline styles (an e-mail client ignores stylesheets) and as plain text. Every value is escaped here, so a
-// template passes plain strings and never HTML.
+// The frame of every e-mail OneJur writes: the logo the sender gives, a heading, paragraphs, at most one action and the
+// notes at the foot, as HTML with inline styles (an e-mail client ignores stylesheets) and as plain text. Every value is
+// escaped here, so a template passes plain strings and never HTML.
 
 /**
  * The light values of packages/design-tokens, in hex because not every e-mail client reads hsl(). Each is named after
@@ -37,8 +37,22 @@ export interface EmailContent {
   notes: readonly string[];
 }
 
-export function layout(content: EmailContent): { html: string; text: string } {
+/**
+ * The image at the top of the card: an absolute address (a mail program reads no other), its words for who sees no
+ * image, and the size it is drawn at, given in the attributes too, since some mail programs read no style.
+ */
+export interface EmailLogo {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+
+export function layout(content: EmailContent, frame: { logo?: EmailLogo | null } = {}): { html: string; text: string } {
   const c = EMAIL_COLORS;
+  const logo = frame.logo
+    ? `<div style="margin:0 0 24px"><img src="${escapeHtml(frame.logo.src)}" alt="${escapeHtml(frame.logo.alt)}" width="${frame.logo.width}" height="${frame.logo.height}" style="display:block;border:0;width:${frame.logo.width}px;height:${frame.logo.height}px"></div>`
+    : "";
   const p = (value: string) =>
     `<p style="margin:0 0 16px;color:${c["text-primary"]};font-size:14px;line-height:22px">${escapeHtml(value)}</p>`;
   const action = content.action
@@ -56,6 +70,7 @@ export function layout(content: EmailContent): { html: string; text: string } {
     `<body style="margin:0;padding:24px 0;background:${c.background};font-family:${FONT}">`,
     `<div style="display:none;max-height:0;overflow:hidden">${escapeHtml(content.preview)}</div>`,
     `<div style="max-width:560px;margin:0 auto;padding:32px;background:${c["background-paper"]};border-radius:8px">`,
+    logo,
     `<h1 style="margin:0 0 16px;color:${c["text-primary"]};font-size:20px;line-height:28px">${escapeHtml(content.heading)}</h1>`,
     content.paragraphs.map(p).join(""),
     action,

@@ -30,7 +30,7 @@ const codexBase = {
 
 const marketingPatch = [
   "*** Begin Patch",
-  "*** Update File: apps/web/src/components/marketing/hero.tsx",
+  "*** Update File: apps/web/src/domains/site/views/home/hero.tsx",
   "*** End Patch",
 ].join("\n");
 const marketingCodex = runHook("marketing-guard.mjs", {
@@ -38,18 +38,18 @@ const marketingCodex = runHook("marketing-guard.mjs", {
   tool_input: { command: marketingPatch },
 });
 assert(marketingCodex?.systemMessage?.includes("marketing-page"), "Codex marketing guard did not fire");
-// The kit and its catalog are built in F0 (docs/PLANO.md 5.1); until then the guard has no catalog to inject.
-const marketingCatalog = join(repoRoot, "apps", "web", "src", "components", "marketing", "catalog.json");
-if (existsSync(marketingCatalog)) {
-  assert(marketingCodex.systemMessage.includes("COMPONENT CATALOG"), "Marketing catalog was not injected");
+// The site domain's door (F8, docs/PLANO.md 5.1) is what the guard lists for composing a page.
+const siteDoor = join(repoRoot, "apps", "web", "src", "domains", "site", "index.ts");
+if (existsSync(siteDoor)) {
+  assert(marketingCodex.systemMessage.includes("THE SITE DOMAIN'S DOOR"), "The site's door was not listed");
 } else {
-  console.log("skipped: the marketing catalog check (no catalog before F0 builds the kit)");
+  console.log("skipped: the site door check (no site domain before F8)");
 }
 
 const marketingClaude = runHook("marketing-guard.mjs", {
   cwd: repoRoot,
   hook_event_name: "PreToolUse",
-  tool_input: { file_path: join(repoRoot, "apps/web/src/app/[locale]/(marketing)/page.tsx") },
+  tool_input: { file_path: join(repoRoot, "apps/web/src/app/(site)/page.tsx") },
 });
 assert(
   marketingClaude?.hookSpecificOutput?.additionalContext?.includes("marketing-page"),
@@ -58,7 +58,7 @@ assert(
 
 const mixedPatch = [
   "*** Begin Patch",
-  "*** Update File: apps/web/src/components/marketing/hero.tsx",
+  "*** Update File: apps/web/src/domains/site/views/home/hero.tsx",
   "*** Update File: apps/web/src/app/(dashboard)/settings/page.tsx",
   "*** End Patch",
 ].join("\n");
@@ -68,7 +68,7 @@ const productCodex = runHook("product-screen-guard.mjs", {
 });
 assert(productCodex?.systemMessage?.includes("product-screen"), "Codex product guard did not fire");
 
-const lintPath = "apps/web/src/components/marketing/__harness_probe__.tsx";
+const lintPath = "apps/web/src/domains/site/views/__harness_probe__.tsx";
 const lintCodex = runHook("marketing-lint.mjs", {
   ...codexBase,
   hook_event_name: "PostToolUse",

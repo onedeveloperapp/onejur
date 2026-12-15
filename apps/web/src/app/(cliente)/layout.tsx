@@ -6,7 +6,15 @@ import { rootClass } from "../../ui/font.ts";
 import "../globals.css";
 import { LOCALE } from "@onejur/content";
 
-export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
+// Nor OneJur's art: no social card (app/opengraph-image.tsx would reach every page that names none) and an empty tab
+// icon (a page that declares none gets /favicon.ico, OneJur's mark), until these pages have their own in the firm's
+// brand (parity SP-020).
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+  openGraph: { images: [] },
+  icons: { icon: "data:," },
+};
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
   return (

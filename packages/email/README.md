@@ -14,6 +14,9 @@ deterministic) and `src/contract.test.ts` (what both must do, Resend on answers 
 - **No SDK.** One REST call (`POST https://api.resend.com/emails`, read in its reference on 2026-12-09), the network
   given in, so the contract test runs offline and the worker bundle carries no SDK.
 - **The frame** (`layout`): the HTML with inline styles and the plain text of every message, every value escaped. Its
-  colors are the light tokens in hex, checked against the tokens' mirror by `apps/web/src/infra/email.test.ts`.
+  colors are the light tokens in hex, checked against the tokens' mirror by `apps/web/src/infra/email.test.ts`. The
+  logo at the top of the card is the sender's to give (`frame.logo`, an absolute address and the size it is drawn at):
+  the worker gives OneJur's, the PNG the brand's script derives from the light lockup (`EMAIL_LOGO` in
+  `apps/web/src/infra/email.ts`), only where it knows the app's address (`APP_ORIGIN`).
 - **In development** the worker uses the provider in memory when `RESEND_API_KEY` or `EMAIL_FROM` is missing: nothing
   reaches anyone, and the notice is marked sent with the reason `simulated`.

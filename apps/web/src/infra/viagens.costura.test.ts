@@ -26,6 +26,14 @@ vi.mock("./session.ts", () => ({
   authClient: async () => null,
   requestOrigin: async () => "http://localhost",
 }));
+// The public site's reads are kept by Next's cache, which only a request of Next has (the site domain's queries): here
+// each runs straight through to the database, so its trips are counted, and a tag an act moves is nothing.
+vi.mock("next/cache", async (original) => ({
+  ...(await original<typeof import("next/cache")>()),
+  unstable_cache: <T>(work: T) => work,
+  revalidateTag: () => undefined,
+  revalidatePath: () => undefined,
+}));
 
 type Door = Record<string, unknown>;
 type Doors = Record<string, Door>;
@@ -2877,6 +2885,135 @@ const CALLS: Record<string, Call> = {
   "agenda.agendaRefusal": none("agenda.agendaRefusal", "failed"),
   "agenda.agendaSay": none("agenda.agendaSay", "page.title"),
   "agenda.agendaWords": none("agenda.agendaWords", "page.title"),
+  // The help and the blog as the operator's articles (F8; parity SP-007, SP-008, SP-028, SP-029).
+  "site.readHelpCenter": { kind: "loader", run: (d) => fn(d, "site.readHelpCenter")() },
+  "site.readBlog": { kind: "loader", run: (d) => fn(d, "site.readBlog")() },
+  "site.readArticle": { kind: "loader", run: (d) => fn(d, "site.readArticle")("help", "como-entrar") },
+  "site.readPublishedArticles": { kind: "loader", run: (d) => fn(d, "site.readPublishedArticles")() },
+  "site.readArticlesConsole": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "site.readArticlesConsole")(who, randomUUID())),
+  },
+  "site.saveArticle": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(
+        d,
+        "site.saveArticle",
+      )({
+        article: null,
+        kind: "help",
+        slug: "como-entrar",
+        title: "Como entrar",
+        description: "Do convite ao primeiro acesso, com o segundo fator.",
+        body: "",
+        group: null,
+        author: "",
+        tags: [],
+      });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "site.publishArticle": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "site.publishArticle")({ article: randomUUID(), publish: true });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "site.deleteArticle": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "site.deleteArticle")({ article: randomUUID() });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "site.moveArticle": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "site.moveArticle")({ article: randomUUID(), step: 1 });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "site.saveArticleGroup": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(
+        d,
+        "site.saveArticleGroup",
+      )({ group: null, slug: "primeiros-passos", name: "Primeiros passos" });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "site.deleteArticleGroup": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "site.deleteArticleGroup")({ group: randomUUID() });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "site.moveArticleGroup": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "site.moveArticleGroup")({ group: randomUUID(), step: -1 });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "site.articleDay": none("site.articleDay", "2099-03-02T12:00:00Z"),
+  "site.tagsOf": none("site.tagsOf", "novidades, prazos, novidades"),
+  // The public site's frame, its contact and their console (F8; parity SP-011 to SP-014, SP-030, SP-031; D5).
+  "site.readSiteFrame": { kind: "loader", run: (d) => fn(d, "site.readSiteFrame")() },
+  "site.readSiteLeads": { kind: "loader", run: (d, who) => settle(fn(d, "site.readSiteLeads")(who, 1)) },
+  "site.readSiteSettings": { kind: "loader", run: (d, who) => settle(fn(d, "site.readSiteSettings")(who)) },
+  "site.sendContact": {
+    kind: "action",
+    run: async (d) => {
+      const sent = (await fn(d, "site.sendContact")(
+        { name: "Marta Exemplo", email: "marta@exemplo.test", message: "Quero conhecer o sistema.", website: "" },
+        "203.0.113.9",
+      )) as { outcome: string };
+      expect(sent.outcome).toBe("sent");
+    },
+  },
+  "site.saveSiteSettings": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "site.saveSiteSettings")({ name: "", cnpj: "", city: "", stage: "contact" });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "site.markLeadAnswered": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "site.markLeadAnswered")({ lead: randomUUID(), answered: true });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "site.deleteLead": {
+    kind: "action",
+    run: async (d) => {
+      const done = await fn(d, "site.deleteLead")({ lead: randomUUID(), reason: "Contato de teste" });
+      expect(done).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
+  "site.networkOf": none("site.networkOf", "203.0.113.9"),
+  "site.building": none("site.building"),
+  "site.primaryAction": none("site.primaryAction", {
+    company: {},
+    stage: "contact",
+    support: {},
+    help: false,
+    blog: false,
+  }),
+  "site.absoluteUrl": none("site.absoluteUrl", "/contato"),
+  "site.pageMetadata": none("site.pageMetadata", {
+    path: "/contato",
+    title: "Contato",
+    description: "Fale com a equipe.",
+  }),
+  "site.siteHas": none("site.siteHas", "nav.contact"),
+  "site.siteRefusal": none("site.siteRefusal", "failed"),
+  "site.siteWords": none("site.siteWords", "nav.contact"),
 };
 
 function budgetOf(name: string, kind: Exclude<Call["kind"], "none">): number {

@@ -1,9 +1,13 @@
 {
   "javascript": {
-    "about": "Gzipped JavaScript a route downloads on a first visit (docs/PLANO.md 4.8, measure 7). Next 16 with React 19 starts every App Router page near 177 kB (React DOM 70, the Next client 45, the rest about 60), so the plan's 115/150/170 kB were rebased on 2026-12-09: the public site 185 kB, the light pages 190 kB (the invitation's page measured with a token that opens nothing, as a person who opens a link that expired sees it), the logged shell 230 kB, measured on the kit's page (/kit, served with KIT_PAGE=on), which draws the frame and its islands with invented data and no session. A route that grows more than ratchetKb over its recorded size fails.",
+    "about": "Gzipped JavaScript a route downloads on a first visit (docs/PLANO.md 4.8, measure 7). Next 16 with React 19 starts every App Router page near 177 kB (React DOM 70, the Next client 45, the rest about 60), so the plan's 115/150/170 kB were rebased on 2026-12-09: the public site 185 kB, the light pages 190 kB (the invitation's page measured with a token that opens nothing, as a person who opens a link that expired sees it), the logged shell 230 kB, measured on the kit's page (/kit, served with KIT_PAGE=on), which draws the frame and its islands with invented data and no session. A route that grows more than ratchetKb over its recorded size fails. The home of the site has its own 210 kB (2026-12-14, F8): the one long public page, whose inline RSC payload (about 26 kB, the tree again for React) is counted here.",
     "ratchetKb": 5,
     "routes": {
-      "/": 185,
+      "/": 210,
+      "/contato": 185,
+      "/legal/termos": 185,
+      "/ajuda": 185,
+      "/blog": 185,
       "/entrar": 190,
       "/sessao": 190,
       "/convite/viagens-token-que-nao-abre-nada": 190,
@@ -11,12 +15,22 @@
       "/kit": 230
     },
     "recorded": {
-      "/": 177.5,
+      "/": 206.3,
+      "/contato": 183.2,
+      "/legal/termos": 181.2,
+      "/ajuda": 183.1,
+      "/blog": 181.7,
       "/entrar": 178.7,
       "/sessao": 177.5,
       "/convite/viagens-token-que-nao-abre-nada": 179.7,
       "/kit": 201.9
     }
+  },
+  "site": {
+    "about": "The public site's pages (docs/PLANO.md F8): the markup of each, gzipped (its inline scripts are the RSC payload, counted as JavaScript above), the CSS it links, gzipped, one h1, a description no other page has, the canonical, and no key of the site's catalog in what it draws. A new public page joins this list and the JavaScript's.",
+    "htmlKb": 20,
+    "cssKb": 15,
+    "routes": ["/", "/contato", "/legal/termos", "/ajuda", "/blog"]
   },
   "idle": {
     "about": "Statements of an idle minute of the worker (docs/PLANO.md 4.5): the tick alone.",

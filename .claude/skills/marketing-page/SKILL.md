@@ -1,6 +1,6 @@
 ---
 name: marketing-page
-description: Design/copy playbook for public marketing pages (landing pages, pricing, about, any page under apps/web/src/app/[locale]/(marketing)). Use BEFORE creating or substantially editing any public-facing page — it prevents generic "AI slop" design and copy by forcing a committed design direction, conversion-mapped structure and jargon-free copy (EN + pt-BR rules).
+description: Design/copy playbook for public marketing pages (landing pages, pricing, about, any page of the public site). Use BEFORE creating or substantially editing any public-facing page — it prevents generic "AI slop" design and copy by forcing a committed design direction, conversion-mapped structure and jargon-free copy.
 ---
 
 # Marketing page playbook
@@ -9,7 +9,7 @@ You are designing a public page that must convert visitors, not decorate a templ
 
 ## Scope: this skill governs ALL marketing work, not just new pages
 
-It applies equally to **creating a page**, **editing an existing page**, and **adding or changing a section**. The `PreToolUse` marketing-guard hook loads it automatically on every Write/Edit to `app/[locale]/(marketing)/**` or `components/marketing/**` — you do not wait to be asked.
+It applies equally to **creating a page**, **editing an existing page**, and **adding or changing a section**. The `PreToolUse` marketing-guard hook loads it automatically on every Write/Edit to the public site's pages and components (the project's rule, `.claude/rules/marketing.md`, names the folders) — you do not wait to be asked.
 
 - **New page** → Pass 0 (inherit or commit a direction), then build.
 - **Edit an existing page** → skip the engine; obey `docs/DESIGN.md`; change only what was asked, in the established style.
@@ -18,34 +18,39 @@ It applies equally to **creating a page**, **editing an existing page**, and **a
 ## Process: direction engine, two passes, then code
 
 **Pass 0.R — Reference ingestion (optional, run it FIRST when references exist).** If the user dropped inspiration screenshots in `attachments/` (or points you at reference sites), study them BEFORE the direction work — a great reference analysis is wasted if the library can't express it, so the output is a mapping, not a mood board:
+
 1. `Read` each reference image (multimodal). Extract **structural** ingredients only — layout composition, layering/depth, breakout usage, imagery type, motion character, type hierarchy. NEVER carry over a hex value or font name; map each cue to the nearest token/library primitive, or record it as "rejected: off-system".
-2. Append/replace the `## Reference ingredients` section in `docs/DESIGN.md` (table shape below). Explicitly list any ingredient the library **cannot express yet** → that becomes a component to build in `components/marketing/`, NOT a per-page hack.
+2. Append/replace the `## Reference ingredients` section in `docs/DESIGN.md` (table shape below). Explicitly list any ingredient the library **cannot express yet** → that becomes a component to build in the site's component library (the folder the project's rule names), NOT a per-page hack.
 3. Route/delete the reference files per `attachments/README.md` (they never live in the repo).
 
 ```md
 ## Reference ingredients (ingested <date> from <filenames>)
-| Ingredient | What the reference does | How WE do it (library mapping) |
-|---|---|---|
-| Hero composition | central screenshot + 3 floating KPI cards, slight tilt | ProductComposition + Kpi/Trend satellites, rotate ±2–3 |
-| Breakout | angled full-width band mid-page | Band angle=-1 |
-| Motion | chips drift, stats count up | Float / CountUp (reduced-motion safe) |
-Gaps the library cannot express yet: <list or "none"> → extend components/marketing.
+
+| Ingredient                                                                                   | What the reference does                                | How WE do it (library mapping)                         |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------ |
+| Hero composition                                                                             | central screenshot + 3 floating KPI cards, slight tilt | ProductComposition + Kpi/Trend satellites, rotate ±2–3 |
+| Breakout                                                                                     | angled full-width band mid-page                        | Band angle=-1                                          |
+| Motion                                                                                       | chips drift, stats count up                            | Float / CountUp (reduced-motion safe)                  |
+| Gaps the library cannot express yet: <list or "none"> → extend the site's component library. |
 ```
 
 **Pass 0.R-B — BLUEPRINT mode (when the user says the reference is the model to FOLLOW, not inspiration).** Trigger words: "blueprint", "siga fielmente", "quero a página igual a esta", "use este modelo". The contract hardens:
 
 1. The ingredient table becomes a **mandatory section-by-section mapping** — every section of the reference gets a row, in order, and the built page follows that order 1:1:
+
 ```md
 ## Reference blueprint (committed <date> from <filenames> — structure is FIXED)
-| # | Reference section (what it shows) | Our section (primitive + content source) |
-|---|---|---|
-| 1 | hero: headline left, app screenshot right, 3 floating cards | Hero split + ProductComposition (frame + KpiChip/TrendChip/ReadoutChip) |
-| 2 | logo strip | LogoCloud |
-| 3 | 3-step how-it-works with numbered cards | ProcessSteps variant per direction |
-| ... | every remaining section, no skips, no reordering | ... |
+
+| #   | Reference section (what it shows)                           | Our section (primitive + content source)                                |
+| --- | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 1   | hero: headline left, app screenshot right, 3 floating cards | Hero split + ProductComposition (frame + KpiChip/TrendChip/ReadoutChip) |
+| 2   | logo strip                                                  | LogoCloud                                                               |
+| 3   | 3-step how-it-works with numbered cards                     | ProcessSteps variant per direction                                      |
+| ... | every remaining section, no skips, no reordering            | ...                                                                     |
 ```
-2. **Structure is decided by the blueprint; identity stays ours.** Skip the direction-exploration previews (Pass 0.B.2–3) for layout — the blueprint IS the layout decision. Typography/palette still come from the brand tokens (run only the type/palette part of the engine); copy is always ours, in both locales (pt-BR, en); the reference's text, images, logos and mascots are NEVER reproduced.
-3. A blueprint section the library cannot express is a **blocking gap**: build the primitive in `components/marketing/` first (register it in `catalog.json`), then compose the page. Never approximate a blueprint section with a "close enough" archetype without flagging it to the user.
+
+2. **Structure is decided by the blueprint; identity stays ours.** Skip the direction-exploration previews (Pass 0.B.2–3) for layout — the blueprint IS the layout decision. Typography/palette still come from the brand tokens (run only the type/palette part of the engine); copy is always ours, in every language the site has; the reference's text, images, logos and mascots are NEVER reproduced.
+3. A blueprint section the library cannot express is a **blocking gap**: build the primitive in the site's component library first, then compose the page. Never approximate a blueprint section with a "close enough" archetype without flagging it to the user.
 4. Deviations are allowed only where a premium-bar or hard-constraint rule would be violated (e.g. the reference hero is text-only, or uses horizontal-scroll patterns that break at 375px) — list every deviation in the blueprint table (a `Deviation:` note on the row), never deviate silently.
 5. **Keep the reference files in `attachments/` until the blueprint comparison passes** in marketing-verify (it needs them for the side-by-side); delete them only after the page is approved.
 
@@ -54,6 +59,7 @@ Gaps the library cannot express yet: <list or "none"> → extend components/mark
 **A. `docs/DESIGN.md` already exists (the common case after the first page): INHERIT, do not re-decide.** Read it and build strictly within it — typography, palette usage, depth treatment, layout archetypes, signature element, motion. **STRICT MODE: do NOT re-run the direction engine and do NOT restyle the UI.** Changing the direction is a "redesign" and happens ONLY when the user explicitly asks for it ("redesign", "nova direção", "novo visual"); that request rewrites `docs/DESIGN.md` first, then pages follow the new version.
 
 **B. `docs/DESIGN.md` does NOT exist yet (first public page of the project): run the engine, let the user SEE the candidates, then WRITE it.**
+
 1. If the `ui-ux-pro-max` skill is installed (`.claude/skills/ui-ux-pro-max`), query it for this product's category: style, color usage, **font pairing** and layout guidance (161 product types, 57 pairings). For premium/expensive-product briefs, also load `premium-frontend-ui` (hero architecture, scroll narratives, atmosphere).
 2. Shortlist **2–3 named directions** from `references/directions.md` (or one justified custom candidate) that genuinely fit THIS product — distinct directions, not three flavors of the same look. Each fixes: typography pairing, background/depth treatment, layout archetypes, motion character.
 3. **Show, don't describe — the user picks a direction they can SEE.** For each candidate, generate a lightweight self-contained HTML preview (one file per direction: hero + one content section, ~a screenful) using the REAL token values from `packages/design-tokens` and the candidate's font pairing (a Google Fonts link is acceptable in the preview only). Present them side by side — publish via the Artifact tool when available, otherwise save them under `docs/design-directions/` and ask the user to open them — and collect the choice with AskUserQuestion (one option per direction, naming its typography/depth/layout traits). Never commit a direction the user has only read about in prose. If the session is non-interactive, pick the best-fit candidate, say so explicitly, and leave the previews in place for later review.
@@ -74,11 +80,11 @@ A page can follow every rule below and still look like a beginner site if it is 
 4. **Density check at 1440px**: scroll the whole page — no viewport-height stretch may be >50% empty. Fix by tightening spacing, adding an anchor visual, or merging sections; never by padding with filler copy.
 5. **One orchestrated motion moment** (the hero entrance: staggered copy, then the media, built into `<Hero>` as CSS so it starts with the first paint) instead of uniform scroll-reveals everywhere. Then RUN the page and scroll it end to end: a `<Reveal>` that never fires leaves a permanent hole — every section must actually appear.
 6. **Display typography is not the admin font** (Pass 0.3).
-7. **Harmonic palette, not monochrome** — the theme ships 6 hues designed to combine (`primary`, `secondary`, `accent-1..4`, all with light/dark variants). Primary is reserved for CTAs and the bold moment; categorical elements (plan tiers, feature families, chart series, icon chips) take accent tones via the `tone` prop (`components/marketing/tone.ts`) with a CONSISTENT meaning-mapping across the page and site (the same family keeps the same hue everywhere). A page where every tinted element is primary reads flat and monochrome — it FAILS. Never invent hues outside the token palette.
+7. **Harmonic palette, not monochrome** — the theme ships 6 hues designed to combine (`primary`, `secondary`, `accent-1..4`, all with light/dark variants). Primary is reserved for CTAs and the bold moment; categorical elements (plan tiers, feature families, chart series, icon chips) take accent tones via a `tone` prop with a CONSISTENT meaning-mapping across the page and site (the same family keeps the same hue everywhere). A page where every tinted element is primary reads flat and monochrome — it FAILS. Never invent hues outside the token palette.
 8. **Show, don't tell** — the reader scans, they don't read. Every text-heavy section must carry a visual that conveys its meaning AT A GLANCE, so the point lands without reading the body: a MEANINGFUL icon (the concept, not decoration), a figure, a chart, or a conceptual illustration. Feature families and process steps always lead with such an icon in their family hue (`FeatureGrid`, `ProcessSteps`, `BentoGrid`). A wall of cards that are title+paragraph only FAILS.
 9. **The hero media is LAYERED, not a flat rectangle** — a lone `<ProductFrame>` sitting in a column reads like the pre-2020 template look. Use `<ProductComposition>`: a central frame (real `<ProductShot>` screenshot when available, else `<ProductFrame>`/`<DataVizPlaceholder>`) with ≥2 floating `satellite-chips` (KPI/trend/readout) overlapping its edges at different depths and slight rotation. This is the single biggest lever against "looks like every other SaaS".
 10. **≥1 breakout / full-bleed moment** — a landing page that lives entirely inside the container reads timid. One `<Band angle>` (angled contrast strip) OR `<Breakout side>` (media escaping to the viewport edge). Exactly one is plenty; two competing breakouts fight.
-11. **Ambient motion is present but restrained** — something breathes: a `<Float>` satellite, an `orbit` decor, `<CountUp>` stat numbers, one `<Parallax>` layer. Budget: ≤4 Float + ≤2 Parallax + ≤1 orbit per page, all reduced-motion safe. A dead-static page reads cheap; a page where everything moves reads like a demo. Verify the reduced-motion pass renders everything visible.
+11. **Ambient motion is present but restrained** — something breathes: a floating satellite, one slowly-alive decor, stat numbers that count up. Budget: ≤4 floats + ≤1 slow decor per page, all reduced-motion safe. A dead-static page reads cheap; a page where everything moves reads like a demo. Verify the reduced-motion pass renders everything visible.
 
 ## Anti-slop list (never ship these)
 
@@ -91,13 +97,14 @@ A page can follow every rule below and still look like a beginner site if it is 
 
 ## Hard constraints (non-negotiable, enforced by review)
 
-- **Structure:** every content block sits in `<Section>` / `<Container>` / `<SectionHeader>` from `apps/web/src/components/marketing/` — never hand-tuned paddings, widths or `max-w-*` per page. New sections extend the library, not the page.
-- **Tokens only:** colors/radii/shadows via `hsl(var(--token))` Tailwind classes; spacing/type/motion via the marketing tokens (`packages/design-tokens/css/marketing.css`). The page must look right in the active palette × light/dark.
+- **Structure:** every content block sits in the site's `Section` / `Container` / `SectionHeader` (the project's rule says where they live) — never hand-tuned paddings, widths or `max-w-*` per page. New sections extend the library, not the page.
+- **Tokens only:** colors/radii/shadows via the token Tailwind classes; spacing/type/motion via the site's tokens (the project's rule names the file). The page must look right in the active palette × light/dark.
 - **Type:** headings use `font-display text-display-{2xl,xl,lg,md}` (fluid clamp scale — no `text-[3rem] md:text-[5rem]` breakpoint jumps). Optional display font: load in root layout, set `--font-display`.
-- **i18n:** every string through the `marketing` namespace in BOTH locale files (`pt-BR`, `en`). No hardcoded copy.
-- **Icons:** the codebase ships more than one icon set (Nexture native; Phosphor and others via adapters — see `apps/web/src/icons/README.md`). The set is a per-project decision made once (init-project or tsconfig alias remap), NOT per page. Pages always import through the alias `@/icons/nexture/ni-*` regardless of the chosen set, and never import an icon library (Phosphor, Lucide, MUI icons) directly. If the project hasn't decided yet, ask before the first page — don't mix sets.
+- **i18n:** every string through the site's message catalog, in every language the site has, said on the server: no catalog key reaches the HTML. No hardcoded copy.
+- **Icons:** one icon set per project, decided once (the project's icon rule), imported the way that rule says, server-side where the page is drawn; never mix sets on a page.
 - **Responsive:** mobile-first — the base layout is the phone; breakpoints only add columns/space. No horizontal scroll at 375px. Verify 375/768/1440.
-- **Routes:** a new public page lives in `app/[locale]/(marketing)/<portuguese-path>/`, is declared in `apps/web/src/i18n/routing.ts` (`pathnames`: its pt-BR address and its translated English one — this is also what makes it public to the middleware), enters `apps/web/src/app/sitemap.ts` when indexed, and exports its own `generateMetadata` spreading `publicPageMetadata({ path, locale })` (`lib/seo.ts`). Internal links use `LocaleLink` with the Portuguese path.
+- **Routes:** a new public page lives where the project's rule says, is in `sitemap.ts` when indexed (or named there as noindex), and has its own title and description (a helper of the site builds the canonical and the Open Graph). A page never reads cookies or headers: the site is static, regenerated when its data changes.
+- **Islands ride where they are reached, not where they are drawn:** Next ships to a route every client component its server graph reaches, so an island exported through a barrel that the site's layout imports lands on every public page. Keep an island one page draws beside that page (or behind a separate browser-only entry), pass it its words as props, and check a page's chunks for another page's island after a build. Failure this prevents: a help search and an operator's article form shipped to every visitor of the site.
 
 **Lessons from production** (each one shipped broken once; keep them in every project):
 
@@ -108,26 +115,26 @@ A page can follow every rule below and still look like a beginner site if it is 
 
 ## SEO & discoverability (every page earns its ranking)
 
-The codebase already ships the technical layer — `sitemap.ts`, `robots.ts`, the shared Open Graph image, `Organization`/`WebSite` JSON-LD in the marketing layout, and `FAQPage`/`Product` JSON-LD emitted automatically by `Faq`/`PricingSection`. The committed per-page search direction (target term + intent per page) lives in `docs/SEO.md` — read it the way you read `docs/DESIGN.md`. Your job on each page is the on-page layer:
+The site's technical layer is shared, never per page — `sitemap.ts`, `robots.ts`, the shared Open Graph image, the `Organization` JSON-LD in the site's layout, and any schema a shared component emits (an FAQ's `FAQPage`, a pricing table's `Product`): read the project's rule for which exist, and never emit one twice. The search direction of each page (target term + intent) is written in `docs/DESIGN.md` when the project keeps one. Your job on each page is the on-page layer:
 
 - **Exactly one `<h1>` — the page title.** A page that opens with `<Hero>` already has it; a page whose lead is a plain section passes `as="h1"` to its first `<SectionHeader>` (or `headingAs="h1"` to `<PricingSection>`). Every other heading is `<h2>`/`<h3>` in a real hierarchy — the display size is set by `text-display-*`, independent of the tag, so NEVER pick a heading level for its size.
 - **Title tag:** `generateMetadata` returns a `title` that leads with the page's target term + the value, ~60 chars, localized — never just the brand name. The home composes `Brand — value proposition` via `title: { absolute }` to skip the `%s | Brand` template.
 - **Meta description:** 150–160 chars, written like ad copy (the outcome + the reason to click), localized, distinct per page — don't let a page inherit the home description.
 - **Answer-first copy:** any section that answers a question (FAQ, feature explainer) opens with the direct answer in the first sentence, then the depth. This is what AI search engines quote and what wins zero-click surfaces.
 - **Target term in the visible places:** the page's keyword belongs in the `<h1>`, the title tag, the URL slug and the first sentence — naturally, never stuffed.
-- **Structured data:** reuse the components that already emit it; if a page adds a new schema-eligible block (article, breadcrumb, how-to), emit it with `<JsonLd>` (`components/marketing/json-ld.tsx`) — never hand-write a `<script>`.
+- **Structured data:** reuse the components that already emit it; if a page adds a new schema-eligible block (article, breadcrumb, how-to), emit it with the site's `JsonLd` component — never hand-write a `<script>`.
 - **Internal links:** connect a new page to related pages and to the money page (pricing/sign-up) — this is how authority flows and how crawlers discover it.
-- **Indexable language:** both languages are indexed, each at its own address (pt-BR at `/`, English at `/en` with translated slugs). `publicPageMetadata` emits the canonical of the language being read plus hreflang for every language the page exists in (and `x-default` on the Portuguese address), and the sitemap lists each page once per language. Content that exists in one language only (a help article, a blog post) declares only that language — never serve one language's text at the other's address.
+- **Indexable language:** a site in one language declares no hreflang; with more than one, each page is indexed once per language at its own address, with the canonical of the language being read and hreflang for the others, and content that exists in one language only declares only that language.
 
 ## Visual vocabulary (the library's expressive range)
 
-Beyond `Section`/`SectionHeader`/`FeatureGrid`/`Testimonials`/`Faq`/`Cta`, the library ships archetypes for expensive-product pages — compose these instead of inventing per-page layouts:
+Beyond `Section`/`Container`/`SectionHeader`, these are the archetypes of expensive-product pages. Compose the ones the site's library already has; build one into the library (never into a page) the first time a page needs it, and drop it again when no page uses it:
 
 - `Hero layout="split"` — copy left, product evidence right; the default for data/product-heavy pages.
 - `<ProductComposition>` — the LAYERED hero: a central frame + 2–4 floating `satellite-chips` (`KpiChip`/`TrendChip`/`AvatarRowChip`/`ReadoutChip`) overlapping its edges with depth + rotation + float. This is the reference-site look and the answer to premium bar #9. Collapses to a chip row below md.
 - `<ProductShot name>` — the real light/dark screenshot pair from `public/images/marketing/` (see Imagery). `<ProductFrame glow>` — browser chrome; `<DataVizPlaceholder>` inside it when no screenshot exists (data products never ship a naked hero).
 - `<Band angle>` / `<Breakout side>` — the breakout primitives (premium bar #10): an angled full-bleed contrast strip, or media escaping to the viewport edge. One per page.
-- `<Float>` / `<Parallax speed>` / `<CountUp>` — the ambient motion layer (premium bar #11); `Section decor="orbit"` is the one slowly-alive decor. Budget ≤4 Float + ≤2 Parallax + ≤1 orbit.
+- A float, a count-up and one slowly-alive decor: the ambient motion layer (premium bar #11), all CSS. Budget ≤4 floats + ≤1 slow decor.
 - `<FeatureRows>` — alternating text ↔ visual zig-zag; every claim next to its evidence. Use for the 2–4 features that deserve depth.
 - `<BentoGrid>` — asymmetric grid with `featured` cells; replaces a second equal-card grid.
 - `<StatBand>` — contrast+grid band of oversized numbers that count up.
@@ -142,7 +149,7 @@ Map every section to a funnel stage; a section that serves no stage gets cut:
 1. **Hero — attention + value proposition.** Above the fold answers: what it is, for whom, the outcome. ONE primary CTA per page; its label is the conversion action and repeats verbatim at every action point (hero → pricing → final CTA). Secondary actions are visually subordinate (pastel/text variants).
 2. **Logo cloud / testimonials — trust.** Testimonial quotes carry a concrete outcome (numbers, before/after), never vague praise.
 3. **Feature grid — desire.** Titles are benefit-led (the customer's outcome), never internal feature names.
-4. **Pricing — action.** Real plans via `getDisplayPlans()` (`app/[locale]/(marketing)/plans.ts`); highlight one anchor plan.
+4. **Pricing — action.** Real plans read from the billing data (never a typed price); highlight one anchor plan.
 5. **FAQ — objection handling.** Each question is a REAL purchase objection (price, lock-in, security, migration), answered plainly.
 6. **Final CTA — recovery.** Repeats the primary CTA verbatim.
 
@@ -153,7 +160,7 @@ Map every section to a funnel stage; a section that serves no stage gets cut:
 - One idea per section: headline + max 2 supporting lines, scannable.
 - Consistent action names: the same button does the same thing with the same label everywhere.
 
-**Banned AI-copy patterns — English:** "unlock", "elevate", "empower", "seamless", "robust solutions", "supercharge", "game-changing", empty triads ("fast, easy and secure"), "it's not just X, it's Y", em-dash chains, exclamation marks in body copy.
+**Banned AI-copy patterns — English (when the site has English):** "unlock", "elevate", "empower", "seamless", "robust solutions", "supercharge", "game-changing", empty triads ("fast, easy and secure"), "it's not just X, it's Y", em-dash chains, exclamation marks in body copy.
 
 **Banned AI-copy patterns — português (pt-BR):** "desbloqueie", "eleve/potencialize/impulsione seu negócio", "soluções inovadoras/completas/robustas", "sem esforço", tríades vazias ("rápido, fácil e seguro"), a fórmula "não é apenas X, é Y", gerundismo ("estaremos enviando"), "alavancar", traduções literais do inglês ("sem costura"), excesso de travessões e exclamações. Escreva como um especialista brasileiro falaria com um cliente — não como material de imprensa.
 
@@ -162,12 +169,13 @@ Map every section to a funnel stage; a section that serves no stage gets cut:
 Three distinct asset kinds — do not conflate them:
 
 1. **Product evidence** — real screenshots inside `<ProductFrame>` (or `<DataVizPlaceholder>` for data products). The proof the product exists and works.
-2. **Explanatory iconography** — a meaningful icon per feature/step (`@/icons/nexture/ni-*`), carrying the concept at a glance in the family's hue. Zero-dependency, always on-brand and theme-aware — this is the FIRST choice for "show, don't tell", before reaching for generated art. The icon set has hundreds of glyphs; pick the one that means the thing.
+2. **Explanatory iconography** — a meaningful icon per feature/step (from the project's one icon set, drawn on the server), carrying the concept at a glance in the family's hue. Zero-dependency, always on-brand and theme-aware — this is the FIRST choice for "show, don't tell", before reaching for generated art. The icon set has hundreds of glyphs; pick the one that means the thing.
 3. **Conceptual illustration** — a spot illustration/scene that explains an idea (how the flow works, what a concept maps to). This is a first-class asset, not decoration.
 
-**Real screenshots via the pipeline (first-class):** `<ProductShot name>` renders the light + `-dark` PNG pair from `public/images/marketing/`, captured by `npm run shots:marketing -w @onejur/web` (dev server up; playwright resolved from the session/`PLAYWRIGHT_DIR`, never a repo dependency). Pass a translated `alt`, a `sizes` string, and `priority` ONLY on the above-the-fold shot. The captured screenshot is the frame inside `<ProductComposition>`/`<ProductFrame>`. **The codebase itself ships NO screenshots** — a fresh clone's dashboards are auth-gated, so the reference home uses `<ProductComposition>` + a token `<ProductFrame>`/`<DataVizPlaceholder>` frame; a derived project runs `shots:marketing` once it can reach its real product and swaps the frame to `<ProductShot>` (same page, one line). Real imagery is required on a page ONLY when the assets exist.
+**Real screenshots (first-class, when the product can be shown):** a light and a dark capture of the real product, made by a script that drives a browser from the session (never a repo dependency on a browser), of invented people only, saved under the site's image folder and rendered with `next/image` (a translated `alt`, a `sizes` string, `priority` ONLY on the above-the-fold shot). Until such captures exist, the evidence is drawn with tokens (a framed composition of the product's own parts), never a stock photo. Real imagery is required on a page ONLY when the assets exist.
 
 Rules:
+
 - Real product screenshots inside `<ProductFrame>` beat any decorative stock photo. The codebase ships zero stock photos — placeholders are token-driven (CSS gradients, tinted inline SVG) so they follow every theme.
 - **Conceptual illustrations follow the imagery pipeline**: if the session has an image-generation tool, generate into `public/images/marketing/` (line/flat style matching the page's design direction, referencing the theme's primary + accent token values, light+dark variants, translated `alt`). If NOT, deliver a complete ready-to-paste generation prompt AND leave the section working meanwhile with an icon-composition or token-SVG placeholder — never a blank. Prefer a meaningful icon over a mediocre generated illustration; reach for illustration when a single glyph cannot carry the idea.
 - Do NOT hand-author generic scene illustrations as inline SVG (rockets, mascots, devices) — they look cheap forced-generic. Icons for spot art; the generation pipeline for richer scenes.
@@ -178,14 +186,14 @@ Rules:
 
 ## Motion
 
-- Only through the library's motion components: the hero entrance (CSS, `style/layout/marketing-motion.css`), `<Reveal>` (a CSS transition started when the block reaches the viewport), `<Float>` (a CSS animation that settles after a few cycles), `<CountUp>`, and `<Parallax>`. Transform + opacity only — never animate width/height/top/left.
-- **No scripted timelines and no ScrollTrigger on a page.** A script can only start after hydration, so it hides content the visitor is already reading and animates it back seconds late on a phone; a ScrollTrigger per block measures the page with forced layouts. New motion is CSS (keyframes or a transition) plus `watchEntry` from `components/marketing/motion.ts` when it must wait for the viewport. GSAP is loaded by `<Parallax>` alone, on demand.
+- Only through the library's motion components: the hero entrance (CSS), a reveal (a CSS transition started when the block reaches the viewport), a float (a CSS animation that settles after a few cycles) and a count-up. Transform + opacity only — never animate width/height/top/left.
+- **No scripted timelines and no animation library on a page.** A script can only start after hydration, so it hides content the visitor is already reading and animates it back seconds late on a phone. Motion is CSS (keyframes or a transition), started by one shared IntersectionObserver when it must wait for the viewport; transform and opacity only; prefers-reduced-motion honored; nothing runs forever; what changes by itself has a pause button.
 - **Nothing animates forever.** Chromium produces a main-thread frame for every tick of a running animation while any IntersectionObserver is watching something (link prefetching always is), so an endless ambient loop keeps a phone working on an idle page. Give ambient motion an iteration count.
 - Honor `prefers-reduced-motion: reduce` (static and fully visible): `motion-safe:` for CSS, `prefersReducedMotion()` in a component.
 - Durations/easing/distance come from the motion tokens. A reveal plays once, at 85% of the viewport height, and leaves alone a block that is already on screen when the page hydrates.
 
 ## Before finishing
 
-Run the `marketing-verify` skill — it renders the page and judges the premium bar on actual screenshots (375/768/1440 × light/dark, reduced motion, fired reveals). Code that was never rendered is not verified. Additionally: confirm every string resolves in both locales (pt-BR, en); run `npm run build` and `npm run lint:fix`.
+Run the `marketing-verify` skill — it renders the page and judges the premium bar on actual screenshots (375/768/1440 × light/dark, reduced motion, fired reveals). Code that was never rendered is not verified. Additionally: confirm every string resolves in every language the site has; run the build and the lint, and measure the page against the site's budgets (JavaScript, HTML and CSS per page).
 
-**SEO pass:** exactly one `<h1>`; `generateMetadata` exports a localized title (target term + value, not just the brand) and a distinct 150–160-char description; the page is declared in `src/i18n/routing.ts` and listed in `sitemap.ts` (when indexed), and its view source carries the canonical and the hreflang links; structured data is present where applicable (FAQ, pricing, article); every image has descriptive `alt`; the page links to the money page. View source and confirm the JSON-LD and `<h1>` are in the server-rendered HTML.
+**SEO pass:** exactly one `<h1>`; `generateMetadata` exports a localized title (target term + value, not just the brand) and a distinct 150–160-char description; the page is listed in `sitemap.ts` (when indexed), and its view source carries the canonical (and the hreflang links when the site has more than one language); structured data is present where applicable (FAQ, pricing, article); every image has descriptive `alt`; the page links to the money page. View source and confirm the JSON-LD and `<h1>` are in the server-rendered HTML.

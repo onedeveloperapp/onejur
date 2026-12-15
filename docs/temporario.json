@@ -38,14 +38,21 @@
     },
     {
       "id": "paleta-provisoria",
-      "what": "A paleta, levada sem mudança do ONE antigo, é provisória; ainda não há logo.",
+      "what": "A paleta, levada sem mudança do ONE antigo, e o logo provisório de F8 (o símbolo de hoje e OneJur em Urbanist ExtraBold, em traços, nos quatro mestres de public/brand) valem até a identidade oficial.",
       "owner": "dono",
       "decision": "D12",
-      "ends_when": "A identidade oficial chega, ou o dono aprova a marca provisória da D12 (o símbolo de hoje e OneJur em Urbanist ExtraBold).",
+      "ends_when": "A identidade oficial chega (logo, paleta, tipos); até lá a marca provisória espera o sim do dono (D12).",
       "review_on": "2027-02-01",
       "leaves_with": {
-        "paths": ["packages/design-tokens/css/blue.css", "packages/design-tokens/README.md"],
-        "notes": "Muda só o valor dos tokens, num canvas antes; o tokens.generated.ts é regerado junto."
+        "paths": [
+          "packages/design-tokens/css/blue.css",
+          "packages/design-tokens/README.md",
+          "apps/web/public/brand/lockup-light.svg",
+          "apps/web/public/brand/lockup-dark.svg",
+          "apps/web/public/brand/mark-light.svg",
+          "apps/web/public/brand/mark-dark.svg"
+        ],
+        "notes": "Muda só o valor dos tokens, num canvas antes; o tokens.generated.ts é regerado junto. O logo oficial troca só os quatro mestres e roda npm run brand:assets."
       }
     },
     {

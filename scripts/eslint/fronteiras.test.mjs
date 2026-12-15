@@ -26,6 +26,14 @@ tester.run("fronteiras", onejur.rules.fronteiras, {
     },
     { filename: at("app/(app)/inicio/page.tsx"), code: `import type { Claims } from "../../../infra/db.ts";` },
     {
+      filename: at("app/(site)/ajuda/page.tsx"),
+      code: `import { HelpSearch } from "../../../domains/site/client.ts";`,
+    },
+    {
+      filename: at("app/(app)/admin/artigos/page.tsx"),
+      code: `import { ArticleForm } from "../../../../domains/site/client.console.ts";`,
+    },
+    {
       filename: at("infra/worker/registry.ts"),
       code: `import { kinds } from "../../domains/plataforma/work/kinds.ts";`,
     },

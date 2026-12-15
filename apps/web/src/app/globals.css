@@ -7,6 +7,8 @@
 @import "tailwindcss";
 @import "@onejur/design-tokens/css/common.css";
 @import "@onejur/design-tokens/css/blue.css";
+/* The public site's measures (the display scale, the section rhythm, the container, the motion): no colour, :root only. */
+@import "@onejur/design-tokens/css/marketing.css";
 
 /* Dark mode follows the class on <html>, as the tokens' .dark block does, never the system's preference. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -62,6 +64,13 @@
   --color-success: hsl(var(--success));
   --color-warning: hsl(var(--warning));
   --color-warning-dark: hsl(var(--warning-dark));
+  /* The public site's hues (rule 17: on icons, bars and fills, never on words): the logo's cyan a step lighter on the
+     deep band, and the four accents that tell one family of the product from another. */
+  --color-secondary-light: hsl(var(--secondary-light));
+  --color-accent-1: hsl(var(--accent-1));
+  --color-accent-2: hsl(var(--accent-2));
+  --color-accent-3: hsl(var(--accent-3));
+  --color-accent-4: hsl(var(--accent-4));
 
   /* The tints a row or a line sits on: the hue at a few percent over the paper, so the words keep text colours. */
   --color-primary-tint: color-mix(in srgb, hsl(var(--primary)) 7%, hsl(var(--background-paper)));
@@ -85,8 +94,27 @@
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
   --shadow-lg: var(--shadow-lg);
+  /* The firmer shadows of the site's drawn objects (a window, a phone, a sheet lying on a plate). */
+  --shadow-darker-xs: var(--shadow-darker-xs);
+  --shadow-darker-sm: var(--shadow-darker-sm);
+  --shadow-darker-md: var(--shadow-darker-md);
 
   --font-sans: var(--font-urbanist), ui-sans-serif, system-ui, sans-serif;
+
+  /* The public site's display titles and small capitals (packages/design-tokens/css/marketing.css): the fluid scale,
+     set tight, in the same face. */
+  --font-display: var(--font-urbanist), ui-sans-serif, system-ui, sans-serif;
+  --text-display-xl: var(--display-xl);
+  --text-display-xl--line-height: var(--display-leading);
+  --text-display-xl--letter-spacing: var(--display-tracking);
+  --text-display-lg: var(--display-lg);
+  --text-display-lg--line-height: var(--display-leading);
+  --text-display-lg--letter-spacing: var(--display-tracking);
+  --text-display-md: var(--display-md);
+  --text-display-md--line-height: var(--display-leading);
+  --text-display-md--letter-spacing: var(--display-tracking);
+  --font-weight-eyebrow: var(--eyebrow-weight);
+  --tracking-eyebrow: var(--eyebrow-tracking);
 
   /* The sizes of the approved canvas (D2): 13, 14, 15, 18, 22, 26, 32 and 40 pixels. */
   --text-xs: 0.8125rem;

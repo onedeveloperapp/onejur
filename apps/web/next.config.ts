@@ -6,6 +6,9 @@ const config: NextConfig = {
   typescript: { ignoreBuildErrors: true },
   poweredByHeader: false,
   reactStrictMode: true,
+  // One 404 for every address no route has, with the site's look and its way back (parity SP-009): the app has three
+  // root layouts, so the global one draws its own document.
+  experimental: { globalNotFound: true },
 };
 
 export default config;

@@ -1,6 +1,20 @@
 // The e-mail sender of this process (docs/PLANO.md 4.5, the lane send): Resend when its key and its sender are set,
 // else the provider in memory, which stands where Resend stands in development and sends nothing to anyone.
-import { FakeEmailSender, ResendEmailSender, type EmailSender } from "@onejur/email";
+import { BRAND } from "@onejur/content";
+import { FakeEmailSender, ResendEmailSender, type EmailLogo, type EmailSender } from "@onejur/email";
+
+/**
+ * The logo at the top of every e-mail: the light lockup that `npm run brand:assets` derives at three times this size
+ * (apps/web/public/brand/email-logo.png), served by the app; its proportion is the master's, which email.test.ts holds.
+ */
+export const EMAIL_LOGO = { path: "/brand/email-logo.png", width: 146, height: 32 } as const;
+
+/** The logo with the app's address (APP_ORIGIN); with none, the e-mails go with no logo, since a mail program reads no relative address. */
+export function emailLogo(): EmailLogo | null {
+  const origin = process.env.APP_ORIGIN?.trim().replace(/\/+$/u, "");
+  if (!origin) return null;
+  return { src: `${origin}${EMAIL_LOGO.path}`, alt: BRAND.name, width: EMAIL_LOGO.width, height: EMAIL_LOGO.height };
+}
 
 let current: EmailSender | null = null;
 
