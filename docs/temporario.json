@@ -190,6 +190,17 @@
         "paths": ["apps/web/src/app/(app)/(casca)/settings/conexoes/whatsapp-card.tsx"],
         "notes": "A linha wa.official_soon dá lugar à ligação pela API oficial; o WhatsApp Web fica como escolha do escritório (2026-11-11), e o número do OneJur pode passar à API oficial."
       }
+    },
+    {
+      "id": "vercel-hobby-sem-vigia",
+      "what": "O app roda no Vercel Hobby (dev.onejur.com.br e onejur.com.br), publicado pela CLI de uma cópia do commit sem os crons do vercel.json, porque o Hobby recusa um a cada 10 minutos: a vigia /api/vigia não roda.",
+      "owner": "usuario",
+      "ends_when": "O Vercel Pro e o GitHub Actions de volta: os crons voltam e o deploy volta ao job entregar (o usuário, 2026-12-15).",
+      "review_on": "2027-01-15",
+      "leaves_with": {
+        "paths": ["docs/operacao/ir-ao-ar.md"],
+        "notes": "Sai a seção do Hobby de ir-ao-ar.md e a frase do Hobby no CLAUDE.md; o vercel.json fica como está."
+      }
     }
   ]
 }

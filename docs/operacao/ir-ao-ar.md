@@ -35,6 +35,37 @@ Para quem prepara a ida ao ar do OneJur (F9 do [plano](../PLANO.md), seção 8.1
    - a do ensaio, cuja metade privada fica só no `copias.env`.
 5. **O VPS**: `node scripts/vps/preparar.mjs --env staging` e `--env prod`, com os passos `onejur`, `copias` e `navegador`, depois de preencher os arquivos de segredos de cada serviço. O `receber.sh` recusa a entrega quando um arquivo tem um nome que o serviço não pode ter.
 
+## Enquanto o Vercel Pro não vem: o Hobby (2026-12-15)
+
+O usuário escolheu começar no Hobby, sabendo que a Vercel trata como comercial o projeto de um desenvolvedor pago, até o
+Pro. O que existe:
+
+- **O projeto** `onejur` do time ONE, em `gru1`, Node 24, a raiz em `apps/web` com os arquivos de fora da raiz, e o
+  comando de instalação `cd ../.. && npm ci --include=dev --ignore-scripts`, nas configurações do projeto e em nenhum
+  `vercel.json` (uma instalação só de `apps/web` não acha o
+  esbuild e o fflate da raiz e roda o husky sem ele).
+- **Os endereços:** `dev.onejur.com.br`, o domínio da prévia, sobre o projeto Free de desenvolvimento com os dublês
+  (`WHATSAPP_SIMULATOR`, `SIGNATURES_SIMULATOR`, `BILLING_FAKE`, `SITE_INDEX=off`); `onejur.com.br` na produção, com o
+  site, sobre o mesmo banco até F9; `www` redireciona para `onejur.com.br`.
+- **O deploy:** pela CLI da Vercel, de uma cópia `git archive` de um commit já enviado, enquanto o GitHub Actions está
+  bloqueado. Nessa cópia saem os `crons` do `apps/web/vercel.json`, porque o Hobby recusa um a cada 10 minutos: a
+  vigia (`/api/vigia`) não roda, e os alertas do trabalhador e do `copias` seguem.
+- **O endereço do trabalhador de desenvolvimento:** quando o DNS responder, `APP_ORIGIN=https://dev.onejur.com.br` no
+  trabalhador (`node scripts/vps/preparar.mjs --steps origem`). A partir daí, um link que o trabalhador manda (o do
+  cliente, os e-mails, a agenda) abre o app publicado, e não a cópia local de uma caminhada.
+
+**Do usuário:**
+
+1. Os registros de DNS de `onejur.com.br`, `www` e `dev` na Cloudflare, como a Vercel pede para cada domínio.
+2. No Supabase do desenvolvimento, em Authentication, URL Configuration: a Site URL `https://dev.onejur.com.br`, e nas
+   Redirect URLs `https://dev.onejur.com.br/**` e `https://onejur.com.br/**`, mantendo as de `localhost`. O app monta o
+   retorno do login pela origem do próprio pedido (`requestOrigin`, em `identidade/auth.ts`), sempre para
+   `/entrar/retorno`.
+3. Confirmar o segundo fator da Vercel quando a CLI pedir.
+
+Quando o Pro vier: os `crons` voltam com o `vercel.json` como está, o deploy volta ao job `entregar`, e esta seção
+sai.
+
 ## Os segredos, por lugar (só os nomes)
 
 **GitHub (repositório):**
