@@ -52,5 +52,6 @@
   "waiting.what": "o que espera você",
   "frame.plan": "Plano {plan}",
   "frame.plans": "Ver os planos",
-  "frame.plan_label": "O plano do escritório: {plan}"
+  "frame.plan_label": "O plano do escritório: {plan}",
+  "frame.bell_late_new": "Algo passou do tempo. Veja o que espera você."
 }

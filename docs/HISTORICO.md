@@ -3942,3 +3942,6 @@ Testes: pgTAP `ops/raio_x_do_escritorio.sql` (10), a regra em `areas.test.ts` e 
   manhã (`work.morning_email`, das 7h às 12h de dia útil, uma vez por pessoa e dia, só o ato e o número do caso, parado
   em um clique) com a prévia na Agenda, e o link de calendário de cada pessoa, guardado só pelo hash e terminado quando
   ela sai do escritório. O prazo interno passou a ser 2 dias úteis por padrão, como a regra diz, na contagem e na Agenda.
+- O aviso de um momento ao lado do sino quando algo novo passa do tempo (TR-012). O passeio logado de F7 (o Hoje, o
+  Trabalho do OneJur com a planilha, as Decisões com uma resposta decidida e a Agenda no mês e na lista de audiências,
+  no celular também) passou em tudo; a espera que não foi medida no período diz "Nada medido", nunca um zero.

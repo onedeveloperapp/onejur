@@ -157,7 +157,7 @@
   "home.onejur_reply": "Resposta do {brand}",
   "home.team_reply": "Resposta da equipe",
   "home.median": "Mediana das esperas do período",
-  "home.none_measured": "Sem espera",
+  "home.none_measured": "Nada medido",
   "home.wait.min": "{value} min",
   "home.wait.h": "{value} h",
   "home.wait.under": "Menos de 1 min",

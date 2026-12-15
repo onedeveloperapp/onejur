@@ -95,6 +95,7 @@ function Header({
             waiting: template("frame.bell"),
             unseen: template("frame.bell_new"),
             none: template("frame.bell_none"),
+            lateNew: template("frame.bell_late_new"),
           }}
         />
         {personName ? <UserMenu name={personName} photo={personPhoto} support={support} /> : null}
