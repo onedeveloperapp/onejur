@@ -157,7 +157,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <MonthNav report={report} />
       <Notice tone="info">{t("rel.managerial_line")}</Notice>
       <Closing report={report} configures={configuresBooks(level)} />
-      <div className="grid gap-4 xl:grid-cols-2">
+      {/* The result has three columns of amounts: it shares the row only where its table fits whole. */}
+      <div className="grid gap-4 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Statement report={report} />
         <Flow lines={report.current} />
       </div>

@@ -3,7 +3,7 @@
 -- person approved and the tests apart, and an act undone leaves it; the page reads the 12 months with the minutes, the
 -- cost of an hour only to who decides; the Hoje's line joins equal acts in a row and says the month's total the page
 -- says; only who decides sets the estimates, on the record; nothing crosses firms.
-select plan(14);
+select plan(15);
 
 select tests.two_firms();
 select tests.keep('colleague', tests.person('colega.a'));
@@ -17,6 +17,9 @@ select private.record_work('msg.replied', tests.id('firm_a'), null, 'conversatio
 select private.record_work('docs.document_checked', tests.id('firm_a'), null, 'case_document', 'd1');
 select private.record_work('docs.document_checked', tests.id('firm_a'), null, 'case_document', 'd2', true);
 select private.record_work('msg.replied', tests.id('firm_a'), null, 'conversation', 'c3');
+select results_eq($$ select kind, acts, assisted from ops.work_months where org_id = tests.id('firm_a') order by kind $$,
+  $$ values ('docs.document_checked'::text, 1, 1), ('msg.replied'::text, 3, 0) $$,
+  'the month''s summary moves with each act, before the hourly rollup');
 update ops.work_ledger set undone_at = now() where org_id = tests.id('firm_a') and subject_id = 'c3';
 insert into core.firm_entitlements (org_id, plan_key, source, limits, test_since)
 values (tests.id('firm_b'), 'cortesia', 'courtesy', '{}'::jsonb, now())

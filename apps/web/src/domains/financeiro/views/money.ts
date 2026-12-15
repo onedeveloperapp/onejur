@@ -2,9 +2,9 @@
 // server read the same functions.
 const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
-/** "R$ 1.234,56" of an amount in cents (the sign kept: an expense is negative). */
+/** "R$ 1.234,56" of an amount in cents (the sign kept: an expense is negative; a zero has none, never "-R$ 0,00"). */
 export function money(cents: number | bigint | string | null | undefined): string {
-  const value = Number(cents ?? 0);
+  const value = Number(cents ?? 0) || 0;
   return BRL.format(value / 100).replace(/\u00a0/gu, " ");
 }
 

@@ -17,19 +17,19 @@ export function NumberCard({
   href?: string;
   className?: string;
 }) {
-  // A long value (an amount of money) never breaks across lines: it steps down to the width its card has.
-  const long = String(value).length > 8;
+  // An amount of money, or any long value, never breaks across lines: it steps down to the width its card has, every
+  // amount by the same steps, so a row of amounts reads at one size; a million steps down once more.
+  const text = String(value);
+  const size =
+    !text.includes("R$") && text.length <= 8
+      ? "text-4xl"
+      : text.length > 13
+        ? "text-2xl @min-[19rem]:text-3xl"
+        : "text-2xl @min-[15rem]:text-3xl @min-[19rem]:text-4xl";
   const body = (
     <>
       <span className="text-text-primary text-base font-bold">{title}</span>
-      <span
-        className={cn(
-          "text-text-primary-dark font-extrabold whitespace-nowrap tabular-nums",
-          long ? "text-2xl @min-[15rem]:text-3xl @min-[19rem]:text-4xl" : "text-4xl",
-        )}
-      >
-        {value}
-      </span>
+      <span className={cn("text-text-primary-dark font-extrabold whitespace-nowrap tabular-nums", size)}>{value}</span>
       {line ? <span className="text-text-muted text-sm">{line}</span> : null}
     </>
   );

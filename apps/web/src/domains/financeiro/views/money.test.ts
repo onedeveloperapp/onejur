@@ -5,6 +5,8 @@ describe("money", () => {
   it("says cents as reais", () => {
     expect(money(123456)).toBe("R$ 1.234,56");
     expect(money(-2000)).toBe("-R$ 20,00");
+    expect(money(-0)).toBe("R$ 0,00");
+    expect(money("-0")).toBe("R$ 0,00");
   });
   it("reads what a person types", () => {
     expect(centsOf("1.234,56")).toBe(123456);
