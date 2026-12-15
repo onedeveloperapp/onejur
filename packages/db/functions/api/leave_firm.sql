@@ -18,6 +18,8 @@ begin
   perform private.record_audit('core.member_left', firm, 'membership', mine.id::text,
     jsonb_build_object('role', mine.role, 'function', mine.firm_function));
   perform private.team_notify(firm, 'identidade.bell.member_left', 'member_left:' || mine.id::text, array[auth.uid()]);
+  -- The Time keeps the person, their access ended today as one who left the firm (F11, TR-059).
+  perform private.team_left(firm, auth.uid(), 'left_firm');
   delete from core.memberships where id = mine.id;
 end
 $$;

@@ -5,7 +5,8 @@
 -- the firm has not said whether it argues; each with who answers for it. With p_screen, also what only the screen
 -- draws: the publications on the day the DJEN made them available (what was triaged, never OneJur's reading nor the
 -- text), the meetings with a lawyer set or held, and the courts' closed and suspended days with where the firm's
--- lawsuits still open run, so the screen keeps a day only when it touches one of them.
+-- lawsuits still open run, so the screen keeps a day only when it touches one of them; and the people's tasks with a
+-- day (F11), never OneJur's own work.
 create or replace function private.agenda_items(p_org uuid, p_from date, p_to date, p_screen boolean)
 returns jsonb
 language sql stable security definer set search_path = ''
@@ -89,6 +90,18 @@ as $$
       where m.org_id = p_org and m.status in ('scheduled', 'done')
         and m.starts_at >= (p_from::timestamp at time zone 'America/Sao_Paulo') - interval '1 day'
         and m.starts_at < ((p_to + 1)::timestamp at time zone 'America/Sao_Paulo') + interval '1 day'
+    ), '[]'::jsonb) else '[]'::jsonb end,
+    -- The tasks with a day (TR-040, F11): the people's, open and done, never OneJur's own work.
+    'tasks', case when p_screen then coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', t.id, 'title', t.title, 'day', t.due_on, 'done', t.done_at is not null, 'origin', t.origin,
+        'case_id', t.case_id, 'case_number', c.number, 'is_test', coalesce(c.is_test, false), 'changed_at', t.updated_at,
+        'people', case when exists (select 1 from core.memberships ms where ms.org_id = p_org and ms.user_id = t.owner_id)
+                       then array[t.owner_id] else '{}'::uuid[] end
+      ) order by t.due_on, t.position, t.id)
+      from work.tasks t
+      left join cases.cases c on c.id = t.case_id
+      where t.org_id = p_org and not t.by_one and t.due_on between p_from and p_to
     ), '[]'::jsonb) else '[]'::jsonb end,
     'court_days', case when p_screen then coalesce((
       select jsonb_agg(jsonb_build_object(

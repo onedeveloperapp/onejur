@@ -1,6 +1,6 @@
 {
   "javascript": {
-    "about": "Gzipped JavaScript a route downloads on a first visit (docs/PLANO.md 4.8, measure 7). Next 16 with React 19 starts every App Router page near 177 kB (React DOM 70, the Next client 45, the rest about 60), so the plan's 115/150/170 kB were rebased on 2026-12-09: the public site 185 kB, the light pages 190 kB (the invitation's page measured with a token that opens nothing, as a person who opens a link that expired sees it), the logged shell 230 kB, measured on the kit's page (/kit, served with KIT_PAGE=on), which draws the frame and its islands with invented data and no session. A route that grows more than ratchetKb over its recorded size fails. The home of the site has its own 210 kB (2026-12-14, F8): the one long public page, whose inline RSC payload (about 26 kB, the tree again for React) is counted here.",
+    "about": "Gzipped JavaScript a route downloads on a first visit (docs/PLANO.md 4.8, measure 7). Next 16 with React 19 starts every App Router page near 177 kB (React DOM 70, the Next client 45, the rest about 60), so the plan's 115/150/170 kB were rebased on 2026-12-09: the public site 185 kB, the light pages 190 kB (the invitation's page measured with a token that opens nothing, as a person who opens a link that expired sees it), the logged shell 230 kB, measured on the kit's page (/kit, served with KIT_PAGE=on), which draws the frame and its islands with invented data and no session. A route that grows more than ratchetKb over its recorded size fails. The home of the site has its own 210 kB (2026-12-14, F8): the one long public page, whose inline RSC payload (about 26 kB, the tree again for React) is counted here. A vacancy's link is measured with a token too short to be one (`/vaga/nao-abre-nada`), which opens nothing without a read: one of the right shape reads the database, and a read that fails is the page's error, never a link that opens nothing.",
     "ratchetKb": 5,
     "routes": {
       "/": 210,
@@ -12,6 +12,7 @@
       "/sessao": 190,
       "/convite/viagens-token-que-nao-abre-nada": 190,
       "/c/viagens-token-que-nao-abre-nada": 190,
+      "/vaga/nao-abre-nada": 190,
       "/kit": 230
     },
     "recorded": {

@@ -1,7 +1,7 @@
 // The AI layer's handlers (docs/PLANO.md 4.7): the provider's check, the retention of answers, the quota's lines, the
 // executor's check the operator asked for and the reading of a document a person sent to start a registration.
 import { docxText } from "@onejur/documents/docx-text";
-import { readingBriefing, readingOf, READING_TASK, type Reading } from "@onejur/rules/reading";
+import { readingBriefing, readingOf, READING_TASK, WORD_READINGS, type Reading } from "@onejur/rules/reading";
 import { aiProvider, runForJob } from "../../../infra/ai.ts";
 import { objectReader, storeFailure } from "../../../infra/storage.ts";
 import { DeferError, PermanentError, type Handler } from "../../../infra/worker/types.ts";
@@ -91,7 +91,7 @@ export const handlers: Record<string, Handler> = {
     if (target.file_state === "reserved") throw new DeferError("file_measuring", new Date(Date.now() + 3_000));
     if (target.file_state === "rejected") return finish(false, target.file_rejected ?? "file_rejected", null, null);
     const reading = target.reading;
-    const word = reading === "firm_paper" && target.mime === DOCX;
+    const word = WORD_READINGS.includes(reading) && target.mime === DOCX;
     const kind = word ? null : ATTACHMENT_KIND[target.mime];
     if (!kind && !word) return finish(false, "file_not_readable", null, null);
     if (kind === "image" && Number(target.bytes) > IMAGE_MOST_BYTES)

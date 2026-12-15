@@ -1,7 +1,8 @@
 -- The process notices a case owes its people, from the case's own record (parity AT-058; D55): a refused document asked
 -- again at once and, if still refused, again after the days of the setting; every document received, with what comes
 -- next; the questions of the client's account still unanswered, once per round; and the facts of the petition to
--- check, once ready and a day later; a hearing marked or changed, the day before it, and what it gave. One per person, kind and occurrence, and one phone once per family (the first by
+-- check, once ready and a day later; a hearing marked or changed, the day before it, and what it gave; a POP's step
+-- that tells the client, on its day (F11). One per person, kind and occurrence, and one phone once per family (the first by
 -- position); what was already reserved is owed no more. due_at says when
 -- each is due; a closed or refused case owes nothing.
 create or replace function private.notice_candidates(p_case uuid)
@@ -83,6 +84,14 @@ as $$
     from c
     join lawsuits.lawsuits l on l.case_id = c.id
     join filing.receipts r on r.lawsuit_id = l.id and not r.before_platform and r.created_at > now() - interval '7 days'
+    union all
+    -- A POP's step "avisar o cliente" (TR-A04, F11): OneJur's task tells the case's clients the firm's words of the step,
+    -- on its day (at once when it has none), once per task; the task closes when it is sent.
+    select 'notice.pop_step', t.id::text, null::uuid,
+           coalesce(private.brasilia_start(t.due_on) + interval '9 hours', t.created_at),
+           jsonb_build_object('text', t.own_message)
+    from c
+    join work.tasks t on t.case_id = c.id and t.by_one and t.own_work = 'notify_client' and t.done_at is null
   ),
   owed as (
     select distinct on (f.kind, f.occurrence, coalesce(r.wa_id, r.person_id::text))

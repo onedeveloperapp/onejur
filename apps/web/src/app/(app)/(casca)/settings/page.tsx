@@ -19,6 +19,7 @@ import { leaveAction, setNewsAction, setTeamWhatsappAction } from "./actions.ts"
 import { AccountSaid, ProfileCard, saveWords } from "../../../_conta/profile-card.tsx";
 import { SettingSwitch, WhatsappForm } from "./profile-forms.tsx";
 import { PushDevice } from "./push-device.tsx";
+import { WeeklyDigestCard } from "./weekly-digest-card.tsx";
 import { atendimentoWords as wa } from "../../../../domains/atendimento/index.ts";
 import { pushPublicKey } from "../../../../infra/push/send.ts";
 
@@ -111,6 +112,7 @@ export default async function ProfilePage({
           run={setNewsAction}
         />
       </Card>
+      <WeeklyDigestCard />
       <Card>
         <CardTitle icon={<SignOutIcon size={22} aria-hidden />}>{t("profile.leave")}</CardTitle>
         {owner ? (

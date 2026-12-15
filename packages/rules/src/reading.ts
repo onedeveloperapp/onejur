@@ -18,6 +18,9 @@ import {
   type FinanceDocumentRead,
 } from "@onejur/rules/documento-financeiro";
 import { INVOICE_TASK, invoiceReadingOf, type InvoiceRead } from "@onejur/rules/nota-fiscal";
+import { ADMISSION_TASK, admissionReadingOf, type AdmissionRead } from "@onejur/rules/admissao";
+import { PAYROLL_TASK, payrollReadingOf, type PayrollRead } from "@onejur/rules/folha";
+import { POP_READING_TASK, popReadingOf, type PopReading } from "@onejur/rules/tarefa";
 
 /** What a person may send to start a registration, each read by its task. */
 export const READINGS = [
@@ -30,8 +33,17 @@ export const READINGS = [
   "finance_document",
   // The invoice the firm issued for a fee received (F10, FI-073): asked only through the books (api.fin_invoice_read).
   "invoice",
+  // The document of an admission (F11, TR-061): asked only through the team (api.team_admission_read).
+  "admission",
+  // The accountant's report of a month's payroll (F11, TR-065): asked only through the payroll (api.payroll_read).
+  "payroll",
+  // The firm's written procedure a new POP starts from (F11, TR-033): asked only through the POPs (api.pop_read).
+  "pop",
 ] as const;
 export type Reading = (typeof READINGS)[number];
+
+/** The readings a Word document is read for, as its words (the others take a PDF or a photo only). */
+export const WORD_READINGS: readonly Reading[] = ["firm_paper", "pop"];
 
 export const DOCUMENT_READING_TASK = "caso.documento.leitura";
 export const RECEIPT_READING_TASK = "caso.protocolo.leitura";
@@ -46,6 +58,9 @@ export const READING_TASK: Record<Reading, string> = {
   firm_paper: FIRM_PAPER_READING_TASK,
   finance_document: FINANCE_DOCUMENT_TASK,
   invoice: INVOICE_TASK,
+  admission: ADMISSION_TASK,
+  payroll: PAYROLL_TASK,
+  pop: POP_READING_TASK,
 };
 
 /** What the model is told the document was said to be, in its own language. */
@@ -61,6 +76,10 @@ export const READING_KIND_FOR_MODEL: Record<Reading, string> = {
   finance_document:
     "documento de uma conta a pagar ou a receber do escritório (boleto, conta de consumo, nota fiscal, recibo, guia, holerite) ou o comprovante de um pagamento",
   invoice: "nota fiscal de serviço (NFS-e) que o escritório emitiu de um honorário recebido",
+  admission:
+    "documento da admissão de uma pessoa no escritório (contrato de trabalho, de estágio, de prestação de serviço ou de associação, ou ficha de registro)",
+  payroll: "relatório da folha de pagamento de um mês que o contador do escritório enviou",
+  pop: "procedimento escrito do escritório (um checklist, um passo a passo ou um fluxo do que fazer quando algo acontece)",
 };
 
 /**
@@ -76,6 +95,11 @@ export function readingBriefing(
 ): string {
   const said = `Tipo de documento que foi dito: ${READING_KIND_FOR_MODEL[reading]}.`;
   if (reading === "finance_document") return `${said}\n\n${financeDocumentBriefing(financeDocumentContextOf(context))}`;
+  if (reading === "pop") {
+    return words === null
+      ? said
+      : `${said}\n\nTexto do documento:\n<documento>\n${words.slice(0, 40_000)}\n</documento>`;
+  }
   if (reading !== "firm_paper") return said;
   return [
     said,
@@ -343,9 +367,21 @@ export function readingOf(
   today: string,
   words: string | null = null,
   context: unknown = null,
-): DocumentReading | ReceiptReading | CostReading | FirmPaperReading | FinanceDocumentRead | InvoiceRead {
+):
+  | DocumentReading
+  | ReceiptReading
+  | CostReading
+  | FirmPaperReading
+  | FinanceDocumentRead
+  | InvoiceRead
+  | AdmissionRead
+  | PayrollRead
+  | PopReading {
   if (reading === "finance_document") return financeDocumentReadingOf(raw, financeDocumentContextOf(context), today);
   if (reading === "invoice") return invoiceReadingOf(raw, today);
+  if (reading === "admission") return admissionReadingOf(raw, today);
+  if (reading === "payroll") return payrollReadingOf(raw);
+  if (reading === "pop") return popReadingOf(raw);
   if (reading === "firm_paper") return firmPaperReadingOf(raw, words);
   if (reading === "filing_receipt") return receiptReadingOf(raw, today);
   if (reading === "case_cost") return costReadingOf(raw, today);

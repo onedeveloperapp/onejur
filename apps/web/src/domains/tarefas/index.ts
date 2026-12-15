@@ -1,0 +1,65 @@
+// The one door of the tasks and the procedures (POPs) (docs/PLANO.md 5.1, F11): another domain, a page or a route
+// imports only this. The islands are the browser's door (client.ts).
+export {
+  addTaskComment,
+  applyPop,
+  archivePop,
+  declinePop,
+  deleteTask,
+  forgetPopFile,
+  markTaskDone,
+  moveTask,
+  proposeTask,
+  requestPopReading,
+  saveChecklistItem,
+  savePop,
+  saveTask,
+  saveTaskColumns,
+  setCaseResponsible,
+} from "./commands.ts";
+export {
+  readCaseTasks,
+  readConversationTasks,
+  readPopProposals,
+  readPopsPage,
+  readTaskBoard,
+  readTaskDetail,
+  readTaskLoad,
+  readTaskProposal,
+  readTasksDone,
+  readTodayTasks,
+} from "./queries.ts";
+export {
+  boardAddressOf,
+  boardHref,
+  dueState,
+  isTaskId,
+  proposedSteps,
+  shortDay as taskShortDay,
+  type BoardAddress,
+  type ProposedStep,
+} from "./views/tasks.ts";
+export {
+  TASK_VIEWS,
+  type CaseTasks,
+  type ConversationTasks,
+  type FirmPerson,
+  type PopProposal,
+  type PopsPage,
+  type TaskBoard,
+  type TaskCard,
+  type TaskColumn,
+  type TaskDetail,
+  type TaskLoad,
+  type TaskProposalView,
+  type TaskView,
+  type TodayTasks,
+} from "./views/types.ts";
+export {
+  has as tarefasHas,
+  islandWords as tarefasIslandWords,
+  refusal as tarefasRefusal,
+  t as tarefasWords,
+  template as tarefasTemplate,
+  type TarefasKey,
+} from "./views/words.ts";

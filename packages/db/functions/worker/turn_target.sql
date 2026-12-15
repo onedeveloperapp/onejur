@@ -1,6 +1,7 @@
 -- What OneJur's turn reads of a conversation (msg.turn; parity AT-019, AT-023, AT-027): the firm (private.turn_firm),
 -- the person when the conversation knows them, with their cases (number, area, stage, whether the link was sent), the
--- meetings, the triage under way, the last thirty messages with who wrote each, and the instant of the newest one. Null when the conversation is not
+-- meetings, the triage under way, the firm's open vacancies and the candidacy the conversation already made (TR-072), the
+-- last thirty messages with who wrote each, and the instant of the newest one. Null when the conversation is not
 -- OneJur's, its number is off, the person asked to stop, or nothing new came since the last turn.
 create or replace function worker.turn_target(p_conversation uuid) returns jsonb
 language sql stable security definer set search_path = ''
@@ -47,6 +48,13 @@ as $$
                   order by k.opened_at desc limit 1)),
     -- The triage by an area's script under way in the conversation (AT-029).
     'intake', w.area_intake,
+    -- The firm's open vacancies, and the candidacy this conversation (or its number) already made on one (TR-072).
+    'vacancies', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'titulo', v.title))
+                           from private.vacancies_open(c.org_id) v), '[]'::jsonb),
+    'candidate', (select jsonb_build_object('id', k.id, 'vaga', v.title)
+                  from work.candidates k join work.vacancies v on v.id = k.vacancy_id and v.status = 'open'
+                  where k.org_id = c.org_id and (k.conversation_id = c.id or k.phone = c.wa_id)
+                  order by k.created_at desc limit 1),
     -- In the order OneJur received or wrote them (the vendor's time comes in whole seconds).
     'messages', coalesce((select jsonb_agg(x.m order by x.at, x.id) from (
         select m.created_at as at, m.id,

@@ -3,9 +3,9 @@
 // as calendars too, and the bands of the days with no deadline. Pure: the screen hands in what the database answered
 // and the day it is.
 //
-// A person switched off hides what is theirs (the hearings they go to, the meetings they hold); what is the whole
-// firm's (the deadlines, the publications, the courts' days) stays. A calendar with no source yet (the tasks, the
-// content) is no calendar here: a calendar with no source is never drawn.
+// A person switched off hides what is theirs (the hearings they go to, the meetings they hold, their tasks); what is the
+// whole firm's (the deadlines, the publications, the courts' days) stays. A calendar with no source yet (the content)
+// is no calendar here: a calendar with no source is never drawn. The tasks came with F11, never OneJur's own work.
 import { comarcaKey, inYearEndSuspension, nationalHoliday } from "@onejur/rules/deadlines";
 import {
   addDays,
@@ -15,6 +15,7 @@ import {
   type AgendaMeeting,
   type AgendaMode,
   type AgendaPublication,
+  type AgendaTask,
   type CourtDay,
   type CourtPlace,
   entryId,
@@ -24,7 +25,7 @@ import {
   localOf,
 } from "./agenda.ts";
 
-export const AGENDA_CALENDARS = ["prazos", "audiencias", "reunioes", "publicacoes", "recesso"] as const;
+export const AGENDA_CALENDARS = ["prazos", "audiencias", "reunioes", "publicacoes", "tarefas", "recesso"] as const;
 export type AgendaCalendar = (typeof AGENDA_CALENDARS)[number];
 export const isAgendaCalendar = (value: unknown): value is AgendaCalendar =>
   (AGENDA_CALENDARS as readonly unknown[]).includes(value);
@@ -43,7 +44,8 @@ export function publicationAsks(publication: Pick<AgendaPublication, "category" 
 export type CalendarSource =
   | { kind: "entry"; entry: AgendaEntry }
   | { kind: "publication"; publication: AgendaPublication; asks: PublicationAsk }
-  | { kind: "meeting"; meeting: AgendaMeeting; endTime: string };
+  | { kind: "meeting"; meeting: AgendaMeeting; endTime: string }
+  | { kind: "task"; task: AgendaTask };
 
 /** One item of a calendar on one day. */
 export interface CalendarItem {
@@ -68,6 +70,7 @@ const RANK: Record<string, number> = {
   session: 2,
   meeting: 2,
   publication: 3,
+  task: 4,
   internal: 5,
 };
 
@@ -84,6 +87,10 @@ export function itemCase(item: CalendarItem): { caseId: string | null; caseNumbe
   if (source.kind === "meeting") {
     const m = source.meeting;
     return { caseId: m.caseId, caseNumber: m.caseNumber, isTest: m.isTest };
+  }
+  if (source.kind === "task") {
+    const k = source.task;
+    return { caseId: k.caseId, caseNumber: k.caseNumber, isTest: k.isTest };
   }
   const entry = source.entry;
   const of =
@@ -152,6 +159,18 @@ export function calendarItems(items: AgendaItems, from: string, to: string, toda
       people: [],
       overdue: false,
       source: { kind: "publication", publication, asks: publicationAsks(publication) },
+    });
+  }
+  for (const task of items.tasks) {
+    if (!within(task.day)) continue;
+    out.push({
+      id: `task:${task.id}`,
+      calendar: "tarefas",
+      day: task.day,
+      time: null,
+      people: task.people,
+      overdue: false,
+      source: { kind: "task", task },
     });
   }
   return out.sort(

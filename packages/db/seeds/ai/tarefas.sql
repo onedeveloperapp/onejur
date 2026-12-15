@@ -34,7 +34,7 @@ insert into ai.tasks (key, name, lanes, shadow, revisable, approver_functions) v
   ('conteudo.pauta', 'A pauta de uma peça de conteúdo', array['ai-background', 'ai-batch'], false, false, array['socio', 'advogado']::core.firm_function[]),
   ('conteudo.temas', 'Os temas de conteúdo do atendimento', array['ai-background'], false, false, array['socio', 'advogado']::core.firm_function[]),
   ('equipe.admissao.leitura', 'A leitura do documento de uma admissão', array['ai-interactive', 'ai-background'], false, false, array['socio']::core.firm_function[]),
-  ('equipe.folha.leitura', 'A leitura do relatório da folha', array['ai-background'], false, false, array['socio', 'controladoria']::core.firm_function[]),
+  ('equipe.folha.leitura', 'A leitura do relatório da folha', array['ai-interactive', 'ai-background'], false, false, array['socio', 'controladoria']::core.firm_function[]),
   ('escritorio.documento.leitura', 'A leitura dos dados do escritório num documento dele', array['ai-interactive', 'ai-background'], false, false, array['socio']::core.firm_function[]),
   ('escritorio.personalidade', 'O perfil do escritório', array['ai-interactive', 'ai-background'], false, false, array['socio', 'advogado', 'controladoria', 'atendimento']::core.firm_function[]),
   ('escritorio.roteiro', 'O roteiro de uma área do escritório', array['ai-interactive', 'ai-background'], false, false, array['socio', 'advogado', 'controladoria', 'atendimento']::core.firm_function[]),
@@ -58,6 +58,7 @@ insert into ai.tasks (key, name, lanes, shadow, revisable, approver_functions) v
   ('site.pautas', 'As pautas do site', array['ai-background'], false, false, array['socio']::core.firm_function[]),
   ('site.secao', 'Uma seção do site reescrita', array['ai-interactive', 'ai-background'], false, false, array['socio']::core.firm_function[]),
   ('tarefas.pop.leitura', 'O POP lido de um procedimento escrito', array['ai-interactive', 'ai-background'], false, false, array['socio', 'controladoria']::core.firm_function[]),
+  ('tarefas.conversa.proposta', 'A tarefa proposta a partir de uma conversa', array['ai-interactive', 'ai-background'], false, false, array['socio', 'advogado', 'controladoria', 'atendimento']::core.firm_function[]),
   ('vaga.curriculo.leitura', 'A leitura de um currículo', array['ai-background'], false, false, array['socio']::core.firm_function[])
 on conflict (key) do update set name = excluded.name, lanes = excluded.lanes, shadow = excluded.shadow,
   revisable = excluded.revisable, approver_functions = excluded.approver_functions;

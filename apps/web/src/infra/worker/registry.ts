@@ -24,6 +24,12 @@ import { handlers as tribunaisHandlers } from "../../domains/tribunais/work/hand
 import { kinds as tribunaisKinds } from "../../domains/tribunais/work/kinds.ts";
 import { handlers as financeiroHandlers } from "../../domains/financeiro/work/handlers.ts";
 import { kinds as financeiroKinds } from "../../domains/financeiro/work/kinds.ts";
+import { handlers as tarefasHandlers } from "../../domains/tarefas/work/handlers.ts";
+import { kinds as tarefasKinds } from "../../domains/tarefas/work/kinds.ts";
+import { handlers as gestaoHandlers } from "../../domains/gestao/work/handlers.ts";
+import { kinds as gestaoKinds } from "../../domains/gestao/work/kinds.ts";
+import { handlers as equipeHandlers } from "../../domains/equipe/work/handlers.ts";
+import { kinds as equipeKinds } from "../../domains/equipe/work/kinds.ts";
 import { handlers as trabalhoHandlers } from "../../domains/trabalho/work/handlers.ts";
 import { kinds as trabalhoKinds } from "../../domains/trabalho/work/kinds.ts";
 import type { Handler, KindDeclaration, WorkerKind } from "./types.ts";
@@ -42,6 +48,9 @@ const domains: readonly { kinds: readonly KindDeclaration[]; handlers: Record<st
   { kinds: copiasKinds, handlers: copiasHandlers },
   { kinds: trabalhoKinds, handlers: trabalhoHandlers },
   { kinds: financeiroKinds, handlers: financeiroHandlers },
+  { kinds: tarefasKinds, handlers: tarefasHandlers },
+  { kinds: gestaoKinds, handlers: gestaoHandlers },
+  { kinds: equipeKinds, handlers: equipeHandlers },
 ];
 
 export function registry(): WorkerKind[] {

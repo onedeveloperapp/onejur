@@ -2,7 +2,8 @@
 -- to the newest message; a new contact whose subject is an area the firm has gets a case opened from the conversation,
 -- of that area, for a person registered by their WhatsApp, and the client's link sent in the answer; the answer goes to
 -- the outbox, or waits for a person to press "Enviar" (the firm wants it checked, or the rules on advertising flag it);
--- a subject of an area the firm does not serve goes to a colleague the firm registered for it, recorded; and the
+-- a subject of an area the firm does not serve goes to a colleague the firm registered for it, recorded; who wants to
+-- work at the firm in an open vacancy becomes its candidate, never a lead of the funnel (TR-072); and the
 -- conversation waits for the team, with why. Nothing is written when a person of the firm took the
 -- conversation in the meantime. Returns what it did.
 create or replace function worker.turn_apply(p_conversation uuid, p_result jsonb, p_origin text) returns jsonb
@@ -32,6 +33,8 @@ declare
   m work.client_meetings;
   v_slot jsonb;
   v_set work.meeting_settings;
+  v_vacancy uuid;
+  v_applied jsonb;
 begin
   select * into c from msg.conversations x where x.id = p_conversation for update;
   if not found or c.holder <> 'onejur' then
@@ -109,6 +112,8 @@ begin
                            'origin', case when c.ad_referral is not null then 'ads' else 'conversation' end));
       v_opened := true;
       perform private.record_work('cases.opened_from_chat', c.org_id, v_case, 'case', v_case::text);
+      -- The firm's POP of a case opened and the firm's work of the area's script, by OneJur (F11, TR-035, TR-036).
+      perform private.enqueue('work.pop_on_case_open', v_case::text, c.org_id);
       -- The conversation's thread says it (AT-049).
       perform private.record_event('conversation', c.id::text, c.org_id, 'conversation.case_opened',
         jsonb_build_object('number', v_number));
@@ -157,6 +162,21 @@ begin
     -- The colleague left the list or the firm took the area meanwhile: no contact goes, a person continues.
     v_reply := null;
     v_team := coalesce(v_team, nullif(left(btrim(coalesce(p_result #>> '{refer,fallback}', '')), 300), ''));
+  end if;
+
+  -- Who wants to work at the firm in an open vacancy (TR-072): its candidate, with the conversation's number, once per
+  -- vacancy; a vacancy closed meanwhile sends nothing and calls a person.
+  begin
+    v_vacancy := nullif(p_result #>> '{candidate,vacancy_id}', '')::uuid;
+  exception when others then
+    v_vacancy := null;
+  end;
+  if v_vacancy is not null and c.person_id is null then
+    v_applied := private.candidate_from_conversation(c.org_id, c.id, v_vacancy, null);
+    if (v_applied ->> 'ok')::boolean is not true then
+      v_reply := null;
+      v_team := coalesce(v_team, nullif(left(btrim(coalesce(p_result #>> '{candidate,fallback}', '')), 300), ''));
+    end if;
   end if;
 
   -- A meeting with a lawyer (AT-032): offered, passed to a person, booked, another time asked, or called off; each act
@@ -294,7 +314,8 @@ begin
   -- OneJur read the client and chose not to answer, nor call anyone: the wait is dropped, never counted (AT-052).
   if v_reply is null and v_team is null and jsonb_typeof(v_meet) is distinct from 'object'
      and jsonb_typeof(p_result -> 'open_case') is distinct from 'object'
-     and jsonb_typeof(p_result -> 'refer') is distinct from 'object' then
+     and jsonb_typeof(p_result -> 'refer') is distinct from 'object'
+     and jsonb_typeof(p_result -> 'candidate') is distinct from 'object' then
     perform private.wait_drop(c.id, 'not_answered', 'onejur');
   end if;
   return jsonb_build_object('done', 'applied', 'case', v_case, 'message', v_message);

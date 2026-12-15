@@ -4,4 +4,4 @@
 // invented data. A page listed here that is opened with no session goes to sign in with `next=` naming it, so the
 // person comes back to it; logged.test.ts holds every folder of (casca) and the console to this list.
 export const LOGGED =
-  /^\/(inicio|espera|casos|pessoas|atendimento|agenda|prazos|publicacoes|protocolo|aprovacoes|biblioteca|trabalho-do-onejur|financeiro|equipe|configurar|settings|assinatura|admin|comecar|aceite|fator|entrar\/fator)(\/|$)/u;
+  /^\/(inicio|espera|casos|pessoas|atendimento|agenda|prazos|publicacoes|protocolo|aprovacoes|biblioteca|trabalho-do-onejur|financeiro|tarefas|numeros|controladoria|equipe|configurar|settings|assinatura|admin|comecar|aceite|fator|entrar\/fator)(\/|$)/u;

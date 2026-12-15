@@ -24,6 +24,8 @@ export default function robots(): MetadataRoute.Robots {
           "/c/",
           "/convite/",
           "/parar-email/",
+          "/parar-resumo/",
+          "/vaga/",
         ],
       },
     ],

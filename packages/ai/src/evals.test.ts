@@ -36,8 +36,6 @@ const WITHOUT_SET: Record<string, string> = {
   "conteudo.leitura_oab": NOT_CALLED,
   "conteudo.pauta": NOT_CALLED,
   "conteudo.temas": NOT_CALLED,
-  "equipe.admissao.leitura": NOT_CALLED,
-  "equipe.folha.leitura": NOT_CALLED,
   "financeiro.honorarios.leitura": NOT_CALLED,
   "marketing.canal_custo": NOT_CALLED,
   "parceiro.documento.leitura": MODULE_ONLY,
@@ -45,8 +43,6 @@ const WITHOUT_SET: Record<string, string> = {
   "site.pagina": NOT_CALLED,
   "site.pautas": NOT_CALLED,
   "site.secao": NOT_CALLED,
-  "tarefas.pop.leitura": NOT_CALLED,
-  "vaga.curriculo.leitura": NOT_CALLED,
 };
 
 const files = readdirSync(EVALS)

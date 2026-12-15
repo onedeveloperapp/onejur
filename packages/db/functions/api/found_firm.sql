@@ -20,6 +20,10 @@ begin
   end if;
   insert into core.firms (name, created_by) values (clean, auth.uid()) returning id into firm;
   insert into core.memberships (org_id, user_id, role, firm_function) values (firm, auth.uid(), 'owner', p_function);
+  -- The first person of the Time (F11, TR-059), a partner's bond the partner's.
+  perform private.team_join(firm, auth.uid(), p_function);
+  -- The board the firm starts with (F11, TR-028).
+  perform private.task_columns_seed(firm);
   perform private.entitlements_found(firm);
   update core.invitations set accepted_at = now(), accepted_by = auth.uid() where id = inv.id;
   perform private.invitation_close(inv.id);

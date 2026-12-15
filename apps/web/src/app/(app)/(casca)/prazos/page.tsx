@@ -18,6 +18,7 @@ import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { DeadlineItem, deadlineActsWords } from "./deadline-item.tsx";
+import { popProposalsFor } from "../tarefas/proposals.tsx";
 
 export const metadata = { title: t("deadlines.title") };
 
@@ -50,6 +51,11 @@ export default async function DeadlinesPage({
   }
   const view = d.view;
   const words = deadlineActsWords();
+  // The POP OneJur proposes on each confirmed deadline still ahead (F11, TR-034).
+  const proposals = await popProposalsFor(
+    claims,
+    d.items.filter((item) => item.status === "open").map((item) => item.id),
+  );
   return (
     <>
       {header}
@@ -88,12 +94,13 @@ export default async function DeadlinesPage({
                 canConfirm={d.can_confirm}
                 canWrite={d.can_write}
                 words={words}
+                proposal={proposals[item.id]}
               />
             ))}
           </ul>
         )}
       </Card>
-      <LiveTopics topics={["prazos"]} />
+      <LiveTopics topics={["prazos", "tarefas"]} />
     </>
   );
 }

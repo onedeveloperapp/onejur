@@ -4239,3 +4239,43 @@ escritório: ela diz quem transmite, e cada petição vai assinada pelo seu advo
 - **O que fica com o dono (TB-A01):** pedir ao TJGO o acesso ao MNI 2.2.2 para o escritório como entidade, o ambiente
   de homologação do Projudi, qual autenticação ele concede, a liberação do IP fixo do servidor e as tabelas de códigos,
   que o operador grava em `/admin/tribunais`. A caminhada das telas espera o canal de homologação.
+
+## F11, a gestão e a equipe (0130 a 0133), 2026-12-15
+
+A fase foi construída em cinco frentes, cada uma nos seus arquivos: a base (a sessão principal) e quatro partes
+(tarefas, gestão, pessoas, vagas). A base fez primeiro os três domínios (`tarefas`, `gestao`, `equipe` com as partes
+`pessoas` e `vagas`), as quatro migrações reservadas, o gancho `private.pop_apply_on` (a admissão e a saída aplicam os
+seus POPs) e o quadro do kit (`ui/board.tsx`, TR-029): arrastar com o mouse, a alça no celular e "Mover para" pelo
+teclado, o cartão do OneJur travado, e o cartão que volta ao lugar quando o servidor recusa.
+
+- **As Tarefas e os POPs** (0130; TR-024, TR-027 a TR-030, TR-032 a TR-039, TR-A03, TR-A04, TR-A08): `/tarefas` no quadro
+  do kit com as visões e a carga do time, o painel da tarefa (checklist, comentários com menção ao sino, histórico),
+  as colunas semeadas para cada escritório, `/tarefas/pops` com os dias de cada passo por `tarefa-v1`, o POP lido do
+  procedimento escrito pela leitura genérica, a proposta no cartão do prazo, o POP de caso aberto aplicado pelo OneJur
+  (`work.pop_on_case_open`, pedido por `api.open_case` e pelo turno), o trabalho do roteiro da área, o cartão do caso,
+  as tarefas no Hoje e no calendário Tarefas da Agenda, a tarefa proposta pela IA a partir de uma conversa
+  (`work.task_from_conversation`, montada na tela de atendimento) e o passo "avisar o cliente" pelos avisos do caso, com
+  as palavras do escritório. Os limites da tarefa são um número só para o zod, o formulário e a coluna.
+- **Os Números, a Controladoria e as Metas** (0131; TR-051, TR-052, TR-054 a TR-056, TR-080): um só conjunto agrupado no
+  servidor, nunca uma média de menos de cinco, a margem só a quem lê os livros, cada número da Controladoria abrindo
+  `/casos` com o mesmo corte (`cases_list` e `cases_counts` ganham `p_cut`), os casos de teste só enquanto não há real,
+  as metas de fechamento por `fechamento-v1` (`cases.closings`, que o avanço do caso pede assim que há papel assinado e
+  documentos aceitos) e o resumo semanal de segunda (`work.weekly_digest`, parado em um clique, pela página ou nas
+  configurações; o envio real espera o remetente do domínio, D11). `api.my_viewer()` diz `numbers` e `control`, e o
+  menu oferece Números e Controladoria só a quem os lê.
+- **O Time e a Folha** (0132; TR-059, TR-061 a TR-063, TR-065, TR-066, a folha de TR-073): `work.team_people` com e sem
+  conta, criado pelos comandos que fundam o escritório e aceitam o convite; a admissão que começa pelo documento lido
+  na raia interativa, com o convite na mesma transação; o vínculo; a saída com o fim do acesso no dia
+  (`work.end_access`); a folha lida do relatório do contador, cada linha casada com o Time pelo CPF e depois pelo nome,
+  fechada como contas a pagar em "Salários e encargos" por `private.finance_bills_from_payroll`, no quinto dia útil de
+  `folha-v1`.
+- **As Vagas** (0133; TR-067 a TR-072, os candidatos de TR-073): os critérios conferidos por `vaga-v1` antes de abrir, a
+  página pública `/vaga/[token]` na marca do escritório (fora dos buscadores e sem rastreador), o currículo lido sem a
+  foto (`pdfWithoutImages`, `work.resume_read`, sem nota nem ordem), o quadro dos candidatos que só uma pessoa move, o
+  banco de talentos ao fechar. Quem escreve no WhatsApp sobre uma vaga aberta vira candidato dela pelo turno (o caminho
+  `vacancy` da conversa, `private.candidate_from_conversation`), nunca um contato do funil; com várias abertas e nenhuma
+  nomeada o OneJur pergunta qual; o PDF ou Word que a mesma conversa manda depois vira o currículo
+  (`worker.media_stored`).
+- **O que fica:** a semelhança das peças em Números (TR-051) espera uma medida guardada; a tarefa do OneJur que segue a
+  peça intermediária (TR-031) espera IA-047; o calendário Entrevistas (TR-A01) espera o canvas; as leituras de admissão,
+  folha, POP e currículo rodam no dublê até a chave de desenvolvimento com teto (U7) e esperam a cota de IA (D7).

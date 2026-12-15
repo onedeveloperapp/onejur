@@ -28,6 +28,10 @@ begin
   if r.id is null then
     return false;
   end if;
+  -- The accountant's report of a month's payroll becomes the month's lines by itself (F11, TR-065).
+  if r.reading = 'payroll' and p_ok then
+    perform private.payroll_reading_apply(r.id);
+  end if;
   if r.reading = 'firm_paper' and p_ok and (p_result ->> 'matches')::boolean is true then
     perform private.fill_firm_office(r.org_id, p_result -> 'office', case
       when exists (select 1 from docs.files f where f.id = r.file_id and f.purpose = 'letterhead_paper')

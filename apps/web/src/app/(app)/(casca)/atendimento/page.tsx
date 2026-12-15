@@ -5,6 +5,7 @@
 // connected, it says where to connect it. The page follows the database (the mark conversas).
 import { ChatsCircleIcon, WhatsappLogoIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
+import { Suspense } from "react";
 import {
   INBOX_FILTERS,
   INBOX_VIEWS,
@@ -41,6 +42,7 @@ import { buttonClass } from "../../../../ui/button.tsx";
 import { searchConversationsAction } from "./actions.ts";
 import { Composer } from "./composer.tsx";
 import { ScheduledList } from "./scheduled.tsx";
+import { ConversationTasks } from "../tarefas/conversation-tasks.tsx";
 import { INBOX_SEARCH_COOKIE, INBOX_SEARCH_MARK, INBOX_SEARCH_MAX } from "./search.ts";
 
 /** The clock of the request, read once outside the render (how long a client waits). */
@@ -241,6 +243,10 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
           <p className="text-text-muted m-0 mt-2">{t("contact.unknown")}</p>
         )}
       </details>
+      {/* The conversation's tasks and "Criar tarefa" (TR-039, TR-A03): their own read, which never holds the thread. */}
+      <Suspense fallback={null}>
+        <ConversationTasks conversationId={thread.id} name={name} />
+      </Suspense>
       {thread.meeting ? (
         <p className="bg-primary-tint text-text-primary rounded-md px-3 py-2 text-sm">{meetingLine(thread.meeting)}</p>
       ) : null}
@@ -595,7 +601,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           </Card>
         )}
       </div>
-      <LiveTopics topics={["conversas", "reunioes"]} />
+      <LiveTopics topics={["conversas", "reunioes", "tarefas"]} />
     </>
   );
 }

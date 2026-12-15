@@ -20,6 +20,7 @@ import { Chip } from "../../../../ui/chip.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
 import { BroughtKeep } from "./brought-keep.tsx";
 import { DeadlineActs, type DeadlineActsWords } from "./deadline-acts.tsx";
+import type { ReactNode } from "react";
 
 /** What a deadline brought from the previous system adds to its row (private.deadline_row, TB-044). */
 type Row = Omit<DeadlineRow, "days"> & {
@@ -158,6 +159,7 @@ export function DeadlineItem({
   canWrite,
   showCase = true,
   words,
+  proposal,
 }: {
   d: DeadlineRow;
   today: string;
@@ -165,6 +167,8 @@ export function DeadlineItem({
   canWrite: boolean;
   showCase?: boolean;
   words: DeadlineActsWords;
+  /** The POP OneJur proposes for this confirmed deadline (F11, TR-034), drawn by the tasks' part. */
+  proposal?: ReactNode;
 }) {
   const d = given as Row;
   const assumptions = d.assumptions
@@ -245,6 +249,7 @@ export function DeadlineItem({
           </div>
         </details>
       ) : null}
+      {proposal ?? null}
       {canWrite && d.status !== "cancelled" && d.status !== "counting" ? (
         <DeadlineActs
           deadline={d.id}

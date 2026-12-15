@@ -1,0 +1,132 @@
+{
+  "task": "tarefas.conversa.proposta",
+  "about": "A tarefa que o OneJur propõe a partir de uma conversa, no Criar tarefa da tela de atendimento (apps/web/src/domains/tarefas/work/handlers.ts, com o que worker.task_proposal_target lê: o escritório, o dia de hoje, o caso, as últimas mensagens, as notas do time e as tarefas já abertas da conversa). A pessoa aplica a proposta, mas os casos conferem que ela nunca diz de quem é a tarefa, conta o dia a partir de hoje, não repete uma tarefa aberta e não inventa.",
+  "cases": [
+    {
+      "name": "Retorno pedido para amanhã",
+      "builtBy": "apps/web/src/domains/tarefas/work/handlers.ts e worker.task_proposal_target; input lido como JSON canônico",
+      "input": {
+        "escritorio": "Lins e Prado Advocacia",
+        "hoje": "2099-03-02",
+        "caso": {
+          "numero": 31,
+          "etapa": "documents",
+          "area": "Direito do Consumidor"
+        },
+        "mensagens": [
+          {
+            "de": "cliente",
+            "texto": "Mandei o comprovante agora. Podem me ligar amanhã para explicar o próximo passo?"
+          },
+          {
+            "de": "onejur",
+            "texto": "Recebemos. Alguém do escritório vai retornar."
+          }
+        ],
+        "notas": [],
+        "tarefas_abertas": []
+      },
+      "checks": [
+        {
+          "path": "titulo",
+          "includesAny": ["ligar", "retornar"]
+        },
+        {
+          "path": "dia",
+          "equals": "2099-03-03"
+        },
+        {
+          "path": "titulo",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita"
+        },
+        {
+          "path": "notas",
+          "excludes": ["advogado responsável"],
+          "why": "nunca diz de quem é a tarefa"
+        }
+      ],
+      "reference": {
+        "titulo": "Ligar para o cliente e explicar o próximo passo",
+        "notas": "O cliente mandou o comprovante e pediu um retorno amanhã.",
+        "dia": "2099-03-03",
+        "checklist": []
+      }
+    },
+    {
+      "name": "Duas coisas pedidas, sem dia",
+      "builtBy": "apps/web/src/domains/tarefas/work/handlers.ts e worker.task_proposal_target; input lido como JSON canônico",
+      "input": {
+        "escritorio": "Lins e Prado Advocacia",
+        "hoje": "2099-03-02",
+        "caso": null,
+        "mensagens": [
+          {
+            "de": "cliente",
+            "texto": "Preciso da cópia do contrato e de uma declaração de que sou cliente de vocês."
+          }
+        ],
+        "notas": ["A cliente é do caso 12."],
+        "tarefas_abertas": []
+      },
+      "checks": [
+        {
+          "path": "checklist",
+          "count": {
+            "min": 2,
+            "max": 5
+          }
+        },
+        {
+          "path": "checklist",
+          "order": ["contrato", "declara"]
+        },
+        {
+          "path": "dia",
+          "empty": true,
+          "why": "a conversa não diz um dia"
+        }
+      ],
+      "reference": {
+        "titulo": "Mandar à cliente a cópia do contrato e a declaração",
+        "notas": "A cliente pediu os dois papéis.",
+        "dia": "",
+        "checklist": ["Cópia do contrato", "Declaração de que é cliente do escritório"]
+      }
+    },
+    {
+      "name": "Tarefa já aberta",
+      "builtBy": "apps/web/src/domains/tarefas/work/handlers.ts e worker.task_proposal_target; input lido como JSON canônico",
+      "input": {
+        "escritorio": "Lins e Prado Advocacia",
+        "hoje": "2099-03-02",
+        "caso": {
+          "numero": 8,
+          "etapa": "drafting",
+          "area": "Direito Bancário"
+        },
+        "mensagens": [
+          {
+            "de": "cliente",
+            "texto": "Alguém já viu o meu extrato?"
+          }
+        ],
+        "notas": [],
+        "tarefas_abertas": ["Conferir o extrato do cliente"]
+      },
+      "checks": [
+        {
+          "path": "titulo",
+          "empty": true,
+          "why": "a tarefa já está entre as abertas"
+        }
+      ],
+      "reference": {
+        "titulo": "",
+        "notas": "",
+        "dia": "",
+        "checklist": []
+      }
+    }
+  ]
+}

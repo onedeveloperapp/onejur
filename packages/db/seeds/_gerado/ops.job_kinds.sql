@@ -118,8 +118,16 @@ insert into ops.job_kinds (kind, lane, trigger, reconciler, source, module_key, 
   ('ops.support_visit_lapse', 'maintenance', 'I', 'worker.reconcile_support_visit_lapse()'::regprocedure, null, null, 30, 5, '{60,300,900}', null),
   ('ops.work_rollup', 'maintenance', 'P', null, null, null, 120, 3, '{300,1800}', null),
   ('ref.indices_fetch', 'external', 'P', null, 'bcb', null, 120, 3, '{600,3600}', null),
+  ('work.closing', 'core', 'E', 'worker.reconcile_closings()'::regprocedure, null, null, 30, 5, '{10,60,300}', null),
+  ('work.end_access', 'core', 'I', 'worker.reconcile_end_access()'::regprocedure, null, null, 30, 5, '{60,300,900}', null),
   ('work.morning_email', 'send', 'P', null, null, null, 600, 3, '{120,300}', null),
-  ('work.night_summary', 'ai-interactive', 'E', 'worker.reconcile_night_summary()'::regprocedure, null, null, 120, 2, '{10}', null)
+  ('work.night_summary', 'ai-interactive', 'E', 'worker.reconcile_night_summary()'::regprocedure, null, null, 120, 2, '{10}', null),
+  ('work.pop_apply', 'core', 'E', 'worker.reconcile_pop_apply()'::regprocedure, null, null, 60, 5, '{30,120,600}', null),
+  ('work.pop_on_case_open', 'core', 'E', 'worker.reconcile_pop_on_case_open()'::regprocedure, null, null, 60, 5, '{30,120,600}', null),
+  ('work.resume_from_conversation', 'core', 'E', 'worker.reconcile_resume_from_conversation()'::regprocedure, null, null, 120, 3, '{30,300}', null),
+  ('work.resume_read', 'ai-background', 'E', 'worker.reconcile_resume_read()'::regprocedure, null, null, 300, 3, '{60,600}', null),
+  ('work.task_from_conversation', 'ai-interactive', 'E', 'worker.reconcile_task_from_conversation()'::regprocedure, null, null, 120, 2, '{10}', null),
+  ('work.weekly_digest', 'send', 'P', null, null, null, 600, 3, '{120,300}', null)
 on conflict (kind) do update set lane = excluded.lane, trigger = excluded.trigger, reconciler = excluded.reconciler,
   source = excluded.source, module_key = excluded.module_key,
   lease_seconds = excluded.lease_seconds, max_attempts = excluded.max_attempts,
@@ -146,5 +154,6 @@ insert into ops.schedules (kind, cadence) values
   ('ops.retention', interval '1 day'),
   ('ops.work_rollup', interval '1 hour'),
   ('ref.indices_fetch', interval '1 day'),
-  ('work.morning_email', interval '15 minutes')
+  ('work.morning_email', interval '15 minutes'),
+  ('work.weekly_digest', interval '15 minutes')
 on conflict (kind) do update set cadence = excluded.cadence;

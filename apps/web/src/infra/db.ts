@@ -50,6 +50,10 @@ export interface Viewer {
   books: "none" | "costs" | "view" | "operate" | "configure" | null;
   /** Whether the firm opened its books (F10). */
   books_open: boolean | null;
+  /** Whether the person reads the firm's numbers (F11, TR-051): the menu offers "Números" only then. */
+  numbers: boolean | null;
+  /** Whether the person reads the control of the cases and the goals (F11, TR-054): "Controladoria" only then. */
+  control: boolean | null;
 }
 
 /** A failure the screens say in words by its code; never a message that could carry data. */

@@ -234,7 +234,13 @@ export default async function CascaLayout({ children, gaveta }: { children: Reac
     >
       <Shell
         brand={<Logo />}
-        menu={<Menu books={readsBooks(viewer?.books)} />}
+        menu={
+          <Menu
+            books={readsBooks(viewer?.books)}
+            numbers={viewer?.numbers === true}
+            control={viewer?.control === true}
+          />
+        }
         menuFoot={
           read?.frame.planName ? <PlanIndicator name={read.frame.planName} source={read.frame.planSource} /> : null
         }

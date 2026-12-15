@@ -3,7 +3,8 @@
 -- cancelled stays cancelled), issued on the firm's paper by docs.papers_issue; and a paper that waited for a fact the
 -- record lacked is tried again once the record has it (private.paper_ready); and an issued paper goes to be signed
 -- where the firm lets OneJur send alone; once every claimant signed, the lawsuit is planned (lawsuits.plan). Nothing
--- for a closed case. Returns how many papers it moved.
+-- for a closed case. With a paper signed and every essential document accepted, the case's closing is asked at once
+-- (work.closing, TR-056), so the goals count it now and not at the hourly net. Returns how many papers it moved.
 create or replace function worker.case_advance(p_case uuid) returns int
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -72,6 +73,11 @@ begin
   end loop;
   -- The account changed since a piece of OneJur's left something to complete: written again, once per change (IA-042).
   perform private.piece_redo(c.id);
+  -- A paper signed and the essential documents accepted, the closing not kept yet: computed now (TR-056).
+  if exists (select 1 from docs.signature_envelopes e where e.case_id = c.id and e.state = 'signed')
+     and not exists (select 1 from cases.closings k where k.case_id = c.id and k.closed_at is not null) then
+    perform private.enqueue('work.closing', c.id::text, c.org_id);
+  end if;
   if v_count > 0 then
     perform private.enqueue('cases.state', c.id::text, c.org_id);
   end if;

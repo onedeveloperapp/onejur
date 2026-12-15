@@ -119,6 +119,19 @@ export interface AgendaMeeting {
   people: string[];
 }
 
+/** A task of a person with a day (TR-040, F11): its owner's, open or done; never OneJur's own work. */
+export interface AgendaTask {
+  id: string;
+  title: string;
+  day: string;
+  done: boolean;
+  caseId: string | null;
+  caseNumber: number | null;
+  isTest: boolean;
+  changedAt: string | null;
+  people: string[];
+}
+
 /** A day of a court's calendar with no deadline: closed, or with the terms suspended. */
 export interface CourtDay {
   court: string;
@@ -146,6 +159,8 @@ export interface AgendaItems {
   /** The calendars only the screen draws; the morning's e-mail and the calendar link never do. */
   publications: AgendaPublication[];
   meetings: AgendaMeeting[];
+  /** The people's tasks with a day (F11): only the screen draws them. */
+  tasks: AgendaTask[];
   courtDays: CourtDay[];
   courtPlaces: CourtPlace[];
 }
@@ -294,6 +309,7 @@ export function readAgendaItems(raw: unknown): AgendaItems {
     sessions,
     publications: readPublications(answer.publications),
     meetings: readMeetings(answer.meetings),
+    tasks: readTasks(answer.tasks),
     courtDays: readCourtDays(answer.court_days),
     courtPlaces: readCourtPlaces(answer.court_places),
   };
@@ -342,6 +358,27 @@ function readMeetings(raw: unknown): AgendaMeeting[] {
         timeZone: "America/Sao_Paulo",
         contact: text(row.contact) ?? "",
         conversationId: text(row.conversation_id),
+        caseId: text(row.case_id),
+        caseNumber: numberOf(row.case_number),
+        isTest: row.is_test === true,
+        changedAt: text(row.changed_at),
+        people: ids(row.people),
+      },
+    ];
+  });
+}
+
+function readTasks(raw: unknown): AgendaTask[] {
+  return list(raw).flatMap((row): AgendaTask[] => {
+    const id = text(row.id);
+    const day = dayOf(row.day);
+    if (!id || !day) return [];
+    return [
+      {
+        id,
+        title: text(row.title) ?? "",
+        day,
+        done: row.done === true,
         caseId: text(row.case_id),
         caseNumber: numberOf(row.case_number),
         isTest: row.is_test === true,

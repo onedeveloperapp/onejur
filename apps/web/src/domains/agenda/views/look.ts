@@ -45,6 +45,12 @@ export const CALENDAR_LOOK: Record<AgendaCalendar, { dot: string; mark: string; 
     block: "border-[hsl(var(--accent-1))] bg-[hsl(var(--accent-1)/0.12)] hover:bg-[hsl(var(--accent-1)/0.2)]",
     band: "",
   },
+  tarefas: {
+    dot: "bg-text-secondary-dark",
+    mark: "border-text-secondary-dark",
+    block: "border-text-secondary-dark bg-grey-25 hover:bg-grey-50",
+    band: "",
+  },
   recesso: {
     dot: "bg-grey-300",
     mark: "border-grey-300",
@@ -69,6 +75,7 @@ export function itemTitle(item: CalendarItem, w: Word): string {
   if (source.kind === "meeting") {
     return source.meeting.contact ? w("cal.meeting_with", { name: source.meeting.contact }) : w("cal.meeting");
   }
+  if (source.kind === "task") return source.task.title || w("cal.task");
   const entry = source.entry;
   if (entry.kind === "fatal") {
     return w(item.overdue ? "cal.fatal_late" : "cal.fatal", { title: entry.deadline.title || w("cal.deadline") });
@@ -86,6 +93,7 @@ export function itemTitle(item: CalendarItem, w: Word): string {
 export function itemNotes(item: CalendarItem, w: Word): string[] {
   const source = item.source;
   if (source.kind === "publication") return [w(`cal.asks.${source.asks}`)];
+  if (source.kind === "task") return [w(source.task.done ? "cal.task_done" : "cal.task_open")];
   if (source.kind === "meeting") {
     const m = source.meeting;
     return [
@@ -129,15 +137,17 @@ export function itemCaseLine(item: CalendarItem, w: Word): string {
       ? source.publication.caseNumber
       : source.kind === "meeting"
         ? source.meeting.caseNumber
-        : source.entry.kind === "hearing"
-          ? source.entry.hearing.caseNumber
-          : source.entry.kind === "fatal" || source.entry.kind === "internal"
-            ? source.entry.deadline.caseNumber
-            : source.entry.session.caseNumber;
+        : source.kind === "task"
+          ? source.task.caseNumber
+          : source.entry.kind === "hearing"
+            ? source.entry.hearing.caseNumber
+            : source.entry.kind === "fatal" || source.entry.kind === "internal"
+              ? source.entry.deadline.caseNumber
+              : source.entry.session.caseNumber;
   const cnj =
     source.kind === "publication"
       ? source.publication.cnj
-      : source.kind === "meeting"
+      : source.kind === "meeting" || source.kind === "task"
         ? ""
         : source.entry.kind === "hearing"
           ? source.entry.hearing.cnj

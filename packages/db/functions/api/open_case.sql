@@ -67,6 +67,8 @@ begin
   perform private.record_audit('cases.case_opened', v_firm, 'case', v_case::text,
     jsonb_build_object('number', v_number, 'origin', 'hand'));
   perform private.enqueue('cases.state', v_case::text, v_firm);
+  -- The firm's POP of a case opened and the firm's work of the area's script, by OneJur (F11, TR-035, TR-036).
+  perform private.enqueue('work.pop_on_case_open', v_case::text, v_firm);
   return jsonb_build_object('case', v_case, 'number', v_number);
 end
 $$;

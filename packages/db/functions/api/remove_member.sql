@@ -30,6 +30,8 @@ begin
     jsonb_build_object('user', target.user_id, 'role', target.role, 'function', target.firm_function));
   perform private.team_notify(firm, 'identidade.bell.member_removed', 'member_removed:' || target.id::text,
     array[auth.uid(), target.user_id]);
+  -- The Time keeps the person, their access ended today as an account taken out of the firm (F11, TR-059).
+  perform private.team_left(firm, target.user_id, 'account_removed');
   delete from core.memberships where id = target.id;
 end
 $$;

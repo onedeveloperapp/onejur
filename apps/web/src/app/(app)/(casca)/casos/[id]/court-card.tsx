@@ -21,6 +21,7 @@ import type { Claims } from "../../../../../infra/db.ts";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { DeadlineItem, deadlineActsWords } from "../../prazos/deadline-item.tsx";
+import { popProposalsFor } from "../../tarefas/proposals.tsx";
 import { PublicationItem, publicationActsWords } from "../../publicacoes/publication-item.tsx";
 import { DeadlineForm, type DeadlineFormWords } from "./deadline-form.tsx";
 import { AskHistory, CourseActs, DecidePath, FactActs, ReopenCase, type FactWords } from "./fact-acts.tsx";
@@ -800,6 +801,11 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
   if (court === null) return null;
   const writes = court.can_triage;
   const nothing = court.publications.length === 0 && court.deadlines.length === 0 && court.hearings.length === 0;
+  // The POP OneJur proposes on each confirmed deadline still ahead (F11, TR-034).
+  const proposals = await popProposalsFor(
+    claims,
+    court.deadlines.filter((d) => d.status === "open").map((d) => d.id),
+  );
   const lawsuitOptions = court.lawsuits.map((l) => ({ id: l.id, label: `${l.court} · ${cnjOf(l.cnj)}` }));
   const planned = court.filing.filter((f) => f.status === "planned");
   const inCourt = court.filing.filter((f) => f.status !== "planned");
@@ -877,6 +883,7 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
                   canWrite={writes}
                   showCase={false}
                   words={deadlineActsWords()}
+                  proposal={proposals[d.id]}
                 />
               ))}
             </ul>

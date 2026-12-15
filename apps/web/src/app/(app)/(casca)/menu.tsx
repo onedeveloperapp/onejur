@@ -1,18 +1,21 @@
 // The menu of the logged area (docs/PLANO.md 4.6). An item enters with its page: a link to a page that does not exist
 // yet would be a dead end. F1 and the domains after it add theirs (Hoje, Casos, Atendimento, Prazos e audiências,
 // Agenda, Configurações, as the approved canvas draws them). The drawer of what waits opens over a page at /espera,
-// and the mark stays on the page under it. "Financeiro" only to who reads the firm's books (FI-002), as the viewer
-// says their level on every request.
+// and the mark stays on the page under it. "Financeiro" only to who reads the firm's books (FI-002), "Números" and
+// "Controladoria" only to who reads them (F11, TR-051, TR-054), as the viewer says on every request.
 import {
   AddressBookIcon,
   BooksIcon,
   BriefcaseIcon,
   CalendarBlankIcon,
+  ChartBarIcon,
   ChatsCircleIcon,
   ClockIcon,
   CurrencyCircleDollarIcon,
   GearIcon,
   HouseIcon,
+  KanbanIcon,
+  ListChecksIcon,
   NewspaperIcon,
   StackIcon,
   UsersThreeIcon,
@@ -22,7 +25,15 @@ import { say } from "../../../ui/words.ts";
 
 const OVER = ["/espera"] as const;
 
-export function Menu({ books = false }: { books?: boolean }) {
+export function Menu({
+  books = false,
+  numbers = false,
+  control = false,
+}: {
+  books?: boolean;
+  numbers?: boolean;
+  control?: boolean;
+}) {
   return (
     <>
       <li>
@@ -56,6 +67,12 @@ export function Menu({ books = false }: { books?: boolean }) {
         </NavLink>
       </li>
       <li>
+        <NavLink href="/tarefas" over={OVER}>
+          <ListChecksIcon size={20} aria-hidden />
+          {say("frame.menu.tarefas")}
+        </NavLink>
+      </li>
+      <li>
         <NavLink href="/protocolo" over={OVER}>
           <StackIcon size={20} aria-hidden />
           {say("frame.menu.protocolo")}
@@ -84,6 +101,22 @@ export function Menu({ books = false }: { books?: boolean }) {
           <NavLink href="/financeiro" over={OVER}>
             <CurrencyCircleDollarIcon size={20} aria-hidden />
             {say("frame.menu.financeiro")}
+          </NavLink>
+        </li>
+      ) : null}
+      {numbers ? (
+        <li>
+          <NavLink href="/numeros" over={OVER}>
+            <ChartBarIcon size={20} aria-hidden />
+            {say("frame.menu.numeros")}
+          </NavLink>
+        </li>
+      ) : null}
+      {control ? (
+        <li>
+          <NavLink href="/controladoria" over={OVER}>
+            <KanbanIcon size={20} aria-hidden />
+            {say("frame.menu.controladoria")}
           </NavLink>
         </li>
       ) : null}

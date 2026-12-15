@@ -1,7 +1,8 @@
 -- A media received kept among the firm's files (parity AT-012, AT-034): the message points at it and the file is
 -- measured; when OneJur had asked a document in the conversation and the case still owes it, the file joins the case as
 -- that document, sent by the client, and is checked as one sent by the link; OneJur then says back what came and asks
--- the next one (msg.paper_ask). Returns whether it joined a case.
+-- the next one (msg.paper_ask). A PDF or Word document of a person who applied to an open vacancy in the conversation
+-- becomes their résumé (TR-072, private.candidate_resume_from_conversation). Returns whether it joined a case.
 create or replace function worker.media_stored(p_message uuid, p_file uuid) returns boolean
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -19,6 +20,7 @@ begin
   update docs.files set finished_at = coalesce(finished_at, now()) where id = p_file and org_id = m.org_id;
   perform private.enqueue('docs.file_measure', p_file::text, m.org_id, '{}'::jsonb, now());
   update msg.messages set media_file_id = p_file, media_state = 'stored', updated_at = now() where id = m.id;
+  perform private.candidate_resume_from_conversation(m.org_id, m.id);
   select * into w from msg.conversation_flow x where x.conversation_id = m.conversation_id for update;
   if w.paper_asked is null then
     return false;

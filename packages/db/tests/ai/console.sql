@@ -59,7 +59,7 @@ select is(current_setting('tests.month_a')::jsonb -> 'share', 'null'::jsonb, 'wi
 -- ---------- The console ----------
 
 select is(jsonb_array_length(current_setting('tests.console')::jsonb -> 'providers'), 2, 'each provider''s health');
-select is(jsonb_array_length(current_setting('tests.console')::jsonb -> 'tasks'), 52, 'each task');
+select is(jsonb_array_length(current_setting('tests.console')::jsonb -> 'tasks'), 53, 'each task');
 select is(jsonb_array_length(current_setting('tests.console')::jsonb -> 'decisions'), 25, 'each decision');
 select is(current_setting('tests.console')::jsonb -> 'accuracy', '[]'::jsonb, 'the measure, with nothing decided yet');
 select ok(current_setting('tests.console')::jsonb -> 'prices' ? 'claude-opus-5-5', 'the prices');

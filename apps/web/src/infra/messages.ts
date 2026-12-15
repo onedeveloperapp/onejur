@@ -8,13 +8,16 @@ import atendimento from "../domains/atendimento/messages.pt-BR.json" with { type
 import biblioteca from "../domains/biblioteca/messages.pt-BR.json" with { type: "json" };
 import casos from "../domains/casos/messages.pt-BR.json" with { type: "json" };
 import copias from "../domains/copias/messages.pt-BR.json" with { type: "json" };
+import equipe from "../domains/equipe/messages.pt-BR.json" with { type: "json" };
 import escritorio from "../domains/escritorio/messages.pt-BR.json" with { type: "json" };
 import financeiro from "../domains/financeiro/messages.pt-BR.json" with { type: "json" };
+import gestao from "../domains/gestao/messages.pt-BR.json" with { type: "json" };
 import ia from "../domains/ia/messages.pt-BR.json" with { type: "json" };
 import identidade from "../domains/identidade/messages.pt-BR.json" with { type: "json" };
 import operador from "../domains/operador/messages.pt-BR.json" with { type: "json" };
 import plataforma from "../domains/plataforma/messages.pt-BR.json" with { type: "json" };
 import site from "../domains/site/messages.pt-BR.json" with { type: "json" };
+import tarefas from "../domains/tarefas/messages.pt-BR.json" with { type: "json" };
 import trabalho from "../domains/trabalho/messages.pt-BR.json" with { type: "json" };
 import tribunais from "../domains/tribunais/messages.pt-BR.json" with { type: "json" };
 import { LOCALE, type Locale } from "@onejur/content";
@@ -30,13 +33,16 @@ const BY_LOCALE: Readonly<Record<Locale, Catalogs>> = {
     biblioteca,
     casos,
     copias,
+    equipe,
     escritorio,
     financeiro,
+    gestao,
     ia,
     identidade,
     operador,
     plataforma,
     site,
+    tarefas,
     trabalho,
     tribunais,
   },

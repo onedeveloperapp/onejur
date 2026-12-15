@@ -13,7 +13,9 @@
 -- owes the acceptance of a legal text in force (parity ID-A01; never asked of an operator, nor in a visit);
 -- waiting_late how many of the waiting are past their time (the bell turns red; TR-012); books the level the person
 -- reads the firm's books at (FI-001: none, costs, view, operate, configure; none in a visit) and books_open whether
--- the firm opened them (F10). Later parts add the modules and the tier.
+-- the firm opened them (F10); numbers and control whether the person reads the firm's numbers and the control of its
+-- cases (F11: private.gestao_reads_numbers, private.gestao_reads_control), so the menu offers only what opens. Later
+-- parts add the modules and the tier.
 drop function if exists api.my_viewer();
 create function api.my_viewer()
 returns table (
@@ -33,7 +35,9 @@ returns table (
   terms_due boolean,
   waiting_late int,
   books text,
-  books_open boolean
+  books_open boolean,
+  numbers boolean,
+  control boolean
 )
 language plpgsql volatile
 as $$
@@ -48,19 +52,19 @@ begin
   if uid is null then
     return query select false, 'no_session', null::uuid, null::uuid, null::core.firm_role, null::core.firm_function,
       null::text, null::boolean, null::boolean, null::int, null::uuid, null::timestamptz, null::text, null::boolean,
-      null::int, null::text, null::boolean;
+      null::int, null::text, null::boolean, null::boolean, null::boolean;
     return;
   end if;
   if not private.session_alive() then
     return query select false, 'session_ended', uid, null::uuid, null::core.firm_role, null::core.firm_function,
       level, null::boolean, null::boolean, null::int, visit_id, ends, null::text, null::boolean, null::int,
-      null::text, null::boolean;
+      null::text, null::boolean, null::boolean, null::boolean;
     return;
   end if;
   if level <> 'aal2' then
     return query select false, case when private.has_verified_factor() then 'factor_due' else 'factor_missing' end,
       uid, null::uuid, null::core.firm_role, null::core.firm_function, level, true, null::boolean, null::int,
-      visit_id, ends, null::text, null::boolean, null::int, null::text, null::boolean;
+      visit_id, ends, null::text, null::boolean, null::int, null::text, null::boolean, null::boolean, null::boolean;
     return;
   end if;
   select ms.org_id, ms.role, ms.firm_function, ms.setup_answered_at,
@@ -72,7 +76,8 @@ begin
   if not found then
     return query select true, 'no_firm', uid, null::uuid, null::core.firm_role, null::core.firm_function, level,
       false, visit_id is null and private.is_operator(), 0, visit_id, ends, null::text,
-      visit_id is null and not private.is_operator() and private.terms_owed(uid), 0, null::text, null::boolean;
+      visit_id is null and not private.is_operator() and private.terms_owed(uid), 0, null::text, null::boolean,
+      false, false;
     return;
   end if;
   perform set_config('app.firm', m.org_id::text, true);
@@ -93,6 +98,8 @@ begin
                          or w.due_at < (date_trunc('day', now() at time zone 'America/Sao_Paulo')
                                         at time zone 'America/Sao_Paulo'))),
     private.finance_level(),
-    private.finance_opened_on(m.org_id) is not null;
+    private.finance_opened_on(m.org_id) is not null,
+    private.gestao_reads_numbers(),
+    private.gestao_reads_control();
 end
 $$;

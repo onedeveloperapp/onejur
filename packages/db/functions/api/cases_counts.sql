@@ -1,9 +1,10 @@
 -- How many of the firm's cases each view of the list holds, by the same rule the list applies (parity CA-081, CA-082:
 -- a count opens a list of the size it says), for a person of the firm at aal2; and the month's numbers against the same
--- days of the month before (in Brasília): the open ones then, the new ones, the filed ones and the ended ones.
+-- days of the month before (in Brasília): the open ones then, the new ones, the filed ones and the ended ones. A cut of
+-- the control (/controladoria, TR-054) narrows every count as it narrows the list (private.gestao_case_cut_ok).
 drop function if exists api.cases_counts(uuid);
 drop function if exists api.cases_counts(uuid, text);
-create or replace function api.cases_counts(p_area uuid, p_type text)
+create or replace function api.cases_counts(p_area uuid, p_type text, p_cut jsonb default null)
 returns table (
   abertos bigint, escritorio bigint, cliente bigint, tribunal bigint, parados bigint, encerrados bigint,
   novos_mes bigint, ajuizados_mes bigint, encerrados_mes bigint,
@@ -23,6 +24,7 @@ as $$
     where m.user_id = auth.uid() and m.org_id = private.firm() and private.aal_ok()
       and (p_area is null or c.area_id = p_area)
       and (nullif(p_type, '') is null or c.case_type = p_type)
+      and (p_cut is null or private.gestao_case_cut_ok(p_cut, c.id, c.is_test, s.step, s.step_since, s.holder))
   )
   select
     count(*) filter (where private.case_view_ok('abertos', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),

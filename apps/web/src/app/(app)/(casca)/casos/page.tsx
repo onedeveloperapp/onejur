@@ -1,7 +1,9 @@
 // The firm's cases (parity CA-017, CA-081, CA-083; docs/PLANO.md 4.6: a table on the server): the views by whom each
 // case is with, each with its count from the same filters as its list, the area (only what the firm has), a search by
 // name, CPF or number, and a page at a time. Each row says with whom the case is, as the case's own top says it.
-// OneJur opens the cases; opening one by hand is the exception, a quiet link beside the title.
+// OneJur opens the cases; opening one by hand is the exception, a quiet link beside the title. A number of the
+// control of the cases (/controladoria, TR-054) opens it with its cut (`?corte=`), said in a chip that takes it away,
+// so the list is of the size the number said; a test case says "Teste" (TR-055).
 import { BriefcaseIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -16,6 +18,7 @@ import {
   type CaseRow,
   type CaseView,
 } from "../../../../domains/casos/index.ts";
+import { cutLabel, cutOf, cutParam, gestaoSay, gestaoWords } from "../../../../domains/gestao/index.ts";
 import { LiveTopics } from "../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../infra/session.ts";
 import { ButtonLink, buttonClass } from "../../../../ui/button.tsx";
@@ -57,7 +60,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 /** The address of the list with one thing changed, the others kept. */
 function hrefOf(
-  current: { view: CaseView; area: string | null; type: string | null; query: string | null; size: number },
+  current: {
+    view: CaseView;
+    area: string | null;
+    type: string | null;
+    query: string | null;
+    size: number;
+    cut: string | null;
+  },
   change: Record<string, string | null>,
 ) {
   const next = new URLSearchParams();
@@ -67,6 +77,7 @@ function hrefOf(
     tipo: current.type,
     busca: current.query ? SEARCH_MARK : null,
     por: current.size === SIZES[0] ? null : String(current.size),
+    corte: current.cut,
     ...change,
   };
   for (const [key, value] of Object.entries(merged)) if (value) next.set(key, value);
@@ -91,14 +102,15 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
   const page = Math.max(1, Number.parseInt(one(params.pagina), 10) || 1);
   const type = one(params.tipo).trim().slice(0, 80) || null;
   const size = SIZES.find((s) => String(s) === one(params.por)) ?? SIZES[0];
-  const current = { view, area, type, query, size };
+  const cut = cutOf(one(params.corte));
+  const current = { view, area, type, query, size, cut: cutParam(cut) };
 
   const header = (
     <PageHeader title={t("cases.title")} hint={t("cases.hint")} aside={<LiveLine words={liveWords()} />} />
   );
   const claims = await currentClaims();
   if (!claims) return null;
-  const read = await readCases(claims, { view, area, type, query, page, size }).catch(() => null);
+  const read = await readCases(claims, { view, area, type, query, page, size, cut }).catch(() => null);
   if (!read || !read.viewer.ok) {
     return (
       <>
@@ -126,7 +138,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
     </span>
   );
 
-  if (firmHasNone && area === null && type === null) {
+  if (firmHasNone && area === null && type === null && cut === null) {
     return (
       <>
         {header}
@@ -182,6 +194,14 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
         </nav>
         {openLink}
       </div>
+      {cut ? (
+        <span className="flex flex-wrap items-center gap-2 text-sm">
+          <Chip tone="primary">{cutLabel(cut, gestaoSay)}</Chip>
+          <Link href={hrefOf(current, { corte: null, pagina: null })} className="text-primary">
+            {gestaoWords("ctl.cut_clear")}
+          </Link>
+        </span>
+      ) : null}
       <form action={searchCasesAction} className="flex flex-wrap items-end gap-3">
         {view === "abertos" ? null : <input type="hidden" name="ver" value={view} />}
         {size === SIZES[0] ? null : <input type="hidden" name="por" value={size} />}
@@ -301,6 +321,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
                         <span className="flex flex-wrap items-center gap-2">
                           <Chip tone={holder.tone}>{holder.word}</Chip>
                           {row.stagnant ? <Chip tone="warning">{t("cases.stagnant")}</Chip> : null}
+                          {row.is_test ? <Chip tone="neutral">{gestaoWords("ctl.test")}</Chip> : null}
                         </span>
                       </td>
                       <td className="text-text-secondary-dark px-3 py-3">{row.responsible ?? ""}</td>

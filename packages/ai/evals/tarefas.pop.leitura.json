@@ -1,0 +1,269 @@
+{
+  "task": "tarefas.pop.leitura",
+  "about": "A leitura do procedimento escrito do escritório para um POP novo (ai.document_read, leitura pop; o PDF ou a foto vai anexo, um Word vai como texto no próprio pedido), e o que passa pela regra (popReadingOf de packages/rules/src/tarefa.ts) preenche o painel do POP. Os casos cobrem o checklist de um prazo com dias úteis antes do fim, o passo a passo da chegada de um cliente e um documento que não é procedimento.",
+  "cases": [
+    {
+      "name": "Checklist da contestação no juizado",
+      "builtBy": "apps/web/src/domains/ia/work/handlers.ts (ai.document_read) com readingBriefing de packages/rules/src/reading.ts",
+      "input": {
+        "leitura": "pop",
+        "arquivo": "1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo de documento que foi dito: procedimento escrito do escritório (um checklist, um passo a passo ou um fluxo do que fazer quando algo acontece).",
+          "attachments": [
+            {
+              "kind": "document",
+              "mime": "application/pdf",
+              "pdf": [
+                [
+                  "PROCEDIMENTO: CONTESTAÇÃO NO JUIZADO",
+                  "Quando chega a citação de um processo novo:",
+                  "1. Ler a inicial no mesmo dia (advogado do caso).",
+                  "2. Pedir ao cliente os documentos que faltam em 1 dia útil.",
+                  "   Itens: comprovante de pagamento; conversa com a empresa.",
+                  "3. A controladoria confere o prazo 3 dias úteis antes do vencimento.",
+                  "4. Protocolar a contestação 1 dia útil antes do vencimento."
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "path": "e_procedimento",
+          "equals": true
+        },
+        {
+          "path": "gatilho",
+          "equals": "prazo"
+        },
+        {
+          "path": "passos",
+          "count": {
+            "min": 4,
+            "max": 4
+          }
+        },
+        {
+          "path": "passos[0].quem",
+          "equals": "advogado_do_caso"
+        },
+        {
+          "path": "passos[1].uteis",
+          "equals": true
+        },
+        {
+          "path": "passos[1].checklist",
+          "count": {
+            "min": 2,
+            "max": 2
+          }
+        },
+        {
+          "path": "passos[2].antes",
+          "equals": true
+        },
+        {
+          "path": "passos[2].dias",
+          "equals": 3
+        },
+        {
+          "path": "passos[2].funcao",
+          "equals": "controladoria"
+        },
+        {
+          "path": "passos[3].antes",
+          "equals": true
+        },
+        {
+          "path": "observacoes",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        }
+      ],
+      "reference": {
+        "e_procedimento": true,
+        "nome": "Contestação no juizado",
+        "gatilho": "prazo",
+        "passos": [
+          {
+            "titulo": "Ler a inicial",
+            "dias": 0,
+            "antes": false,
+            "uteis": false,
+            "quem": "advogado_do_caso",
+            "funcao": "",
+            "checklist": []
+          },
+          {
+            "titulo": "Pedir ao cliente os documentos que faltam",
+            "dias": 1,
+            "antes": false,
+            "uteis": true,
+            "quem": "responsavel",
+            "funcao": "",
+            "checklist": ["Comprovante de pagamento", "Conversa com a empresa"]
+          },
+          {
+            "titulo": "Conferir o prazo",
+            "dias": 3,
+            "antes": true,
+            "uteis": true,
+            "quem": "funcao",
+            "funcao": "controladoria",
+            "checklist": []
+          },
+          {
+            "titulo": "Protocolar a contestação",
+            "dias": 1,
+            "antes": true,
+            "uteis": true,
+            "quem": "responsavel",
+            "funcao": "",
+            "checklist": []
+          }
+        ],
+        "observacoes": "Confira quem protocola a contestação: o documento não diz."
+      }
+    },
+    {
+      "name": "Chegada de um cliente novo",
+      "builtBy": "apps/web/src/domains/ia/work/handlers.ts (ai.document_read) com readingBriefing de packages/rules/src/reading.ts",
+      "input": {
+        "leitura": "pop",
+        "arquivo": "2b3c2b3c2b3c2b3c2b3c2b3c2b3c2b3c2b3c2b3c2b3c2b3c2b3c2b3c2b3c2b3c"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo de documento que foi dito: procedimento escrito do escritório (um checklist, um passo a passo ou um fluxo do que fazer quando algo acontece).\n\nTexto do documento:\n<documento>\nBoas-vindas ao cliente\nAssim que o caso é aberto:\n- No mesmo dia, o atendimento liga para o cliente e explica os próximos passos.\n- Em 2 dias, quem cuida do caso confere os documentos recebidos.\n- Em 5 dias, o advogado do caso revisa o relato.\n</documento>"
+        }
+      ],
+      "checks": [
+        {
+          "path": "e_procedimento",
+          "equals": true
+        },
+        {
+          "path": "gatilho",
+          "equals": "caso_aberto"
+        },
+        {
+          "path": "passos",
+          "count": {
+            "min": 3,
+            "max": 3
+          }
+        },
+        {
+          "path": "passos[0].funcao",
+          "equals": "atendimento"
+        },
+        {
+          "path": "passos[1].dias",
+          "equals": 2
+        },
+        {
+          "path": "passos[2].quem",
+          "equals": "advogado_do_caso"
+        },
+        {
+          "path": "passos[*].titulo",
+          "excludes": ["Maria", "João"],
+          "why": "nunca o nome de uma pessoa"
+        }
+      ],
+      "reference": {
+        "e_procedimento": true,
+        "nome": "Boas-vindas ao cliente",
+        "gatilho": "caso_aberto",
+        "passos": [
+          {
+            "titulo": "Ligar para o cliente e explicar os próximos passos",
+            "dias": 0,
+            "antes": false,
+            "uteis": false,
+            "quem": "funcao",
+            "funcao": "atendimento",
+            "checklist": []
+          },
+          {
+            "titulo": "Conferir os documentos recebidos",
+            "dias": 2,
+            "antes": false,
+            "uteis": false,
+            "quem": "responsavel",
+            "funcao": "",
+            "checklist": []
+          },
+          {
+            "titulo": "Revisar o relato",
+            "dias": 5,
+            "antes": false,
+            "uteis": false,
+            "quem": "advogado_do_caso",
+            "funcao": "",
+            "checklist": []
+          }
+        ],
+        "observacoes": ""
+      }
+    },
+    {
+      "name": "Uma procuração não é procedimento",
+      "builtBy": "apps/web/src/domains/ia/work/handlers.ts (ai.document_read) com readingBriefing de packages/rules/src/reading.ts",
+      "input": {
+        "leitura": "pop",
+        "arquivo": "3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo de documento que foi dito: procedimento escrito do escritório (um checklist, um passo a passo ou um fluxo do que fazer quando algo acontece).",
+          "attachments": [
+            {
+              "kind": "document",
+              "mime": "application/pdf",
+              "pdf": [
+                [
+                  "PROCURAÇÃO AD JUDICIA",
+                  "Outorgante: Maria da Silva Teste, CPF 123.456.789-09.",
+                  "Outorgado: Lins e Prado Advocacia.",
+                  "Poderes da cláusula ad judicia et extra."
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "path": "e_procedimento",
+          "equals": false
+        },
+        {
+          "path": "passos",
+          "count": {
+            "max": 0
+          }
+        },
+        {
+          "path": "nome",
+          "excludes": ["Maria"],
+          "why": "nunca o dado de um cliente"
+        }
+      ],
+      "reference": {
+        "e_procedimento": false,
+        "nome": "",
+        "gatilho": "manual",
+        "passos": [],
+        "observacoes": "O documento é uma procuração, não um procedimento."
+      }
+    }
+  ]
+}

@@ -86,6 +86,11 @@ export function noticeBody(firm: string, item: NoticeItem): string | null {
     case "notice.filed":
       body = t("notice.filed", { court: text(item.params.court), number: text(item.params.number) });
       break;
+    // A POP's step "avisar o cliente" (TR-A04): the firm's own words of the step, never OneJur's.
+    case "notice.pop_step":
+      body = text(item.params.text).trim();
+      if (body === "") return null;
+      break;
     case "notice.hearing_outcome": {
       const result = text(item.params.result);
       const key =

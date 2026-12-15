@@ -34,7 +34,7 @@ import { HearingListView } from "./hearing-list.tsx";
 export const metadata = { title: t("page.title") };
 
 /** The topics the Agenda follows: what each of its calendars and its list reads. */
-const TOPICS = ["prazos", "audiencias", "publicacoes", "reunioes"] as const;
+const TOPICS = ["prazos", "audiencias", "publicacoes", "reunioes", "tarefas"] as const;
 
 function Morning({ me, now }: { me: AgendaMe; now: Date }) {
   return (

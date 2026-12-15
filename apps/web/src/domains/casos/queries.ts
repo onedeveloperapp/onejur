@@ -54,6 +54,8 @@ export interface CaseRow {
   stagnant: boolean;
   responsible: string | null;
   opened_at: string;
+  /** A test case says "Teste" wherever it is listed (TR-055). */
+  is_test: boolean;
   total: string;
 }
 
@@ -169,6 +171,8 @@ export interface CaseListQuery {
   query: string | null;
   page: number;
   size: number;
+  /** A cut of the control of the cases (/controladoria, TR-054): the list keeps only its cases, as its number counts. */
+  cut?: Record<string, string | boolean> | null;
 }
 
 export async function readCases(
@@ -180,8 +184,10 @@ export async function readCases(
     (tx) =>
       [
         tx<CaseRow[]>`
-          select * from api.cases_list(${q.view}, ${q.area}::uuid, ${q.type}, ${q.query}, ${q.page}, ${q.size})`,
-        tx<Record<string, string>[]>`select * from api.cases_counts(${q.area}::uuid, ${q.type})`,
+          select * from api.cases_list(${q.view}, ${q.area}::uuid, ${q.type}, ${q.query}, ${q.page}, ${q.size},
+            ${q.cut ? tx.json(q.cut) : null}::jsonb)`,
+        tx<Record<string, string>[]>`
+          select * from api.cases_counts(${q.area}::uuid, ${q.type}, ${q.cut ? tx.json(q.cut) : null}::jsonb)`,
         tx<CaseChoice[]>`select * from api.case_choices()`,
         tx<CaseType[]>`select * from api.case_types(${q.area}::uuid)`,
       ] as const,

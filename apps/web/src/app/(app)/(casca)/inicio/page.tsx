@@ -49,6 +49,7 @@ import { ago, say } from "../../../../ui/words.ts";
 import { WaitingBody, WaitingSkeleton } from "../espera/waiting-body.tsx";
 import { NightAsk } from "./night-ask.tsx";
 import { READY_KINDS, ReadyCard } from "./ready-card.tsx";
+import { TasksToday } from "./tasks-today.tsx";
 
 export const metadata = { title: say("frame.menu.inicio") };
 
@@ -414,6 +415,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
         <Night />
       </Suspense>
       <Suspense fallback={<PartSkeleton />}>
+        <TasksToday />
+      </Suspense>
+      <Suspense fallback={<PartSkeleton />}>
         <Overdue />
       </Suspense>
       <PeriodLinks current={period.key} />
@@ -441,6 +445,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           "conversas",
           "resumo",
           "financeiro",
+          "tarefas",
         ]}
       />
     </>

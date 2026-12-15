@@ -1,8 +1,8 @@
 // OneJur's turn in a conversation (parity AT-019 to AT-022, AT-027), one call of the AI per turn. A person with a case
 // is answered by atendimento.conversa; a new contact is read by atendimento.assunto: a subject of an area the firm has,
 // read with certainty, opens a case from the conversation (when the firm lets OneJur do it alone, the decision
-// open_case_from_chat) and sends the client's link; a greeting is answered in the platform's words; anything else goes
-// to the team. An answer of the AI goes out alone only when the firm's decision reply_client lets it and the rules on
+// open_case_from_chat) and sends the client's link; a greeting is answered in the platform's words; who wants to work at
+// the firm in an open vacancy becomes its candidate (TR-072); anything else goes to the team. An answer of the AI goes out alone only when the firm's decision reply_client lets it and the rules on
 // advertising flag nothing; otherwise it waits for a person to press "Enviar".
 import { formatOab, formatPhoneBr } from "@onejur/fields";
 import { clientNow, type ClientFacts } from "@onejur/rules/cliente-agora";
@@ -69,6 +69,10 @@ export interface TurnTarget {
   person: { id: string; first_name: string } | null;
   cases: TurnCase[];
   areas: TurnArea[];
+  /** The firm's open vacancies (TR-072): who writes about one goes to its selection, never to the funnel. */
+  vacancies?: { id: string; titulo: string }[];
+  /** The candidacy this conversation (or its number) already made on an open vacancy. */
+  candidate?: { id: string; vaga: string } | null;
   open_case_mode: "auto" | "sampled" | "approval" | null;
   messages: { de: "pessoa" | "onejur" | "escritorio"; texto: string }[];
   newest: string | null;
@@ -131,7 +135,7 @@ export function casesForModel(cases: TurnCase[]): Record<string, unknown>[] {
 
 export interface TurnResult {
   seen_until: string | null;
-  path: "new" | "case" | "team" | "referred" | "triage";
+  path: "new" | "case" | "team" | "referred" | "triage" | "vacancy";
   reply: string | null;
   reply_mode: "send" | "draft";
   draft_why?: "approval" | "publicity";
@@ -141,6 +145,60 @@ export interface TurnResult {
   refer?: { colleague_id: string; law_area: string; chosen_by: "city" | "state" | "first"; fallback: string };
   meeting?: Record<string, unknown>;
   area_intake?: IntakeState | null;
+  /** The vacancy the person applies to in the conversation (TR-072), and why a person is called if it closed. */
+  candidate?: { vacancy_id: string; fallback: string };
+}
+
+/** A message the person sent with no words (a file, a picture): the turn reads it as "[document]" and the like. */
+const NO_WORDS = /^\[[a-z]+\]$/u;
+
+/**
+ * Who writes about a vacancy (parity TR-072), with no AI beyond the subject's reading: the vacancy the reading named,
+ * or the only one open, makes the person its candidate and asks the résumé here; with several open and none named,
+ * OneJur asks which, by their titles. A conversation that already applied is never asked again: a file goes to the
+ * card by itself, and words call a person of the firm.
+ */
+export function vacancyTurn(
+  target: Pick<TurnTarget, "vacancies" | "candidate" | "messages">,
+  base: Omit<TurnResult, "path">,
+  named: string,
+): TurnResult {
+  const open = target.vacancies ?? [];
+  const index = /^v(\d+)$/u.exec(named)?.[1];
+  const chosen = index ? open[Number(index) - 1] : open.length === 1 ? open[0] : undefined;
+  if (chosen) {
+    return {
+      ...base,
+      path: "vacancy",
+      reply: t("turn.vacancy", { vacancy: chosen.titulo }),
+      reply_mode: "send",
+      candidate: { vacancy_id: chosen.id, fallback: t("turn.reason_vacancy_closed") },
+    };
+  }
+  return {
+    ...base,
+    path: "new",
+    reply: t("turn.vacancy_which", { vacancies: open.map((v) => v.titulo).join(", ") }),
+    reply_mode: "send",
+  };
+}
+
+/** A later turn of a conversation that applied to a vacancy: words call a person; a file alone waits on the card. */
+export function candidateTurn(
+  target: Pick<TurnTarget, "candidate" | "messages">,
+  base: Omit<TurnResult, "path">,
+): TurnResult {
+  const said =
+    [...target.messages]
+      .reverse()
+      .find((m) => m.de === "pessoa")
+      ?.texto.trim() ?? "";
+  return {
+    ...base,
+    path: "vacancy",
+    call_team:
+      said === "" || NO_WORDS.test(said) ? null : t("turn.reason_candidate", { vacancy: target.candidate?.vaga ?? "" }),
+  };
 }
 
 /**
@@ -334,6 +392,8 @@ export async function decideTurn(
   const intakeArea = intake ? target.areas.find((a) => a.id === intake.area_id) : undefined;
   if (chosen) {
     result = chosen;
+  } else if (!target.person && target.candidate) {
+    result = candidateTurn(target, base);
   } else if (intake && intakeArea) {
     // A triage by an area's script under way (AT-029): the client's reply is its next answer.
     const said = [...target.messages].reverse().find((m) => m.de === "pessoa")?.texto ?? "";
@@ -406,7 +466,12 @@ export async function decideTurn(
     const run = await runForJob(ctx, {
       orgId: target.org_id,
       task: SUBJECT_TASK,
-      input: { escritorio: target.firm, areas: keys, vagas: [], mensagens: target.messages },
+      input: {
+        escritorio: target.firm,
+        areas: keys,
+        vagas: (target.vacancies ?? []).map((vacancy, index) => ({ chave: `v${index + 1}`, titulo: vacancy.titulo })),
+        mensagens: target.messages,
+      },
       subjectType: subject.type,
       subjectId: id,
       requestedBy: null,
@@ -431,6 +496,8 @@ export async function decideTurn(
           : null;
       if (subject === "cumprimento") {
         result = { ...base, path: "new", reply: say.greeting(target.firm, target.attendant) };
+      } else if (subject === "vaga" && (target.vacancies ?? []).length > 0) {
+        result = vacancyTurn(target, base, decided(run.output, "vaga"));
       } else if (subject === "area" && referable && choice) {
         const colleague = choice.colleague;
         result = {

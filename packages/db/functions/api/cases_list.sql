@@ -2,10 +2,13 @@
 -- 4.6: the list is a table on the server): by view (private.case_view_ok, the rule its counts share), by area, by kind
 -- of case, and by a search over the case's number, the lawsuit's number, the name and the CPF of who the case is for;
 -- the newest first. Each row with the state the rule stored, so the list and the case's top say the same, and the
--- number of its lawsuit when it has one. `total` counts every row of the filter.
+-- number of its lawsuit when it has one, and whether it is a test case (TR-055: it says "Teste" wherever it is
+-- listed). A cut of the control (/controladoria, TR-054) narrows the list by the same match its number counts with
+-- (private.gestao_case_cut_ok), so the number opens a list of its size. `total` counts every row of the filter.
 drop function if exists api.cases_list(text, uuid, text, int, int);
 drop function if exists api.cases_list(text, uuid, text, text, int, int);
-create or replace function api.cases_list(p_view text, p_area uuid, p_type text, p_query text, p_page int, p_size int)
+create or replace function api.cases_list(p_view text, p_area uuid, p_type text, p_query text, p_page int, p_size int,
+  p_cut jsonb default null)
 returns table (
   id uuid,
   number int,
@@ -20,6 +23,7 @@ returns table (
   stagnant boolean,
   responsible text,
   opened_at timestamptz,
+  is_test boolean,
   total bigint
 )
 language sql stable security definer set search_path = ''
@@ -41,7 +45,7 @@ as $$
       (select l.cnj from lawsuits.lawsuits l where l.case_id = c.id order by l.created_at limit 1) as lawsuit,
       c.stage, s.holder, s.why,
       coalesce(s.stagnant_after <= now(), false) as stagnant,
-      r.display_name as responsible, c.opened_at
+      r.display_name as responsible, c.opened_at, c.is_test
     from me
     join cases.cases c on c.org_id = me.org_id
     left join cases.case_state s on s.case_id = c.id
@@ -53,6 +57,7 @@ as $$
       and private.case_view_ok(p_view, c.stage, c.origin, c.opened_at, c.stage_since, s.holder, s.stagnant_after,
             case when p_view = 'ajuizados_mes' then
               (select min(l.created_at) from lawsuits.lawsuits l where l.case_id = c.id and l.origin = 'filing') end)
+      and (p_cut is null or private.gestao_case_cut_ok(p_cut, c.id, c.is_test, s.step, s.step_since, s.holder))
       and (q.text is null
            or c.number::text = q.digits
            or (char_length(q.digits) >= 9

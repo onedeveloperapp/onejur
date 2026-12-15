@@ -3022,6 +3022,129 @@ const CALLS: Record<string, Call> = {
   "trabalho.isPortfolioSheet": none("trabalho.isPortfolioSheet", "clientes"),
   "trabalho.portfolioRefusalOf": none("trabalho.portfolioRefusalOf", "daily_limit"),
   "trabalho.portfolioWords": none("trabalho.portfolioWords"),
+  // The tasks and the POPs (F11, part tarefas).
+  "tarefas.readTaskBoard": { kind: "loader", run: (d, who) => fn(d, "tarefas.readTaskBoard")(who, "all", null) },
+  "tarefas.readTaskLoad": { kind: "loader", run: (d, who) => fn(d, "tarefas.readTaskLoad")(who) },
+  "tarefas.readTasksDone": { kind: "loader", run: (d, who) => fn(d, "tarefas.readTasksDone")(who, 0) },
+  "tarefas.readTaskDetail": { kind: "loader", run: (d, who) => fn(d, "tarefas.readTaskDetail")(who, randomUUID()) },
+  "tarefas.readPopsPage": { kind: "loader", run: (d, who) => fn(d, "tarefas.readPopsPage")(who) },
+  "tarefas.readPopProposals": {
+    kind: "loader",
+    run: (d, who) => fn(d, "tarefas.readPopProposals")(who, [randomUUID()]),
+  },
+  "tarefas.readCaseTasks": { kind: "loader", run: (d, who) => fn(d, "tarefas.readCaseTasks")(who, randomUUID()) },
+  "tarefas.readConversationTasks": {
+    kind: "loader",
+    run: (d, who) => fn(d, "tarefas.readConversationTasks")(who, randomUUID()),
+  },
+  "tarefas.readTodayTasks": { kind: "loader", run: (d, who) => fn(d, "tarefas.readTodayTasks")(who) },
+  "tarefas.readTaskProposal": { kind: "loader", run: (d, who) => fn(d, "tarefas.readTaskProposal")(who, randomUUID()) },
+  "tarefas.saveTask": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tarefas.saveTask")({ task: null, fields: { title: "Ligar para a cliente" } })),
+  },
+  "tarefas.moveTask": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tarefas.moveTask")({ task: randomUUID(), column: randomUUID(), before: null })),
+  },
+  "tarefas.markTaskDone": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tarefas.markTaskDone")({ task: randomUUID(), done: true })),
+  },
+  "tarefas.deleteTask": { kind: "action", run: (d) => settle(fn(d, "tarefas.deleteTask")({ task: randomUUID() })) },
+  "tarefas.saveChecklistItem": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(d, "tarefas.saveChecklistItem")({ task: randomUUID(), item: null, text: "Item", done: null, remove: false }),
+      ),
+  },
+  "tarefas.addTaskComment": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tarefas.addTaskComment")({ task: randomUUID(), body: "Feito", mentions: [] })),
+  },
+  "tarefas.saveTaskColumns": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "tarefas.saveTaskColumns",
+        )({
+          columns: [
+            { id: null, name: "A fazer", stage: "todo" },
+            { id: null, name: "Feito", stage: "done" },
+          ],
+        }),
+      ),
+  },
+  "tarefas.savePop": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "tarefas.savePop",
+        )({
+          pop: null,
+          name: "Boas-vindas",
+          trigger: "manual",
+          acts: [],
+          steps: [{ title: "Ligar para o cliente", offset: "D+1u", who: "applier", checklist: [] }],
+          reading: null,
+        }),
+      ),
+  },
+  "tarefas.archivePop": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tarefas.archivePop")({ pop: randomUUID(), reason: "Não usamos mais" })),
+  },
+  "tarefas.applyPop": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tarefas.applyPop")({ pop: randomUUID(), case: null, deadline: null })),
+  },
+  "tarefas.declinePop": { kind: "action", run: (d) => settle(fn(d, "tarefas.declinePop")({ deadline: randomUUID() })) },
+  "tarefas.requestPopReading": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tarefas.requestPopReading")({ file: randomUUID() })),
+  },
+  "tarefas.forgetPopFile": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tarefas.forgetPopFile")({ file: randomUUID() })),
+  },
+  "tarefas.setCaseResponsible": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tarefas.setCaseResponsible")({ case: randomUUID(), person: null })),
+  },
+  "tarefas.proposeTask": {
+    kind: "action",
+    run: (d) => settle(fn(d, "tarefas.proposeTask")({ conversation: randomUUID() })),
+  },
+  "tarefas.boardAddressOf": none("tarefas.boardAddressOf", { ver: "mine", tarefa: "nada" }),
+  "tarefas.boardHref": none(
+    "tarefas.boardHref",
+    { view: "all", person: null, load: false, done: null, task: null },
+    { view: "late" },
+  ),
+  "tarefas.dueState": none("tarefas.dueState", { due_on: "2099-03-02", done_at: null }, "2099-03-03"),
+  "tarefas.isTaskId": none("tarefas.isTaskId", "nada"),
+  "tarefas.taskShortDay": none("tarefas.taskShortDay", "2099-03-02"),
+  "tarefas.proposedSteps": none("tarefas.proposedSteps", {
+    deadline_id: "d",
+    case_id: "c",
+    starts_on: "2099-03-02",
+    ends_on: "2099-03-20",
+    today: "2099-03-01",
+    pop: { id: "p", name: "Réplica", steps: [{ title: "Ler", offset: "D+1u", who: "responsible", checklist: [] }] },
+    owners: [{ owner: null, by_one: false, one_work: null, name: null }],
+    place: { proceedingKind: null, system: null, comarca: null },
+    calendar: { years: [], days: [] },
+  }),
+  "tarefas.tarefasWords": none("tarefas.tarefasWords", "page.title"),
+  "tarefas.tarefasHas": none("tarefas.tarefasHas", "page.title"),
+  "tarefas.tarefasRefusal": none("tarefas.tarefasRefusal", "not_allowed"),
+  "tarefas.tarefasTemplate": none("tarefas.tarefasTemplate", "card.case"),
+  "tarefas.tarefasIslandWords": none("tarefas.tarefasIslandWords", ["panel."]),
   // The books' base (F10; FI-001 to FI-011, FI-077): each read one transaction, each command one.
   "financeiro.readBooksHome": { kind: "loader", run: (d, who) => settle(fn(d, "financeiro.readBooksHome")(who)) },
   "financeiro.readBooksSettings": {
@@ -3592,6 +3715,118 @@ const CALLS: Record<string, Call> = {
   "agenda.agendaRefusal": none("agenda.agendaRefusal", "failed"),
   "agenda.agendaSay": none("agenda.agendaSay", "page.title"),
   "agenda.agendaWords": none("agenda.agendaWords", "page.title"),
+  // The firm's management (F11; parity TR-051, TR-052, TR-054 to TR-056, TR-080): the numbers, the control of the
+  // cases and its cuts, the closing goals and the weekly summary.
+  "gestao.readNumbers": { kind: "loader", run: (d, who) => fn(d, "gestao.readNumbers")(who, { tests: false }) },
+  "gestao.readControl": {
+    kind: "loader",
+    run: (d, who) =>
+      fn(d, "gestao.readControl")(who, { area: null, tests: false, more: null, cuts: { docs: { step: "documents" } } }),
+  },
+  "gestao.readGoals": { kind: "loader", run: (d, who) => fn(d, "gestao.readGoals")(who) },
+  "gestao.readWeeklyDigest": { kind: "loader", run: (d, who) => fn(d, "gestao.readWeeklyDigest")(who) },
+  "gestao.readDigestStopLink": { kind: "loader", run: (d) => fn(d, "gestao.readDigestStopLink")(TOKEN) },
+  "gestao.saveClosingGoal": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "gestao.saveClosingGoal",
+        )({
+          id: null,
+          startsOn: "2099-03-01",
+          endsOn: "2099-03-31",
+          area: null,
+          caseType: null,
+          target: 5,
+        }),
+      ),
+  },
+  "gestao.archiveClosingGoal": {
+    kind: "action",
+    run: (d) => settle(fn(d, "gestao.archiveClosingGoal")({ id: randomUUID(), archive: true, reason: "Trocada" })),
+  },
+  "gestao.setWeeklyDigest": { kind: "action", run: (d) => settle(fn(d, "gestao.setWeeklyDigest")({ on: true })) },
+  "gestao.stopWeeklyDigest": { kind: "action", run: (d) => settle(fn(d, "gestao.stopWeeklyDigest")(TOKEN)) },
+  "gestao.brasiliaToday": none("gestao.brasiliaToday", new Date(0)),
+  "gestao.caseAge": none("gestao.caseAge", "documents", "2099-03-01T12:00:00Z", "2099-03-20", {}),
+  "gestao.casesHref": none("gestao.casesHref", "tribunal", null, { real: true }),
+  "gestao.columnCut": none("gestao.columnCut", "documents", true, "2099-03-01"),
+  "gestao.controlCuts": none("gestao.controlCuts", "2099-03-20", true),
+  "gestao.cutLabel": none("gestao.cutLabel", { real: true }, (key: string) => key),
+  "gestao.cutOf": none("gestao.cutOf", "reais.etapa-documents"),
+  "gestao.cutParam": none("gestao.cutParam", { real: true }),
+  "gestao.limitsOf": none("gestao.limitsOf", { documents: 10 }),
+  "gestao.stockColumns": none("gestao.stockColumns", [], "2099-03-20", {}),
+  "gestao.gestaoDay": none("gestao.gestaoDay", "2099-03-20"),
+  "gestao.gestaoMoney": none("gestao.gestaoMoney", 12345),
+  "gestao.gestaoPercent": none("gestao.gestaoPercent", 0.5),
+  "gestao.firstGoalView": none("gestao.firstGoalView", { "em-vigor": 0, proximas: 1, encerradas: 0, arquivadas: 0 }),
+  "gestao.goalCounts": none("gestao.goalCounts", [], "2099-03-20"),
+  "gestao.closingGoalProgress": none("gestao.closingGoalProgress", { closings: 1, target: 2 }),
+  "gestao.goalsOfView": none("gestao.goalsOfView", [], "em-vigor", "2099-03-20"),
+  "gestao.goalViewOf": none("gestao.goalViewOf", "2099-03-01", "2099-03-31"),
+  "gestao.isGoalView": none("gestao.isGoalView", "em-vigor"),
+  "gestao.wholeMonth": none("gestao.wholeMonth", "2099-03-01", "2099-03-31"),
+  "gestao.claimStats": none("gestao.claimStats", [], false),
+  "gestao.cohorts": none("gestao.cohorts", [], false),
+  "gestao.groupStats": none("gestao.groupStats", [], "court", false),
+  "gestao.isDimension": none("gestao.isDimension", "court"),
+  "gestao.numbersSheet": none("gestao.numbersSheet", [], (key: string) => key, ["Tribunal"]),
+  "gestao.rowsOfGroup": none("gestao.rowsOfGroup", [], "court", "TJGO"),
+  "gestao.statsOf": none("gestao.statsOf", "", [], false),
+  "gestao.winsProjection": none("gestao.winsProjection", [], false, "2099-03-20"),
+  "gestao.withinPeriod": none("gestao.withinPeriod", [], null, null),
+  "gestao.gestaoDigestEmpty": none("gestao.gestaoDigestEmpty", {
+    week: "2099-03-02",
+    weekEnd: "2099-03-08",
+    testsCounted: false,
+    cases: {
+      opened: 0,
+      openedBefore: 0,
+      closings: 0,
+      closingsBefore: 0,
+      filed: 0,
+      filedBefore: 0,
+      ended: 0,
+      endedBefore: 0,
+      going: 0,
+    },
+    outcomes: { won: 0, partial: 0, lost: 0, settlements: 0, final: 0, received: 0, receivedCents: 0 },
+    ahead: { deadlines: 0, hearings: 0 },
+    waiting: { attention: 0, overdue: 0, approvals: 0 },
+    onejur: { month: "2099-03-01", acts: 0, minutes: 0 },
+  }),
+  "gestao.gestaoDigestText": none(
+    "gestao.gestaoDigestText",
+    {
+      week: "2099-03-02",
+      weekEnd: "2099-03-08",
+      testsCounted: false,
+      cases: {
+        opened: 1,
+        openedBefore: 0,
+        closings: 0,
+        closingsBefore: 0,
+        filed: 0,
+        filedBefore: 0,
+        ended: 0,
+        endedBefore: 0,
+        going: 1,
+      },
+      outcomes: { won: 0, partial: 0, lost: 0, settlements: 0, final: 0, received: 0, receivedCents: 0 },
+      ahead: { deadlines: 0, hearings: 0 },
+      waiting: { attention: 0, overdue: 0, approvals: 0 },
+      onejur: { month: "2099-03-01", acts: 0, minutes: 0 },
+    },
+    "Escritório Viagens",
+    (key: string) => key,
+  ),
+  "gestao.gestaoRefusal": none("gestao.gestaoRefusal", "not_allowed"),
+  "gestao.gestaoSay": none("gestao.gestaoSay", "ctl.title"),
+  "gestao.gestaoWords": none("gestao.gestaoWords", "ctl.title"),
+  "gestao.gestaoTemplate": none("gestao.gestaoTemplate", "goals.progress"),
   // The help and the blog as the operator's articles (F8; parity SP-007, SP-008, SP-028, SP-029).
   "site.readHelpCenter": { kind: "loader", run: (d) => fn(d, "site.readHelpCenter")() },
   "site.readBlog": { kind: "loader", run: (d) => fn(d, "site.readBlog")() },
@@ -3721,6 +3956,148 @@ const CALLS: Record<string, Call> = {
   "site.siteHas": none("site.siteHas", "nav.contact"),
   "site.siteRefusal": none("site.siteRefusal", "failed"),
   "site.siteWords": none("site.siteWords", "nav.contact"),
+  // The team's part "pessoas" (F11): the Time, the admission, the bond, the exit and the payroll.
+  "equipe.readTime": { kind: "loader", run: (d, who) => settle(fn(d, "equipe.readTime")(who)) },
+  "equipe.readTeamFrame": { kind: "loader", run: (d, who) => settle(fn(d, "equipe.readTeamFrame")(who)) },
+  "equipe.readPayroll": { kind: "loader", run: (d, who) => settle(fn(d, "equipe.readPayroll")(who, "2099-01-01")) },
+  "equipe.requestAdmissionReading": {
+    kind: "action",
+    run: (d) => settle(fn(d, "equipe.requestAdmissionReading")({ fileId: randomUUID() })),
+  },
+  "equipe.admitPerson": {
+    kind: "action",
+    run: (d) => settle(fn(d, "equipe.admitPerson")({ name: "Viagens Admitida", bond: "empregado" })),
+  },
+  "equipe.savePerson": {
+    kind: "action",
+    run: (d) => settle(fn(d, "equipe.savePerson")({ person: randomUUID(), fields: { bond: "prestador" } })),
+  },
+  "equipe.registerExit": {
+    kind: "action",
+    run: (d) => settle(fn(d, "equipe.registerExit")({ person: randomUUID(), on: "2099-01-10", reason: "Viagens sai" })),
+  },
+  "equipe.requestPayrollReading": {
+    kind: "action",
+    run: (d) => settle(fn(d, "equipe.requestPayrollReading")({ month: "2099-01", fileId: randomUUID() })),
+  },
+  "equipe.savePayrollLine": {
+    kind: "action",
+    run: (d) => settle(fn(d, "equipe.savePayrollLine")({ line: randomUUID(), fields: { net_cents: 100 } })),
+  },
+  "equipe.closePayroll": {
+    kind: "action",
+    run: (d) => settle(fn(d, "equipe.closePayroll")({ month: "2099-01", payOn: "2099-02-05" })),
+  },
+  "equipe.admissionReadingWords": none("equipe.admissionReadingWords"),
+  "equipe.payrollReadingWords": none("equipe.payrollReadingWords", false),
+  "equipe.bondOptions": none("equipe.bondOptions"),
+  "equipe.bondWord": none("equipe.bondWord", "empregado"),
+  "equipe.payWayWord": none("equipe.payWayWord", "estagiario"),
+  "equipe.cpfMiddle": none("equipe.cpfMiddle", "12345678909"),
+  "equipe.cpfWhole": none("equipe.cpfWhole", "12345678909"),
+  "equipe.dayWord": none("equipe.dayWord", "2099-01-10"),
+  "equipe.instantDay": none("equipe.instantDay", new Date()),
+  "equipe.pessoasRefusal": none("equipe.pessoasRefusal", "not_allowed"),
+  "equipe.pessoasRefusals": none("equipe.pessoasRefusals"),
+  "equipe.payrollMoney": none("equipe.payrollMoney", 100),
+  // The team's part "vagas" (F11): the vacancies, the candidates and the vacancy's public page.
+  "equipe.readHiring": { kind: "loader", run: (d, who) => settle(fn(d, "equipe.readHiring")(who, null)) },
+  "equipe.readHiringSeen": { kind: "loader", run: (d, who) => settle(fn(d, "equipe.readHiringSeen")(who)) },
+  "equipe.readCandidate": { kind: "loader", run: (d, who) => settle(fn(d, "equipe.readCandidate")(who, randomUUID())) },
+  "equipe.readVacancyPage": { kind: "loader", run: (d) => settle(fn(d, "equipe.readVacancyPage")(TOKEN)) },
+  "equipe.saveVacancy": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "equipe.saveVacancy",
+        )({
+          id: null,
+          title: "Viagens vaga",
+          bond: null,
+          cost_center_id: null,
+          about: "",
+          criteria: [],
+          interviewers: [],
+        }),
+      ),
+  },
+  "equipe.publishVacancy": { kind: "action", run: (d) => settle(fn(d, "equipe.publishVacancy")({ id: randomUUID() })) },
+  "equipe.closeVacancy": { kind: "action", run: (d) => settle(fn(d, "equipe.closeVacancy")({ id: randomUUID() })) },
+  "equipe.startResumeUpload": {
+    kind: "action",
+    run: (d) => settle(fn(d, "equipe.startResumeUpload")({ name: "Viagens.pdf", mime: "application/pdf", bytes: 10 })),
+  },
+  "equipe.addCandidate": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "equipe.addCandidate",
+        )({ vacancy: randomUUID(), source: "manual", name: "Viagens Candidata", email: "", phone: "", file: null }),
+      ),
+  },
+  "equipe.moveCandidate": {
+    kind: "action",
+    run: (d) => settle(fn(d, "equipe.moveCandidate")({ candidate: randomUUID(), stage: "triagem" })),
+  },
+  "equipe.candidateNotFollowed": {
+    kind: "action",
+    run: (d) => settle(fn(d, "equipe.candidateNotFollowed")({ candidate: randomUUID() })),
+  },
+  "equipe.correctMark": {
+    kind: "action",
+    run: (d) => settle(fn(d, "equipe.correctMark")({ mark: randomUUID(), state: "met", reason: "Viagens corrige" })),
+  },
+  "equipe.commentCandidate": {
+    kind: "action",
+    run: (d) => settle(fn(d, "equipe.commentCandidate")({ candidate: randomUUID(), body: "Viagens comenta" })),
+  },
+  "equipe.leaveTalentBank": {
+    kind: "action",
+    run: (d) => settle(fn(d, "equipe.leaveTalentBank")({ candidate: randomUUID() })),
+  },
+  "equipe.startApplicationUpload": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(d, "equipe.startApplicationUpload")(TOKEN, { name: "Viagens.pdf", mime: "application/pdf", bytes: 10 }),
+      ),
+  },
+  "equipe.applyToVacancy": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(d, "equipe.applyToVacancy")(TOKEN, {
+          name: "Viagens Candidata",
+          email: "viagens@exemplo.test",
+          phone: "62999990001",
+          bank: false,
+          bank_text: "",
+          file: randomUUID(),
+        }),
+      ),
+  },
+  "equipe.addCandidateWords": none("equipe.addCandidateWords"),
+  "equipe.candidateActWords": none("equipe.candidateActWords"),
+  "equipe.candidatesBoardWords": none("equipe.candidatesBoardWords"),
+  "equipe.eventWord": none("equipe.eventWord", { kind: "candidate.read", detail: {}, by: null }),
+  "equipe.factorWords": none("equipe.factorWords"),
+  "equipe.markWord": none("equipe.markWord", "met"),
+  "equipe.readingCodeWord": none("equipe.readingCodeWord", "unreadable"),
+  "equipe.readingWord": none("equipe.readingWord", "read"),
+  "equipe.sourceWord": none("equipe.sourceWord", "site"),
+  "equipe.stageWord": none("equipe.stageWord", "triagem"),
+  "equipe.vacancyBondWord": none("equipe.vacancyBondWord", "associado"),
+  "equipe.vacancyFormWords": none("equipe.vacancyFormWords"),
+  "equipe.vacancyPageWords": none("equipe.vacancyPageWords", "Escritório Viagens"),
+  "equipe.vagasRefusal": none("equipe.vagasRefusal", "not_found"),
+  "equipe.vagasRefusals": none("equipe.vagasRefusals"),
+  // The team's own words, shared by its parts "pessoas" and "vagas".
+  "equipe.t": none("equipe.t", "error.failed"),
+  "equipe.refusal": none("equipe.refusal", "failed"),
 };
 
 function budgetOf(name: string, kind: Exclude<Call["kind"], "none">): number {
