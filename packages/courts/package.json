@@ -18,9 +18,10 @@
     "./providers/escavador": "./src/providers/escavador.ts",
     "./providers/judit": "./src/providers/judit.ts",
     "./xml": "./src/xml.ts",
-    "./compare": "./src/compare.ts"
+    "./compare": "./src/compare.ts",
+    "./sample": "./src/sample.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/contract.test.ts src/filing.test.ts src/proceedings.test.ts src/filing-channel.test.ts"
+    "test": "node --experimental-strip-types --test src/contract.test.ts src/filing.test.ts src/proceedings.test.ts src/filing-channel.test.ts src/sample.test.ts"
   }
 }

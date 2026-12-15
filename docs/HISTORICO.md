@@ -4156,3 +4156,30 @@ OpenWA da plataforma, e o número do OneJur só fala com a equipe dos escritóri
   versão do trabalhador.
 - **O que fica:** um chip para o número do OneJur e o celular do escritório piloto para ler os QRs; a memória do OpenWA
   por sessão, medida no servidor (AT-A14); a API oficial depois do piloto (`docs/temporario.json`).
+
+## D32, a amostra do comparativo dos agregadores (sem migração), 2026-12-15
+
+O dono pediu para resolver as pendências que dependem dele, a D32 depois da Meta. O código do andamento fora de Goiás
+já estava pronto desde F6 (`EscavadorSource`, `JuditSource`, `compareSources`, `ref.settings court_aggregator` em
+`none`, `apps/web/src/infra/course.ts` lendo a chave do trabalhador só em produção). Faltavam três coisas, e só uma é
+do dono:
+
+- **A amostra fora de Goiás deixa de ser pedida ao dono** (`packages/courts/src/sample.ts`,
+  `packages/courts/scripts/sample-from-djen.ts`): o OneJur a monta pelo DJEN público, por tribunal, com as comunicações
+  dos últimos dias, só pelas classes da tabela do CNJ (436, o juizado especial cível; 7, o procedimento comum cível),
+  repartidas pelos sistemas para onde cada tribunal aponta. A de 2026-12-15 tem 64 ações de 11 tribunais (TJGO como
+  referência pelo Projudi, TJSP, TJRJ, TJMG, TJPR, TJRS, TJSC, TJBA, TJPE, TJDFT e TJCE), 3 de juizado e 3 comuns de
+  cada (o TJMG deu 1 de juizado), em eproc, e-SAJ, PJe e Projudi. Os números ficam só em `.cache/d32/amostra.txt`, fora
+  do git; o que se imprime são contagens.
+- **O comparativo lê as chaves pelos nomes do trabalhador**: `compare-sources.ts` lia `ESCAVADOR_API_TOKEN`, e o
+  trabalhador lê `ESCAVADOR_API_KEY`; agora os dois leem `ESCAVADOR_API_KEY` e `JUDIT_API_KEY`, do ambiente ou de
+  `apps/web/.env.local`, pelo nome, sem imprimir valor.
+- **O DataJud não substitui o agregador** (medido em 2026-12-15 com a chave pública do CNJ, só contagens): das 64
+  ações da amostra, todas com comunicação no DJEN na última semana, o DataJud achou 18, nenhuma com movimento dos
+  últimos 10 dias; o último movimento que ele tinha era de 69 a 182 dias antes (mediana por tribunal), e 42 consultas
+  não responderam em 30 segundos. Serve à estatística, nunca ao andamento de uma ação. O que é do tribunal sem
+  intermediário fica como está: o DJEN pelas OAB do escritório (as intimações) e a consulta pública do tribunal onde
+  ela é um serviço (o Projudi do TJGO).
+- **O que fica com o dono:** as chaves de teste da Judit e do Escavador, coladas em `apps/web/.env.local`; depois do
+  comparativo, a escolha e o contrato, com a ciência automática desligada. A escolha entra por uma migração que muda
+  `court_aggregator`, e a chave vai para o `worker.env` de produção em F9.

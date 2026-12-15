@@ -2171,7 +2171,7 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 | O app da plataforma na Meta | 5.1 |
 | O contrato do Serpro | 3.1 |
 | A chave da FlightAware | 9.3 |
-| O agregador de andamento (chaves de teste, amostra fora de GO, contrato) | D32 |
+| O agregador de andamento (chaves de teste e contrato; a amostra fora de GO o OneJur monta pelo DJEN) | D32 |
 | O cabeçalho de uma exportação do Astrea | 3.4 |
 | O teste do posto de protocolo no eproc e no PJe com um advogado | 4.3 |
 | A meta para uma categoria da triagem sair da sombra | D28 |
@@ -2424,7 +2424,7 @@ Só decisões verdadeiras. As 97 dos inventários foram juntadas quando repetiam
 | D29 | Reaproveitar entre escritórios a leitura de um texto público idêntico do DJEN | não, por agora; só dentro do mesmo escritório | F6 |
 | D30 | O escopo da recaptura do mercado | só os tribunais onde litigam escritórios com o módulo (TJGO, TJSP e TJRJ primeiro), 12 meses, cubos no banco (`pax`), o bruto comprimido fora do banco transacional e da cópia. A recaptura roda na produção, a partir de F9, e a previsão chega semanas depois de ir ao ar, mesmo com a D42; se o dono der o balde antes, o trabalhador de desenvolvimento grava o bruto comprimido direto nele, nunca no projeto Free, e F9 monta os cubos na produção por um trabalho de importação declarado, nunca uma cópia do projeto Free | F9, para a recaptura começar com a produção |
 | D31 | O histórico do DJEN de uma carteira importada e o custo da IA nele | sob pedido do advogado, na raia de lote, com teto mensal por escritório e só os últimos 12 meses de cada ação | F6 |
-| D32 | O agregador de andamento | pedir já as chaves de teste (Judit, Escavador) e uma amostra de ações fora de GO; escolher pelo comparativo um que sirva muitos escritórios, com a ciência automática desligada | antes de acompanhar ações fora de GO |
+| D32 | O agregador de andamento | pedir já as chaves de teste (Judit, Escavador); a amostra de ações fora de GO o OneJur monta pelo DJEN público (`packages/courts/scripts/sample-from-djen.ts`, 2026-12-15); escolher pelo comparativo um que sirva muitos escritórios, com a ciência automática desligada | antes de acompanhar ações fora de GO |
 | D33 | A extensão publicada não listada na Chrome Web Store, em nome do OneJur | sim, no lançamento, mantendo a versão mínima | F9 |
 | D34 | O WhatsApp Web (OpenWA) desde o primeiro dia | sim, com o risco aceito registrado e um teto de números por servidor; a API oficial vira o padrão quando o app da Meta existir; os avisos do processo fora da janela de 24 horas são a D55 | F4 |
 | D35 | Transmissões antes do parecer | construir já o registro de autorização (a pergunta do atendente com o texto congelado e a resposta guardada; o mesmo para o aceite dos formulários) e manter o envio desligado até o parecer e o app da Meta | F4 |
