@@ -14,7 +14,7 @@ returns table (
   minor boolean,
   path text,
   received_cents bigint,
-  received_on date,
+  received_on text,
   gross_cents bigint,
   fees_cents bigint,
   costs_cents bigint,
@@ -22,8 +22,8 @@ returns table (
   held jsonb,
   payable_cents bigint,
   status text,
-  due_on date,
-  paid_on date,
+  due_on text,
+  paid_on text,
   paid_by_one boolean,
   hold_decision text,
   minor_order text,
@@ -53,9 +53,9 @@ as $$
         else false
       end
   )
-  select x.id, x.case_id, x.case_number, x.person_name, x.minor, x.path, x.received_cents, x.received_on,
-         x.gross_cents, x.fees_cents, x.costs_cents, x.held_cents, x.held, x.payable_cents, x.status, x.due_on,
-         x.paid_on, x.paid_by_one, x.hold_decision, x.minor_order, x.client_confirmed_at,
+  select x.id, x.case_id, x.case_number, x.person_name, x.minor, x.path, x.received_cents, x.received_on::text,
+         x.gross_cents, x.fees_cents, x.costs_cents, x.held_cents, x.held, x.payable_cents, x.status, x.due_on::text,
+         x.paid_on::text, x.paid_by_one, x.hold_decision, x.minor_order, x.client_confirmed_at,
          pp.id, pp.status, pp.requested_at is not null, d.code,
          count(*) over ()
   from rows x

@@ -8,8 +8,8 @@ returns table (
   id uuid,
   kind text,
   cents bigint,
-  occurred_on date,
-  competence_on date,
+  occurred_on text,
+  competence_on text,
   account_id uuid,
   account_name text,
   account_kind text,
@@ -66,7 +66,7 @@ as $$
            or c.name ilike '%' || q.text || '%'
            or (q.digits is not null and k.number::text = q.digits))
   )
-  select r.id, r.kind, r.cents, r.occurred_on, r.competence_on, r.account_id, r.account_name, r.account_kind,
+  select r.id, r.kind, r.cents, r.occurred_on::text, r.competence_on::text, r.account_id, r.account_name, r.account_kind,
          r.category_name, r.center_name, r.counterparty, r.description, r.case_id, r.case_number, r.transfer_id,
          r.by_one, r.has_file, r.apart, r.in_custody, r.cancelled_reason, r.created_by_name,
          count(*) over ()

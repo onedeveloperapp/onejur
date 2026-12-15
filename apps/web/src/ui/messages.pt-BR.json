@@ -9,6 +9,7 @@
   "live.failing": "Não foi possível conferir desde {time}. O que está na tela é de {time}.",
   "worker_late": "O {brand} está atrasado. O que ele faz sozinho pode demorar um pouco.",
   "info.open": "O que é esta página",
+  "info.open_card": "O que é este cartão",
   "info.close": "Fechar a explicação",
   "day.today": "Hoje",
   "day.tomorrow": "Amanhã",

@@ -11,10 +11,10 @@ returns table (
   file_name text,
   format text,
   status text,
-  starts_on date,
-  ends_on date,
+  starts_on text,
+  ends_on text,
   bank_balance_cents bigint,
-  bank_balance_on date,
+  bank_balance_on text,
   balance_gap_cents bigint,
   lines_new int,
   lines_known int,
@@ -33,8 +33,8 @@ returns table (
 )
 language sql stable security definer set search_path = ''
 as $$
-  select s.id, s.account_id, a.name, s.file_name, s.format, s.status, s.starts_on, s.ends_on, s.bank_balance_cents,
-         s.bank_balance_on, s.balance_gap_cents, s.lines_new, s.lines_known, s.lines_repeated,
+  select s.id, s.account_id, a.name, s.file_name, s.format, s.status, s.starts_on::text, s.ends_on::text, s.bank_balance_cents,
+         s.bank_balance_on::text, s.balance_gap_cents, s.lines_new, s.lines_known, s.lines_repeated,
          coalesce(n.waiting, 0), coalesce(n.working, 0), coalesce(n.by_one, 0),
          s.pdf_state, s.pdf_problem, s.pdf_gap_cents, s.pdf_note, s.imported_at, pi.display_name, s.removed_reason,
          pr.display_name

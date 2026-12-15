@@ -47,7 +47,7 @@ export function CardTitle({
       <div className="flex min-w-0 items-center gap-2.5">
         {icon ? <span className="text-primary flex shrink-0 items-center">{icon}</span> : null}
         <Heading className="text-text-primary text-lg font-bold">{children}</Heading>
-        {hint ? <InfoHint text={hint} openLabel={say("info.open")} closeLabel={say("info.close")} /> : null}
+        {hint ? <InfoHint text={hint} openLabel={say("info.open_card")} closeLabel={say("info.close")} /> : null}
       </div>
       {aside ? <span className="text-text-muted ml-auto shrink-0 text-xs">{aside}</span> : null}
     </div>

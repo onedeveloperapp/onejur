@@ -10,7 +10,7 @@ returns table (
   statement_id uuid,
   account_id uuid,
   account_name text,
-  posted_on date,
+  posted_on text,
   cents bigint,
   memo text,
   state text,
@@ -55,7 +55,7 @@ as $$
     where l.org_id = private.firm() and private.aal_ok() and private.finance_reads()
       and (p_account is null or l.account_id = p_account)
   )
-  select r.id, r.statement_id, r.account_id, r.account_name, r.posted_on, r.cents, r.memo, r.state, r.waits,
+  select r.id, r.statement_id, r.account_id, r.account_name, r.posted_on::text, r.cents, r.memo, r.state, r.waits,
          r.working, r.repeated, r.undone, r.decided_by_one, r.decided_rule, r.decided_by_name, r.decided_at,
          r.entry_id, r.entry_kind, r.category_name, r.counterparty, r.ai_category_id, r.ai_category_name,
          r.ai_counterparty, r.ai_sure, count(*) over ()
