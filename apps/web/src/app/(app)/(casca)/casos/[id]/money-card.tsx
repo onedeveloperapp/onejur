@@ -363,7 +363,7 @@ function ClientMoney({
     <section className="flex flex-col gap-2">
       <h3 className="text-text-primary text-sm font-bold">{t("dinheiro.case.client_money")}</h3>
       {path ? (
-        <p className="text-text-secondary-dark flex flex-wrap items-center gap-2 text-sm">
+        <div className="text-text-secondary-dark flex flex-wrap items-center gap-2 text-sm">
           {t(`dinheiro.path.${path.path}`)}
           <span className="text-text-muted text-xs">
             {t(`dinheiro.case.path_by.${path.chosen_by}`)}
@@ -372,7 +372,7 @@ function ClientMoney({
           {pathAct ? (
             <ActsMenu label={t("dinheiro.case.change_path")} icon={MENU} acts={[pathAct]} words={actsWords()} />
           ) : null}
-        </p>
+        </div>
       ) : null}
       {alvaras.map((a) => (
         <div key={a.fact} className="border-grey-100 flex flex-col gap-2 rounded-md border px-3 py-2">

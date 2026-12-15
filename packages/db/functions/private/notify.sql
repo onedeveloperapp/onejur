@@ -26,6 +26,8 @@ begin
   -- The browser's notice of the line, on the devices where the person allowed it (parity AT-054).
   if v_id is not null then
     perform private.push_due(p_user, p_org, 'n:' || v_id);
+    -- And on the person's own WhatsApp, from OneJur's number, when the line cannot wait (the user, 2026-12-15).
+    perform private.team_whatsapp_due(v_id);
   end if;
   return v_id;
 end

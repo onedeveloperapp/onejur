@@ -121,7 +121,7 @@ export async function MoneySettingsCard({ claims }: { claims: Claims }) {
       </CardTitle>
       <section className="flex flex-col gap-1">
         <h3 className="text-text-primary text-sm font-bold">{t("dinheiro.settings.path")}</h3>
-        <p className="text-text-secondary-dark flex flex-wrap items-center gap-2 text-sm">
+        <div className="text-text-secondary-dark flex flex-wrap items-center gap-2 text-sm">
           {t(`dinheiro.path.${s.path}`)}
           {s.configures ? (
             <ActsMenu
@@ -147,7 +147,7 @@ export async function MoneySettingsCard({ claims }: { claims: Claims }) {
               ]}
             />
           ) : null}
-        </p>
+        </div>
       </section>
       <section className="flex flex-col gap-2">
         <h3 className="text-text-primary text-sm font-bold">{t("dinheiro.settings.terms")}</h3>
