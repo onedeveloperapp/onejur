@@ -390,9 +390,8 @@ if (steps.includes("entrega")) {
       "pagina.js",
       "manifest.json",
     ],
-    {
-      maxBuffer: 1 << 26,
-    },
+    // Four bundles with their maps pass 64 MB since the copies' process joined (F9).
+    { maxBuffer: 1 << 28 },
   );
   if (pack.status !== 0) fail("the worker's package could not be made.");
   await ssh(`runuser -u onejur -- /opt/onejur/receber.sh ${env}`, pack.stdout);
