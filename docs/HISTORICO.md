@@ -4109,3 +4109,12 @@ acrescentarem funções e telas, e os ganchos que cada parte preencheu (`private
   espera o app da Meta e a D18.
 - **A ferramenta:** o `conferir` roda o lint, o prettier e os testes de unidade sobre a árvore inteira quando os arquivos
   mudados não cabem numa linha de comando do Windows (519 arquivos nesta fase).
+- **O passeio** (scratchpad `f10-viva.mjs`, o build de produção contra o projeto de dev, pessoas inventadas): 21 de 21
+  pontos (os livros abertos na própria configuração, o nível de um advogado, uma despesa lançada e cancelada, os
+  honorários que viram conta, o recibo emitido, o extrato que paga uma conta aberta, o alvará dividido e a parte retida
+  sem contrato, os relatórios, o Hoje, o advogado no celular e sem os livros, nenhum erro nas páginas). Ele achou, e
+  ficou corrigido: a configuração dos livros que caía na tela inicial antes da primeira conta (`fin_home.accounts_ever`);
+  as cinco listas que devolviam o dia como `date` e quebravam os lançamentos (o `check:db` agora recusa); 32 eventos do
+  caso sem palavras no histórico (um teste lê cada `record_event` de caso); um menu dentro de um parágrafo, que fazia a
+  hidratação falhar; o "0 no mês" do Hoje sobre os atos que ele listava (`private.record_work` move o resumo do mês); o
+  zero com sinal; a tabela do resultado cortada; o valor em dinheiro partido em duas linhas.

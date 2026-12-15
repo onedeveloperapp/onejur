@@ -757,7 +757,7 @@
   "timeline.kind.case.cost_absorbed": "O escritório assumiu um custo do caso",
   "timeline.kind.case.money_path_set": "Definido como o dinheiro do processo chega ao cliente",
   "timeline.kind.case.alvara_received": "Alvará registrado como recebido",
-  "timeline.kind.case.money_received": "O dinheiro de um alvará entrou na conta do escritório",
+  "timeline.kind.case.money_received": "O dinheiro de um alvará entrou nos livros",
   "timeline.kind.case.money_receipt_undone": "A entrada do dinheiro de um alvará foi desfeita",
   "timeline.kind.case.money_split": "O {brand} dividiu o dinheiro recebido entre honorários, custos e a parte do cliente",
   "timeline.kind.case.money_hold_decided": "Decidido o que fazer com uma parte retida",
