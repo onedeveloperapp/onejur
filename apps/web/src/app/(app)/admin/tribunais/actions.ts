@@ -1,12 +1,14 @@
 "use server";
 
 // The operator's acts on the court screens (parity TB-108, TB-093): the ways OneJur files there with the court's rule
-// read, and a path it learned retired, confirmed in its dialog. admin refuses anyone who is not an operator at aal2.
+// read, and a path it learned retired, confirmed in its dialog; and a court's channel for machines, the MNI (D53).
+// admin refuses anyone who is not an operator at aal2.
 import { revalidatePath } from "next/cache";
 import {
   askXray,
   readXray,
   retireScreenMap,
+  saveMachineChannel,
   saveScreenSystem,
   type XrayCounts,
 } from "../../../../domains/tribunais/index.ts";
@@ -29,6 +31,41 @@ export async function saveScreenAction(key: string, _previous: ScreenState, form
     ruleNote: text(form, "rule_note"),
     ruleReadOn: text(form, "rule_read_on") || null,
     asksContact: form.get("asks_contact") === "on",
+  });
+  if (!done.ok) return { code: done.code, saved: false };
+  revalidatePath("/admin/tribunais");
+  return { code: null, saved: true };
+}
+
+export interface ChannelState {
+  code: string | null;
+  saved: boolean;
+}
+
+/** Saves a court's MNI channel; the codes are read as JSON here, an object of objects, before the database checks it. */
+export async function saveChannelAction(
+  court: string,
+  system: string,
+  _previous: ChannelState,
+  form: FormData,
+): Promise<ChannelState> {
+  let codes: unknown;
+  try {
+    codes = JSON.parse(text(form, "codes") || "{}");
+  } catch {
+    return { code: "codes_invalid", saved: false };
+  }
+  const done = await saveMachineChannel({
+    court,
+    system,
+    endpoint: text(form, "endpoint"),
+    homologationEndpoint: text(form, "homologation"),
+    version: text(form, "version"),
+    enabled: form.get("enabled") === "on",
+    confirmed: form.get("confirmed") === "on",
+    fixedIp: form.get("fixed_ip") === "on",
+    codes,
+    note: text(form, "note"),
   });
   if (!done.ok) return { code: done.code, saved: false };
   revalidatePath("/admin/tribunais");

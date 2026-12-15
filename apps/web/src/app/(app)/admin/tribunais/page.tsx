@@ -3,14 +3,16 @@
 // each state court with its last look, a system its links point to that is not the one configured, its systems and its
 // calendar years (each opening /admin/calendario); and the court screens OneJur files on, with the ways each allows
 // after the court's written rule was read, and the paths OneJur learned there, a learning or trusted one retired with a
-// confirmation.
-import { CheckCircleIcon, MonitorIcon, WarningIcon } from "@phosphor-icons/react/ssr";
+// confirmation; and each court's channel for machines, the MNI (D53), with its addresses, its codes and whether it is
+// open to the firms, with how many gave it a credential.
+import { CheckCircleIcon, MonitorIcon, PlugIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   courtDay,
   readCourtsConsole,
   tribunaisRefusal,
   tribunaisWords as t,
+  type ConsoleChannel,
   type ConsoleCourt,
   type ConsoleScreen,
   type ConsoleScreenMap,
@@ -28,6 +30,7 @@ import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
 import { retireMapAction } from "./actions.ts";
+import { ChannelForm, type ChannelWords } from "./channel-form.tsx";
 import { ScreenForm, type ScreenWords } from "./screen-form.tsx";
 import { LOCALE } from "@onejur/content";
 
@@ -70,6 +73,10 @@ const MAP_TONE: Record<ConsoleScreenMap["status"], Tone> = {
   retired: "neutral",
 };
 const CODES = [
+  "channel_unknown",
+  "channel_needs_endpoint",
+  "codes_invalid",
+  "channel_invalid",
   "not_operator",
   "map_not_found",
   "ways_invalid",
@@ -110,6 +117,27 @@ function screenWords(): ScreenWords {
     ruleReadOn: t("console.rule_read_on"),
     asksContact: t("console.asks_contact"),
     asksContactHint: t("console.asks_contact_hint"),
+    save: t("console.save"),
+    saving: t("console.saving"),
+    saved: t("console.saved"),
+    failed: t("error.failed"),
+    errors: refusals(),
+  };
+}
+
+function channelWords(): ChannelWords {
+  return {
+    endpoint: t("console.channel_endpoint"),
+    homologation: t("console.channel_homologation"),
+    homologationHint: t("console.channel_homologation_hint"),
+    version: t("console.channel_version"),
+    enabled: t("console.channel_enabled"),
+    enabledHint: t("console.channel_enabled_hint"),
+    confirmed: t("console.channel_confirmed_field"),
+    fixedIp: t("console.channel_fixed_ip"),
+    codes: t("console.channel_codes"),
+    codesHint: t("console.channel_codes_hint"),
+    note: t("console.channel_note"),
     save: t("console.save"),
     saving: t("console.saving"),
     saved: t("console.saved"),
@@ -365,6 +393,52 @@ function ScreenCard({ screen }: { screen: ConsoleScreen }) {
   );
 }
 
+function ChannelCard({ channel }: { channel: ConsoleChannel }) {
+  return (
+    <Card>
+      <CardTitle icon={<PlugIcon size={22} aria-hidden />}>
+        {joined(channel.court, systemName(channel.system))}
+      </CardTitle>
+      <span className="flex flex-wrap items-center gap-2">
+        <Chip tone={channel.enabled ? "success" : "neutral"}>
+          {t(channel.enabled ? "console.channel_open" : "console.channel_closed")}
+        </Chip>
+        <Chip tone={channel.confirmed ? "success" : "warning"}>
+          {t(channel.confirmed ? "console.channel_confirmed" : "console.channel_unconfirmed")}
+        </Chip>
+        <span className="text-text-muted text-sm">{t("console.channel_firms", { count: channel.firms })}</span>
+      </span>
+      <ChannelForm
+        court={channel.court}
+        system={channel.system}
+        endpoint={channel.endpoint ?? ""}
+        homologation={channel.homologation_endpoint ?? ""}
+        version={channel.version ?? ""}
+        enabled={channel.enabled}
+        confirmed={channel.confirmed}
+        fixedIp={channel.fixed_ip}
+        codes={JSON.stringify(channel.codes ?? {}, null, 2)}
+        note={channel.note ?? ""}
+        words={channelWords()}
+      />
+    </Card>
+  );
+}
+
+function Channels({ channels }: Pick<CourtsConsole, "channels">) {
+  return (
+    <section className="flex flex-col gap-4">
+      <SectionTitle>{t("console.channels")}</SectionTitle>
+      <p className="text-text-muted -mt-2 text-sm">{t("console.channels_hint")}</p>
+      {channels.length === 0 ? (
+        <p className="text-text-muted text-sm">{t("console.channels_none")}</p>
+      ) : (
+        channels.map((channel) => <ChannelCard key={`${channel.court}-${channel.system}`} channel={channel} />)
+      )}
+    </section>
+  );
+}
+
 function Screens({ screens }: Pick<CourtsConsole, "screens">) {
   return (
     <section className="flex flex-col gap-4">
@@ -391,7 +465,7 @@ export default async function CourtsConsolePage() {
       </>
     );
   }
-  const { watch, capture, course, courts, screens } = read.console;
+  const { watch, capture, course, courts, screens, channels } = read.console;
   return (
     <>
       {header}
@@ -420,6 +494,7 @@ export default async function CourtsConsolePage() {
       </Card>
       <States courts={courts} />
       <Screens screens={screens} />
+      <Channels channels={channels ?? []} />
     </>
   );
 }

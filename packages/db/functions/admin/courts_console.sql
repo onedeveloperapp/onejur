@@ -51,6 +51,16 @@ begin
                                             from ref.screen_maps m where m.system_key = s.key), '[]'::jsonb))
                        order by s.key)
       from ref.screen_systems s), '[]'::jsonb),
+    'channels', coalesce((
+      select jsonb_agg(jsonb_build_object('court', m.court, 'system', m.system, 'endpoint', m.endpoint,
+                                          'homologation_endpoint', m.homologation_endpoint, 'version', m.version,
+                                          'enabled', m.enabled, 'confirmed', m.confirmed, 'fixed_ip', m.fixed_ip,
+                                          'codes', m.codes, 'note', m.note, 'updated_at', m.updated_at,
+                                          'firms', (select count(*) from core.connections c
+                                                    where c.provider = 'mni.' || lower(m.court) and c.owner_id is null
+                                                      and c.status in ('connected', 'error')))
+                       order by m.court, m.system)
+      from ref.machine_channels m where m.channel = 'mni'), '[]'::jsonb),
     'watch', jsonb_build_object(
       'looks_day', (select count(*) from ops.djen_probes p where p.at > now() - interval '1 day'),
       'failed_day', (select count(*) from ops.djen_probes p where p.at > now() - interval '1 day' and not p.ok),

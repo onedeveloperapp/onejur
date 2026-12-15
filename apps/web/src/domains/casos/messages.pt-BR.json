@@ -746,6 +746,7 @@
   "timeline.kind.case.filing_held": "O protocolo parou no resumo do tribunal, esperando o advogado",
   "timeline.kind.case.filing_confirmed": "O advogado confirmou o resumo do tribunal e o protocolo seguiu",
   "timeline.kind.case.filing_unknown": "Não se sabe se o protocolo chegou ao tribunal: confira no sistema do tribunal",
+  "timeline.kind.case.filing_refused": "O tribunal recusou o protocolo pelo canal do tribunal, e nada foi protocolado",
   "timeline.kind.case.lawsuit_filed": "Processo protocolado no tribunal",
   "timeline.kind.case.outcome_read": "O {brand} leu numa publicação o que aconteceu no processo",
   "timeline.kind.case.path_decided": "O advogado escolheu o caminho depois da decisão",

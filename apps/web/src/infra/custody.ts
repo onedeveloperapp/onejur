@@ -2,9 +2,12 @@
 // Custody with its store in SQL, the definer functions worker.custody_* and worker.batch_code_* (grants/core/
 // connections.sql). The app seals, as app_server, with VAULT_KEYS and the court's public keys
 // (COURT_LOGIN_PUBLIC_KEYS), so it never reads a court login back; the worker opens a cloud signature with VAULT_KEYS;
-// only OneJur's browser holds COURT_LOGIN_KEYS and opens a court login. This module alone reads those keys.
+// only OneJur's browser holds COURT_LOGIN_KEYS and opens a court login. The firm's MNI credential (the owner,
+// 2026-12-15, D53) has a door of its own, MniDoor over worker.mni_credential_*, sealed by the app the same way and opened
+// by OneJur's browser alone. This module alone reads those keys.
 import {
   Custody,
+  MniDoor,
   parseCourtKeyring,
   parseKeyring,
   type CourtEnvelope,
@@ -12,6 +15,8 @@ import {
   type CustodySealed,
   type CustodyStore,
   type CustodyUse,
+  type MniOpenAnswer,
+  type MniStore,
   type OwnedPlace,
   type SealedPlace,
   type StoreAnswer,
@@ -148,4 +153,62 @@ export function workerCustody(sql: Sql, browser = false): Custody {
   const run: Run = <T>(work: (tx: TransactionSql) => Promise<T>) =>
     sql.begin((tx) => work(tx)) as unknown as Promise<T>;
   return new Custody(new SqlCustodyStore(run), keys({ vault: !browser, courtPrivate: browser }));
+}
+
+/** The MNI's door of the store, over worker.mni_credential_* (D53). `actor` is who the app seals for. */
+export class SqlMniStore implements MniStore {
+  private readonly run: Run;
+  private readonly actor: string | null;
+
+  constructor(run: Run, actor: string | null = null) {
+    this.run = run;
+    this.actor = actor;
+  }
+
+  async storeMni(input: Parameters<MniStore["storeMni"]>[0]) {
+    const { place, envelope: e } = input;
+    const code = await this.run(async (tx) => {
+      const [row] = await tx<{ code: string }[]>`
+        select worker.mni_credential_store(${place.orgId}, ${place.connectionId}, ${this.actor}, ${e.keyVersion},
+          ${e.iv}, ${e.ciphertext}, ${e.tag}, ${e.ephemeralKey}, ${input.expiresAt},
+          ${tx.json(input.metadata)}::jsonb) as code`;
+      return row?.code ?? "not_found";
+    });
+    return stored(code);
+  }
+
+  async openMni(place: SealedPlace, batchId: string): Promise<MniOpenAnswer> {
+    const answer = await this.run(async (tx) => {
+      const [row] = await tx<{ answer: Record<string, unknown> }[]>`
+        select worker.mni_credential_open(${place.orgId}, ${place.connectionId}, ${batchId}) as answer`;
+      return row?.answer;
+    });
+    if (!answer?.ok) return { ok: false, code: String(answer?.code ?? "not_found") };
+    return { ok: true, useId: String(answer.use_id), envelope: courtOf(answer.envelope as EnvelopeRow) };
+  }
+
+  async finishUse(
+    place: SealedPlace,
+    useId: string,
+    ok: boolean,
+    count: number | null = null,
+    errorCode: string | null = null,
+  ) {
+    await this.run(
+      (tx) =>
+        tx`select worker.custody_finish(${place.orgId}, ${place.connectionId}, ${useId}, ${ok}, ${count}, ${errorCode})`,
+    );
+  }
+}
+
+/** The app's MNI door: seals for `actor`, who manages the firm, with the court's public keys, as app_server. */
+export function serverMni(actor: string): MniDoor {
+  return new MniDoor(new SqlMniStore((work) => asServer(work), actor), keys({ courtPublic: true }));
+}
+
+/** The MNI door of OneJur's browser, over its pool: it opens the firm's credential with COURT_LOGIN_KEYS. */
+export function browserMni(sql: Sql): MniDoor {
+  const run: Run = <T>(work: (tx: TransactionSql) => Promise<T>) =>
+    sql.begin((tx) => work(tx)) as unknown as Promise<T>;
+  return new MniDoor(new SqlMniStore(run), keys({ courtPrivate: true }));
 }

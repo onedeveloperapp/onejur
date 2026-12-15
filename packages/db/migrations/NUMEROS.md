@@ -133,3 +133,8 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0127 | onejur | as contas e os lembretes de cobranca | 2026-12-15 |
 | 0128 | onejur | a leitura da nota fiscal | 2026-12-15 |
 | 0129 | onejur | o whatsapp web pelo openwa | 2026-12-15 |
+| 0130 | onejur | as tarefas e os pops | 2026-12-15 |
+| 0131 | onejur | os numeros a controladoria e as metas | 2026-12-15 |
+| 0132 | onejur | o time e a folha | 2026-12-15 |
+| 0133 | onejur | as vagas e a selecao | 2026-12-15 |
+| 0134 | onejur | o canal do tribunal pelo mni | 2026-12-15 |

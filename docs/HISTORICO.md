@@ -4204,3 +4204,38 @@ por ação pelos modelos e preços em vigor.
 - **O teto mensal** (`djen_history_month_cap`) conta só o que as pessoas pedem; o cartão do processo diz que o OneJur
   lê cada publicação para saber a fase e o que o tribunal decidiu.
 - pgTAP: `lawsuits/djen` (22) e `cases/importacao` (47).
+
+## D53 e TB-A01, o canal do tribunal pelo MNI com a credencial do escritório (0134), 2026-12-15
+
+O dono decidiu a D53 (`docs/decisoes/2026-12-15-credencial-do-mni.md`), com "Também o certificado do escritório": o
+cofre guarda, por uma porta só sua, a credencial que o tribunal concede ao escritório como entidade, ou o e-CNPJ A1 do
+próprio escritório; nunca o login pessoal de um advogado. Uma credencial por tribunal serve todos os advogados do
+escritório: ela diz quem transmite, e cada petição vai assinada pelo seu advogado (a custódia 1).
+
+- **A porta** (`@onejur/connectors/mni`, `MniDoor`): duas espécies, o identificador e a senha do manifestante, ou o PFX
+  e a sua senha (até 12 KB), seladas para a chave pública do navegador do OneJur, como o login de tribunal; o `seal`
+  geral continua recusando as duas. O app lê o PFX antes (`readPfx`, `certificateFacts`) e só aceita um e-CNPJ válido
+  do CNPJ do escritório, nunca o de uma pessoa nem o de uma autoridade.
+- **O banco** (0134): `ref.machine_channels.homologation_endpoint`, a forma `mni` do lote e o uso `filing.mni` em
+  `core.custody_uses`. Funções novas: `api.mni_credential_begin` (quem gerencia o escritório, em aal2, uma conexão do
+  escritório `mni.<tribunal>`), `api.mni_channels`, `worker.mni_credential_store` e `_open`, `worker.mni_batch_start`,
+  `worker.mni_submission_result`, `worker.reconcile_mni_batch` e `admin.machine_channel_save`.
+  `private.filing_way_of` diz `mni` onde o tribunal abriu o canal e o escritório deu a credencial, `api.batch_approve`
+  recusa sem ela (`mni_credential_missing`) e enfileira `filing.mni_batch`, e `api.begin_connection` recusa `mni.*`.
+- **O trabalho** (`filing.mni_batch`, raia do navegador, reserva de 1.800 s, 6 tentativas): abre a credencial para o
+  lote, monta cada ação para o MNI com os códigos do tribunal (`mni-filing.ts`: localidade e órgão julgador por
+  comarca, classe e competência por tipo, assunto e tipo de documento), reserva a submissão, envia (`MniFilingChannel`,
+  com `mniCertificateFetch`, de `@onejur/courts`, onde a credencial é o certificado), guarda o recibo e grava a
+  resposta. `unavailable` devolve a submissão e o lote para outra tentativa com espera crescente, e depois da última o
+  lote para com o motivo; `refused` avisa o advogado no sino e confere o pacote de novo; `unknown` para o lote até um
+  advogado conferir no tribunal. Fora da produção vai ao simulador (sem endereço de homologação, ou com
+  `MNI_SIMULATOR`), e a produção só ao endereço de produção.
+- **As telas**: o cartão "Canal do tribunal" em Conexões, só para um tribunal de canal aberto, onde quem gerencia dá a
+  credencial ou o certificado e a encerra; os "Canais" no console `/admin/tribunais`, com o endereço, a homologação, a
+  versão, o IP fixo e os códigos; o cartão do processo e `/protocolo` dizem que o OneJur protocola pelo canal do
+  tribunal.
+- **Os testes**: pgTAP `lawsuits/mni` (30); `@onejur/connectors` (30); `@onejur/courts` (118, com `mni-certificate`,
+  um servidor TLS de ensaio que pede o certificado cliente de uma empresa inventada); `mni-filing` (5); as costuras.
+- **O que fica com o dono (TB-A01):** pedir ao TJGO o acesso ao MNI 2.2.2 para o escritório como entidade, o ambiente
+  de homologação do Projudi, qual autenticação ele concede, a liberação do IP fixo do servidor e as tabelas de códigos,
+  que o operador grava em `/admin/tribunais`. A caminhada das telas espera o canal de homologação.

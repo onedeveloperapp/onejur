@@ -2826,6 +2826,38 @@ const CALLS: Record<string, Call> = {
         }),
       ),
   },
+  "tribunais.giveMniCredential": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "tribunais.giveMniCredential",
+        )({ court: "TJGO", kind: "password", manifestante: "11222333000181", senha: "senha-de-teste" }),
+      ),
+  },
+  "tribunais.readMniChannels": { kind: "loader", run: (d, who) => settle(fn(d, "tribunais.readMniChannels")(who)) },
+  "tribunais.saveMachineChannel": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "tribunais.saveMachineChannel",
+        )({
+          court: "TJGO",
+          system: "projudi",
+          endpoint: "",
+          homologationEndpoint: "",
+          version: "2.2.2",
+          enabled: false,
+          confirmed: false,
+          fixedIp: false,
+          codes: {},
+          note: "",
+        }),
+      ),
+  },
   "tribunais.endCourtLogin": {
     kind: "action",
     run: (d) => settle(fn(d, "tribunais.endCourtLogin")({ connection: randomUUID() })),

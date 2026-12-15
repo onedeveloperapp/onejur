@@ -33,3 +33,11 @@ grant execute on function
   worker.batch_code_take(uuid, uuid, uuid),
   worker.batch_code_expire(uuid)
 to app_worker;
+-- The firm's MNI credential (the owner, 2026-12-15, D53): who manages the firm starts it and reads the courts whose
+-- channel is open; the server seals it with the browser's public key; only the browser (app_worker) opens it, for a
+-- running batch of the court's channel.
+grant execute on function api.mni_credential_begin(text), api.mni_channels() to authenticated;
+grant execute on function
+  worker.mni_credential_store(uuid, uuid, uuid, integer, text, text, text, text, timestamptz, jsonb)
+to app_server;
+grant execute on function worker.mni_credential_open(uuid, uuid, uuid) to app_worker;

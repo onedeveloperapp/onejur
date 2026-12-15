@@ -77,13 +77,17 @@ function SystemCard({
           <p className="text-text-primary m-0 text-sm">
             {k("queue.way")}: <strong>{k(`queue.way.${s.my_way}`)}</strong>
           </p>
-          <MyWay
-            court={s.court}
-            system={s.system}
-            current={s.my_way === "test_court" ? "hand" : s.my_way}
-            offered={offered}
-            words={w}
-          />
+          {s.my_way === "mni" ? (
+            <p className="text-text-secondary-dark m-0 text-sm">{k("queue.mni_line")}</p>
+          ) : (
+            <MyWay
+              court={s.court}
+              system={s.system}
+              current={s.my_way === "test_court" ? "hand" : s.my_way}
+              offered={offered}
+              words={w}
+            />
+          )}
         </>
       )}
       {!testFirm && s.my_way === "browser" ? (
@@ -110,6 +114,7 @@ function SystemCard({
               </ul>
             </>
           ) : s.my_way === "test_court" ||
+            s.my_way === "mni" ||
             (s.my_way === "browser" && s.login?.status === "connected") ||
             (s.my_way === "extension" && linked) ? (
             <Approve

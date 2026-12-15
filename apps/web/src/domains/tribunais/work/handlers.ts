@@ -44,6 +44,7 @@ export const handlers: Record<string, Handler> = {
   "filing.lookup_djen": lookupHandler,
   "filing.browser_batch": browserOnly,
   "filing.login_check": browserOnly,
+  "filing.mni_batch": browserOnly,
   "lawsuits.djen_capture": captureHandler,
   "lawsuits.publication_read": readHandler,
   "lawsuits.history_publication_read": readHandler,

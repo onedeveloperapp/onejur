@@ -232,7 +232,7 @@ export interface FilingRow {
   history: { state: "asked" | "read" | "failed" | null; read_at: string | null; count: number | null };
   mine: boolean;
   system_key: "projudi" | "eproc" | "pje" | "esaj" | "outro" | null;
-  my_way: "browser" | "extension" | "hand" | "test_court";
+  my_way: "browser" | "extension" | "hand" | "test_court" | "mni";
   screen_ways: ("browser" | "extension")[];
   firm_ways: ("browser" | "extension" | "hand")[];
   amount: {
@@ -321,7 +321,7 @@ export interface QueueSystem {
   name: string | null;
   signed: boolean;
   screen_ways: ("browser" | "extension")[];
-  my_way: "browser" | "extension" | "hand" | "test_court";
+  my_way: "browser" | "extension" | "hand" | "test_court" | "mni";
   chosen: boolean;
   login: {
     connection: string;
@@ -348,7 +348,7 @@ export interface QueueSystem {
 export interface QueueBatch {
   id: string;
   system_key: string;
-  way: "browser" | "extension" | "test_court";
+  way: "browser" | "extension" | "test_court" | "mni";
   status: "approved" | "running" | "waiting" | "done" | "stopped";
   turn: "lawyer" | "court" | "platform" | null;
   stopped_reason: string | null;
@@ -483,6 +483,34 @@ export async function readFilingProfile(claims: Claims): Promise<{ viewer: Viewe
   return { viewer, profile: results[0][0]?.v ?? null };
 }
 
+/** A court whose channel is open to OneJur, and the firm's credential there (D53): never a secret. */
+export interface MniChannel {
+  court: string;
+  system: CourtSystemName;
+  confirmed: boolean;
+  connection: {
+    id: string;
+    status: "connected" | "error" | "expired";
+    kind: "password" | "certificate" | null;
+    holder: string | null;
+    cnpj: string | null;
+    expires_at: string | null;
+    connected_at: string | null;
+    last_used_at: string | null;
+  } | null;
+}
+
+/** The courts whose channel is open, with the firm's credential at each, and whether this person manages it. */
+export async function readMniChannels(
+  claims: Claims,
+): Promise<{ viewer: Viewer; channels: { manages: boolean; channels: MniChannel[] } | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: { manages: boolean; channels: MniChannel[] } | null }[]>`select api.mni_channels() as v`] as const,
+  );
+  return { viewer, channels: results[0][0]?.v ?? null };
+}
+
 export interface TestCourtView {
   found: boolean;
   firm?: string;
@@ -613,10 +641,30 @@ export interface ConsoleScreen {
   maps: ConsoleScreenMap[];
 }
 
+/**
+ * A court's channel for machines, the MNI (D53), as the operator keeps it: its addresses, whether it is open to OneJur
+ * and homologated, the court's codes, and how many firms gave it a credential (a count, never a firm).
+ */
+export interface ConsoleChannel {
+  court: string;
+  system: CourtSystemName;
+  endpoint: string | null;
+  homologation_endpoint: string | null;
+  version: string | null;
+  enabled: boolean;
+  confirmed: boolean;
+  fixed_ip: boolean;
+  codes: Record<string, unknown>;
+  note: string | null;
+  updated_at: string | null;
+  firms: number;
+}
+
 /** The whole console, in counts where it reads the firms (never a firm's content). */
 export interface CourtsConsole {
   courts: ConsoleCourt[];
   screens: ConsoleScreen[];
+  channels: ConsoleChannel[];
   watch: { looks_day: number; failed_day: number; down: boolean };
   capture: {
     registrations: number;

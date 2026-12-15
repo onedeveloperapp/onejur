@@ -5,6 +5,7 @@
 // domains (WhatsApp in F4, signatures in F3, the Google calendar of hearings in F6).
 // The client's signature (parity CA-050) has its own card: the firm's signature account, and where the stand-in stands
 // (SIGNATURES_SIMULATOR, never in production), the stand-in to connect in its place.
+// The court's channel (D53) has its card where a court opened its channel to OneJur: the firm's credential there.
 // The page follows the database (the mark conexoes): a token that expires or fails shows at once.
 import { PlugsConnectedIcon, PlugsIcon, ShieldCheckIcon, SignatureIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
@@ -26,6 +27,7 @@ import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { standIn } from "../../../../../infra/stand-in.ts";
 import { connectSimulatorAction, disconnectAction, endCustodyAction } from "./actions.ts";
 import { CalendarCard } from "./calendar-card.tsx";
+import { MniCard } from "./mni-card.tsx";
 import { WhatsappCard } from "./whatsapp-card.tsx";
 import { LOCALE } from "@onejur/content";
 
@@ -126,7 +128,8 @@ export default async function ConnectionsPage({
       </>
     );
   }
-  const accounts = view.connections.filter((c) => c.custody === null);
+  // The firm's credential for a court's channel (D53) has its own card, by court.
+  const accounts = view.connections.filter((c) => c.custody === null && !/^mni[.]/u.test(c.provider));
   // A custody ended by its own lawyer leaves the list; one the firm or the system ended stays in its lawyer's, with why.
   const custodies = view.connections.filter(
     (c) => c.custody !== null && (c.status !== "disconnected" || (c.mine === true && c.last_error !== null)),
@@ -187,6 +190,7 @@ export default async function ConnectionsPage({
       </Card>
       <WhatsappCard claims={claims} words={words} />
       <CalendarCard claims={claims} said={agenda} />
+      <MniCard claims={claims} acts={words} />
       {view.manages ? (
         <Card>
           <CardTitle icon={<SignatureIcon size={22} aria-hidden />}>{t("connections.signature_card")}</CardTitle>

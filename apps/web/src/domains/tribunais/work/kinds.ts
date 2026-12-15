@@ -150,6 +150,21 @@ export const kinds: readonly KindDeclaration[] = [
     backoffSeconds: [60, 300],
   },
   {
+    // A batch a lawyer approved where the court opened its channel for machines and the firm gave its MNI credential
+    // (the owner, 2026-12-15, D53; parity TB-078): each lawsuit sent by the MNI, never twice. The browser's process
+    // alone takes it, because only it opens the credential, from the server's fixed address. A court that cannot be
+    // reached is tried again with a growing wait (nothing was sent); after the last try the batch stops with why. A
+    // batch longer than the reservation is taken again by the next try, from where it stopped. Enqueued by the
+    // approval (E).
+    kind: "filing.mni_batch",
+    lane: "browser",
+    trigger: "E",
+    reconciler: "worker.reconcile_mni_batch",
+    leaseSeconds: 1800,
+    maxAttempts: 6,
+    backoffSeconds: [300, 900, 1800, 3600],
+  },
+  {
     // A court login the lawyer just gave, checked by OneJur's browser: it signs in and stops where the court asks its
     // code (parity TB-088). Enqueued when the login is sealed (E).
     kind: "filing.login_check",

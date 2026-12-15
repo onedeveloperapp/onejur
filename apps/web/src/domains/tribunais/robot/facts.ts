@@ -110,6 +110,10 @@ const DOCUMENT: Record<string, string> = {
   fee_contract: "Contrato de honorários",
 };
 
+/** A document kind's name as a court's list says it ("Documento" for a kind with none). */
+export const documentNameOf = (kind: string | null | undefined): string =>
+  (kind ? DOCUMENT[kind] : undefined) ?? "Documento";
+
 const digits = (value: string | null | undefined): string => String(value ?? "").replace(/\D/g, "");
 
 /** A value in reais as a Brazilian screen takes it: "1.234,56". */

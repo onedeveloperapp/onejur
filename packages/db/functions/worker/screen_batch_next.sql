@@ -1,6 +1,7 @@
 -- The next lawsuit of a batch its runner files (parity TB-090): the first still reserved, under a new number of its
 -- own; one the lawyer already confirmed at the court's summary goes back to the runner as it was. Null when the batch
--- is not this runner's, has nothing left, or waits for the lawyer's word on a held summary.
+-- is not this runner's, has nothing left, or waits for the lawyer's word on a held summary. The court's channel (MNI)
+-- learns no screen.
 create or replace function worker.screen_batch_next(p_batch uuid, p_claim int) returns jsonb
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -19,7 +20,7 @@ begin
     return null;
   end if;
   if s.confirmed_at is null then
-    v_learning := not exists (select 1 from ref.screen_maps m
+    v_learning := b.way <> 'mni' and not exists (select 1 from ref.screen_maps m
                               where m.system_key = private.screen_key_of(b.system_key) and m.status = 'trusted');
     update filing.submissions set claims = claims + 1, learning = v_learning, updated_at = now()
     where id = s.id returning * into s;

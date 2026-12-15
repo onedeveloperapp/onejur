@@ -9,6 +9,7 @@ import {
   disconnectConnection,
   endCustody,
 } from "../../../../../domains/identidade/index.ts";
+import { giveMniCredential } from "../../../../../domains/tribunais/index.ts";
 import {
   acceptWebRisk,
   beginWebLink,
@@ -77,4 +78,35 @@ export async function cancelWebLinkAction(link: string): Promise<{ code: string 
   if (!done.ok) return { code: done.code };
   revalidatePath("/settings/conexoes");
   return { code: null };
+}
+
+export interface MniState {
+  code: string | null;
+  saved: boolean;
+}
+
+const field = (form: FormData, name: string): string => {
+  const value = form.get(name);
+  return typeof value === "string" ? value : "";
+};
+
+/**
+ * Who manages the firm gives the credential the court granted for its channel (D53): the id and password, or the
+ * firm's e-CNPJ A1 file with its password, read here and sealed at once (domains/tribunais, giveMniCredential).
+ */
+export async function giveMniAction(court: string, _previous: MniState, form: FormData): Promise<MniState> {
+  const kind = field(form, "kind");
+  let given: Record<string, unknown>;
+  if (kind === "certificate") {
+    const file = form.get("pfx");
+    if (!(file instanceof File) || file.size === 0) return { code: "mni_fields", saved: false };
+    if (file.size > 12_000) return { code: "certificate_too_large", saved: false };
+    given = { court, kind, pfx: new Uint8Array(await file.arrayBuffer()), senha: field(form, "senha") };
+  } else {
+    given = { court, kind: "password", manifestante: field(form, "manifestante"), senha: field(form, "senha") };
+  }
+  const done = await giveMniCredential(given);
+  if (!done.ok) return { code: done.code, saved: false };
+  revalidatePath("/settings/conexoes");
+  return { code: null, saved: true };
 }

@@ -8,8 +8,9 @@ each of them. This package seals those tokens, opens them for a piece of work, a
 - **Never a lawyer's own credential.** A password, a PIN, a one-time code or its seed, a certificate or a private key is
   refused by name before anything is sealed (`isCredentialName`, the same rule as `private.is_credential_name` in the
   database), and a test of the catalog refuses a column named for one in any of OneJur's schemas. The two custodies the
-  owner decided (root `CLAUDE.md`, "Safety") are connections of the lawyer with doors of their own: the general read
-  refuses them and the rotation never reseals them.
+  owner decided (root `CLAUDE.md`, "Safety") are connections of the lawyer with doors of their own, and the firm's MNI
+  credential (D53) a connection of the firm with its own: the general read refuses them and the rotation never reseals
+  them.
 - **Sealed in the server** with AES-256-GCM, under a fresh 12-byte nonce, with a key that never enters the database:
   `VAULT_KEYS` in the environment of the app and of the worker.
 - **Bound to its place**: the firm and the connection are the additional authenticated data
@@ -56,6 +57,21 @@ a connection of that lawyer, through `Custody` (`src/custody.ts`) and the doors 
 - **The server seals only for the lawyer it acts for** (`OwnedPlace`): a seal under another person's custody is not
   found.
 
+## The firm's MNI credential
+
+What a court asks for the firm to file through its channel for machines (parity TB-009, TB-A01; the owner, 2026-12-15,
+D53) is kept as a connection of the firm (`mni.<court>`), never of a lawyer, through `MniDoor` (`src/mni.ts`):
+
+- **Two kinds, the court's choice**: the manifestante's identifier and password the court grants the firm as an entity,
+  or the firm's own e-CNPJ A1 (its PFX and the PFX's password, at most 12 KB) as the TLS client certificate. The app
+  reads the PFX first (`readPfx`) and takes it only for the firm's own CNPJ, still valid, never a person's e-CPF nor an
+  authority. Never a lawyer's personal login: a court whose MNI only knows each lawyer's CPF and password stays out.
+- **Given by who manages the firm**, at the second factor, and sealed with the browser's public key, as a court login:
+  the app that takes it never reads it back. Only OneJur's browser process opens it, for a batch a lawyer approved,
+  with the use declared in the same call (`filing.mni`) and what came of it kept (`finish`).
+- One credential per court serves every lawyer of the firm: it says who transmits, and each petition goes signed by
+  its own lawyer (the cloud signature). The general `seal` keeps refusing a password or a certificate.
+
 ## Files
 
 | File             | What it holds                                                                                |
@@ -66,6 +82,7 @@ a connection of that lawyer, through `Custody` (`src/custody.ts`) and the doors 
 | `src/court.ts`   | `parseCourtKeyring`, `generateCourtKeyPair`, `sealForCourt`, `openFromCourt`                 |
 | `src/custody.ts` | `Custody` (the two custodies' doors), `checkUse`, `checkCourtLogin`                          |
 | `src/fake.ts`    | `FakeVaultStore`: the store in memory, with the rules of the database's, custodies too       |
+| `src/mni.ts`     | `MniDoor` (seal, open, finish), `checkMniCredential`, `readPfx`, the `MniStore` interface    |
 
 The stores over the database are `apps/web/src/infra/vault.ts` and `apps/web/src/infra/custody.ts`, the one way to a
 vault or a custody in the app and the worker.
@@ -74,5 +91,6 @@ vault or a custody in the app and the worker.
 
 `npm run test:adapters`: sealing and opening, binding to the place, tampering, the refusal of credential names, the
 keyring, rotation, validity, custodies apart, the record of every read, and the custodies' own rules (the court seal,
-the declared use, the 7 days, the test once, the batch's code once in two minutes, the end of a seal nothing opens). No
-key and no database. The database side is `packages/db/tests/core/conexoes.sql` and `custodias.sql`.
+the declared use, the 7 days, the test once, the batch's code once in two minutes, the end of a seal nothing opens), and
+the MNI door's (each kind's fields, the PFX read with its password, the seal only the browser opens). No key and no
+database. The database side is `packages/db/tests/core/conexoes.sql`, `custodias.sql` and `lawsuits/mni.sql`.

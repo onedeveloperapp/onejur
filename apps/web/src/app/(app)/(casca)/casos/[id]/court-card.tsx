@@ -388,13 +388,15 @@ function WayHere({ f, ready }: { f: FilingRow; ready: boolean }) {
   if (!f.system_key) return null;
   const words = queueWords();
   const testCourt = f.my_way === "test_court";
-  const current = f.my_way === "test_court" ? "hand" : f.my_way;
+  const channel = f.my_way === "mni";
+  const current = f.my_way === "test_court" || f.my_way === "mni" ? "hand" : f.my_way;
   return (
     <div className="flex flex-col gap-2">
       <span className="text-text-primary text-sm">
         {k("queue.way")}: <strong>{k(`queue.way.${f.my_way}`)}</strong>
       </span>
-      {testCourt ? null : (
+      {channel ? <span className="text-text-secondary-dark text-sm">{k("queue.mni_line")}</span> : null}
+      {testCourt || channel ? null : (
         <MyWay
           court={f.court}
           system={f.system_key}

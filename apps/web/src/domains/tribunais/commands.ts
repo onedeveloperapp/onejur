@@ -8,7 +8,8 @@ import { challengeOf, newState, newVerifier } from "@onejur/psc/pkce";
 import { PscError } from "@onejur/psc/types";
 import { action, operatorAction, refusalCode } from "../../infra/action.ts";
 import { calendarProvider } from "../../infra/calendar.ts";
-import { serverCustody } from "../../infra/custody.ts";
+import { readPfx } from "@onejur/connectors";
+import { serverCustody, serverMni } from "../../infra/custody.ts";
 import { asServer, DatabaseRefusal } from "../../infra/db.ts";
 import { pscProvider, type PscRow } from "../../infra/psc.ts";
 import { currentClaims, requestOrigin } from "../../infra/session.ts";
@@ -344,6 +345,87 @@ export async function giveCourtLogin(input: unknown): Promise<{ ok: true } | { o
   const sealed = await serverCustody().sealCourtLogin(
     { orgId: started.data.orgId, connectionId: started.data.connectionId, ownerId: claims.sub },
     { login, password },
+  );
+  return sealed.kind === "sealed" ? { ok: true } : { ok: false, code: sealed.code };
+}
+
+/** Who manages the firm starts giving its MNI credential for a court whose channel is open (D53), at aal2. */
+const beginMni = action(z.object({ court: z.string().regex(/^[A-Z0-9]{2,8}$/u) }), async (input, { tx }) => {
+  const [row] = await tx<{ b: { connection_id: string; org_id: string; cnpj: string | null } }[]>`
+    select api.mni_credential_begin(${input.court}) as b`;
+  if (!row?.b) throw new DatabaseRefusal("not_found");
+  return { connectionId: row.b.connection_id, orgId: row.b.org_id, cnpj: row.b.cnpj };
+});
+
+/** The most bytes of the firm's e-CNPJ A1 file OneJur takes: a PFX of one certificate and its key is far smaller. */
+const PFX_MAX_BYTES = 12_000;
+
+/**
+ * Who manages the firm gives OneJur the credential the court granted the firm for its channel (the owner, 2026-12-15,
+ * D53): the court's id and password, or the firm's own e-CNPJ A1 with its password, never a lawyer's login. A
+ * certificate is read here first: its password opens it, it is a company's, of the firm's CNPJ when the firm gave
+ * one, and still valid; it is then sealed with the browser's public key, so this server cannot read it back, and lives
+ * until its own end. What is kept beside the seal (its kind, the holder, the CNPJ) is never a secret.
+ */
+export async function giveMniCredential(input: unknown): Promise<{ ok: true } | { ok: false; code: string }> {
+  const parsed = z
+    .discriminatedUnion("kind", [
+      z.object({
+        court: z.string().regex(/^[A-Z0-9]{2,8}$/u),
+        kind: z.literal("password"),
+        manifestante: z.string().trim().min(3).max(120),
+        senha: z.string().min(4).max(200),
+      }),
+      z.object({
+        court: z.string().regex(/^[A-Z0-9]{2,8}$/u),
+        kind: z.literal("certificate"),
+        pfx: z.instanceof(Uint8Array),
+        senha: z.string().min(1).max(200),
+      }),
+    ])
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, code: "mni_fields" };
+  const given = parsed.data;
+  const claims = await currentClaims();
+  if (!claims) return { ok: false, code: "no_session" };
+
+  let pfx: string | null = null;
+  let metadata: Record<string, string> = { kind: given.kind };
+  let expiresAt: string | null = null;
+  if (given.kind === "certificate") {
+    if (given.pfx.byteLength === 0 || given.pfx.byteLength > PFX_MAX_BYTES)
+      return { ok: false, code: "certificate_too_large" };
+    pfx = Buffer.from(given.pfx).toString("base64");
+    const opened = readPfx(pfx, given.senha);
+    if (!opened.ok) return { ok: false, code: opened.code };
+    let facts: ReturnType<typeof certificateFacts>;
+    try {
+      facts = certificateFacts(opened.certificatePem);
+    } catch {
+      return { ok: false, code: "certificate_invalid" };
+    }
+    if (!facts.cnpj || facts.authority) return { ok: false, code: "certificate_not_company" };
+    if (facts.validUntil.getTime() <= Date.now()) return { ok: false, code: "certificate_expired" };
+    expiresAt = facts.validUntil.toISOString();
+    metadata = {
+      kind: "certificate",
+      holder: facts.holderName.slice(0, 200),
+      cnpj: facts.cnpj,
+      valid_until: expiresAt,
+    };
+  }
+
+  const started = await beginMni({ court: given.court });
+  if (!started.ok) return { ok: false, code: started.code };
+  if (given.kind === "certificate" && started.data.cnpj && started.data.cnpj !== metadata.cnpj) {
+    return { ok: false, code: "certificate_other_firm" };
+  }
+  const sealed = await serverMni(claims.sub).seal(
+    { orgId: started.data.orgId, connectionId: started.data.connectionId },
+    given.kind === "password"
+      ? { kind: "password", manifestante: given.manifestante, senha_manifestante: given.senha }
+      : { kind: "certificate", certificado_pfx: pfx ?? "", senha_certificado: given.senha },
+    { expiresAt, metadata },
   );
   return sealed.kind === "sealed" ? { ok: true } : { ok: false, code: sealed.code };
 }
@@ -716,6 +798,32 @@ export const saveScreenSystem = operatorAction(
       select admin.screen_system_save(${input.key}, ${ways}::text[], ${input.ruleNote || null},
                                       ${input.ruleReadOn}::date, ${input.asksContact})`;
     return { key: input.key, ways };
+  },
+);
+
+/**
+ * Keeps a court's channel for machines (D53): its addresses, version, whether it is open to OneJur, homologated and
+ * asks a fixed address, the court's codes (a JSON object of objects) and a note. Opening it needs an address.
+ */
+export const saveMachineChannel = operatorAction(
+  z.object({
+    court: courtAcronym,
+    system: z.enum(["projudi", "eproc", "pje", "esaj", "outro"]),
+    endpoint: z.string().trim().max(600),
+    homologationEndpoint: z.string().trim().max(600),
+    version: z.string().trim().max(20),
+    enabled: z.boolean(),
+    confirmed: z.boolean(),
+    fixedIp: z.boolean(),
+    codes: z.record(z.string(), z.record(z.string(), z.unknown())),
+    note: text(2000),
+  }),
+  async (input, { tx }) => {
+    await tx`
+      select admin.machine_channel_save(${input.court}, ${input.system}, ${input.endpoint || null},
+        ${input.homologationEndpoint || null}, ${input.version || null}, ${input.enabled}, ${input.confirmed},
+        ${input.fixedIp}, ${tx.json(input.codes as never)}::jsonb, ${input.note || null})`;
+    return { court: input.court, system: input.system };
   },
 );
 

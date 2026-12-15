@@ -5,12 +5,11 @@
 // robot (robot/batch-run.ts), holding the first filing at a system it still learns at the court's own summary for the
 // lawyer's word. A login just given is checked in a job of its own. Outside production every request of the browser goes
 // to the stand-in court (robot/stand-in-court.ts), whose screens a planner of its own reads: a run in development never
-// reaches a real court. Its log holds ids, codes and counts only.
-import { measureFile } from "@onejur/documents/measure";
+// reaches a real court. The batches of the court's own channel (the MNI, D53) run in this lane too (work/mni.ts), since
+// only this process opens the firm's credential. Its log holds ids, codes and counts only.
 import type { Browser, BrowserContext } from "playwright-core";
 import { workerCustody } from "../../../infra/custody.ts";
 import { isProduction } from "../../../infra/stand-in.ts";
-import { objectReader, storeFailure } from "../../../infra/storage.ts";
 import type { Handler, JobContext } from "../../../infra/worker/types.ts";
 import { courtBrowser } from "../robot/browser.ts";
 import type { BrowserBackend, BrowserStarted, ClaimedBatch, LoginCheck, PageHooks } from "../robot/browser-types.ts";
@@ -20,6 +19,8 @@ import type { LearnedStep } from "../robot/map.ts";
 import type { OneAnswer, OneApi } from "../robot/one-api.ts";
 import type { PlanInput } from "../robot/runner.ts";
 import { standInCourtPage } from "../robot/stand-in-court.ts";
+import { keepFile, readStored, STORE, type SentItem } from "./court-files.ts";
+import { mniBatch } from "./mni.ts";
 import { planOf } from "./screen-planner.ts";
 
 /** What the browser's process hands the handlers: how to start Chromium and the script every page carries. */
@@ -40,7 +41,7 @@ interface StartRow {
   map_id: string | null;
 }
 
-interface NextRow {
+export interface NextRow {
   id: string;
   claim: number;
   learning: boolean;
@@ -52,7 +53,6 @@ interface NextRow {
 
 const ok = <T>(value: T): OneAnswer<T> => ({ ok: true, value });
 const refused = <T>(error: string): OneAnswer<T> => ({ ok: false, error });
-const STORE = "store:";
 
 /** The stand-in court's numbers: one per receipt it gives in this process. */
 let standInSequence = Math.floor(Date.now() / 1000) % 9_000_000;
@@ -77,39 +77,6 @@ async function standInRoutes(context: BrowserContext): Promise<void> {
     await route.fulfill({ status: answer.status, contentType: "text/html; charset=utf-8", body: answer.html });
   });
 }
-
-/** A file the browser kept (the summary held, the court's receipt): reserved, written, measured. */
-async function keepFile(
-  ctx: JobContext,
-  submission: string,
-  claim: number,
-  purpose: "filing_screen" | "filing_receipt",
-  bytes: Uint8Array | null,
-): Promise<string | null> {
-  if (!bytes || bytes.byteLength === 0) return null;
-  const mime = purpose === "filing_screen" ? "image/png" : "application/pdf";
-  const name = purpose === "filing_screen" ? "resumo-do-tribunal.png" : "recibo-do-tribunal.pdf";
-  const [spot] = await ctx.sql<{ file_id: string; path: string }[]>`
-    select * from worker.screen_file_reserve(${submission}::uuid, ${claim}, ${purpose}, ${mime}, ${bytes.byteLength},
-      ${name})`;
-  if (!spot) return null;
-  const wrote = await objectReader().write(spot.path, bytes, mime, ctx.signal);
-  if (!wrote.ok) throw storeFailure(wrote.code);
-  const m = await measureFile(bytes);
-  await ctx.sql`select worker.file_measured(${spot.file_id}::uuid, ${m.sha256}, ${m.bytes}, ${m.detectedMime}, ${m.pages})`;
-  return spot.file_id;
-}
-
-/** The bytes of a file of the package, read from the store where the browser runs. */
-async function readStored(url: string, signal: AbortSignal): Promise<Uint8Array | null> {
-  if (!url.startsWith(STORE)) return null;
-  const rest = url.slice(STORE.length);
-  const cut = rest.indexOf(":");
-  const read = await objectReader(rest.slice(0, cut)).read(rest.slice(cut + 1), signal);
-  return read.ok ? read.bytes : null;
-}
-
-type SentItem = ToSend["items"][number] & { bucket: string; mime: string };
 
 const filesOf = (sent: ToSend): ExtensionFile[] =>
   (sent.items as SentItem[]).map((item) =>
@@ -387,5 +354,6 @@ export function browserHandlers(env: BrowserEnv): Record<string, Handler> {
   return {
     "filing.browser_batch": async (ctx) => runBrowserJob(ctx, env, { batch: ctx.job.key }),
     "filing.login_check": async (ctx) => runBrowserJob(ctx, env, { check: ctx.job.key }),
+    "filing.mni_batch": mniBatch,
   };
 }

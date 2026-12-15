@@ -218,8 +218,14 @@ export class FakeFilingChannel implements FilingChannel {
   private filed = 0;
   private next: "unavailable" | "unknown" | null = null;
 
-  constructor(options: { now?: () => Date } = {}) {
+  /**
+   * `firstSequence` is the sequence of the first lawsuit's number (1 unless said): a stand-in that lives one job at a
+   * time starts where the last one could not have reached, so two jobs never hand the same number.
+   */
+  constructor(options: { now?: () => Date; firstSequence?: number } = {}) {
     this.clock = options.now ?? (() => new Date(FAKE_FILING_CLOCK));
+    const first = options.firstSequence ?? 1;
+    this.filed = Number.isInteger(first) && first >= 1 && first <= 9_999_999 ? first - 1 : 0;
   }
 
   /** The next sending fails so: `unavailable` (the court could not be reached) or `unknown` (no answer came). */

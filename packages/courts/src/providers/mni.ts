@@ -106,8 +106,9 @@ export type MniConfig = MniAuth & {
   endpoint: string;
   fetch?: typeof fetch;
   /**
-   * An undici `Agent` carrying the firm's ICP-Brasil certificate as the TLS client certificate, when the court
-   * authenticates so. Passed through to `fetch` as its `dispatcher`.
+   * An undici `Agent` for the connection, passed through to `fetch` as its `dispatcher`. Where the court
+   * authenticates the firm by its e-CNPJ A1 as the TLS client certificate, `fetch` is `mniCertificateFetch`
+   * (`@onejur/courts/providers/mni-certificate`) instead.
    */
   dispatcher?: unknown;
   /** How long to wait for the whole answer. 120 seconds unless said. */

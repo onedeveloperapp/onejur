@@ -14,3 +14,9 @@ grant execute on function
   worker.login_check_target(uuid), worker.login_checked(uuid, text), worker.reconcile_login_check(),
   worker.reconcile_browser_batch()
 to app_worker;
+-- The batches through the court's channel for machines (D53; parity TB-078): OneJur's browser takes one, sends each
+-- lawsuit by the MNI and keeps what the court answered.
+grant execute on function
+  worker.mni_batch_start(uuid), worker.mni_submission_result(uuid, int, text, text, text, uuid, text),
+  worker.reconcile_mni_batch()
+to app_worker;
