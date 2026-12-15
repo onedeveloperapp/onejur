@@ -93,9 +93,17 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           </li>
           <li>
             <NavLink href="/admin/conteudo">{t("console.content")}</NavLink>
+          </li>
+          <li>
             <NavLink href="/admin/termos">{t("console.terms")}</NavLink>
+          </li>
+          <li>
             <NavLink href="/admin/site">{t("console.site")}</NavLink>
+          </li>
+          <li>
             <NavLink href="/admin/leads">{t("console.leads")}</NavLink>
+          </li>
+          <li>
             <NavLink href="/admin/artigos">{t("console.articles")}</NavLink>
           </li>
           <li>

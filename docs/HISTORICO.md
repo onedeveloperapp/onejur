@@ -3990,3 +3990,8 @@ Testes: pgTAP `ops/raio_x_do_escritorio.sql` (10), a regra em `areas.test.ts` e 
   um barril; a busca da ajuda e os formulários do console iam em toda página pública (cerca de 3,7 kB). As ilhas de uma
   página só passaram a uma porta do navegador (`client.ts`, `client.console.ts`), que a regra das fronteiras aceita, e a
   lição foi à regra do site, à das fronteiras e à skill.
+- **Achado no passeio:** o cache de dados do Next sobrevive a um build; uma etiqueta movida com "max" deixa a entrada
+  velha até uma visita a ler de novo, e um build sem visita no meio assava o texto velho em páginas que ele chama de
+  novas por uma hora (o rodapé seguiu com a empresa do passeio depois do build seguinte). As leituras do site levam
+  agora a época do build na chave (`SITE_CACHE_EPOCH`, escrita pelo `next.config.ts`). O menu do console do operador
+  tinha as páginas de conteúdo num item só, que se empilhavam numa coluna; cada uma voltou ao seu item.

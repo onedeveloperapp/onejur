@@ -9,6 +9,7 @@ import { identityDay, identityWords as t, readLegalText } from "../../../../doma
 import {
   BreadcrumbJsonLd,
   building,
+  CACHE_EPOCH,
   pageMetadata,
   Section,
   SectionHeader,
@@ -38,7 +39,10 @@ export function generateStaticParams() {
 }
 
 const legal = (key: Term) =>
-  unstable_cache(() => readLegalText(key), ["legal-text", key], { tags: ["site:termos"], revalidate: 3600 })();
+  unstable_cache(() => readLegalText(key), ["legal-text", key, CACHE_EPOCH], {
+    tags: ["site:termos"],
+    revalidate: 3600,
+  })();
 
 export async function generateMetadata({ params }: { params: Promise<{ termo: string }> }): Promise<Metadata> {
   const { termo } = await params;

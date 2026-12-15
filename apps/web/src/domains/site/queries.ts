@@ -25,6 +25,13 @@ export interface SiteFrame {
 
 const SAFE: SiteFrame = { company: {}, stage: "contact", support: {}, help: false, blog: false };
 
+/**
+ * The epoch of this build, in the key of every cached read of the site. The data cache outlives a build, and a tag
+ * moved with "max" leaves its entries stale until a visit reads them again: a build after such a change, with no visit
+ * between, would bake the stale words into pages it calls fresh for an hour. A new build reads with new keys.
+ */
+export const CACHE_EPOCH = process.env.SITE_CACHE_EPOCH ?? "local";
+
 /** At `next build` a site with no database is built with the safest defaults; anywhere else a failure throws. */
 export function building(): boolean {
   return process.env.NEXT_PHASE === "phase-production-build";
@@ -35,7 +42,7 @@ const frame = unstable_cache(
     const [row] = await asServer((tx) => tx<{ v: SiteFrame }[]>`select api.site_frame() as v`);
     return row?.v ?? SAFE;
   },
-  ["site-frame"],
+  ["site-frame", CACHE_EPOCH],
   { tags: ["site:configuracao", "site:artigos"], revalidate: 3600 },
 );
 
@@ -106,7 +113,7 @@ const helpCenter = unstable_cache(
     );
     return helpGroups(groups[0]?.v ?? [], articles[0]?.v ?? []);
   },
-  ["site-help"],
+  ["site-help", CACHE_EPOCH],
   ARTICLES,
 );
 
@@ -115,7 +122,7 @@ const blog = unstable_cache(
     const [row] = await asServer((tx) => tx<{ v: PublicArticleItem[] }[]>`select api.site_articles('blog') as v`);
     return row?.v ?? [];
   },
-  ["site-blog"],
+  ["site-blog", CACHE_EPOCH],
   ARTICLES,
 );
 
@@ -126,7 +133,7 @@ const article = unstable_cache(
     );
     return row?.v ?? null;
   },
-  ["site-article"],
+  ["site-article", CACHE_EPOCH],
   ARTICLES,
 );
 
@@ -135,7 +142,7 @@ const articleMap = unstable_cache(
     const [row] = await asServer((tx) => tx<{ v: PublishedArticle[] }[]>`select api.site_article_map() as v`);
     return row?.v ?? [];
   },
-  ["site-article-map"],
+  ["site-article-map", CACHE_EPOCH],
   ARTICLES,
 );
 

@@ -2,6 +2,7 @@
 export { CONTACT_LIMITS, deleteLead, markLeadAnswered, networkOf, saveSiteSettings, sendContact } from "./commands.ts";
 export {
   building,
+  CACHE_EPOCH,
   readSiteFrame,
   readSiteLeads,
   readSiteSettings,
