@@ -1,7 +1,7 @@
 // Tribunais, the operator's console of the courts (parity TB-108, TB-109, TB-015a): whether the DJEN answers OneJur's
 // looks, the health of the firms' DJEN capture and of the course readings in counts only (never a firm's content),
 // each state court with its last look, a system its links point to that is not the one configured, its systems and its
-// calendar years (each opening /admin/calendario); and the court screens OneJur files on, with the ways each allows
+// calendar years (each opening /admin/calendario), the calendars owed first (TB-A05); and the court screens OneJur files on, with the ways each allows
 // after the court's written rule was read, and the paths OneJur learned there, a learning or trusted one retired with a
 // confirmation; and each court's channel for machines, the MNI (D53), with its addresses, its codes and whether it is
 // open to the firms, with how many gave it a credential.
@@ -29,6 +29,7 @@ import { Chip } from "../../../../ui/chip.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
+import { calendarHref, OwedCard } from "../calendario/owed-card.tsx";
 import { retireMapAction } from "./actions.ts";
 import { ChannelForm, type ChannelWords } from "./channel-form.tsx";
 import { ScreenForm, type ScreenWords } from "./screen-form.tsx";
@@ -256,15 +257,16 @@ function probeState(court: ConsoleCourt): { tone: Tone; word: string; line: stri
   };
 }
 
-function calendarHref(court: string, year: number): string {
-  return `/admin/calendario?${new URLSearchParams({ tribunal: court, ano: String(year) }).toString()}`;
-}
-
-function CourtRow({ court, thisYear }: { court: ConsoleCourt; thisYear: number }) {
+function CourtRow({ court, thisYear, owedYears }: { court: ConsoleCourt; thisYear: number; owedYears: number[] }) {
   const state = probeState(court);
-  const years = court.years.some((one) => one.year === thisYear)
-    ? court.years
-    : [...court.years, { year: thisYear, checked_on: null, days: -1 }].sort((a, b) => a.year - b.year);
+  // This year and every year owed (the next one from November, for a court with lawsuits in course) always show.
+  const wanted = [thisYear, ...owedYears].filter((year, i, all) => all.indexOf(year) === i);
+  const years = [
+    ...court.years,
+    ...wanted
+      .filter((year) => !court.years.some((one) => one.year === year))
+      .map((year) => ({ year, checked_on: null, days: -1 })),
+  ].sort((a, b) => a.year - b.year);
   return (
     <li className="border-grey-100 flex flex-col gap-1.5 border-t py-3 first:border-t-0 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -310,14 +312,19 @@ function CourtRow({ court, thisYear }: { court: ConsoleCourt; thisYear: number }
   );
 }
 
-function States({ courts }: Pick<CourtsConsole, "courts">) {
+function States({ courts, owed }: Pick<CourtsConsole, "courts" | "owed">) {
   const thisYear = Number(YEAR.format(new Date()));
   return (
     <Card>
       <CardTitle hint={t("console.states_hint")}>{t("console.states")}</CardTitle>
       <ul className="flex flex-col">
         {courts.map((court) => (
-          <CourtRow key={court.court} court={court} thisYear={thisYear} />
+          <CourtRow
+            key={court.court}
+            court={court}
+            thisYear={thisYear}
+            owedYears={owed.filter((one) => one.court === court.court).map((one) => one.year)}
+          />
         ))}
       </ul>
     </Card>
@@ -465,7 +472,7 @@ export default async function CourtsConsolePage() {
       </>
     );
   }
-  const { watch, capture, course, courts, screens, channels } = read.console;
+  const { watch, capture, course, courts, owed, screens, channels } = read.console;
   return (
     <>
       {header}
@@ -492,7 +499,8 @@ export default async function CourtsConsolePage() {
           }}
         />
       </Card>
-      <States courts={courts} />
+      <OwedCard owed={owed ?? []} />
+      <States courts={courts} owed={owed ?? []} />
       <Screens screens={screens} />
       <Channels channels={channels ?? []} />
     </>

@@ -1,5 +1,5 @@
 -- The operator writes a day of a court's forensic calendar (parity TB-108): configuration is data, audited; a
--- deadline already counted over the day is counted again by its own net when it is next read.
+-- deadline whose count reads the day is counted again at once (private.calendar_day_recount).
 create or replace function admin.calendar_day_save(p_court text, p_day date, p_kind text, p_label text) returns uuid
 language plpgsql volatile security definer set search_path = ''
 as $$

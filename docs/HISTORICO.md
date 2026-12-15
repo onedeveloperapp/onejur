@@ -4279,3 +4279,33 @@ teclado, o cartão do OneJur travado, e o cartão que volta ao lugar quando o se
 - **O que fica:** a semelhança das peças em Números (TR-051) espera uma medida guardada; a tarefa do OneJur que segue a
   peça intermediária (TR-031) espera IA-047; o calendário Entrevistas (TR-A01) espera o canvas; as leituras de admissão,
   folha, POP e currículo rodam no dublê até a chave de desenvolvimento com teto (U7) e esperam a cota de IA (D7).
+
+## TB-A05, os calendários forenses de outros anos e tribunais (sem migração), 2026-12-15
+
+A pendência "Calendários: os forenses de outros anos e tribunais" das pendências técnicas: só o TJGO de 2026 estava
+registrado, e a atenção de novembro que o plano pede (TB-A05, OP-044, risco 13) não existia.
+
+- **Os dados** (`seeds/ref/tribunais_calendarios.sql`, 5 anos e 135 dias, lidos em 15/12/2026 nos atos dos próprios
+  tribunais): o TJSP de 2026 (Provimento CSM 2.813/2025, com o Dia do Servidor passado a 30/10 pelo 2.845/2026) e de
+  2027 (o calendário do TJSP pelo Provimento CSM 2.850/2026), o TJRJ de 2026 (o calendário que o tribunal compila, com
+  os Atos Executivos do ano), os três marcados como conferidos. O TJRJ e o TJGO ainda não publicaram 2027: entram só os
+  dias que a lei fixa todo ano (a LODJ do Rio, art. 83; o Regimento do TJGO, art. 123), com as datas móveis pela Páscoa
+  de 28/03/2027, e os dois anos ficam sem conferência. Ficam fora, como no TJGO de 2026, os feriados nacionais e a
+  suspensão de 20/12 a 20/01 (do código), os dias em fim de semana e o que valeu para uma unidade, um prédio ou um tipo
+  de parte só (listados no relato da pesquisa).
+- **O que falta é dito ao operador** (`private.calendars_owed`): cada tribunal estadual com processo em curso de um
+  escritório que não é de teste deve o ano corrente e, a partir de `calendar_next_month` (novembro), o seguinte, até
+  alguém conferir. `worker.health_check` levanta o alerta `calendar_missing` por tribunal e ano uma vez a cada
+  `calendar_alert_days` (7), e `private.alerts_raise` manda o e-mail aos operadores; o console mostra "Calendários que
+  faltam" em `/admin/calendario` e `/admin/tribunais` (`admin.courts_console` ganha `owed`), e a linha do tribunal
+  mostra o ano seguinte que falta.
+- **Um dia que muda reconta os prazos** (`private.calendar_day_recount`, gatilho em `ref.calendar_days`): cada prazo
+  em vigor de um processo daquele tribunal cuja contagem lê o dia volta a `lawsuits.deadline_count` na mesma
+  transação, seja pelo console, por uma semente ou por uma migração. Antes, só o prazo ainda em contagem era recontado,
+  e o comentário de `admin.calendar_day_save` dizia o contrário. O prazo confirmado cuja data muda vai a rever, como
+  já fazia `worker.deadline_counted`.
+- pgTAP: `ops/console_dos_tribunais` (21) e `lawsuits/referencia` (170 dias semeados); a suíte inteira passou.
+- **O que fica:** conferir o TJRJ e o TJGO de 2027 quando os tribunais publicarem (o TJGO publicou o de 2026 em
+  13/01/2026), o que o alerta semanal lembra enquanto houver processo em curso neles; os calendários dos tribunais do
+  primeiro escritório (D54) e dos TRT de um escritório trabalhista; os feriados municipais das comarcas fora das
+  capitais.

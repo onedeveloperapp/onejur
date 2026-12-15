@@ -186,6 +186,10 @@ insert into ref.settings (key, value) values ('course_days', '7'::jsonb) on conf
 insert into ref.settings (key, value) values ('course_retries', '3'::jsonb) on conflict (key) do nothing;
 -- The DJEN capture's health in the operator's console (parity TB-015a): a registration not read for these hours is late.
 insert into ref.settings (key, value) values ('djen_late_hours', '24'::jsonb) on conflict (key) do nothing;
+-- The forensic calendars the operator owes (private.calendars_owed, parity TB-A05): from this month the next year's
+-- calendar of a court with lawsuits in course is asked for too, and an unchecked year is told every these many days.
+insert into ref.settings (key, value) values ('calendar_next_month', '11'::jsonb) on conflict (key) do nothing;
+insert into ref.settings (key, value) values ('calendar_alert_days', '7'::jsonb) on conflict (key) do nothing;
 
 -- The lines of the worker's look at the platform (worker.health_check, parity OP-052): the minutes due work may wait
 -- in a lane and a process or a periodic kind may stay silent before an alert, and how far today's AI spend may pass a

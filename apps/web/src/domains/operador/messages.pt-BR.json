@@ -1098,6 +1098,7 @@
   "health.alert.job_failing": "Trabalho falhando seguidamente",
   "health.alert.process_silent": "Processo em silêncio",
   "health.alert.djen_late": "DJEN atrasado",
+  "health.alert.calendar_missing": "Calendário forense que falta",
   "health.alert.ai_spend": "Gasto de IA acima do normal",
   "health.alert.backup_failed": "Cópia que falhou",
   "health.alert.drill_failed": "Ensaio de restauração que falhou",

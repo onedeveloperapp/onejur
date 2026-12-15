@@ -1,8 +1,8 @@
 -- The courts' console of the operator (parity TB-108, TB-109, TB-015a): each state court with its calendar years
--- checked and its systems; the court screens OneJur files on, with the ways each allows and the rule read; the paths
--- OneJur learned; the DJEN's watch (the last look at each court, the looks of a day, a court whose links point to
--- another system than the one configured); the health of the firms' DJEN capture and of the course readings, in
--- counts only, never a firm's content.
+-- checked and its systems; the calendars owed (TB-A05); the court screens OneJur files on, with the ways each allows
+-- and the rule read; the paths OneJur learned; the DJEN's watch (the last look at each court, the looks of a day, a
+-- court whose links point to another system than the one configured); the health of the firms' DJEN capture and of
+-- the course readings, in counts only, never a firm's content.
 create or replace function admin.courts_console() returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -39,6 +39,10 @@ begin
           where top.system <> s.system), '[]'::jsonb))
         order by c.acronym)
       from ref.courts c where c.acronym ~ '^TJ[A-Z]{2,3}$'), '[]'::jsonb),
+    -- The calendars owed: a court with lawsuits in course and a year nobody checked (TB-A05), counts only.
+    'owed', coalesce((select jsonb_agg(jsonb_build_object('court', o.court, 'year', o.year, 'lawsuits', o.lawsuits)
+                                       order by o.court, o.year)
+                      from private.calendars_owed() o), '[]'::jsonb),
     'screens', coalesce((
       select jsonb_agg(jsonb_build_object('key', s.key, 'court', s.court, 'system', s.system, 'name', s.name,
                                           'host', s.host, 'login_kind', s.login_kind, 'ways', to_jsonb(s.ways),

@@ -2,7 +2,8 @@
 -- every ten minutes: each condition past its line becomes an alert (private.alert_count), and the tick's
 -- private.alerts_raise tells the operators once per condition and hour. What the worker cannot see of itself (its own
 -- silence, a database that does not answer) is the Vercel's watch's, at /api/vigia. The lines are configuration
--- (ref.settings): health_queue_minutes, health_silent_minutes, health_ai_factor, health_ai_floor_usd, djen_late_hours.
+-- (ref.settings): health_queue_minutes, health_silent_minutes, health_ai_factor, health_ai_floor_usd, djen_late_hours,
+-- calendar_alert_days (and calendar_next_month, read by private.calendars_owed).
 -- No personal data: lanes, kinds, processes and counts.
 create or replace function worker.health_check() returns jsonb
 language plpgsql volatile security definer set search_path = ''
@@ -14,6 +15,7 @@ declare
   v_ai_factor numeric := coalesce((v_knobs ->> 'health_ai_factor')::numeric, 3);
   v_ai_floor numeric := coalesce((v_knobs ->> 'health_ai_floor_usd')::numeric, 5);
   v_djen_hours int := coalesce((v_knobs ->> 'djen_late_hours')::int, 24);
+  v_calendar_days int := coalesce((v_knobs ->> 'calendar_alert_days')::int, 7);
   v_day_start timestamptz := date_trunc('day', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo';
   v_found jsonb := '{}'::jsonb;
   r record;
@@ -75,6 +77,18 @@ begin
     perform private.alert_count('djen_late', 'inscricoes', v_djen::text);
     v_found := v_found || jsonb_build_object('djen_late', v_djen);
   end if;
+
+  -- A state court with lawsuits in course whose forensic calendar of this year, or of the next from November, nobody
+  -- checked (TB-A05): told once per court and year every calendar_alert_days (7 when unset), until the operator
+  -- checks it in /admin/calendario. The key names the court and the year; the code, the lawsuits in course there.
+  for r in select o.court, o.year, o.lawsuits from private.calendars_owed() o loop
+    continue when exists (select 1 from ops.alerts a
+                          where a.kind = 'calendar_missing' and a.key = r.court || ' ' || r.year::text
+                            and a.first_at > now() - make_interval(days => v_calendar_days));
+    perform private.alert_count('calendar_missing', r.court || ' ' || r.year::text, r.lawsuits::text);
+    v_found := v_found || jsonb_build_object('calendar_missing',
+      coalesce(v_found -> 'calendar_missing', '[]'::jsonb) || to_jsonb(r.court || ' ' || r.year::text));
+  end loop;
 
   -- The AI spent today well above a usual day (the median of the 14 days before), and above a floor.
   select coalesce(sum(r2.cost_usd_micros), 0) / 1e6 into v_today from ai.runs r2 where r2.started_at >= v_day_start;

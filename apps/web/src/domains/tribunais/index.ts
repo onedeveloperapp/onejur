@@ -73,6 +73,7 @@ export {
   readFirmDeadlines,
   readFirmPublications,
   type CalendarDayKind,
+  type CalendarOwed,
   type CalendarDayRow,
   type CaseCourt,
   type HearingContact,

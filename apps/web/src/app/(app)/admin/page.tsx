@@ -108,6 +108,7 @@ const ALERT_KINDS = [
   "db_connections",
   "pool_waiting",
   "platform_whatsapp",
+  "calendar_missing",
 ] as const;
 
 const known = <T extends string>(list: readonly T[], value: string): value is T =>

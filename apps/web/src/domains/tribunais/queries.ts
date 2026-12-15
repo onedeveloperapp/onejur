@@ -660,9 +660,17 @@ export interface ConsoleChannel {
   firms: number;
 }
 
+/** A court with lawsuits in course and a year of its calendar nobody checked (TB-A05), with the lawsuits counted. */
+export interface CalendarOwed {
+  court: string;
+  year: number;
+  lawsuits: number;
+}
+
 /** The whole console, in counts where it reads the firms (never a firm's content). */
 export interface CourtsConsole {
   courts: ConsoleCourt[];
+  owed: CalendarOwed[];
   screens: ConsoleScreen[];
   channels: ConsoleChannel[];
   watch: { looks_day: number; failed_day: number; down: boolean };
@@ -703,8 +711,8 @@ export async function readCourtsConsole(claims: Claims): Promise<{ viewer: Viewe
 }
 
 /**
- * A court's calendar in a year, for the operator, with the state courts and their years for the page's choice, in one
- * transaction.
+ * A court's calendar in a year, for the operator, with the state courts and their years for the page's choice and the
+ * calendars owed, in one transaction.
  */
 export async function readCalendarDays(
   claims: Claims,
@@ -714,17 +722,21 @@ export async function readCalendarDays(
   viewer: Viewer;
   calendar: CourtCalendar | null;
   courts: Pick<ConsoleCourt, "court" | "uf" | "years">[];
+  owed: CalendarOwed[];
 }> {
   const { viewer, results } = await operatorRead(
     claims,
     (tx) =>
       [
         tx<{ v: CourtCalendar | null }[]>`select admin.calendar_days(${court}, ${year}::int) as v`,
-        tx<{ v: Pick<ConsoleCourt, "court" | "uf" | "years">[] | null }[]>`
-          select jsonb_agg(jsonb_build_object('court', c ->> 'court', 'uf', c ->> 'uf', 'years', c -> 'years')
-                           order by c ->> 'court') as v
-          from jsonb_array_elements(admin.courts_console() -> 'courts') c`,
+        tx<{ courts: Pick<ConsoleCourt, "court" | "uf" | "years">[] | null; owed: CalendarOwed[] | null }[]>`
+          select (select jsonb_agg(jsonb_build_object('court', c ->> 'court', 'uf', c ->> 'uf', 'years', c -> 'years')
+                                   order by c ->> 'court')
+                  from jsonb_array_elements(x.v -> 'courts') c) as courts,
+                 x.v -> 'owed' as owed
+          from (select admin.courts_console() as v) x`,
       ] as const,
   );
-  return { viewer, calendar: results[0][0]?.v ?? null, courts: results[1][0]?.v ?? [] };
+  const read = results[1][0];
+  return { viewer, calendar: results[0][0]?.v ?? null, courts: read?.courts ?? [], owed: read?.owed ?? [] };
 }

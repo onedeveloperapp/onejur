@@ -1,8 +1,9 @@
-// Calendário forense, the operator's console of a court's forensic calendar (parity TB-108, TB-A05): a state court and
+// Calendário forense, the operator's console of a court's forensic calendar (parity TB-108, TB-A05): the calendars
+// owed by courts with lawsuits in course (OwedCard, shown only while one is owed), a state court and
 // a year chosen in the address (tribunal, ano; TJGO and this year by default), the days of that year with their kind
 // and what the court's act calls them, each taken out with a confirmation, a form to add a day, and the year's check
 // against the court's own act, marked again with its https address. Configuration is data: a deadline counted over a
-// day that changed is counted again when it is next read.
+// day that changed is counted again at once (private.calendar_day_recount).
 import { CalendarBlankIcon, CheckCircleIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
@@ -27,6 +28,7 @@ import { SelectField } from "../../../../ui/select-field.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
 import { removeDayAction } from "./actions.ts";
 import { DayForm, YearForm, type CalendarWords } from "./calendar-forms.tsx";
+import { calendarHref, OwedCard } from "./owed-card.tsx";
 
 export const metadata = { title: t("console.calendar_title") };
 
@@ -60,10 +62,6 @@ function actsWords(): ActsWords {
 
 function formWords(save: string, saved: string): CalendarWords {
   return { save, saving: t("console.saving"), saved, failed: t("error.failed"), errors: refusals() };
-}
-
-function address(court: string, year: number): string {
-  return `/admin/calendario?${new URLSearchParams({ tribunal: court, ano: String(year) }).toString()}`;
 }
 
 function Picker({
@@ -111,7 +109,7 @@ function Picker({
           {years.map((one) => (
             <ButtonLink
               key={one}
-              href={address(court, one)}
+              href={calendarHref(court, one)}
               variant={one === year ? "primary" : "outline"}
               size="sm"
               aria-current={one === year ? "page" : undefined}
@@ -181,11 +179,12 @@ export default async function CalendarConsolePage({ searchParams }: { searchPara
       </>
     );
   }
-  const { calendar, courts } = read;
+  const { calendar, courts, owed } = read;
   const checked = calendar.year?.checked_on ? calendar.year : null;
   return (
     <>
       {header}
+      <OwedCard owed={owed} />
       <Picker court={court} year={year} courts={courts} />
       <Card>
         <CardTitle icon={<CalendarBlankIcon size={22} aria-hidden />}>
