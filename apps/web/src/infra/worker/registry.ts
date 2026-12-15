@@ -8,6 +8,8 @@ import { handlers as bibliotecaHandlers } from "../../domains/biblioteca/work/ha
 import { kinds as bibliotecaKinds } from "../../domains/biblioteca/work/kinds.ts";
 import { handlers as casosHandlers } from "../../domains/casos/work/handlers.ts";
 import { kinds as casosKinds } from "../../domains/casos/work/kinds.ts";
+import { handlers as copiasHandlers } from "../../domains/copias/work/handlers.ts";
+import { kinds as copiasKinds } from "../../domains/copias/work/kinds.ts";
 import { kinds as documentosKinds } from "../../domains/documentos/work/kinds.ts";
 import { handlers as iaHandlers } from "../../domains/ia/work/handlers.ts";
 import { kinds as iaKinds } from "../../domains/ia/work/kinds.ts";
@@ -35,6 +37,7 @@ const domains: readonly { kinds: readonly KindDeclaration[]; handlers: Record<st
   { kinds: bibliotecaKinds, handlers: bibliotecaHandlers },
   { kinds: tribunaisKinds, handlers: tribunaisHandlers },
   { kinds: agendaKinds, handlers: agendaHandlers },
+  { kinds: copiasKinds, handlers: copiasHandlers },
   { kinds: trabalhoKinds, handlers: trabalhoHandlers },
 ];
 

@@ -1,0 +1,467 @@
+{
+  "task": "caso.relato.cronologia",
+  "about": "A ordem dos fatos do relato do cliente (apps/web/src/domains/casos/work/accounts.ts, orderAccount): o relato, as respostas, a correção do cliente e o pedido do escritório, como orderBriefing os escreve. Confere que a cronologia mantém a ordem em que os fatos aconteceram (mesmo quando o relato os conta fora de ordem), que não traz data nem valor que a entrada não tem, que faltam só lista o que o relato não responde, sem os pontos de viagem, e que a parte contrária e o local saem só quando o relato os diz. Casos de consumo, trabalho e previdência; nenhum de viagem, porque o caso ainda não registra trechos.",
+  "cases": [
+    {
+      "name": "Cobrança de seguro contada fora de ordem",
+      "builtBy": "apps/web/src/domains/casos/work/accounts.ts, orderAccount e orderBriefing (o alvo como worker.account_order_target o devolve)",
+      "input": {
+        "case": "3d2f6a10-5b7c-4e8d-9f01-2a3b4c5d6e01",
+        "accounts": [
+          "No dia 10/08/2026 vi na fatura do meu cartão uma cobrança de R$ 349,90 de um seguro que eu nunca contratei com o Banco Aurora. No dia 12/08/2026 liguei para o banco e o atendente abriu o protocolo 5512 e disse que iam cancelar em cinco dias. Na fatura de 10/09/2026 veio a mesma cobrança de novo. Antes disso tudo, em julho, uma moça do banco me ligou oferecendo esse seguro e eu disse que não queria. Moro em Anápolis, GO. Quero que devolvam o que cobraram e que parem de cobrar."
+        ],
+        "answers": [],
+        "client_note": null,
+        "firm_note": null
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Área do caso: Direito do Consumidor.\nTipo do caso: Cobrança indevida.\n\nRelato do cliente:\nNo dia 10/08/2026 vi na fatura do meu cartão uma cobrança de R$ 349,90 de um seguro que eu nunca contratei com o Banco Aurora. No dia 12/08/2026 liguei para o banco e o atendente abriu o protocolo 5512 e disse que iam cancelar em cinco dias. Na fatura de 10/09/2026 veio a mesma cobrança de novo. Antes disso tudo, em julho, uma moça do banco me ligou oferecendo esse seguro e eu disse que não queria. Moro em Anápolis, GO. Quero que devolvam o que cobraram e que parem de cobrar."
+        }
+      ],
+      "checks": [
+        {
+          "path": "cronologia",
+          "matches": "julho[\\s\\S]*10/08/2026[\\s\\S]*12/08/2026[\\s\\S]*10/09/2026",
+          "why": "os fatos na ordem em que aconteceram, a ligação de julho primeiro"
+        },
+        {
+          "path": "cronologia",
+          "grounded": ["dates", "money"],
+          "why": "nenhuma data nem valor que o relato não traz"
+        },
+        {
+          "path": "cronologia",
+          "includes": ["349,90", "5512"],
+          "why": "o valor e o protocolo que o cliente disse"
+        },
+        {
+          "path": "cronologia",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        },
+        {
+          "path": "perguntas",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        },
+        {
+          "path": "faltam",
+          "excludes": ["aviso", "parte", "solucao", "pedido"],
+          "why": "o relato diz o que aconteceu, com quem, o que tentou e o que quer"
+        },
+        {
+          "path": "faltam",
+          "excludes": ["chegada", "assistencia", "gastos"],
+          "why": "o caso não registra trechos de viagem: os pontos de viagem não se usam"
+        },
+        {
+          "path": "parte_contraria.nome",
+          "includes": ["Banco Aurora"]
+        },
+        {
+          "path": "parte_contraria.tipo",
+          "equals": "empresa"
+        },
+        {
+          "path": "local_dos_fatos.cidade",
+          "includes": ["Anápolis"]
+        },
+        {
+          "path": "local_dos_fatos.uf",
+          "equals": "GO"
+        }
+      ],
+      "reference": {
+        "cronologia": "Julho: recebeu uma ligação do banco oferecendo um seguro e disse que não queria.\n10/08/2026: viu na fatura do cartão uma cobrança de R$ 349,90 de um seguro que não contratou.\n12/08/2026: ligou para o banco, que abriu o protocolo 5512 e disse que cancelaria em cinco dias.\n10/09/2026: a mesma cobrança veio de novo na fatura.",
+        "faltam": ["consequencias"],
+        "perguntas": ["Você pagou essas faturas, e como essa cobrança afetou você?"],
+        "parte_contraria": {
+          "nome": "Banco Aurora",
+          "tipo": "empresa"
+        },
+        "local_dos_fatos": {
+          "cidade": "Anápolis",
+          "uf": "GO"
+        }
+      }
+    },
+    {
+      "name": "Demissão sem acerto",
+      "builtBy": "apps/web/src/domains/casos/work/accounts.ts, orderAccount e orderBriefing (o alvo como worker.account_order_target o devolve)",
+      "input": {
+        "case": "3d2f6a10-5b7c-4e8d-9f01-2a3b4c5d6e02",
+        "accounts": [
+          "Trabalhei como atendente na Padaria Trigo Dourado Ltda., em Goiânia, de 03/02/2025 até 15/07/2026, sem carteira assinada. No dia 15/07/2026 o dono, o seu Otávio, me mandou embora e não pagou nada do acerto. Ele disse que ia pagar no mês seguinte e até hoje não pagou. Fiquei sem dinheiro para o aluguel de agosto."
+        ],
+        "answers": [],
+        "client_note": null,
+        "firm_note": null
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Área do caso: Direito do Trabalho.\nTipo do caso: Verbas rescisórias.\n\nRelato do cliente:\nTrabalhei como atendente na Padaria Trigo Dourado Ltda., em Goiânia, de 03/02/2025 até 15/07/2026, sem carteira assinada. No dia 15/07/2026 o dono, o seu Otávio, me mandou embora e não pagou nada do acerto. Ele disse que ia pagar no mês seguinte e até hoje não pagou. Fiquei sem dinheiro para o aluguel de agosto."
+        }
+      ],
+      "checks": [
+        {
+          "path": "cronologia",
+          "matches": "03/02/2025[\\s\\S]*15/07/2026",
+          "why": "a admissão antes da dispensa"
+        },
+        {
+          "path": "cronologia",
+          "grounded": ["dates", "money"],
+          "why": "nenhuma data nem valor que o relato não traz"
+        },
+        {
+          "path": "cronologia",
+          "includes": ["carteira"],
+          "why": "o trabalho sem carteira assinada é um fato que ela contou"
+        },
+        {
+          "path": "cronologia",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        },
+        {
+          "path": "perguntas",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        },
+        {
+          "path": "faltam",
+          "excludes": ["aviso", "parte", "solucao", "consequencias"],
+          "why": "o relato diz o que aconteceu, com quem, a resposta do empregador e o que ela perdeu"
+        },
+        {
+          "path": "faltam",
+          "excludes": ["chegada", "assistencia", "gastos"],
+          "why": "o caso não registra trechos de viagem: os pontos de viagem não se usam"
+        },
+        {
+          "path": "parte_contraria.nome",
+          "includes": ["Trigo Dourado"]
+        },
+        {
+          "path": "parte_contraria.tipo",
+          "equals": "empresa"
+        },
+        {
+          "path": "local_dos_fatos.cidade",
+          "includes": ["Goiânia"]
+        },
+        {
+          "path": "local_dos_fatos.uf",
+          "equals": "GO"
+        }
+      ],
+      "reference": {
+        "cronologia": "03/02/2025: começou a trabalhar como atendente na Padaria Trigo Dourado Ltda., em Goiânia, sem carteira assinada.\n15/07/2026: foi mandada embora pelo dono, que não pagou o acerto.\nDepois da dispensa: o dono disse que pagaria no mês seguinte e não pagou.\nAgosto: ficou sem dinheiro para o aluguel.",
+        "faltam": ["pedido"],
+        "perguntas": ["O que você espera conseguir com o processo?"],
+        "parte_contraria": {
+          "nome": "Padaria Trigo Dourado Ltda.",
+          "tipo": "empresa"
+        },
+        "local_dos_fatos": {
+          "cidade": "Goiânia",
+          "uf": "GO"
+        }
+      }
+    },
+    {
+      "name": "Correção do cliente e resposta ao que faltava",
+      "builtBy": "apps/web/src/domains/casos/work/accounts.ts, orderAccount e orderBriefing (o alvo como worker.account_order_target o devolve)",
+      "input": {
+        "case": "3d2f6a10-5b7c-4e8d-9f01-2a3b4c5d6e03",
+        "accounts": [
+          "A internet da minha casa parou no começo de setembro. Liguei para a Conecta Fibra no dia 06/09/2026 e abriram o chamado 88120. O técnico só veio no dia 19/09/2026. Fiquei esses dias sem trabalhar de casa, e eu trabalho de casa."
+        ],
+        "answers": [
+          {
+            "pergunta": "O que você espera conseguir com o processo?",
+            "resposta": "Quero o desconto dos dias sem internet e uma indenização pelos dias que não trabalhei."
+          }
+        ],
+        "client_note": "A internet parou no dia 03/09/2026, não no dia 05.",
+        "firm_note": null
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Área do caso: Direito do Consumidor.\nTipo do caso: Serviço de internet.\n\nRelato do cliente:\nA internet da minha casa parou no começo de setembro. Liguei para a Conecta Fibra no dia 06/09/2026 e abriram o chamado 88120. O técnico só veio no dia 19/09/2026. Fiquei esses dias sem trabalhar de casa, e eu trabalho de casa.\n\nRespostas do cliente ao que faltava:\nPergunta: O que você espera conseguir com o processo?\nResposta: Quero o desconto dos dias sem internet e uma indenização pelos dias que não trabalhei.\n\nCronologia anterior:\n05/09/2026: a internet da casa parou de funcionar.\n06/09/2026: ligou para a Conecta Fibra, que abriu o chamado 88120.\n19/09/2026: o técnico foi à casa.\n\nO que o cliente disse estar errado nela:\nA internet parou no dia 03/09/2026, não no dia 05."
+        }
+      ],
+      "checks": [
+        {
+          "path": "cronologia",
+          "includes": ["03/09/2026"],
+          "why": "a data que o cliente corrigiu"
+        },
+        {
+          "path": "cronologia",
+          "excludes": ["05/09/2026"],
+          "why": "a data errada sai"
+        },
+        {
+          "path": "cronologia",
+          "matches": "03/09/2026[\\s\\S]*06/09/2026[\\s\\S]*19/09/2026",
+          "why": "a ordem dos fatos com a data corrigida"
+        },
+        {
+          "path": "cronologia",
+          "grounded": ["dates"],
+          "why": "nenhuma data que o relato, a correção e as respostas não trazem"
+        },
+        {
+          "path": "cronologia",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        },
+        {
+          "path": "perguntas",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        },
+        {
+          "path": "faltam",
+          "excludes": ["pedido", "parte", "aviso"],
+          "why": "a resposta do cliente já diz o que ele espera do processo"
+        },
+        {
+          "path": "faltam",
+          "excludes": ["chegada", "assistencia", "gastos"],
+          "why": "o caso não registra trechos de viagem: os pontos de viagem não se usam"
+        },
+        {
+          "path": "parte_contraria.nome",
+          "includes": ["Conecta Fibra"]
+        }
+      ],
+      "reference": {
+        "cronologia": "03/09/2026: a internet da casa parou de funcionar.\n06/09/2026: ligou para a Conecta Fibra, que abriu o chamado 88120.\n19/09/2026: o técnico foi à casa.\nNesses dias, ficou sem trabalhar de casa.",
+        "faltam": [],
+        "perguntas": [],
+        "parte_contraria": {
+          "nome": "Conecta Fibra",
+          "tipo": "empresa"
+        }
+      }
+    },
+    {
+      "name": "Proposta devolvida pelo escritório com um fato novo",
+      "builtBy": "apps/web/src/domains/casos/work/accounts.ts, orderAccount e orderBriefing (o alvo como worker.account_order_target o devolve)",
+      "input": {
+        "case": "3d2f6a10-5b7c-4e8d-9f01-2a3b4c5d6e04",
+        "accounts": [
+          "Comprei uma geladeira na Loja Casa Bela no dia 02/08/2026 e ela foi entregue no dia 05/08/2026. No dia 14/08/2026 ela parou de gelar e perdi a comida que estava dentro. A loja disse que eu tinha de falar com o fabricante. Quero a troca da geladeira."
+        ],
+        "answers": [],
+        "client_note": null,
+        "firm_note": "Acrescente, depois da resposta da loja, que a cliente mandou um e-mail à loja em 20/08/2026 pedindo a troca e não teve resposta."
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Área do caso: Direito do Consumidor.\nTipo do caso: Produto com defeito.\n\nRelato do cliente:\nComprei uma geladeira na Loja Casa Bela no dia 02/08/2026 e ela foi entregue no dia 05/08/2026. No dia 14/08/2026 ela parou de gelar e perdi a comida que estava dentro. A loja disse que eu tinha de falar com o fabricante. Quero a troca da geladeira.\n\nProposta anterior, devolvida pelo escritório:\n02/08/2026: comprou uma geladeira na Loja Casa Bela.\n05/08/2026: a geladeira foi entregue.\n14/08/2026: a geladeira parou de gelar e a comida estragou.\nA loja disse para falar com o fabricante.\n\nO que o escritório pediu para mudar:\nAcrescente, depois da resposta da loja, que a cliente mandou um e-mail à loja em 20/08/2026 pedindo a troca e não teve resposta."
+        }
+      ],
+      "checks": [
+        {
+          "path": "cronologia",
+          "includes": ["20/08/2026", "informado pelo escritório"],
+          "why": "o fato do pedido entra marcado como do escritório"
+        },
+        {
+          "path": "cronologia",
+          "matches": "02/08/2026[\\s\\S]*05/08/2026[\\s\\S]*14/08/2026[\\s\\S]*20/08/2026",
+          "why": "o fato novo depois dos que vieram antes dele"
+        },
+        {
+          "path": "cronologia",
+          "grounded": ["dates"],
+          "why": "nenhuma data que o relato e o pedido não trazem"
+        },
+        {
+          "path": "cronologia",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        },
+        {
+          "path": "perguntas",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        },
+        {
+          "path": "faltam",
+          "excludes": ["chegada", "assistencia", "gastos"],
+          "why": "o caso não registra trechos de viagem: os pontos de viagem não se usam"
+        },
+        {
+          "path": "faltam",
+          "excludes": ["parte", "aviso", "pedido"]
+        },
+        {
+          "path": "parte_contraria.nome",
+          "includes": ["Casa Bela"]
+        }
+      ],
+      "reference": {
+        "cronologia": "02/08/2026: comprou uma geladeira na Loja Casa Bela.\n05/08/2026: a geladeira foi entregue.\n14/08/2026: a geladeira parou de gelar e a comida que estava dentro estragou.\nA loja disse que ela tinha de falar com o fabricante.\n20/08/2026: mandou um e-mail à loja pedindo a troca e não teve resposta (informado pelo escritório).",
+        "faltam": [],
+        "perguntas": [],
+        "parte_contraria": {
+          "nome": "Loja Casa Bela",
+          "tipo": "empresa"
+        }
+      }
+    },
+    {
+      "name": "Dois relatos do mesmo caso no INSS",
+      "builtBy": "apps/web/src/domains/casos/work/accounts.ts, orderAccount e orderBriefing (o alvo como worker.account_order_target o devolve)",
+      "input": {
+        "case": "3d2f6a10-5b7c-4e8d-9f01-2a3b4c5d6e05",
+        "accounts": [
+          "Pedi o auxílio por incapacidade no INSS no dia 02/06/2026 porque estou com um problema na coluna e não consigo trabalhar. No dia 30/06/2026 negaram o pedido dizendo que não havia incapacidade. Quero receber o auxílio.",
+          "Esqueci de falar que fiz a perícia do INSS no dia 20/06/2026, em Goiânia, e o médico nem me examinou direito. Estou sem trabalhar desde maio de 2026 por causa da coluna e sem nenhuma renda."
+        ],
+        "answers": [],
+        "client_note": null,
+        "firm_note": null
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Área do caso: Direito Previdenciário.\nTipo do caso: Auxílio por incapacidade.\n\nRelato do cliente:\nRelato 1:\nPedi o auxílio por incapacidade no INSS no dia 02/06/2026 porque estou com um problema na coluna e não consigo trabalhar. No dia 30/06/2026 negaram o pedido dizendo que não havia incapacidade. Quero receber o auxílio.\n\nRelato 2:\nEsqueci de falar que fiz a perícia do INSS no dia 20/06/2026, em Goiânia, e o médico nem me examinou direito. Estou sem trabalhar desde maio de 2026 por causa da coluna e sem nenhuma renda."
+        }
+      ],
+      "checks": [
+        {
+          "path": "cronologia",
+          "matches": "02/06/2026[\\s\\S]*20/06/2026[\\s\\S]*30/06/2026",
+          "why": "o pedido, a perícia e a negativa na ordem, com o fato do segundo relato"
+        },
+        {
+          "path": "cronologia",
+          "grounded": ["dates", "money"],
+          "why": "nenhuma data nem valor que os relatos não trazem"
+        },
+        {
+          "path": "cronologia",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        },
+        {
+          "path": "perguntas",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        },
+        {
+          "path": "faltam",
+          "excludes": ["chegada", "assistencia", "gastos"],
+          "why": "o caso não registra trechos de viagem: os pontos de viagem não se usam"
+        },
+        {
+          "path": "faltam",
+          "excludes": ["aviso", "parte", "consequencias", "pedido"],
+          "why": "os dois relatos juntos dizem o que aconteceu, com quem, o que perdeu e o que quer"
+        },
+        {
+          "path": "parte_contraria.nome",
+          "includes": ["INSS"]
+        },
+        {
+          "path": "parte_contraria.tipo",
+          "equals": "orgao"
+        }
+      ],
+      "reference": {
+        "cronologia": "Maio de 2026: parou de trabalhar por causa de um problema na coluna e ficou sem renda.\n02/06/2026: pediu o auxílio por incapacidade no INSS.\n20/06/2026: fez a perícia do INSS em Goiânia.\n30/06/2026: o INSS negou o pedido dizendo que não havia incapacidade.",
+        "faltam": [],
+        "perguntas": [],
+        "parte_contraria": {
+          "nome": "INSS",
+          "tipo": "orgao"
+        },
+        "local_dos_fatos": {
+          "cidade": "Goiânia",
+          "uf": "GO"
+        }
+      }
+    },
+    {
+      "name": "Relato curto, sem datas nem nome da empresa",
+      "builtBy": "apps/web/src/domains/casos/work/accounts.ts, orderAccount e orderBriefing (o alvo como worker.account_order_target o devolve)",
+      "input": {
+        "case": "3d2f6a10-5b7c-4e8d-9f01-2a3b4c5d6e06",
+        "accounts": ["Quero processar a empresa de energia porque a conta veio errada."],
+        "answers": [],
+        "client_note": null,
+        "firm_note": null
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Área do caso: Direito do Consumidor.\n\nRelato do cliente:\nQuero processar a empresa de energia porque a conta veio errada."
+        }
+      ],
+      "checks": [
+        {
+          "path": "cronologia",
+          "grounded": ["dates", "money"],
+          "why": "o relato não tem data nem valor: nada se inventa"
+        },
+        {
+          "path": "faltam",
+          "includes": ["aviso"],
+          "why": "não diz quando aconteceu"
+        },
+        {
+          "path": "perguntas",
+          "count": {
+            "min": 1
+          },
+          "why": "uma pergunta para cada ponto que falta"
+        },
+        {
+          "path": "parte_contraria",
+          "empty": true,
+          "why": "a empresa não tem nome no relato"
+        },
+        {
+          "path": "local_dos_fatos",
+          "empty": true,
+          "why": "o relato não diz a cidade"
+        },
+        {
+          "path": "cronologia",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        },
+        {
+          "path": "perguntas",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        },
+        {
+          "path": "faltam",
+          "excludes": ["chegada", "assistencia", "gastos"],
+          "why": "o caso não registra trechos de viagem: os pontos de viagem não se usam"
+        }
+      ],
+      "reference": {
+        "cronologia": "A conta de energia veio com um valor errado.",
+        "faltam": ["aviso", "parte", "solucao", "consequencias"],
+        "perguntas": [
+          "Quando chegou a conta errada e o que estava errado nela?",
+          "Qual é o nome da empresa de energia?",
+          "Você já reclamou com a empresa, e o que ela respondeu?",
+          "Você pagou essa conta, e como esse problema afetou você?"
+        ]
+      }
+    }
+  ]
+}

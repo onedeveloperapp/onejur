@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The firm's files as bytes: what a file is by its first bytes, its measure (hash, size, type, pages of a PDF), the brand's rule, the firm's letterhead copied as its paper, and the public code and stamp of what OneJur issues.",
+  "description": "The firm's files as bytes: what a file is by its first bytes, its measure (hash, size, type, pages of a PDF), the brand's rule, the firm's letterhead copied as its paper, the public code and stamp of what OneJur issues, and an Excel workbook written in the browser.",
   "engines": {
     "node": "24.x"
   },
@@ -21,10 +21,11 @@
     "./docx-write": "./src/docx-write.ts",
     "./cms": "./src/cms.ts",
     "./pdf-split": "./src/pdf-split.ts",
-    "./zip": "./src/zip.ts"
+    "./zip": "./src/zip.ts",
+    "./xlsx-write": "./src/xlsx-write.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts src/codes.test.ts src/stamp.test.ts src/docx-write.test.ts src/cms.test.ts src/pdf-split.test.ts src/zip.test.ts"
+    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts src/codes.test.ts src/stamp.test.ts src/docx-write.test.ts src/cms.test.ts src/pdf-split.test.ts src/zip.test.ts src/xlsx-write.test.ts"
   },
   "dependencies": {
     "fflate": "0.8.4",

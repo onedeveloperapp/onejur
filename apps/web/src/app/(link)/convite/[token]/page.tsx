@@ -82,6 +82,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
     return (
       <div className="flex flex-col gap-6">
         <Logo />
+        <h1 className="text-text-primary-dark text-2xl font-extrabold">{t("invitation.missing_title")}</h1>
         <Notice tone="warning">{t("invitation.missing")}</Notice>
         <ButtonLink href="/entrar" variant="outline" className="self-start">
           {t("invitation.sign_in")}

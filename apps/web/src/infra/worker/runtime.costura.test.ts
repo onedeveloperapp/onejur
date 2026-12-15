@@ -116,6 +116,30 @@ describe.skipIf(!url)("the worker against the database", () => {
     await session.end();
   });
 
+  it("never asks over and over for due work that no lane of its own takes", async () => {
+    const { sql: work, counter } = counted(open(2));
+    const session = open(3);
+    // A kind it knows on a lane another process takes (as the copies' lane is), already due.
+    const elsewhere: WorkerKind = { ...kind(async () => {}), kind: "filing.login_check", lane: "browser" };
+    const worker = await startWorker({
+      process: "t-elsewhere",
+      lanes: ["core"],
+      kinds: [kind(async () => {}), elsewhere],
+      work,
+      session,
+      tickMs: 60_000,
+    });
+    await admin`select private.enqueue('filing.login_check', 'outra-raia:1', null)`;
+    await new Promise((r) => setTimeout(r, 300)); // it woke, asked once and went back to sleep
+    const before = counter.n;
+    await new Promise((r) => setTimeout(r, 1_000));
+    expect(counter.n - before).toBeLessThanOrEqual(2);
+    await worker.stop();
+    await admin`delete from ops.jobs where kind = 'filing.login_check' and key = 'outra-raia:1'`;
+    await work.end();
+    await session.end();
+  });
+
   it("tries a failed job again with the kind's wait, then closes it", async () => {
     const work = open(3);
     const session = open(3);

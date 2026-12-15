@@ -15,6 +15,18 @@ const ALERTS = [
   "ai_provider_up",
   "deletion_asked",
   "deletion_due",
+  "queue_deep",
+  "schedule_late",
+  "job_failing",
+  "process_silent",
+  "djen_late",
+  "ai_spend",
+  "backup_failed",
+  "drill_failed",
+  "db_swap",
+  "db_memory",
+  "db_connections",
+  "pool_waiting",
 ] as const;
 type AlertKind = (typeof ALERTS)[number];
 

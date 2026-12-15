@@ -33,5 +33,22 @@ the tests (`src/contract.test.ts`, `src/run.test.ts`). Run with `npm run test:ad
 - **The stand-in.** `FakeChatProvider` answers every task from its version's schema (`sampleOf`), so the output
   contract of every task in force is checked against it in CI; its runs are recorded under the model `fake`, which no
   price list charges. The app uses it only with `AI_FAKE_PROVIDER=1`, never in production (`infra/stand-in.ts`).
+- **The evaluation sets** (docs/PLANO.md 4.7 and 4.8, "Avaliações de IA"): `evals/<task>.json`, kept here with the
+  executor, a small set of invented cases per task the app calls (3 to 8), each with the input as the product's code
+  builds it (`builtBy` names that code), the checks its answer must pass and a right answer written by hand
+  (`reference`). `src/eval.ts` runs them through `runTask` over a store in memory: the version's instructions, model,
+  effort, cap and schema, read from the database's seeds as text (`src/eval-seeds.ts`), never from a database; an
+  invented document is a PDF drawn from its lines (`src/eval-pdf.ts`). Every answer is held to its schema as written
+  (the limits the provider is not given included) and to its case's facts: an exact value where the answer is
+  determined, required and forbidden words, the order of the facts, no date, amount, CPF or lawsuit number the input
+  does not carry. No model judges another. The cap is never passed: before each call the most it could cost is
+  counted (the instructions as a write of the cache, all the input, the whole output cap) at the prices of
+  `ref.settings` (`ai_prices`). `npm run avaliar -- [--task <key>[,<key>]] [--version latest|active|<id>]
+[--limit-usd <dollars>] [--out <report.json>] [--versions-file <rows.json>]` prints a table per task and exits 0 when
+  every case ran and passed, 1 when one failed, 2 when it refused to start, 3 when a case did not run. With
+  `ANTHROPIC_API_KEY` the cap must be given; with `AI_FAKE_PROVIDER=1` or no key the stand-in answers each case's
+  reference, so a set checks itself (`src/evals.test.ts`, which also holds the sets to invented people and lawsuits
+  and names every task with no set, with the reason). It never publishes a version: whether one goes in force is a
+  person's decision, read from the report. The manual CI job `avaliar` runs it with the development key (U7).
 - **Gemini** is a name only while D26 is open: no provider is built, and a version that names it fails recorded as
   `provider_not_configured` outside the stand-in.

@@ -1,7 +1,7 @@
 // The platform's configuration the operator changes by the console (parity OP-025; rule 4): each number with its
 // range, in the groups the page shows. A key out of this list changes by a migration, beside the code that reads it.
 
-export const SETTING_GROUPS = ["invitations", "support", "people", "billing", "ai", "alerts"] as const;
+export const SETTING_GROUPS = ["invitations", "support", "people", "billing", "ai", "copias", "alerts"] as const;
 export type SettingGroup = (typeof SETTING_GROUPS)[number];
 
 export interface NumberSetting {
@@ -29,6 +29,10 @@ export const NUMBER_SETTINGS = [
   { key: "alert_deletion_asked", group: "alerts", min: 1, max: 1000 },
   { key: "alert_deletion_due", group: "alerts", min: 1, max: 1000 },
   { key: "alert_billing", group: "alerts", min: 1, max: 1000 },
+  { key: "alert_backup_failed", group: "alerts", min: 1, max: 1000 },
+  { key: "alert_drill_failed", group: "alerts", min: 1, max: 1000 },
+  { key: "backup_keep_nights", group: "copias", min: 7, max: 90 },
+  { key: "drill_memory_mb", group: "copias", min: 128, max: 8192 },
 ] as const satisfies readonly NumberSetting[];
 
 export type NumberSettingKey = (typeof NUMBER_SETTINGS)[number]["key"];

@@ -125,6 +125,11 @@ const CALLS: Record<string, Call> = {
   "plataforma.readMarks": { kind: "loader", run: (d, who) => fn(d, "plataforma.readMarks")(who, randomUUID()) },
   "plataforma.readFrame": { kind: "loader", run: (d, who) => fn(d, "plataforma.readFrame")(who) },
   "plataforma.readWaiting": { kind: "loader", run: (d, who) => fn(d, "plataforma.readWaiting")(who) },
+  // The Vercel's watch (F9; parity OP-052): one statement as the server, and the e-mails only to ALERT_EMAIL_TO.
+  "plataforma.readWorkerBeat": { kind: "loader", run: (d) => fn(d, "plataforma.readWorkerBeat")() },
+  "plataforma.watchPlatform": { kind: "loader", run: (d) => fn(d, "plataforma.watchPlatform")(new Date()) },
+  "plataforma.watchConditions": none("plataforma.watchConditions", { database: "ok", workerAt: null }, new Date()),
+  "plataforma.watchKey": none("plataforma.watchKey", "worker_silent", new Date(0)),
   "plataforma.bellSeen": {
     kind: "action",
     run: async (d) => {
@@ -867,6 +872,34 @@ const CALLS: Record<string, Call> = {
     },
   },
   "operador.readJobs": { kind: "loader", run: (d, who) => settle(fn(d, "operador.readJobs")(who)) },
+  // The copies outside the vendor (F9; parity OP-033, OP-034): the operator's console, refused to a firm's person.
+  "copias.readBackups": { kind: "loader", run: (d, who) => settle(fn(d, "copias.readBackups")(who)) },
+  "copias.backupNow": { kind: "action", run: (d) => settle(fn(d, "copias.backupNow")({})) },
+  "copias.backupLink": { kind: "action", run: (d) => settle(fn(d, "copias.backupLink")({ run: 1 })) },
+  "copias.copiasWords": none("copias.copiasWords", "page.title"),
+  "copias.copiasRefusal": none("copias.copiasRefusal", "backup_not_found"),
+  "copias.copiasRefusals": none("copias.copiasRefusals"),
+  "copias.sizeOf": none("copias.sizeOf", 1536),
+  "copias.processUp": none("copias.processUp", null),
+  "copias.reportWords": none("copias.reportWords", "passed"),
+  "copias.drillLines": none(
+    "copias.drillLines",
+    {
+      id: 1,
+      state: "passed",
+      started_at: "2099-01-02T07:30:00Z",
+      finished_at: "2099-01-02T07:40:00Z",
+      dump_at: "2099-01-02T06:00:00Z",
+      storage: "memory",
+      tables_expected: 3,
+      tables_restored: 3,
+      restore_errors: 0,
+      isolation: { ok: true, firms: 2, tables: 3, closed: 0, leaks: [], failed: [] },
+      erasures_replayed: 1,
+      report: "passed",
+    },
+    (at: string) => at,
+  ),
   "operador.retryDeadJobs": {
     kind: "action",
     run: async (d) => {
@@ -2580,6 +2613,15 @@ const CALLS: Record<string, Call> = {
     kind: "action",
     run: (d) => settle(fn(d, "trabalho.saveWorkEstimates")({ minutes: {}, setCost: false, costCents: null })),
   },
+  // The whole portfolio (F9; TR-057, TB-060): the beginning is one command, each page one read under the session.
+  "trabalho.beginPortfolio": { kind: "action", run: (d) => settle(fn(d, "trabalho.beginPortfolio")({})) },
+  "trabalho.readPortfolioPage": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "trabalho.readPortfolioPage")(who, "1", "clientes", 0)),
+  },
+  "trabalho.isPortfolioSheet": none("trabalho.isPortfolioSheet", "clientes"),
+  "trabalho.portfolioRefusalOf": none("trabalho.portfolioRefusalOf", "daily_limit"),
+  "trabalho.portfolioWords": none("trabalho.portfolioWords"),
   "biblioteca.bibliotecaWords": none("biblioteca.bibliotecaWords", "library.title"),
   "biblioteca.bibliotecaHas": none("biblioteca.bibliotecaHas", "kind.lei"),
   "biblioteca.bibliotecaRefusal": none("biblioteca.bibliotecaRefusal", "source_exists"),

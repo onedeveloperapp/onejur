@@ -1,0 +1,54 @@
+{
+  "about": "The timed walk (docs/PLANO.md 4.8, Tempo na tela): medians in milliseconds of the first and the largest contentful paint, by profile and page, each run a first visit. Written by apps/web/e2e/tempo-na-tela.spec.ts.",
+  "walks": [
+    {
+      "at": "2026-12-15T03:51:43.103Z",
+      "target": "localhost:3201",
+      "commit": "4c497da",
+      "runs": 5,
+      "network": "Slow 4G (DevTools): 562.5 ms, 1.44 Mbps down, 675 kbps up; CPU 4x, for the slow phone",
+      "profiles": {
+        "computador": {
+          "/inicio": {
+            "fcp": [844, 892, 2376, 1696, 728],
+            "lcp": [1180, 1192, 2660, 2340, 1444],
+            "fcpMedian": 892,
+            "lcpMedian": 1444
+          },
+          "/casos/<id>": {
+            "fcp": [868, 304, 320, 240, 508],
+            "lcp": [3100, 1056, 704, 704, 2368],
+            "fcpMedian": 320,
+            "lcpMedian": 1056
+          },
+          "/c/<token>": {
+            "fcp": [588, 620, 368, 716, 2460],
+            "lcp": [588, 620, 368, 716, 2460],
+            "fcpMedian": 620,
+            "lcpMedian": 620
+          }
+        },
+        "celular lento": {
+          "/inicio": {
+            "fcp": [2972, 2292, 2328, 2644, 2288],
+            "lcp": [3384, 2740, 2876, 3128, 2752],
+            "fcpMedian": 2328,
+            "lcpMedian": 2876
+          },
+          "/casos/<id>": {
+            "fcp": [1740, 2088, 1868, 2288, 2264],
+            "lcp": [2136, 2088, 2564, 2288, 2264],
+            "fcpMedian": 2088,
+            "lcpMedian": 2264
+          },
+          "/c/<token>": {
+            "fcp": [2616, 1704, 1860, 2028, 1860],
+            "lcp": [2616, 1704, 1860, 2028, 1860],
+            "fcpMedian": 1860,
+            "lcpMedian": 1860
+          }
+        }
+      }
+    }
+  ]
+}

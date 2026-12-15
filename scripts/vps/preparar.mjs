@@ -25,6 +25,12 @@
  * origem    the address of the app (APP_ORIGIN of apps/web/.env.local), written over worker.env's line, then the worker
  *           recreated: what OneJur issues prints it with the code to check (parity CA-058) and the e-mails link to it.
  *           In development it is the machine's own server, where the walks run
+ * copias    the copies (the lane copias, worker/copias.ts; docs/PLANO.md 4.8): their image built as onejur from
+ *           infra/copias/Dockerfile (checked by its hash), copias.env refreshed on the server with the lines of worker.env
+ *           it needs (the worker's database login, the store's S3 key), its own lines kept (DUMP_DATABASE_URL, BACKUP_*,
+ *           SUPABASE_SECRET_KEY for the project's metrics,
+ *           which the user writes there: the owner's bucket and keys, D46), then the service started; nothing of it
+ *           passes through this machine
  * navegador OneJur's browser (the lane browser, worker/navegador.ts): navegador.env made on the server from its own
  *           COURT_LOGIN_KEYS and the lines of worker.env it needs (the database's login, the store, the AI), copied there
  *           and never through this machine, then the service started; run after cofre and before entrega
@@ -59,6 +65,7 @@ const ALL = [
   "aviso",
   "origem",
   "navegador",
+  "copias",
   "chave-ci",
   "entrega",
 ];
@@ -115,6 +122,7 @@ const files = {
   "preparar.sh": atRef("infra/vps/preparar.sh"),
   "receber.sh": atRef("infra/receber.sh"),
   "compose.yml": atRef(`infra/${env}/compose.yml`),
+  ...(steps.includes("copias") ? { "copias.Dockerfile": atRef("infra/copias/Dockerfile") } : {}),
 };
 
 // The files go to a folder of root's, whole, before anything runs: a script read from ssh's input would lose its
@@ -308,6 +316,33 @@ if (steps.includes("navegador")) {
   ).then((names) => console.log(`navegador: navegador.env holds ${names.trim()}; the service was started.`));
 }
 
+if (steps.includes("copias")) {
+  // The image first, as onejur, from the Dockerfile of the commit read on its input (it copies nothing in), then
+  // copias.env: its own lines kept, the shared ones taken from worker.env; the service starts only once copias.env holds
+  // the owner's lines (receber.sh does the same).
+  const dir = `/opt/onejur/${env}`;
+  const want = sha256(files["copias.Dockerfile"]);
+  const asOnejur = "uid=$(id -u onejur) && runuser -u onejur -- env HOME=/home/onejur XDG_RUNTIME_DIR=/run/user/$uid";
+  await ssh(
+    `[ "$(sha256sum /root/preparar/copias.Dockerfile | cut -d' ' -f1)" = "${want}" ] && ` +
+      `${asOnejur} docker build -q -t copias:pg17.1 - < /root/preparar/copias.Dockerfile >/dev/null && echo built`,
+    "",
+    { quiet: true },
+  ).then((out) => console.log(`copias: the image ${out.trim() === "built" ? "was built" : "did not build"}.`));
+  await ssh(
+    `umask 077 && cd ${dir} && touch copias.env && ` +
+      `{ grep -E '^(DUMP_DATABASE_URL|BACKUP_[A-Z_]+|PG_BIN|COPIAS_[A-Z_]+|SUPABASE_SECRET_KEY)=' copias.env; ` +
+      `grep -E '^(DATABASE_URL|DATABASE_SESSION_URL|DATABASE_SSL|SUPABASE_URL|STORAGE_S3_[A-Z_]+)=' worker.env; } ` +
+      `> copias.env.next && chown onejur:onejur copias.env.next && chmod 600 copias.env.next && ` +
+      `mv copias.env.next copias.env && ` +
+      `if grep -q '^DUMP_DATABASE_URL=' copias.env && grep -q '^BACKUP_S3_KEY_ID=' copias.env; then ` +
+      `${asOnejur} docker compose --project-directory ${dir} -f ${dir}/compose.yml up -d --no-deps --force-recreate copias >/dev/null 2>&1; fi; ` +
+      `cut -d= -f1 copias.env | tr '\\n' ' '`,
+    "",
+    { quiet: true },
+  ).then((names) => console.log(`copias: copias.env holds ${names.trim()}.`));
+}
+
 if (steps.includes("chave-ci")) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "chave-ci-"));
   const file = path.join(folder, "deploy");
@@ -350,6 +385,8 @@ if (steps.includes("entrega")) {
       "main.mjs.map",
       "navegador.mjs",
       "navegador.mjs.map",
+      "copias.mjs",
+      "copias.mjs.map",
       "pagina.js",
       "manifest.json",
     ],

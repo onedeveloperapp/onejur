@@ -1,0 +1,129 @@
+# The staging environment on the VPS (docs/PLANO.md 3.1, 4.5 and F9): the same services as production, smaller (4.5):
+# worker 512 MB, navegador 1 GB with 512 MB of shm, the office suite 1 GB, copias 1 GB, where the monthly drill is
+# proven before production's. Each service reads only its own env file, and receber.sh refuses a release when an env
+# file holds a name its service must not. Installed by the preparation step (scripts/vps/preparar.mjs --env staging) as
+# /opt/onejur/staging/compose.yml, checked by its hash; the release arrives through receber.sh from the CI's
+# `entregar` job, which sets COMMIT in /opt/onejur/staging/.env.
+name: onejur-staging
+
+services:
+  worker:
+    image: node:24.14.1-alpine
+    command: ["node", "--enable-source-maps", "/app/releases/${COMMIT:?run receber.sh first}/main.mjs"]
+    env_file: worker.env
+    environment:
+      COMMIT: ${COMMIT:?run receber.sh first}
+      WORKER_POOL: "3"
+      OFFICE_URL: http://office:3000
+    volumes:
+      - ./releases:/app/releases:ro
+    user: "1001:1001"
+    read_only: true
+    init: true
+    mem_limit: 512m
+    cpus: "1.0"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # OneJur's browser (docs/PLANO.md 4.5 and E7): the lane browser alone, in the image of the app's Playwright, with the
+  # court's private keys in navegador.env, which only this service reads. One Chromium with no window per job, closed at
+  # its end; outside production every request goes to the stand-in court (robot/stand-in-court.ts). The same release as
+  # the worker; it needs no public route and opens no port.
+  navegador:
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    command: ["node", "--enable-source-maps", "/app/releases/${COMMIT:?run receber.sh first}/navegador.mjs"]
+    env_file: navegador.env
+    environment:
+      COMMIT: ${COMMIT:?run receber.sh first}
+      WORKER_POOL: "2"
+      HOME: /tmp
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    volumes:
+      - ./releases:/app/releases:ro
+    user: "1001:1001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    shm_size: 512m
+    init: true
+    mem_limit: 1g
+    cpus: "1.0"
+    restart: unless-stopped
+    # A new version waits for the lawsuit under way: a batch stops between two lawsuits, never inside one.
+    stop_grace_period: 5m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # The copies (docs/PLANO.md 4.5 and 4.8): the lane copias alone, in the image the preparation step builds from
+  # infra/copias/Dockerfile (PostgreSQL 17's binaries and age), with copias.env, which only this service reads: the
+  # `postgres` login for pg_dump, Storage's S3 key, the bucket outside's key, the two public keys and the drill's
+  # private key. The dump is encrypted before it touches /trabalho; the drill's copy lives in /dev/shm (or in /trabalho
+  # past ref.settings drill_memory_mb) and is destroyed at its end. Started by receber.sh only where copias.env exists.
+  # The same release as the worker; no public route, no port. Production gives it the same 1 GB (budgets of 4.5).
+  copias:
+    image: copias:pg17.1
+    pull_policy: never
+    command: ["node", "--enable-source-maps", "/app/releases/${COMMIT:?run receber.sh first}/copias.mjs"]
+    # Not required: an environment with no copies' service (no copias.env) still runs the others.
+    env_file:
+      - path: copias.env
+        required: false
+    environment:
+      COMMIT: ${COMMIT:?run receber.sh first}
+      WORKER_POOL: "2"
+      HOME: /tmp
+      COPIAS_WORK_DIR: /trabalho
+      COPIAS_MEMORY_DIR: /dev/shm/copias
+    volumes:
+      - ./releases:/app/releases:ro
+      - copias-trabalho:/trabalho
+    user: "1001:1001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    shm_size: 768m
+    init: true
+    mem_limit: 1g
+    cpus: "1.0"
+    restart: unless-stopped
+    # A new release waits for the copy under way: a dump is never cut in the middle.
+    stop_grace_period: 10m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # LibreOffice behind Gotenberg's API (docs/PLANO.md 4.5, the render lane: "o LibreOffice continua no Gotenberg
+  # fixado"), pinned by its digest, with the metric fonts of Microsoft's in its image (9.12 item 12.16). It holds no key
+  # and no file of its own: the worker sends it a Word document whose body it emptied and takes back the PDF, on the
+  # services' own network, never from outside. LibreOffice starts at the first conversion and restarts every 20; a
+  # document takes two minutes at most, and nothing is ever fetched from or sent to another address.
+  office:
+    image: gotenberg/gotenberg:9.13.0-libreoffice@sha256:a38a3414a8b22b78eb8f912a6160907907a6c9fd66db0bd2c0295089b469d33a
+    environment:
+      API_TIMEOUT: 120s
+      API_DISABLE_DOWNLOAD_FROM: "true"
+      LIBREOFFICE_RESTART_AFTER: "20"
+      WEBHOOK_DISABLE: "true"
+    init: true
+    mem_limit: 1g
+    cpus: "1.0"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  copias-trabalho:

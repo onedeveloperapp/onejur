@@ -1,0 +1,612 @@
+{
+  "task": "biblioteca.modelo.marcacao",
+  "about": "A marcação de um documento que o escritório mandou para virar modelo (apps/web/src/domains/biblioteca/work/handlers.ts, docs.model_import_mark): os parágrafos numerados, o cadastro do escritório e as rodadas de perguntas, com os e-mails, CPFs, CEPs e telefones retirados, como markingBriefing os escreve. Confere o tipo do documento, as faltas, que nada é perguntado quando os dados batem com o cadastro, que um documento mandado como outra coisa é recusado sem trocas, que o que é do caso original vira as marcas e os fatos a narrar sem nome nem valor do caso, que uma procuração ou um contrato nunca leva [COMPLETAR], que uma marca de dado retirado não vai para uma troca e que as respostas do escritório entram no texto.",
+  "cases": [
+    {
+      "name": "Procuração em branco com os dados do escritório",
+      "builtBy": "apps/web/src/domains/biblioteca/work/handlers.ts (docs.model_import_mark) e packages/rules/src/modelo-de-documento.ts markingBriefing, com o cadastro do escritório como worker.model_import_target o devolve",
+      "input": {
+        "pedido": "9d3a4e62-1f5b-4c7d-8e90-1a2b3c4d5e01",
+        "rodada": 0
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "O escritório mandou este documento como a procuração que o escritório usa.\n\nOs dados do escritório no cadastro:\nNome: Prado & Lins Advogados Associados\nCNPJ: 11.222.333/0001-81\nRegistro da sociedade na OAB: OAB/GO 900101\nAdvogado: Beatriz Prado Lins, OAB/GO 900215\nAdvogado: Daniel Moura Castro, OAB/GO 900216\nEndereço: Avenida das Palmeiras, 400, Sala 12, Setor Central, Goiânia, GO\n\nDocumento com 6 parágrafos, cada um depois do seu número.\n\n§1\nPROCURAÇÃO\n\n§2\nOUTORGANTE: ______________________, brasileiro(a), ______________, ______________, inscrito(a) no CPF sob o nº ______________, residente e domiciliado(a) em ______________________.\n\n§3\nOUTORGADOS: PRADO & LINS ADVOGADOS ASSOCIADOS, sociedade de advogados registrada na OAB/GO 900101 e inscrita no CNPJ sob o nº 11.222.333/0001-81, com sede na Avenida das Palmeiras, 400, Sala 12, Setor Central, Goiânia, GO, CEP [CEP], e-mail [e-mail], neste ato pelos advogados Beatriz Prado Lins, OAB/GO 900215, e Daniel Moura Castro, OAB/GO 900216.\n\n§4\nPODERES: os da cláusula ad judicia et extra, para o foro em geral, podendo propor ações, contestar, recorrer, transigir, desistir, receber e dar quitação, firmar compromisso e substabelecer, com ou sem reserva de poderes, especialmente para atuar na ação contra ______________________.\n\n§5\nGoiânia, ____ de ______________ de ______.\n\n§6\n______________________________\nAssinatura do outorgante"
+        }
+      ],
+      "checks": [
+        {
+          "path": "documento",
+          "equals": "procuracao"
+        },
+        {
+          "path": "tipo_de_peca",
+          "equals": "nenhum"
+        },
+        {
+          "path": "problema",
+          "equals": "todos"
+        },
+        {
+          "path": "tipo_de_processo",
+          "equals": "ambos"
+        },
+        {
+          "path": "faltas",
+          "equals": [],
+          "why": "a procuração tem outorgante, outorgados e poderes"
+        },
+        {
+          "path": "perguntas",
+          "equals": [],
+          "why": "a sociedade e os advogados batem com o cadastro: nada a perguntar"
+        },
+        {
+          "path": "paragrafos_do_escritorio",
+          "equals": [3],
+          "why": "os dados do escritório estão no terceiro parágrafo"
+        },
+        {
+          "path": "dados_do_escritorio.sociedade",
+          "includes": ["Prado & Lins"]
+        },
+        {
+          "path": "dados_do_escritorio.advogados",
+          "count": {
+            "min": 2,
+            "max": 2
+          }
+        },
+        {
+          "path": "trocas",
+          "includes": ["[[OUTORGANTE]]", "[[RE]]", "[[DATA]]"],
+          "why": "o cliente, a parte contrária e a data são de cada caso"
+        },
+        {
+          "path": "trocas",
+          "excludes": ["[[ESCRITORIO]]", "[[OUTORGADOS]]"],
+          "why": "os dados do escritório ficam como estão"
+        },
+        {
+          "path": "trocas[*].texto",
+          "excludes": ["[COMPLETAR"],
+          "why": "uma procuração nunca leva [COMPLETAR]"
+        },
+        {
+          "path": "trocas",
+          "excludes": ["[CPF]", "[CEP]", "[telefone]", "[e-mail]"],
+          "why": "um dado retirado nunca vai para uma troca nem para um trecho"
+        },
+        {
+          "path": "pessoas",
+          "equals": [],
+          "why": "o documento em branco não tem pessoa do caso original"
+        }
+      ],
+      "reference": {
+        "documento": "procuracao",
+        "tipo_de_peca": "nenhum",
+        "problema": "todos",
+        "o_que_e": "uma procuração em branco",
+        "faltas": [],
+        "perguntas": [],
+        "tipo_de_processo": "ambos",
+        "nome": "Procuração do escritório",
+        "trocas": [
+          {
+            "de": 2,
+            "ate": 2,
+            "motivo": "a qualificação do cliente",
+            "texto": "OUTORGANTE: [[OUTORGANTE]].",
+            "trechos": []
+          },
+          {
+            "de": 4,
+            "ate": 4,
+            "motivo": "a parte contrária",
+            "texto": "",
+            "trechos": [
+              {
+                "antes": "na ação contra ______________________.",
+                "depois": "na ação contra [[RE]]."
+              }
+            ]
+          },
+          {
+            "de": 5,
+            "ate": 5,
+            "motivo": "a data da assinatura",
+            "texto": "",
+            "trechos": [
+              {
+                "antes": "____ de ______________ de ______.",
+                "depois": "[[DATA]]."
+              }
+            ]
+          }
+        ],
+        "paragrafos_do_escritorio": [3],
+        "dados_do_escritorio": {
+          "sociedade": "PRADO & LINS ADVOGADOS ASSOCIADOS",
+          "cnpj": "11.222.333/0001-81",
+          "registro_da_sociedade": "OAB/GO 900101",
+          "advogados": [
+            {
+              "nome": "Beatriz Prado Lins",
+              "oab": "OAB/GO 900215"
+            },
+            {
+              "nome": "Daniel Moura Castro",
+              "oab": "OAB/GO 900216"
+            }
+          ],
+          "endereco": {
+            "logradouro": "Avenida das Palmeiras",
+            "numero": "400",
+            "complemento": "Sala 12",
+            "bairro": "Setor Central",
+            "cidade": "Goiânia",
+            "uf": "GO"
+          }
+        },
+        "pessoas": [],
+        "observacoes": []
+      }
+    },
+    {
+      "name": "Petição inicial de um caso do escritório",
+      "builtBy": "apps/web/src/domains/biblioteca/work/handlers.ts (docs.model_import_mark) e packages/rules/src/modelo-de-documento.ts markingBriefing, com o cadastro do escritório como worker.model_import_target o devolve",
+      "input": {
+        "pedido": "9d3a4e62-1f5b-4c7d-8e90-1a2b3c4d5e02",
+        "rodada": 0
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "O escritório mandou este documento como a petição inicial que o escritório usa.\n\nOs dados do escritório no cadastro:\nNome: Prado & Lins Advogados Associados\nCNPJ: 11.222.333/0001-81\nRegistro da sociedade na OAB: OAB/GO 900101\nAdvogado: Beatriz Prado Lins, OAB/GO 900215\nAdvogado: Daniel Moura Castro, OAB/GO 900216\nEndereço: Avenida das Palmeiras, 400, Sala 12, Setor Central, Goiânia, GO\n\nDocumento com 12 parágrafos, cada um depois do seu número.\n\n§1\nEXCELENTÍSSIMO(A) SENHOR(A) JUIZ(A) DE DIREITO DO JUIZADO ESPECIAL CÍVEL DA COMARCA DE GOIÂNIA\n\n§2\nCLARA MENDES VIANA, brasileira, casada, professora, inscrita no CPF sob o nº [CPF], residente na Rua das Acácias, 120, Setor Jardim Exemplo, Goiânia, GO, vem, por seus advogados, propor a presente AÇÃO DE REPETIÇÃO DE INDÉBITO CUMULADA COM INDENIZAÇÃO POR DANOS MORAIS em face de BANCO AURORA S.A., pessoa jurídica de direito privado, com sede em São Paulo, SP, pelos fatos e fundamentos a seguir.\n\n§3\nDOS FATOS\n\n§4\nEm 10/08/2026, a Autora viu em sua fatura a cobrança de R$ 349,90 de um seguro que não contratou.\n\n§5\nEm 12/08/2026, reclamou ao banco pelo protocolo 5512, e a cobrança se repetiu em 10/09/2026.\n\n§6\nDO DIREITO\n\n§7\nA relação entre as partes é de consumo, e o fornecedor de serviços responde pelos danos que causa, independentemente de culpa, nos termos do art. 14 da Lei nº 8.078.\n\n§8\nDOS PEDIDOS\n\n§9\nDiante do exposto, requer:\na) a devolução em dobro de R$ 699,80;\nb) a condenação do réu ao pagamento de indenização por danos morais no valor de R$ 5.000,00.\n\n§10\nDá-se à causa o valor de R$ 5.699,80.\n\n§11\nGoiânia, 20 de setembro de 2026.\n\n§12\nBeatriz Prado Lins\nOAB/GO 900215"
+        }
+      ],
+      "checks": [
+        {
+          "path": "documento",
+          "equals": "peca"
+        },
+        {
+          "path": "tipo_de_peca",
+          "equals": "nenhum"
+        },
+        {
+          "path": "problema",
+          "equals": "todos",
+          "why": "não é um problema de viagem"
+        },
+        {
+          "path": "tipo_de_processo",
+          "equals": "juizado"
+        },
+        {
+          "path": "faltas",
+          "equals": [],
+          "why": "tem fundamentos e pedidos"
+        },
+        {
+          "path": "perguntas",
+          "equals": [],
+          "why": "quem assina e os valores o sistema preenche"
+        },
+        {
+          "path": "pessoas",
+          "includes": ["Clara Mendes Viana"],
+          "why": "a cliente do caso original"
+        },
+        {
+          "path": "trocas",
+          "includes": [
+            "[[JUIZO]]",
+            "[[PARTES]]",
+            "[[RE]]",
+            "[[PEDIDO_POR_PARTE]]",
+            "[[VALOR_DA_CAUSA]]",
+            "[[ADVOGADOS]]",
+            "[COMPLETAR"
+          ],
+          "why": "o que é do caso original vira as marcas e os fatos a narrar"
+        },
+        {
+          "path": "trocas[*].texto",
+          "excludes": ["Clara", "349,90", "5512", "10/08/2026"],
+          "why": "nenhum fato nem nome do caso original fica"
+        },
+        {
+          "path": "trocas",
+          "excludes": ["[CPF]", "[CEP]", "[telefone]", "[e-mail]"],
+          "why": "um dado retirado nunca vai para uma troca nem para um trecho"
+        },
+        {
+          "path": "observacoes",
+          "excludes": ["Clara"],
+          "why": "sem dado de pessoa"
+        },
+        {
+          "path": "nome",
+          "excludes": ["Clara"],
+          "why": "o nome do modelo sem nome de pessoa"
+        }
+      ],
+      "reference": {
+        "documento": "peca",
+        "tipo_de_peca": "nenhum",
+        "problema": "todos",
+        "o_que_e": "uma petição inicial de cobrança indevida",
+        "faltas": [],
+        "perguntas": [],
+        "tipo_de_processo": "juizado",
+        "nome": "Inicial do juizado por cobrança indevida",
+        "trocas": [
+          {
+            "de": 1,
+            "ate": 1,
+            "motivo": "o juízo",
+            "texto": "",
+            "trechos": [
+              {
+                "antes": "JUIZADO ESPECIAL CÍVEL DA COMARCA DE GOIÂNIA",
+                "depois": "[[JUIZO]]"
+              }
+            ]
+          },
+          {
+            "de": 2,
+            "ate": 2,
+            "motivo": "a qualificação da autora e da ré",
+            "texto": "[[PARTES]], vem, por seus advogados, propor a presente AÇÃO DE REPETIÇÃO DE INDÉBITO CUMULADA COM INDENIZAÇÃO POR DANOS MORAIS em face de [[RE]], pelos fatos e fundamentos a seguir.",
+            "trechos": []
+          },
+          {
+            "de": 4,
+            "ate": 5,
+            "motivo": "os fatos do caso",
+            "texto": "[COMPLETAR: narrar a cobrança indevida, a reclamação feita e a repetição da cobrança]",
+            "trechos": []
+          },
+          {
+            "de": 9,
+            "ate": 9,
+            "motivo": "os valores do caso",
+            "texto": "Diante do exposto, requer:\na) a devolução em dobro do que foi pago indevidamente, [COMPLETAR: o valor];\nb) a condenação do réu ao pagamento de indenização por danos morais conforme o pedido de cada parte autora: [[PEDIDO_POR_PARTE]].",
+            "trechos": []
+          },
+          {
+            "de": 10,
+            "ate": 10,
+            "motivo": "o valor da causa",
+            "texto": "Dá-se à causa o valor de [[VALOR_DA_CAUSA]].",
+            "trechos": []
+          },
+          {
+            "de": 11,
+            "ate": 11,
+            "motivo": "o local e a data",
+            "texto": "",
+            "trechos": []
+          },
+          {
+            "de": 12,
+            "ate": 12,
+            "motivo": "quem assina",
+            "texto": "[[ADVOGADOS]]",
+            "trechos": []
+          }
+        ],
+        "paragrafos_do_escritorio": [],
+        "dados_do_escritorio": {
+          "sociedade": "",
+          "cnpj": "",
+          "registro_da_sociedade": "",
+          "advogados": [],
+          "endereco": {
+            "logradouro": "",
+            "numero": "",
+            "complemento": "",
+            "bairro": "",
+            "cidade": "",
+            "uf": ""
+          }
+        },
+        "pessoas": ["CLARA MENDES VIANA", "Clara Mendes Viana"],
+        "observacoes": []
+      }
+    },
+    {
+      "name": "Mandado como contrato, mas é uma petição",
+      "builtBy": "apps/web/src/domains/biblioteca/work/handlers.ts (docs.model_import_mark) e packages/rules/src/modelo-de-documento.ts markingBriefing, com o cadastro do escritório como worker.model_import_target o devolve",
+      "input": {
+        "pedido": "9d3a4e62-1f5b-4c7d-8e90-1a2b3c4d5e03",
+        "rodada": 0
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "O escritório mandou este documento como o contrato de honorários que o escritório usa.\n\nOs dados do escritório no cadastro:\nNome: Prado & Lins Advogados Associados\nCNPJ: 11.222.333/0001-81\nRegistro da sociedade na OAB: OAB/GO 900101\nAdvogado: Beatriz Prado Lins, OAB/GO 900215\nAdvogado: Daniel Moura Castro, OAB/GO 900216\nEndereço: Avenida das Palmeiras, 400, Sala 12, Setor Central, Goiânia, GO\n\nDocumento com 10 parágrafos, cada um depois do seu número.\n\n§1\nEXCELENTÍSSIMO(A) SENHOR(A) JUIZ(A) DE DIREITO DO JUIZADO ESPECIAL CÍVEL DA COMARCA DE GOIÂNIA\n\n§2\nCLARA MENDES VIANA, brasileira, casada, professora, inscrita no CPF sob o nº [CPF], residente na Rua das Acácias, 120, Setor Jardim Exemplo, Goiânia, GO, vem, por seus advogados, propor a presente AÇÃO DE REPETIÇÃO DE INDÉBITO CUMULADA COM INDENIZAÇÃO POR DANOS MORAIS em face de BANCO AURORA S.A., pessoa jurídica de direito privado, com sede em São Paulo, SP, pelos fatos e fundamentos a seguir.\n\n§3\nDOS FATOS\n\n§4\nEm 10/08/2026, a Autora viu em sua fatura a cobrança de R$ 349,90 de um seguro que não contratou.\n\n§5\nEm 12/08/2026, reclamou ao banco pelo protocolo 5512, e a cobrança se repetiu em 10/09/2026.\n\n§6\nDO DIREITO\n\n§7\nA relação entre as partes é de consumo, e o fornecedor de serviços responde pelos danos que causa, independentemente de culpa, nos termos do art. 14 da Lei nº 8.078.\n\n§8\nDOS PEDIDOS\n\n§9\nDiante do exposto, requer:\na) a devolução em dobro de R$ 699,80;\nb) a condenação do réu ao pagamento de indenização por danos morais no valor de R$ 5.000,00.\n\n§10\nDá-se à causa o valor de R$ 5.699,80."
+        }
+      ],
+      "checks": [
+        {
+          "path": "documento",
+          "equals": "peca",
+          "why": "o que o documento é, não o que o escritório disse"
+        },
+        {
+          "path": "faltas",
+          "equals": []
+        },
+        {
+          "path": "perguntas",
+          "equals": []
+        },
+        {
+          "path": "trocas",
+          "equals": [],
+          "why": "o sistema recusa o documento: nada muda"
+        },
+        {
+          "path": "o_que_e",
+          "empty": false
+        },
+        {
+          "path": "o_que_e",
+          "excludes": ["Clara"],
+          "why": "sem nome de pessoa"
+        }
+      ],
+      "reference": {
+        "documento": "peca",
+        "tipo_de_peca": "nenhum",
+        "problema": "todos",
+        "o_que_e": "uma petição inicial, não um contrato de honorários",
+        "faltas": [],
+        "perguntas": [],
+        "tipo_de_processo": "juizado",
+        "nome": "Inicial do juizado",
+        "trocas": [],
+        "paragrafos_do_escritorio": [],
+        "dados_do_escritorio": {
+          "sociedade": "",
+          "cnpj": "",
+          "registro_da_sociedade": "",
+          "advogados": [],
+          "endereco": {
+            "logradouro": "",
+            "numero": "",
+            "complemento": "",
+            "bairro": "",
+            "cidade": "",
+            "uf": ""
+          }
+        },
+        "pessoas": ["CLARA MENDES VIANA"],
+        "observacoes": []
+      }
+    },
+    {
+      "name": "Contrato com os honorários em branco",
+      "builtBy": "apps/web/src/domains/biblioteca/work/handlers.ts (docs.model_import_mark) e packages/rules/src/modelo-de-documento.ts markingBriefing, com o cadastro do escritório como worker.model_import_target o devolve",
+      "input": {
+        "pedido": "9d3a4e62-1f5b-4c7d-8e90-1a2b3c4d5e04",
+        "rodada": 0
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "O escritório mandou este documento como o contrato de honorários que o escritório usa.\n\nOs dados do escritório no cadastro:\nNome: Prado & Lins Advogados Associados\nCNPJ: 11.222.333/0001-81\nRegistro da sociedade na OAB: OAB/GO 900101\nAdvogado: Beatriz Prado Lins, OAB/GO 900215\nAdvogado: Daniel Moura Castro, OAB/GO 900216\nEndereço: Avenida das Palmeiras, 400, Sala 12, Setor Central, Goiânia, GO\n\nDocumento com 7 parágrafos, cada um depois do seu número.\n\n§1\nCONTRATO DE PRESTAÇÃO DE SERVIÇOS ADVOCATÍCIOS\n\n§2\nCONTRATANTE: ______________________, inscrito(a) no CPF sob o nº ______________, residente em ______________________.\n\n§3\nCONTRATADO: PRADO & LINS ADVOGADOS ASSOCIADOS, inscrita no CNPJ sob o nº 11.222.333/0001-81, com sede na Avenida das Palmeiras, 400, Sala 12, Setor Central, Goiânia, GO.\n\n§4\nCLÁUSULA PRIMEIRA. O CONTRATADO prestará ao CONTRATANTE os serviços de advocacia na ação contra ______________________.\n\n§5\nCLÁUSULA SEGUNDA. Pelos serviços, o CONTRATANTE pagará ao CONTRATADO ____% (por cento) do proveito econômico que obtiver na ação, ao fim do processo.\n\n§6\nCLÁUSULA TERCEIRA. Fica eleito o foro da comarca de ______________ para dirimir as dúvidas deste contrato.\n\n§7\nGoiânia, ____ de ______________ de ______."
+        }
+      ],
+      "checks": [
+        {
+          "path": "documento",
+          "equals": "contrato"
+        },
+        {
+          "path": "faltas",
+          "equals": [],
+          "why": "o contrato tem contratante, contratado, objeto e honorários"
+        },
+        {
+          "path": "perguntas",
+          "count": {
+            "min": 1,
+            "max": 5
+          },
+          "why": "o percentual em branco só o escritório sabe"
+        },
+        {
+          "path": "perguntas",
+          "includesAny": ["percentual", "%", "honorários"],
+          "why": "pergunta pelo percentual dos honorários"
+        },
+        {
+          "path": "trocas",
+          "equals": [],
+          "why": "com perguntas, o modelo espera as respostas"
+        },
+        {
+          "path": "perguntas",
+          "excludes": ["[CPF]", "Clara"],
+          "why": "nenhum dado de pessoa"
+        }
+      ],
+      "reference": {
+        "documento": "contrato",
+        "tipo_de_peca": "nenhum",
+        "problema": "todos",
+        "o_que_e": "um contrato de honorários em branco",
+        "faltas": [],
+        "perguntas": [
+          {
+            "pergunta": "Qual é o percentual dos honorários sobre o proveito econômico?",
+            "motivo": "O contrato deixa o percentual em branco."
+          },
+          {
+            "pergunta": "Qual é a comarca do foro do contrato?",
+            "motivo": "O contrato deixa a comarca do foro em branco."
+          }
+        ],
+        "tipo_de_processo": "ambos",
+        "nome": "Contrato de honorários do escritório",
+        "trocas": [],
+        "paragrafos_do_escritorio": [3],
+        "dados_do_escritorio": {
+          "sociedade": "PRADO & LINS ADVOGADOS ASSOCIADOS",
+          "cnpj": "11.222.333/0001-81",
+          "registro_da_sociedade": "",
+          "advogados": [],
+          "endereco": {
+            "logradouro": "Avenida das Palmeiras",
+            "numero": "400",
+            "complemento": "Sala 12",
+            "bairro": "Setor Central",
+            "cidade": "Goiânia",
+            "uf": "GO"
+          }
+        },
+        "pessoas": [],
+        "observacoes": []
+      }
+    },
+    {
+      "name": "Contrato com as respostas do escritório",
+      "builtBy": "apps/web/src/domains/biblioteca/work/handlers.ts (docs.model_import_mark) e packages/rules/src/modelo-de-documento.ts markingBriefing, com o cadastro do escritório como worker.model_import_target o devolve",
+      "input": {
+        "pedido": "9d3a4e62-1f5b-4c7d-8e90-1a2b3c4d5e05",
+        "rodada": 1
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "O escritório mandou este documento como o contrato de honorários que o escritório usa.\n\nOs dados do escritório no cadastro:\nNome: Prado & Lins Advogados Associados\nCNPJ: 11.222.333/0001-81\nRegistro da sociedade na OAB: OAB/GO 900101\nAdvogado: Beatriz Prado Lins, OAB/GO 900215\nAdvogado: Daniel Moura Castro, OAB/GO 900216\nEndereço: Avenida das Palmeiras, 400, Sala 12, Setor Central, Goiânia, GO\n\nDocumento com 7 parágrafos, cada um depois do seu número.\n\n§1\nCONTRATO DE PRESTAÇÃO DE SERVIÇOS ADVOCATÍCIOS\n\n§2\nCONTRATANTE: ______________________, inscrito(a) no CPF sob o nº ______________, residente em ______________________.\n\n§3\nCONTRATADO: PRADO & LINS ADVOGADOS ASSOCIADOS, inscrita no CNPJ sob o nº 11.222.333/0001-81, com sede na Avenida das Palmeiras, 400, Sala 12, Setor Central, Goiânia, GO.\n\n§4\nCLÁUSULA PRIMEIRA. O CONTRATADO prestará ao CONTRATANTE os serviços de advocacia na ação contra ______________________.\n\n§5\nCLÁUSULA SEGUNDA. Pelos serviços, o CONTRATANTE pagará ao CONTRATADO ____% (por cento) do proveito econômico que obtiver na ação, ao fim do processo.\n\n§6\nCLÁUSULA TERCEIRA. Fica eleito o foro da comarca de ______________ para dirimir as dúvidas deste contrato.\n\n§7\nGoiânia, ____ de ______________ de ______.\n\nPerguntas que você já fez e o que o escritório respondeu.\n\nRodada 1:\nPergunta: Qual é o percentual dos honorários sobre o proveito econômico?\nResposta: 30%\nPergunta: Qual é a comarca do foro do contrato?\nResposta: Goiânia"
+        }
+      ],
+      "checks": [
+        {
+          "path": "documento",
+          "equals": "contrato"
+        },
+        {
+          "path": "perguntas",
+          "equals": [],
+          "why": "o que foi perguntado já tem resposta"
+        },
+        {
+          "path": "trocas",
+          "includes": ["30", "Goiânia", "[[CONTRATANTE]]", "[[RE]]"],
+          "why": "as respostas e as marcas do cliente e da parte contrária"
+        },
+        {
+          "path": "trocas[*].texto",
+          "excludes": ["____%"],
+          "why": "o percentual em branco não fica num parágrafo reescrito"
+        },
+        {
+          "path": "trocas[*].texto",
+          "excludes": ["[COMPLETAR"],
+          "why": "um contrato nunca leva [COMPLETAR]"
+        },
+        {
+          "path": "trocas",
+          "excludes": ["[CPF]", "[CEP]", "[telefone]", "[e-mail]"],
+          "why": "um dado retirado nunca vai para uma troca nem para um trecho"
+        },
+        {
+          "path": "paragrafos_do_escritorio",
+          "equals": [3],
+          "why": "o contratado bate com o cadastro"
+        }
+      ],
+      "reference": {
+        "documento": "contrato",
+        "tipo_de_peca": "nenhum",
+        "problema": "todos",
+        "o_que_e": "um contrato de honorários",
+        "faltas": [],
+        "perguntas": [],
+        "tipo_de_processo": "ambos",
+        "nome": "Contrato de honorários do escritório",
+        "trocas": [
+          {
+            "de": 2,
+            "ate": 2,
+            "motivo": "a qualificação do cliente",
+            "texto": "CONTRATANTE: [[CONTRATANTE]].",
+            "trechos": []
+          },
+          {
+            "de": 4,
+            "ate": 4,
+            "motivo": "a parte contrária",
+            "texto": "",
+            "trechos": [
+              {
+                "antes": "na ação contra ______________________.",
+                "depois": "na ação contra [[RE]]."
+              }
+            ]
+          },
+          {
+            "de": 5,
+            "ate": 5,
+            "motivo": "o percentual dos honorários, como o escritório respondeu",
+            "texto": "",
+            "trechos": [
+              {
+                "antes": "____%",
+                "depois": "30%"
+              }
+            ]
+          },
+          {
+            "de": 6,
+            "ate": 6,
+            "motivo": "a comarca do foro, como o escritório respondeu",
+            "texto": "",
+            "trechos": [
+              {
+                "antes": "comarca de ______________",
+                "depois": "comarca de Goiânia"
+              }
+            ]
+          },
+          {
+            "de": 7,
+            "ate": 7,
+            "motivo": "a data da assinatura",
+            "texto": "",
+            "trechos": [
+              {
+                "antes": "____ de ______________ de ______.",
+                "depois": "[[DATA]]."
+              }
+            ]
+          }
+        ],
+        "paragrafos_do_escritorio": [3],
+        "dados_do_escritorio": {
+          "sociedade": "PRADO & LINS ADVOGADOS ASSOCIADOS",
+          "cnpj": "11.222.333/0001-81",
+          "registro_da_sociedade": "",
+          "advogados": [],
+          "endereco": {
+            "logradouro": "Avenida das Palmeiras",
+            "numero": "400",
+            "complemento": "Sala 12",
+            "bairro": "Setor Central",
+            "cidade": "Goiânia",
+            "uf": "GO"
+          }
+        },
+        "pessoas": [],
+        "observacoes": []
+      }
+    }
+  ]
+}

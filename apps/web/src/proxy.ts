@@ -5,14 +5,16 @@
 // in. No exemption depends on a header, a cookie or a parameter the client chooses.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { LOGGED } from "./infra/logged.ts";
 
 /**
- * The pages that need a session: the logged area (casca), the operator's console, and the steps of the door a person
- * takes signed in (the start, the second factor, its challenge). The site and the other pages of (link) pass, and so
- * does the kit's page, which answers only where KIT_PAGE=on and draws invented data.
+ * An environment that is not the public one (the staging, behind the Vercel's own sign-in) says SITE_INDEX=off at run
+ * time, so one build serves both: every answer then asks search engines to keep away, and robots.txt refuses all.
  */
-const LOGGED =
-  /^\/(inicio|espera|casos|equipe|configurar|settings|assinatura|admin|comecar|aceite|fator|entrar\/fator)(\/|$)/u;
+function unindexed<T extends NextResponse>(response: T): T {
+  if (process.env.SITE_INDEX === "off") response.headers.set("x-robots-tag", "noindex, nofollow");
+  return response;
+}
 
 /** A renewal answers in two seconds or the session is said unconfirmed: the service's own retries may take thirty. */
 const RENEWAL_MS = 2000;
@@ -38,7 +40,9 @@ export async function proxy(request: NextRequest) {
   headers.set("x-path", request.nextUrl.pathname + request.nextUrl.search);
   const response = NextResponse.next({ request: { headers } });
   if (!url || !key) {
-    return LOGGED.test(request.nextUrl.pathname) ? NextResponse.redirect(new URL("/entrar", request.url)) : response;
+    return unindexed(
+      LOGGED.test(request.nextUrl.pathname) ? NextResponse.redirect(new URL("/entrar", request.url)) : response,
+    );
   }
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -61,9 +65,9 @@ export async function proxy(request: NextRequest) {
   if (LOGGED.test(request.nextUrl.pathname) && !signedIn) {
     const target = new URL(unconfirmed ? "/sessao" : "/entrar", request.url);
     if (!unconfirmed) target.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
-    return NextResponse.redirect(target);
+    return unindexed(NextResponse.redirect(target));
   }
-  return response;
+  return unindexed(response);
 }
 
 export const config = {

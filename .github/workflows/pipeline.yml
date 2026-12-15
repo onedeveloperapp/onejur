@@ -1,5 +1,5 @@
-# The one flow of the repository (docs/PLANO.md 3.1). F0 starts it with the jobs that have something to run (checar,
-# banco, build, dev); the plan's other jobs (plano, entregar, avaliar) join as their parts exist.
+# The one flow of the repository (docs/PLANO.md 3.1). F0 started it with the jobs that had something to run (checar,
+# banco, build, dev); entregar joined in F9, and the plan's other jobs (plano, avaliar) join as their parts exist.
 #
 # - A push that changes only documents or the harness costs nothing (paths-ignore); the pre-commit hook checks the
 #   harness on every commit anyway.
@@ -19,6 +19,21 @@ on:
       - "AGENTS.md"
   pull_request:
     types: [labeled, opened, synchronize, reopened]
+  # The evaluation sets of the AI tasks (docs/PLANO.md 3.1 and 4.7), by hand only: none of the other jobs runs on it.
+  workflow_dispatch:
+    inputs:
+      tarefas:
+        description: "Tarefas cujos conjuntos rodam, separadas por vírgula (vazio: todas com conjunto)"
+        type: string
+        default: ""
+      versao:
+        description: "latest (a mais nova do texto geral), active (a em vigor) ou o id de uma versão"
+        type: string
+        default: "latest"
+      teto_usd:
+        description: "Teto de gasto desta rodada, em dólares (todas as tarefas: no máximo cerca de 5,21)"
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -160,6 +175,158 @@ jobs:
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          tar -C apps/web/dist/worker -cf - main.mjs main.mjs.map navegador.mjs navegador.mjs.map pagina.js manifest.json \
+          tar -C apps/web/dist/worker -cf - main.mjs main.mjs.map navegador.mjs navegador.mjs.map copias.mjs copias.mjs.map \
+            pagina.js manifest.json \
             | ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes onejur@187.53.106.93 dev
           rm -f ~/.ssh/deploy
+
+  # The delivery (docs/PLANO.md 3.1 and 4.8, "Fluxo"; F9): only on main, only after checar, banco and build pass, and
+  # only once the Vercel Pro and the hosted projects exist. Staging first (its migration, the deployment of this
+  # commit's build, its worker), the five journeys against it through the Vercel's protection bypass, then production
+  # (its migration, which only adds; the same build promoted; its worker). A step that fails promotes nothing after it.
+  # Without its secrets it says so and does nothing. One delivery at a time; an emergency delivery is the manual path of
+  # docs/operacao/ir-ao-ar.md, which names its commit and is on the record.
+  entregar:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [checar, banco, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: entregar
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - name: Whether the delivery's secrets exist
+        id: need
+        env:
+          HAS_VERCEL: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}
+          HAS_DBS: ${{ secrets.STAGING_DATABASE_URL != '' && secrets.PRODUCTION_DATABASE_URL != '' }}
+          HAS_VPS: ${{ secrets.VPS_DEPLOY_KEY != '' && secrets.VPS_KNOWN_HOSTS != '' }}
+          HAS_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET != '' && vars.STAGING_URL != '' }}
+        run: |
+          if [ "$HAS_VERCEL" = "true" ] && [ "$HAS_DBS" = "true" ] && [ "$HAS_VPS" = "true" ] && [ "$HAS_BYPASS" = "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The delivery waits for the Vercel Pro and the hosted projects: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID, STAGING_DATABASE_URL, PRODUCTION_DATABASE_URL, VPS_DEPLOY_KEY, VPS_KNOWN_HOSTS, VERCEL_AUTOMATION_BYPASS_SECRET and the variable STAGING_URL."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.need.outputs.run == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.need.outputs.run == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.need.outputs.run == 'true'
+        run: npm ci --no-audit --no-fund
+      - name: The staging's migration
+        if: steps.need.outputs.run == 'true'
+        env:
+          STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+        run: node scripts/db/migrate-hosted.mjs homologacao
+      # One build serves both environments: the browser's configuration is written by the server at run time, and the
+      # staging says SITE_INDEX=off in its own environment.
+      - name: This commit's build, by the Vercel's CLI
+        if: steps.need.outputs.run == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          npx --yes vercel@69.2.0 pull --yes --environment=production --token "$VERCEL_TOKEN"
+          npx --yes vercel@69.2.0 build --prod --token "$VERCEL_TOKEN"
+      - name: The build on the staging
+        if: steps.need.outputs.run == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@69.2.0 deploy --prebuilt --target=staging --token "$VERCEL_TOKEN"
+      - name: The worker bundles
+        if: steps.need.outputs.run == 'true'
+        run: npm run -s build:worker -w @onejur/web
+      - name: This commit's worker on the staging, through receber.sh
+        if: steps.need.outputs.run == 'true'
+        env:
+          DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          tar -C apps/web/dist/worker -cf - main.mjs main.mjs.map navegador.mjs navegador.mjs.map copias.mjs copias.mjs.map \
+            pagina.js manifest.json \
+            | ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes onejur@187.53.106.93 staging
+      - name: The five journeys on the staging
+        if: steps.need.outputs.run == 'true'
+        env:
+          E2E_BASE_URL: ${{ vars.STAGING_URL }}
+          E2E_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          node node_modules/playwright-core/cli.js install --with-deps chromium
+          npm run -s test:e2e
+      - name: Production's migration, which only adds
+        if: steps.need.outputs.run == 'true'
+        env:
+          PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: node scripts/db/migrate-hosted.mjs producao
+      - name: The same build in production, and its worker
+        if: steps.need.outputs.run == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          npx --yes vercel@69.2.0 deploy --prebuilt --prod --token "$VERCEL_TOKEN"
+          tar -C apps/web/dist/worker -cf - main.mjs main.mjs.map navegador.mjs navegador.mjs.map copias.mjs copias.mjs.map \
+            pagina.js manifest.json \
+            | ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes onejur@187.53.106.93 prod
+          rm -f ~/.ssh/deploy
+
+  # The evaluation sets of the AI tasks (docs/PLANO.md 3.1, 4.7 and F9; U7), by hand only, under the cap given: each
+  # set's cases run through the executor with the task's version, and the table and the report with the answers stay
+  # on the run's page. Nothing is published: a merged version goes in force only by a person reading the report.
+  avaliar:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: avaliar
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: The evaluation sets, with the key, under the cap
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TAREFAS: ${{ inputs.tarefas }}
+          VERSAO: ${{ inputs.versao }}
+          TETO: ${{ inputs.teto_usd }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::Sem o segredo ANTHROPIC_API_KEY: nada roda."; exit 1; fi
+          set -o pipefail
+          mkdir -p avaliacao
+          args=(--version "$VERSAO" --limit-usd "$TETO" --out avaliacao/relatorio.json)
+          if [ -n "$TAREFAS" ]; then args+=(--task "$TAREFAS"); fi
+          npm run -s avaliar -- "${args[@]}" | tee avaliacao/tabela.txt
+      - name: The table on the run's page
+        if: always()
+        run: |
+          if [ -f avaliacao/tabela.txt ]; then { echo '```'; cat avaliacao/tabela.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: The report, with the answers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: avaliacao-${{ github.run_id }}
+          path: avaliacao/
+          retention-days: 30
+          if-no-files-found: ignore

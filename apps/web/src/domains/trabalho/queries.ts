@@ -1,6 +1,7 @@
 // What the day's screens read (docs/PLANO.md F7): what OneJur did, for the page "Trabalho do OneJur" (the 12 months by
 // kind, with the firm's estimates) and for the Hoje (the period's lines and the month's total, from the same summary).
 import { read, type Claims, type Viewer } from "../../infra/db.ts";
+import { portfolioPageOf, type PortfolioRow, type PortfolioSheet } from "./views/portfolio.ts";
 import type { WorkPage } from "./views/work.ts";
 
 export type { WorkKind, WorkPage } from "./views/work.ts";
@@ -115,4 +116,23 @@ export async function readNightSummary(claims: Claims): Promise<NightSummary | n
     (tx) => [tx<{ v: NightSummary | null }[]>`select api.night_summary_mine() as v`] as const,
   );
   return results[0][0]?.v ?? null;
+}
+
+/**
+ * A page of one sheet of the whole portfolio this person began (TR-057, TB-060; docs/PLANO.md 4.3: a GET under the
+ * session, never an action): the database checks who began it, that they still decide for the firm and that it is
+ * within its time; null rows when its answer is not a page.
+ */
+export async function readPortfolioPage(
+  claims: Claims,
+  exportId: string,
+  sheet: PortfolioSheet,
+  offset: number,
+): Promise<{ viewer: Viewer; page: { rows: PortfolioRow[]; more: boolean } | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) =>
+      [tx<{ v: unknown }[]>`select api.portfolio_page(${exportId}::bigint, ${sheet}, ${offset}::int) as v`] as const,
+  );
+  return { viewer, page: portfolioPageOf(results[0][0]?.v) };
 }

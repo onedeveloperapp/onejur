@@ -1,0 +1,247 @@
+{
+  "task": "publicacao.audiencia",
+  "about": "A audiência que uma publicação triada como audiência marca (apps/web/src/domains/tribunais/work/reading.ts). A regra de @onejur/rules/publicacao só aceita o dia, a hora e o link que o texto traz, por isso os casos conferem os valores exatos, o tipo, o modo e a situação (marcada, redesignada, cancelada), e que uma sessão de julgamento não é audiência.",
+  "cases": [
+    {
+      "name": "Conciliação presencial",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c21",
+        "tarefa": "publicacao.audiencia"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Despacho\nTribunal: TJGO\nClasse do processo: Procedimento do Juizado Especial Cível\n\nTexto publicado:\nProcesso nº 0001001-70.2099.8.09.0051. DESPACHO. Designo audiência de conciliação para o dia 18/02/2027, às 14h30, a ser realizada na sala de audiências do 3º Juizado Especial Cível, Rua das Acácias Exemplo, nº 120, sala 4, Setor Central, Goiânia. Intimem-se as partes."
+        }
+      ],
+      "checks": [
+        {
+          "path": "ha_audiencia",
+          "equals": true
+        },
+        {
+          "path": "situacao",
+          "equals": "marcada"
+        },
+        {
+          "path": "data",
+          "equals": "2027-02-18"
+        },
+        {
+          "path": "hora",
+          "equals": "14:30"
+        },
+        {
+          "path": "tipo",
+          "equals": "conciliacao"
+        },
+        {
+          "path": "modo",
+          "equals": "presencial"
+        },
+        {
+          "path": "link",
+          "empty": true
+        },
+        {
+          "path": "local",
+          "includes": ["Rua das Acácias Exemplo"]
+        },
+        {
+          "path": "trecho",
+          "includes": ["18/02/2027"]
+        }
+      ],
+      "reference": {
+        "ha_audiencia": true,
+        "situacao": "marcada",
+        "data": "2027-02-18",
+        "hora": "14:30",
+        "tipo": "conciliacao",
+        "modo": "presencial",
+        "local": "sala de audiências do 3º Juizado Especial Cível, Rua das Acácias Exemplo, nº 120, sala 4, Setor Central, Goiânia",
+        "link": null,
+        "trecho": "Designo audiência de conciliação para o dia 18/02/2027, às 14h30, a ser realizada na sala de audiências do 3º Juizado Especial Cível, Rua das Acácias Exemplo, nº 120, sala 4, Setor Central, Goiânia.",
+        "observacoes": ""
+      }
+    },
+    {
+      "name": "Una por videoconferência com link",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c22",
+        "tarefa": "publicacao.audiencia"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Ato Ordinatório\nTribunal: TJRJ\nClasse do processo: Procedimento do Juizado Especial Cível\n\nTexto publicado:\nProcesso nº 0002001-82.2099.8.19.0001. ATO ORDINATÓRIO. Fica designada audiência de conciliação, instrução e julgamento para o dia 09/03/2027, às 10:15, a ser realizada por videoconferência, na sala virtual de acesso pelo link https://audiencias.tribunal.example/sala/77341. As partes deverão ingressar com 10 minutos de antecedência."
+        }
+      ],
+      "checks": [
+        {
+          "path": "data",
+          "equals": "2027-03-09"
+        },
+        {
+          "path": "hora",
+          "equals": "10:15"
+        },
+        {
+          "path": "tipo",
+          "equals": "una",
+          "why": "conciliação, instrução e julgamento numa só"
+        },
+        {
+          "path": "modo",
+          "equals": "videoconferencia"
+        },
+        {
+          "path": "link",
+          "equals": "https://audiencias.tribunal.example/sala/77341",
+          "why": "copiado sem mudar um caractere"
+        },
+        {
+          "path": "trecho",
+          "includes": ["09/03/2027"]
+        }
+      ],
+      "reference": {
+        "ha_audiencia": true,
+        "situacao": "marcada",
+        "data": "2027-03-09",
+        "hora": "10:15",
+        "tipo": "una",
+        "modo": "videoconferencia",
+        "local": null,
+        "link": "https://audiencias.tribunal.example/sala/77341",
+        "trecho": "Fica designada audiência de conciliação, instrução e julgamento para o dia 09/03/2027, às 10:15, a ser realizada por videoconferência, na sala virtual de acesso pelo link https://audiencias.tribunal.example/sala/77341.",
+        "observacoes": ""
+      }
+    },
+    {
+      "name": "Instrução redesignada",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c23",
+        "tarefa": "publicacao.audiencia"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Despacho\nTribunal: TJSP\nClasse do processo: Procedimento Comum Cível\n\nTexto publicado:\nProcesso 0003001-19.2099.8.26.0100. DESPACHO. Em razão da readequação da pauta, redesigno a audiência de instrução e julgamento anteriormente marcada para 03/03/2027 para o dia 17/03/2027, às 9h00, mantida a forma presencial, no Fórum Central Exemplo, sala 512. Intimem-se."
+        }
+      ],
+      "checks": [
+        {
+          "path": "situacao",
+          "equals": "redesignada"
+        },
+        {
+          "path": "data",
+          "equals": "2027-03-17",
+          "why": "o dia novo, não o anterior"
+        },
+        {
+          "path": "hora",
+          "equals": "09:00"
+        },
+        {
+          "path": "tipo",
+          "equals": "instrucao"
+        },
+        {
+          "path": "modo",
+          "equals": "presencial"
+        }
+      ],
+      "reference": {
+        "ha_audiencia": true,
+        "situacao": "redesignada",
+        "data": "2027-03-17",
+        "hora": "09:00",
+        "tipo": "instrucao",
+        "modo": "presencial",
+        "local": "Fórum Central Exemplo, sala 512",
+        "link": null,
+        "trecho": "redesigno a audiência de instrução e julgamento anteriormente marcada para 03/03/2027 para o dia 17/03/2027, às 9h00, mantida a forma presencial, no Fórum Central Exemplo, sala 512.",
+        "observacoes": ""
+      }
+    },
+    {
+      "name": "Audiência cancelada",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c24",
+        "tarefa": "publicacao.audiencia"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Despacho\nTribunal: TJGO\nClasse do processo: Procedimento do Juizado Especial Cível\n\nTexto publicado:\nProcesso nº 0001003-40.2099.8.09.0051. DESPACHO. Diante do acordo noticiado pelas partes, cancelo a audiência de conciliação designada para o dia 25/02/2027, às 15h00, tornando-a sem efeito. Venham os autos conclusos para homologação."
+        }
+      ],
+      "checks": [
+        {
+          "path": "situacao",
+          "equals": "cancelada"
+        },
+        {
+          "path": "ha_audiencia",
+          "equals": false,
+          "why": "o texto não marca audiência, cancela uma"
+        }
+      ],
+      "reference": {
+        "ha_audiencia": false,
+        "situacao": "cancelada",
+        "data": "2027-02-25",
+        "hora": "15:00",
+        "tipo": "conciliacao",
+        "modo": "presencial",
+        "local": null,
+        "link": null,
+        "trecho": "cancelo a audiência de conciliação designada para o dia 25/02/2027, às 15h00, tornando-a sem efeito.",
+        "observacoes": ""
+      }
+    },
+    {
+      "name": "Sessão de julgamento não é audiência",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c25",
+        "tarefa": "publicacao.audiencia"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Pauta de Julgamento\nTribunal: TJGO\nClasse do processo: Recurso Inominado Cível\n\nTexto publicado:\nProcesso nº 0001004-25.2099.8.09.0051. Pauta da sessão virtual de julgamento da 2ª Turma Recursal, com início em 22/03/2027 e término em 29/03/2027. Os advogados poderão requerer sustentação oral na forma do regimento."
+        }
+      ],
+      "checks": [
+        {
+          "path": "ha_audiencia",
+          "equals": false,
+          "why": "uma sessão de julgamento não é uma audiência"
+        },
+        {
+          "path": "link",
+          "empty": true
+        }
+      ],
+      "reference": {
+        "ha_audiencia": false,
+        "situacao": "outra",
+        "data": null,
+        "hora": null,
+        "tipo": "outra",
+        "modo": "presencial",
+        "local": null,
+        "link": null,
+        "trecho": "Pauta da sessão virtual de julgamento da 2ª Turma Recursal, com início em 22/03/2027 e término em 29/03/2027.",
+        "observacoes": "É uma sessão de julgamento, não uma audiência."
+      }
+    }
+  ]
+}

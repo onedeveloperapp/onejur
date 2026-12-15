@@ -25,5 +25,10 @@ examples). Run with `npm run test:adapters`, on `node --experimental-strip-types
 - **No SDK.** The REST calls and SigV4 by hand, the network given in, so the contract runs offline and the worker
   carries no library. Only `apps/web/src/infra/storage.ts` builds the providers and reads their keys.
 - **Recorded:** Supabase's own S3 answers to what is not there, recorded on 2026-12-10 by
-  `scripts/medidas/s3-respostas.mjs`, are in the contract. **Later:** the bucket outside the vendor (F9) uses the same
-  S3 provider, with writes added then.
+  `scripts/medidas/s3-respostas.mjs`, are in the contract.
+- **The bucket outside the vendor** (F9; docs/PLANO.md 4.8, D46): `BackupStore` is what the copies' process does there
+  (`S3BackupStore`, the same S3 provider): a PutObject streamed from a file and signed by the hash it measured (a dump
+  too large to hold in memory, up to 5 GB), ListObjectsV2 read page by page, a GetObject read as it comes, and the
+  presigned GetObject (`presign` in `sigv4.ts`, proved on S3's documented example) that opens one copy for an hour with
+  no key; the app holds only a key that reads, to sign it. Never Cloudflare's endpoint: `apps/web/src/infra/storage.ts`
+  refuses one. The store in memory keeps the same contract.

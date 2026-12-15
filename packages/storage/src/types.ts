@@ -65,6 +65,45 @@ export interface ObjectStore extends ObjectReader {
   ): Promise<StoreResult<{ url: string }>>;
 }
 
+/** An object a listing found: its path and its size. */
+export interface ListedObject {
+  path: string;
+  bytes: number;
+}
+
+/**
+ * Bytes too large to hold in memory, sent from where they already are (a file the caller wrote and measured): the size
+ * and the SHA-256 known before the send, so the request is signed by the hash of its own body; `open` gives the bytes
+ * again for each try.
+ */
+export interface StreamedBody {
+  bytes: number;
+  /** The hex SHA-256 of the bytes. */
+  sha256: string;
+  open(): ReadableStream<Uint8Array>;
+}
+
+/**
+ * The bucket outside the vendor (docs/PLANO.md 4.8, F9): the copies' process writes the encrypted dumps, the firms'
+ * files and the erasures' log there, lists them, reads one back for the monthly drill and removes what passed its
+ * keep; the app only signs, with a key that reads, an address that opens one copy for an hour. Never replaces an object.
+ */
+export interface BackupStore extends ObjectReader {
+  /** Keeps bytes streamed from a file, signed by their hash. A path in use is `exists`. */
+  writeStream(path: string, body: StreamedBody, contentType: string, signal?: AbortSignal): Promise<StoreResult>;
+  /** The objects under a prefix, in the order of their paths, after `after` when given (every page read). */
+  list(prefix: string, after?: string, signal?: AbortSignal): Promise<StoreResult<{ objects: ListedObject[] }>>;
+  /** The object's bytes as they come, for one too large to hold in memory. */
+  readStream(path: string, signal?: AbortSignal): Promise<StoreResult<{ stream: ReadableStream<Uint8Array> }>>;
+  /** An address that opens the object for `seconds` with no key, saved under `downloadName` when one is given. */
+  signDownload(
+    path: string,
+    seconds: number,
+    downloadName?: string,
+    signal?: AbortSignal,
+  ): Promise<StoreResult<{ url: string }>>;
+}
+
 /** A path the platform writes: segments of letters, digits, dots, dashes and underscores, never `.` or `..`. */
 export function validPath(path: string): boolean {
   if (path.length === 0 || path.length > 512) return false;

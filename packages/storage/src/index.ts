@@ -1,6 +1,9 @@
 export {
   UPLOAD_ADDRESS_SECONDS,
   validPath,
+  type BackupStore,
+  type ListedObject,
+  type StreamedBody,
   type ObjectInfo,
   type ObjectReader,
   type ObjectStore,

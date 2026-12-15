@@ -109,6 +109,10 @@ O plano põe este grupo em F13, mas a tabela da seção 4.5 e o "Leva" de F4 põ
 
 - [ ] **AT-070** `packages/presence`: o diagnóstico do site do escritório (se o Google e os buscadores de IA o leem, velocidade, acessibilidade), chamado pelo Site; não tem relação com presença no atendimento. Para o escritório com site. Regras: o leitor de sites protegido contra SSRF (teste de F12). No ONE: `packages/presence` (5.386 linhas). Destino: depois do ar (F12), com o Site; vai como está (o "Leva" de F12); se o dono quiser um escopo menor, sai sem custo (10.2).
 
+## Andamento em F9
+
+- 2026-12-15: a rota do webhook do WhatsApp (`/api/webhooks/whatsapp`, AT-001), que faltava: o desafio da Meta e a entrega conferida pela assinatura antes de ler; a rodada real espera o app da Meta.
+
 ## Em aberto
 
 - [ ] **AT-A01** O app do OneJur na Meta: sem ele, nada rodou contra a Meta; depois dele, gravar respostas reais nos testes de contrato, caminhar o Signup e o envio de modelo e escrever a foto do perfil comercial. Regras: a API oficial vira o padrão quando o app existir (D34). No ONE: `packages/whatsapp/README.md` ("None of it ran against Meta"); `docs/PRODUCT.md`, seções 8 e 10. Destino: espera o dono: o app (portfólio, Embedded Signup, revisão de Tech Provider); depois, 1 a 2 dias, fora da conta das fases (7.2; 9.5, item 5.1).

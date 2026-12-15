@@ -3995,3 +3995,62 @@ Testes: pgTAP `ops/raio_x_do_escritorio.sql` (10), a regra em `areas.test.ts` e 
   novas por uma hora (o rodapé seguiu com a empresa do passeio depois do build seguinte). As leituras do site levam
   agora a época do build na chave (`SITE_CACHE_EPOCH`, escrita pelo `next.config.ts`). O menu do console do operador
   tinha as páginas de conteúdo num item só, que se empilhavam numa coluna; cada uma voltou ao seu item.
+
+## F9, ir ao ar: o código (0121 e 0122), 2026-12-15
+
+- **A entrega** (PL-029, PL-030, PL-032): o job `entregar` migra a homologação (`scripts/db/migrate-hosted.mjs`, com a
+  ancestralidade conferida), constrói o app uma vez pela CLI da Vercel (fixada em 69.2.0), publica na homologação e o
+  trabalhador dela, roda as cinco jornadas lá pelo desvio de proteção, migra a produção e publica o mesmo build e o
+  trabalhador; sem os segredos, avisa e não faz nada. O `deploymentId` é o commit (Skew Protection); a homologação diz
+  `SITE_INDEX=off`, e o interceptador e o `robots.txt` a tiram dos buscadores em tempo de execução, para um build servir
+  os dois. `infra/staging/compose.yml` e `infra/prod/compose.yml` com a memória do plano, e o `receber.sh` recusa a
+  entrega quando o arquivo de segredos de um serviço tem um nome que ele não pode ter. O job manual `avaliar` roda os
+  conjuntos de avaliação sob o teto dado. O roteiro está em `docs/operacao/ir-ao-ar.md`.
+- **As cópias e o ensaio** (0121; OP-033, OP-034, OP-A12, PL-018, PL-019, PL-A08): o quarto processo do VPS, `copias`,
+  com `copias.env` só dele (o login `postgres`, o balde de fora, as duas chaves públicas e a privada do ensaio, nunca o
+  cofre nem a IA); `ops.dump` toda noite, `pg_dump` sem o cofre e do `auth` só `users` e `identities`, cifrado com `age`
+  para duas chaves antes de tocar o disco, 30 noites; `ops.files_sync` cifra e copia os arquivos dos escritórios e leva
+  os apagamentos; `ops.erasure_log` acrescenta cada apagamento ao registro de fora, na transação do próprio apagamento;
+  `ops.restore_drill` todo mês num Postgres em memória, refaz os apagamentos posteriores antes de ler, confere as tabelas
+  e o isolamento entre dois escritórios, alerta se falhar e destrói a cópia. A tela `/admin/copias`, com "Fazer uma cópia
+  agora" e o link de uma hora (só cifrado). As agendas nascem desligadas e o `copias` as liga ao subir. Sem `pg_dump`,
+  `age` nem Docker nesta máquina, os testes usam programas dublês; a primeira rodada real espera o balde (D46).
+- **Os alertas e a vigia** (0122; OP-052, OP-A13, PL-A09): o `ops.health_probe` passou a olhar a plataforma a cada 10
+  minutos (fila atrasada, periódico parado, trabalho falhando três vezes seguidas, processo em silêncio, DJEN atrasado,
+  gasto de IA acima da mediana); o `copias` lê as métricas do projeto (`ops.metrics_read`: swap, memória, conexões,
+  espera no pooler); a vigia da Vercel (`/api/vigia`, `CRON_SECRET`, `vercel.json`) avisa o trabalhador em silêncio e o
+  banco que não responde por e-mail direto, com a chave da condição e da hora (um por hora), e falha de propósito com
+  `?ensaio=falha` para o ensaio do alerta do app. As linhas são `ref.settings`. A saúde no início do console do operador.
+- **O que depende do domínio** (ID-A02, OP-039, SP-A11): os seis e-mails do login do Supabase em pt-BR, desenhados pelo
+  mesmo quadro dos e-mails do OneJur, em `infra/supabase/templates/`, e `scripts/supabase-auth.mjs`, que os aplica com o
+  SMTP do Resend, o endereço e os retornos de um projeto.
+- **A saída da carteira inteira** (TR-057, TB-060): em Configurações › Escritório, para quem decide pelo escritório, com
+  o segundo fator e três vezes por dia; as páginas lidas por GET sob a sessão, folha por folha, e a planilha montada no
+  navegador (clientes, casos, processos, prazos, audiências e o índice dos documentos, a primeira folha avisando dos
+  dados pessoais); nada salvo de uma carteira que não pôde ser lida inteira; o registro guarda só as contagens.
+- **As jornadas e as medidas** (PL-038): cinco jornadas no Playwright (do convite ao passo a passo, da conversa ao caso,
+  do caso à peça, do pacote ao tribunal de teste, a página do cliente no celular) e as páginas por link, com o axe e as
+  regras de texto; a caminhada cronometrada (`docs/medidas/tempo-na-tela.json`: no celular lento, o início em 2,3 s de
+  primeiro conteúdo) e a carga sintética (um escritório de 5.000 casos e 50 escritórios; o trabalhador drena 5.500
+  trabalhos em cerca de 23 s).
+- **A avaliação da IA** (U7): 23 conjuntos inventados, 126 casos, em `packages/ai/evals/`, com o executor de verdade, as
+  checagens sem modelo juiz e o teto de gasto; `npm run avaliar` roda no dublê, e com a chave só com `--limit-usd`.
+- **Achados e corrigidos na fase:**
+  - o webhook do WhatsApp não tinha rota (`/api/webhooks/whatsapp`, AT-001), que agora confere a assinatura antes de ler;
+  - o interceptador não conhecia nove páginas da área logada, e entrar perdia o destino (`src/infra/logged.ts`, com um
+    teste que confere toda pasta da casca);
+  - a busca do topo violava o axe (`role="combobox"`);
+  - o convite que não abre nada não tinha título;
+  - o resultado de um ato no protocolo e no tribunal de teste sumia com a linha (a lição foi à skill de telas);
+  - o réu pessoa física ia com nome e CPF à IA que lê a tela do tribunal;
+  - a lista de casos de um escritório de 5.000 casos levava 580 ms, porque a regra das visões tinha uma subconsulta e
+    nunca era incorporada à consulta (agora 120 ms);
+  - o laço do trabalhador girava sem dormir quando havia trabalho de outra raia vencido;
+  - dois testes de audiência dependiam da hora.
+- **Achados da avaliação, a corrigir com versões novas das instruções:** o `atendimento.conversa` cita entradas que o
+  turno não manda (o perfil e o atendente do escritório nunca chegam à conversa); o `atendimento.assunto` geral fala da
+  área "passageiro", chave que o turno não lê; a triagem de publicações julga urgência sem a data de hoje; a leitura de
+  documento e a conferência carregam texto do módulo de passageiros na versão geral; a cronologia, a minuta e o preparo
+  da audiência descrevem entradas que os seus alvos não mandam; o resumo da noite pede nomes que só chegam como contagens.
+  A lista inteira, com arquivos e linhas, está em `docs/medidas/avaliacao-achados.md`, e entra como versões novas, cada
+  uma passando pelo seu conjunto.

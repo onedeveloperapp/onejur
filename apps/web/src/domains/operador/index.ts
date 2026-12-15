@@ -69,6 +69,7 @@ export {
   type FirmRow,
   type FirmsPage,
   type FoundingInvitation,
+  type PlatformHealth,
   type PlatformNumbers,
   type SettingRow,
 } from "./queries.ts";

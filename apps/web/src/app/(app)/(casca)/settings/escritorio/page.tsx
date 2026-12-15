@@ -2,7 +2,8 @@
 // and, for a society of lawyers, its registration at the bar, which the power of attorney writes after the name, then
 // its logo and colour and its letterhead. Who manages the firm account changes the data in the side panel ("Mudar"),
 // the brand and the letterhead in their cards; everyone else reads them. The page follows the database, the logo's
-// measure and the letterhead's copy included.
+// measure and the letterhead's copy included. Who decides for the firm finds here, in plain sight, "Levar a carteira
+// inteira" (parity TR-057, TB-060): the firm's data taken whole, where a decider looks for the firm's own data.
 import { BuildingOfficeIcon } from "@phosphor-icons/react/ssr";
 import { formatCep, formatCnpj, formatPhoneBr } from "@onejur/fields";
 import type { ReactNode } from "react";
@@ -13,6 +14,8 @@ import {
   readFirmProfile,
   type FirmProfile,
 } from "../../../../../domains/identidade/index.ts";
+import { PortfolioExport } from "../../../../../domains/trabalho/client.ts";
+import { portfolioWords } from "../../../../../domains/trabalho/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { ButtonLink } from "../../../../../ui/button.tsx";
@@ -26,6 +29,7 @@ import { LetterheadCard } from "./letterhead-card.tsx";
 import { letterheadData, letterheadWords } from "./letterhead-words.ts";
 import { OfficeRead } from "./office-read.tsx";
 import { officeRead, officeReadWords } from "./office-words.ts";
+import { beginPortfolioAction } from "./portfolio-actions.ts";
 import { TestDataCard } from "./test-data-card.tsx";
 
 export const metadata = { title: t("settings.firm") };
@@ -157,6 +161,11 @@ export default async function FirmPage() {
       ) : (
         <CardFailed title={t("letterhead.title")} what={t("letterhead.what")} />
       )}
+      {/* Who decides for the firm (test_data_view says it, private.decides) takes the whole portfolio; the database
+          checks it again, with the second factor and the day's limit. */}
+      {testData?.decides ? (
+        <PortfolioExport firm={firm.name} words={portfolioWords()} begin={beginPortfolioAction} />
+      ) : null}
       {testData?.is_test ? <TestData decides={testData.decides} counts={testData.counts} /> : null}
       <LiveTopics topics={["configuracao", "documentos", "casos"]} />
     </>

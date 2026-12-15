@@ -50,7 +50,9 @@ as $$
     cross join q
     where (p_area is null or c.area_id = p_area)
       and (nullif(p_type, '') is null or c.case_type = p_type)
-      and private.case_view_ok(p_view, c.id, c.stage, c.origin, c.opened_at, c.stage_since, s.holder, s.stagnant_after)
+      and private.case_view_ok(p_view, c.stage, c.origin, c.opened_at, c.stage_since, s.holder, s.stagnant_after,
+            case when p_view = 'ajuizados_mes' then
+              (select min(l.created_at) from lawsuits.lawsuits l where l.case_id = c.id and l.origin = 'filing') end)
       and (q.text is null
            or c.number::text = q.digits
            or (char_length(q.digits) >= 9

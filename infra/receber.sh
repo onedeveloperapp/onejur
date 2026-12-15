@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # The one command a deploy key may run on the VPS (docs/PLANO.md 4.5). It takes the worker's package of the app on its
-# input (a tar holding main.mjs, navegador.mjs, their maps, pagina.js and manifest.json, as apps/web/worker/build.mjs
-# makes them) for one environment, refuses anything else, checks every file against the manifest's hash, installs it as
-# releases/<commit>, points the environment at it and recreates the worker service alone; the office suite beside it is
-# started when it is not running (its image pinned by the compose file, never by the package). A worker that does not
+# input (a tar holding main.mjs, navegador.mjs, copias.mjs, their maps, pagina.js and manifest.json, as
+# apps/web/worker/build.mjs makes them) for one environment, refuses anything else, checks every file against the
+# manifest's hash, installs it as releases/<commit>, points the environment at it and recreates the worker service
+# alone; the browser and the copies follow where they exist, and the office suite beside it is started when it is not
+# running (its image pinned by the compose file, never by the package). A worker that does not
 # stay up is refused and the one before it comes back; the last ten releases are kept. The compose file and the
 # env files reach the server only by the preparation step, checked by hash, never through here: a package can bring
 # no compose file, Dockerfile or volume, so the key that delivers it is worth no more than the app's own code.
@@ -32,6 +33,28 @@ flock -n 9 || {
   exit 1
 }
 
+# The secrets of each service stay apart (docs/PLANO.md 4.5 and F9): an env file holding a name its service must not
+# have stops the delivery before anything changes. Only the names are read, never a value: no service but navegador
+# has the court logins' private keys; the worker has neither the postgres login nor the secret key; the copies have no
+# AI key and no vault.
+forbidden_names() {
+  case "$1" in
+    worker.env) echo "COURT_LOGIN_KEYS DUMP_DATABASE_URL BACKUP_DRILL_IDENTITY SUPABASE_SECRET_KEY" ;;
+    navegador.env) echo "VAULT_KEYS DUMP_DATABASE_URL BACKUP_DRILL_IDENTITY SUPABASE_SECRET_KEY" ;;
+    copias.env) echo "VAULT_KEYS COURT_LOGIN_KEYS ANTHROPIC_API_KEY GEMINI_API_KEY" ;;
+  esac
+}
+for file in worker.env navegador.env copias.env; do
+  [ -f "$root/$file" ] || continue
+  names="$(sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' "$root/$file")"
+  for name in $(forbidden_names "$file"); do
+    if printf '%s\n' "$names" | grep -qx "$name"; then
+      echo "refused: $file holds $name, which its service must not have" >&2
+      exit 1
+    fi
+  done
+done
+
 umask 027
 mkdir -p "$root/releases"
 incoming="$(mktemp -d "$root/releases/.receiving.XXXXXX")"
@@ -41,7 +64,7 @@ for path in "$incoming"/* "$incoming"/.[!.]*; do
   [ -e "$path" ] || [ -L "$path" ] || continue
   name="$(basename "$path")"
   case "$name" in
-    main.mjs | main.mjs.map | navegador.mjs | navegador.mjs.map | pagina.js | manifest.json)
+    main.mjs | main.mjs.map | navegador.mjs | navegador.mjs.map | copias.mjs | copias.mjs.map | pagina.js | manifest.json)
       if [ ! -f "$path" ] || [ -L "$path" ]; then
         echo "refused: $name is not a plain file" >&2
         exit 1
@@ -63,7 +86,7 @@ commit = manifest.get("commit", "")
 if not re.fullmatch(r"[0-9a-f]{40}", commit):
     sys.exit("refused: the manifest names no commit")
 files = manifest.get("files", {})
-if set(files) != {"main.mjs", "main.mjs.map", "navegador.mjs", "navegador.mjs.map", "pagina.js"}:
+if set(files) != {"main.mjs", "main.mjs.map", "navegador.mjs", "navegador.mjs.map", "copias.mjs", "copias.mjs.map", "pagina.js"}:
     sys.exit("refused: the manifest lists other files than the worker's")
 for name, expected in files.items():
     with open(os.path.join(folder, name), "rb") as f:
@@ -113,6 +136,11 @@ fi
 # said, never a reason to refuse the worker.
 if compose config --services | grep -qx navegador && [ -f "$root/navegador.env" ]; then
   compose up -d --no-deps navegador || echo "the browser of $env_name did not start" >&2
+fi
+# So do the copies, where their service exists and copias.env holds the dump's login (docs/PLANO.md 4.8): never a
+# reason to refuse the worker, and a new release waits for the copy under way (its stop_grace_period).
+if compose config --services | grep -qx copias && grep -qs '^DUMP_DATABASE_URL=' "$root/copias.env"; then
+  compose up -d --no-deps copias || echo "the copies of $env_name did not start" >&2
 fi
 if compose config --services | grep -qx office; then
   compose up -d --no-deps office

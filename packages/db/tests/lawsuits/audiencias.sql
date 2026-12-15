@@ -54,9 +54,12 @@ select throws_ok($$ select api.hearing_result(tests.id('hearing'), '{"result": "
 select tests.sign_out();
 
 update lawsuits.hearings set starts_at = now() - interval '3 hours' where id = tests.id('hearing');
+-- 15 days after the hearing's own day in Brasília, which is yesterday when the suite runs before 03:00.
+select set_config('tests.due', (select ((h.starts_at at time zone 'America/Sao_Paulo')::date + 15)::text
+                                from lawsuits.hearings h where h.id = tests.id('hearing')), false);
 select tests.sign_in(tests.id('person_a'));
 select lives_ok($$ select api.hearing_result(tests.id('hearing'), jsonb_build_object('result', 'acordo',
-  'settlement_cents', 500000, 'settlement_due_on', (current_date + 15)::text)) $$, 'held with a settlement');
+  'settlement_cents', 500000, 'settlement_due_on', current_setting('tests.due'))) $$, 'held with a settlement');
 select tests.sign_out();
 select results_eq($$ select act, days, counting, origin from lawsuits.deadlines where lawsuit_id = tests.id('lawsuit') $$,
   $$ values ('pagamento_acordo', 15, 'calendar', 'hearing') $$, 'the payment of the settlement becomes a deadline');

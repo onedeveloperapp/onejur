@@ -36,7 +36,14 @@ insert into ops.retention_policies (class, domain, name, keep, setting, action, 
   ('alertas', 'operador', 'Os alertas ao operador', interval '90 days', null, 'delete',
     'Só contagens de falhas.', 'ops.retention', 'worker.erase_alerts(timestamptz)'::regprocedure),
   ('retencao', 'operador', 'O registro desta guarda', interval '12 months', null, 'delete',
-    'Só contagens do que saiu.', 'ops.retention', 'worker.erase_retention_runs(timestamptz)'::regprocedure)
+    'Só contagens do que saiu.', 'ops.retention', 'worker.erase_retention_runs(timestamptz)'::regprocedure),
+  ('copias', 'copias', 'As cópias do banco no balde de fora', null, 'backup_keep_nights', 'delete',
+    'Cifradas para a chave do dono e a do ensaio (D46). Saem do balde depois da cópia da noite.', 'ops.dump', null),
+  ('registro_de_apagamentos', 'copias', 'Os apagamentos guardados para refazer numa restauração', interval '60 days',
+    null, 'delete', 'Só ids e instantes. Depois que nenhuma cópia guardada é anterior a eles, nada os refaz.',
+    'ops.retention', 'worker.erase_erasure_lines(timestamptz)'::regprocedure),
+  ('registro_das_copias', 'copias', 'O registro das cópias e dos ensaios', interval '13 months', null, 'delete',
+    'Só tamanhos, códigos e contagens.', 'ops.retention', 'worker.erase_backup_records(timestamptz)'::regprocedure)
 on conflict (class) do update set domain = excluded.domain, name = excluded.name, keep = excluded.keep,
   setting = excluded.setting, action = excluded.action, basis = excluded.basis, applied_by = excluded.applied_by,
   eraser = excluded.eraser;

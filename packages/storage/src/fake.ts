@@ -1,10 +1,13 @@
 import {
   UPLOAD_ADDRESS_SECONDS,
   validPath,
+  type BackupStore,
+  type ListedObject,
   type ObjectInfo,
   type ObjectStore,
   type StoreCode,
   type StoreResult,
+  type StreamedBody,
 } from "@onejur/storage/types";
 
 export interface FakeStoreOptions {
@@ -45,10 +48,10 @@ const ANSWERS: Record<StoreCode, { statusCode: string; code: string; message: st
 
 /**
  * A bucket in memory that keeps the contract of `ObjectStore`, with the addresses the browser uses: its `fetch` takes
- * the PUT of a signed upload address and the GET of a signed download address, as the provider does. Deterministic;
- * `script` makes the next calls fail with the given codes.
+ * the PUT of a signed upload address and the GET of a signed download address, as the provider does; and the contract of
+ * `BackupStore`, the bucket outside the vendor. Deterministic; `script` makes the next calls fail with the given codes.
  */
-export class FakeObjectStore implements ObjectStore {
+export class FakeObjectStore implements ObjectStore, BackupStore {
   readonly bucket: string;
   readonly objects = new Map<string, Stored>();
   private readonly maxBytes: number;
@@ -134,6 +137,44 @@ export class FakeObjectStore implements ObjectStore {
     if (bytes.byteLength > this.maxBytes) return { ok: false, code: "too_large" };
     this.objects.set(path, { bytes: bytes.slice(), contentType });
     return { ok: true };
+  }
+
+  async writeStream(path: string, body: StreamedBody, contentType: string): Promise<StoreResult> {
+    if (!validPath(path)) return { ok: false, code: "invalid_path" };
+    const failed = this.failure();
+    if (failed) return failed;
+    if (this.objects.has(path)) return { ok: false, code: "exists" };
+    const bytes = new Uint8Array(await new Response(body.open()).arrayBuffer());
+    // The provider checks the body against the hash and the size it was signed with.
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const hex = [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    if (bytes.byteLength !== body.bytes || hex !== body.sha256) return { ok: false, code: "refused" };
+    if (bytes.byteLength > this.maxBytes) return { ok: false, code: "too_large" };
+    this.objects.set(path, { bytes, contentType });
+    return { ok: true };
+  }
+
+  async list(prefix: string, after?: string): Promise<StoreResult<{ objects: ListedObject[] }>> {
+    const failed = this.failure();
+    if (failed) return failed;
+    const objects = [...this.objects.entries()]
+      .filter(([path]) => path.startsWith(prefix) && (after === undefined || path > after))
+      .map(([path, stored]) => ({ path, bytes: stored.bytes.byteLength }))
+      .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    return { ok: true, objects };
+  }
+
+  async readStream(path: string): Promise<StoreResult<{ stream: ReadableStream<Uint8Array> }>> {
+    const read = await this.read(path);
+    if (!read.ok) return read;
+    const bytes = read.bytes;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes);
+        controller.close();
+      },
+    });
+    return { ok: true, stream };
   }
 
   async remove(paths: readonly string[]): Promise<StoreResult<{ removed: string[] }>> {

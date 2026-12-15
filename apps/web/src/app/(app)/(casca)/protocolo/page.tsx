@@ -34,6 +34,7 @@ import {
   FirmWays,
   MyWay,
   NotFiled,
+  QueueOutcome,
   StopBatch,
 } from "./queue-acts.tsx";
 import { cloudLineOf, extensionLineOf, loginLineOf, queueWords } from "./queue-words.ts";
@@ -224,6 +225,7 @@ export default async function FilingQueuePage({
   return (
     <>
       {header}
+      <QueueOutcome />
       {q.test_firm ? <Notice tone="info">{k("queue.test_firm")}</Notice> : null}
       {q.systems.length === 0 ? (
         <Card>

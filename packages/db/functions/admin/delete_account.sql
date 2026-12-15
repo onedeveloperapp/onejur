@@ -13,6 +13,8 @@
 -- Returns {outcome: 'end_subscription', subscription} or {outcome: 'deleted', firm, files}, the firm 'deleted', 'kept'
 -- or 'none'. A request of the person's still open (core.person_data_requests) closes as done, with nothing of them on
 -- it, and the person is told by e-mail, whose address leaves the notice once it is sent (worker.notice_done).
+-- The copy outside the vendor gets a line of ids and instant for the account and for the firm that went with it
+-- (private.erasure_line, docs/PLANO.md 4.8), so a restore from an older copy deletes them again before any read.
 create or replace function admin.delete_account(p_user uuid, p_email text, p_reason text, p_ended uuid default null)
 returns jsonb
 language plpgsql volatile security definer set search_path = ''
@@ -86,6 +88,10 @@ begin
     perform private.enqueue('ops.email_send', notice::text, null);
   end if;
   delete from auth.users u where u.id = p_user;
+  if goes then
+    perform private.erasure_line('firm', firm, null);
+  end if;
+  perform private.erasure_line('account', firm, p_user);
 
   if firm is not null and not goes then
     perform private.record_audit('core.member_account_deleted', firm, 'person', p_user::text,

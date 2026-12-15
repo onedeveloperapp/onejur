@@ -7,6 +7,7 @@ import agenda from "../domains/agenda/messages.pt-BR.json" with { type: "json" }
 import atendimento from "../domains/atendimento/messages.pt-BR.json" with { type: "json" };
 import biblioteca from "../domains/biblioteca/messages.pt-BR.json" with { type: "json" };
 import casos from "../domains/casos/messages.pt-BR.json" with { type: "json" };
+import copias from "../domains/copias/messages.pt-BR.json" with { type: "json" };
 import escritorio from "../domains/escritorio/messages.pt-BR.json" with { type: "json" };
 import ia from "../domains/ia/messages.pt-BR.json" with { type: "json" };
 import identidade from "../domains/identidade/messages.pt-BR.json" with { type: "json" };
@@ -27,6 +28,7 @@ const BY_LOCALE: Readonly<Record<Locale, Catalogs>> = {
     atendimento,
     biblioteca,
     casos,
+    copias,
     escritorio,
     ia,
     identidade,

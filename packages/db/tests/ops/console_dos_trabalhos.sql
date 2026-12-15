@@ -152,7 +152,7 @@ select is(
   0, 'the sweeps of a class ask for no other'
 );
 select tests.as_worker();
-select is(worker.retention(''), 9, 'the schedule''s run asks for one job per class with a term');
+select is(worker.retention(''), 11, 'the schedule''s run asks for one job per class with a term');
 select tests.sign_out();
 
 select * from finish();

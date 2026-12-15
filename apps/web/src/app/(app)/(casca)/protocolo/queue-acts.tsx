@@ -4,7 +4,7 @@
 // system, among those the firm allows and the screen offers; the ready packages the lawyer signs there, chosen and filed
 // as one batch by their way; and a batch stopped. What came of each act is said where the person acted.
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { SelectField } from "../../../../ui/select-field.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
@@ -67,6 +67,33 @@ export interface QueueWords {
   errors: Record<string, string>;
 }
 
+// What the latest act came to, kept above the rows too: an act that moves its row away (a batch approved, a package
+// filed) refreshes the page, and the row with its own line is gone, so the page says it in its own place.
+let lastSaid: string | null = null;
+const listeners = new Set<() => void>();
+function tell(said: string) {
+  lastSaid = said;
+  for (const listener of listeners) listener();
+}
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+/** The latest act's outcome, at the top of the queue, where it stays after its row left. */
+export function QueueOutcome() {
+  const said = useSyncExternalStore(
+    subscribe,
+    () => lastSaid,
+    () => null,
+  );
+  return said ? (
+    <p className="bg-primary-tint text-text-primary m-0 rounded-md px-3 py-2 text-sm" role="status">
+      {said}
+    </p>
+  ) : null;
+}
+
 function useAct(words: QueueWords) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -78,7 +105,10 @@ function useAct(words: QueueWords) {
     const result = await act().catch(() => ({ code: "failed" }));
     setBusy(false);
     setSaid(result.code ? (words.errors[result.code] ?? words.failed) : ok);
-    if (!result.code) start(() => router.refresh());
+    if (!result.code) {
+      tell(ok);
+      start(() => router.refresh());
+    }
   };
   return { busy, said, run };
 }

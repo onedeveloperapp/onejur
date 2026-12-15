@@ -5,7 +5,8 @@ import { rootClass } from "../../ui/font.ts";
 import "../globals.css";
 import { LOCALE } from "@onejur/content";
 
-export const metadata = { robots: { index: false, follow: false } };
+// A page by link: its token never leaves in a Referer.
+export const metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" as const };
 
 export default function TestCourtLayout({ children }: { children: ReactNode }) {
   return (

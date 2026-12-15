@@ -17,3 +17,5 @@ grant execute on function admin.account_deletion(uuid), admin.delete_account(uui
 -- The parts of the dossier read on their own (parity OP-008, OP-009), and the suspension of a subscription (OP-032).
 grant execute on function admin.firm_money(uuid), admin.firm_access(uuid), admin.firm_operation(uuid) to operator;
 grant execute on function admin.suspend_subscription(uuid, boolean, text) to operator;
+-- The platform's health at the top of the console (F9).
+grant execute on function admin.platform_health() to operator;

@@ -1,6 +1,15 @@
 import { codeOfAnswer, NO_ANSWER } from "@onejur/storage/answers";
-import { amzDate, authorization, EMPTY_SHA256, encodeRfc3986, sha256Hex } from "@onejur/storage/sigv4";
-import { validPath, type ObjectInfo, type ObjectReader, type StoreCode, type StoreResult } from "@onejur/storage/types";
+import { amzDate, authorization, EMPTY_SHA256, encodeRfc3986, presign, sha256Hex } from "@onejur/storage/sigv4";
+import {
+  validPath,
+  type BackupStore,
+  type ListedObject,
+  type ObjectInfo,
+  type ObjectReader,
+  type StoreCode,
+  type StoreResult,
+  type StreamedBody,
+} from "@onejur/storage/types";
 
 export interface S3ReaderOptions {
   /** The S3 endpoint, path-style: for Supabase, `https://<ref>.storage.supabase.co/storage/v1/s3`. */
@@ -56,11 +65,11 @@ const encodePath = (path: string): string => path.split("/").map(encodeRfc3986).
  */
 export class S3ObjectReader implements ObjectReader {
   readonly bucket: string;
-  private readonly endpoint: string;
-  private readonly keys: { accessKeyId: string; secretAccessKey: string; region: string; service: string };
-  private readonly fetchImpl: typeof fetch;
-  private readonly timeoutMs: number;
-  private readonly now: () => Date;
+  protected readonly endpoint: string;
+  protected readonly keys: { accessKeyId: string; secretAccessKey: string; region: string; service: string };
+  protected readonly fetchImpl: typeof fetch;
+  protected readonly timeoutMs: number;
+  protected readonly now: () => Date;
 
   constructor(options: S3ReaderOptions) {
     this.bucket = options.bucket;
@@ -76,21 +85,30 @@ export class S3ObjectReader implements ObjectReader {
     this.now = options.now ?? (() => new Date());
   }
 
-  private async call(
+  /** The object's address, path-style; an empty path is the bucket itself (HeadBucket, ListObjectsV2). */
+  protected address(path: string, query: Record<string, string> = {}): URL {
+    const url = new URL(`${this.endpoint}/${encodeRfc3986(this.bucket)}${path ? `/${encodePath(path)}` : ""}`);
+    for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
+    return url;
+  }
+
+  protected async call(
     method: "HEAD" | "GET" | "PUT" | "DELETE",
     path: string,
     extra: Record<string, string>,
     signal: AbortSignal | undefined,
     timeoutMs = this.timeoutMs,
-    body?: Uint8Array,
+    body?: Uint8Array | StreamedBody,
+    query: Record<string, string> = {},
   ): Promise<Response | null> {
-    // An empty path is the bucket itself (HeadBucket).
-    const url = new URL(`${this.endpoint}/${encodeRfc3986(this.bucket)}${path ? `/${encodePath(path)}` : ""}`);
-    const payloadHash = body ? sha256Hex(body) : EMPTY_SHA256;
+    const url = this.address(path, query);
+    const streamed = body !== undefined && !(body instanceof Uint8Array);
+    const payloadHash = body === undefined ? EMPTY_SHA256 : streamed ? body.sha256 : sha256Hex(body);
     const headers: Record<string, string> = {
       host: url.host,
       "x-amz-content-sha256": payloadHash,
       "x-amz-date": amzDate(this.now()),
+      ...(streamed ? { "content-length": String(body.bytes) } : {}),
       ...extra,
     };
     const signed = authorization({ method, url, headers, payloadHash, keys: this.keys });
@@ -100,15 +118,17 @@ export class S3ObjectReader implements ObjectReader {
       return await this.fetchImpl(url, {
         method,
         headers: { ...sent, authorization: signed },
-        body: body as RequestInit["body"],
+        body: (streamed ? body.open() : body) as RequestInit["body"],
+        // A stream is sent as it is read (Node's fetch asks it to be said).
+        ...(streamed ? { duplex: "half" } : {}),
         signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(signal ? [signal] : [])]),
-      });
+      } as RequestInit);
     } catch {
       return null;
     }
   }
 
-  private async failure(response: Response | null): Promise<{ ok: false; code: StoreCode }> {
+  protected async failure(response: Response | null): Promise<{ ok: false; code: StoreCode }> {
     if (!response) return { ok: false, code: NO_ANSWER };
     const text = await response.text().catch(() => "");
     return { ok: false, code: codeOfS3(response.status, text) };
@@ -194,5 +214,106 @@ export class S3ObjectReader implements ObjectReader {
       removed.push(path);
     }
     return { ok: true, removed };
+  }
+}
+
+export interface S3BackupOptions extends S3ReaderOptions {
+  /** How many keys a page of a listing asks for (S3's own limit is 1,000). */
+  pageSize?: number;
+}
+
+const xmlText = (value: string): string =>
+  value
+    .replace(/&lt;/gu, "<")
+    .replace(/&gt;/gu, ">")
+    .replace(/&quot;/gu, '"')
+    .replace(/&apos;/gu, "'")
+    .replace(/&amp;/gu, "&");
+
+/** The objects and the next page of a ListObjectsV2 answer. */
+export function parseListing(text: string): { objects: ListedObject[]; next: string | null } {
+  const objects: ListedObject[] = [];
+  for (const [, block] of text.matchAll(/<Contents>([\s\S]*?)<\/Contents>/gu)) {
+    const key = /<Key>([\s\S]*?)<\/Key>/u.exec(block ?? "")?.[1];
+    const size = Number(/<Size>(\d+)<\/Size>/u.exec(block ?? "")?.[1]);
+    if (key !== undefined && Number.isFinite(size)) objects.push({ path: xmlText(key), bytes: size });
+  }
+  const truncated = /<IsTruncated>true<\/IsTruncated>/u.test(text);
+  const next = /<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/u.exec(text)?.[1];
+  return { objects, next: truncated && next ? xmlText(next) : null };
+}
+
+/**
+ * The bucket outside the vendor over the S3 protocol (docs/PLANO.md 4.8): what S3ObjectReader does, and a PutObject of a
+ * stream signed by its known hash (a dump too large to hold in memory), ListObjectsV2 read page by page, a GetObject
+ * read as it comes, and the presigned GetObject that opens a copy for an hour with no key. Any S3 endpoint but
+ * Cloudflare's (D46); one PutObject carries up to 5 GB.
+ */
+export class S3BackupStore extends S3ObjectReader implements BackupStore {
+  private readonly pageSize: number;
+
+  constructor(options: S3BackupOptions) {
+    super(options);
+    this.pageSize = Math.min(Math.max(options.pageSize ?? 1000, 1), 1000);
+  }
+
+  /** A PutObject replaces what is there: the HEAD before it says a path in use, and nothing is written over it. */
+  async writeStream(path: string, body: StreamedBody, contentType: string, signal?: AbortSignal): Promise<StoreResult> {
+    if (!validPath(path)) return { ok: false, code: "invalid_path" };
+    if (!/^[0-9a-f]{64}$/u.test(body.sha256) || !Number.isSafeInteger(body.bytes) || body.bytes < 0)
+      return { ok: false, code: "refused" };
+    const there = await this.info(path, signal);
+    if (there.ok) return { ok: false, code: "exists" };
+    if (there.code !== "not_found") return there;
+    // A long send: an hour at most, the copies' lease.
+    const response = await this.call("PUT", path, { "content-type": contentType }, signal, 3_600_000, body);
+    if (!response?.ok) return this.failure(response);
+    await response.body?.cancel().catch(() => {});
+    return { ok: true };
+  }
+
+  async list(prefix: string, after?: string, signal?: AbortSignal): Promise<StoreResult<{ objects: ListedObject[] }>> {
+    const objects: ListedObject[] = [];
+    let token: string | null = null;
+    do {
+      const query: Record<string, string> = { "list-type": "2", prefix, "max-keys": String(this.pageSize) };
+      if (token) query["continuation-token"] = token;
+      else if (after) query["start-after"] = after;
+      const response = await this.call("GET", "", {}, signal, this.timeoutMs, undefined, query);
+      if (!response?.ok) return this.failure(response);
+      let text: string;
+      try {
+        text = await response.text();
+      } catch {
+        return { ok: false, code: "unavailable" };
+      }
+      const page = parseListing(text);
+      objects.push(...page.objects);
+      token = page.next;
+    } while (token);
+    return { ok: true, objects };
+  }
+
+  async readStream(path: string, signal?: AbortSignal): Promise<StoreResult<{ stream: ReadableStream<Uint8Array> }>> {
+    if (!validPath(path)) return { ok: false, code: "invalid_path" };
+    const response = await this.call("GET", path, {}, signal, 3_600_000);
+    if (!response?.ok || !response.body) return this.failure(response);
+    return { ok: true, stream: response.body };
+  }
+
+  /** Signed here, with no call: the address S3 checks when it is opened. */
+  async signDownload(path: string, seconds: number, downloadName?: string): Promise<StoreResult<{ url: string }>> {
+    if (!validPath(path)) return { ok: false, code: "invalid_path" };
+    const query: Record<string, string> = downloadName
+      ? { "response-content-disposition": `attachment; filename="${downloadName.replace(/[^A-Za-z0-9._-]/gu, "_")}"` }
+      : {};
+    const url = presign({
+      method: "GET",
+      url: this.address(path, query),
+      keys: this.keys,
+      date: this.now(),
+      seconds: Math.min(Math.max(Math.floor(seconds), 1), 7 * 24 * 3600),
+    });
+    return { ok: true, url };
   }
 }

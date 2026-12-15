@@ -186,3 +186,38 @@ insert into ref.settings (key, value) values ('course_days', '7'::jsonb) on conf
 insert into ref.settings (key, value) values ('course_retries', '3'::jsonb) on conflict (key) do nothing;
 -- The DJEN capture's health in the operator's console (parity TB-015a): a registration not read for these hours is late.
 insert into ref.settings (key, value) values ('djen_late_hours', '24'::jsonb) on conflict (key) do nothing;
+
+-- The lines of the worker's look at the platform (worker.health_check, parity OP-052): the minutes due work may wait
+-- in a lane and a process or a periodic kind may stay silent before an alert, and how far today's AI spend may pass a
+-- usual day (the median of the 14 before) and a floor in dollars.
+insert into ref.settings (key, value) values
+  ('health_queue_minutes', '15'::jsonb),
+  ('health_silent_minutes', '15'::jsonb),
+  ('health_ai_factor', '3'::jsonb),
+  ('health_ai_floor_usd', '5'::jsonb)
+on conflict (key) do nothing;
+
+-- The whole portfolio taken by who decides for the firm (parity TR-057, TB-060): per_day, how many times a day (in
+-- Brasília) the firm begins it; page_rows, the rows of one page the browser reads; minutes, how long the pages of a
+-- begun portfolio may be read; most_rows, the most rows a sheet may hold for a browser to write it.
+insert into ref.settings (key, value)
+values ('portfolio_export', '{"per_day": 3, "page_rows": 1000, "minutes": 60, "most_rows": 300000}'::jsonb)
+on conflict (key) do nothing;
+
+-- The copies outside the vendor (docs/PLANO.md 4.8; parity OP-033, PL-018): how many nights the bucket keeps each dump,
+-- the largest dump (in MB) the monthly drill restores in memory before it takes a temporary disk instead, and the
+-- failures of a copy or of a drill that make an alert to the operators (one each, private.alerts_raise).
+insert into ref.settings (key, value) values
+  ('backup_keep_nights', '30'::jsonb),
+  ('drill_memory_mb', '1024'::jsonb),
+  ('alert_backup_failed', '1'::jsonb),
+  ('alert_drill_failed', '1'::jsonb)
+on conflict (key) do nothing;
+-- The lines of the project's metrics (worker.metrics_saved, read by the copies' process): the swap in use and the
+-- memory still available, in percent; the connections in percent of their limit; the clients waiting for the pool.
+insert into ref.settings (key, value) values
+  ('health_swap_percent', '50'::jsonb),
+  ('health_memory_percent', '10'::jsonb),
+  ('health_connections_percent', '80'::jsonb),
+  ('health_pool_waiting', '5'::jsonb)
+on conflict (key) do nothing;

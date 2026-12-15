@@ -99,6 +99,8 @@ export function GlobalSearch({ icon, words }: { icon: ReactNode; words: SearchWo
       <input
         id={`${listId}-campo`}
         type="search"
+        role="combobox"
+        aria-autocomplete="list"
         autoComplete="off"
         value={text}
         maxLength={80}
@@ -115,6 +117,8 @@ export function GlobalSearch({ icon, words }: { icon: ReactNode; words: SearchWo
       {showing ? (
         <div
           id={listId}
+          role="dialog"
+          aria-label={words.label}
           className="border-grey-100 bg-background-paper absolute top-full right-0 left-0 z-30 mt-1 flex max-h-[70vh] flex-col gap-1 overflow-y-auto rounded-lg border p-2 shadow-lg"
         >
           {failed ? <p className="text-text-primary m-0 px-2 py-2 text-sm">{words.failed}</p> : null}

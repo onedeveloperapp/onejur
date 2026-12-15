@@ -4,6 +4,7 @@ export {
   readFrame,
   readMarks,
   readWaiting,
+  readWorkerBeat,
   type Announcement,
   type AttentionRow,
   type BellRow,
@@ -11,3 +12,12 @@ export {
   type Marks,
 } from "./queries.ts";
 export { Waiting } from "./views/waiting.tsx";
+export {
+  WATCH_DATABASE_SECONDS,
+  WATCH_SILENT_MINUTES,
+  watchConditions,
+  watchKey,
+  watchPlatform,
+  type WatchCondition,
+  type WatchResult,
+} from "./watch.ts";

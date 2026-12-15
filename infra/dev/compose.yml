@@ -62,6 +62,46 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # The copies (docs/PLANO.md 4.5 and 4.8): the lane copias alone, in the image the preparation step builds from
+  # infra/copias/Dockerfile (PostgreSQL 17's binaries and age), with copias.env, which only this service reads: the
+  # `postgres` login for pg_dump, Storage's S3 key, the bucket outside's key, the two public keys and the drill's
+  # private key. The dump is encrypted before it touches /trabalho; the drill's copy lives in /dev/shm (or in /trabalho
+  # past ref.settings drill_memory_mb) and is destroyed at its end. Started by receber.sh only where copias.env exists.
+  # The same release as the worker; no public route, no port. Production gives it the same 1 GB (budgets of 4.5).
+  copias:
+    image: copias:pg17.1
+    pull_policy: never
+    command: ["node", "--enable-source-maps", "/app/releases/${COMMIT:?run receber.sh first}/copias.mjs"]
+    # Not required: an environment with no copies' service (no copias.env) still runs the others.
+    env_file:
+      - path: copias.env
+        required: false
+    environment:
+      COMMIT: ${COMMIT:?run receber.sh first}
+      WORKER_POOL: "2"
+      HOME: /tmp
+      COPIAS_WORK_DIR: /trabalho
+      COPIAS_MEMORY_DIR: /dev/shm/copias
+    volumes:
+      - ./releases:/app/releases:ro
+      - copias-trabalho:/trabalho
+    user: "1001:1001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    shm_size: 768m
+    init: true
+    mem_limit: 1g
+    cpus: "1.0"
+    restart: unless-stopped
+    # A new release waits for the copy under way: a dump is never cut in the middle.
+    stop_grace_period: 10m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # LibreOffice behind Gotenberg's API (docs/PLANO.md 4.5, the render lane: "o LibreOffice continua no Gotenberg
   # fixado"), pinned by its digest, with the metric fonts of Microsoft's in its image (9.12 item 12.16). It holds no key
   # and no file of its own: the worker sends it a Word document whose body it emptied and takes back the PDF, on the
@@ -84,3 +124,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+volumes:
+  copias-trabalho:

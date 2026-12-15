@@ -457,20 +457,33 @@ export interface PlatformNumbers {
 export const USAGE_DAYS = 30;
 
 /** The numbers, and what happened in the platform in the last days (parity OP-035), in one trip. */
+/** The platform's health at the top of the console (F9; parity OP-052): the beats, the queue, the alerts of a day. */
+export interface PlatformHealth {
+  silent_minutes: number;
+  /** Each process that beat in the last week, with the minutes since its last beat, counted by the database. */
+  processes: { process: string; at: string; minutes: number; late: boolean }[];
+  due: number;
+  waiting: number;
+  dead: number;
+  alerts: { kind: string; count: number }[];
+  djen_late: number;
+}
+
 export async function readPlatformNumbers(
   claims: Claims,
-): Promise<{ viewer: Viewer; numbers: PlatformNumbers; usage: UsageDay[] }> {
+): Promise<{ viewer: Viewer; numbers: PlatformNumbers; usage: UsageDay[]; health: PlatformHealth | null }> {
   const { viewer, results } = await operatorRead(
     claims,
     (tx) =>
       [
         tx<{ numbers: PlatformNumbers }[]>`select admin.platform_numbers() as numbers`,
         tx<UsageDay[]>`select ago, kind, description, actor, is_test, count from admin.usage_daily(${USAGE_DAYS})`,
+        tx<{ health: PlatformHealth }[]>`select admin.platform_health() as health`,
       ] as const,
   );
   const numbers = results[0][0]?.numbers;
   if (!numbers) throw new Error("numbers_missing");
-  return { viewer, numbers, usage: results[1] };
+  return { viewer, numbers, usage: results[1], health: results[2][0]?.health ?? null };
 }
 
 /** What deleting an account takes with it, and why it is refused when it is (parity OP-016). */

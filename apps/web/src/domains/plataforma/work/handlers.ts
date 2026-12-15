@@ -15,9 +15,14 @@ const done =
 const TAG_VALUE = /[^A-Za-z0-9_-]/gu;
 
 export const handlers: Record<string, Handler> = {
-  "ops.health_probe": async ({ sql }) => {
-    await sql`select 1`;
-  },
+  // The worker's own look at the platform (parity OP-052): each condition past its line becomes an alert, told by the
+  // tick once per condition and hour. Its own silence and a database that does not answer are the watch's (/api/vigia).
+  "ops.health_probe":
+    async ({ log }) =>
+    async (tx) => {
+      const [row] = await tx<{ found: Record<string, unknown> }[]>`select worker.health_check() as found`;
+      if (row && Object.keys(row.found).length > 0) log("health", row.found);
+    },
 
   // The hourly net (docs/PLANO.md 4.5): the schedule's run fans out one job per kind by event, and each asks its own
   // set query in the transaction that ends it. What it enqueued is logged; the operator hears of it by the alert.

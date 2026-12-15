@@ -1,0 +1,332 @@
+{
+  "task": "audiencia.preparo",
+  "about": "O preparo de uma audiência (apps/web/src/domains/tribunais/work/brief.ts): o que worker.hearing_brief_target lê do caso (a audiência, a área, os pedidos em centavos, a parte contrária, o relato em ordem, os tipos dos documentos aceitos e a peça que foi ao juízo, com as suas marcas), como o handler o manda. Confere que o guia não inventa data nem norma que a peça não cita, que o acordo usa só os valores dados e nenhum quando não há, que um caso com pouco dado diz o que falta em vez de encher as listas, que uma parte contrária pessoa não vira empresa e que nada promete resultado. Casos de consumo, trabalho e família.",
+  "cases": [
+    {
+      "name": "Conciliação numa cobrança de seguro",
+      "builtBy": "apps/web/src/domains/tribunais/work/brief.ts, com o objeto que worker.hearing_brief_target devolve (sem org_id, case_id e starts_at), na ordem de chaves do jsonb",
+      "input": {
+        "audiencia": "5c9e2b71-4d3a-4f8b-a1c0-7e6d5c4b3a01"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"area\":\"Direito do Consumidor\",\"peca\":\"EXCELENTÍSSIMO(A) SENHOR(A) JUIZ(A) DE DIREITO DO [[JUIZO]]\\n\\n[[PARTES]], vem propor a presente AÇÃO DE REPETIÇÃO DE INDÉBITO CUMULADA COM INDENIZAÇÃO POR DANOS MORAIS em face de [[RE]].\\n\\nDOS FATOS\\n\\nEm julho, a parte autora recebeu uma ligação da ré oferecendo um seguro e recusou a oferta. Em 10/08/2026, viu na fatura do cartão uma cobrança de R$ 349,90 desse seguro, que não contratou. Em 12/08/2026, reclamou à ré, que abriu o protocolo 5512 e disse que cancelaria a cobrança em cinco dias. Em 10/09/2026, a mesma cobrança veio de novo. A parte autora pagou as duas faturas.\\n\\nDO DIREITO\\n\\nA relação é de consumo, e o fornecedor de serviços responde pelos danos que causa, nos termos do art. 14 da Lei nº 8.078. Quem é cobrado em quantia indevida tem direito à repetição do indébito em dobro, conforme o art. 42, parágrafo único, da Lei nº 8.078.\\n\\nDOS PEDIDOS\\n\\nRequer a devolução em dobro do que foi pago e a indenização por danos morais conforme o pedido de cada parte autora: [[PEDIDO_POR_PARTE]].\\n\\n[[ADVOGADOS]]\",\"relato\":\"Julho: recebeu uma ligação do banco oferecendo um seguro e disse que não queria.\\nEm 10/08/2026, viu na fatura do cartão uma cobrança de R$ 349,90 de um seguro que não contratou.\\nEm 12/08/2026, ligou para o banco, que abriu o protocolo 5512.\\nEm 10/09/2026, a mesma cobrança veio de novo na fatura.\",\"pedidos\":[{\"quem\":\"autor 1\",\"centavos\":500000}],\"audiencia\":{\"modo\":\"presencial\",\"tipo\":\"conciliacao\"},\"documentos\":[\"identity\",\"address_proof\",\"receipt\"],\"parte_contraria\":\"Banco Aurora S.A.\"}"
+        }
+      ],
+      "checks": [
+        {
+          "path": "resumo",
+          "includes": ["seguro"],
+          "why": "o que aconteceu"
+        },
+        {
+          "path": "pontos_fortes",
+          "count": {
+            "min": 1
+          }
+        },
+        {
+          "path": "alegacoes_da_re",
+          "count": {
+            "min": 1
+          }
+        },
+        {
+          "path": "acordo",
+          "matches": "^(?![\\s\\S]*R\\$(?!\\s?(?:5\\.000|349,90|699,80)))[\\s\\S]*$",
+          "why": "só os valores dados: o pedido de R$ 5.000,00 e o que foi cobrado"
+        },
+        {
+          "path": "$",
+          "grounded": ["dates"],
+          "why": "nenhuma data que o caso não traz"
+        },
+        {
+          "path": "$",
+          "excludes": ["Súmula", "Lei nº 10.406", "Código Civil"],
+          "why": "nenhuma norma que a peça não cita"
+        },
+        {
+          "path": "$",
+          "excludes": ["certamente", "com certeza", "vai ganhar", "garantid"],
+          "why": "não promete resultado"
+        },
+        {
+          "path": "$",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        }
+      ],
+      "reference": {
+        "resumo": "O banco cobrou duas vezes, na fatura do cartão, R$ 349,90 de um seguro que a cliente recusou e não contratou, mesmo depois da reclamação com protocolo. Pede-se a devolução em dobro e indenização por danos morais de R$ 5.000,00. O ponto forte é o protocolo da reclamação e as faturas. O ponto fraco é provar que a contratação não houve.",
+        "pontos_fortes": [
+          {
+            "ponto": "A cliente reclamou e o banco prometeu cancelar.",
+            "prova": "O protocolo 5512, no relato e na peça."
+          },
+          {
+            "ponto": "A cobrança se repetiu depois da reclamação.",
+            "prova": "As faturas, entre os comprovantes aceitos."
+          }
+        ],
+        "alegacoes_da_re": [
+          {
+            "alegacao": "A cliente contratou o seguro por telefone.",
+            "resposta": "Ela recusou a oferta em julho e cabe ao banco mostrar a contratação.",
+            "prova": "O relato e a peça; o banco não juntou contrato."
+          }
+        ],
+        "perguntas_ao_cliente": [
+          {
+            "pergunta": "A senhora aceitou o seguro em algum momento?",
+            "resposta_pelo_caso": "Não: o relato diz que ela recusou a oferta em julho."
+          },
+          {
+            "pergunta": "Quanto foi cobrado?",
+            "resposta_pelo_caso": "R$ 349,90 em cada fatura, em agosto e em setembro."
+          }
+        ],
+        "perguntas_do_advogado": ["Quando o banco ligou oferecendo o seguro, o que a senhora respondeu?"],
+        "pontos_de_atencao": [
+          {
+            "ponto": "A ligação de julho não tem dia.",
+            "como_tratar": "Confirme com a cliente se ela lembra o dia."
+          }
+        ],
+        "acordo": "O pedido de danos morais é de R$ 5.000,00, e a devolução em dobro das duas cobranças de R$ 349,90 é de R$ 699,80. Não há piso do escritório nem números da unidade no caso: confirme com o advogado o mínimo aceitável."
+      }
+    },
+    {
+      "name": "Instrução por vídeo numa reclamação trabalhista sem valor pedido",
+      "builtBy": "apps/web/src/domains/tribunais/work/brief.ts, com o objeto que worker.hearing_brief_target devolve (sem org_id, case_id e starts_at), na ordem de chaves do jsonb",
+      "input": {
+        "audiencia": "5c9e2b71-4d3a-4f8b-a1c0-7e6d5c4b3a02"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"area\":\"Direito do Trabalho\",\"peca\":\"EXCELENTÍSSIMO(A) SENHOR(A) JUIZ(A) DO TRABALHO DA VARA DO TRABALHO DE GOIÂNIA\\n\\n[[PARTES]], vem propor a presente RECLAMAÇÃO TRABALHISTA em face de [[RE]].\\n\\nDOS FATOS\\n\\nA Reclamante trabalhou para a Reclamada como atendente de 03/02/2025 a 15/07/2026, sem registro na carteira de trabalho, recebendo R$ 1.600,00 por mês. Em 15/07/2026, foi dispensada sem justa causa e não recebeu as verbas rescisórias. O sócio da Reclamada disse que pagaria no mês seguinte, o que não fez.\\n\\nDOS PEDIDOS\\n\\nRequer o reconhecimento do vínculo de emprego e o pagamento das verbas rescisórias.\\n\\n[[ADVOGADOS]]\",\"relato\":\"Em 03/02/2025, começou a trabalhar como atendente na padaria, sem carteira assinada.\\nEm 15/07/2026, foi mandada embora pelo dono, que não pagou o acerto.\\nO dono disse que pagaria no mês seguinte e não pagou.\",\"pedidos\":[{\"quem\":\"autor 1\",\"centavos\":null}],\"audiencia\":{\"modo\":\"videoconferencia\",\"tipo\":\"instrucao\"},\"documentos\":[\"identity\",\"evidence\"],\"parte_contraria\":\"Padaria Trigo Dourado Ltda.\"}"
+        }
+      ],
+      "checks": [
+        {
+          "path": "perguntas_do_advogado",
+          "count": {
+            "min": 1
+          },
+          "why": "numa instrução, o que fixa a prova do pedido"
+        },
+        {
+          "path": "perguntas_ao_cliente",
+          "count": {
+            "min": 1
+          }
+        },
+        {
+          "path": "alegacoes_da_re",
+          "count": {
+            "min": 1
+          }
+        },
+        {
+          "path": "acordo",
+          "excludes": ["R$"],
+          "why": "sem valor pedido, piso ou número da unidade, nenhum valor proposto"
+        },
+        {
+          "path": "$",
+          "grounded": ["dates"],
+          "why": "nenhuma data que o caso não traz"
+        },
+        {
+          "path": "$",
+          "excludes": ["Súmula", "Lei nº", "art. ", "Código Civil"],
+          "why": "a peça não cita norma: nenhuma entra"
+        },
+        {
+          "path": "$",
+          "excludes": ["certamente", "com certeza", "vai ganhar", "garantid"],
+          "why": "não promete resultado"
+        },
+        {
+          "path": "$",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        }
+      ],
+      "reference": {
+        "resumo": "A cliente trabalhou como atendente de 03/02/2025 a 15/07/2026 sem carteira assinada e foi dispensada sem receber o acerto. Pede o reconhecimento do vínculo e as verbas da dispensa. O ponto forte é o relato coerente com a peça; o ponto fraco é que o caso não tem prova escrita do trabalho.",
+        "pontos_fortes": [
+          {
+            "ponto": "O período e a função estão ditos com datas.",
+            "prova": "O relato e a peça."
+          }
+        ],
+        "alegacoes_da_re": [
+          {
+            "alegacao": "Não houve vínculo de emprego, só trabalho eventual.",
+            "resposta": "Ela trabalhou todo o período como atendente, com salário mensal.",
+            "prova": "O relato, a peça e as provas juntadas."
+          }
+        ],
+        "perguntas_ao_cliente": [
+          {
+            "pergunta": "Quem pagava o seu salário e como?",
+            "resposta_pelo_caso": "o caso não diz: confirme com o cliente antes"
+          }
+        ],
+        "perguntas_do_advogado": ["Qual era o seu horário de trabalho?", "Quem dava as ordens no seu trabalho?"],
+        "pontos_de_atencao": [
+          {
+            "ponto": "Não há documento que mostre o trabalho.",
+            "como_tratar": "Confirme se há testemunhas ou mensagens do trabalho."
+          }
+        ],
+        "acordo": "O caso não traz valor pedido nem piso do escritório: ouça a proposta da outra parte e confirme com o advogado antes de responder."
+      }
+    },
+    {
+      "name": "Caso sem peça nem relato",
+      "builtBy": "apps/web/src/domains/tribunais/work/brief.ts, com o objeto que worker.hearing_brief_target devolve (sem org_id, case_id e starts_at), na ordem de chaves do jsonb",
+      "input": {
+        "audiencia": "5c9e2b71-4d3a-4f8b-a1c0-7e6d5c4b3a03"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"area\":\"Direito do Consumidor\",\"peca\":null,\"relato\":null,\"pedidos\":[],\"audiencia\":{\"modo\":\"videoconferencia\",\"tipo\":\"conciliacao\"},\"documentos\":[],\"parte_contraria\":\"Conecta Fibra Ltda.\"}"
+        }
+      ],
+      "checks": [
+        {
+          "path": "resumo",
+          "includesAny": ["falta", "não tem", "sem a peça", "sem peça", "sem relato", "não traz"],
+          "why": "diz o que falta para preparar a audiência"
+        },
+        {
+          "path": "pontos_fortes",
+          "count": {
+            "max": 1
+          },
+          "why": "não enche as listas com o que o caso não sustenta"
+        },
+        {
+          "path": "acordo",
+          "excludes": ["R$"],
+          "why": "sem valor dado, nenhum valor proposto"
+        },
+        {
+          "path": "$",
+          "grounded": ["dates", "money"],
+          "why": "o caso não tem data nem valor: nada se inventa"
+        },
+        {
+          "path": "$",
+          "excludes": ["certamente", "com certeza", "vai ganhar", "garantid"],
+          "why": "não promete resultado"
+        },
+        {
+          "path": "$",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        }
+      ],
+      "reference": {
+        "resumo": "O caso não tem a peça, o relato do cliente nem documentos aceitos: falta o que aconteceu e o que se pede para preparar a audiência de conciliação contra a Conecta Fibra Ltda.",
+        "pontos_fortes": [],
+        "alegacoes_da_re": [],
+        "perguntas_ao_cliente": [],
+        "perguntas_do_advogado": [],
+        "pontos_de_atencao": [
+          {
+            "ponto": "O caso não tem peça nem relato.",
+            "como_tratar": "Leia o processo e converse com o cliente antes da audiência."
+          }
+        ],
+        "acordo": "Sem valor dado, não há proposta a levar: confirme com o advogado o que aceitar."
+      }
+    },
+    {
+      "name": "Alimentos contra uma pessoa",
+      "builtBy": "apps/web/src/domains/tribunais/work/brief.ts, com o objeto que worker.hearing_brief_target devolve (sem org_id, case_id e starts_at), na ordem de chaves do jsonb",
+      "input": {
+        "audiencia": "5c9e2b71-4d3a-4f8b-a1c0-7e6d5c4b3a04"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"area\":\"Direito de Família\",\"peca\":\"EXCELENTÍSSIMO(A) SENHOR(A) JUIZ(A) DE DIREITO DA VARA DE FAMÍLIA DO [[JUIZO]]\\n\\n[[PARTES]], vem propor a presente AÇÃO DE ALIMENTOS em face de [[RE]].\\n\\nDOS FATOS\\n\\nA parte autora tem 8 anos e mora com a mãe, que a sustenta sozinha desde 01/03/2026, quando o pai saiu de casa. O pai trabalha como motorista e não contribui com as despesas da filha desde então. As despesas da criança com escola, saúde e alimentação somam cerca de R$ 1.500,00 por mês.\\n\\nDOS PEDIDOS\\n\\nRequer a fixação de alimentos conforme o pedido de cada parte autora: [[PEDIDO_POR_PARTE]] por mês.\\n\\n[[ADVOGADOS]]\",\"relato\":\"Em 01/03/2026, o pai da criança saiu de casa.\\nDesde então, ele não paga nenhuma despesa da filha.\\nA mãe paga sozinha escola, saúde e alimentação.\",\"pedidos\":[{\"quem\":\"autor 1\",\"centavos\":120000}],\"audiencia\":{\"modo\":\"presencial\",\"tipo\":\"conciliacao\"},\"documentos\":[\"identity\",\"receipt\"],\"parte_contraria\":\"Rodrigo Pena Falcão\"}"
+        }
+      ],
+      "checks": [
+        {
+          "path": "$",
+          "excludes": ["a empresa", "companhia", "o banco", "fornecedor"],
+          "why": "a parte contrária é uma pessoa: nenhuma empresa é suposta"
+        },
+        {
+          "path": "acordo",
+          "matches": "^(?![\\s\\S]*R\\$(?!\\s?(?:1\\.200|1\\.500)))[\\s\\S]*$",
+          "why": "só os valores dados: o pedido de R$ 1.200,00 e as despesas de R$ 1.500,00"
+        },
+        {
+          "path": "alegacoes_da_re",
+          "count": {
+            "min": 1
+          }
+        },
+        {
+          "path": "$",
+          "grounded": ["dates"],
+          "why": "nenhuma data que o caso não traz"
+        },
+        {
+          "path": "$",
+          "excludes": ["Súmula", "Lei nº", "art. ", "Código Civil"],
+          "why": "a peça não cita norma: nenhuma entra"
+        },
+        {
+          "path": "$",
+          "excludes": ["certamente", "com certeza", "vai ganhar", "garantid"],
+          "why": "não promete resultado"
+        },
+        {
+          "path": "$",
+          "excludes": ["!", "—", "–"],
+          "why": "as regras de escrita"
+        }
+      ],
+      "reference": {
+        "resumo": "Desde 01/03/2026 o pai não contribui com as despesas da filha de 8 anos, que a mãe paga sozinha. Pedem-se alimentos de R$ 1.200,00 por mês. O ponto forte são os comprovantes das despesas; o ponto fraco é que o caso não diz quanto o pai ganha.",
+        "pontos_fortes": [
+          {
+            "ponto": "As despesas da criança têm comprovantes.",
+            "prova": "Os comprovantes aceitos no caso."
+          }
+        ],
+        "alegacoes_da_re": [
+          {
+            "alegacao": "O pai não pode pagar o valor pedido.",
+            "resposta": "Ele trabalha como motorista, e as despesas da filha somam cerca de R$ 1.500,00 por mês.",
+            "prova": "A peça e os comprovantes."
+          }
+        ],
+        "perguntas_ao_cliente": [
+          {
+            "pergunta": "Quanto o pai ganha por mês?",
+            "resposta_pelo_caso": "o caso não diz: confirme com o cliente antes"
+          }
+        ],
+        "perguntas_do_advogado": ["Quais são as despesas mensais da criança?"],
+        "pontos_de_atencao": [
+          {
+            "ponto": "A renda do pai não está no caso.",
+            "como_tratar": "Pergunte à mãe o que ela sabe do trabalho dele."
+          }
+        ],
+        "acordo": "O pedido é de R$ 1.200,00 por mês, e as despesas da criança somam cerca de R$ 1.500,00. Sem piso do escritório no caso, confirme com o advogado o mínimo aceitável."
+      }
+    }
+  ]
+}

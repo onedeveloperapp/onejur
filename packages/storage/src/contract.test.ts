@@ -3,11 +3,18 @@ import { describe, it } from "node:test";
 
 import { codeOfAnswer } from "./answers.ts";
 import { FakeObjectStore } from "./fake.ts";
-import { codeOfS3, S3ObjectReader } from "./providers/s3.ts";
+import { codeOfS3, parseListing, S3BackupStore, S3ObjectReader } from "./providers/s3.ts";
 import { SupabaseObjectStore } from "./providers/supabase.ts";
 import { putSigned } from "./put.ts";
-import { authorization, EMPTY_SHA256, sha256Hex } from "./sigv4.ts";
-import { UPLOAD_ADDRESS_SECONDS, validPath, type ObjectReader, type ObjectStore } from "./types.ts";
+import { authorization, EMPTY_SHA256, presign, sha256Hex } from "./sigv4.ts";
+import {
+  UPLOAD_ADDRESS_SECONDS,
+  validPath,
+  type BackupStore,
+  type ObjectReader,
+  type ObjectStore,
+  type StreamedBody,
+} from "./types.ts";
 
 const PATH = "org/00000000-0000-4000-8000-00000000000a/upload/00000000-0000-4000-8000-0000000000f1";
 const OTHER = "org/00000000-0000-4000-8000-00000000000a/upload/00000000-0000-4000-8000-0000000000f2";
@@ -458,6 +465,34 @@ function s3Server(bucket = "firm-files") {
     if (scripted === "network") throw new TypeError("fetch failed");
     if (scripted === "timeout") throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
     if (scripted) return json(scripted.status, scripted.body);
+    // A presigned GET (query-string authentication): signed again with the test's key at the instant it says.
+    const querySignature = url.searchParams.get("X-Amz-Signature");
+    if (querySignature) {
+      const unsigned = new URL(url.href);
+      for (const name of [...unsigned.searchParams.keys()])
+        if (name.startsWith("X-Amz-")) unsigned.searchParams.delete(name);
+      const stamp = url.searchParams.get("X-Amz-Date") ?? "";
+      const at = new Date(
+        `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}T${stamp.slice(9, 11)}:${stamp.slice(11, 13)}:${stamp.slice(13, 15)}Z`,
+      );
+      const expected = presign({
+        method,
+        url: unsigned,
+        keys: S3_KEYS,
+        date: at,
+        seconds: Number(url.searchParams.get("X-Amz-Expires")),
+      });
+      if (new URL(expected).searchParams.get("X-Amz-Signature") !== querySignature)
+        return xmlError(403, "SignatureDoesNotMatch");
+      const [, ...rest] = url.pathname.slice("/storage/v1/s3/".length).split("/");
+      const stored = objects.get(rest.map(decodeURIComponent).join("/"));
+      if (!stored) return xmlError(404, "NoSuchKey");
+      const named = url.searchParams.get("response-content-disposition");
+      return new Response(stored.bytes.slice(), {
+        status: 200,
+        headers: { "content-type": stored.type, ...(named ? { "content-disposition": named } : {}) },
+      });
+    }
     const given = headers.get("authorization") ?? "";
     const named = /SignedHeaders=([^,]+),/u.exec(given)?.[1]?.split(";") ?? [];
     const toSign: Record<string, string> = {};
@@ -479,10 +514,34 @@ function s3Server(bucket = "firm-files") {
     const prefix = "/storage/v1/s3/";
     const [b, ...rest] = url.pathname.slice(prefix.length).split("/");
     const key = rest.map(decodeURIComponent).join("/");
+    if (!key && method === "GET" && url.searchParams.get("list-type") === "2") {
+      if (b !== bucket) return xmlError(404, "NoSuchBucket");
+      // ListObjectsV2, a page of max-keys at a time, its continuation token the last key of the page.
+      const prefix = url.searchParams.get("prefix") ?? "";
+      const from = url.searchParams.get("continuation-token") ?? url.searchParams.get("start-after") ?? "";
+      const max = Number(url.searchParams.get("max-keys") ?? 1000);
+      const keys = [...objects.keys()].filter((k) => k.startsWith(prefix) && k > from).sort();
+      const page = keys.slice(0, max);
+      const escape = (v: string) => v.replace(/&/gu, "&amp;").replace(/</gu, "&lt;");
+      const truncated = keys.length > page.length;
+      return new Response(
+        `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult><Name>${b}</Name><Prefix>${escape(prefix)}</Prefix>` +
+          `<KeyCount>${page.length}</KeyCount><MaxKeys>${max}</MaxKeys><IsTruncated>${truncated}</IsTruncated>` +
+          page
+            .map((k) => `<Contents><Key>${escape(k)}</Key><Size>${objects.get(k)!.bytes.byteLength}</Size></Contents>`)
+            .join("") +
+          (truncated ? `<NextContinuationToken>${escape(page.at(-1)!)}</NextContinuationToken>` : "") +
+          "</ListBucketResult>",
+        { status: 200, headers: { "content-type": "application/xml" } },
+      );
+    }
     if (!key) return method === "HEAD" ? empty(b === bucket ? 200 : 404) : xmlError(404, "NoSuchBucket");
     if (b !== bucket) return method === "HEAD" ? empty(404) : xmlError(404, "NoSuchKey");
     const stored = objects.get(key);
     if (method === "PUT") {
+      // A declared length must be the body's own.
+      const length = headers.get("content-length");
+      if (length !== null && Number(length) !== (sent?.byteLength ?? 0)) return xmlError(400, "IncompleteBody");
       // PutObject replaces what is there: the reader asks with a HEAD first.
       objects.set(key, { bytes: sent ?? new Uint8Array(), type: headers.get("content-type") ?? "" });
       return empty(200);
@@ -672,5 +731,178 @@ describe("the S3 reader", () => {
     assert.equal(codeOfS3(400, JSON.stringify(RECORDED.noSuchBucket)), "refused");
     assert.equal(codeOfS3(502, ""), "unavailable");
     assert.equal(codeOfS3(403, ""), "refused");
+  });
+});
+
+// ---------- The bucket outside the vendor (docs/PLANO.md 4.8, F9) ----------
+
+describe("SigV4's presigned address", () => {
+  it("signs the presigned GET Object example of S3's documentation", () => {
+    const url = presign({
+      method: "GET",
+      url: new URL("https://examplebucket.s3.amazonaws.com/test.txt"),
+      keys: {
+        accessKeyId: "AKIAIOSFODNN7EXAMPLE",
+        secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+        region: "us-east-1",
+        service: "s3",
+      },
+      date: new Date("2013-05-24T00:00:00Z"),
+      seconds: 86400,
+    });
+    assert.equal(
+      url,
+      "https://examplebucket.s3.amazonaws.com/test.txt?X-Amz-Algorithm=AWS4-HMAC-SHA256" +
+        "&X-Amz-Credential=AKIAIOSFODNN7EXAMPLE%2F20130524%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20130524T000000Z" +
+        "&X-Amz-Expires=86400&X-Amz-SignedHeaders=host" +
+        "&X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404",
+    );
+  });
+});
+
+const DUMP = "despejos/2099-01-02T060000Z-1.dump.age";
+const streamed = (bytes: Uint8Array): StreamedBody => ({
+  bytes: bytes.byteLength,
+  sha256: sha256Hex(bytes),
+  open: () => new Response(bytes.slice()).body as ReadableStream<Uint8Array>,
+});
+
+interface BackupSubject {
+  store: BackupStore;
+  place(path: string, bytes: Uint8Array, type: string): void;
+  /** Opens a download address as a browser does, with no key. */
+  open(url: string): Promise<Response>;
+}
+
+function backupContract(name: string, make: () => BackupSubject) {
+  describe(`backup contract: ${name}`, () => {
+    it("keeps streamed bytes signed by their hash, and never writes over a path in use", async () => {
+      const { store } = make();
+      const bytes = new TextEncoder().encode("age-encryption.org/v1 cifrado");
+      assert.deepEqual(await store.writeStream(DUMP, streamed(bytes), "application/octet-stream"), { ok: true });
+      assert.deepEqual(await store.info(DUMP), {
+        ok: true,
+        bytes: bytes.byteLength,
+        contentType: "application/octet-stream",
+      });
+      assert.deepEqual(await store.writeStream(DUMP, streamed(bytes), "application/octet-stream"), {
+        ok: false,
+        code: "exists",
+      });
+      assert.deepEqual(await store.writeStream("../fora", streamed(bytes), "application/octet-stream"), {
+        ok: false,
+        code: "invalid_path",
+      });
+    });
+
+    it("refuses bytes that are not the ones the hash says", async () => {
+      const { store } = make();
+      const bytes = new TextEncoder().encode("um");
+      const body = { ...streamed(bytes), sha256: sha256Hex(new TextEncoder().encode("outro")) };
+      const done = await store.writeStream(DUMP, body, "application/octet-stream");
+      assert.equal(done.ok, false);
+      assert.deepEqual(await store.info(DUMP), { ok: false, code: "not_found" });
+    });
+
+    it("lists a prefix in the order of its paths, after a path when asked, across pages", async () => {
+      const { store, place } = make();
+      for (const n of ["3", "1", "2", "4", "5"])
+        place(`apagamentos/2099010${n}T000000Z-${n}.json`, PDF, "application/json");
+      place("despejos/outro.dump.age", PDF, "application/octet-stream");
+      const all = await store.list("apagamentos/");
+      assert.ok(all.ok);
+      assert.deepEqual(
+        all.objects.map((o) => o.path),
+        [1, 2, 3, 4, 5].map((n) => `apagamentos/2099010${n}T000000Z-${n}.json`),
+      );
+      assert.equal(all.objects[0]?.bytes, PDF.byteLength);
+      const later = await store.list("apagamentos/", "apagamentos/20990103T000000Z");
+      assert.ok(later.ok);
+      assert.deepEqual(
+        later.objects.map((o) => o.path),
+        [3, 4, 5].map((n) => `apagamentos/2099010${n}T000000Z-${n}.json`),
+      );
+      assert.deepEqual(await store.list("nada/"), { ok: true, objects: [] });
+    });
+
+    it("reads an object as it comes, and what is not there is not_found", async () => {
+      const { store, place } = make();
+      place(DUMP, PDF, "application/octet-stream");
+      const read = await store.readStream(DUMP);
+      assert.ok(read.ok);
+      assert.deepEqual([...new Uint8Array(await new Response(read.stream).arrayBuffer())], [...PDF]);
+      assert.deepEqual(await store.readStream(OTHER), { ok: false, code: "not_found" });
+    });
+
+    it("signs an address that opens a copy with no key, under the name given", async () => {
+      const { store, place, open } = make();
+      place(DUMP, PDF, "application/octet-stream");
+      const signed = await store.signDownload(DUMP, 3600, "copia-2099-01-02-0300.dump.age");
+      assert.ok(signed.ok);
+      const opened = await open(signed.url);
+      assert.equal(opened.status, 200);
+      assert.deepEqual([...new Uint8Array(await opened.arrayBuffer())], [...PDF]);
+      assert.match(opened.headers.get("content-disposition") ?? "", /copia-2099-01-02-0300\.dump\.age/u);
+    });
+  });
+}
+
+backupContract("the store in memory", () => {
+  const store = new FakeObjectStore({ bucket: "copias" });
+  return {
+    store,
+    place: (path, bytes, type) => store.place(path, bytes, type),
+    open: (url) => store.fetch(url),
+  };
+});
+
+backupContract("an S3 endpoint", () => {
+  const server = s3Server("copias");
+  const store = new S3BackupStore({
+    endpoint: S3_ENDPOINT,
+    region: S3_KEYS.region,
+    accessKeyId: S3_KEYS.accessKeyId,
+    secretAccessKey: S3_KEYS.secretAccessKey,
+    bucket: "copias",
+    fetch: server.fetchImpl,
+    pageSize: 2,
+  });
+  return {
+    store,
+    place: (path, bytes, type) => server.objects.set(path, { bytes, type }),
+    open: (url) => server.fetchImpl(url),
+  };
+});
+
+describe("the S3 bucket outside the vendor", () => {
+  it("reads a ListObjectsV2 answer: its keys, sizes and the next page", () => {
+    const text =
+      '<?xml version="1.0" encoding="UTF-8"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">' +
+      "<Name>copias</Name><Prefix>apagamentos/</Prefix><KeyCount>2</KeyCount><MaxKeys>2</MaxKeys>" +
+      "<IsTruncated>true</IsTruncated><Contents><Key>apagamentos/a&amp;b.json</Key>" +
+      '<LastModified>2099-01-01T00:00:00.000Z</LastModified><ETag>"x"</ETag><Size>12</Size>' +
+      "<StorageClass>STANDARD</StorageClass></Contents><Contents><Key>apagamentos/c.json</Key><Size>0</Size></Contents>" +
+      "<NextContinuationToken>1ueGcxLPRx1Tr/XYExHnhbYLgveDs2J/wm36Hy4vbOwM=</NextContinuationToken></ListBucketResult>";
+    assert.deepEqual(parseListing(text), {
+      objects: [
+        { path: "apagamentos/a&b.json", bytes: 12 },
+        { path: "apagamentos/c.json", bytes: 0 },
+      ],
+      next: "1ueGcxLPRx1Tr/XYExHnhbYLgveDs2J/wm36Hy4vbOwM=",
+    });
+    assert.equal(parseListing("<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>").next, null);
+  });
+
+  it("a wrong key is refused when it lists, never read as an empty bucket", async () => {
+    const server = s3Server("copias");
+    const store = new S3BackupStore({
+      endpoint: S3_ENDPOINT,
+      region: S3_KEYS.region,
+      accessKeyId: S3_KEYS.accessKeyId,
+      secretAccessKey: "outro",
+      bucket: "copias",
+      fetch: server.fetchImpl,
+    });
+    assert.deepEqual(await store.list("despejos/"), { ok: false, code: "refused" });
   });
 });

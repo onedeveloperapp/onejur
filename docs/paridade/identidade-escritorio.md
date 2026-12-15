@@ -4,6 +4,10 @@ Este domínio é a porta do OneJur e a conta de cada escritório: o cadastro, a 
 
 Como ler: cada linha diz a fase em "Destino"; se vai como está, muda pelo desenho (com a subseção da seção 4 do plano: 4.2 o banco, as marcas, a fila, a visita e o operador; 4.3 o caminho de uma requisição; 4.4 a vida das telas; 4.5 o trabalho de fundo; 4.6 as telas; 4.7 a IA; 4.8 a engenharia) ou sai (seção 10); e se espera o dono (D e U da seção 14) ou fica depois do ar (seções 7.3 e 9). "Descartado em parte" marca o resíduo que sai de um recurso que fica. Dos commits locais nunca publicados, dois tocam este domínio e o seu comportamento está nas linhas: 45db787f (o cartão do site em Atuação profissional, ID-041) e 85e74087 com 0396 (a conversa que chega antes do passo a passo entra no Funil, ID-035); os outros (4ab3efcb, 40851f50, a28105e3, df7c2079, 6ff5a77d, 859cec28, 97605513, de405558, 99e2ee88, 73787cca, 271778cd) e as regras das Artes e do Conteúdo da seção 9.13 são do marketing e entram na lista de F12.
 
+## Andamento em F9
+
+- 2026-12-15: os seis e-mails do login em pt-BR e o script que os aplica com o SMTP do Resend (ID-A02); esperam o domínio (D11).
+
 ## Critério de aceite
 
 O "pronto quando" de cada fase é o critério de aceite das linhas que vão para ela.

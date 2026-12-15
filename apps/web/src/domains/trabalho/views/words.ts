@@ -1,5 +1,6 @@
 // The words of the day's screens (the Hoje, the work of OneJur, the decisions), from the trabalho domain's catalog,
 // said on the server.
+import { withBrand } from "@onejur/content";
 import { fill } from "../../../infra/catalog.ts";
 import messages from "../messages.pt-BR.json" with { type: "json" };
 
@@ -18,4 +19,14 @@ export function has(key: string): key is TrabalhoKey {
 export function refusal(code: string): string {
   const key = `error.${code}`;
   return has(key) ? t(key) : t("error.failed");
+}
+
+/** A text for an island, by a key built from data: the product's name in place, its other {names} left for the island. */
+export function template(key: string): string | null {
+  return has(key) ? withBrand(messages[key]) : null;
+}
+
+/** The catalog's keys that start with a prefix (the values a column says in words). */
+export function keysStarting(prefix: string): string[] {
+  return Object.keys(messages).filter((key) => key.startsWith(prefix));
 }

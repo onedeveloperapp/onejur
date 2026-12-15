@@ -72,3 +72,51 @@ export function authorization({ method, url, headers, payloadHash, keys }: SignI
   const signature = createHmac("sha256", key).update(toSign).digest("hex");
   return `AWS4-HMAC-SHA256 Credential=${keys.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
 }
+
+/** The payload hash of a request whose body is not signed: a presigned address's, which a browser opens with no key. */
+export const UNSIGNED_PAYLOAD = "UNSIGNED-PAYLOAD";
+
+export interface PresignInput {
+  method: string;
+  /** The object's address; its own query (a response-content-disposition) is signed with it. */
+  url: URL;
+  keys: SigningKeys;
+  /** The instant the address is signed at. */
+  date: Date;
+  /** How long it opens the object, in seconds (at most seven days at S3). */
+  seconds: number;
+}
+
+/**
+ * An address that opens an object with no key for a while, AWS's query-string authentication: the X-Amz-* parameters
+ * in the query, `host` the only header signed, the payload unsigned. Proved against S3's documented example in
+ * contract.test.ts.
+ */
+export function presign({ method, url, keys, date, seconds }: PresignInput): string {
+  const stamp = amzDate(date);
+  const day = stamp.slice(0, 8);
+  const scope = `${day}/${keys.region}/${keys.service}/aws4_request`;
+  const signed = new URL(url.href);
+  signed.searchParams.set("X-Amz-Algorithm", "AWS4-HMAC-SHA256");
+  signed.searchParams.set("X-Amz-Credential", `${keys.accessKeyId}/${scope}`);
+  signed.searchParams.set("X-Amz-Date", stamp);
+  signed.searchParams.set("X-Amz-Expires", String(Math.max(1, Math.floor(seconds))));
+  signed.searchParams.set("X-Amz-SignedHeaders", "host");
+  const query = [...signed.searchParams.entries()]
+    .map(([name, value]) => [encodeRfc3986(name), encodeRfc3986(value)] as const)
+    .sort(([a, x], [b, y]) => (a === b ? (x < y ? -1 : 1) : a < b ? -1 : 1))
+    .map(([name, value]) => `${name}=${value}`)
+    .join("&");
+  const canonical = [
+    method.toUpperCase(),
+    signed.pathname || "/",
+    query,
+    `host:${signed.host}\n`,
+    "host",
+    UNSIGNED_PAYLOAD,
+  ].join("\n");
+  const toSign = ["AWS4-HMAC-SHA256", stamp, scope, sha256Hex(canonical)].join("\n");
+  const key = hmac(hmac(hmac(hmac(`AWS4${keys.secretAccessKey}`, day), keys.region), keys.service), "aws4_request");
+  const signature = createHmac("sha256", key).update(toSign).digest("hex");
+  return `${signed.origin}${signed.pathname}?${query}&X-Amz-Signature=${signature}`;
+}

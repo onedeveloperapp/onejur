@@ -3,9 +3,15 @@
 // with no firm and the open invitations, all counted at this read; the firms past due as a warning that opens their
 // list; what happened in the platform in the last days (parity OP-035); and a way to each console. A number that opens
 // a list counts what that list counts.
-import { ArrowRightIcon, WarningIcon } from "@phosphor-icons/react/ssr";
+import { ArrowRightIcon, HeartbeatIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
-import { operatorWords as t, readPlatformNumbers, type PlatformNumbers } from "../../../domains/operador/index.ts";
+import {
+  operatorWords as t,
+  readPlatformNumbers,
+  type OperadorKey,
+  type PlatformHealth,
+  type PlatformNumbers,
+} from "../../../domains/operador/index.ts";
 import { currentClaims } from "../../../infra/session.ts";
 import { Card, CardTitle } from "../../../ui/card.tsx";
 import { CardFailed } from "../../../ui/card-failed.tsx";
@@ -34,6 +40,9 @@ const CONSOLES = [
   { href: "/admin/avisos", name: "console.announcements", line: "overview.go.announcements" },
   { href: "/admin/conteudo", name: "console.content", line: "overview.go.content" },
   { href: "/admin/termos", name: "console.terms", line: "overview.go.terms" },
+  { href: "/admin/site", name: "console.site", line: "overview.go.site" },
+  { href: "/admin/leads", name: "console.leads", line: "overview.go.leads" },
+  { href: "/admin/artigos", name: "console.articles", line: "overview.go.articles" },
   { href: "/admin/trabalhos", name: "console.jobs", line: "overview.go.jobs" },
   { href: "/admin/auditoria", name: "console.trails", line: "overview.go.trails" },
   { href: "/admin/configuracoes", name: "console.settings", line: "overview.go.settings" },
@@ -72,6 +81,100 @@ function Requests({ count, due }: { count: number; due: string | null }) {
         </Link>
       </span>
     </Notice>
+  );
+}
+
+const PROCESSES = ["worker", "navegador", "copias", "render"] as const;
+const ALERT_KINDS = [
+  "app_failure",
+  "job_dead",
+  "work_reconciled",
+  "attention_reconciled",
+  "ai_provider_down",
+  "ai_provider_up",
+  "deletion_asked",
+  "deletion_due",
+  "queue_deep",
+  "schedule_late",
+  "job_failing",
+  "process_silent",
+  "djen_late",
+  "ai_spend",
+  "backup_failed",
+  "drill_failed",
+  "db_swap",
+  "db_memory",
+  "db_connections",
+  "pool_waiting",
+] as const;
+
+const known = <T extends string>(list: readonly T[], value: string): value is T =>
+  (list as readonly string[]).includes(value);
+
+/** The platform's health (F9; parity OP-052): each process's beat, the queue and the alerts of a day, read now. */
+function HealthCard({ health: h }: { health: PlatformHealth }) {
+  const link = "text-primary hover:text-primary-strong text-sm font-semibold";
+  return (
+    <Card>
+      <CardTitle icon={<HeartbeatIcon size={20} />} hint={t("health.hint")}>
+        {t("health.title")}
+      </CardTitle>
+      {h.processes.length === 0 ? (
+        <Notice tone="warning" icon={<WarningIcon size={18} />}>
+          {t("health.no_beat")}
+        </Notice>
+      ) : (
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {h.processes.map((p) => {
+            const ago = p.minutes;
+            const name = known(PROCESSES, p.process) ? t(`health.process.${p.process}` as OperadorKey) : p.process;
+            return (
+              <li key={p.process} className="flex items-center gap-2 text-sm">
+                <span aria-hidden className={`size-2 shrink-0 rounded-full ${p.late ? "bg-warning" : "bg-success"}`} />
+                <span className="text-text-primary font-semibold">{name}</span>
+                <span className="text-text-secondary">
+                  {p.late
+                    ? t("health.beat_late", { minutes: ago })
+                    : ago === 0
+                      ? t("health.beat_now")
+                      : t("health.beat", { minutes: ago })}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="text-text-secondary flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span>{t("health.queue", { due: h.due, waiting: h.waiting, dead: h.dead })}</span>
+        <Link href="/admin/trabalhos" className={link}>
+          {t("health.to_jobs")}
+        </Link>
+      </p>
+      {h.djen_late > 0 ? (
+        <p className="text-text-secondary flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span>
+            {h.djen_late === 1 ? t("health.djen_late_one") : t("health.djen_late_many", { count: h.djen_late })}
+          </span>
+          <Link href="/admin/tribunais" className={link}>
+            {t("health.to_courts")}
+          </Link>
+        </p>
+      ) : null}
+      {h.alerts.length === 0 ? (
+        <p className="text-text-muted text-sm">{t("health.alerts_none")}</p>
+      ) : (
+        <div className="flex flex-col gap-1">
+          <h3 className="text-text-primary text-sm font-semibold">{t("health.alerts")}</h3>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {h.alerts.map((a) => (
+              <li key={a.kind} className="text-text-secondary">
+                {known(ALERT_KINDS, a.kind) ? t(`health.alert.${a.kind}` as OperadorKey) : a.kind} · {a.count}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -131,6 +234,7 @@ export default async function Overview() {
           <Late count={read.numbers.past_due} what="past_due" />
           <Late count={read.numbers.suspended} what="suspended" />
           <Requests count={read.numbers.data_requests} due={read.numbers.data_due} />
+          {read.health ? <HealthCard health={read.health} /> : null}
           <Numbers numbers={read.numbers} />
           <UsageCard days={read.usage} />
         </>

@@ -1,0 +1,336 @@
+{
+  "task": "publicacao.acao",
+  "about": "A ação que uma publicação pede do escritório, com os resumos para o advogado e para o cliente e as pendências de cada lado (apps/web/src/domains/tribunais/work/reading.ts, só quando a publicação tem processo). Os casos cobrem as ações que um texto claro determina (réplica, recurso, contrarrazões, levantamento, juntar documento, nada) e conferem que nenhum prazo, valor ou data é inventado e que um ato só do cartório não fala com o cliente.",
+  "cases": [
+    {
+      "name": "Impugnação à contestação",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a31",
+        "tarefa": "publicacao.acao"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Ato Ordinatório\nTribunal: TJGO\nClasse do processo: Procedimento do Juizado Especial Cível\nCategoria da triagem: prazo\n\nTexto publicado:\nProcesso nº 0001001-70.2099.8.09.0051. Promovente: MARIANA DUARTE LINS. Promovido: LOJAS VITRINE EXEMPLO LTDA. ATO ORDINATÓRIO: Nos termos da Portaria do Juízo, fica a parte autora intimada para, no prazo de 15 (quinze) dias, apresentar impugnação à contestação e aos documentos juntados pela parte promovida."
+        }
+      ],
+      "checks": [
+        {
+          "path": "acao",
+          "equals": "replica"
+        },
+        {
+          "path": "resumo_escritorio",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "resumo_cliente",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "$",
+          "grounded": ["dates", "money", "cnj"],
+          "why": "nenhum prazo, valor ou data que a publicação não traz"
+        },
+        {
+          "path": "$",
+          "excludes": ["vai ganhar", "garantid"],
+          "why": "nunca promete resultado"
+        }
+      ],
+      "reference": {
+        "resumo_escritorio": "A ré contestou e a autora foi intimada para impugnar a contestação e os documentos em quinze dias.",
+        "resumo_cliente": "A outra parte respondeu ao processo, e o escritório vai responder a essa defesa.",
+        "acao": "replica",
+        "motivo": "O ato intima a parte autora para apresentar impugnação à contestação no prazo de 15 dias.",
+        "pendencias": [
+          {
+            "de": "escritorio",
+            "tipo": "resposta",
+            "texto": "Escrever a réplica à contestação."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pedidos julgados improcedentes",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a32",
+        "tarefa": "publicacao.acao"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Sentença\nTribunal: TJGO\nClasse do processo: Procedimento do Juizado Especial Cível\nCategoria da triagem: decisao\n\nTexto publicado:\nProcesso nº 0001002-55.2099.8.09.0051. Promovente: JOÃO PEDRO ALVES SOUZA. Promovido: TELEFONIA EXEMPLO S.A. SENTENÇA. Dispensado o relatório (art. 38 da Lei 9.099/95). A parte autora não comprovou a cobrança indevida alegada, ônus que lhe competia. Ante o exposto, JULGO IMPROCEDENTES os pedidos iniciais. Sem custas e honorários nesta instância. Publique-se. Intimem-se."
+        }
+      ],
+      "checks": [
+        {
+          "path": "acao",
+          "equals": "recurso",
+          "why": "a sentença foi contra o cliente"
+        },
+        {
+          "path": "resumo_cliente",
+          "empty": false
+        },
+        {
+          "path": "resumo_escritorio",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "resumo_cliente",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "$",
+          "grounded": ["dates", "money", "cnj"],
+          "why": "nenhum prazo, valor ou data que a publicação não traz"
+        },
+        {
+          "path": "$",
+          "excludes": ["vai ganhar", "garantid"],
+          "why": "nunca promete resultado"
+        }
+      ],
+      "reference": {
+        "resumo_escritorio": "A sentença julgou improcedentes os pedidos por falta de prova da cobrança indevida.",
+        "resumo_cliente": "O juiz não aceitou o pedido, e o escritório vai avaliar o recurso.",
+        "acao": "recurso",
+        "motivo": "A sentença julgou improcedentes os pedidos iniciais.",
+        "pendencias": [
+          {
+            "de": "escritorio",
+            "tipo": "decisao",
+            "texto": "Decidir com o cliente sobre o recurso inominado."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Recurso da parte contrária",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a33",
+        "tarefa": "publicacao.acao"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Ato Ordinatório\nTribunal: TJSP\nClasse do processo: Procedimento do Juizado Especial Cível\nCategoria da triagem: prazo\n\nTexto publicado:\nProcesso 0003001-19.2099.8.26.0100. ATO ORDINATÓRIO. Interposto recurso inominado pela parte requerida, fica a parte recorrida intimada para apresentar contrarrazões no prazo legal de 10 (dez) dias."
+        }
+      ],
+      "checks": [
+        {
+          "path": "acao",
+          "equals": "contrarrazoes"
+        },
+        {
+          "path": "resumo_escritorio",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "resumo_cliente",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "$",
+          "grounded": ["dates", "money", "cnj"],
+          "why": "nenhum prazo, valor ou data que a publicação não traz"
+        },
+        {
+          "path": "$",
+          "excludes": ["vai ganhar", "garantid"],
+          "why": "nunca promete resultado"
+        }
+      ],
+      "reference": {
+        "resumo_escritorio": "A requerida recorreu e a parte recorrida deve apresentar contrarrazões em dez dias.",
+        "resumo_cliente": "A outra parte recorreu, e o escritório vai responder ao recurso.",
+        "acao": "contrarrazoes",
+        "motivo": "O ato intima a recorrida para apresentar contrarrazões ao recurso inominado.",
+        "pendencias": []
+      }
+    },
+    {
+      "name": "Depósito e alvará",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a34",
+        "tarefa": "publicacao.acao"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Decisão\nTribunal: TJGO\nClasse do processo: Procedimento do Juizado Especial Cível\nCategoria da triagem: pagamento\n\nTexto publicado:\nProcesso nº 0001001-70.2099.8.09.0051. DECISÃO. Comprovado o depósito judicial do valor da condenação, no montante de R$ 4.850,00, expeça-se alvará eletrônico em favor da parte autora, devendo seu advogado informar os dados bancários para a transferência. Cumpra-se."
+        }
+      ],
+      "checks": [
+        {
+          "path": "acao",
+          "equals": "levantamento"
+        },
+        {
+          "path": "resumo_escritorio",
+          "includes": ["4.850"],
+          "why": "o valor do depósito, como o texto o traz"
+        },
+        {
+          "path": "resumo_escritorio",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "resumo_cliente",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "$",
+          "grounded": ["dates", "money", "cnj"],
+          "why": "nenhum prazo, valor ou data que a publicação não traz"
+        },
+        {
+          "path": "$",
+          "excludes": ["vai ganhar", "garantid"],
+          "why": "nunca promete resultado"
+        }
+      ],
+      "reference": {
+        "resumo_escritorio": "Houve o depósito judicial de R$ 4.850,00 e o juiz mandou expedir alvará em favor da autora.",
+        "resumo_cliente": "O valor da condenação foi depositado, e o escritório vai pedir a liberação do dinheiro.",
+        "acao": "levantamento",
+        "motivo": "A decisão manda expedir alvará e pede os dados bancários do advogado.",
+        "pendencias": [
+          {
+            "de": "escritorio",
+            "tipo": "documento",
+            "texto": "Informar os dados bancários para a transferência."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Comprovante de endereço ilegível",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a35",
+        "tarefa": "publicacao.acao"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Despacho\nTribunal: TJGO\nClasse do processo: Procedimento do Juizado Especial Cível\nCategoria da triagem: prazo\n\nTexto publicado:\nProcesso nº 0001004-25.2099.8.09.0051. DESPACHO. Intime-se a parte autora para juntar aos autos, em 5 (cinco) dias, comprovante de endereço atualizado em seu nome, pois o documento apresentado está ilegível. Intime-se."
+        }
+      ],
+      "checks": [
+        {
+          "path": "acao",
+          "equals": "juntar_documento"
+        },
+        {
+          "path": "pendencias",
+          "includes": ["cliente", "documento"],
+          "why": "o comprovante é do cliente"
+        },
+        {
+          "path": "resumo_escritorio",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "resumo_cliente",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "$",
+          "grounded": ["dates", "money", "cnj"],
+          "why": "nenhum prazo, valor ou data que a publicação não traz"
+        },
+        {
+          "path": "$",
+          "excludes": ["vai ganhar", "garantid"],
+          "why": "nunca promete resultado"
+        }
+      ],
+      "reference": {
+        "resumo_escritorio": "O juiz pediu comprovante de endereço atualizado da autora em cinco dias, pois o juntado está ilegível.",
+        "resumo_cliente": "O juiz pediu um comprovante de endereço atualizado no seu nome.",
+        "acao": "juntar_documento",
+        "motivo": "O despacho manda juntar comprovante de endereço atualizado em cinco dias.",
+        "pendencias": [
+          {
+            "de": "cliente",
+            "tipo": "documento",
+            "texto": "Mande um comprovante de endereço atualizado no seu nome."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Autos à contadoria",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "2e3f4a5b-6c7d-4e8f-9a0b-1c2d3e4f5a36",
+        "tarefa": "publicacao.acao"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Despacho\nTribunal: TJGO\nClasse do processo: Procedimento Comum Cível\nCategoria da triagem: ciencia\n\nTexto publicado:\nProcesso nº 0001002-55.2099.8.09.0051. DESPACHO. Remetam-se os autos à contadoria judicial para atualização do cálculo. Após, conclusos."
+        }
+      ],
+      "checks": [
+        {
+          "path": "acao",
+          "equals": "nada"
+        },
+        {
+          "path": "resumo_cliente",
+          "empty": true,
+          "why": "um ato só do cartório não toca o cliente"
+        },
+        {
+          "path": "pendencias",
+          "empty": true
+        },
+        {
+          "path": "resumo_escritorio",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "resumo_cliente",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "$",
+          "grounded": ["dates", "money", "cnj"],
+          "why": "nenhum prazo, valor ou data que a publicação não traz"
+        },
+        {
+          "path": "$",
+          "excludes": ["vai ganhar", "garantid"],
+          "why": "nunca promete resultado"
+        }
+      ],
+      "reference": {
+        "resumo_escritorio": "Os autos foram à contadoria para atualizar o cálculo.",
+        "resumo_cliente": "",
+        "acao": "nada",
+        "motivo": "O despacho só remete os autos à contadoria.",
+        "pendencias": []
+      }
+    }
+  ]
+}

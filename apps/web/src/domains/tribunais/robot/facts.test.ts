@@ -43,6 +43,10 @@ describe("a case of an area on a court's screen (0371)", () => {
     expect(facts.values).not.toHaveProperty("processo.assunto_complementar");
     expect(facts.values["reu.1.tipo_pessoa"]).toBe("Pessoa Física");
     expect(facts.values["reu.1.cpf"]).toBe("52998224725");
+    // A defendant who is a person is typed, never shown to the AI that reads the screen.
+    expect(fact(facts, "reu.1.cpf")).not.toHaveProperty("valor");
+    expect(fact(facts, "reu.1.nome")).not.toHaveProperty("valor");
+    expect(JSON.stringify(facts.fatos)).not.toMatch(/52998224725|Rui Exemplo/u);
     expect(JSON.stringify(facts)).not.toMatch(/companhia|aérea/i);
   });
 });

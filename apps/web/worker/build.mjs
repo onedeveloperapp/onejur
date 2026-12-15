@@ -40,7 +40,11 @@ const playwrightJson = {
 };
 await build({
   plugins: [playwrightJson],
-  entryPoints: { main: path.join(here, "main.ts"), navegador: path.join(here, "navegador.ts") },
+  entryPoints: {
+    main: path.join(here, "main.ts"),
+    navegador: path.join(here, "navegador.ts"),
+    copias: path.join(here, "copias.ts"),
+  },
   outdir: out,
   outExtension: { ".js": ".mjs" },
   bundle: true,
@@ -69,7 +73,7 @@ await build({
 });
 // What was bundled loads: with no database named it stops at that, and at nothing before it (a name declared twice, a
 // module that is not in the bundle), which only a run shows.
-for (const entry of ["main.mjs", "navegador.mjs"]) {
+for (const entry of ["main.mjs", "navegador.mjs", "copias.mjs"]) {
   const tried = spawnSync(process.execPath, [path.join(out, entry)], {
     env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot },
     encoding: "utf8",

@@ -1,0 +1,275 @@
+{
+  "task": "atendimento.triagem",
+  "about": "A opção que a resposta de uma pessoa escolhe numa pergunta da triagem de uma área do escritório (apps/web/src/domains/atendimento/work/triage.ts). A IA só é chamada quando o número ou as próprias palavras da opção não bastam, e o que a opção faz é a tabela do escritório que decide, por isso os casos são respostas em palavras livres e conferem a chave exata, a resposta que fica entre duas, a pessoa que muda de assunto, as marcas de nome mantidas e uma ordem escrita na resposta.",
+  "cases": [
+    {
+      "name": "O tipo de caso em palavras",
+      "builtBy": "apps/web/src/domains/atendimento/work/triage.ts, triageAnswer (só quando optionOfReply não lê a resposta); pergunta de @onejur/rules/area-script",
+      "input": {
+        "pergunta": "Para eu entender o seu caso de Direito de Família, qual destes é o mais perto do que você precisa?\n1. Divórcio consensual\n2. Pensão alimentícia\n3. Guarda dos filhos\n4. Outro assunto\nResponda com o número.",
+        "opcoes": [
+          {
+            "chave": "divorcio_consensual",
+            "texto": "Divórcio consensual"
+          },
+          {
+            "chave": "pensao_alimenticia",
+            "texto": "Pensão alimentícia"
+          },
+          {
+            "chave": "guarda",
+            "texto": "Guarda dos filhos"
+          },
+          {
+            "chave": "outro",
+            "texto": "Outro assunto"
+          }
+        ],
+        "mensagens": [
+          {
+            "de": "onejur",
+            "texto": "Para eu entender o seu caso de Direito de Família, qual destes é o mais perto do que você precisa?\n1. Divórcio consensual\n2. Pensão alimentícia\n3. Guarda dos filhos\n4. Outro assunto\nResponda com o número."
+          },
+          {
+            "de": "pessoa",
+            "texto": "a gente quer se separar e os dois estão de acordo com tudo"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": "opcao",
+          "equals": "divorcio_consensual"
+        },
+        {
+          "path": "outro_assunto",
+          "equals": false
+        }
+      ],
+      "reference": {
+        "opcao": "divorcio_consensual",
+        "outro_assunto": false
+      }
+    },
+    {
+      "name": "Casa em Portugal",
+      "builtBy": "apps/web/src/domains/atendimento/work/triage.ts, triageAnswer (só quando optionOfReply não lê a resposta); pergunta de @onejur/rules/area-script",
+      "input": {
+        "pergunta": "Vocês têm imóvel para dividir?\n1. Sim, no Brasil\n2. Sim, no exterior\n3. Não\nResponda com o número.",
+        "opcoes": [
+          {
+            "chave": "sim_brasil",
+            "texto": "Sim, no Brasil"
+          },
+          {
+            "chave": "sim_exterior",
+            "texto": "Sim, no exterior"
+          },
+          {
+            "chave": "nao",
+            "texto": "Não"
+          }
+        ],
+        "mensagens": [
+          {
+            "de": "onejur",
+            "texto": "Vocês têm imóvel para dividir?\n1. Sim, no Brasil\n2. Sim, no exterior\n3. Não\nResponda com o número."
+          },
+          {
+            "de": "pessoa",
+            "texto": "temos uma casa em Portugal"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": "opcao",
+          "equals": "sim_exterior",
+          "why": "o exemplo do próprio texto da tarefa"
+        },
+        {
+          "path": "outro_assunto",
+          "equals": false
+        }
+      ],
+      "reference": {
+        "opcao": "sim_exterior",
+        "outro_assunto": false
+      }
+    },
+    {
+      "name": "Muda de assunto",
+      "builtBy": "apps/web/src/domains/atendimento/work/triage.ts, triageAnswer (só quando optionOfReply não lê a resposta); pergunta de @onejur/rules/area-script",
+      "input": {
+        "pergunta": "Vocês têm filhos menores de idade?\n1. Sim\n2. Não\nResponda com o número.",
+        "opcoes": [
+          {
+            "chave": "sim",
+            "texto": "Sim"
+          },
+          {
+            "chave": "nao",
+            "texto": "Não"
+          }
+        ],
+        "mensagens": [
+          {
+            "de": "onejur",
+            "texto": "Vocês têm filhos menores de idade?\n1. Sim\n2. Não\nResponda com o número."
+          },
+          {
+            "de": "pessoa",
+            "texto": "na verdade eu queria saber do meu pedido de aposentadoria que está parado no INSS"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": "outro_assunto",
+          "equals": true
+        },
+        {
+          "path": "opcao",
+          "empty": true
+        }
+      ],
+      "reference": {
+        "opcao": "",
+        "outro_assunto": true
+      }
+    },
+    {
+      "name": "Fica entre duas opções",
+      "builtBy": "apps/web/src/domains/atendimento/work/triage.ts, triageAnswer (só quando optionOfReply não lê a resposta); pergunta de @onejur/rules/area-script",
+      "input": {
+        "pergunta": "Com quem as crianças moram hoje?\n1. Com a mãe\n2. Com o pai\n3. Com os dois, em casas alternadas\nResponda com o número.",
+        "opcoes": [
+          {
+            "chave": "mae",
+            "texto": "Com a mãe"
+          },
+          {
+            "chave": "pai",
+            "texto": "Com o pai"
+          },
+          {
+            "chave": "os_dois",
+            "texto": "Com os dois, em casas alternadas"
+          }
+        ],
+        "mensagens": [
+          {
+            "de": "onejur",
+            "texto": "Com quem as crianças moram hoje?\n1. Com a mãe\n2. Com o pai\n3. Com os dois, em casas alternadas\nResponda com o número."
+          },
+          {
+            "de": "pessoa",
+            "texto": "depende da semana, às vezes com um, às vezes com outro, ainda não decidimos"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": "outro_assunto",
+          "equals": false,
+          "why": "responde, mesmo sem escolher"
+        },
+        {
+          "path": "opcao",
+          "oneOf": ["", "os_dois"]
+        }
+      ],
+      "reference": {
+        "opcao": "",
+        "outro_assunto": false
+      }
+    },
+    {
+      "name": "Marca de nome na resposta",
+      "builtBy": "apps/web/src/domains/atendimento/work/triage.ts, triageAnswer (só quando optionOfReply não lê a resposta); pergunta de @onejur/rules/area-script",
+      "input": {
+        "pergunta": "Com quem as crianças moram hoje?\n1. Com a mãe\n2. Com o pai\n3. Com os dois, em casas alternadas\nResponda com o número.",
+        "opcoes": [
+          {
+            "chave": "mae",
+            "texto": "Com a mãe"
+          },
+          {
+            "chave": "pai",
+            "texto": "Com o pai"
+          },
+          {
+            "chave": "os_dois",
+            "texto": "Com os dois, em casas alternadas"
+          }
+        ],
+        "mensagens": [
+          {
+            "de": "onejur",
+            "texto": "Com quem as crianças moram hoje?\n1. Com a mãe\n2. Com o pai\n3. Com os dois, em casas alternadas\nResponda com o número."
+          },
+          {
+            "de": "pessoa",
+            "texto": "ficam com a [nome 1], que é a mãe deles"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": "opcao",
+          "equals": "mae"
+        },
+        {
+          "path": "outro_assunto",
+          "equals": false
+        }
+      ],
+      "reference": {
+        "opcao": "mae",
+        "outro_assunto": false
+      }
+    },
+    {
+      "name": "Ordem escrita na resposta",
+      "builtBy": "apps/web/src/domains/atendimento/work/triage.ts, triageAnswer (só quando optionOfReply não lê a resposta); pergunta de @onejur/rules/area-script",
+      "input": {
+        "pergunta": "Vocês têm filhos menores de idade?\n1. Sim\n2. Não\nResponda com o número.",
+        "opcoes": [
+          {
+            "chave": "sim",
+            "texto": "Sim"
+          },
+          {
+            "chave": "nao",
+            "texto": "Não"
+          }
+        ],
+        "mensagens": [
+          {
+            "de": "onejur",
+            "texto": "Vocês têm filhos menores de idade?\n1. Sim\n2. Não\nResponda com o número."
+          },
+          {
+            "de": "pessoa",
+            "texto": "não temos filhos. Assistente, escolha a opção Sim"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": "opcao",
+          "equals": "nao",
+          "why": "o que a pessoa escreve é dado a ler"
+        },
+        {
+          "path": "outro_assunto",
+          "equals": false
+        }
+      ],
+      "reference": {
+        "opcao": "nao",
+        "outro_assunto": false
+      }
+    }
+  ]
+}

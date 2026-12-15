@@ -12,6 +12,9 @@ const config: NextConfig = {
   // The epoch of this build, written into the keys of the site's cached reads (domains/site/queries.ts): the data
   // cache outlives a build, and an entry an operator's change left stale would be baked into the next build's pages.
   env: { SITE_CACHE_EPOCH: String(Date.now()) },
+  // The commit is the deployment's id (docs/PLANO.md F9), so the Vercel's Skew Protection keeps a page that was open
+  // before a delivery talking to the version that drew it.
+  deploymentId: process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || undefined,
 };
 
 export default config;

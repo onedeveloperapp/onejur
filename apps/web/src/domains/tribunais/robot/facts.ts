@@ -333,8 +333,10 @@ export function filingFactsOf(
       // A case of an area is against its opposing party, a person or a company (0371).
       const person = sent.defendant.person === true;
       said("reu.1.tipo_pessoa", "Tipo de pessoa do réu", person ? "Pessoa Física" : "Pessoa Jurídica", false);
-      said("reu.1.nome", "Nome ou razão social do réu", sent.defendant.name, false);
-      if (person) said("reu.1.cpf", "CPF do réu, só números", digits(sent.defendant.cpf ?? null), false);
+      // A defendant who is a person is a person's data, as the claimants are: never shown to the AI that reads the
+      // screen, only typed into it.
+      said("reu.1.nome", "Nome ou razão social do réu", sent.defendant.name, person);
+      if (person) said("reu.1.cpf", "CPF do réu, só números", digits(sent.defendant.cpf ?? null), true);
       else said("reu.1.cnpj", "CNPJ do réu, só números", digits(sent.defendant.cnpj), false);
     } else {
       said("reu.1.tipo_pessoa", "Tipo de pessoa do réu", "Pessoa Jurídica", false);

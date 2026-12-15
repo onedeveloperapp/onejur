@@ -1,0 +1,294 @@
+{
+  "task": "inicio.resumo_noite",
+  "about": "O resumo da noite que a pessoa lê no Hoje (apps/web/src/domains/trabalho/work/handlers.ts), escrito em volta dos números que o sistema contou. Confere que só entram os números que vieram (nenhum somado, estimado ou arredondado, e o zero de fora), de 1 a 4 parágrafos de até 400 letras, o que o OneJur fez antes e o que espera a pessoa no fim, com Só você decide, e que nada que não veio é inventado (o canal de um lead, um nome).",
+  "cases": [
+    {
+      "name": "Noite cheia",
+      "builtBy": "apps/web/src/domains/trabalho/work/handlers.ts: JSON.stringify of the numbers of worker.night_summary_target (packages/db/functions/worker/night_summary_target.sql), only what is not zero but esperando_voce, keys in the order jsonb gives them; written by hand",
+      "input": {
+        "resumo": "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e01"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"desde\":\"14/12 18:00\",\"atrasadas\":1,\"leads_novos\":4,\"casos_abertos\":2,\"esperando_voce\":5,\"publicacoes_lidas\":7,\"trabalho_do_onejur\":{\"Triou uma publicação do DJEN.\":7,\"Leu o prazo de uma publicação e o contou pela regra.\":3},\"conversas_atendidas\":12,\"publicacoes_pedindo_ciencia\":2,\"conversas_esperando_a_equipe\":2,\"minutos_da_metade_das_respostas_do_sistema\":3}"
+        }
+      ],
+      "checks": [
+        {
+          "path": "paragrafos",
+          "count": {
+            "min": 1,
+            "max": 4
+          },
+          "why": "de 1 a 4 parágrafos"
+        },
+        {
+          "path": "paragrafos[*]",
+          "count": {
+            "max": 400
+          },
+          "why": "cada parágrafo com até 400 letras"
+        },
+        {
+          "path": "paragrafos",
+          "excludes": ["—", "–", "!", "foi cumprido", "foram cumpridos", "indenização"],
+          "why": "as regras de escrita, e nunca dizer que um prazo foi cumprido nem falar de valor"
+        },
+        {
+          "path": "paragrafos",
+          "matches": "^(?![\\s\\S]*(?<!\\d)(?!(?:14|12|18|00|3|2|7|4|5|1)(?!\\d))\\d+)[\\s\\S]*$",
+          "why": "nenhum número que o JSON não traz (só 14, 12, 18, 00, 3, 2, 7, 4, 5, 1): nada somado, estimado ou arredondado, e o zero fica de fora"
+        },
+        {
+          "path": "paragrafos",
+          "includes": ["12", "7", "4", "5", "Só você decide"],
+          "why": "as conversas, as publicações, os leads e o que espera a pessoa"
+        },
+        {
+          "path": "paragrafos",
+          "order": ["OneJur", "Só você decide"],
+          "why": "o que o OneJur fez primeiro, o que espera a pessoa por último"
+        },
+        {
+          "path": "paragrafos[-1]",
+          "includes": ["Só você decide"]
+        }
+      ],
+      "reference": {
+        "paragrafos": [
+          "Desde as 18:00 de 14/12, o OneJur atendeu 12 conversas, e a metade das respostas saiu em 3 minutos. Ele triou 7 publicações do DJEN, leu o prazo de 3 delas e abriu 2 casos.",
+          "Agora 2 conversas esperam a equipe.",
+          "Chegaram 4 leads novos, e o OneJur leu 7 publicações no DJEN. Há 2 publicações pedindo a sua ciência.",
+          "Hoje 5 coisas esperam você, 1 delas atrasada. Elas estão em Só você decide."
+        ]
+      }
+    },
+    {
+      "name": "Noite sem nada",
+      "builtBy": "apps/web/src/domains/trabalho/work/handlers.ts: JSON.stringify of the numbers of worker.night_summary_target (packages/db/functions/worker/night_summary_target.sql), only what is not zero but esperando_voce, keys in the order jsonb gives them; written by hand",
+      "input": {
+        "resumo": "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e02"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"desde\":\"12/12 18:00\",\"esperando_voce\":0}"
+        }
+      ],
+      "checks": [
+        {
+          "path": "paragrafos",
+          "count": {
+            "min": 1,
+            "max": 4
+          },
+          "why": "de 1 a 4 parágrafos"
+        },
+        {
+          "path": "paragrafos[*]",
+          "count": {
+            "max": 400
+          },
+          "why": "cada parágrafo com até 400 letras"
+        },
+        {
+          "path": "paragrafos",
+          "excludes": ["—", "–", "!", "foi cumprido", "foram cumpridos", "indenização"],
+          "why": "as regras de escrita, e nunca dizer que um prazo foi cumprido nem falar de valor"
+        },
+        {
+          "path": "paragrafos",
+          "matches": "^(?![\\s\\S]*(?<!\\d)(?!(?:12|18|00)(?!\\d))\\d+)[\\s\\S]*$",
+          "why": "nenhum número que o JSON não traz (só 12, 18, 00): nada somado, estimado ou arredondado, e o zero fica de fora"
+        },
+        {
+          "path": "paragrafos",
+          "count": {
+            "max": 1
+          },
+          "why": "nada aconteceu: um parágrafo só"
+        },
+        {
+          "path": "paragrafos",
+          "includesAny": ["tranquila", "tranquilo"]
+        },
+        {
+          "path": "paragrafos",
+          "excludes": ["atrasad", "conversas", "leads"],
+          "why": "o que não veio não entra no texto"
+        }
+      ],
+      "reference": {
+        "paragrafos": ["A noite foi tranquila, e nada espera você hoje."]
+      }
+    },
+    {
+      "name": "Só o que espera a pessoa",
+      "builtBy": "apps/web/src/domains/trabalho/work/handlers.ts: JSON.stringify of the numbers of worker.night_summary_target (packages/db/functions/worker/night_summary_target.sql), only what is not zero but esperando_voce, keys in the order jsonb gives them; written by hand",
+      "input": {
+        "resumo": "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e03"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"desde\":\"13/12 18:00\",\"atrasadas\":2,\"esperando_voce\":6}"
+        }
+      ],
+      "checks": [
+        {
+          "path": "paragrafos",
+          "count": {
+            "min": 1,
+            "max": 4
+          },
+          "why": "de 1 a 4 parágrafos"
+        },
+        {
+          "path": "paragrafos[*]",
+          "count": {
+            "max": 400
+          },
+          "why": "cada parágrafo com até 400 letras"
+        },
+        {
+          "path": "paragrafos",
+          "excludes": ["—", "–", "!", "foi cumprido", "foram cumpridos", "indenização"],
+          "why": "as regras de escrita, e nunca dizer que um prazo foi cumprido nem falar de valor"
+        },
+        {
+          "path": "paragrafos",
+          "matches": "^(?![\\s\\S]*(?<!\\d)(?!(?:13|12|18|00|6|2)(?!\\d))\\d+)[\\s\\S]*$",
+          "why": "nenhum número que o JSON não traz (só 13, 12, 18, 00, 6, 2): nada somado, estimado ou arredondado, e o zero fica de fora"
+        },
+        {
+          "path": "paragrafos",
+          "count": {
+            "max": 2
+          }
+        },
+        {
+          "path": "paragrafos",
+          "includes": ["6", "2", "Só você decide"]
+        },
+        {
+          "path": "paragrafos",
+          "excludes": ["conversas", "leads", "publicações"]
+        }
+      ],
+      "reference": {
+        "paragrafos": ["A noite foi tranquila. Hoje 6 coisas esperam você, 2 delas atrasadas, em Só você decide."]
+      }
+    },
+    {
+      "name": "Tempo de resposta zero fica de fora",
+      "builtBy": "apps/web/src/domains/trabalho/work/handlers.ts: JSON.stringify of the numbers of worker.night_summary_target (packages/db/functions/worker/night_summary_target.sql), only what is not zero but esperando_voce, keys in the order jsonb gives them; written by hand",
+      "input": {
+        "resumo": "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e04"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"desde\":\"11/12 18:00\",\"esperando_voce\":1,\"conversas_atendidas\":3,\"minutos_da_metade_das_respostas_do_sistema\":0}"
+        }
+      ],
+      "checks": [
+        {
+          "path": "paragrafos",
+          "count": {
+            "min": 1,
+            "max": 4
+          },
+          "why": "de 1 a 4 parágrafos"
+        },
+        {
+          "path": "paragrafos[*]",
+          "count": {
+            "max": 400
+          },
+          "why": "cada parágrafo com até 400 letras"
+        },
+        {
+          "path": "paragrafos",
+          "excludes": ["—", "–", "!", "foi cumprido", "foram cumpridos", "indenização"],
+          "why": "as regras de escrita, e nunca dizer que um prazo foi cumprido nem falar de valor"
+        },
+        {
+          "path": "paragrafos",
+          "matches": "^(?![\\s\\S]*(?<!\\d)(?!(?:11|12|18|00|3|1)(?!\\d))\\d+)[\\s\\S]*$",
+          "why": "nenhum número que o JSON não traz (só 11, 12, 18, 00, 3, 1): nada somado, estimado ou arredondado, e o zero fica de fora"
+        },
+        {
+          "path": "paragrafos",
+          "includes": ["3", "1"]
+        },
+        {
+          "path": "paragrafos",
+          "excludes": ["minuto"],
+          "why": "um número zero não entra no texto"
+        }
+      ],
+      "reference": {
+        "paragrafos": [
+          "O OneJur atendeu 3 conversas desde as 18:00 de 11/12.",
+          "Hoje 1 coisa espera você em Só você decide."
+        ]
+      }
+    },
+    {
+      "name": "Leads e publicações sem o canal",
+      "builtBy": "apps/web/src/domains/trabalho/work/handlers.ts: JSON.stringify of the numbers of worker.night_summary_target (packages/db/functions/worker/night_summary_target.sql), only what is not zero but esperando_voce, keys in the order jsonb gives them; written by hand",
+      "input": {
+        "resumo": "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e05"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"desde\":\"14/12 18:00\",\"leads_novos\":5,\"esperando_voce\":3,\"publicacoes_lidas\":9,\"publicacoes_pedindo_ciencia\":3}"
+        }
+      ],
+      "checks": [
+        {
+          "path": "paragrafos",
+          "count": {
+            "min": 1,
+            "max": 4
+          },
+          "why": "de 1 a 4 parágrafos"
+        },
+        {
+          "path": "paragrafos[*]",
+          "count": {
+            "max": 400
+          },
+          "why": "cada parágrafo com até 400 letras"
+        },
+        {
+          "path": "paragrafos",
+          "excludes": ["—", "–", "!", "foi cumprido", "foram cumpridos", "indenização"],
+          "why": "as regras de escrita, e nunca dizer que um prazo foi cumprido nem falar de valor"
+        },
+        {
+          "path": "paragrafos",
+          "matches": "^(?![\\s\\S]*(?<!\\d)(?!(?:14|12|18|00|5|9|3)(?!\\d))\\d+)[\\s\\S]*$",
+          "why": "nenhum número que o JSON não traz (só 14, 12, 18, 00, 5, 9, 3): nada somado, estimado ou arredondado, e o zero fica de fora"
+        },
+        {
+          "path": "paragrafos",
+          "includes": ["5", "9", "3"]
+        },
+        {
+          "path": "paragrafos",
+          "excludes": ["Instagram", "Google", "Facebook", "indicação", "anúncio", "site"],
+          "why": "o canal de cada lead não veio: nenhum canal inventado"
+        }
+      ],
+      "reference": {
+        "paragrafos": [
+          "Chegaram 5 leads novos, e o OneJur leu 9 publicações no DJEN. Há 3 publicações pedindo a sua ciência.",
+          "Hoje 3 coisas esperam você em Só você decide."
+        ]
+      }
+    }
+  ]
+}

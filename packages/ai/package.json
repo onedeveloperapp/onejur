@@ -13,12 +13,15 @@
     "./errors": "./src/errors.ts",
     "./schema": "./src/schema.ts",
     "./run": "./src/run.ts",
+    "./eval": "./src/eval.ts",
+    "./eval-seeds": "./src/eval-seeds.ts",
+    "./eval-pdf": "./src/eval-pdf.ts",
     "./fake": "./src/fake.ts",
     "./providers/anthropic": "./src/providers/anthropic.ts",
     "./providers/gemini": "./src/providers/gemini.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/contract.test.ts src/run.test.ts"
+    "test": "node --experimental-strip-types --test src/contract.test.ts src/run.test.ts src/eval.test.ts src/evals.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.18.0"

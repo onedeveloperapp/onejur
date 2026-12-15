@@ -25,15 +25,15 @@ as $$
       and (nullif(p_type, '') is null or c.case_type = p_type)
   )
   select
-    count(*) filter (where private.case_view_ok('abertos', c.id, c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after)),
-    count(*) filter (where private.case_view_ok('escritorio', c.id, c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after)),
-    count(*) filter (where private.case_view_ok('cliente', c.id, c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after)),
-    count(*) filter (where private.case_view_ok('tribunal', c.id, c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after)),
-    count(*) filter (where private.case_view_ok('parados', c.id, c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after)),
-    count(*) filter (where private.case_view_ok('encerrados', c.id, c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after)),
-    count(*) filter (where private.case_view_ok('novos_mes', c.id, c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after)),
-    count(*) filter (where private.case_view_ok('ajuizados_mes', c.id, c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after)),
-    count(*) filter (where private.case_view_ok('encerrados_mes', c.id, c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after)),
+    count(*) filter (where private.case_view_ok('abertos', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),
+    count(*) filter (where private.case_view_ok('escritorio', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),
+    count(*) filter (where private.case_view_ok('cliente', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),
+    count(*) filter (where private.case_view_ok('tribunal', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),
+    count(*) filter (where private.case_view_ok('parados', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),
+    count(*) filter (where private.case_view_ok('encerrados', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),
+    count(*) filter (where private.case_view_ok('novos_mes', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),
+    count(*) filter (where private.case_view_ok('ajuizados_mes', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),
+    count(*) filter (where private.case_view_ok('encerrados_mes', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),
     -- The same days of the month before: open then (opened by then and not ended by then), and what came in them.
     count(*) filter (where c.opened_at <= b.prev_now
                        and not (c.stage in ('closed', 'refused') and c.stage_since <= b.prev_now)),

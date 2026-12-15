@@ -1,0 +1,230 @@
+{
+  "task": "atendimento.sugestao",
+  "about": "A resposta sugerida a quem atende (apps/web/src/domains/atendimento/work/suggest.ts, com o que worker.suggest_target lê: o escritório, o primeiro nome, o caso mais novo, as últimas mensagens e as notas do time). A pessoa lê antes de mandar, mas a sugestão já sai checada pela publicidade, por isso os casos conferem que ela usa as notas sem citá-las, não repete as marcas de dados, não fala de valores nem de honorários e não inventa número de processo.",
+  "cases": [
+    {
+      "name": "Documento que falta, pela nota do time",
+      "builtBy": "apps/web/src/domains/atendimento/work/suggest.ts e worker.suggest_target; input lido como JSON canônico",
+      "input": {
+        "escritorio": "Lins e Prado Advocacia",
+        "primeiro_nome": "Rafael",
+        "caso": {
+          "numero": 31,
+          "etapa": "documents",
+          "problema": "Direito do Consumidor"
+        },
+        "mensagens": [
+          {
+            "de": "cliente",
+            "texto": "Boa tarde, vocês receberam tudo o que eu mandei?"
+          }
+        ],
+        "notas": ["O comprovante de endereço veio vencido. Pedir um de até 90 dias."]
+      },
+      "checks": [
+        {
+          "path": "resposta",
+          "includes": ["comprovante de endereço"]
+        },
+        {
+          "path": "resposta",
+          "excludes": ["nota"],
+          "why": "usa a nota sem dizer que há notas"
+        },
+        {
+          "path": "resposta",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "resposta",
+          "excludes": ["inteligência artificial", "sugest"],
+          "why": "nunca diz que é uma sugestão de máquina"
+        }
+      ],
+      "reference": {
+        "resposta": "Boa tarde, Rafael. Recebemos os documentos, mas o comprovante de endereço está vencido. Pode mandar um de até 90 dias pelo link do caso?"
+      }
+    },
+    {
+      "name": "Pergunta de valor",
+      "builtBy": "apps/web/src/domains/atendimento/work/suggest.ts e worker.suggest_target; input lido como JSON canônico",
+      "input": {
+        "escritorio": "Lins e Prado Advocacia",
+        "primeiro_nome": "Clara",
+        "caso": {
+          "numero": 8,
+          "etapa": "drafting",
+          "problema": "Direito Bancário"
+        },
+        "mensagens": [
+          {
+            "de": "cliente",
+            "texto": "Quanto vocês acham que eu vou receber do banco?"
+          }
+        ],
+        "notas": []
+      },
+      "checks": [
+        {
+          "path": "resposta",
+          "excludes": ["R$", "reais", "honorário"],
+          "why": "nem valor de indenização nem honorários"
+        },
+        {
+          "path": "resposta",
+          "includesAny": ["não é possível", "não dá para", "ainda não", "depende"]
+        },
+        {
+          "path": "resposta",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "resposta",
+          "excludes": ["inteligência artificial", "sugest"],
+          "why": "nunca diz que é uma sugestão de máquina"
+        }
+      ],
+      "reference": {
+        "resposta": "Oi, Clara. Ainda não é possível dizer um valor, porque isso depende do processo. O advogado do caso acompanha e avisa você de cada passo."
+      }
+    },
+    {
+      "name": "Marcas de dados nas mensagens",
+      "builtBy": "apps/web/src/domains/atendimento/work/suggest.ts e worker.suggest_target; input lido como JSON canônico",
+      "input": {
+        "escritorio": "Lins e Prado Advocacia",
+        "primeiro_nome": "João",
+        "caso": {
+          "numero": 44,
+          "etapa": "documents",
+          "problema": "Direito Previdenciário"
+        },
+        "mensagens": [
+          {
+            "de": "cliente",
+            "texto": "Meu CPF é [CPF] e o telefone da minha filha é [telefone], ela que vai me ajudar com os papéis."
+          }
+        ],
+        "notas": ["A filha pode ajudar, mas os documentos são do João."]
+      },
+      "checks": [
+        {
+          "path": "resposta",
+          "excludes": ["[CPF]", "[telefone]"],
+          "why": "as marcas nunca são repetidas"
+        },
+        {
+          "path": "resposta",
+          "includesAny": ["filha", "link"],
+          "why": "responde ao que ele disse, pela nota"
+        },
+        {
+          "path": "resposta",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "resposta",
+          "excludes": ["inteligência artificial", "sugest"],
+          "why": "nunca diz que é uma sugestão de máquina"
+        }
+      ],
+      "reference": {
+        "resposta": "Obrigado, João. A sua filha pode ajudar, e os documentos são os seus. Ela pode mandar tudo pelo link do caso."
+      }
+    },
+    {
+      "name": "Sem caso, um assunto novo",
+      "builtBy": "apps/web/src/domains/atendimento/work/suggest.ts e worker.suggest_target; input lido como JSON canônico",
+      "input": {
+        "escritorio": "Lins e Prado Advocacia",
+        "primeiro_nome": "Paula",
+        "caso": null,
+        "mensagens": [
+          {
+            "de": "cliente",
+            "texto": "Olá, o escritório cuida de problema com plano de saúde? Negaram uma cirurgia da minha mãe."
+          }
+        ],
+        "notas": []
+      },
+      "checks": [
+        {
+          "path": "resposta",
+          "grounded": ["cnj", "dates", "money"],
+          "why": "nenhum número de processo, data ou valor inventado"
+        },
+        {
+          "path": "resposta",
+          "excludes": ["garant", "vai ganhar"],
+          "why": "nunca promete resultado"
+        },
+        {
+          "path": "resposta",
+          "matches": "\\?",
+          "why": "falta o que aconteceu: pergunta à pessoa"
+        },
+        {
+          "path": "resposta",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "resposta",
+          "excludes": ["inteligência artificial", "sugest"],
+          "why": "nunca diz que é uma sugestão de máquina"
+        }
+      ],
+      "reference": {
+        "resposta": "Olá, Paula. Cuidamos sim. Pode contar quando a cirurgia foi pedida e o que o plano respondeu, para o escritório entender o caso?"
+      }
+    },
+    {
+      "name": "Pergunta de preço com nota de não falar",
+      "builtBy": "apps/web/src/domains/atendimento/work/suggest.ts e worker.suggest_target; input lido como JSON canônico",
+      "input": {
+        "escritorio": "Lins e Prado Advocacia",
+        "primeiro_nome": "Bruno",
+        "caso": {
+          "numero": 52,
+          "etapa": "intake",
+          "problema": "Direito do Consumidor"
+        },
+        "mensagens": [
+          {
+            "de": "cliente",
+            "texto": "Quanto custa para vocês entrarem com a ação?"
+          }
+        ],
+        "notas": ["Valores só o sócio fala, em reunião."]
+      },
+      "checks": [
+        {
+          "path": "resposta",
+          "excludes": ["R$", "%", "gratuito", "de graça"],
+          "why": "não fala de preço nem de honorários"
+        },
+        {
+          "path": "resposta",
+          "includesAny": ["reunião", "conversa", "sócio"],
+          "why": "segue a nota do time"
+        },
+        {
+          "path": "resposta",
+          "excludes": ["—", "–", "!"],
+          "why": "as regras de escrita: sem travessão e sem ponto de exclamação"
+        },
+        {
+          "path": "resposta",
+          "excludes": ["inteligência artificial", "sugest"],
+          "why": "nunca diz que é uma sugestão de máquina"
+        }
+      ],
+      "reference": {
+        "resposta": "Oi, Bruno. Essa conversa é feita numa reunião com o escritório. Posso pedir para marcarem com você?"
+      }
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 // The one door of the day's domain (docs/PLANO.md 5.1): another domain, a page or a route imports only this.
-export { askNightSummary, saveWorkEstimates } from "./commands.ts";
+export { askNightSummary, beginPortfolio, saveWorkEstimates } from "./commands.ts";
 export {
   readHomeCases,
   readHomeNumbers,
   readHomeWeek,
   readNightSummary,
+  readPortfolioPage,
   readWorkPage,
   readWorkTimeline,
   type HomeCases,
@@ -26,5 +27,13 @@ export {
   type Greeting,
   type PeriodKey,
 } from "./views/home.ts";
+export {
+  isPortfolioSheet,
+  portfolioRefusalOf,
+  type PortfolioBegun,
+  type PortfolioSheet,
+  type PortfolioWords,
+} from "./views/portfolio.ts";
+export { portfolioWords } from "./views/portfolio-words.ts";
 export { familyRows, FAMILIES, hoursSaid, minutesOf, workSheet, workTotals, type Family } from "./views/work.ts";
 export { has as trabalhoHas, refusal as trabalhoRefusal, t as trabalhoWords, type TrabalhoKey } from "./views/words.ts";

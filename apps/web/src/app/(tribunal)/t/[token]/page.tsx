@@ -10,7 +10,7 @@ import {
 } from "../../../../domains/tribunais/index.ts";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
-import { CourtButton, type CourtWords } from "./court-acts.tsx";
+import { CourtButton, CourtOutcome, type CourtWords } from "./court-acts.tsx";
 
 export const metadata = { title: t("testcourt.title") };
 
@@ -91,6 +91,7 @@ export default async function TestCourtPage({ params }: { params: Promise<{ toke
     <>
       <PageHeader title={k("testcourt.title")} />
       <p className="text-text-secondary-dark m-0 text-sm">{k("testcourt.hint", { firm: view.firm ?? "" })}</p>
+      <CourtOutcome />
       <Card>
         <CardTitle>{k("testcourt.waiting")}</CardTitle>
         {(view.waiting ?? []).length === 0 ? (

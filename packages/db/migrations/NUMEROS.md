@@ -124,3 +124,5 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0118 | onejur | a agenda de cada pessoa | 2026-12-14 |
 | 0119 | onejur | o resumo da noite | 2026-12-14 |
 | 0120 | onejur | o site publico | 2026-12-14 |
+| 0121 | onejur | as copias e o ensaio de restauracao | 2026-12-15 |
+| 0122 | onejur | a leitura das metricas do projeto | 2026-12-15 |

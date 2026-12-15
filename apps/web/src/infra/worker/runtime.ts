@@ -168,6 +168,7 @@ export async function startWorker(options: WorkerOptions): Promise<RunningWorker
     if (!pending) return;
     pending = false;
     let took = 0;
+    const askedAt = Date.now();
     for (;;) {
       const rows = await work<JobRow[]>`
         select * from worker.claim(${process}, ${names}, ${lanes}, ${batch})`;
@@ -180,6 +181,10 @@ export async function startWorker(options: WorkerOptions): Promise<RunningWorker
     }
     const [due] = await work<{ at: Date | null }[]>`select worker.next_due(${names}) as at`;
     nextDue = due?.at ? due.at.getTime() : null;
+    // Work due before this turn asked that it still could not take (its lane full, its subject running, a lane of
+    // another process): waiting for its time again would ask at once, over and over. A job that ends here wakes the
+    // loop, a new one notifies, and the tick asks again within a minute.
+    if (took === 0 && nextDue !== null && nextDue < askedAt) nextDue = null;
     if (took) log("claimed", { count: took });
   }
 

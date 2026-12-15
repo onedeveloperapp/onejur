@@ -33,7 +33,8 @@ select is(worker.hearing_brief_saved(tests.id('near'), '{"resumo": "O caso em po
 select is(worker.hearing_brief_target(tests.id('near')), null, 'once for its day and hour');
 select is((select count(*)::int from msg.notifications where source_key like 'hearing_brief:%'
             and user_id = tests.id('person_a')), 1, 'rung on the lawyer''s bell');
-update lawsuits.hearings set starts_at = now() + interval '2 days' where id = tests.id('near');
+-- Moved by two hours, still within its due window at any hour the suite runs.
+update lawsuits.hearings set starts_at = starts_at + interval '2 hours' where id = tests.id('near');
 select is(worker.hearing_brief_target(tests.id('near')) is not null, true, 'a hearing that moved is written again');
 select is(worker.hearing_brief_saved(tests.id('near'), null, null, 'ai_failed'), 'failed', 'a failure is kept so');
 

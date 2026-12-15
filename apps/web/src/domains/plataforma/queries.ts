@@ -1,6 +1,6 @@
 // Every read of the platform's domain (docs/PLANO.md 5.1): the frame of the logged area, the marks that make a screen
 // live and what waits on the person, each in the one transaction of read(), with my_viewer.
-import { read, type Claims, type Viewer } from "../../infra/db.ts";
+import { asServer, read, type Claims, type Viewer } from "../../infra/db.ts";
 
 export interface Marks {
   /** The firm's counters by subject, which the live island compares. */
@@ -130,4 +130,10 @@ export async function readWaiting(
       ] as const,
   );
   return { viewer, attention: [...results[0]], bell: [...results[1]] };
+}
+
+/** The worker's last beat, for the Vercel's watch: one statement as the server; a database that does not answer throws. */
+export async function readWorkerBeat(): Promise<{ workerAt: string | null }> {
+  const [row] = await asServer((tx) => tx<{ v: { worker_at: string | null } }[]>`select api.watch_beat() as v`);
+  return { workerAt: row?.v.worker_at ?? null };
 }

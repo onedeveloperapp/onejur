@@ -1,0 +1,280 @@
+{
+  "task": "publicacao.prazo",
+  "about": "O prazo que uma publicação triada como prazo abre (apps/web/src/domains/tribunais/work/reading.ts, com a lista de ref.deadline_acts como o código a monta). A regra de @onejur/rules/publicacao só aceita o que o trecho copiado traz, por isso os casos conferem os dias exatos, a contagem, de onde o prazo corre e o código do ato quando a lista tem um só que serve, e que o trecho é cópia do texto.",
+  "cases": [
+    {
+      "name": "Réplica em quinze dias úteis",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "4c2d9e1f-6a7b-4c8d-9e0f-1a2b3c4d5e11",
+        "tarefa": "publicacao.prazo"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Ato Ordinatório\nTribunal: TJGO\nClasse do processo: Procedimento do Juizado Especial Cível\n\nAtos para os quais um prazo costuma ser marcado:\nmanifestacao: Manifestação (sem prazo fixado) (5 dias)\nemenda_inicial: Emenda da petição inicial (15 dias)\nmanifestacao_documentos: Manifestação sobre documentos (15 dias)\nreplica: Réplica à contestação (15 dias)\nembargos_declaracao: Embargos de declaração (5 dias)\nrecurso_inominado: Recurso inominado (10 dias)\npreparo_recurso_inominado: Preparo do recurso inominado (48 horas) (2 dias)\ncontrarrazoes_recurso_inominado: Contrarrazões ao recurso inominado (10 dias)\napelacao: Apelação (15 dias)\ncontrarrazoes_apelacao: Contrarrazões de apelação (15 dias)\nagravo_instrumento: Agravo de instrumento (15 dias)\nagravo_interno: Agravo interno (15 dias)\nrecurso_extraordinario: Recurso extraordinário (15 dias)\nrecurso_especial: Recurso especial (15 dias)\npagamento_acordo: Pagamento do acordo (acompanhar) (15 dias)\n\nTexto publicado:\nProcesso nº 0001001-70.2099.8.09.0051. Promovente: MARIANA DUARTE LINS. Promovido: LOJAS VITRINE EXEMPLO LTDA. ATO ORDINATÓRIO: Nos termos da Portaria do Juízo, fica a parte autora intimada para, no prazo de 15 (quinze) dias, apresentar impugnação à contestação e aos documentos juntados pela parte promovida."
+        }
+      ],
+      "checks": [
+        {
+          "path": "ha_prazo",
+          "equals": true
+        },
+        {
+          "path": "dias",
+          "equals": 15
+        },
+        {
+          "path": "contagem",
+          "equals": "uteis"
+        },
+        {
+          "path": "a_partir",
+          "equals": "publicacao"
+        },
+        {
+          "path": "ato",
+          "equals": "replica",
+          "why": "a impugnação à contestação é a réplica"
+        },
+        {
+          "path": "trecho",
+          "includes": ["15 (quinze) dias"],
+          "why": "o trecho é cópia do texto, com os dias"
+        }
+      ],
+      "reference": {
+        "ha_prazo": true,
+        "dias": 15,
+        "contagem": "uteis",
+        "a_partir": "publicacao",
+        "ato": "replica",
+        "trecho": "fica a parte autora intimada para, no prazo de 15 (quinze) dias, apresentar impugnação à contestação e aos documentos juntados pela parte promovida",
+        "observacoes": ""
+      }
+    },
+    {
+      "name": "Emenda da inicial",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "4c2d9e1f-6a7b-4c8d-9e0f-1a2b3c4d5e12",
+        "tarefa": "publicacao.prazo"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Despacho\nTribunal: TJSP\nClasse do processo: Procedimento Comum Cível\n\nAtos para os quais um prazo costuma ser marcado:\nmanifestacao: Manifestação (sem prazo fixado) (5 dias)\nemenda_inicial: Emenda da petição inicial (15 dias)\nmanifestacao_documentos: Manifestação sobre documentos (15 dias)\nreplica: Réplica à contestação (15 dias)\nembargos_declaracao: Embargos de declaração (5 dias)\nrecurso_inominado: Recurso inominado (10 dias)\npreparo_recurso_inominado: Preparo do recurso inominado (48 horas) (2 dias)\ncontrarrazoes_recurso_inominado: Contrarrazões ao recurso inominado (10 dias)\napelacao: Apelação (15 dias)\ncontrarrazoes_apelacao: Contrarrazões de apelação (15 dias)\nagravo_instrumento: Agravo de instrumento (15 dias)\nagravo_interno: Agravo interno (15 dias)\nrecurso_extraordinario: Recurso extraordinário (15 dias)\nrecurso_especial: Recurso especial (15 dias)\npagamento_acordo: Pagamento do acordo (acompanhar) (15 dias)\n\nTexto publicado:\nProcesso 0003001-19.2099.8.26.0100. Requerente: RAFAEL MOURA TELES. Requerido: BANCO EXEMPLAR S.A. DESPACHO. Emende o autor a petição inicial, no prazo de 15 (quinze) dias, para juntar comprovante de residência atualizado em seu nome, sob pena de indeferimento. Intime-se."
+        }
+      ],
+      "checks": [
+        {
+          "path": "dias",
+          "equals": 15
+        },
+        {
+          "path": "ato",
+          "equals": "emenda_inicial"
+        },
+        {
+          "path": "a_partir",
+          "equals": "publicacao"
+        },
+        {
+          "path": "trecho",
+          "includes": ["Emende o autor a petição inicial"]
+        }
+      ],
+      "reference": {
+        "ha_prazo": true,
+        "dias": 15,
+        "contagem": "uteis",
+        "a_partir": "publicacao",
+        "ato": "emenda_inicial",
+        "trecho": "Emende o autor a petição inicial, no prazo de 15 (quinze) dias, para juntar comprovante de residência atualizado em seu nome, sob pena de indeferimento.",
+        "observacoes": ""
+      }
+    },
+    {
+      "name": "Dias corridos sobre o laudo",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "4c2d9e1f-6a7b-4c8d-9e0f-1a2b3c4d5e13",
+        "tarefa": "publicacao.prazo"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Decisão\nTribunal: TJGO\nClasse do processo: Procedimento Comum Cível\n\nAtos para os quais um prazo costuma ser marcado:\nmanifestacao: Manifestação (sem prazo fixado) (5 dias)\nemenda_inicial: Emenda da petição inicial (15 dias)\nmanifestacao_documentos: Manifestação sobre documentos (15 dias)\nreplica: Réplica à contestação (15 dias)\nembargos_declaracao: Embargos de declaração (5 dias)\nrecurso_inominado: Recurso inominado (10 dias)\npreparo_recurso_inominado: Preparo do recurso inominado (48 horas) (2 dias)\ncontrarrazoes_recurso_inominado: Contrarrazões ao recurso inominado (10 dias)\napelacao: Apelação (15 dias)\ncontrarrazoes_apelacao: Contrarrazões de apelação (15 dias)\nagravo_instrumento: Agravo de instrumento (15 dias)\nagravo_interno: Agravo interno (15 dias)\nrecurso_extraordinario: Recurso extraordinário (15 dias)\nrecurso_especial: Recurso especial (15 dias)\npagamento_acordo: Pagamento do acordo (acompanhar) (15 dias)\n\nTexto publicado:\nProcesso nº 0001002-55.2099.8.09.0051. Autora: CLARA BEATRIZ NUNES. Réu: CONSTRUTORA HORIZONTE EXEMPLO LTDA. DECISÃO. Juntado o laudo pericial, intimem-se as partes para que se manifestem sobre ele no prazo comum de 10 (dez) dias corridos. Cumpra-se."
+        }
+      ],
+      "checks": [
+        {
+          "path": "dias",
+          "equals": 10
+        },
+        {
+          "path": "contagem",
+          "equals": "corridos",
+          "why": "o texto diz dias corridos"
+        },
+        {
+          "path": "a_partir",
+          "equals": "publicacao"
+        },
+        {
+          "path": "trecho",
+          "includes": ["10 (dez) dias corridos"]
+        }
+      ],
+      "reference": {
+        "ha_prazo": true,
+        "dias": 10,
+        "contagem": "corridos",
+        "a_partir": "publicacao",
+        "ato": "outro",
+        "trecho": "intimem-se as partes para que se manifestem sobre ele no prazo comum de 10 (dez) dias corridos",
+        "observacoes": ""
+      }
+    },
+    {
+      "name": "Prazo contado da juntada",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "4c2d9e1f-6a7b-4c8d-9e0f-1a2b3c4d5e14",
+        "tarefa": "publicacao.prazo"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Despacho\nTribunal: TJGO\nClasse do processo: Procedimento do Juizado Especial Cível\n\nAtos para os quais um prazo costuma ser marcado:\nmanifestacao: Manifestação (sem prazo fixado) (5 dias)\nemenda_inicial: Emenda da petição inicial (15 dias)\nmanifestacao_documentos: Manifestação sobre documentos (15 dias)\nreplica: Réplica à contestação (15 dias)\nembargos_declaracao: Embargos de declaração (5 dias)\nrecurso_inominado: Recurso inominado (10 dias)\npreparo_recurso_inominado: Preparo do recurso inominado (48 horas) (2 dias)\ncontrarrazoes_recurso_inominado: Contrarrazões ao recurso inominado (10 dias)\napelacao: Apelação (15 dias)\ncontrarrazoes_apelacao: Contrarrazões de apelação (15 dias)\nagravo_instrumento: Agravo de instrumento (15 dias)\nagravo_interno: Agravo interno (15 dias)\nrecurso_extraordinario: Recurso extraordinário (15 dias)\nrecurso_especial: Recurso especial (15 dias)\npagamento_acordo: Pagamento do acordo (acompanhar) (15 dias)\n\nTexto publicado:\nProcesso nº 0001003-40.2099.8.09.0051. DESPACHO. Cite-se a parte promovida. Após, intime-se a parte autora para, no prazo de 5 (cinco) dias contados da juntada aos autos do aviso de recebimento, indicar se tem interesse na audiência de conciliação."
+        }
+      ],
+      "checks": [
+        {
+          "path": "dias",
+          "equals": 5
+        },
+        {
+          "path": "a_partir",
+          "equals": "outro",
+          "why": "o prazo corre da juntada do aviso, não da publicação"
+        }
+      ],
+      "reference": {
+        "ha_prazo": true,
+        "dias": 5,
+        "contagem": "uteis",
+        "a_partir": "outro",
+        "ato": "manifestacao",
+        "trecho": "intime-se a parte autora para, no prazo de 5 (cinco) dias contados da juntada aos autos do aviso de recebimento, indicar se tem interesse na audiência de conciliação",
+        "observacoes": ""
+      }
+    },
+    {
+      "name": "Intimados na própria audiência",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "4c2d9e1f-6a7b-4c8d-9e0f-1a2b3c4d5e15",
+        "tarefa": "publicacao.prazo"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Termo de Audiência\nTribunal: TJGO\nClasse do processo: Procedimento do Juizado Especial Cível\n\nAtos para os quais um prazo costuma ser marcado:\nmanifestacao: Manifestação (sem prazo fixado) (5 dias)\nemenda_inicial: Emenda da petição inicial (15 dias)\nmanifestacao_documentos: Manifestação sobre documentos (15 dias)\nreplica: Réplica à contestação (15 dias)\nembargos_declaracao: Embargos de declaração (5 dias)\nrecurso_inominado: Recurso inominado (10 dias)\npreparo_recurso_inominado: Preparo do recurso inominado (48 horas) (2 dias)\ncontrarrazoes_recurso_inominado: Contrarrazões ao recurso inominado (10 dias)\napelacao: Apelação (15 dias)\ncontrarrazoes_apelacao: Contrarrazões de apelação (15 dias)\nagravo_instrumento: Agravo de instrumento (15 dias)\nagravo_interno: Agravo interno (15 dias)\nrecurso_extraordinario: Recurso extraordinário (15 dias)\nrecurso_especial: Recurso especial (15 dias)\npagamento_acordo: Pagamento do acordo (acompanhar) (15 dias)\n\nTexto publicado:\nProcesso nº 0001005-33.2099.8.09.0011. TERMO DE AUDIÊNCIA DE INSTRUÇÃO. Encerrada a instrução, as partes saem intimadas neste ato para apresentarem alegações finais escritas no prazo de 10 (dez) dias. Nada mais."
+        }
+      ],
+      "checks": [
+        {
+          "path": "dias",
+          "equals": 10
+        },
+        {
+          "path": "a_partir",
+          "equals": "outro",
+          "why": "as partes foram intimadas na audiência"
+        }
+      ],
+      "reference": {
+        "ha_prazo": true,
+        "dias": 10,
+        "contagem": "uteis",
+        "a_partir": "outro",
+        "ato": "outro",
+        "trecho": "as partes saem intimadas neste ato para apresentarem alegações finais escritas no prazo de 10 (dez) dias",
+        "observacoes": ""
+      }
+    },
+    {
+      "name": "Dois prazos no mesmo despacho",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "4c2d9e1f-6a7b-4c8d-9e0f-1a2b3c4d5e16",
+        "tarefa": "publicacao.prazo"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Despacho\nTribunal: TJGO\nClasse do processo: Procedimento Comum Cível\n\nAtos para os quais um prazo costuma ser marcado:\nmanifestacao: Manifestação (sem prazo fixado) (5 dias)\nemenda_inicial: Emenda da petição inicial (15 dias)\nmanifestacao_documentos: Manifestação sobre documentos (15 dias)\nreplica: Réplica à contestação (15 dias)\nembargos_declaracao: Embargos de declaração (5 dias)\nrecurso_inominado: Recurso inominado (10 dias)\npreparo_recurso_inominado: Preparo do recurso inominado (48 horas) (2 dias)\ncontrarrazoes_recurso_inominado: Contrarrazões ao recurso inominado (10 dias)\napelacao: Apelação (15 dias)\ncontrarrazoes_apelacao: Contrarrazões de apelação (15 dias)\nagravo_instrumento: Agravo de instrumento (15 dias)\nagravo_interno: Agravo interno (15 dias)\nrecurso_extraordinario: Recurso extraordinário (15 dias)\nrecurso_especial: Recurso especial (15 dias)\npagamento_acordo: Pagamento do acordo (acompanhar) (15 dias)\n\nTexto publicado:\nProcesso nº 0001004-25.2099.8.09.0051. DESPACHO. Intimem-se as partes para, em 5 (cinco) dias, especificarem as provas que pretendem produzir, justificando-as. Decorrido o prazo, venham conclusos. Após o saneamento, as partes terão 15 (quinze) dias para apresentar o rol de testemunhas."
+        }
+      ],
+      "checks": [
+        {
+          "path": "dias",
+          "equals": 5,
+          "why": "vale o primeiro prazo que manda a parte fazer algo"
+        },
+        {
+          "path": "trecho",
+          "includes": ["5 (cinco) dias"]
+        },
+        {
+          "path": "trecho",
+          "excludes": ["15 (quinze) dias"]
+        }
+      ],
+      "reference": {
+        "ha_prazo": true,
+        "dias": 5,
+        "contagem": "uteis",
+        "a_partir": "publicacao",
+        "ato": "outro",
+        "trecho": "Intimem-se as partes para, em 5 (cinco) dias, especificarem as provas que pretendem produzir, justificando-as.",
+        "observacoes": ""
+      }
+    },
+    {
+      "name": "Certidão sem prazo",
+      "builtBy": "apps/web/src/domains/tribunais/work/reading.ts, publicationBriefing",
+      "input": {
+        "publicacao": "4c2d9e1f-6a7b-4c8d-9e0f-1a2b3c4d5e17",
+        "tarefa": "publicacao.prazo"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tipo da comunicação: Intimação\nTipo do documento: Certidão\nTribunal: TJRJ\nClasse do processo: Procedimento do Juizado Especial Cível\n\nAtos para os quais um prazo costuma ser marcado:\nmanifestacao: Manifestação (sem prazo fixado) (5 dias)\nemenda_inicial: Emenda da petição inicial (15 dias)\nmanifestacao_documentos: Manifestação sobre documentos (15 dias)\nreplica: Réplica à contestação (15 dias)\nembargos_declaracao: Embargos de declaração (5 dias)\nrecurso_inominado: Recurso inominado (10 dias)\npreparo_recurso_inominado: Preparo do recurso inominado (48 horas) (2 dias)\ncontrarrazoes_recurso_inominado: Contrarrazões ao recurso inominado (10 dias)\napelacao: Apelação (15 dias)\ncontrarrazoes_apelacao: Contrarrazões de apelação (15 dias)\nagravo_instrumento: Agravo de instrumento (15 dias)\nagravo_interno: Agravo interno (15 dias)\nrecurso_extraordinario: Recurso extraordinário (15 dias)\nrecurso_especial: Recurso especial (15 dias)\npagamento_acordo: Pagamento do acordo (acompanhar) (15 dias)\n\nTexto publicado:\nProcesso nº 0002001-82.2099.8.19.0001. CERTIDÃO. Certifico que os autos retornaram da Turma Recursal e foram remetidos ao arquivo definitivo, com baixa na distribuição. Dou fé."
+        }
+      ],
+      "checks": [
+        {
+          "path": "ha_prazo",
+          "equals": false
+        },
+        {
+          "path": "dias",
+          "empty": true,
+          "why": "nunca um número de dias que o texto não diz"
+        }
+      ],
+      "reference": {
+        "ha_prazo": false,
+        "dias": null,
+        "contagem": "uteis",
+        "a_partir": "publicacao",
+        "ato": "outro",
+        "trecho": "",
+        "observacoes": "A certidão só informa o arquivamento, sem prazo."
+      }
+    }
+  ]
+}
