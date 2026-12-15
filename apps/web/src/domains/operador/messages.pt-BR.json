@@ -1097,5 +1097,19 @@
   "health.alert.db_memory": "Pouca memória no banco",
   "health.alert.db_connections": "Conexões perto do limite",
   "health.alert.pool_waiting": "Fila no pooler",
-  "job.ops.metrics_read": "Leitura das métricas do banco"
+  "job.ops.metrics_read": "Leitura das métricas do banco",
+  "job.fin.decide_lines": "Decidir as linhas de um extrato pela regra",
+  "job.fin.categorize_lines": "Ler pela IA as linhas que sobraram de um extrato",
+  "job.fin.read_statement_pdf": "Ler um extrato em PDF",
+  "job.fin.bill_reminder": "Lembrar o cliente de uma conta",
+  "job.fin.series": "Escrever as contas das séries",
+  "job.fin.issue_client_paper": "Emitir um recibo ou uma prestação de contas",
+  "job.fin.fees_on_contract": "Escrever os honorários de um caso",
+  "job.fin.act_fee": "Escrever o honorário de um ato",
+  "job.fin.success_fee": "Escrever o êxito de um alvará",
+  "job.fin.release_received": "Registrar o dinheiro de um alvará recebido",
+  "job.fin.split_release": "Dividir um alvará entre os autores",
+  "job.fin.close_months": "Fechar os meses dos livros no dia 25",
+  "job.fin.reconcile": "Conferir à noite o estado das contas dos livros",
+  "job.fin.accountant_package": "Enviar o pacote do mês ao contador"
 }

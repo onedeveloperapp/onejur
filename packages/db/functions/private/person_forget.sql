@@ -25,7 +25,9 @@ begin
     'accounts', (select count(*) from cases.accounts a where a.case_id = any (v_cases)
                  and (a.party_id = any (v_parties) or a.party_id is null)),
     'conversations', cardinality(v_convs),
-    'messages', (select count(*) from msg.messages m where m.conversation_id = any (v_convs)));
+    'messages', (select count(*) from msg.messages m where m.conversation_id = any (v_convs)),
+    -- The account the person receives their money in (FI-066); the values of their parts stay.
+    'money_accounts', private.finance_person_erase(p_person));
 
   -- The files: the person's documents, the client's account in audio, the media of the conversations.
   with gone as (

@@ -27,11 +27,20 @@ export interface VerificationMark {
   firm: string;
   code: string;
   url: string;
+  /**
+   * False for a paper that is the firm's alone and never names the platform (the client's receipt and statement of
+   * account, parity FI-033 and FI-063): the firm still issues it, with the same code and address.
+   */
+  namesPlatform?: boolean;
 }
 
 /** The lines of the mark, as they are printed. */
 export const markLines = (mark: VerificationMark): string[] => [
-  latinOnly(`Documento emitido por ${mark.firm} pelo OneJur.`),
+  latinOnly(
+    mark.namesPlatform === false
+      ? `Documento emitido por ${latinOnly(mark.firm).trim()}.`
+      : `Documento emitido por ${mark.firm} pelo OneJur.`,
+  ),
   latinOnly(`Confira em ${mark.url}`),
   latinOnly(`Código de verificação: ${formatVerifyCode(mark.code)}`),
 ];

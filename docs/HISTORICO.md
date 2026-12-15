@@ -4060,3 +4060,52 @@ Testes: pgTAP `ops/raio_x_do_escritorio.sql` (10), a regra em `areas.test.ts` e 
   produção passou: a saúde no console com o trabalhador e o navegador batendo, a cópia pedida agora indo à fila (e a
   tela dizendo que o serviço de cópias não está no ar), a carteira inteira baixada como planilha e registrada, a vigia e
   o webhook recusando quem não tem a chave, e entrar guardando a página de onde a pessoa vinha.
+
+## F10, os livros do escritório (0123 a 0128), 2026-12-15
+
+A fase foi construída em cinco frentes ao mesmo tempo, cada uma nos seus arquivos: a base (a sessão principal) e quatro
+partes (extrato, contas, dinheiro, relatórios). A base fez primeiro o esquema `fin` inteiro, para as partes só
+acrescentarem funções e telas, e os ganchos que cada parte preencheu (`private.finance_payment_made`, `..._unmade`,
+`..._money_entry_cancelled`, `..._release_read`, `..._share_read`, `..._bill_attention`, `..._person_overdue`).
+
+- **A base** (0123; FI-001 a FI-011, FI-077, FI-078, FI-081, FI-089): as 24 tabelas de `fin` e `ref.finance_chart`
+  (o plano provisório, D21), as colunas do alvará recebido em `lawsuits.facts` e do cliente inadimplente em
+  `core.people`; os cinco níveis de leitura (`private.finance_level`, a política restritiva `books_level` em toda
+  tabela dos livros, os custos do caso a partir de "costs"), ditos por `api.my_viewer()` (`books`, `books_open`); a guarda
+  de toda escrita (`private.finance_guard`); a abertura dos livros no seu próprio passo a passo, os cadastros, os
+  lançamentos (o comprovante lido pelo OneJur, marcado "Lido do documento"), o início dos livros com os quatro números,
+  o menu "Financeiro" só a quem lê os livros e o "Adicionar" com receita, despesa e transferência a quem lança; as duas
+  decisões dos livros em `/settings/autonomia` só com os livros abertos. A linha do dinheiro: o lint recusa a cobrança
+  do OneJur nos livros e os livros num arquivo que importa a cobrança; o pgTAP recusa uma função que cite os dois esquemas
+  e uma coluna de credencial bancária. Um domínio grande pode dividir as leituras e os comandos por parte
+  (`queries.<parte>.ts`, `commands.<parte>.ts`).
+- **O extrato** (0125; FI-014 a FI-022, FI-025, FI-060, FI-062): o OFX, o CSV e a planilha lidos no navegador, o PDF lido
+  pela IA e guardado só quando fecha com os saldos; `conciliacao-v1` pura, na ordem do plano (a parte repassada, o
+  alvará esperado, a conta aberta, o lançamento à mão, a outra perna da transferência, a regra do escritório), rodada
+  por `fin.decide_lines`; o que sobra lido por `fin.categorize_lines`, uma vez por linha; desfazer e remover desfazem o que
+  a linha trouxe; `/financeiro/conciliacao` com o painel "Decidir".
+- **As contas e os lembretes** (0127; FI-010, FI-023 a FI-039, FI-A03, FI-A08): a linha digitável (`boleto`), a conta
+  aberta pelo documento, o pagamento inteiro, em parte ou com desconto, a multa e os juros pelo contrato
+  (`encargos-v1`), renegociar, cancelar e dar baixa, as séries (`serie-v1`, `fin.series`), as contas antigas por
+  `ops.import_batches`, a régua `cobranca-v1` por `fin.bill_reminder` no instante guardado, o Pix e o link do escritório;
+  "Para cobrar ou informar" só quando a régua está desligada ou terminou. A 0127 corrige a regra do link da 0123
+  (`{4,300}` passa do limite de repetição do PostgreSQL, e nenhum link podia ser salvo).
+- **O dinheiro do cliente** (0124; FI-033, FI-043 a FI-066, FI-087, FI-090, FI-091): `ref.court_payment_paths`, os termos
+  de honorários por área e tipo de caso, os honorários do caso, por ato e de êxito (`honorarios-v1`, `exito-v1`), a
+  divisão com outro advogado, os custos do caso, o alvará recebido no cartão do resultado (`api.fact_received`), a
+  divisão por `repasse-v1` em `fin.split_release` (gravada só quando soma o que chegou), o repasse em cinco dias úteis, a
+  parte retida e a de menor, o recibo e a prestação de contas como documentos do escritório por
+  `fin.issue_client_paper` (o carimbo sem o nome da plataforma), as seções "Valores do seu processo" e "Recibos" do
+  link do cliente, `/financeiro/repasses` e o cartão do dinheiro no caso.
+- **Os relatórios e as bordas** (0126, 0128; FI-012, FI-013, FI-067 a FI-076, FI-079, FI-080, FI-082, FI-088): a
+  exportação dos lançamentos, a guarda `guarda-v1` (classe `livros`), a DRE gerencial, o fluxo de caixa, as 13 semanas, o
+  orçamento, o fechamento `fechamento-do-mes-v1` no dia 25 por `fin.close_months` com o gatilho do mês fechado, as notas
+  lidas, o contador e o envio do pacote por `fin.accountant_package`, as folhas `lancamentos` e `contas` na carteira
+  inteira, "Valores em atraso" no Hoje, o cliente "Inadimplente" em Pessoas e na conversa, e o conferente noturno
+  `fin.reconcile`.
+- **O que fica:** os termos de honorários lidos do contrato do escritório (FI-042); o contrato de honorários como papel
+  do caso, que a assinatura já aciona; "Simular assinatura" do tribunal de teste; a tela dos termos por área espera o
+  canvas (FI-A01); os textos do recibo e da prestação e o plano de contas esperam a D21; o lembrete a um telefone real
+  espera o app da Meta e a D18.
+- **A ferramenta:** o `conferir` roda o lint, o prettier e os testes de unidade sobre a árvore inteira quando os arquivos
+  mudados não cabem numa linha de comando do Windows (519 arquivos nesta fase).

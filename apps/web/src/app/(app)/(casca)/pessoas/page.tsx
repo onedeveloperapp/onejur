@@ -15,6 +15,7 @@ import {
   type PeopleView,
   type PersonRow,
 } from "../../../../domains/casos/index.ts";
+import { clientOverdueWords } from "../../../../domains/financeiro/index.ts";
 import { LiveTopics } from "../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../infra/session.ts";
 import { initials } from "../../../../ui/avatar.tsx";
@@ -58,6 +59,8 @@ function share(part: number, total: number): string {
 }
 
 function standing(row: PersonRow): string | null {
+  // A client the books say owes a bill past its day is in default (FI-082), whatever their cases say; never the value.
+  if (row.overdue) return clientOverdueWords(null).chip;
   if (row.funnel_stage !== "client") return null;
   return row.open_cases > 0 ? t("people.state.active") : t("people.state.former");
 }
@@ -246,7 +249,11 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                       <td className="px-3 py-3">
                         <span className="flex flex-wrap items-center gap-2">
                           <Chip tone={STAGE_TONE[row.funnel_stage]}>{t(`people.stage.${row.funnel_stage}`)}</Chip>
-                          {state ? <span className="text-text-muted text-xs">{state}</span> : null}
+                          {state && row.overdue ? (
+                            <Chip tone="warning">{state}</Chip>
+                          ) : state ? (
+                            <span className="text-text-muted text-xs">{state}</span>
+                          ) : null}
                         </span>
                       </td>
                       <td className="text-text-secondary-dark px-5 py-3">

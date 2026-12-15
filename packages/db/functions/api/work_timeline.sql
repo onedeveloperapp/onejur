@@ -1,6 +1,7 @@
 -- What OneJur did in a period, for the Hoje (parity TR-005): the acts of the ledger that stayed, newest first, equal
 -- acts in a row as one line with how many, at most eight lines; and the month's total as the page "Trabalho do OneJur"
--- counts it (the same summary, so the two never differ). Only the core's kinds (a module's stay in the module).
+-- counts it (the same summary, so the two never differ). Only the core's kinds (a module's stay in the module), and
+-- the books' only to who reads the books (FI-080).
 create or replace function api.work_timeline(p_from timestamptz) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -11,6 +12,7 @@ as $$
              - row_number() over (partition by l.kind order by l.at desc, l.id desc) as island
     from ops.work_ledger l
     join ref.work_kinds k on k.kind = l.kind and k.counts and k.family is not null
+      and (k.family <> 'financeiro' or private.finance_reads())
     where l.org_id = (select id from firm) and l.at >= greatest(p_from, now() - interval '31 days')
       and l.undone_at is null and l.module_key is null
     order by l.at desc
@@ -28,7 +30,9 @@ as $$
                        from (select * from lines order by last_at desc limit 8) x), '[]'::jsonb),
     'acts', (select count(*)::int from acts),
     'month_total', coalesce((select sum(w.acts + w.assisted)::int from ops.work_months w
+                             join ref.work_kinds k on k.kind = w.kind
                              where w.org_id = (select id from firm)
+                               and (k.family is distinct from 'financeiro' or private.finance_reads())
                                and w.month = date_trunc('month', private.brasilia_today()::timestamp)::date), 0)
   ) end
 $$;

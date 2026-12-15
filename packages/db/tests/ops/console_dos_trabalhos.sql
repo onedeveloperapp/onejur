@@ -151,8 +151,12 @@ select is(
   (select count(*)::int from ops.jobs where kind = 'ops.retention'),
   0, 'the sweeps of a class ask for no other'
 );
+-- Each phase adds its classes (the books' livros with F10): the run asks for as many jobs as there are.
+select set_config('tests.classes', (select count(*)::text from ops.retention_policies
+                                     where eraser is not null and keep is not null), true);
 select tests.as_worker();
-select is(worker.retention(''), 11, 'the schedule''s run asks for one job per class with a term');
+select is(worker.retention(''), current_setting('tests.classes')::int,
+  'the schedule''s run asks for one job per class with a term');
 select tests.sign_out();
 
 select * from finish();

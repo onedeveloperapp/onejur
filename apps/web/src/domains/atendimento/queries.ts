@@ -88,6 +88,8 @@ export interface ThreadMessage {
   author: "client" | "person" | "onejur" | "phone";
   kind: string;
   body: string | null;
+  /** A reminder of payment in the firm's name (FI-039): its text only to who reads the books. */
+  reminder?: boolean;
   state: "received" | "queued" | "sending" | "sent" | "delivered" | "read" | "failed" | "unconfirmed";
   error_code: string | null;
   by: string | null;
@@ -135,6 +137,10 @@ export interface Thread {
     uf: string | null;
     since: string;
     cases: { id: string; number: number; stage: string; area: string | null; lawyer: string | null }[];
+    /** "Inadimplente" by the books (FI-082), once the firm opened them; never the value. */
+    overdue: boolean;
+    /** Whether the reader reads the books, for "Ver no Financeiro". */
+    books: boolean;
   } | null;
   /** What OneJur and the team did in the conversation (AT-049), the latest fifty. */
   events: ThreadEvent[];

@@ -16,6 +16,8 @@ import {
 } from "../../../../domains/casos/index.ts";
 import { Closed, Frame, INK, logoOf, PREVIEW_ROBOT, Section, Signatures } from "../../frame.tsx";
 import { Follow } from "./follow.tsx";
+import type { LinkMoney } from "../../../../domains/financeiro/index.ts";
+import { MoneySections } from "./money-sections.tsx";
 import { NoticesChoice } from "./notices-choice.tsx";
 import { SendDocument, type SendWords } from "./send-document.tsx";
 import {
@@ -354,6 +356,7 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
           />
         </Section>
       ) : null}
+      <MoneySections token={token} money={(view as { money?: LinkMoney | null }).money} accent={accent} />
       <Section title={t("client.doubts_title")}>
         <p className="text-text-primary-dark m-0 text-base">{t("client.doubts")}</p>
       </Section>

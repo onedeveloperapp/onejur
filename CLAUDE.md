@@ -4,8 +4,8 @@ OneJur is a SaaS for mass-litigation law firms in Brazil. Many firms share one d
 
 ## Where things stand
 
-- **Built:** F0 to F8 (migrations 0001 to 0120, 2026-12-10 to 2026-12-14), each walked to its "Pronto quando"; F9's code (0121, 0122, 2026-12-15): the delivery job `entregar`, the copies and the monthly restore drill, the alerts of the worker, of the copies and of the Vercel's watch, the health at the top of the console, the sign-in e-mails, the five journeys, the AI evaluation sets and the whole portfolio's export. Each part is in `docs/HISTORICO.md`.
-- **Next:** going live (`docs/operacao/ir-ao-ar.md`, the go or no-go list of `docs/PLANO.md` 8.1), which waits on the owner's accounts; then F10.
+- **Built:** F0 to F8 (migrations 0001 to 0120, 2026-12-10 to 2026-12-14), each walked to its "Pronto quando"; F9's code (0121, 0122, 2026-12-15): the delivery job `entregar`, the copies and the monthly restore drill, the alerts of the worker, of the copies and of the Vercel's watch, the health at the top of the console, the sign-in e-mails, the five journeys, the AI evaluation sets and the whole portfolio's export; F10, the firm's books (0123 to 0128, 2026-12-15), built ahead of going live while the owner's accounts wait. Each part is in `docs/HISTORICO.md`.
+- **Next:** going live (`docs/operacao/ir-ao-ar.md`, the go or no-go list of `docs/PLANO.md` 8.1), which waits on the owner's accounts; then F11.
 - **Waiting on the user:** the GitHub Actions' billing (no job runs since 2026-12-15: check locally with `npm run conferir`, migrate the free project with `npm run db:migrate:dev`); the old Vercel project `one-platform` and the Inngest app deleted, and the old vendor keys revoked at their origin (the rest of D49); a second operator, when there is one (D4). The domain and the INPI search are the project management's, outside the plan (2026-12-10).
 - **Waiting on the owner** (`docs/PLANO.md` section 14): each open decision before the phase it names. D1 to D6, D8, D10, D41, D43 and D44 were accepted on 2026-12-10.
 - **The old ONE** is offline since 2026-12-08. Never build on it, never copy its data or its secrets.

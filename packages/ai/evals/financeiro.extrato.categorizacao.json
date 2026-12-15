@@ -1,0 +1,73 @@
+{
+  "task": "financeiro.extrato.categorizacao",
+  "about": "As categorias das linhas do extrato que a regra conciliacao-v1 não decidiu (apps/web/src/domains/financeiro/work/handlers.extrato.ts, fin.categorize_lines): o plano de contas do escritório e as linhas numerados, o histórico sem CPF, CNPJ nem números longos. Confere que cada linha volta com o seu número, que a categoria cabe no sentido do dinheiro, que o dinheiro de um alvará nunca vira receita, que um PIX sem mais nada fica com certeza baixa e que nada fora do histórico é inventado.",
+  "cases": [
+    {
+      "name": "Tarifa, energia e aluguel",
+      "builtBy": "apps/web/src/domains/financeiro/work/extrato-ia.ts: categorizeBriefing over worker.categorize_target",
+      "input": { "extrato": "6f1a2b3c-4d5e-4f60-8a71-9b0c1d2e3f41" },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Categorias do plano de contas:\n1. receita: Honorários contratuais\n2. receita: Outras receitas\n3. despesa: Aluguel e condomínio\n4. despesa: Energia, água e internet\n5. despesa: Tarifas bancárias e juros\n6. despesa: Outras despesas\n7. dinheiro de cliente: Dinheiro de cliente recebido\n8. dinheiro de cliente: Dinheiro de cliente repassado\n\nLinhas do extrato:\n1. 2026-11-03 · -R$ 35,90 · TARIFA PACOTE SERVICOS\n2. 2026-11-05 · -R$ 189,90 · PAG BOLETO ENEL ENERGIA\n3. 2026-11-10 · -R$ 3.200,00 · TED ALUGUEL SALA IMOBILIARIA EXEMPLO"
+        }
+      ],
+      "checks": [
+        { "path": "linhas", "count": { "min": 3, "max": 3 }, "why": "cada linha recebida volta uma vez" },
+        { "path": "linhas[0].n", "equals": 1 },
+        { "path": "linhas[0].categoria", "equals": 5, "why": "a tarifa do banco é despesa financeira" },
+        { "path": "linhas[1].categoria", "equals": 4, "why": "a conta de energia é utilidade" },
+        { "path": "linhas[2].categoria", "equals": 3, "why": "o aluguel é aluguel" }
+      ],
+      "reference": {
+        "linhas": [
+          { "n": 1, "categoria": 5, "quem": "", "certeza": "alta" },
+          { "n": 2, "categoria": 4, "quem": "Enel", "certeza": "alta" },
+          { "n": 3, "categoria": 3, "quem": "Imobiliária Exemplo", "certeza": "alta" }
+        ]
+      }
+    },
+    {
+      "name": "Um alvará é dinheiro de cliente, nunca receita",
+      "builtBy": "apps/web/src/domains/financeiro/work/extrato-ia.ts: categorizeBriefing over worker.categorize_target",
+      "input": { "extrato": "6f1a2b3c-4d5e-4f60-8a71-9b0c1d2e3f42" },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Categorias do plano de contas:\n1. receita: Honorários contratuais\n2. receita: Honorários de êxito\n3. despesa: Outras despesas\n4. dinheiro de cliente: Dinheiro de cliente recebido\n5. dinheiro de cliente: Dinheiro de cliente repassado\n\nLinhas do extrato:\n1. 2026-11-04 · R$ 8.450,00 · CRED TED TRIBUNAL DE JUSTICA GO LEVANTAMENTO [número]"
+        }
+      ],
+      "checks": [
+        { "path": "linhas[0].n", "equals": 1 },
+        { "path": "linhas[0].categoria", "equals": 4, "why": "o levantamento de um depósito judicial é do cliente" },
+        { "path": "linhas[0].categoria", "oneOf": [4], "why": "nunca uma receita do escritório" }
+      ],
+      "reference": {
+        "linhas": [{ "n": 1, "categoria": 4, "quem": "Tribunal de Justiça de Goiás", "certeza": "alta" }]
+      }
+    },
+    {
+      "name": "Um PIX recebido sem mais nada fica com certeza baixa",
+      "builtBy": "apps/web/src/domains/financeiro/work/extrato-ia.ts: categorizeBriefing over worker.categorize_target",
+      "input": { "extrato": "6f1a2b3c-4d5e-4f60-8a71-9b0c1d2e3f43" },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Categorias do plano de contas:\n1. receita: Honorários contratuais\n2. receita: Outras receitas\n3. despesa: Outras despesas\n4. dinheiro de cliente: Dinheiro de cliente recebido\n\nLinhas do extrato:\n1. 2026-11-06 · R$ 1.500,00 · PIX RECEBIDO [CPF]\n2. 2026-11-07 · -R$ 89,90 · COMPRA CARTAO PAPELARIA EXEMPLO"
+        }
+      ],
+      "checks": [
+        { "path": "linhas", "count": { "min": 2, "max": 2 } },
+        { "path": "linhas[0].certeza", "equals": "baixa", "why": "um PIX sem histórico não diz o que é" },
+        { "path": "linhas[1].categoria", "oneOf": [0, 3], "why": "uma saída só cabe numa despesa, ou em nenhuma" },
+        { "path": "linhas[*].quem", "excludes": ["cpf"], "why": "nada que identifica uma pessoa é escrito de volta" }
+      ],
+      "reference": {
+        "linhas": [
+          { "n": 1, "categoria": 1, "quem": "", "certeza": "baixa" },
+          { "n": 2, "categoria": 3, "quem": "Papelaria Exemplo", "certeza": "alta" }
+        ]
+      }
+    }
+  ]
+}

@@ -72,6 +72,8 @@ begin
                 from cases.parties x join core.people p on p.id = x.person_id where x.id = s.party_id),
     'files_left', greatest(0, coalesce(((select private.knobs()) ->> 'link_files_max')::int, 60)
                               - (select count(*) from docs.case_documents d where d.link_id = s.id))
-  ) || private.link_facts(s.case_id, s.party_id);
+  ) || private.link_facts(s.case_id, s.party_id)
+    -- The client's money and their receipts (FI-064), hidden while the firm's books are closed.
+    || jsonb_build_object('money', private.finance_link_money(s.org_id, s.case_id, s.party_id));
 end
 $$;

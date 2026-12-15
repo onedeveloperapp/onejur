@@ -3,7 +3,7 @@
 -- platform's default, what the firm chose (with who and when), how it is taken now (a decision the operator holds, or
 -- whose task the operator keeps in approval, is a person's: held says so, never the operator's reason), the share a
 -- person checks, whether it is a lawyer's own act, and whether the reader may change it (who decides for the
--- firm: private.decides).
+-- firm: private.decides). The books' decisions show only once the firm opened its books (FI-081).
 drop function if exists api.firm_autonomy();
 create or replace function api.firm_autonomy()
 returns table (
@@ -40,5 +40,7 @@ as $$
     and (d.module_key is null or exists (
       select 1 from core.firm_modules fm where fm.org_id = (select private.firm()) and fm.module_key = d.module_key
     ))
+    -- The books' two decisions (FI-081) show only once the firm opened its books, as a module's only to who has it.
+    and (d.stage <> 'financeiro' or private.finance_opened_on((select private.firm())) is not null)
   order by d.module_key nulls first, d.position
 $$;

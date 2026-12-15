@@ -180,6 +180,33 @@ describe("Resend", () => {
     });
   });
 
+  it("posts a message's files as its reference asks: the name, the bytes in base64 and the type", async () => {
+    const server = resendWith(resendServer());
+    const sheet = Buffer.from("PK planilha").toString("base64");
+    const server2 = resendServer();
+    const sent = await resendWith(server2).send({
+      ...MESSAGE,
+      attachments: [
+        { filename: "Pacote do contador 2026-11.xlsx", content: sheet, contentType: "application/vnd.ms-excel" },
+      ],
+    });
+    assert.equal(sent.kind, "sent");
+    assert.deepEqual(server2.requests[0]?.body.attachments, [
+      { filename: "Pacote do contador 2026-11.xlsx", content: sheet, content_type: "application/vnd.ms-excel" },
+    ]);
+    // A file with no name, bytes that are not base64, a name with a path or more than the message holds never leave.
+    for (const attachments of [
+      [{ filename: "", content: sheet }],
+      [{ filename: "a.xlsx", content: "não é base64" }],
+      [{ filename: "../a.xlsx", content: sheet }],
+      [{ filename: "a.xlsx", content: Buffer.alloc(11 * 1024 * 1024).toString("base64") }],
+      Array.from({ length: 6 }, (_, n) => ({ filename: `${n}.xlsx`, content: sheet })),
+    ]) {
+      const outcome = await server.send({ ...MESSAGE, attachments });
+      assert.equal(outcome.kind, "refused");
+    }
+  });
+
   it("tells what may be sent again from what would be refused again, by the name of the error", async () => {
     const cases: [Answer, string, string][] = [
       [

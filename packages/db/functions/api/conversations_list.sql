@@ -72,7 +72,10 @@ as $$
          or (q.digits is not null and char_length(q.digits) >= 4 and r.wa_id like '%' || q.digits || '%')
          or (char_length(q.words) >= 3 and exists (
                select 1 from msg.messages m where m.conversation_id = r.id
-                 and m.body ilike '%' || replace(replace(q.words, '%', ''), '_', '') || '%')))
+                 and m.body ilike '%' || replace(replace(q.words, '%', ''), '_', '') || '%'
+                 -- A reminder of payment is found by its words only by who reads the books (FI-039).
+                 and (m.notice_id is null or private.finance_reads() or not exists (
+                   select 1 from ops.outbound_notices n where n.id = m.notice_id and n.kind = 'fin.bill_reminder')))))
   order by case when p_order = 'espera' then r.waiting end asc nulls last,
            r.last_message_at desc nulls last, r.created_at desc
   limit 50 offset (greatest(coalesce(p_page, 1), 1) - 1) * 50

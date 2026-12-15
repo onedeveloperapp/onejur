@@ -111,6 +111,74 @@
         "paths": ["packages/ai/src/types.ts"],
         "notes": "Com a resposta, o nome gemini sai da lista de provedores ou ganha o seu provedor e o seu teste de contrato."
       }
+    },
+    {
+      "id": "livros-plano-de-contas-provisorio",
+      "what": "O plano de contas da plataforma (27 linhas em ref.finance_chart) é uma proposta, e a configuração dos livros diz que é provisório até a revisão de um contador.",
+      "owner": "dono",
+      "decision": "D21",
+      "ends_when": "Um contador revê as 27 linhas antes de o primeiro escritório real abrir os livros; a revisão entra por uma migração.",
+      "review_on": "2027-02-01",
+      "leaves_with": {
+        "paths": ["apps/web/src/domains/financeiro/messages.pt-BR.json"],
+        "notes": "Sai a frase \"O plano é uma proposta da plataforma até a revisão de um contador\" (settings.chart_hint)."
+      }
+    },
+    {
+      "id": "livros-textos-do-recibo-e-da-prestacao",
+      "what": "Os textos do recibo e da prestação de contas ao cliente são os do ONE antigo, sem a revisão do curador.",
+      "owner": "dono",
+      "decision": "D21",
+      "ends_when": "O curador (D23) revê os dois textos antes de o primeiro escritório real abrir os livros.",
+      "review_on": "2027-02-01",
+      "leaves_with": {
+        "paths": ["apps/web/src/domains/financeiro/work/dinheiro-papers.ts"],
+        "notes": "Os textos revistos substituem os de agora."
+      }
+    },
+    {
+      "id": "livros-termos-por-area-sem-canvas",
+      "what": "Os termos de honorários por área e tipo de caso têm uma tela simples, à espera do canvas dos termos e dos centros por área (FI-A01, FI-A02).",
+      "owner": "dono",
+      "ends_when": "O dono aprova o canvas dos termos e dos centros de custo por área; a tela é refeita por ele.",
+      "review_on": "2027-02-15",
+      "leaves_with": {
+        "paths": ["apps/web/src/app/(app)/(casca)/financeiro/configuracao/dinheiro-card.tsx"],
+        "notes": "O cartão dos termos é trocado pelo do canvas."
+      }
+    },
+    {
+      "id": "livros-contrato-de-honorarios-do-caso",
+      "what": "O caso ainda não tem o papel do contrato de honorários (F3 só emite a procuração): os honorários não nascem da assinatura, e o êxito de todo alvará fica retido como parte em discussão até uma pessoa decidir.",
+      "owner": "sessao",
+      "ends_when": "Os papéis do caso ganham o contrato de honorários assinado pelo cliente; worker.signature_signed já enfileira fin.fees_on_contract para ele.",
+      "review_on": "2027-02-01",
+      "leaves_with": {
+        "paths": ["packages/db/functions/worker/signature_signed.sql"],
+        "notes": "Nada sai: o papel novo passa a acionar o que já está escrito."
+      }
+    },
+    {
+      "id": "livros-pacote-do-contador-simulado",
+      "what": "O envio do pacote ao contador passa pelo dublê do e-mail e diz que foi simulado.",
+      "owner": "usuario",
+      "ends_when": "Há o remetente do domínio do OneJur no Resend e a chave no ambiente (o domínio é da gestão do projeto).",
+      "review_on": "2027-02-01",
+      "leaves_with": {
+        "paths": ["apps/web/src/domains/financeiro/work/handlers.relatorios.ts"],
+        "notes": "Nenhum código sai: com a chave, o envio é o de verdade."
+      }
+    },
+    {
+      "id": "livros-lembrete-so-pelo-simulador",
+      "what": "O lembrete de cobrança só chega a um telefone real pela API oficial, com o modelo aprovado no app do OneJur na Meta; até lá vai pelo simulador, e fora das 24 horas um número da Meta pula o passo sem modelo.",
+      "owner": "dono",
+      "ends_when": "O app do OneJur na Meta existe e o modelo do lembrete foi aprovado (FI-A07), depois de a D18 dizer quais contas são lembradas por padrão.",
+      "review_on": "2027-02-01",
+      "leaves_with": {
+        "paths": ["apps/web/src/domains/financeiro/work/contas-lembrete.ts"],
+        "notes": "Nada sai: o passo passa a ir pelo modelo aprovado."
+      }
     }
   ]
 }

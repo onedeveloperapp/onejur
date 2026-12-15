@@ -122,6 +122,342 @@ const none = (name: string, ...args: unknown[]): Call => ({
 
 /** Every function of every door, with how it is called; a refusal still counts its transaction. */
 const CALLS: Record<string, Call> = {
+  // The books' part "contas" (F10): the bills, their payments and reminders, the series and the old bills brought.
+  "financeiro.readBills": {
+    kind: "loader",
+    run: (d, who) =>
+      settle(
+        fn(d, "financeiro.readBills")(who, { view: "pagar", query: null, order: "vencimento", page: 1, size: 100 }),
+      ),
+  },
+  "financeiro.readBill": { kind: "loader", run: (d, who) => settle(fn(d, "financeiro.readBill")(who, randomUUID())) },
+  "financeiro.readPaymentInfo": { kind: "loader", run: (d, who) => settle(fn(d, "financeiro.readPaymentInfo")(who)) },
+  "financeiro.saveBill": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "financeiro.saveBill",
+        )({ id: null, fields: { direction: "pay", counterparty: "Viagens", cents: 100, due_on: "2099-01-10" } }),
+      ),
+  },
+  "financeiro.payBill": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "financeiro.payBill",
+        )({ bill: randomUUID(), account_id: randomUUID(), paid_on: "2099-01-10", cents: 100, way: "whole" }),
+      ),
+  },
+  "financeiro.splitPayment": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.splitPayment")({ payment: randomUUID(), fine: 1, interest: 1 })),
+  },
+  "financeiro.renegotiateBill": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "financeiro.renegotiateBill",
+        )({
+          bill: randomUUID(),
+          parts: [
+            { cents: 50, due_on: "2099-02-10" },
+            { cents: 50, due_on: "2099-03-10" },
+          ],
+          reason: "Viagens renegocia",
+        }),
+      ),
+  },
+  "financeiro.closeBill": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.closeBill")({ bill: randomUUID(), how: "cancel", reason: "Viagens cancela" })),
+  },
+  "financeiro.setBillReminder": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.setBillReminder")({ bill: randomUUID(), remind: true })),
+  },
+  "financeiro.savePaymentInfo": {
+    kind: "action",
+    run: (d) =>
+      settle(fn(d, "financeiro.savePaymentInfo")({ pix_kind: null, pix_key: null, beneficiary: null, link: null })),
+  },
+  "financeiro.setReminders": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.setReminders")({ on: false })),
+  },
+  "financeiro.stopSeries": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.stopSeries")({ series: randomUUID(), reason: "Viagens para" })),
+  },
+  "financeiro.importBills": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "financeiro.importBills",
+        )({ batch: null, file: "viagens.csv", lines: [{ line: 1, problem: "no_value" }] }),
+      ),
+  },
+  "financeiro.undoBillsImport": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.undoBillsImport")({ batch: randomUUID(), reason: "Viagens desfaz" })),
+  },
+  "financeiro.requestBooksReading": {
+    kind: "action",
+    run: (d) =>
+      settle(fn(d, "financeiro.requestBooksReading")({ fileId: randomUUID(), direction: "pay", target: "bill" })),
+  },
+  "financeiro.pixKeyWords": none("financeiro.pixKeyWords", "cpf", "12345678909"),
+  "financeiro.isPixKind": none("financeiro.isPixKind", "cpf"),
+  "financeiro.billMoney": none("financeiro.billMoney", 100),
+  "financeiro.billDay": none("financeiro.billDay", "2099-01-10"),
+  "financeiro.billStanding": none(
+    "financeiro.billStanding",
+    { direction: "pay", status: "open", due_on: "2099-01-10", paid_on: null },
+    "2099-01-01",
+  ),
+  "financeiro.reminderLineWords": none(
+    "financeiro.reminderLineWords",
+    { direction: "receive", status: "open", due_on: "2099-01-10", rest: 100, off_reason: null },
+    [],
+    "2099-01-01",
+    true,
+    true,
+  ),
+  "financeiro.stepsWords": none(
+    "financeiro.stepsWords",
+    { direction: "receive", status: "open", due_on: "2099-01-10", rest: 100, off: false },
+    [],
+    "2099-01-01",
+    true,
+    true,
+  ),
+  "financeiro.skipWords": none("financeiro.skipWords", "no_phone"),
+  "financeiro.receiptWords": none("financeiro.receiptWords", "issued"),
+  "financeiro.reminderHiddenWords": none("financeiro.reminderHiddenWords"),
+  "financeiro.booksDocumentWords": none("financeiro.booksDocumentWords"),
+  "financeiro.newBillWords": none("financeiro.newBillWords"),
+  "financeiro.payWords": none("financeiro.payWords"),
+  "financeiro.splitWords": none("financeiro.splitWords"),
+  "financeiro.renegotiateWords": none("financeiro.renegotiateWords"),
+  "financeiro.reminderWords": none("financeiro.reminderWords"),
+  "financeiro.importBillsWords": none("financeiro.importBillsWords"),
+  "financeiro.paymentInfoWords": none("financeiro.paymentInfoWords"),
+  "financeiro.remindersSwitchWords": none("financeiro.remindersSwitchWords"),
+  // The books' part "dinheiro" (F10): a case's fees and costs and the clients' money.
+  "financeiro.saveFeeTerms": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "financeiro.saveFeeTerms",
+      )({ area_id: null, case_type: null, module_key: null, fees: { success_percent: "30" } })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done.ok).toBe(true);
+    },
+  },
+  "financeiro.archiveFeeTerms": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "financeiro.archiveFeeTerms")({ terms: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "financeiro.saveCaseFees": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "financeiro.saveCaseFees")({ case: randomUUID(), fromTerms: true })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "financeiro.saveFeeSplit": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "financeiro.saveFeeSplit",
+      )({
+        case: randomUUID(),
+        name: "Colega Viagens",
+        document: "52998224725",
+        bar_registration: "GO 12345",
+        percent: "10",
+      })) as { ok: boolean; code?: string };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "financeiro.endFeeSplit": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "financeiro.endFeeSplit")({ split: randomUUID(), reason: "Viagens encerra" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "financeiro.saveCaseCost": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "financeiro.saveCaseCost",
+      )({
+        case: randomUUID(),
+        description: "Custas",
+        cents: 1000,
+        spent_on: "2026-12-01",
+        paid_by: "firm",
+        owed_by: "client",
+      })) as { ok: boolean; code?: string };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "financeiro.absorbCaseCost": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "financeiro.absorbCaseCost")({ cost: randomUUID(), reason: "Viagens absorve" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "financeiro.setMoneyPath": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "financeiro.setMoneyPath")({ path: "firm" })) as { ok: boolean; code?: string };
+      expect(done.ok).toBe(true);
+    },
+  },
+  "financeiro.setCaseMoneyPath": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "financeiro.setCaseMoneyPath")({ case: randomUUID(), path: null })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "financeiro.registerAlvara": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "financeiro.registerAlvara",
+      )({ lawsuit: randomUUID(), fact: null, on: "2026-12-01", cents: 1000 })) as { ok: boolean; code?: string };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "financeiro.recordSharePaid": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "financeiro.recordSharePaid")({ share: randomUUID(), paidOn: "2026-12-01" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "financeiro.decideHeldShare": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "financeiro.decideHeldShare")({ share: randomUUID(), decision: "paid_whole" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "financeiro.recordMinorOrder": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "financeiro.recordMinorOrder")({ share: randomUUID(), order: "released" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "financeiro.issueClientPaper": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "financeiro.issueClientPaper")({ paper: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "financeiro.giveLinkAccount": {
+    kind: "loader",
+    run: async (d) => {
+      const done = (await fn(d, "financeiro.giveLinkAccount")(TOKEN, { kind: "pix", pix_key: "12345678909" })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "link_closed" });
+    },
+  },
+  "financeiro.confirmLinkShare": {
+    kind: "loader",
+    run: async (d) => {
+      const done = (await fn(d, "financeiro.confirmLinkShare")(TOKEN, { share: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(done).toMatchObject({ ok: false, code: "link_closed" });
+    },
+  },
+  "financeiro.readLinkPaperFile": {
+    kind: "loader",
+    run: async (d) => {
+      expect(await fn(d, "financeiro.readLinkPaperFile")(TOKEN, randomUUID())).toBeNull();
+    },
+  },
+  "financeiro.readShares": {
+    kind: "loader",
+    run: (d, who) => fn(d, "financeiro.readShares")(who, { view: "devidas", page: 1, size: 25 }),
+  },
+  "financeiro.readCaseMoney": { kind: "loader", run: (d, who) => fn(d, "financeiro.readCaseMoney")(who, randomUUID()) },
+  "financeiro.readMoneySettings": { kind: "loader", run: (d, who) => fn(d, "financeiro.readMoneySettings")(who) },
+  "financeiro.readTestStatement": {
+    kind: "loader",
+    run: async (d) => {
+      expect(await fn(d, "financeiro.readTestStatement")(TOKEN)).toBeNull();
+    },
+  },
+  "financeiro.testStatementOfx": none(
+    "financeiro.testStatementOfx",
+    { firm: "Viagens", releases: [], transfers: [], bills: [] },
+    "2026-12-15",
+  ),
+  "financeiro.billWhat": none("financeiro.billWhat", {
+    source: "fees",
+    origin_key: "fees:x:entrada",
+    description: null,
+  }),
+  "financeiro.centsField": none("financeiro.centsField", new FormData(), "cents"),
+  "financeiro.dayOfText": none("financeiro.dayOfText", "15/12/2026"),
+  "financeiro.feesOfForm": none("financeiro.feesOfForm", new FormData()),
+  "financeiro.formText": none("financeiro.formText", new FormData(), "nome"),
+  "financeiro.outcomeOf": none("financeiro.outcomeOf", { ok: false, code: "percent" }),
+  "financeiro.percentField": none("financeiro.percentField", new FormData(), "success_percent"),
   "plataforma.readMarks": { kind: "loader", run: (d, who) => fn(d, "plataforma.readMarks")(who, randomUUID()) },
   "plataforma.readFrame": { kind: "loader", run: (d, who) => fn(d, "plataforma.readFrame")(who) },
   "plataforma.readWaiting": { kind: "loader", run: (d, who) => fn(d, "plataforma.readWaiting")(who) },
@@ -2622,6 +2958,257 @@ const CALLS: Record<string, Call> = {
   "trabalho.isPortfolioSheet": none("trabalho.isPortfolioSheet", "clientes"),
   "trabalho.portfolioRefusalOf": none("trabalho.portfolioRefusalOf", "daily_limit"),
   "trabalho.portfolioWords": none("trabalho.portfolioWords"),
+  // The books' base (F10; FI-001 to FI-011, FI-077): each read one transaction, each command one.
+  "financeiro.readBooksHome": { kind: "loader", run: (d, who) => settle(fn(d, "financeiro.readBooksHome")(who)) },
+  "financeiro.readBooksSettings": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "financeiro.readBooksSettings")(who)),
+  },
+  "financeiro.readBooksRegisters": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "financeiro.readBooksRegisters")(who)),
+  },
+  "financeiro.readEntries": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "financeiro.readEntries")(who, { view: "todos", query: null, page: 1, size: 100 })),
+  },
+  "financeiro.openBooks": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.openBooks")({ firstDay: "2099-01-01" })),
+  },
+  "financeiro.setBooksAccess": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.setBooksAccess")({ user: randomUUID(), level: "view" })),
+  },
+  "financeiro.saveCategory": {
+    kind: "action",
+    run: (d) =>
+      settle(fn(d, "financeiro.saveCategory")({ id: null, kind: "expense", name: "Cursos", dre: null, dfc: null })),
+  },
+  "financeiro.saveCostCenter": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.saveCostCenter")({ id: null, name: "Geral" })),
+  },
+  "financeiro.saveAccount": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.saveAccount")({ id: null, fields: { kind: "cash", name: "Caixa" } })),
+  },
+  "financeiro.archiveRegister": {
+    kind: "action",
+    run: (d) =>
+      settle(fn(d, "financeiro.archiveRegister")({ what: "category", id: randomUUID(), reason: "Não usamos" })),
+  },
+  "financeiro.saveEntry": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "financeiro.saveEntry",
+        )({
+          kind: "income",
+          account_id: randomUUID(),
+          cents: 100,
+          occurred_on: "2099-01-01",
+        }),
+      ),
+  },
+  "financeiro.cancelEntry": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.cancelEntry")({ id: randomUUID(), reason: "Foi engano" })),
+  },
+  "financeiro.setMoneyApart": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.setMoneyApart")({ id: randomUUID(), apart: true })),
+  },
+  // The books' reports, the closing, the accountant and the edges (F10; FI-012, FI-067 to FI-075, FI-079, FI-082):
+  // each read one transaction, each command one; the file of the entries one command the route writes from.
+  "financeiro.readReportsPage": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "financeiro.readReportsPage")(who, "2099-01-01")),
+  },
+  "financeiro.readMonthPackage": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "financeiro.readMonthPackage")(who, "2099-01-01")),
+  },
+  "financeiro.readAccountant": { kind: "loader", run: (d, who) => settle(fn(d, "financeiro.readAccountant")(who)) },
+  "financeiro.readOverdueValues": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "financeiro.readOverdueValues")(who)),
+  },
+  "financeiro.closeMonth": { kind: "action", run: (d) => settle(fn(d, "financeiro.closeMonth")({ month: "2099-01" })) },
+  "financeiro.reopenMonth": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.reopenMonth")({ month: "2099-01", reason: "Faltou uma nota" })),
+  },
+  "financeiro.saveBudget": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.saveBudget")({ month: "2099-01", months: 1, rows: [] })),
+  },
+  "financeiro.recordInvoice": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(d, "financeiro.recordInvoice")({ entry: randomUUID(), number: "123", issuedOn: "2099-01-02", cents: null }),
+      ),
+  },
+  "financeiro.readInvoice": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.readInvoice")({ entry: randomUUID(), file: randomUUID() })),
+  },
+  "financeiro.saveAccountant": {
+    kind: "action",
+    run: (d) =>
+      settle(fn(d, "financeiro.saveAccountant")({ name: "Contadora Teste", email: "contadora@exemplo.test" })),
+  },
+  "financeiro.removeAccountant": { kind: "action", run: (d) => settle(fn(d, "financeiro.removeAccountant")({})) },
+  "financeiro.sendPackage": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.sendPackage")({ month: "2099-01" })),
+  },
+  "financeiro.exportEntries": {
+    kind: "action",
+    run: (d, who) => settle(fn(d, "financeiro.exportEntries")(who, { view: "todos", query: null, format: "xlsx" })),
+  },
+  "financeiro.brDay": none("financeiro.brDay", "2099-01-02"),
+  "financeiro.budgetStanding": none("financeiro.budgetStanding", {
+    categoryId: "c",
+    category: "Aluguel",
+    kind: "expense",
+    planned: 100,
+    actual: 120,
+  }),
+  "financeiro.changeOf": none("financeiro.changeOf", 120, 100),
+  "financeiro.entriesSheet": none("financeiro.entriesSheet", [], {
+    title: "Lançamentos",
+    managerial: "",
+    countLine: "",
+    columns: {},
+    kinds: {},
+    byOne: "",
+    byPerson: "",
+    inForce: "",
+    cancelled: "",
+  }),
+  "financeiro.entriesTable": none("financeiro.entriesTable", [], {
+    title: "Lançamentos",
+    managerial: "",
+    countLine: "",
+    columns: {},
+    kinds: {},
+    byOne: "",
+    byPerson: "",
+    inForce: "",
+    cancelled: "",
+  }),
+  "financeiro.flowOwn": none("financeiro.flowOwn", { dfc: [] }),
+  "financeiro.flowTotal": none("financeiro.flowTotal", { dfc: [] }, "operacional"),
+  "financeiro.lineTotal": none("financeiro.lineTotal", { dre: [] }, "receita"),
+  "financeiro.monthOfAddress": none("financeiro.monthOfAddress", "2099-01", "2099-03-01", null),
+  "financeiro.monthStep": none("financeiro.monthStep", "2099-01-01", -1),
+  "financeiro.result": none("financeiro.result", { dre: [], losses: 0 }),
+  "financeiro.clientOverdueWords": none("financeiro.clientOverdueWords", "02/01/2099"),
+  "financeiro.exportIslandWords": none("financeiro.exportIslandWords"),
+  "financeiro.exportWords": none("financeiro.exportWords"),
+  "financeiro.monthSaid": none("financeiro.monthSaid", "2099-01-01"),
+  "financeiro.packageWords": none("financeiro.packageWords"),
+  "financeiro.isGreen": none("financeiro.isGreen", { lines: 0, accounts: 0, apart: 0 }),
+  "financeiro.personMayClose": none("financeiro.personMayClose", {
+    month: "2099-01-01",
+    today: "2099-02-03",
+    openedOn: "2099-01-01",
+    closed: false,
+    check: { lines: 0, accounts: 0, apart: 0 },
+  }),
+  // The statement and its conciliation (F10; FI-014 to FI-022): each read one transaction, each command one.
+  "financeiro.readConciliation": {
+    kind: "loader",
+    run: (d, who) =>
+      settle(fn(d, "financeiro.readConciliation")(who, { view: "esperam", account: null, page: 1, size: 50 })),
+  },
+  "financeiro.readLineCandidates": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "financeiro.readLineCandidates")(who, randomUUID())),
+  },
+  "financeiro.beginStatement": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "financeiro.beginStatement",
+        )({
+          account: randomUUID(),
+          fileName: "extrato.ofx",
+          sha256: "0".repeat(64),
+          format: "ofx",
+        }),
+      ),
+  },
+  "financeiro.addStatementLines": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "financeiro.addStatementLines",
+        )({
+          statement: randomUUID(),
+          lines: [
+            {
+              posted_on: "2099-01-01",
+              cents: -100,
+              memo: "TARIFA",
+              bank_id: null,
+              base: "2099-01-01|-100|tarifa",
+              key: "2099-01-01|-100|tarifa|#1",
+            },
+          ],
+        }),
+      ),
+  },
+  "financeiro.finishStatement": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.finishStatement")({ statement: randomUUID() })),
+  },
+  "financeiro.removeStatement": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.removeStatement")({ statement: randomUUID(), reason: "Foi engano" })),
+  },
+  "financeiro.decideLine": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.decideLine")({ line: randomUUID(), as: "nothing" })),
+  },
+  "financeiro.undoLine": {
+    kind: "action",
+    run: (d) => settle(fn(d, "financeiro.undoLine")({ line: randomUUID() })),
+  },
+  "financeiro.ruleWords": none("financeiro.ruleWords", "conciliacao-v1:bill"),
+  "financeiro.lineState": none("financeiro.lineState", {
+    state: "pending",
+    working: false,
+    repeated: true,
+    undone: false,
+    decided_by_one: false,
+  }),
+  "financeiro.statementState": none("financeiro.statementState", {
+    status: "done",
+    pdf_state: null,
+    lines_working: 0,
+    lines_waiting: 1,
+    lines_by_one: 2,
+    balance_gap_cents: "0",
+  }),
+  "financeiro.centsOf": none("financeiro.centsOf", "1.234,56"),
+  "financeiro.money": none("financeiro.money", 123456),
+  "financeiro.readsBooks": none("financeiro.readsBooks", "view"),
+  "financeiro.operatesBooks": none("financeiro.operatesBooks", "operate"),
+  "financeiro.configuresBooks": none("financeiro.configuresBooks", "configure"),
+  "financeiro.financeiroWords": none("financeiro.financeiroWords", "home.title"),
+  "financeiro.financeiroHas": none("financeiro.financeiroHas", "home.title"),
+  "financeiro.financeiroRefusal": none("financeiro.financeiroRefusal", "not_allowed"),
+  "financeiro.financeiroRefusals": none("financeiro.financeiroRefusals"),
+  "financeiro.financeiroTemplate": none("financeiro.financeiroTemplate", "home.hint"),
   "biblioteca.bibliotecaWords": none("biblioteca.bibliotecaWords", "library.title"),
   "biblioteca.bibliotecaHas": none("biblioteca.bibliotecaHas", "kind.lei"),
   "biblioteca.bibliotecaRefusal": none("biblioteca.bibliotecaRefusal", "source_exists"),

@@ -21,6 +21,10 @@ test("the mark says who issued it through OneJur, where to check it and its code
   assert.ok(STAMP_BAND >= 48);
 });
 
+test("a paper of the firm alone never names the platform in its mark", () => {
+  assert.equal(markLines({ ...MARK, namesPlatform: false })[0], "Documento emitido por Escritório Exemplo.");
+});
+
 test("every page gets the QR code, and the same input gives the same bytes", async () => {
   const blank = await blankPaper();
   const blocks = Array.from({ length: 90 }, () => ({

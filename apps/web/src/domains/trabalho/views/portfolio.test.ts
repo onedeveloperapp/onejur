@@ -22,7 +22,16 @@ const words = portfolioWords();
 
 describe("what the database answers", () => {
   it("reads a beginning, a refusal with its limit and anything else as a failure", () => {
-    const counts = { clientes: 2, casos: 3, processos: 1, prazos: 0, audiencias: 1, documentos: 4 };
+    const counts = {
+      clientes: 2,
+      casos: 3,
+      processos: 1,
+      prazos: 0,
+      audiencias: 1,
+      documentos: 4,
+      lancamentos: 5,
+      contas: 2,
+    };
     expect(portfolioBegunOf({ ok: true, export: 42, counts, left: 2 })).toEqual({
       ok: true,
       export: "42",
@@ -169,6 +178,36 @@ const ROWS: Record<PortfolioSheet, Record<string, unknown>> = {
     pages: 1,
     sent_at: "2026-12-10 09:20",
   },
+  lancamentos: {
+    occurred_on: "2099-03-10",
+    competence_on: "2099-03-01",
+    account: "Caixa",
+    entry_kind: "income",
+    category: "Honorários contratuais",
+    center: "Consumidor",
+    cents: 150000,
+    counterparty: "Maria da Silva Teste",
+    description: null,
+    case: 1,
+    by_one: true,
+    cancelled_at: null,
+    cancelled_reason: null,
+  },
+  contas: {
+    direction: "receive",
+    bill_status: "written_off",
+    counterparty: "Maria da Silva Teste",
+    description: "Parcela 1 de 3",
+    category: "Honorários contratuais",
+    case: 1,
+    cents: 50000,
+    paid_cents: 0,
+    due_on: "2099-03-10",
+    competence_on: "2099-03-01",
+    paid_on: null,
+    closed_reason: "Acordo desfeito",
+    by_one: false,
+  },
 };
 
 describe("the lines", () => {
@@ -217,6 +256,17 @@ describe("the lines", () => {
       "Aceito",
       "Cliente",
     ]);
+    // The books (FI-076): the kind and where a bill stands in words, the values in reais.
+    expect(portfolioLine("lancamentos", ROWS.lancamentos, words).slice(0, 7)).toEqual([
+      "2099-03-10",
+      "2099-03-01",
+      "Caixa",
+      "Receita",
+      "Honorários contratuais",
+      "Consumidor",
+      1500,
+    ]);
+    expect(portfolioLine("contas", ROWS.contas, words).slice(0, 2)).toEqual(["Receber", "Dada em baixa"]);
     // A value the catalog does not know yet stays as the database wrote it.
     expect(portfolioLine("casos", { ...ROWS.casos, stage: "new_stage" }, words)[4]).toBe("new_stage");
   });
@@ -242,6 +292,8 @@ describe("the workbook", () => {
       "Prazos",
       "Audiências",
       "Documentos",
+      "Lançamentos",
+      "Contas",
     ]);
     const about = sheets[0]!;
     expect(about.plain).toBe(true);
@@ -258,7 +310,7 @@ describe("the workbook", () => {
     expect([...files["xl/workbook.xml"]!.matchAll(/<sheet name="([^"]+)"/gu)].map((m) => m[1])).toEqual(
       sheets.map((sheet) => sheet.sheet),
     );
-    expect(Object.keys(files).filter((name) => name.startsWith("xl/worksheets/"))).toHaveLength(7);
+    expect(Object.keys(files).filter((name) => name.startsWith("xl/worksheets/"))).toHaveLength(9);
     expect(files["xl/worksheets/sheet2.xml"]).toContain("529.982.247-25");
     expect(files["xl/worksheets/sheet6.xml"]).toContain("Horário de Manaus");
     const back = readXlsx(bytes);

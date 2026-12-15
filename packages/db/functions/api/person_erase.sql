@@ -24,6 +24,10 @@ begin
              where x.person_id = p.id and c.stage not in ('closed', 'refused')) then
     raise exception 'person_has_open_case' using errcode = '22023';
   end if;
+  -- A part of the person's money still owed, held or waiting for the judge keeps their data (FI-066).
+  if private.finance_person_money_waits(p.id) then
+    raise exception 'person_money_waits' using errcode = '22023';
+  end if;
 
   v_counts := private.person_forget(firm, p.id, auth.uid());
 

@@ -8,11 +8,21 @@ import { formatCep, formatCpf, formatOab, formatPhoneBr } from "@onejur/fields";
 import { formatCnj } from "@onejur/rules/cnj";
 
 /**
- * The sheets of the file, in the order they are read and written, after "Sobre este arquivo". The sheets of the books
- * (lançamentos and contas, FI-076) join this list with F10, and a module's own (PX-104a, only for a firm that has the
- * module) with F13, each with its case in api.portfolio_page and private.portfolio_counts.
+ * The sheets of the file, in the order they are read and written, after "Sobre este arquivo": the books' two
+ * (lançamentos and contas, FI-076, read by the books through private.finance_portfolio_rows) at the end. A module's
+ * own (PX-104a, only for a firm that has the module) join with F13, each with its case in api.portfolio_page and
+ * private.portfolio_counts.
  */
-export const PORTFOLIO_SHEETS = ["clientes", "casos", "processos", "prazos", "audiencias", "documentos"] as const;
+export const PORTFOLIO_SHEETS = [
+  "clientes",
+  "casos",
+  "processos",
+  "prazos",
+  "audiencias",
+  "documentos",
+  "lancamentos",
+  "contas",
+] as const;
 export type PortfolioSheet = (typeof PORTFOLIO_SHEETS)[number];
 
 export const isPortfolioSheet = (value: unknown): value is PortfolioSheet =>
@@ -120,6 +130,9 @@ export const PORTFOLIO_VALUE_FIELDS = [
   "document",
   "document_state",
   "source",
+  "entry_kind",
+  "direction",
+  "bill_status",
 ] as const;
 export type PortfolioValueField = (typeof PORTFOLIO_VALUE_FIELDS)[number];
 
@@ -393,6 +406,37 @@ const COLUMNS: Record<PortfolioSheet, readonly Column[]> = {
     { key: "decided_at", kind: "moment", width: 17, value: field("decided_at") },
     { key: "reason", width: 30, value: field("reason") },
     { key: "sha256", width: 30, value: field("sha256") },
+  ],
+  // The books (FI-076): every entry, the cancelled with when and why; every bill, with where it stands.
+  lancamentos: [
+    { key: "day", kind: "date", width: 12, value: field("occurred_on") },
+    { key: "competence", kind: "date", width: 12, value: field("competence_on") },
+    { key: "account", width: 22, value: field("account") },
+    { key: "entry_kind", width: 20, value: said("entry_kind", "entry_kind") },
+    { key: "category", width: 28, value: field("category") },
+    { key: "center", width: 20, value: field("center") },
+    { key: "value", kind: "number", width: 14, value: money("cents") },
+    { key: "counterparty", width: 26, value: field("counterparty") },
+    { key: "description", width: 32, value: field("description") },
+    CASE,
+    { key: "by_one", width: 10, value: yes("by_one") },
+    { key: "cancelled_at", kind: "moment", width: 17, value: field("cancelled_at") },
+    { key: "cancelled_reason", width: 30, value: field("cancelled_reason") },
+  ],
+  contas: [
+    { key: "direction", width: 12, value: said("direction", "direction") },
+    { key: "bill_status", width: 16, value: said("bill_status", "bill_status") },
+    { key: "counterparty", width: 26, value: field("counterparty") },
+    { key: "description", width: 32, value: field("description") },
+    { key: "category", width: 28, value: field("category") },
+    CASE,
+    { key: "value", kind: "number", width: 14, value: money("cents") },
+    { key: "paid", kind: "number", width: 14, value: money("paid_cents") },
+    { key: "due_on", kind: "date", width: 12, value: field("due_on") },
+    { key: "competence", kind: "date", width: 12, value: field("competence_on") },
+    { key: "paid_on", kind: "date", width: 12, value: field("paid_on") },
+    { key: "close_reason", width: 30, value: field("closed_reason") },
+    { key: "by_one", width: 10, value: yes("by_one") },
   ],
 };
 

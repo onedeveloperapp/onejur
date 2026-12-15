@@ -58,6 +58,10 @@ begin
     end if;
   end if;
   perform private.hearing_lines(h.id);
+  -- A hearing held owes the case's fee per hearing, where the case has one (FI-045).
+  if v_result is distinct from 'cancelada' then
+    perform private.enqueue('fin.act_fee', 'hearing:' || h.id::text, firm);
+  end if;
   perform private.record_audit('lawsuits.hearing_result', firm, 'hearing', h.id::text,
     jsonb_build_object('result', coalesce(v_result, 'cancelada')));
   perform private.record_event('case', h.case_id::text, firm, 'case.hearing_result',

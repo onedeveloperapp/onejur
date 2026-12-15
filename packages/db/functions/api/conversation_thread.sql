@@ -37,7 +37,11 @@ as $$
                                        order by k.opened_at desc)
                                      from cases.parties x join cases.cases k on k.id = x.case_id
                                      left join core.firm_areas a on a.id = k.area_id
-                                     where x.person_id = p2.id), '[]'::jsonb))
+                                     where x.person_id = p2.id), '[]'::jsonb),
+                  -- "Inadimplente" by the books (FI-082), once the firm opened them, never the value; whether the
+                  -- reader reads the books, for the way to them.
+                  'overdue', p2.overdue_since is not null and private.finance_opened_on(p2.org_id) is not null,
+                  'books', private.finance_reads())
                 from core.people p2 where p2.id = c.person_id),
     -- The ad the conversation came from (AT-016): its title and kind, and when.
     'ad', case when c.ad_referral is not null then jsonb_build_object(
@@ -67,7 +71,12 @@ as $$
         -- above the message it answers, written in the same second.
         select m.created_at as at, m.id,
                jsonb_build_object('id', m.id, 'direction', m.direction, 'author', m.author, 'kind', m.kind,
-                                  'body', m.body, 'state', m.state, 'error_code', m.error_code,
+                                  -- A reminder of payment (FI-039): which messages are reminders anybody of the firm
+                                  -- knows, their value only who reads the books.
+                                  'body', case when r.id is not null and not private.finance_reads() then null
+                                              else m.body end,
+                                  'reminder', r.id is not null,
+                                  'state', m.state, 'error_code', m.error_code,
                                   'by', (select b.display_name from core.profiles b where b.id = m.sent_by),
                                   'at', coalesce(m.wa_at, m.created_at),
                                   -- When OneJur received or wrote it, the order of the thread (AT-049).
@@ -77,7 +86,9 @@ as $$
                                                  'seconds', greatest(0, floor(extract(epoch from w.ended_at - w.started_at)))::int,
                                                  'by', w.ended_by)
                                                from msg.waits w where w.end_message_id = m.id)) as m
-        from msg.messages m where m.conversation_id = c.id
+        from msg.messages m
+        left join ops.outbound_notices r on r.id = m.notice_id and r.kind = 'fin.bill_reminder'
+        where m.conversation_id = c.id
         order by m.created_at desc, m.id desc limit 50) x), '[]'::jsonb))
   from core.memberships me
   join msg.conversations c on c.org_id = me.org_id and c.id = p_conversation

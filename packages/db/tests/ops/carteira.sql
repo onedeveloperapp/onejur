@@ -73,7 +73,7 @@ select tests.sign_out();
 select tests.sign_in(tests.id('person_a'));
 select set_config('tests.begun', api.portfolio_begin()::text, true);
 select is(current_setting('tests.begun')::jsonb - 'export',
-  '{"ok": true, "left": 2, "counts": {"casos": 1, "prazos": 1, "clientes": 1, "processos": 1, "audiencias": 1, "documentos": 1}}'::jsonb,
+  '{"ok": true, "left": 2, "counts": {"casos": 1, "prazos": 1, "clientes": 1, "processos": 1, "audiencias": 1, "documentos": 1, "lancamentos": 0, "contas": 0}}'::jsonb,
   'the sócio begins it: how many rows each sheet holds and how many times are left today');
 select set_config('tests.export', current_setting('tests.begun')::jsonb ->> 'export', true);
 select tests.sign_out();
@@ -123,7 +123,7 @@ select results_eq(
   'the documents are their index, never where the file is');
 select is(api.portfolio_page(current_setting('tests.export')::bigint, 'clientes', 0) -> 'more', 'false'::jsonb,
   'a page says when no other follows');
-select throws_ok(format($$ select api.portfolio_page(%s, 'lancamentos', 0) $$, current_setting('tests.export')),
+select throws_ok(format($$ select api.portfolio_page(%s, 'modulo', 0) $$, current_setting('tests.export')),
   '22023', 'sheet_unknown', 'a sheet that does not exist yet is none');
 select throws_ok(format($$ select api.portfolio_page(%s, 'clientes', 0) $$, current_setting('tests.export')::bigint + 1000),
   '42501', 'portfolio_not_begun', 'an export nobody began reads nothing');
@@ -151,7 +151,7 @@ select throws_ok(format($$ select api.portfolio_page(%s, 'clientes', 0) $$, curr
   '42501', 'portfolio_not_begun', 'firm B never reads firm A''s portfolio by its export');
 select set_config('tests.begun_b', api.portfolio_begin()::text, true);
 select is(current_setting('tests.begun_b')::jsonb -> 'counts',
-  '{"casos": 1, "prazos": 0, "clientes": 1, "processos": 0, "audiencias": 0, "documentos": 0}'::jsonb,
+  '{"casos": 1, "prazos": 0, "clientes": 1, "processos": 0, "audiencias": 0, "documentos": 0, "lancamentos": 0, "contas": 0}'::jsonb,
   'firm B counts only its own');
 select results_eq(
   format($$ select r ->> 'name' from jsonb_array_elements(api.portfolio_page(%s, 'clientes', 0) -> 'rows') r $$,

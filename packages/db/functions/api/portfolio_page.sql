@@ -4,8 +4,8 @@
 -- come in a fixed order that ends in the row's id, portfolio_export.page_rows at a time from p_offset, with whether
 -- more follow, so the pages add up to the sheet. A moment comes on the clock of Brasília ("YYYY-MM-DD HH:MI"), a
 -- hearing's day and hour on the clock of its zone, which the row names. The documents are their index, never a file.
--- The sheets: clientes, casos, processos, prazos, audiencias, documentos; the books' join with F10 and a module's
--- with F13.
+-- The sheets: clientes, casos, processos, prazos, audiencias, documentos, and the books' lancamentos and contas, read
+-- by the books (private.finance_portfolio_rows, FI-076); a module's join with F13.
 create or replace function api.portfolio_page(p_export bigint, p_sheet text, p_offset int) returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -151,6 +151,8 @@ begin
         where d.org_id = firm and d.state <> 'sending'
         order by c.number, d.created_at, d.id limit size + 1 offset skip
       ) r;
+    when 'lancamentos', 'contas' then
+      answer := private.finance_portfolio_rows(firm, p_sheet, size, skip);
     else
       raise exception 'sheet_unknown' using errcode = '22023';
   end case;

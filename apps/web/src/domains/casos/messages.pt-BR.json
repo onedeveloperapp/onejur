@@ -235,6 +235,8 @@
   "verify.row.issued": "Emitido em",
   "verify.row.code": "Código",
   "verify.kind.power_of_attorney": "Procuração",
+  "verify.kind.recibo": "Recibo",
+  "verify.kind.prestacao": "Prestação de contas",
   "verify.kind.other": "Documento",
   "verify.compare_title": "Compare com o arquivo que você tem",
   "verify.compare_pick": "Escolher o PDF",

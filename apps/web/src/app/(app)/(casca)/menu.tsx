@@ -1,7 +1,8 @@
 // The menu of the logged area (docs/PLANO.md 4.6). An item enters with its page: a link to a page that does not exist
 // yet would be a dead end. F1 and the domains after it add theirs (Hoje, Casos, Atendimento, Prazos e audiências,
 // Agenda, Configurações, as the approved canvas draws them). The drawer of what waits opens over a page at /espera,
-// and the mark stays on the page under it.
+// and the mark stays on the page under it. "Financeiro" only to who reads the firm's books (FI-002), as the viewer
+// says their level on every request.
 import {
   AddressBookIcon,
   BooksIcon,
@@ -9,6 +10,7 @@ import {
   CalendarBlankIcon,
   ChatsCircleIcon,
   ClockIcon,
+  CurrencyCircleDollarIcon,
   GearIcon,
   HouseIcon,
   NewspaperIcon,
@@ -20,7 +22,7 @@ import { say } from "../../../ui/words.ts";
 
 const OVER = ["/espera"] as const;
 
-export function Menu() {
+export function Menu({ books = false }: { books?: boolean }) {
   return (
     <>
       <li>
@@ -77,6 +79,14 @@ export function Menu() {
           {say("frame.menu.biblioteca")}
         </NavLink>
       </li>
+      {books ? (
+        <li>
+          <NavLink href="/financeiro" over={OVER}>
+            <CurrencyCircleDollarIcon size={20} aria-hidden />
+            {say("frame.menu.financeiro")}
+          </NavLink>
+        </li>
+      ) : null}
       <li>
         <NavLink href="/equipe" over={OVER}>
           <UsersThreeIcon size={20} aria-hidden />

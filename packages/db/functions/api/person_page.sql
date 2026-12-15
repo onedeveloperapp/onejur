@@ -1,6 +1,7 @@
 -- A person's page in one read (parity CA-096; docs/PLANO.md 4.3), for a person of the firm at aal2: their record with
 -- what OneJur read of a document per field, their cases with the state the rule stored, the documents they sent with
--- where each stands, and the papers issued for them with their signature. Null for a person not of the reader's firm.
+-- where each stands, the papers issued for them with their signature, and whether the books say they owe a bill past
+-- its day (FI-082). Null for a person not of the reader's firm.
 drop function if exists api.person_page(uuid);
 create or replace function api.person_page(p_person uuid) returns jsonb
 language sql stable security definer set search_path = ''
@@ -23,7 +24,11 @@ as $$
                     order by a.answered_at desc limit 1),
       -- The person's data at their request (CA-098): erased when, and whether the reader decides for the firm.
       'erased_at', p.erased_at,
-      'data_decides', private.firm_decider()),
+      'data_decides', private.firm_decider(),
+      -- A bill to receive the person answers for is past its day (FI-082): the day it fell due, never the value, said
+      -- once the firm opened its books; whether the reader reads the books, for the way to them.
+      'overdue', case when p.overdue_since is not null and private.finance_opened_on(p.org_id) is not null
+                 then jsonb_build_object('since', p.overdue_since, 'books', private.finance_reads()) end),
     'cases', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', c.id, 'number', c.number, 'area', a.name, 'stage', c.stage, 'holder', s.holder, 'why', s.why,

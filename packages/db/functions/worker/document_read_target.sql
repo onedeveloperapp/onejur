@@ -9,6 +9,8 @@ as $$
   select jsonb_build_object(
     'org_id', r.org_id,
     'reading', r.reading,
+    -- What a document of the books is read for (F10, FI-010): the way of the money and the chart's categories.
+    'context', r.context,
     'requested_by', r.requested_by,
     'firm', (select c.name from core.firms c where c.id = r.org_id),
     'file_state', f.state,

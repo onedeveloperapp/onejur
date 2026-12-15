@@ -26,6 +26,7 @@ import {
   type ThreadMessage,
 } from "../../../../domains/atendimento/index.ts";
 import { casesWords } from "../../../../domains/casos/index.ts";
+import { clientOverdueWords, reminderHiddenWords } from "../../../../domains/financeiro/index.ts";
 import { LiveTopics } from "../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../infra/session.ts";
 import { ButtonLink } from "../../../../ui/button.tsx";
@@ -85,6 +86,8 @@ function authorWords(message: ThreadMessage): string {
 
 function body(message: ThreadMessage): string {
   if (message.body) return message.body;
+  // A reminder of payment, to who does not read the books (FI-039): never its value.
+  if (message.reminder) return reminderHiddenWords();
   return t("inbox.kind.other", { kind: message.kind });
 }
 
@@ -205,6 +208,16 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
                 .filter(Boolean)
                 .join(" · ")}
             </span>
+            {thread.contact.overdue ? (
+              <span className="flex flex-wrap items-center gap-2">
+                <Chip tone="warning">{clientOverdueWords(null).chip}</Chip>
+                {thread.contact.books ? (
+                  <Link href="/financeiro/contas" className="text-primary font-semibold">
+                    {clientOverdueWords(null).toBooks}
+                  </Link>
+                ) : null}
+              </span>
+            ) : null}
             {thread.contact.cases.length > 0 ? (
               <ul className="m-0 flex list-none flex-col gap-1 p-0">
                 {thread.contact.cases.map((kase) => (

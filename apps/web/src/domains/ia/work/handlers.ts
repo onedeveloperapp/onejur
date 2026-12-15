@@ -110,7 +110,7 @@ export const handlers: Record<string, Handler> = {
       messages: [
         {
           role: "user",
-          content: readingBriefing(reading, target.firm, words),
+          content: readingBriefing(reading, target.firm, words, target.context),
           ...(kind
             ? { attachments: [{ kind, mime: target.mime, dataBase64: Buffer.from(read.bytes).toString("base64") }] }
             : {}),
@@ -123,7 +123,12 @@ export const handlers: Record<string, Handler> = {
     if (result.kind === "finished" || result.kind === "replayed") {
       // An answer that waits for a person or only watches is not this reading's: the reading tells nothing then.
       if (result.approval || result.shadow) return finish(false, "reading_held", result.runId, null);
-      return finish(true, null, result.runId, readingOf(reading, result.output, todayInBrasilia(), words));
+      return finish(
+        true,
+        null,
+        result.runId,
+        readingOf(reading, result.output, todayInBrasilia(), words, target.context),
+      );
     }
     return finish(false, result.code, "runId" in result ? result.runId : null, null);
   },
@@ -132,6 +137,8 @@ export const handlers: Record<string, Handler> = {
 interface ReadTarget {
   org_id: string;
   reading: Reading;
+  /** What a document of the books is read for (F10): the way of the money and the chart's categories. */
+  context: unknown;
   requested_by: string | null;
   /** The firm's name, which a paper of it is read against. */
   firm: string;

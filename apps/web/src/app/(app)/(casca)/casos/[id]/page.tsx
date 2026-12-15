@@ -46,6 +46,7 @@ import { LinkCard } from "./link-card.tsx";
 import { CourtCard } from "./court-card.tsx";
 import { LawsuitsCard } from "./lawsuits-card.tsx";
 import { MeetingsCard } from "./meetings-card.tsx";
+import { MoneyCard } from "./money-card.tsx";
 import { PiecesCard } from "./pieces-card.tsx";
 import { NoticesCard } from "./notices-card.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
@@ -424,13 +425,14 @@ export default async function CasePage({
       <CourtCard caseId={top.id} claims={claims} />
       <MeetingsCard caseId={top.id} claims={claims} />
       <NoticesCard caseId={top.id} claims={claims} />
+      <MoneyCard caseId={top.id} claims={claims} />
       <div className="grid gap-6 lg:grid-cols-2">
         <People top={top} />
         <Summary top={top} />
       </div>
       <Path top={top} />
       <Timeline caseId={top.id} before={before} />
-      <LiveTopics topics={["casos", "documentos", "conversas", "reunioes"]} />
+      <LiveTopics topics={["casos", "documentos", "conversas", "reunioes", "financeiro"]} />
     </>
   );
 }

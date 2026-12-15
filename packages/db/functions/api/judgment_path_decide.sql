@@ -27,6 +27,11 @@ begin
     where d.lawsuit_id = j.lawsuit_id and d.origin = 'judgment' and d.status = 'cancelled'
       and d.done_at > now() - interval '1 minute';
   end if;
+  -- A way of appeal the lawyer takes is an appeal the firm makes for the client: it owes the case's fee per appeal
+  -- (FI-045).
+  if p_option <> 'aceitar' then
+    perform private.enqueue('fin.act_fee', 'appeal:' || j.id::text, firm);
+  end if;
   perform private.record_audit('lawsuits.path_decided', firm, 'path', j.id::text, jsonb_build_object('option', p_option));
   perform private.record_event('case', j.case_id::text, firm, 'case.path_decided', jsonb_build_object('option', p_option));
 end

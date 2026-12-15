@@ -26,6 +26,10 @@ begin
     jsonb_build_object('envelope', e.id, 'paper', e.paper_id, 'method', e.method));
   perform private.enqueue('cases.advance', e.case_id::text, e.org_id);
   perform private.enqueue('cases.state', e.case_id::text, e.org_id);
+  -- The client signed the fee contract: the case's fees are the firm's terms in force, written as its bills (FI-043).
+  if exists (select 1 from docs.case_papers p where p.id = e.paper_id and p.kind = 'fee_contract') then
+    perform private.enqueue('fin.fees_on_contract', e.case_id::text, e.org_id);
+  end if;
   return 'signed';
 end
 $$;

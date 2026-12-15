@@ -36,6 +36,10 @@ const formatted = /\.(?:js|mjs|cjs|ts|tsx|json|css)$/u;
 const linted = /\.(?:mjs|ts|tsx)$/u;
 const present = (f) => fs.existsSync(path.join(ROOT, f));
 const existing = (pattern) => changed.filter((f) => pattern.test(f) && present(f));
+// A list of files on one command line has a limit on Windows (8191 characters for cmd): a change too big to name its
+// files (a whole phase at once, 519 files on 2026-12-15) runs the step over the whole tree instead.
+const fits = (files) => files.join(" ").length < 6000;
+const whole = (pattern) => all || !fits(existing(pattern));
 // The unit tests that read the app's files from the disk instead of importing them (the copy a person reads, the
 // catalogs' keys): `vitest related` never finds them from a changed screen, so they run whenever the app changes.
 // Found on 2026-12-10, when a screen's code read as copy passed here and failed in CI.
@@ -61,7 +65,7 @@ const steps = [
   {
     name: "o lint",
     when: all || existing(linted).length > 0,
-    run: all
+    run: whole(linted)
       ? "npm run -s lint && npm run -s test:lint"
       : `npx eslint --max-warnings 0 --no-warn-ignored ${existing(linted).join(" ")}` +
         (touches(/^(?:scripts\/eslint\/|eslint\.config\.mjs)/u) ? " && npm run -s test:lint" : ""),
@@ -69,14 +73,14 @@ const steps = [
   {
     name: "o prettier",
     when: all || existing(formatted).length > 0,
-    run: all
+    run: whole(formatted)
       ? 'npx prettier --check "scripts/**/*.mjs" ".claude/hooks/**/*.mjs" "apps/web/src/**/*.ts" "apps/web/worker/**/*.{ts,mjs}" "packages/*/src/**/*.ts" eslint.config.mjs package.json'
       : `npx prettier --check --ignore-unknown ${existing(formatted).join(" ")}`,
   },
   {
     name: "os testes de unidade",
     when: touches(/^apps\/web\//u),
-    run: all
+    run: whole(/^apps\/web\/.*\.(?:ts|tsx|json)$/u)
       ? 'npm run -s test -- --exclude "**/*.costura.test.ts"'
       : `npx vitest related --run --root apps/web --passWithNoTests --exclude "**/*.costura.test.ts" ${existing(
           /^apps\/web\/.*\.(?:ts|tsx|json)$/u,

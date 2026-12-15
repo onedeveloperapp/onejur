@@ -22,10 +22,12 @@
     "./cms": "./src/cms.ts",
     "./pdf-split": "./src/pdf-split.ts",
     "./zip": "./src/zip.ts",
-    "./xlsx-write": "./src/xlsx-write.ts"
+    "./xlsx-write": "./src/xlsx-write.ts",
+    "./pdf-text": "./src/pdf-text.ts",
+    "./table-pdf": "./src/table-pdf.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts src/codes.test.ts src/stamp.test.ts src/docx-write.test.ts src/cms.test.ts src/pdf-split.test.ts src/zip.test.ts src/xlsx-write.test.ts"
+    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts src/codes.test.ts src/stamp.test.ts src/docx-write.test.ts src/cms.test.ts src/pdf-split.test.ts src/zip.test.ts src/xlsx-write.test.ts src/table-pdf.test.ts"
   },
   "dependencies": {
     "fflate": "0.8.4",

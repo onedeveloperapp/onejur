@@ -478,6 +478,8 @@ export interface PersonRow {
   funnel_stage: FunnelStage;
   open_cases: number;
   closed_cases: number;
+  /** A bill to receive the person answers for is past its day, as the books wrote it (FI-082); never the value. */
+  overdue: boolean;
   total: string;
 }
 
@@ -546,6 +548,12 @@ export interface PersonRecord {
   /** When the person's data was erased at their request (CA-098), and whether the reader decides for the firm. */
   erased_at: string | null;
   data_decides: boolean;
+  /**
+   * A bill to receive the person answers for is past its day (FI-082), written by the books: the day it fell due, never
+   * the value, and whether the reader reads the books, for the way to them. Null when nothing is late or the firm's
+   * books are closed.
+   */
+  overdue: { since: string; books: boolean } | null;
 }
 
 export interface PersonCase {

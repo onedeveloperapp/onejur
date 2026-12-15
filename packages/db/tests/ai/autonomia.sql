@@ -8,7 +8,7 @@
 -- change only where the task's code reads the note), the line closes and the task's domain takes it from there; the
 -- operator holds a decision for every firm and sets a task's ceiling; the hourly check reopens a missed line; an
 -- approved answer leaves past its time.
-select plan(72);
+select plan(74);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -37,7 +37,10 @@ select results_eq(
 
 select tests.sign_out();
 select tests.sign_in(tests.id('person_a'));
-select is((select count(*)::int from api.firm_autonomy()), 23, 'a firm without the module reads the 23 of the core');
+select is((select count(*)::int from api.firm_autonomy()), 21,
+  'a firm without the module reads the 21 of the core while its books are closed');
+select lives_ok($$ select api.fin_open_books((now() at time zone 'America/Sao_Paulo')::date) $$, 'its partner opens the books');
+select is((select count(*)::int from api.firm_autonomy()), 23, 'and reads the books'' two decisions too (FI-081)');
 select ok(
   (select bool_and(can_change and mode = 'auto' and chosen is null and not held) from api.firm_autonomy()),
   'its partner may change them, all decided by OneJur'
@@ -45,7 +48,7 @@ select ok(
 select tests.sign_out();
 select tests.sign_in(tests.id('person_b'));
 select results_eq(
-  $$ select key from api.firm_autonomy() offset 23 $$,
+  $$ select key from api.firm_autonomy() offset 21 $$,
   $$ values ('open_case_from_djen'), ('file_or_hold') $$,
   'a firm with the module reads its decisions too, after the core''s'
 );

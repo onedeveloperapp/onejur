@@ -1,6 +1,7 @@
 -- What waits for the person who reads (docs/PLANO.md 4.2): their firm's rows that are for them, for their function,
 -- or for everyone, already showing, with who the kind needs (manages: the owner or an admin; decides: who decides for the
--- firm, private.decides; both: either of them) and the page that answers it (place). The words come from the domain's catalog by message_key; detail
+-- firm, private.decides; both: either of them; books: who reads the firm's books, besides any other need, F10) and the
+-- page that answers it (place). The words come from the domain's catalog by message_key; detail
 -- carries only ids and numbers. To who decides for the firm, the AI's answers waiting for another function come too,
 -- as "Para conferir": shown, never counted (counts false; parity TR-004, TR-012, TR-014).
 drop function if exists api.my_attention();
@@ -40,6 +41,7 @@ as $$
       and (not k.needs && array['manages', 'decides']
            or ('manages' = any (k.needs) and (select private.firm_role()) in ('owner', 'admin'))
            or ('decides' = any (k.needs) and (select private.decides())))
+      and (not 'books' = any (k.needs) or (select private.finance_reads()))
   ) x
   order by coalesce(x.due_at, x.since), x.id
 $$;

@@ -62,6 +62,15 @@ export class ResendEmailSender implements EmailSender {
           ...(message.replyTo ? { reply_to: message.replyTo } : {}),
           ...(message.headers ? { headers: message.headers } : {}),
           ...(message.tags?.length ? { tags: message.tags } : {}),
+          ...(message.attachments?.length
+            ? {
+                attachments: message.attachments.map((file) => ({
+                  filename: file.filename,
+                  content: file.content,
+                  ...(file.contentType ? { content_type: file.contentType } : {}),
+                })),
+              }
+            : {}),
         }),
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       });

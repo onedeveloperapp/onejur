@@ -1,6 +1,9 @@
 export {
   checkMessage,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS,
   MAX_RECIPIENTS,
+  type EmailAttachment,
   type EmailMessage,
   type EmailSender,
   type SendOutcome,

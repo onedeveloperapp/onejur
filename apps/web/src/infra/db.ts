@@ -43,6 +43,13 @@ export interface Viewer {
   setup: "firm" | "person" | null;
   /** The person owes the acceptance of a legal text in force (parity ID-A01): asked before anything else. */
   terms_due: boolean | null;
+  /**
+   * The level the person reads the firm's books at (FI-001): none, costs (only the cases' costs), view, operate (enters
+   * and reconciles) or configure; none in a support visit.
+   */
+  books: "none" | "costs" | "view" | "operate" | "configure" | null;
+  /** Whether the firm opened its books (F10). */
+  books_open: boolean | null;
 }
 
 /** A failure the screens say in words by its code; never a message that could carry data. */

@@ -51,6 +51,8 @@ begin
                                                         order by coalesce(m.wa_at, m.created_at))
                                                      from msg.messages m where m.conversation_id = v.id), '[]'::jsonb)))
                            from msg.conversations v where v.person_id = p.id and v.org_id = firm), '[]'::jsonb),
+    -- The money of the person's parts and the account they receive in (FI-066).
+    'livros', private.finance_person_export(p.id),
     'gerado_em', now());
 end
 $$;

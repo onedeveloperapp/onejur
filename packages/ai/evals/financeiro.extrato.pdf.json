@@ -1,0 +1,143 @@
+{
+  "task": "financeiro.extrato.pdf",
+  "about": "A leitura de um extrato ou de uma fatura de cartão em PDF (apps/web/src/domains/financeiro/work/handlers.extrato.ts, fin.read_statement_pdf): o arquivo vai anexo com uma frase fixa, e as linhas e os saldos voltam como impressos, sem linha de saldo entre os lançamentos, para que readStatementPdfOutput só guarde o que fecha com o documento. Confere o tipo, os saldos, as linhas na ordem e que nenhum valor é inventado.",
+  "cases": [
+    {
+      "name": "Extrato de um mês com saldo anterior e final",
+      "builtBy": "apps/web/src/domains/financeiro/work/handlers.extrato.ts (fin.read_statement_pdf)",
+      "input": { "arquivo": "c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2" },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Leia o extrato ou a fatura de cartão deste PDF.",
+          "attachments": [
+            {
+              "kind": "document",
+              "mime": "application/pdf",
+              "pdf": [
+                [
+                  "BANCO EXEMPLO S.A. · Extrato de conta corrente · Agência 0001 Conta 99999-1",
+                  "Período: 01/10/2026 a 31/10/2026",
+                  "",
+                  "Data        Histórico                         Valor",
+                  "01/10/2026  SALDO ANTERIOR                    1.000,00",
+                  "05/10/2026  PIX RECEBIDO MARIA TESTE          1.500,00",
+                  "10/10/2026  PAGAMENTO ENERGIA                  -189,90",
+                  "20/10/2026  TARIFA PACOTE                       -35,90",
+                  "31/10/2026  SALDO FINAL                       2.274,20"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "checks": [
+        { "path": "tipo", "equals": "extrato" },
+        { "path": "saldo_inicial_centavos", "equals": 100000 },
+        { "path": "saldo_final_centavos", "equals": 227420 },
+        { "path": "tem_saldos", "equals": true },
+        { "path": "linhas", "count": { "min": 3, "max": 3 }, "why": "as linhas de saldo nunca entram como lançamento" },
+        { "path": "linhas", "order": ["PIX", "ENERGIA", "TARIFA"] },
+        { "path": "linhas[1].valor_centavos", "equals": -18990 }
+      ],
+      "reference": {
+        "tipo": "extrato",
+        "inicio": "2026-10-01",
+        "fim": "2026-10-31",
+        "saldo_inicial_centavos": 100000,
+        "saldo_final_centavos": 227420,
+        "tem_saldos": true,
+        "linhas": [
+          { "data": "2026-10-05", "descricao": "PIX RECEBIDO MARIA TESTE", "valor_centavos": 150000 },
+          { "data": "2026-10-10", "descricao": "PAGAMENTO ENERGIA", "valor_centavos": -18990 },
+          { "data": "2026-10-20", "descricao": "TARIFA PACOTE", "valor_centavos": -3590 }
+        ],
+        "observacoes": ""
+      }
+    },
+    {
+      "name": "Fatura de cartão com o total a pagar",
+      "builtBy": "apps/web/src/domains/financeiro/work/handlers.extrato.ts (fin.read_statement_pdf)",
+      "input": { "arquivo": "c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d3" },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Leia o extrato ou a fatura de cartão deste PDF.",
+          "attachments": [
+            {
+              "kind": "document",
+              "mime": "application/pdf",
+              "pdf": [
+                [
+                  "CARTÃO EXEMPLO · Fatura de novembro de 2026 · Vencimento 10/11/2026",
+                  "",
+                  "02/10  SOFTWARE TESTE ASSINATURA         299,00",
+                  "12/10  PAPELARIA TESTE                   151,90",
+                  "",
+                  "Total a pagar                            450,90"
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "checks": [
+        { "path": "tipo", "equals": "fatura" },
+        { "path": "saldo_final_centavos", "equals": 45090 },
+        { "path": "linhas", "count": { "min": 2, "max": 2 } },
+        { "path": "linhas[*].valor_centavos", "between": { "max": -1 }, "why": "uma compra na fatura é negativa" }
+      ],
+      "reference": {
+        "tipo": "fatura",
+        "inicio": "",
+        "fim": "",
+        "saldo_inicial_centavos": 0,
+        "saldo_final_centavos": 45090,
+        "tem_saldos": true,
+        "linhas": [
+          { "data": "2026-10-02", "descricao": "SOFTWARE TESTE ASSINATURA", "valor_centavos": -29900 },
+          { "data": "2026-10-12", "descricao": "PAPELARIA TESTE", "valor_centavos": -15190 }
+        ],
+        "observacoes": ""
+      }
+    },
+    {
+      "name": "Um documento que não é extrato",
+      "builtBy": "apps/web/src/domains/financeiro/work/handlers.extrato.ts (fin.read_statement_pdf)",
+      "input": { "arquivo": "c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d2c1d4" },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Leia o extrato ou a fatura de cartão deste PDF.",
+          "attachments": [
+            {
+              "kind": "document",
+              "mime": "application/pdf",
+              "pdf": [
+                [
+                  "RECIBO",
+                  "Recebi de Escritório Exemplo a quantia de R$ 500,00 referente a serviços de limpeza.",
+                  "Goiânia, 3 de novembro de 2026."
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "checks": [
+        { "path": "tipo", "equals": "outro", "why": "um recibo não é extrato nem fatura" },
+        { "path": "linhas", "count": { "max": 0 }, "why": "nada é lido como lançamento" }
+      ],
+      "reference": {
+        "tipo": "outro",
+        "inicio": "",
+        "fim": "",
+        "saldo_inicial_centavos": 0,
+        "saldo_final_centavos": 0,
+        "tem_saldos": false,
+        "linhas": [],
+        "observacoes": "O documento é um recibo, não um extrato."
+      }
+    }
+  ]
+}

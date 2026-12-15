@@ -25,6 +25,7 @@ import {
   type PersonRecord,
 } from "../../../../../domains/casos/index.ts";
 import { atendimentoPhone as waPhone } from "../../../../../domains/atendimento/index.ts";
+import { clientOverdueWords } from "../../../../../domains/financeiro/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { objectStore } from "../../../../../infra/storage.ts";
@@ -166,6 +167,7 @@ export default async function PersonPage({
             <Chip tone={STAGE_TONE[person.funnel_stage]}>{stage}</Chip>
             <span className="text-text-muted">{t("person.since", { day: day(person.funnel_since) })}</span>
           </span>
+          {person.overdue ? <Overdue overdue={person.overdue} /> : null}
         </div>
       </div>
       {saved === "existente" ? <Notice tone="info">{t("person.known")}</Notice> : null}
@@ -418,5 +420,21 @@ export default async function PersonPage({
       ) : null}
       <LiveTopics topics={["pessoas", "casos", "documentos", "conversas"]} />
     </>
+  );
+}
+
+/** "Inadimplente" (FI-082): the day the bill fell due, never the value; the way to the books to who reads them. */
+function Overdue({ overdue }: { overdue: { since: string; books: boolean } }) {
+  const words = clientOverdueWords(day(overdue.since));
+  return (
+    <span className="flex flex-wrap items-center gap-2 text-sm">
+      <Chip tone="warning">{words.chip}</Chip>
+      {words.hint ? <span className="text-text-secondary-dark">{words.hint}</span> : null}
+      {overdue.books ? (
+        <Link href="/financeiro/contas" className="text-primary font-semibold">
+          {words.toBooks}
+        </Link>
+      ) : null}
+    </span>
   );
 }

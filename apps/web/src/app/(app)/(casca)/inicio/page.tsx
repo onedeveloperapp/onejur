@@ -17,6 +17,7 @@ import Link from "next/link";
 import { cache, Suspense, type ReactNode } from "react";
 import { readSetupFacts } from "../../../../domains/identidade/index.ts";
 import { casesWords } from "../../../../domains/casos/index.ts";
+import { financeiroWords, OverdueCard, readOverdueValues } from "../../../../domains/financeiro/index.ts";
 import { readFrame } from "../../../../domains/plataforma/index.ts";
 import {
   durationSaid,
@@ -158,6 +159,17 @@ async function Night() {
       <NightAsk writing={writing} again={summary !== null && !writing} words={words} />
     </Card>
   );
+}
+
+/** "Valores em atraso" (FI-079): only to who reads the books, read and failed on its own, never a smaller number. */
+async function Overdue() {
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const read = await readOverdueValues(claims).catch(() => undefined);
+  if (read === undefined) {
+    return <CardFailed title={financeiroWords("rel.overdue.title")} what={financeiroWords("rel.overdue.what")} />;
+  }
+  return read.overdue ? <OverdueCard overdue={read.overdue} /> : null;
 }
 
 function Move({ now, before }: { now: number | null; before: number | null }) {
@@ -401,6 +413,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
       <Suspense fallback={<PartSkeleton />}>
         <Night />
       </Suspense>
+      <Suspense fallback={<PartSkeleton />}>
+        <Overdue />
+      </Suspense>
       <PeriodLinks current={period.key} />
       <Suspense fallback={<PartSkeleton />}>
         <Numbers period={period} />
@@ -425,6 +440,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           "casos",
           "conversas",
           "resumo",
+          "financeiro",
         ]}
       />
     </>

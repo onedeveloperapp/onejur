@@ -126,3 +126,9 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0120 | onejur | o site publico | 2026-12-14 |
 | 0121 | onejur | as copias e o ensaio de restauracao | 2026-12-15 |
 | 0122 | onejur | a leitura das metricas do projeto | 2026-12-15 |
+| 0123 | onejur | os livros do escritorio | 2026-12-15 |
+| 0124 | onejur | como cada tribunal paga | 2026-12-15 |
+| 0125 | onejur | o extrato em pdf e a linha desfeita | 2026-12-15 |
+| 0126 | onejur | os relatorios e o fechamento dos livros | 2026-12-15 |
+| 0127 | onejur | as contas e os lembretes de cobranca | 2026-12-15 |
+| 0128 | onejur | a leitura da nota fiscal | 2026-12-15 |

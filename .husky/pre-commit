@@ -1,4 +1,4 @@
 npm run -s harness:check
 npm run -s harness:test
 npm run -s check:db
-npx lint-staged --no-stash --no-hide-partially-staged
+npx lint-staged --no-stash --no-hide-partially-staged --max-arg-length 3000

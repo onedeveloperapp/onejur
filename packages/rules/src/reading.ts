@@ -10,9 +10,27 @@
  */
 import { isValidCnpj, isValidCpf, isValidPhoneBr, onlyDigits, UFS } from "@onejur/fields";
 import { formatCnj, isValidCnj } from "@onejur/rules/cnj";
+import {
+  FINANCE_DOCUMENT_TASK,
+  financeDocumentBriefing,
+  financeDocumentContextOf,
+  financeDocumentReadingOf,
+  type FinanceDocumentRead,
+} from "@onejur/rules/documento-financeiro";
+import { INVOICE_TASK, invoiceReadingOf, type InvoiceRead } from "@onejur/rules/nota-fiscal";
 
 /** What a person may send to start a registration, each read by its task. */
-export const READINGS = ["identity", "address_proof", "filing_receipt", "case_cost", "firm_paper"] as const;
+export const READINGS = [
+  "identity",
+  "address_proof",
+  "filing_receipt",
+  "case_cost",
+  "firm_paper",
+  // A document of a bill or an entry of the books (F10, FI-010): asked only through the books (api.fin_read_document).
+  "finance_document",
+  // The invoice the firm issued for a fee received (F10, FI-073): asked only through the books (api.fin_invoice_read).
+  "invoice",
+] as const;
 export type Reading = (typeof READINGS)[number];
 
 export const DOCUMENT_READING_TASK = "caso.documento.leitura";
@@ -26,6 +44,8 @@ export const READING_TASK: Record<Reading, string> = {
   filing_receipt: RECEIPT_READING_TASK,
   case_cost: COST_READING_TASK,
   firm_paper: FIRM_PAPER_READING_TASK,
+  finance_document: FINANCE_DOCUMENT_TASK,
+  invoice: INVOICE_TASK,
 };
 
 /** What the model is told the document was said to be, in its own language. */
@@ -38,14 +58,24 @@ export const READING_KIND_FOR_MODEL: Record<Reading, string> = {
     "comprovante de um custo do processo (guia de custas, recibo, nota fiscal, boleto ou comprovante de pagamento)",
   firm_paper:
     "documento do próprio escritório (papel timbrado, procuração, contrato de honorários, petição ou comprovante de endereço)",
+  finance_document:
+    "documento de uma conta a pagar ou a receber do escritório (boleto, conta de consumo, nota fiscal, recibo, guia, holerite) ou o comprovante de um pagamento",
+  invoice: "nota fiscal de serviço (NFS-e) que o escritório emitiu de um honorário recebido",
 };
 
 /**
  * The briefing the model reads beside the file: only what the document was said to be and, of a paper of the firm,
- * the firm's name and, where the paper is a Word document, its text.
+ * the firm's name and, where the paper is a Word document, its text; of a document of the books, what the reading
+ * kept of what it is for (its context: the way of the money and the chart's categories by number).
  */
-export function readingBriefing(reading: Reading, firm: string | null = null, words: string | null = null): string {
+export function readingBriefing(
+  reading: Reading,
+  firm: string | null = null,
+  words: string | null = null,
+  context: unknown = null,
+): string {
   const said = `Tipo de documento que foi dito: ${READING_KIND_FOR_MODEL[reading]}.`;
+  if (reading === "finance_document") return `${said}\n\n${financeDocumentBriefing(financeDocumentContextOf(context))}`;
   if (reading !== "firm_paper") return said;
   return [
     said,
@@ -312,7 +342,10 @@ export function readingOf(
   raw: unknown,
   today: string,
   words: string | null = null,
-): DocumentReading | ReceiptReading | CostReading | FirmPaperReading {
+  context: unknown = null,
+): DocumentReading | ReceiptReading | CostReading | FirmPaperReading | FinanceDocumentRead | InvoiceRead {
+  if (reading === "finance_document") return financeDocumentReadingOf(raw, financeDocumentContextOf(context), today);
+  if (reading === "invoice") return invoiceReadingOf(raw, today);
   if (reading === "firm_paper") return firmPaperReadingOf(raw, words);
   if (reading === "filing_receipt") return receiptReadingOf(raw, today);
   if (reading === "case_cost") return costReadingOf(raw, today);

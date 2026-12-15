@@ -11,6 +11,7 @@ const ALERTS = [
   "job_dead",
   "work_reconciled",
   "attention_reconciled",
+  "finance_reconciled",
   "ai_provider_down",
   "ai_provider_up",
   "deletion_asked",

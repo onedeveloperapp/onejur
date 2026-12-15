@@ -8,6 +8,7 @@ import {
   tribunaisWords as t,
   type TribunaisKey,
 } from "../../../../domains/tribunais/index.ts";
+import { financeiroWords } from "../../../../domains/financeiro/index.ts";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { CourtButton, CourtOutcome, type CourtWords } from "./court-acts.tsx";
@@ -91,6 +92,10 @@ export default async function TestCourtPage({ params }: { params: Promise<{ toke
     <>
       <PageHeader title={k("testcourt.title")} />
       <p className="text-text-secondary-dark m-0 text-sm">{k("testcourt.hint", { firm: view.firm ?? "" })}</p>
+      {/* The test firm's money as its bank would show it, for the books to import (FI-087). */}
+      <a href={`/t/${token}/extrato`} className="text-sm font-semibold" download>
+        {financeiroWords("dinheiro.test_statement")}
+      </a>
       <CourtOutcome />
       <Card>
         <CardTitle>{k("testcourt.waiting")}</CardTitle>

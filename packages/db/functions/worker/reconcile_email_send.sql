@@ -9,4 +9,7 @@ as $$
   where n.state = 'reserved' and n.channel = 'email'
     and n.reserved_at > now() - make_interval(hours => coalesce((private.knobs() ->> 'notice_reconcile_hours')::int, 24))
     and not exists (select 1 from ops.jobs j where j.kind = 'ops.email_send' and j.key = n.id::text)
+    -- A notice whose kind is a kind of work of its own (the accountant's package, fin.accountant_package) is sent by
+    -- that job and found again by its own net.
+    and not exists (select 1 from ops.job_kinds k where k.kind = n.kind)
 $$;

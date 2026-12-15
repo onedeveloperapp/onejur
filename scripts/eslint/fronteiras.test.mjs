@@ -19,6 +19,8 @@ tester.run("fronteiras", onejur.rules.fronteiras, {
   valid: [
     { filename: at("domains/casos/commands.ts"), code: `import { write } from "../../infra/db.ts";` },
     { filename: at("domains/casos/queries.ts"), code: `import { read } from "../../infra/db.ts";` },
+    { filename: at("domains/financeiro/queries.contas.ts"), code: `import { read } from "../../infra/db.ts";` },
+    { filename: at("domains/financeiro/commands.contas.ts"), code: `import { write } from "../../infra/db.ts";` },
     { filename: at("infra/action.ts"), code: `import { write } from "./db.ts";` },
     {
       filename: at("app/(app)/inicio/page.tsx"),
@@ -50,6 +52,26 @@ tester.run("fronteiras", onejur.rules.fronteiras, {
   ],
   invalid: [
     {
+      filename: at("domains/financeiro/commands.ts"),
+      code: `import { plans } from "@onejur/billing";`,
+      errors: [{ messageId: "moneyLine" }],
+    },
+    {
+      filename: at("domains/financeiro/views/home.ts"),
+      code: `import { billing } from "../../../infra/billing.ts";`,
+      errors: [{ messageId: "moneyLine" }],
+    },
+    {
+      filename: at("app/(app)/(casca)/financeiro/page.tsx"),
+      code: `import { plans } from "@onejur/billing";`,
+      errors: [{ messageId: "moneyLine" }],
+    },
+    {
+      filename: at("domains/escritorio/commands.ts"),
+      code: `import { billing } from "../../infra/billing.ts";\nimport { readBooks } from "../financeiro/index.ts";`,
+      errors: [{ messageId: "moneyLine" }],
+    },
+    {
       filename: at("app/(app)/inicio/page.tsx"),
       code: `import { read } from "../../../infra/db.ts";`,
       errors: [{ messageId: "dbOnlyInSlices" }],
@@ -57,6 +79,11 @@ tester.run("fronteiras", onejur.rules.fronteiras, {
     {
       filename: at("domains/casos/views/caso.tsx"),
       code: `import { read } from "../../../infra/db.ts";`,
+      errors: [{ messageId: "dbOnlyInSlices" }],
+    },
+    {
+      filename: at("domains/financeiro/queries.contas.helper.ts"),
+      code: `import { read } from "../../infra/db.ts";`,
       errors: [{ messageId: "dbOnlyInSlices" }],
     },
     {

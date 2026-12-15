@@ -1,7 +1,8 @@
 "use client";
 
 // "Adicionar" at the top of the logged area (parity CA-101): a new person, and a case opened by hand, the exception;
-// each opens its panel over the page. Left out of the settings and the setup, as the search is.
+// each opens its panel over the page; and, to who enters in the firm's open books, a new income, expense or transfer
+// (FI-002). Left out of the settings and the setup, as the search is.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, type ReactNode } from "react";
@@ -11,9 +12,20 @@ const HIDDEN = [/^\/settings(?:\/|$)/u, /^\/configurar(?:\/|$)/u];
 export function AddMenu({
   icon,
   words,
+  books = false,
 }: {
   icon: ReactNode;
-  words: { label: string; person: string; case: string; portfolio: string };
+  words: {
+    label: string;
+    person: string;
+    case: string;
+    portfolio: string;
+    income?: string;
+    expense?: string;
+    transfer?: string;
+  };
+  /** Who enters in the firm's open books sees the books' three. */
+  books?: boolean;
 }) {
   const pathname = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
@@ -48,6 +60,24 @@ export function AddMenu({
         >
           {words.portfolio}
         </Link>
+        {books
+          ? (
+              [
+                ["receita", words.income],
+                ["despesa", words.expense],
+                ["transferencia", words.transfer],
+              ] as const
+            ).map(([kind, label]) => (
+              <Link
+                key={kind}
+                href={`/financeiro/lancamentos/novo?tipo=${kind}`}
+                onClick={close}
+                className="text-text-primary hover:bg-grey-25 rounded-md px-3 py-2 text-sm no-underline"
+              >
+                {label}
+              </Link>
+            ))
+          : null}
       </div>
     </details>
   );

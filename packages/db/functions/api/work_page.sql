@@ -1,7 +1,8 @@
 -- What OneJur did for the firm in each of the last 12 months of Brasília (parity TR-049, TR-050): every kind of work
 -- with its family and the decision it follows, what OneJur did alone and stayed, what a person approved and the test
 -- firm's acts, each month apart; the minutes each act would take a person (the firm's estimate, else OneJur's); and, to
--- who decides for the firm alone, the average cost of an hour. Never a person's measure. Null outside a firm.
+-- who decides for the firm alone, the average cost of an hour. Never a person's measure. The books' family only to who
+-- reads the books (FI-080). Null outside a firm.
 create or replace function api.work_page() returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -31,6 +32,8 @@ as $$
                     left join ops.work_months w on w.org_id = (select id from firm) and w.month = m.month
                       and w.kind = k.kind))
         order by k.position, k.kind)
-      from ref.work_kinds k where k.family is not null and k.counts), '[]'::jsonb)
+      from ref.work_kinds k where k.family is not null and k.counts
+        -- The books' acts only to who reads the books (FI-080).
+        and (k.family <> 'financeiro' or private.finance_reads())), '[]'::jsonb)
   ) end
 $$;

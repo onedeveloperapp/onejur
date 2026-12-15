@@ -10,6 +10,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { casesWords } from "../../../domains/casos/index.ts";
+import { financeiroWords, operatesBooks, readsBooks } from "../../../domains/financeiro/index.ts";
 import { gateFor } from "../../../domains/identidade/index.ts";
 import { operatorWords } from "../../../domains/operador/index.ts";
 import { readFrame, type Frame } from "../../../domains/plataforma/index.ts";
@@ -43,6 +44,7 @@ function Header({
   waitingLate,
   bellNew,
   support,
+  booksAdd,
 }: {
   firmName: string | null;
   personName: string | null;
@@ -51,6 +53,8 @@ function Header({
   waitingLate: number;
   bellNew: number;
   support: Frame["support"];
+  /** Who enters in the firm's open books: "Adicionar" offers the books' three (FI-002). */
+  booksAdd: boolean;
 }) {
   return (
     <header className="border-grey-100 bg-background-paper flex items-center justify-between gap-4 border-b px-4 py-3 md:px-8 md:py-4">
@@ -78,11 +82,15 @@ function Header({
       <div className="flex shrink-0 items-center gap-3">
         <AddMenu
           icon={<PlusIcon size={18} aria-hidden />}
+          books={booksAdd}
           words={{
             label: casesWords("add.label"),
             person: casesWords("add.person"),
             case: casesWords("add.case"),
             portfolio: casesWords("add.import"),
+            income: financeiroWords("home.new_income"),
+            expense: financeiroWords("home.new_expense"),
+            transfer: financeiroWords("home.new_transfer"),
           }}
         />
         <Bell
@@ -226,7 +234,7 @@ export default async function CascaLayout({ children, gaveta }: { children: Reac
     >
       <Shell
         brand={<Logo />}
-        menu={<Menu />}
+        menu={<Menu books={readsBooks(viewer?.books)} />}
         menuFoot={
           read?.frame.planName ? <PlanIndicator name={read.frame.planName} source={read.frame.planSource} /> : null
         }
@@ -241,6 +249,7 @@ export default async function CascaLayout({ children, gaveta }: { children: Reac
             waitingLate={viewer?.waiting_late ?? 0}
             bellNew={read?.frame.bellNew ?? 0}
             support={read?.frame.support ?? {}}
+            booksAdd={operatesBooks(viewer?.books) && viewer?.books_open === true}
           />
         }
         notices={
