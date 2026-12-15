@@ -2,7 +2,8 @@
 
 // The books' own setup (FI-003; never a step of the firm's setup): who decides for the firm says the first day of the
 // books, then the first account. "Abrir os livros" opens them at once (the chart copied, a cost center per area), and
-// the account's step saves it and lands on the books' home. The second factor is already the session's (D3).
+// the account's step saves it and lands on the books' home; opened books with no account come back to that step. The
+// second factor is already the session's (D3).
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Field } from "../../../../ui/field.tsx";
@@ -28,10 +29,19 @@ export interface OpenWords {
   failed: string;
 }
 
-export function OpenBooks({ suggested, words }: { suggested: string; words: OpenWords }) {
+export function OpenBooks({
+  suggested,
+  openedOn,
+  words,
+}: {
+  suggested: string;
+  /** The first day of books already open (the first step saved): the setup goes on at the first account. */
+  openedOn: string | null;
+  words: OpenWords;
+}) {
   const router = useRouter();
-  const [index, setIndex] = useState(0);
-  const [opened, setOpened] = useState(false);
+  const [index, setIndex] = useState(openedOn ? 1 : 0);
+  const [opened, setOpened] = useState(openedOn !== null);
   const [error, setError] = useState<{ field: string; text: string } | null>(null);
   const say = (code: string) => words.errors[code] ?? words.failed;
   return (
@@ -54,13 +64,15 @@ export function OpenBooks({ suggested, words }: { suggested: string; words: Open
                 name="first_day"
                 type="date"
                 label={words.dayLabel}
-                defaultValue={suggested}
+                defaultValue={openedOn ?? suggested}
+                disabled={openedOn !== null}
                 required
                 error={error?.field === "first_day" ? error.text : null}
               />
             </div>
           ),
           onPrimary: async (form) => {
+            if (opened) return true;
             const day = String(new FormData(form).get("first_day") ?? "");
             const result = await openBooksAction(day);
             if (result.code) {

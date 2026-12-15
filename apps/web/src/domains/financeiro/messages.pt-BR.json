@@ -123,6 +123,7 @@
   "settings.access_unnamed": "Pessoa sem nome",
   "settings.access_decides": "Decide pelo escritório",
   "settings.access_saved": "Nível salvo.",
+  "settings.access_of": "Nível de {name}",
   "level.none": "Nada do financeiro",
   "level.costs": "Só os custos dos casos",
   "level.view": "Vê os livros",

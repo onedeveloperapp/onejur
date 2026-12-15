@@ -6,7 +6,7 @@
 -- legs; a client's money in an account of the firm's own waits to be set apart; a cancellation needs its reason and
 -- takes both legs of a transfer; the accounts' state follows every write; a person at "costs" reads no entry; and firm
 -- B reads nothing of firm A's books.
-select plan(47);
+select plan(49);
 
 select set_config('tests.today', ((now() at time zone 'America/Sao_Paulo')::date)::text, true);
 select tests.two_firms();
@@ -71,6 +71,9 @@ select is((select count(*)::int from ops.audit_events where action = 'fin.access
 
 -- ---------- Registers ----------
 
+select is((select (r ->> 'accounts_ever')::boolean from api.fin_home() r), false,
+  'books open with no account: their own setup still asks the first one');
+
 select throws_ok($$ select api.fin_account_save(null, '{"kind": "card", "name": "Cartão"}'::jsonb) $$, '22023', 'days',
   'a card needs the days its bill closes and falls due');
 select throws_ok($$ select api.fin_account_save(null, '{"kind": "bank", "name": "Banco", "number_tail": "12345-678901"}'::jsonb) $$,
@@ -81,6 +84,7 @@ select tests.keep('cash_a', api.fin_account_save(null, '{"kind": "cash", "name":
 select tests.keep('custody_a', api.fin_account_save(null, '{"kind": "custody", "name": "Custódia"}'::jsonb));
 select is((select balance_cents from fin.account_state where account_id = tests.id('bank_a')), 100000::bigint,
   'an account''s state starts at its first day''s balance');
+select is((select (r ->> 'accounts_ever')::boolean from api.fin_home() r), true, 'and with one, the setup is done');
 select tests.keep('cat_income', (select id from fin.categories where org_id = tests.id('firm_a') and code = 'receita.contratuais'));
 select tests.keep('cat_rent', (select id from fin.categories where org_id = tests.id('firm_a') and code = 'despesa.aluguel'));
 select tests.keep('cat_client', (select id from fin.categories where org_id = tests.id('firm_a') and code = 'cliente.recebido'));

@@ -51,6 +51,7 @@ begin
                                          where e.org_id = firm and e.cancelled_at is null and e.kind = 'client_money'
                                            and e.occurred_on <= prev_same), 0))
       from fin.accounts a where a.org_id = firm),
+    'accounts_ever', exists (select 1 from fin.accounts a where a.org_id = firm),
     'accounts', coalesce((
       select jsonb_agg(jsonb_build_object('id', a.id, 'kind', a.kind, 'name', a.name, 'institution', a.institution,
                                           'number_tail', a.number_tail,

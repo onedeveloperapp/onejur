@@ -119,12 +119,19 @@ export default async function BooksHomePage() {
       </>
     );
   }
-  if (!viewer.books_open || !home) {
+  // The books' own setup holds until its last step is saved: opened books with no account written yet still ask the
+  // first one, so neither the act's own refresh nor the live mark of the opening drops the setup on an empty home.
+  const setup = configuresBooks(level) && (viewer.books_open !== true || home?.accounts_ever === false);
+  if (!viewer.books_open || !home || setup) {
     return (
       <>
         <PageHeader title={t("home.title")} hint={t("home.hint")} />
-        {configuresBooks(level) && viewer.books_open !== true ? (
-          <OpenBooks suggested={suggestedFirstDay()} words={openWords()} />
+        {setup ? (
+          <OpenBooks
+            suggested={suggestedFirstDay()}
+            openedOn={viewer.books_open === true ? (home?.opened_on ?? null) : null}
+            words={openWords()}
+          />
         ) : (
           <Card>
             <EmptyState

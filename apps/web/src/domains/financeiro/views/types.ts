@@ -73,6 +73,8 @@ export interface BooksLatest {
 export interface BooksHome {
   opened_on: string;
   numbers: BooksNumbers;
+  /** Whether the firm ever wrote an account, archived ones included: until then the books' own setup asks the first. */
+  accounts_ever: boolean;
   accounts: BooksAccount[];
   latest: BooksLatest[];
 }

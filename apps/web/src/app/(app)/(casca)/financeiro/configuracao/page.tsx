@@ -175,7 +175,7 @@ function AccessCard({ people, me }: { people: BooksPerson[]; me: string | null }
                 <AccessSelect
                   user={person.user_id}
                   level={person.level}
-                  label={t("settings.access_title")}
+                  label={t("settings.access_of", { name: person.name || t("settings.access_unnamed") })}
                   options={options}
                   words={{ saved: t("settings.access_saved"), errors: financeiroRefusals(), failed: t("error.failed") }}
                 />

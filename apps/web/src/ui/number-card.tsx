@@ -17,14 +17,23 @@ export function NumberCard({
   href?: string;
   className?: string;
 }) {
+  // A long value (an amount of money) never breaks across lines: it steps down to the width its card has.
+  const long = String(value).length > 8;
   const body = (
     <>
       <span className="text-text-primary text-base font-bold">{title}</span>
-      <span className="text-text-primary-dark text-4xl font-extrabold tabular-nums">{value}</span>
+      <span
+        className={cn(
+          "text-text-primary-dark font-extrabold whitespace-nowrap tabular-nums",
+          long ? "text-2xl @min-[15rem]:text-3xl @min-[19rem]:text-4xl" : "text-4xl",
+        )}
+      >
+        {value}
+      </span>
       {line ? <span className="text-text-muted text-sm">{line}</span> : null}
     </>
   );
-  const box = "border-grey-100 bg-background-paper flex flex-col gap-2.5 rounded-xl border p-5";
+  const box = "border-grey-100 bg-background-paper @container flex min-w-0 flex-col gap-2.5 rounded-xl border p-5";
   return href ? (
     <Link
       href={href}
