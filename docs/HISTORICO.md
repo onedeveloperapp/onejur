@@ -4054,3 +4054,9 @@ Testes: pgTAP `ops/raio_x_do_escritorio.sql` (10), a regra em `areas.test.ts` e 
   da audiência descrevem entradas que os seus alvos não mandam; o resumo da noite pede nomes que só chegam como contagens.
   A lista inteira, com arquivos e linhas, está em `docs/medidas/avaliacao-achados.md`, e entra como versões novas, cada
   uma passando pelo seu conjunto.
+- **O desenvolvimento levado à mão** (2026-12-15): com o GitHub Actions parado pela cobrança da conta, o banco do
+  projeto de desenvolvimento migrado por `npm run db:migrate:dev` e o trabalhador entregue ao VPS pela preparação
+  (`--steps onejur,entrega`, que precisou de um espaço maior para o pacote com o `copias`). O passeio de F9 no build de
+  produção passou: a saúde no console com o trabalhador e o navegador batendo, a cópia pedida agora indo à fila (e a
+  tela dizendo que o serviço de cópias não está no ar), a carteira inteira baixada como planilha e registrada, a vigia e
+  o webhook recusando quem não tem a chave, e entrar guardando a página de onde a pessoa vinha.
