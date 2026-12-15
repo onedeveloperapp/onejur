@@ -1,7 +1,8 @@
 -- Keeps OneJur's one reading of a publication (parity TB-024 to TB-027) and acts on it as the firm lets: a triage the
 -- AI is sure of becomes the publication's where the firm lets OneJur triage and no person triaged it yet; anything
 -- else waits for a person. What follows a triage (the acknowledgement owed, the deadline the rule accepted) follows
--- OneJur's as it follows a person's. Returns the outcome.
+-- OneJur's as it follows a person's. What already passed of a lawsuit's history (D31) never asks a person to triage
+-- it: OneJur's reading stays beside it. Returns the outcome.
 create or replace function worker.publication_read_save(p_publication uuid, p_reading jsonb) returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -38,6 +39,9 @@ begin
     -- A person triaged it before the reading ended: what follows their triage reads it now.
     perform private.publication_deadline_from_reading(p.id);
     perform private.publication_hearing_from_reading(p.id);
+    return 'read';
+  end if;
+  if p.origin = 'history' and p.deadline_settled_at is not null then
     return 'read';
   end if;
   perform private.attention_open('lawsuits.publication_triage', p.org_id, 'publication', p.id::text, p.case_id);

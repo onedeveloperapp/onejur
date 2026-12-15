@@ -18,6 +18,8 @@ interface ReadTarget {
   category: string | null;
   has_lawsuit: boolean;
   available_on: string;
+  /** What already passed of a lawsuit's history (D31): entered resolved, so no deadline nor hearing is read of it. */
+  settled?: boolean;
   acts: { code: string; name: string; days: number | null }[];
 }
 
@@ -85,7 +87,7 @@ export const readHandler: Handler = async (ctx) => {
     if (!triage) reading.failure = "triage_failed";
     else if (triage.certeza === "alta" && typeof triage.categoria === "string") category = triage.categoria;
   }
-  if (category === "prazo") {
+  if (category === "prazo" && !t.settled) {
     const acts = t.acts.map((act) => `${act.code}: ${act.name}${act.days ? ` (${act.days} dias)` : ""}`);
     const answer = await ask(
       ctx,
@@ -110,7 +112,7 @@ export const readHandler: Handler = async (ctx) => {
       };
     } else reading.deadline = { answer: null, accepted: null, code: "not_read" };
   }
-  if (category === "audiencia") {
+  if (category === "audiencia" && !t.settled) {
     const answer = await ask(ctx, t, id, "publicacao.audiencia", publicationBriefing(t), runs);
     if (answer) {
       const accepted = acceptHearing(answer, t.body, brasiliaNow());

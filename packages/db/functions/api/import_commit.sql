@@ -4,8 +4,10 @@
 -- the line goes to, with the lawsuit's number, court, unit and class. A number the firm already has is never opened
 -- again: the line says it found it. A line that cannot be written is refused with its code and the others go on, as
 -- is a line the screen already read as one that does not go (its reason comes with it).
--- On each case's timeline that it came from an import; one record on the trail when the batch is done. The person
--- calls again until it is done. Returns whether it is done and how the lines stand.
+-- On each case's timeline that it came from an import; one record on the trail when the batch is done. A lawsuit in
+-- course has its history in the DJEN asked by OneJur at once, read whole (D31, the owner, 2026-12-15); an ended one
+-- waits for a lawyer to ask it. The person calls again until it is done. Returns whether it is done and how the lines
+-- stand.
 create or replace function api.import_commit(p_batch uuid)
 returns jsonb
 language plpgsql volatile security definer set search_path = ''
@@ -30,6 +32,7 @@ declare
   v_filed date;
   v_code text;
   v_left int;
+  v_lawsuit uuid;
 begin
   if b.state not in ('received', 'applying') then
     raise exception 'batch_not_open' using errcode = '22023';
@@ -144,7 +147,12 @@ begin
               nullif(left(btrim(coalesce(d ->> 'unit', '')), 200), ''),
               nullif(left(btrim(coalesce(d ->> 'comarca', '')), 120), ''),
               nullif(left(regexp_replace(btrim(coalesce(d ->> 'class_name', '')), '[[:cntrl:]]', ' ', 'g'), 80), ''),
-              v_filed, 'import', auth.uid());
+              v_filed, 'import', auth.uid())
+      returning id into v_lawsuit;
+      if not v_closed then
+        update lawsuits.lawsuits set history_state = 'asked', history_asked_at = now() where id = v_lawsuit;
+        perform private.enqueue('lawsuits.djen_history', v_lawsuit::text, b.org_id);
+      end if;
       perform private.record_event('case', v_case::text, b.org_id, 'case.imported',
         jsonb_build_object('batch', b.id, 'line', r.line));
       perform private.enqueue('cases.state', v_case::text, b.org_id);

@@ -4183,3 +4183,24 @@ do dono:
 - **O que fica com o dono:** as chaves de teste da Judit e do Escavador, coladas em `apps/web/.env.local`; depois do
   comparativo, a escolha e o contrato, com a ciência automática desligada. A escolha entra por uma migração que muda
   `court_aggregator`, e a chave vai para o `worker.env` de produção em F9.
+
+## D31, o histórico do DJEN pedido e lido inteiro pelo OneJur (sem migração), 2026-12-15
+
+O dono decidiu a D31 entre três formas medidas (`docs/decisoes/2026-12-15-historico-do-djen-automatico.md`): toda ação
+em curso importada tem o histórico no DJEN pedido pelo OneJur na hora, e a IA lê os 12 meses. A medida, na amostra da
+D32 (64 ações de 11 tribunais): 5,1 publicações por ação em 12 meses, cerca de 3.000 caracteres cada, perto de R$ 0,44
+por ação pelos modelos e preços em vigor.
+
+- **A importação pede** (`api.import_commit`): a ação em curso sai com `history_state = 'asked'`, sem pessoa
+  (`history_asked_by` nulo), e `lawsuits.djen_history` na fila; a encerrada espera o advogado, como antes.
+- **Tudo é lido** (`worker.djen_history_saved`): o recente como qualquer publicação (`lawsuits.publication_read`); o que
+  já passou entra resolvido, como antes, e agora espera a leitura no tipo novo `lawsuits.history_publication_read`, na
+  raia `ai-batch` (chamadas comuns até o Message Batches; `publicacao.triagem` e `publicacao.acao` ganham a raia), com a
+  sua rede (`worker.reconcile_history_publication_read`), que a rede da raia de fundo deixa de pegar.
+- **Sem prazo, audiência nem triagem pedida** do que já passou: o alvo diz `settled` e a leitura pula `publicacao.prazo`
+  e `publicacao.audiencia`; `worker.publication_read_save` guarda a leitura sem abrir a triagem para uma pessoa. A
+  triagem segura da IA, onde o escritório deixa o OneJur triar, segue para o que o tribunal decidiu
+  (`lawsuits.outcome_read`).
+- **O teto mensal** (`djen_history_month_cap`) conta só o que as pessoas pedem; o cartão do processo diz que o OneJur
+  lê cada publicação para saber a fase e o que o tribunal decidiu.
+- pgTAP: `lawsuits/djen` (22) e `cases/importacao` (47).

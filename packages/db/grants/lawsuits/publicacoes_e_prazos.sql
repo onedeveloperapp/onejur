@@ -7,7 +7,8 @@ grant execute on function api.firm_publications(text, text, int), api.firm_deadl
   api.deadline_close(uuid, text, text), api.deadline_recount(uuid, date) to authenticated;
 grant execute on function worker.reconcile_djen_capture(), worker.djen_capture_target(uuid, uuid),
   worker.djen_stand_in(text, text, date, date), worker.djen_capture_save(uuid, uuid, jsonb, date),
-  worker.djen_capture_end(uuid, uuid, text), worker.reconcile_publication_read(), worker.publication_read_target(uuid),
+  worker.djen_capture_end(uuid, uuid, text), worker.reconcile_publication_read(),
+  worker.reconcile_history_publication_read(), worker.publication_read_target(uuid),
   worker.publication_read_save(uuid, jsonb), worker.reconcile_deadline_count(), worker.deadline_count_target(uuid),
   worker.deadline_counted(uuid, jsonb, date, text) to app_worker;
 -- The hearings and the sessions of judgment (TB-049 to TB-057).

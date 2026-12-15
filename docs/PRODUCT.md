@@ -104,6 +104,7 @@ As decisões valem como o dono as tomou, e a reconstrução as leva com o nome t
 | 2026-12-10 | [Dados de teste só se apagam num escritório de teste](decisoes/2026-12-10-dados-de-teste.md) |
 | 2026-12-12 | [Os avisos do processo fora da janela de 24 horas](decisoes/2026-12-12-avisos-fora-da-janela.md) |
 | 2026-12-15 | [O WhatsApp Web no piloto, e o número do OneJur só para a equipe](decisoes/2026-12-15-whatsapp-web-no-piloto.md) |
+| 2026-12-15 | [O histórico do DJEN de uma ação importada, pedido e lido inteiro pelo OneJur](decisoes/2026-12-15-historico-do-djen-automatico.md) |
 
 **Regras de produto que valem em tudo**
 
@@ -477,7 +478,7 @@ As decisões abertas, com a recomendação do plano, estão na seção 11. Fora 
 | D28 | A triagem da IA por amostra em cada categoria | retirar: a resposta sem certeza vai a uma pessoa, e a meta para uma categoria sair da sombra deixa de ser necessária | F6 |
 | D29 | Reaproveitar entre escritórios a leitura de um texto idêntico do DJEN | não, por agora; só dentro do mesmo escritório | F6 |
 | D30 | O escopo da nova captura das decisões do mercado | só os tribunais onde litigam escritórios com o módulo (TJGO, TJSP e TJRJ primeiro), 12 meses, só os resumos no banco; a captura roda na produção a partir de F9, e a previsão chega semanas depois de ir ao ar | F9 |
-| D31 | O histórico do DJEN de uma carteira importada e o custo da IA nele | sob pedido do advogado, com teto mensal por escritório e só os últimos 12 meses de cada ação | F6 |
+| D31 | O histórico do DJEN de uma carteira importada e o custo da IA nele | **Decidida em 2026-12-15** ([a decisão](decisoes/2026-12-15-historico-do-djen-automatico.md)): pedido pelo OneJur para toda ação em curso importada, a IA lendo os 12 meses (cerca de R$ 0,44 por ação); o teto mensal só para o que as pessoas pedem | F6 |
 | D32 | O agregador de andamento fora de Goiás | pedir já as chaves de teste (a amostra o OneJur monta pelo DJEN); escolher pelo comparativo, com a ciência automática desligada | antes de acompanhar ações fora de Goiás |
 | D33 | A extensão publicada na Chrome Web Store, sem aparecer na busca, em nome do OneJur | sim, no lançamento | F9 |
 | D34 | O WhatsApp Web (OpenWA) desde o primeiro dia | sim, com o risco aceito registrado e um teto de números por servidor; a API oficial vira o padrão quando o app da Meta existir; os avisos do processo fora da janela de 24 horas são a D55 | F4 |

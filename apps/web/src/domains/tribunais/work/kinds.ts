@@ -31,6 +31,19 @@ export const kinds: readonly KindDeclaration[] = [
     backoffSeconds: [60, 600],
   },
   {
+    // The same reading of what already passed of a lawsuit's history (D31, the owner, 2026-12-15: the whole twelve
+    // months read, so its phase and what the court decided are known), in the batch lane, where nobody waits: no
+    // deadline nor hearing is read of it, and nobody is asked to triage it. Enqueued when the history is kept (E); the
+    // hourly net asks again every one still waiting. Keyed by the publication.
+    kind: "lawsuits.history_publication_read",
+    lane: "ai-batch",
+    trigger: "E",
+    reconciler: "worker.reconcile_history_publication_read",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [300, 3600],
+  },
+  {
     // A deadline counted by the rule over the court's calendar (parity TB-036 to TB-042; prazo-v3): settled as the firm
     // lets, or sent to be seen again when the count moved under a confirmed day. Enqueued when a deadline is written,
     // asked again or its calendar changes (E); the hourly net asks again every deadline still being counted. Keyed by

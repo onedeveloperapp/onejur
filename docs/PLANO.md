@@ -2058,7 +2058,7 @@ Os itens que entram numa fase somam os 14,5 a 24,25 dias da seção 7 (F1 2 a 3,
 | 9.15 | O radar dos voos da ANAC | U3; depois do ar |
 | 9.16 | Notas dos tribunais sobre a família dividida | F13 (o operador lê outros tribunais; dado) |
 | 9.17 | O perfil de reclamação prévia das unidades vazio | F13 (o operador lê os atos; dado) |
-| 9.18 | O custo da IA no histórico de carteira aberta pelo DJEN | D31 |
+| 9.18 | O custo da IA no histórico de carteira aberta pelo DJEN | D31, decidida em 2026-12-15: cerca de R$ 0,44 por ação importada, metade em lote depois do ar |
 | 9.19 | O aviso de 72 horas | D14 |
 | 9.20 | O segundo problema da mesma viagem vira caso separado | fica como limite conhecido; um advogado pode juntar |
 | 9.21 | O cadastro da agência num diálogo centrado | resolvido pelo desenho (painel lateral, F13) |
@@ -2423,7 +2423,7 @@ Só decisões verdadeiras. As 97 dos inventários foram juntadas quando repetiam
 | D28 | A triagem da IA por amostra por categoria (0035) | retirar: a resposta sem certeza vai a uma pessoa, e a meta para sair da sombra deixa de ser necessária | F6 |
 | D29 | Reaproveitar entre escritórios a leitura de um texto público idêntico do DJEN | não, por agora; só dentro do mesmo escritório | F6 |
 | D30 | O escopo da recaptura do mercado | só os tribunais onde litigam escritórios com o módulo (TJGO, TJSP e TJRJ primeiro), 12 meses, cubos no banco (`pax`), o bruto comprimido fora do banco transacional e da cópia. A recaptura roda na produção, a partir de F9, e a previsão chega semanas depois de ir ao ar, mesmo com a D42; se o dono der o balde antes, o trabalhador de desenvolvimento grava o bruto comprimido direto nele, nunca no projeto Free, e F9 monta os cubos na produção por um trabalho de importação declarado, nunca uma cópia do projeto Free | F9, para a recaptura começar com a produção |
-| D31 | O histórico do DJEN de uma carteira importada e o custo da IA nele | sob pedido do advogado, na raia de lote, com teto mensal por escritório e só os últimos 12 meses de cada ação | F6 |
+| D31 | O histórico do DJEN de uma carteira importada e o custo da IA nele | **Decidida em 2026-12-15** (`docs/decisoes/2026-12-15-historico-do-djen-automatico.md`): o OneJur pede o histórico de toda ação em curso importada, sem esperar o advogado, e a IA lê os 12 meses, o que já passou na raia de lote e sem prazo nem audiência; o teto mensal por escritório só para o que as pessoas pedem | F6 |
 | D32 | O agregador de andamento | pedir já as chaves de teste (Judit, Escavador); a amostra de ações fora de GO o OneJur monta pelo DJEN público (`packages/courts/scripts/sample-from-djen.ts`, 2026-12-15); escolher pelo comparativo um que sirva muitos escritórios, com a ciência automática desligada | antes de acompanhar ações fora de GO |
 | D33 | A extensão publicada não listada na Chrome Web Store, em nome do OneJur | sim, no lançamento, mantendo a versão mínima | F9 |
 | D34 | O WhatsApp Web (OpenWA) desde o primeiro dia | sim, com o risco aceito registrado e um teto de números por servidor; a API oficial vira o padrão quando o app da Meta existir; os avisos do processo fora da janela de 24 horas são a D55 | F4 |

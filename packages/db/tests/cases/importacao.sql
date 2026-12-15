@@ -5,7 +5,7 @@
 -- refused with its code; the clients' data gone from the lines once done; the undo removing only what nobody touched;
 -- a batch given up or forgotten when its days end; a batch left half done waiting for who began it; nothing across
 -- firms.
-select plan(46);
+select plan(47);
 
 select tests.two_firms();
 select tests.keep('person_c', tests.person('pessoa.c'));
@@ -93,6 +93,12 @@ select is((select funnel_stage from core.people where cpf = '52998224725'), 'cli
 select is((select count(*)::int from ops.import_rows where batch_id = tests.id('batch') and data - 'cnj' <> '{}'::jsonb),
   0, 'once done, of each line only the number stays');
 select tests.sign_out();
+select results_eq($$ select c.stage, l.history_state, l.history_asked_by is null,
+                            exists (select 1 from ops.jobs j where j.kind = 'lawsuits.djen_history' and j.key = l.id::text)
+                     from cases.cases c join lawsuits.lawsuits l on l.case_id = c.id
+                     where c.origin = 'import' order by c.number $$,
+  $$ values ('filed', 'asked', true, true), ('closed', null, true, false), ('filed', 'asked', true, true) $$,
+  'a lawsuit in course has its history in the DJEN asked by OneJur at once, an ended one waits for a lawyer (D31)');
 select is((select count(*)::int from ops.jobs j join cases.cases c on c.id::text = j.key
            where j.kind = 'cases.state' and c.origin = 'import'), 3, 'each case''s state is computed');
 select is((select count(*)::int from ops.audit_events where action = 'cases.import_written'), 1,

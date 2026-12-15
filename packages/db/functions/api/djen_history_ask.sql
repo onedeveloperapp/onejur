@@ -1,6 +1,6 @@
--- A lawyer asks OneJur to read a lawsuit's history in the DJEN by its number (parity TB-030; the recommendation of D31:
--- only on request, the last months of the setting, a monthly ceiling per firm). Once per lawsuit, or again after a
--- reading that failed.
+-- A lawyer asks OneJur to read a lawsuit's history in the DJEN by its number (parity TB-030): a lawsuit the firm did not
+-- import (an imported one has it asked by OneJur, D31), or again after a reading that failed; the last months of the
+-- setting, within a monthly ceiling per firm on what people ask.
 create or replace function api.djen_history_ask(p_lawsuit uuid) returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -16,7 +16,7 @@ begin
   if l.history_state in ('asked', 'read') then
     raise exception 'history_already' using errcode = '22023';
   end if;
-  if (select count(*) from lawsuits.lawsuits x where x.org_id = firm
+  if (select count(*) from lawsuits.lawsuits x where x.org_id = firm and x.history_asked_by is not null
       and x.history_asked_at >= date_trunc('month', now())) >= v_cap then
     raise exception 'history_cap' using errcode = '22023';
   end if;

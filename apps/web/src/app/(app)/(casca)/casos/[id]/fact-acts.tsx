@@ -142,7 +142,10 @@ export function ReopenCase({
   );
 }
 
-/** A lawsuit's history read in the DJEN by its number, on request (TB-030): asked once, or again after a failure. */
+/**
+ * A lawsuit's history read in the DJEN by its number (TB-030): asked by OneJur for an imported lawsuit in course (D31),
+ * by a lawyer for any other, once, or again after a failure.
+ */
 export function AskHistory({
   caseId,
   lawsuit,

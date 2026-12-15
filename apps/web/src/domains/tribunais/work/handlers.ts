@@ -46,6 +46,7 @@ export const handlers: Record<string, Handler> = {
   "filing.login_check": browserOnly,
   "lawsuits.djen_capture": captureHandler,
   "lawsuits.publication_read": readHandler,
+  "lawsuits.history_publication_read": readHandler,
   "lawsuits.deadline_count": countHandler,
   "lawsuits.session_limit": sessionLimitHandler,
   "filing.build_package": buildHandler,

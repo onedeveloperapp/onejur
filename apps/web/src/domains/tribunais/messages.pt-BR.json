@@ -697,7 +697,7 @@
   "history.ask_again": "Ler o histórico de novo",
   "history.asked": "O {brand} está lendo no DJEN o histórico deste processo.",
   "history.asked_said": "Pedido. O {brand} lê o histórico no DJEN pelo número.",
-  "history.read": "Histórico lido no DJEN em {day}: {count} publicações dos últimos meses. O que já passou entrou resolvido.",
+  "history.read": "Histórico lido no DJEN em {day}: {count} publicações dos últimos meses. O que já passou entrou resolvido, sem prazo nem audiência, e o {brand} lê cada uma para saber a fase e o que o tribunal decidiu.",
   "history.failed": "O DJEN não respondeu à leitura do histórico.",
   "attention_djen_down": "O DJEN não responde há algumas horas: as publicações podem atrasar",
   "error.history_already": "O histórico deste processo já foi pedido.",

@@ -1,8 +1,9 @@
 -- The DJEN watched and read by a lawsuit's number (docs/PLANO.md F6; parity TB-015, TB-030, TB-086), with two firms: a
 -- DJEN that does not answer for the hours of the setting is told to the firms that read it, and the telling closes when
--- it answers; a lawsuit's history is asked by its lawyer within the monthly ceiling, and what already passed enters
--- resolved while the recent is read; a lost filing takes the number the DJEN gave it; nothing crosses firms.
-select plan(13);
+-- it answers; a lawsuit's history is asked by its lawyer within the monthly ceiling, which OneJur's own asks do not
+-- spend; every publication of it is read (D31), what already passed entering resolved and read in the batch lane with
+-- nobody asked to triage it; a lost filing takes the number the DJEN gave it; nothing crosses firms.
+select plan(21);
 
 select tests.two_firms();
 insert into core.bar_registrations (user_id, uf, number) values (tests.id('person_a'), 'GO', '12345')
@@ -45,8 +46,44 @@ select is(worker.djen_history_saved(tests.id('old'), jsonb_build_array(
   'the history is kept');
 select results_eq($$ select hash, read_status, deadline_settled_at is not null from lawsuits.publications
                      where lawsuit_id = tests.id('old') order by hash $$,
-  $$ values ('hist-new', 'waiting', false), ('hist-old', 'none', true) $$,
-  'what already passed enters resolved, the recent is read');
+  $$ values ('hist-new', 'waiting', false), ('hist-old', 'waiting', true) $$,
+  'every one is read, what already passed entering resolved');
+select tests.keep('hist_old', (select id from lawsuits.publications where hash = 'hist-old'));
+select tests.keep('hist_new', (select id from lawsuits.publications where hash = 'hist-new'));
+select results_eq($$ select j.kind from ops.jobs j where j.key in (tests.id('hist_old')::text, tests.id('hist_new')::text)
+                     order by j.kind $$,
+  $$ values ('lawsuits.history_publication_read'), ('lawsuits.publication_read') $$,
+  'what already passed is read in the batch lane, the recent like any publication');
+delete from ops.jobs where key = tests.id('hist_old')::text;
+select is(worker.reconcile_publication_read(), 0, 'the net of the readings leaves what already passed of a history');
+select is(worker.reconcile_history_publication_read(), 1, 'and the net of the batch lane takes it');
+select is(worker.publication_read_target(tests.id('hist_old')) ->> 'settled', 'true',
+  'its reading knows no deadline nor hearing is read of it');
+select is(worker.publication_read_save(tests.id('hist_old'),
+  '{"triage": {"categoria": "decisao", "certeza": "media"}}'::jsonb), 'read',
+  'a reading not sure of it keeps the reading');
+select is((select count(*)::int from ops.attention where kind = 'lawsuits.publication_triage'
+           and subject_id = tests.id('hist_old')::text), 0, 'and asks nobody to triage what already passed');
+
+update ref.settings set value = '2'::jsonb where key = 'djen_history_month_cap';
+insert into lawsuits.lawsuits (org_id, case_id, cnj, court, kind, comarca, origin, status, history_state,
+  history_asked_at)
+values (tests.id('firm_a'), tests.id('case_a'), '00000035820998090001', 'TJGO', 'juizado', 'Anápolis', 'import', 'filed',
+        'asked', now()),
+       (tests.id('firm_a'), tests.id('case_a'), '00000044320998090001', 'TJGO', 'juizado', 'Anápolis', 'import', 'filed',
+        'asked', now());
+insert into lawsuits.lawsuits (org_id, case_id, cnj, court, kind, comarca, origin, status)
+values (tests.id('firm_a'), tests.id('case_a'), '00000052820998090001', 'TJGO', 'juizado', 'Anápolis', 'import', 'filed')
+returning tests.keep('third', id);
+insert into lawsuits.lawsuits (org_id, case_id, cnj, court, kind, comarca, origin, status)
+values (tests.id('firm_a'), tests.id('case_a'), '00000061320998090001', 'TJGO', 'juizado', 'Anápolis', 'import', 'filed')
+returning tests.keep('fourth', id);
+select tests.sign_in(tests.id('person_a'));
+select lives_ok($$ select api.djen_history_ask(tests.id('third')) $$,
+  'what OneJur asked by itself does not spend the ceiling of what people ask');
+select throws_ok($$ select api.djen_history_ask(tests.id('fourth')) $$, '22023', 'history_cap',
+  'what people ask stops at the ceiling');
+select tests.sign_out();
 
 insert into lawsuits.lawsuits (org_id, case_id, court, kind, comarca, origin, status, confirmed_at)
 values (tests.id('firm_a'), tests.id('case_a'), 'TJGO', 'juizado', 'Anápolis', 'plan', 'planned', now())

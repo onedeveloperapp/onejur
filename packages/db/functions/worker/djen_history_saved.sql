@@ -1,7 +1,9 @@
 -- What the DJEN published of a lawsuit, by its number (parity TB-030): each communication since the months of the
--- setting kept as a publication of the history, of that lawsuit; what already passed enters resolved (no
--- acknowledgement owed, no deadline nor hearing of it, nothing to triage), and only the recent days of the setting are
--- read by OneJur like any other. A failure is kept to be asked again. Returns how many were new.
+-- setting kept as a publication of the history, of that lawsuit, and every one read by OneJur (D31, the owner,
+-- 2026-12-15: the whole twelve months, so the lawsuit's phase and what the court decided are known). The recent days of
+-- the setting are read like any other publication; what already passed enters resolved (no acknowledgement owed, no
+-- deadline nor hearing of it, nobody asked to triage it) and is read in the batch lane, where nobody waits. A failure is
+-- kept to be asked again. Returns how many were new.
 create or replace function worker.djen_history_saved(p_lawsuit uuid, p_items jsonb, p_failure text) returns int
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -45,15 +47,13 @@ begin
       left(nullif(btrim(item ->> 'className'), ''), 200), coalesce((item ->> 'active')::boolean, true),
       case when jsonb_typeof(item -> 'parties') = 'array' then item -> 'parties' else '[]'::jsonb end,
       case when jsonb_typeof(item -> 'lawyers') = 'array' then item -> 'lawyers' else '[]'::jsonb end,
-      'history', l.id, l.case_id, case when v_day >= v_recent then 'waiting' else 'none' end,
-      case when v_day >= v_recent then null else now() end)
+      'history', l.id, l.case_id, 'waiting', case when v_day >= v_recent then null else now() end)
     on conflict (org_id, hash) do nothing
     returning p.id into v_id;
     if v_id is not null then
       v_new := v_new + 1;
-      if v_day >= v_recent then
-        perform private.enqueue('lawsuits.publication_read', v_id::text, l.org_id);
-      end if;
+      perform private.enqueue(case when v_day >= v_recent then 'lawsuits.publication_read'
+                                   else 'lawsuits.history_publication_read' end, v_id::text, l.org_id);
     end if;
     v_id := null;
   end loop;
