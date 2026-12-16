@@ -7,15 +7,16 @@ as $$
   select jsonb_build_object(
     'session_on', s.session_on, 'session_hour', s.session_hour, 'pauta_on', s.pauta_on,
     'comarca', l.comarca, 'kind', l.kind,
-    'system', (select y.system from ref.court_systems y where y.court = l.court and y.kind = l.kind),
+    'system', coalesce(l.system, private.court_system_on(l.court, l.kind, l.comarca, l.filed_on)),
     'rule', (select to_jsonb(r) from ref.oral_argument_rules r
              where r.court = l.court and r.session_kind = s.session_kind and r.body in (s.body, 'tribunal')
              order by (r.body = s.body) desc limit 1),
     'years', coalesce((select jsonb_agg(jsonb_build_object('year', y.year, 'allComarcas', y.all_comarcas,
                                                            'comarcas', to_jsonb(y.comarcas), 'checkedOn', y.checked_on))
                        from ref.calendar_years y
-                       where y.court = l.court and y.year between extract(year from s.session_on)::int - 1
-                                                              and extract(year from s.session_on)::int), '[]'::jsonb),
+                       where y.court = l.court and y.checked_on is not null
+                         and y.year between extract(year from s.session_on)::int - 1
+                                        and extract(year from s.session_on)::int), '[]'::jsonb),
     'calendar_days', coalesce((select jsonb_agg(jsonb_build_object('day', k.day, 'kind', k.kind, 'label', k.label,
                                                   'proceedingKinds', to_jsonb(k.proceeding_kinds),
                                                   'systems', to_jsonb(k.systems), 'comarcas', to_jsonb(k.comarcas))

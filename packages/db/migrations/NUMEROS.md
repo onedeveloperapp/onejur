@@ -139,3 +139,5 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0133 | onejur | as vagas e a selecao | 2026-12-15 |
 | 0134 | onejur | o canal do tribunal pelo mni | 2026-12-15 |
 | 0135 | onejur-simuladores | simuladores-por-escritorio | 2026-12-16 |
+| 0137 | onejur-simuladores | indisponibilidade-prorroga | 2026-12-16 |
+| 0138 | onejur-simuladores | sistema-por-comarca | 2026-12-16 |

@@ -60,7 +60,9 @@ begin
               'client', r.client, 'files', r.files) order by r.created_at)
             filter (where r.ready and r.mine), '[]'::jsonb)) as x
         from (
-          select l.court, coalesce(k.system, s.system) as sys, k.id as package, l.id as lawsuit, l.case_id, l.created_at,
+          select l.court,
+                 coalesce(k.system, l.system, private.court_system_on(l.court, l.kind, l.comarca, current_date)) as sys,
+                 k.id as package, l.id as lawsuit, l.case_id, l.created_at,
                  (select c.number from cases.cases c where c.id = l.case_id) as case_number,
                  (select p.full_name from lawsuits.claimants cl join cases.parties pa on pa.id = cl.party_id
                   join core.people p on p.id = pa.person_id where cl.lawsuit_id = l.id
@@ -78,9 +80,9 @@ begin
                  exists (select 1 from lawsuits.lawyers w where w.lawsuit_id = l.id and w.user_id = me) as mine
           from lawsuits.lawsuits l
           left join filing.packages k on k.lawsuit_id = l.id and k.status <> 'cancelled'
-          left join ref.court_systems s on s.court = l.court and s.kind = l.kind
           where l.org_id = firm and l.status = 'planned' and l.confirmed_at is not null
-            and coalesce(k.system, s.system) is not null
+            and coalesce(k.system, l.system,
+                         private.court_system_on(l.court, l.kind, l.comarca, current_date)) is not null
         ) r
         group by r.court, r.sys
       ) q (x)), '[]'::jsonb),

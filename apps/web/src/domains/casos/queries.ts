@@ -888,6 +888,10 @@ export interface LawsuitRecord {
   system_alone: boolean;
   system_refused_reason: string | null;
   system_name: string | null;
+  /** Who named the system: OneJur, or a person of the firm in its place (TB-A04). */
+  system_by: "platform" | "person" | null;
+  /** The systems of the lawsuit's court a person may name, each by the court's name for it. */
+  systems: { system: string; name: string | null }[];
   unit_by: "platform" | "person" | null;
   class_name: string | null;
   class_by: "platform" | "person" | null;

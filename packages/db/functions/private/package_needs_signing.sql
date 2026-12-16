@@ -6,7 +6,7 @@ as $$
   select exists (
     select 1 from filing.packages k
     join lawsuits.lawsuits l on l.id = k.lawsuit_id
-    join ref.court_systems s on s.court = l.court and s.kind = l.kind and s.signed_files = 'p7s'
+    join lateral private.court_system_row(l.court, l.kind, k.system) s on s.signed_files = 'p7s'
     join filing.package_items i on i.package_id = k.id and i.signed_file_id is null
     where k.id = p_package and l.status = 'planned')
 $$;

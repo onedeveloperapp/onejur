@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  courtLine,
   fillPiece,
   maskPeople,
   pieceBriefing,
@@ -114,6 +115,37 @@ test("the marks filled at approval; an empty one takes its paragraph away", () =
     ok: false,
     missing: ["comarca", "opponent"],
   });
+});
+
+test("the court line names the comarca once, as the court names its unit", () => {
+  assert.equal(
+    courtLine("Juizado Especial Cível da Comarca de Angra dos Reis", "juizado", "Angra dos Reis"),
+    "Juizado Especial Cível da Comarca de Angra dos Reis",
+  );
+  assert.equal(
+    courtLine("Juizado Especial Cível da Comarca da Capital", "juizado", "Rio de Janeiro"),
+    "Juizado Especial Cível da Comarca da Capital",
+  );
+  assert.equal(
+    courtLine("Juizado Especial Cível do Distrito Federal", "juizado", "Brasília"),
+    "Juizado Especial Cível do Distrito Federal",
+  );
+  assert.equal(
+    courtLine("2º Juizado Especial Cível de Anápolis", "juizado", "Anápolis"),
+    "2º Juizado Especial Cível de Anápolis",
+  );
+  assert.equal(
+    courtLine("2º Juizado Especial Cível", "juizado", "Anápolis"),
+    "2º Juizado Especial Cível da Comarca de Anápolis",
+  );
+  assert.equal(courtLine(null, "comum", "Anápolis"), "Vara Cível da Comarca de Anápolis");
+  assert.equal(courtLine("  ", null, "Anápolis"), "Juizado Especial Cível da Comarca de Anápolis");
+  const filled = fillPiece("JUIZ(A) DE DIREITO DO [[JUIZO]]", {
+    ...LAWSUIT,
+    comarca: "Rio de Janeiro",
+    unit: "Juizado Especial Cível da Comarca da Capital",
+  });
+  assert.deepEqual(filled, { ok: true, text: "JUIZ(A) DE DIREITO DO Juizado Especial Cível da Comarca da Capital" });
 });
 
 test("a character the PDF cannot write holds the piece, never left out in silence", () => {

@@ -16,7 +16,7 @@ as $$
   select jsonb_build_object(
     'place', coalesce((select jsonb_build_object(
         'proceedingKind', l.kind,
-        'system', (select s.system from ref.court_systems s where s.court = l.court and s.kind = l.kind),
+        'system', coalesce(l.system, private.court_system_on(l.court, l.kind, l.comarca, l.filed_on)),
         'comarca', l.comarca) from l),
       jsonb_build_object('proceedingKind', null, 'system', null, 'comarca', null)),
     'calendar', jsonb_build_object(
@@ -24,7 +24,7 @@ as $$
                                                              'comarcas', to_jsonb(y.comarcas), 'checkedOn', y.checked_on)
                                           order by y.year)
                          from ref.calendar_years y, l
-                         where y.court = l.court
+                         where y.court = l.court and y.checked_on is not null
                            and y.year between extract(year from p_from)::int - 1 and extract(year from p_to)::int + 1),
                         '[]'::jsonb),
       'days', coalesce((select jsonb_agg(jsonb_build_object('day', k.day, 'kind', k.kind, 'label', k.label,

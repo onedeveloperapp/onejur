@@ -1,13 +1,15 @@
 "use client";
 
-// The court's system OneJur named for a lawsuit, approved or not with why (TB-017), and the class and subject of a
-// lawsuit of an area, confirmed or written by a lawyer (TB-019). What came of each act is said where the person acted;
-// what was typed is kept when the server refuses.
+// The court's system OneJur named for a lawsuit, approved or not with why (TB-017), another of the court's systems named
+// by a person in its place, also after OneJur approved it alone (TB-A04), and the class and subject of a lawsuit of an
+// area, confirmed or written by a lawyer (TB-019). What came of each act is said where the person acted; what was typed
+// is kept when the server refuses.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../../../ui/button.tsx";
 import { Field } from "../../../../../ui/field.tsx";
-import { confirmClassAction, decideSystemAction } from "./actions.ts";
+import { SelectField } from "../../../../../ui/select-field.tsx";
+import { confirmClassAction, decideSystemAction, nameSystemAction } from "./actions.ts";
 
 export interface RecordWords {
   approve: string;
@@ -15,6 +17,13 @@ export interface RecordWords {
   refuse: string;
   refuseReason: string;
   refused: string;
+  /** The court's other systems, chosen in place of OneJur's (TB-A04). */
+  systemPick: string;
+  systemPickNone: string;
+  useSystem: string;
+  used: string;
+  change: string;
+  changeReason: string;
   className: string;
   subject: string;
   confirm: string;
@@ -50,48 +59,100 @@ const Said = ({ said }: { said: string | null }) =>
     </p>
   ) : null;
 
-export function SystemDecision({ caseId, lawsuit, words }: { caseId: string; lawsuit: string; words: RecordWords }) {
+const SYSTEMS = ["projudi", "eproc", "pje", "esaj", "outro"] as const;
+const isSystem = (value: string): value is (typeof SYSTEMS)[number] => (SYSTEMS as readonly string[]).includes(value);
+
+export interface SystemOption {
+  system: string;
+  name: string | null;
+}
+
+/**
+ * Not approved yet: approve, or not with why, naming the system the lawsuit goes to when the person knows it. Approved by
+ * OneJur alone: change it for another of the court's systems, with why.
+ */
+export function SystemDecision({
+  caseId,
+  lawsuit,
+  current,
+  systems,
+  approved,
+  words,
+}: {
+  caseId: string;
+  lawsuit: string;
+  current: string;
+  systems: readonly SystemOption[];
+  approved: boolean;
+  words: RecordWords;
+}) {
   const { busy, said, run } = useRun(words);
+  const others = systems.filter((s) => s.system !== current);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
+  // Changing what OneJur approved starts on the court's other system; refusing starts on not knowing which.
+  const [chosen, setChosen] = useState(approved ? (others[0]?.system ?? "") : "");
+  const naming = isSystem(chosen) && chosen !== current;
+  const send = () =>
+    naming
+      ? run(
+          () => nameSystemAction(caseId, lawsuit, chosen, reason),
+          words.used,
+          () => setOpen(false),
+        )
+      : run(
+          () => decideSystemAction(caseId, lawsuit, false, reason),
+          words.refused,
+          () => setOpen(false),
+        );
   return (
     <div className="flex flex-col gap-2">
       {!open ? (
-        <span className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={busy}
-            onClick={() => void run(() => decideSystemAction(caseId, lawsuit, true, ""), words.approved)}
-          >
-            {busy ? words.working : words.approve}
-          </Button>
-          <Button size="sm" variant="text" disabled={busy} onClick={() => setOpen(true)}>
-            {words.refuse}
-          </Button>
-        </span>
+        approved ? (
+          others.length > 0 ? (
+            <span className="flex flex-wrap gap-2">
+              <Button size="sm" variant="text" disabled={busy} onClick={() => setOpen(true)}>
+                {words.change}
+              </Button>
+            </span>
+          ) : null
+        ) : (
+          <span className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void run(() => decideSystemAction(caseId, lawsuit, true, ""), words.approved)}
+            >
+              {busy ? words.working : words.approve}
+            </Button>
+            <Button size="sm" variant="text" disabled={busy} onClick={() => setOpen(true)}>
+              {words.refuse}
+            </Button>
+          </span>
+        )
       ) : (
         <div className="flex flex-col gap-2">
+          {others.length > 0 ? (
+            <SelectField
+              name={`sistema-${lawsuit}`}
+              label={words.systemPick}
+              value={chosen}
+              placeholder={approved ? undefined : words.systemPickNone}
+              options={others.map((s) => ({ value: s.system, label: s.name ?? s.system }))}
+              onChange={(e) => setChosen(e.target.value)}
+            />
+          ) : null}
           <Field
             name={`recusa-${lawsuit}`}
-            label={words.refuseReason}
+            label={naming ? words.changeReason : words.refuseReason}
             value={reason}
             maxLength={500}
             onChange={(e) => setReason(e.target.value)}
           />
           <span className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              disabled={busy || reason.trim().length < 4}
-              onClick={() =>
-                void run(
-                  () => decideSystemAction(caseId, lawsuit, false, reason),
-                  words.refused,
-                  () => setOpen(false),
-                )
-              }
-            >
-              {busy ? words.working : words.refuse}
+            <Button size="sm" disabled={busy || reason.trim().length < 4} onClick={() => void send()}>
+              {busy ? words.working : naming ? words.useSystem : words.refuse}
             </Button>
             <Button size="sm" variant="text" disabled={busy} onClick={() => setOpen(false)}>
               {words.back}

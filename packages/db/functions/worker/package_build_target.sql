@@ -43,6 +43,6 @@ as $$
       ) x), '[]'::jsonb))
   from filing.packages k
   join lawsuits.lawsuits l on l.id = k.lawsuit_id
-  left join ref.court_systems s on s.court = l.court and s.kind = l.kind
+  left join lateral private.court_system_row(l.court, l.kind, k.system) s on true
   where k.id = p_package and k.status = 'building'
 $$;

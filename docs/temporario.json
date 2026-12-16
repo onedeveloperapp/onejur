@@ -225,6 +225,17 @@
         "paths": ["packages/db/seeds/ref/tribunais_comarcas.sql"],
         "notes": "A linha de Floresta do Araguaia na semente do TJPA muda de comarca; a frase do cabeçalho sai."
       }
+    },
+    {
+      "id": "tjrj-juizados-do-interior-no-eproc",
+      "what": "Os juizados do TJRJ passam ao eproc comarca a comarca: Macaé e Nova Friburgo desde 29/10/2026 e a Capital desde 10/12/2026 estão em ref.court_system_comarcas; os do interior, pelos núcleos regionais (2º, 3º, 5º, 6º e 8º NUR em 22/01/2027; 4º, 7º, 9º, 10º e 11º NUR em 25/02/2027), seguem no PJe da linha do tribunal até as suas comarcas entrarem na tabela. Até lá, uma pessoa do escritório escolhe o eproc na ação.",
+      "owner": "sessao",
+      "ends_when": "As comarcas de cada núcleo regional do interior estão em ref.court_system_comarcas com a data do cronograma do eproc do TJRJ, lida na página do tribunal ou no DJEN, antes de 22/01/2027.",
+      "review_on": "2027-01-12",
+      "leaves_with": {
+        "paths": ["packages/db/seeds/ref/tribunais_referencia.sql"],
+        "notes": "Nada sai: as linhas entram na semente e numa migração para o projeto que já tem a tabela."
+      }
     }
   ]
 }

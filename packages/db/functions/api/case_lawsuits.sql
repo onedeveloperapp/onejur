@@ -1,7 +1,8 @@
 -- The lawsuits of a case (parity TB-016), for a person of the firm at aal2: each with its status, number, court and its
 -- name, comarca, unit, kind, forum, the opposing party, the subject, what OneJur's plan left to check and whether a
--- person confirmed it, its claimants (name, why they are there, priority, value, free justice) and its lawyers (name
--- and registrations); with the state courts and the firm's lawyers who may sign, and whether the reader may edit. Null for no case.
+-- person confirmed it, the court's system and who named it with the court's other systems (TB-A04), its claimants
+-- (name, why they are there, priority, value, free justice) and its lawyers (name and registrations); with the state
+-- courts and the firm's lawyers who may sign, and whether the reader may edit. Null for no case.
 create or replace function api.case_lawsuits(p_case uuid) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -18,6 +19,15 @@ as $$
           'system', l.system, 'system_approved_at', l.system_approved_at, 'system_refused_reason', l.system_refused_reason,
           'system_alone', l.system_approved_at is not null and l.system_approved_by is null,
           'system_name', (select s.name from ref.screen_systems s where s.court = l.court and s.system = l.system),
+          'system_by', l.system_by,
+          -- The systems of the lawsuit's court a person may name for it (TB-A04), each by the court's name for it.
+          'systems', coalesce((select jsonb_agg(jsonb_build_object('system', x.system, 'name',
+                                  (select z.name from ref.screen_systems z where z.court = l.court and z.system = x.system))
+                                order by x.system)
+                               from (select s.system from ref.court_systems s where s.court = l.court
+                                     union
+                                     select c.system from ref.court_system_comarcas c where c.court = l.court) x),
+                              '[]'::jsonb),
           'unit_by', l.unit_by, 'class_name', l.class_name, 'class_by', l.class_by,
           'class_confirmed_at', l.class_confirmed_at,
           'area_case', (select c.area_id is not null from cases.cases c where c.id = l.case_id),

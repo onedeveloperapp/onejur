@@ -1,6 +1,7 @@
 -- What OneJur derives of a planned lawsuit (parity TB-017 to TB-019), in the transaction that wrote it: the court's
--- system the table gives its court and kind, named as OneJur's and approved at once where the firm leaves the decision
--- court_system to OneJur, else by a person (a new system asks again; TB-113); the
+-- system for its court, kind and comarca today (a comarca's own change first, TB-A04; one a person named stays while
+-- the court has it), named as OneJur's and approved at once where the firm leaves the decision court_system to
+-- OneJur, else by a person (a new system asks again; TB-113); the
 -- unit, when its comarca has only one of its kind and no person gave one; for a case of an area, the class and the
 -- subject a lawyer confirmed for its area, type of case and kind, or OneJur's proposal asked of the worker. Opens and
 -- closes what waits for a person, and asks the client the contact the system's screen asks (TB-081).
@@ -19,10 +20,16 @@ begin
     return;
   end if;
   select * into c from cases.cases x where x.id = l.case_id;
-  v_system := (select s.system from ref.court_systems s where s.court = l.court and s.kind = coalesce(l.kind, 'juizado'));
+  if l.system_by = 'person' and l.system is not null
+     and (exists (select 1 from ref.court_systems s where s.court = l.court and s.system = l.system)
+          or exists (select 1 from ref.court_system_comarcas s where s.court = l.court and s.system = l.system)) then
+    v_system := l.system;
+  else
+    v_system := private.court_system_on(l.court, coalesce(l.kind, 'juizado'), l.comarca, current_date);
+  end if;
   if v_system is distinct from l.system then
-    update lawsuits.lawsuits set system = v_system, system_approved_at = null, system_approved_by = null,
-      system_refused_reason = null
+    update lawsuits.lawsuits set system = v_system, system_by = case when v_system is not null then 'platform' end,
+      system_approved_at = null, system_approved_by = null, system_refused_reason = null
     where id = l.id;
     if v_system is not null then
       perform private.record_work('lawsuits.system_named', l.org_id, l.case_id, 'lawsuit', l.id::text);

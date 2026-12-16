@@ -86,6 +86,12 @@ function recordWords(): RecordWords {
     refuse: t("lawsuit.system_refuse"),
     refuseReason: t("lawsuit.system_refuse_reason"),
     refused: t("lawsuit.system_refused_said"),
+    systemPick: t("lawsuit.system_pick"),
+    systemPickNone: t("lawsuit.system_pick_none"),
+    useSystem: t("lawsuit.system_use"),
+    used: t("lawsuit.system_used_said"),
+    change: t("lawsuit.system_change"),
+    changeReason: t("lawsuit.system_change_reason"),
     className: t("lawsuit.class"),
     subject: t("lawsuit.subject"),
     confirm: t("lawsuit.class_confirm"),
@@ -93,7 +99,14 @@ function recordWords(): RecordWords {
     back: t("lawsuit.record_back"),
     working: t("lawsuit.record_working"),
     failed: t("lawsuit.record_failed"),
-    errors: casesRefusals(["lawsuit_not_found", "refuse_reason", "class_invalid", "lawsuit_not_area", "not_allowed"]),
+    errors: casesRefusals([
+      "lawsuit_not_found",
+      "refuse_reason",
+      "system_invalid",
+      "class_invalid",
+      "lawsuit_not_area",
+      "not_allowed",
+    ]),
   };
 }
 
@@ -180,18 +193,31 @@ function Lawsuit({
       {lawsuit.system && lawsuit.status === "planned" ? (
         <div className="flex flex-col gap-2 text-sm">
           <span className="text-text-primary">
-            {t("lawsuit.system_named", { system: lawsuit.system_name ?? lawsuit.system })}
-            {lawsuit.system_approved_at
-              ? ` ${lawsuit.system_alone ? t("lawsuit.system_alone") : t("lawsuit.system_is_approved")}`
-              : ""}
+            {lawsuit.system_by === "person" ? (
+              t("lawsuit.system_chosen", { system: lawsuit.system_name ?? lawsuit.system })
+            ) : (
+              <>
+                {t("lawsuit.system_named", { system: lawsuit.system_name ?? lawsuit.system })}
+                {lawsuit.system_approved_at
+                  ? ` ${lawsuit.system_alone ? t("lawsuit.system_alone") : t("lawsuit.system_is_approved")}`
+                  : ""}
+              </>
+            )}
           </span>
           {lawsuit.system_refused_reason ? (
             <span className="text-text-secondary-dark">
               {t("lawsuit.system_refused", { reason: lawsuit.system_refused_reason })}
             </span>
           ) : null}
-          {canEdit && !lawsuit.system_approved_at ? (
-            <SystemDecision caseId={caseId} lawsuit={lawsuit.id} words={recordWords()} />
+          {canEdit && (!lawsuit.system_approved_at || lawsuit.system_alone) ? (
+            <SystemDecision
+              caseId={caseId}
+              lawsuit={lawsuit.id}
+              current={lawsuit.system}
+              systems={lawsuit.systems}
+              approved={Boolean(lawsuit.system_approved_at)}
+              words={recordWords()}
+            />
           ) : null}
         </div>
       ) : null}

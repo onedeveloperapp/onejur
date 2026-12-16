@@ -4517,3 +4517,37 @@ IBGE (nenhum município faltando, nenhum repetido), cada comarca com a sua vara 
   já lia e nenhum arquivo punha.
 - **Os testes:** `core/simuladores.sql` (36 asserções); `test:db` com 4.279 asserções em 156 arquivos, as costuras com
   902 testes e o vitest com 469, o typecheck e o lint limpos.
+
+## O TJRJ de verdade: o sistema por comarca, as indisponibilidades e o cabeçalho da peça (0137, 0138), 2026-12-16
+
+- **Para quê:** o escritório do Rio de Janeiro testa direto no TJRJ (o usuário, 2026-12-16), e a análise de ponta a
+  ponta achou o que daria errado num caso real; esta parte corrige o que é de código e de dado.
+- **O cabeçalho da peça:** a marca `[[JUIZO]]` escrevia a comarca duas vezes ("Juizado Especial Cível da Comarca da
+  Capital da Comarca de Rio de Janeiro"). `courtLine` (`@onejur/rules/peca`) usa a unidade como o tribunal a nomeia
+  quando ela já diz o lugar, e só acrescenta "da Comarca de" à que não diz.
+- **O ano do calendário não conferido:** as leituras do calendário (`worker.deadline_count_target`,
+  `worker.session_limit_target`, `private.pop_place`) mandavam à regra também o ano com `checked_on` nulo (o 2027 dos
+  calendários de 2026-12-15, só com os dias da lei), e a contagem nunca dizia que supôs. Agora só vão os anos
+  conferidos, e o aviso diz que os dias conhecidos foram pulados e que um dia decretado depois pode mudar o prazo.
+- **As indisponibilidades (0137):** 26 dias de sistema fora do ar cujo ato prorroga os prazos que vencem neles estavam
+  como suspensão, que para a contagem por um dia e dava um vencimento um dia útil depois do tribunal. Passaram a dia
+  parcial (CPC, art. 224, § 1º; Res. CNJ 185/2013, art. 11), na semente e, pela migração, nas linhas que o operador
+  não editou; `lawsuits/referencia.sql` recusa um dia "prorrogado" como suspensão.
+- **O sistema por comarca (0138):** `ref.court_system_comarcas` diz o sistema de uma comarca a partir do dia em que
+  mudou, e `private.court_system_on` dá o de uma ação nova (a mudança da comarca primeiro, a linha do tribunal depois);
+  todas as leituras do sistema passam por ele ou pelo da própria ação. Os juizados do TJRJ: Macaé e Nova Friburgo no
+  eproc desde 29/10/2026, e a Capital, centrais e regionais, desde 10/12/2026 (pelo cronograma do tribunal, os 12º e
+  13º NUR sendo os foros regionais da Capital, e pelo DJEN de 15 e 16/12, em que os juizados da Capital passaram a dar
+  links do eproc). O interior segue no PJe até os seus núcleos de 2027 (`docs/temporario.json`).
+- **Uma pessoa escolhe o sistema:** `api.lawsuit_system_name` deixa quem decide no escritório escolher outro sistema
+  do tribunal para a ação, com o motivo, aprovado por ela, e o OneJur não nomeia outro por cima (`lawsuits.system_by`).
+  No caso, "Não aprovar" oferece os outros sistemas do tribunal, e um sistema aprovado pelo OneJur sozinho ganha
+  "Trocar o sistema".
+- **O pacote segue o sistema:** a impressão digital da ação inclui o sistema, um pacote construído de novo toma o da
+  ação, e os limites e a assinatura dos arquivos vêm da linha do sistema (`private.court_system_row`): um juizado no
+  eproc lê a linha do eproc do tribunal, nunca o limite de 1,5 MB do PJe.
+- **O teste do catálogo:** `catalog-keys.test.ts` procurava cada linha dos catálogos no SQL inteiro, uma vez por linha,
+  e passou de um minuto com as sementes das comarcas; agora lê as palavras entre aspas do SQL uma vez (3 s).
+- **Os testes:** `lawsuits/sistema_por_comarca.sql` (21 asserções), uma a mais em `referencia.sql` e em
+  `publicacoes_e_prazos.sql`, a linha do juízo em `peca.test.ts`; `test:db` com 4.302 asserções em 157 arquivos, as
+  costuras com 903 testes, as regras com 483, o typecheck e o lint limpos.

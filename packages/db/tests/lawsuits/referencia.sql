@@ -1,7 +1,7 @@
 -- The courts' reference (docs/PLANO.md F6; parity TB-002 to TB-010, TB-013, TB-014): the platform's rows are seeded as
 -- they were read; a screen system never turns a way on before the court's rules were read, never offers OneJur's
 -- browser where the login asks the certificate (TB-A10); and nobody of a firm reads or writes the tables directly.
-select plan(9);
+select plan(10);
 
 select results_eq($$ select (select count(*) from ref.court_systems)::int, (select count(*) from ref.court_units)::int,
                             (select count(*) from ref.forum_areas)::int, (select count(*) from ref.calendar_days)::int,
@@ -20,6 +20,8 @@ select throws_ok($$ insert into ref.screen_systems (key, court, system, name, ho
   '23514', null, 'no way is turned on before the court''s written rules were read');
 select is((select code from ref.cnj_codes where kind = 'class' and use_key = 'juizado'), 436,
   'the class of a small-claims lawsuit is a code of the CNJ''s tables');
+select is((select count(*)::int from ref.calendar_days where kind = 'suspended' and label ilike '%prorrog%'), 0,
+  'an outage whose act extends the terms ending on it is a partial day, never a suspension (CPC, art. 224, § 1º)');
 
 select tests.two_firms();
 select tests.sign_in(tests.id('person_a'));

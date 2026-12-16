@@ -27,6 +27,11 @@ const code = files(src, (n) => /\.(?:ts|tsx)$/u.test(n) && !n.includes(".test.")
 const sql = files(db, (n) => n.endsWith(".sql"))
   .map((file) => fs.readFileSync(file, "utf8"))
   .join("\n");
+/**
+ * Every quoted text of the SQL, read once: the closing quote of one may open the next, as a search for `'key'` would
+ * find it. Searching the whole SQL once per line of every catalog took past the test's minute once the seeds grew.
+ */
+const sqlQuoted = new Set([...sql.matchAll(/'([^'\s]+)(?=')/gu)].map((m) => m[1]!));
 
 /** Every quoted text of the code, and the fixed head and tail of every template, as `head${value}tail`. */
 const quoted = new Set([...code.matchAll(/["'`]([a-zA-Z][\w.-]*)["'`]/gu)].map((m) => m[1]!));
@@ -38,7 +43,7 @@ const templates = [...code.matchAll(/`([a-z][\w.-]*)?\$\{[^`]*?\}([\w.-]*)`/gu)]
 /** Said in the code by its key (in its own domain) or by the domain and the key, or named by the database. */
 function said(domain: string, key: string): boolean {
   const whole = `${domain}.${key}`;
-  if (sql.includes(`'${whole}'`)) return true;
+  if (sqlQuoted.has(whole)) return true;
   return [key, whole].some(
     (name) =>
       quoted.has(name) ||

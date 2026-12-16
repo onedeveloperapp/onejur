@@ -95,6 +95,25 @@ insert into ref.court_systems (court, kind, system, host, max_file_bytes, max_pe
   ('TRT9', 'comum', 'pje', 'pje.trt9.jus.br', null, null, '{}'::jsonb, null, false, 'Amostra do DJEN de 18/11/2026 (scripts/djen-systems.mjs): as comunicações do tribunal levam ao PJe', '2026-11-18', null, null, null, null)
 on conflict (court, kind) do nothing;
 
+-- The comarcas whose new lawsuits of a kind go to another system than their court's row, from the day they did (TB-A04;
+-- migration 0138). The TJRJ's small-claims courts move to the eproc comarca by comarca, by the court's schedule of the
+-- eproc in the Juizados Especiais Cíveis: Macaé and Nova Friburgo on 2026-10-29; the Capital on 2026-12-10, its central
+-- and its regional forums alike (the schedule's 12th and 13th regional groups are the Capital's regional forums, by the
+-- pages of the CGJ), as the DJEN of 2026-12-15 and 16 shows: the communications of the Capital's small-claims courts
+-- began to link to the eproc. The interior's other regional groups move on 2027-01-22 and 2027-02-25, and their comarcas
+-- join here before then (docs/temporario.json). Written once: a row the operator changed is never written over.
+insert into ref.court_system_comarcas (court, kind, comarca, since, system, source, read_on) values
+  ('TJRJ', 'juizado', 'Macaé', '2026-10-29', 'eproc',
+    'Cronograma do eproc nos Juizados Especiais Cíveis do TJRJ (https://www.tjrj.jus.br/eproc/cronogramas), atualizado em 26/10/2026',
+    '2026-12-16'),
+  ('TJRJ', 'juizado', 'Nova Friburgo', '2026-10-29', 'eproc',
+    'Cronograma do eproc nos Juizados Especiais Cíveis do TJRJ (https://www.tjrj.jus.br/eproc/cronogramas), atualizado em 26/10/2026',
+    '2026-12-16'),
+  ('TJRJ', 'juizado', 'Rio de Janeiro', '2026-12-10', 'eproc',
+    'Cronograma do eproc nos Juizados Especiais Cíveis do TJRJ (https://www.tjrj.jus.br/eproc/cronogramas; OAB/RJ, https://oabrj.org.br/noticias/tjrj-atualiza-cronograma-implantacao-eproc-nos-juizados-especiais-civeis): Capital, 12º e 13º NUR em 10/12/2026; DJEN de 15 e 16/12/2026, juizados centrais e regionais com links do eproc',
+    '2026-12-16')
+on conflict (court, kind, comarca, since) do nothing;
+
 insert into ref.court_units (id, court, comarca, kind, name, scope, source_url, read_on, confirmed, prior_complaint, profile_note, profile_sources) values
   ('f8796a28-1226-4159-90be-64197b2bee91', 'TJGO', 'Abadiânia', 'comum', 'Vara Cível da Comarca de Abadiânia', 'comarca', 'https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/87161/pdf', '2026-11-10', false, null, null, '{}'::text[]),
   ('89d1a846-dc11-4ee7-b970-8e85599fcb31', 'TJGO', 'Abadiânia', 'juizado', 'Juizado Especial Cível da Comarca de Abadiânia', 'comarca', 'https://legisla.casacivil.go.gov.br/api/v2/pesquisa/legislacoes/87161/pdf', '2026-11-10', false, null, null, '{}'::text[]),

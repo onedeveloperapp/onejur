@@ -18,7 +18,7 @@ as $$
     'caseHolds', c.stage in ('closed', 'refused')
                  or exists (select 1 from cases.case_pauses x where x.case_id = c.id and x.ended_at is null),
     'filesToSign', (select count(*)::int from filing.package_items i
-                    join ref.court_systems s on s.court = l.court and s.kind = l.kind and s.signed_files = 'p7s'
+                    join lateral private.court_system_row(l.court, l.kind, k.system) s on s.signed_files = 'p7s'
                     where i.package_id = k.id and i.signed_file_id is null),
     -- The court's screen refuses a claimant with no e-mail and mobile (TB-081; the eproc of TJSP): who answers for a
     -- minor is asked in their place.

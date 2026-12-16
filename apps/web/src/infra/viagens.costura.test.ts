@@ -2418,6 +2418,13 @@ const CALLS: Record<string, Call> = {
     kind: "action",
     run: (d) => settle(fn(d, "casos.decideLawsuitSystem")({ id: randomUUID(), approve: true, reason: "" })),
   },
+  "casos.nameLawsuitSystem": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(d, "casos.nameLawsuitSystem")({ id: randomUUID(), system: "eproc", reason: "O juizado passou ao eproc" }),
+      ),
+  },
   "casos.confirmLawsuitClass": {
     kind: "action",
     run: (d) =>

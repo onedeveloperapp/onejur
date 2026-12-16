@@ -31,6 +31,7 @@ export {
   revertImport,
   confirmLawsuitClass,
   decideLawsuitSystem,
+  nameLawsuitSystem,
   saveLawsuit,
   savePiece,
   approvePiece,

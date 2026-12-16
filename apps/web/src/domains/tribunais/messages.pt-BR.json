@@ -158,7 +158,7 @@
   "review.publication_cancelled": "O tribunal cancelou a publicação de que este prazo veio.",
   "review.count_changed": "A contagem mudou depois da confirmação. O dia confirmado ficou como estava.",
   "review.count_failed": "O {brand} não conseguiu contar este prazo.",
-  "assumption.calendar_unchecked": "O calendário do tribunal de {years} não foi conferido: só fins de semana, feriados nacionais e o recesso foram pulados.",
+  "assumption.calendar_unchecked": "O calendário do tribunal de {years} ainda não foi conferido no ato do tribunal: a contagem pulou os fins de semana, os feriados e o recesso que já conhece, e um dia sem expediente decretado depois pode mudar o prazo.",
   "assumption.comarca_unknown": "A comarca do processo não é conhecida: nenhum feriado local foi pulado.",
   "assumption.local_days_unchecked": "Os feriados locais da comarca em {years} não estão no calendário.",
   "assumption.scope_unknown": "Dias do calendário que valem só para um tipo de processo ou sistema não foram aplicados.",

@@ -20,6 +20,7 @@ import {
   refreshSignature,
   confirmLawsuitClass,
   decideLawsuitSystem,
+  nameLawsuitSystem,
   saveLawsuit,
   approvePiece,
   discardPiece,
@@ -322,6 +323,17 @@ export async function decideSystemAction(
   reason: string,
 ): Promise<{ code: string | null }> {
   const r = await decideLawsuitSystem({ id, approve, reason });
+  if (r.ok) revalidatePath(`/casos/${caseId}`);
+  return { code: r.ok ? null : r.code };
+}
+
+export async function nameSystemAction(
+  caseId: string,
+  id: string,
+  system: "projudi" | "eproc" | "pje" | "esaj" | "outro",
+  reason: string,
+): Promise<{ code: string | null }> {
+  const r = await nameLawsuitSystem({ id, system, reason });
   if (r.ok) revalidatePath(`/casos/${caseId}`);
   return { code: r.ok ? null : r.code };
 }

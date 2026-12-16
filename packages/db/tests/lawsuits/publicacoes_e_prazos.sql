@@ -4,7 +4,7 @@
 -- deadline the rule accepted; the deadline is counted and confirmed as the firm lets; a count that moves under a
 -- confirmed day sends it to be seen again; a cancelled publication sends its deadline to be seen again; nothing
 -- crosses firms.
-select plan(26);
+select plan(27);
 
 select tests.two_firms();
 insert into core.bar_registrations (user_id, uf, number) values (tests.id('person_a'), 'GO', '12345')
@@ -63,6 +63,11 @@ select results_eq($$ select act, days, status from lawsuits.deadlines where id =
   $$ values ('replica', 15, 'counting') $$, 'the deadline the rule accepted is written, to be counted');
 
 select is(worker.deadline_count_target(tests.id('deadline')) ->> 'court', 'TJGO', 'the count reads the court');
+insert into ref.calendar_years (court, year, all_comarcas, checked_on)
+values ('TJGO', 2099, true, '2099-01-02'), ('TJGO', 2100, true, null);
+select is(worker.deadline_count_target(tests.id('deadline')) -> 'years',
+  '[{"year": 2099, "allComarcas": true, "comarcas": [], "checkedOn": "2099-01-02"}]'::jsonb,
+  'and only the years checked against the court''s act, so a year its law only forecasts is counted as supposed');
 select is(worker.deadline_counted(tests.id('deadline'),
   '{"rule": "prazo-v3", "dueOn": "2099-03-24", "assumptions": []}'::jsonb, '2099-03-20', null), 'confirmed',
   'OneJur confirms the day the rule gave, where the firm lets it');

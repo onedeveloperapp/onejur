@@ -319,6 +319,24 @@ export const moneyPrinted = (cents: number): string =>
 const list = (items: string[]): string =>
   items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} e ${items[items.length - 1]}`;
 
+const plainText = (value: string): string => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** Words with which a unit's name already says its place, as the courts name their units. */
+const PLACED = /\b(comarca|foro|regional|termo|distrito federal|capital|circunscricao|nucleo)\b/u;
+
+/**
+ * The court a piece is addressed to: the lawsuit's unit as the court names it ("Juizado Especial Cível da Comarca da
+ * Capital", "Juizado Especial Cível do Distrito Federal"), with the comarca added only when the unit does not say its
+ * place already; with no unit, the court's kind in the comarca.
+ */
+export function courtLine(unit: string | null, kind: "juizado" | "comum" | null, comarca: string): string {
+  const named = unit?.trim();
+  if (!named) return `${kind === "comum" ? "Vara Cível" : "Juizado Especial Cível"} da Comarca de ${comarca}`;
+  const plain = plainText(named);
+  if (PLACED.test(plain) || (comarca.trim() !== "" && plain.includes(plainText(comarca.trim())))) return named;
+  return `${named} da Comarca de ${comarca}`;
+}
+
 /**
  * The approved text with each mark of the piece written from the lawsuit's facts: the court, the claimants with their
  * qualification, the opposing party, the value of the cause and of each claim (none asked: the judge defines it), the
@@ -341,18 +359,13 @@ export function fillPiece(
   if (used.has("ADVOGADOS") && lawsuit.lawyers.length === 0) missing.add("lawyers");
   if (missing.size > 0) return { ok: false, missing: [...missing] };
 
-  const court = lawsuit.unit?.trim()
-    ? lawsuit.unit.trim()
-    : lawsuit.kind === "comum"
-      ? "Vara Cível"
-      : "Juizado Especial Cível";
   const total = claimants.reduce((sum, c) => sum + (c.claimCents ?? 0), 0);
   const anyValue = claimants.some((c) => c.claimCents !== null);
   const doc = (lawsuit.opponentDoc ?? "").replace(/\D/gu, "");
   const free = claimants.filter((c) => c.freeJustice).map((c) => c.name);
   const elders = claimants.filter((c) => c.priority).map((c) => c.name);
   const fills: Record<string, string> = {
-    JUIZO: `${court} da Comarca de ${lawsuit.comarca ?? ""}`,
+    JUIZO: courtLine(lawsuit.unit, lawsuit.kind, lawsuit.comarca ?? ""),
     PARTES: list(
       claimants.map((c) =>
         [

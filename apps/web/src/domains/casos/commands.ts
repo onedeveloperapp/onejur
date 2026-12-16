@@ -715,6 +715,22 @@ export const decideLawsuitSystem = action(
   },
 );
 
+/**
+ * A person names the court's system a planned lawsuit goes to, where OneJur's is not it (parity TB-017, TB-A04): one the
+ * court has, with why; approved by them, and OneJur never names another over it.
+ */
+export const nameLawsuitSystem = action(
+  z.object({
+    id: z.uuid(),
+    system: z.enum(["projudi", "eproc", "pje", "esaj", "outro"]),
+    reason: z.string().trim().max(500),
+  }),
+  async (input, { tx }) => {
+    await tx`select api.lawsuit_system_name(${input.id}::uuid, ${input.system}, ${input.reason})`;
+    return { id: input.id };
+  },
+);
+
 /** A lawyer confirms or writes the class and the subject of a lawsuit of an area (parity TB-019). */
 export const confirmLawsuitClass = action(
   z.object({ id: z.uuid(), className: z.string().trim().max(80), subject: z.string().trim().max(300) }),
