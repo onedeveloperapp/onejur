@@ -4453,3 +4453,23 @@ IBGE (nenhum município faltando, nenhum repetido), cada comarca com a sua vara 
   primeira, sem 11 comarcas). Itabaiana e Pedras de Fogo protocolam como as Comarcas Integradas do Vale do Paraíba
   (Res. 87/2026); o juizado de Cabedelo e de Lucena é o da Capital (LC 225/2026, Anexo III), e o teste o confere.
 - **As contagens:** `comarcas.sql` conta os vinte tribunais semeados; as unidades em `referencia.sql` passam a 4.438.
+
+## D54, as comarcas dos últimos sete tribunais: os 27 semeados (sem migração), 2026-12-16
+
+- **TJRR:** 15 municípios em 8 comarcas, do Regimento Interno (art. 36); a Comarca do Cantá existe na lei e nunca foi
+  instalada, e Cantá é atendida por Boa Vista.
+- **TJCE:** 184 municípios em 105 comarcas, da Lei 16.397/2017, das comarcas vinculadas e das 34 agregadas, cada uma
+  na agregadora desde a portaria que a pôs em efeito. O juizado de 75 comarcas do interior é o Núcleo de Justiça 4.0
+  dos Juizados Especiais Adjuntos (Lei 18.781/2024), cada linha com a portaria da sua etapa, de 2025 a 2026-12-07.
+- **TJTO:** 139 municípios em 36 comarcas, da Resolução 45/2020 e das que anexaram comarcas até 2022.
+- **TJAC:** 22 municípios em 18 comarcas, da Resolução TPADM 325/2024; as quatro comarcas nunca instaladas são
+  atendidas por uma instalada, onde as ações novas são protocoladas.
+- **TJMA:** 217 municípios em 109 comarcas instaladas; os quatro termos da Comarca da Ilha de São Luís têm varas
+  próprias e são cada um a sua linha, com as unidades "do Termo Judiciário de X da Comarca da Ilha de São Luís".
+  Governador Edison Lobão, renomeado Ribeirãozinho do Maranhão em 2026, leva a Imperatriz pelos dois nomes.
+- **TJRO:** 52 municípios em 24 comarcas, da LC 1.258/2024; Mirante da Serra e Nova União em Ouro Preto do Oeste até a
+  comarca ser instalada. A grafia "do Oeste" das unidades do tribunal leva à mesma comarca que o "D'Oeste" do IBGE.
+- **TJAP:** 16 municípios em 13 comarcas, do Decreto (N) 69/1991; o distrito de São Joaquim do Pacuí, em Macapá para o
+  IBGE, é de Ferreira Gomes e leva para lá.
+- **O todo:** os 27 tribunais estaduais têm as suas comarcas e unidades; `comarcas.sql` conta cada um e recusa um
+  tribunal estadual sem comarca; as unidades em `referencia.sql` passam a 5.070.
