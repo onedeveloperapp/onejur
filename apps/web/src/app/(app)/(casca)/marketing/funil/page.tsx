@@ -121,7 +121,7 @@ function Numbers({ board }: { board: FunnelBoardRead }) {
       />
       <NumberCard
         title={t("numbers.alone")}
-        value={t("numbers.alone_value", { part: n.alone, whole: n.leads })}
+        value={n.leads === 0 ? t("numbers.alone_none") : t("numbers.alone_value", { part: n.alone, whole: n.leads })}
         line={t("numbers.alone_line")}
       />
     </div>

@@ -6,7 +6,6 @@
 // and the one line of where it stands, and what it asks of a person in place: OneJur's suggestion to take or leave, a
 // move OneJur read to undo, the value of a card past the first stage. A card opens its panel by the address.
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { Board, type BoardCard, type BoardWords } from "../../../ui/board.tsx";
 import { Button } from "../../../ui/button.tsx";
@@ -24,6 +23,7 @@ import {
   type FunnelAddress,
 } from "./funnel.ts";
 import { LoseDialog, type LoseAct } from "./funnel-lose.tsx";
+import { useAfterRead } from "./use-after-read.ts";
 import type { FunnelCardView, FunnelStage } from "./types.ts";
 
 type Settled = { code: string | null };
@@ -78,11 +78,11 @@ export function FunnelBoard({
   words: Record<string, string>;
   boardWords: BoardWords;
 }) {
-  const router = useRouter();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [losing, setLosing] = useState<{ card: FunnelCardView; settle: (lost: boolean) => void } | null>(null);
   const [said, setSaid] = useState<{ text: string; error: boolean } | null>(null);
   const [pending, start] = useTransition();
+  const { after, waiting } = useAfterRead(cards);
   const w = (key: string, values?: Record<string, string | number>) =>
     values ? fillTemplate(words[key] ?? "", values) : (words[key] ?? "");
   const refusal = (code: string) => words[`error.${code}`] ?? w("error.failed");
@@ -115,8 +115,8 @@ export function FunnelBoard({
   const act = (work: () => Promise<Settled>, done: string) =>
     start(async () => {
       const result = await work().catch(() => ({ code: "failed" }));
-      setSaid(result.code ? { text: refusal(result.code), error: true } : { text: done, error: false });
-      if (!result.code) router.refresh();
+      if (result.code) setSaid({ text: refusal(result.code), error: true });
+      else after(() => setSaid({ text: done, error: false }));
     });
 
   const move = async (cardId: string, column: string): Promise<boolean> => {
@@ -132,12 +132,11 @@ export function FunnelBoard({
       return false;
     }
     // A lost card brought back is said in sight: it left "Perdido" for a stage.
-    setSaid(
+    const reopened =
       view.outcome === "lost"
         ? { text: w("done.reopened", { name: cardName(view, words), stage: stageName(column) ?? "" }), error: false }
-        : null,
-    );
-    router.refresh();
+        : null;
+    after(() => setSaid(reopened));
     return true;
   };
 
@@ -205,7 +204,7 @@ export function FunnelBoard({
             href={funnelHref(address, { card: card.id, stages: false })}
             line={lineText(cardLine(card.view, stageName), words)}
             act={cardAct(card.view, firstStage, mayMove)}
-            busy={pending}
+            busy={pending || waiting}
             onAnswer={(accept) =>
               act(
                 () => actions.answer(card.id, accept),
@@ -237,10 +236,7 @@ export function FunnelBoard({
           const name = losing ? cardName(losing.card, words) : "";
           losing?.settle(lost);
           setLosing(null);
-          if (lost) {
-            setSaid({ text: w("done.lost", { name }), error: false });
-            router.refresh();
-          }
+          if (lost) after(() => setSaid({ text: w("done.lost", { name }), error: false }));
         }}
         words={words}
       />
@@ -285,13 +281,15 @@ function FunnelTile({
         {name}
       </Link>
       {facts.length > 0 ? (
-        <span className="text-text-muted flex flex-wrap gap-x-2 text-xs">
+        // One fact a line: joined by a dot in a flex row, the dot of a wrapped fact opened its own line under the value
+        // on a narrow column (walk of 2026-12-16).
+        <span className="text-text-muted flex flex-col gap-0.5 text-xs">
           {facts.map((fact, index) => (
             <span
               key={fact}
               className={index === 0 && view.value_cents !== null ? "text-text-primary font-semibold" : ""}
             >
-              {index > 0 ? `· ${fact}` : fact}
+              {fact}
             </span>
           ))}
         </span>

@@ -27,7 +27,7 @@ export async function ConversationFunnel({ conversationId }: { conversationId: s
         {read.lines.map((line) => (
           <li key={line.card_id} className="flex items-baseline justify-between gap-3">
             <Link
-              className="text-text-primary min-w-0 truncate"
+              className="text-primary min-w-0 truncate font-semibold"
               aria-label={t("contact.card", { area: line.area })}
               href={funnelHref({ area: line.area_id, month: null, card: line.card_id, stages: false })}
             >

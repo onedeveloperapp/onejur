@@ -2,8 +2,10 @@
 
 // Why a lead was lost (parity MK-004; the canvas "Funil, antes e depois", 2026-12-04: a card dropped on "Perdido" asks
 // the reason): a question in front of the person, one of the platform's reasons or of the firm's own, and nothing is
-// lost until they choose. The same dialog serves the board and the card's panel.
-import { useState, useTransition } from "react";
+// lost until they choose. The same dialog serves the board and the card's panel, both mounted on one page, and a closed
+// dialog stays in it: each copy names its field by an id of its own, or the label of the one in front names the hidden
+// one (found by the walk of 2026-12-16).
+import { useId, useState, useTransition } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
@@ -21,6 +23,7 @@ export function LoseDialog({
   name,
   reasons,
   firmReasons,
+  again = false,
   lose,
   onDone,
   words,
@@ -30,11 +33,14 @@ export function LoseDialog({
   name: string;
   reasons: readonly string[];
   firmReasons: readonly { id: string; name: string }[];
+  /** A card already lost: the same question changes its reason. */
+  again?: boolean;
   lose: LoseAct;
   /** Whether the card was lost: false when the person did not go on. */
   onDone: (lost: boolean) => void;
   words: Record<string, string>;
 }) {
+  const field = `motivo-${useId()}`;
   const [choice, setChoice] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -75,7 +81,7 @@ export function LoseDialog({
             {w("lose.cancel")}
           </Button>
           <Button size="sm" onClick={submit} disabled={pending}>
-            {w("lose.submit")}
+            {again ? w("lose.submit_again") : w("lose.submit")}
           </Button>
         </>
       }
@@ -83,6 +89,7 @@ export function LoseDialog({
       <p className="text-text-secondary-dark text-sm">{w("lose.line")}</p>
       <SelectField
         name="motivo"
+        id={field}
         label={w("lose.reason")}
         placeholder={w("lose.choose")}
         value={choice}

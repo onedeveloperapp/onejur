@@ -4625,3 +4625,18 @@ pelo que a conversa registra (a primeira metade do item 1 do "Pronto quando" de 
   responde a uma pergunta do OneJur sobre o relato vale como a resposta, em vez de a pergunta ser repetida.
 - **Os testes:** `msg/audio_na_conversa.sql` (16 asserções), `perguntas_na_conversa.sql` com o áudio ouvido antes de
   responder, `audio.test.ts`; `test:db`, as costuras (903), o vitest (470) e o lint limpos.
+- **O passeio** (2026-12-16, o build de produção nesta máquina contra o projeto gratuito, o trabalhador de
+  desenvolvimento em `39e507a`, computador e celular, claro e escuro, a sócia e a atendente; 15 passos, axe, regras do
+  texto e largura limpos): o trabalhador abriu 3 de 3 cartões, e a limpeza apagou o escritório no dev, o que confirma a
+  correção da chave da área. O que achou e foi corrigido:
+  - O motivo da perda tinha dois `#campo-motivo` na página (o diálogo do quadro e o do painel, um fechado mas montado), e
+    o motivo da frente não respondia ao rótulo. O diálogo passa `id` por cópia com `useId()`; a lição foi para a skill
+    `product-screen` e o exemplo para `.claude/rules/app-ux.md`.
+  - A linha do ato chegava antes da tela de que fala: o painel dizia "Valor salvo" ao lado de "Sem valor", e um cartão
+    perdido seguia na etapa de antes oferecendo "Marcar como perdido". `views/use-after-read.ts` só diz a linha quando a
+    leitura nova chega (ou depois de 8 segundos), e os botões esperam com ela; o cartão perdido oferece "Mudar o motivo".
+  - Um mês sem lead dizia "0 de 0" em "O OneJur atendeu sozinho", agora "Sem leads"; a área do Funil na conversa parecia
+    texto e é desenhada como link; num cartão estreito o "·" antes da origem quebrava sozinho para a linha de baixo, e
+    cada fato do cartão tem agora a sua linha.
+  - O tema escuro da área logada é a escolha da pessoa em cada aparelho (o cookie `tema`), nunca a preferência do
+    sistema: o passeio passa o cookie.

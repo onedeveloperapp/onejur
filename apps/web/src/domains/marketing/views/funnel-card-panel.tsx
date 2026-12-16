@@ -15,6 +15,7 @@ import { Field } from "../../../ui/field.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { cardName } from "./funnel-board.tsx";
 import { LoseDialog, type LoseAct } from "./funnel-lose.tsx";
+import { useAfterRead } from "./use-after-read.ts";
 import { centsOf, reais, valueText } from "./funnel.ts";
 import type { FunnelCardRead, FunnelEvent } from "./types.ts";
 
@@ -118,17 +119,20 @@ export function FunnelCardPanel({
   const [value, setValue] = useState(valueText(card.value_cents));
   const [valueError, setValueError] = useState<string | null>(null);
   const [losing, setLosing] = useState(false);
+  const { after, waiting } = useAfterRead(read);
+  const busy = pending || waiting;
 
-  const run = (work: () => Promise<Settled>, done: string, after?: () => void) =>
+  const run = (work: () => Promise<Settled>, done: string, then?: () => void) =>
     start(async () => {
       const result = await work().catch(() => ({ code: "failed" }));
       if (result.code) {
         setSaid({ text: refusal(result.code), error: true });
         return;
       }
-      setSaid({ text: done, error: false });
-      after?.();
-      router.refresh();
+      after(() => {
+        setSaid({ text: done, error: false });
+        then?.();
+      });
     });
 
   const saveValue = () => {
@@ -189,8 +193,8 @@ export function FunnelCardPanel({
             </ButtonLink>
           ) : null}
           {may && card.outcome !== "won" ? (
-            <Button variant="text" size="sm" className="ml-auto" disabled={pending} onClick={() => setLosing(true)}>
-              {w("panel.lose")}
+            <Button variant="text" size="sm" className="ml-auto" disabled={busy} onClick={() => setLosing(true)}>
+              {card.outcome === "lost" ? w("panel.reason_change") : w("panel.lose")}
             </Button>
           ) : null}
         </div>
@@ -221,7 +225,7 @@ export function FunnelCardPanel({
             <span className="flex flex-wrap gap-2">
               <Button
                 size="sm"
-                disabled={pending}
+                disabled={busy}
                 onClick={() =>
                   run(
                     () => actions.answer(card.id, true),
@@ -234,7 +238,7 @@ export function FunnelCardPanel({
               <Button
                 size="sm"
                 variant="outline"
-                disabled={pending}
+                disabled={busy}
                 onClick={() => run(() => actions.answer(card.id, false), w("done.dismissed", { name }))}
               >
                 {w("card.dismiss")}
@@ -255,7 +259,7 @@ export function FunnelCardPanel({
               <Button
                 size="sm"
                 variant="outline"
-                disabled={pending}
+                disabled={busy}
                 onClick={() =>
                   run(() => actions.undo(card.id), w("done.undone", { name, stage: stageName(readMove.from) }))
                 }
@@ -299,13 +303,13 @@ export function FunnelCardPanel({
                 }}
               />
               <span className="flex flex-wrap gap-2">
-                <Button size="sm" disabled={pending} onClick={saveValue}>
+                <Button size="sm" disabled={busy} onClick={saveValue}>
                   {w("value.save")}
                 </Button>
                 <Button
                   size="sm"
                   variant="text"
-                  disabled={pending}
+                  disabled={busy}
                   onClick={() => {
                     setEditing(false);
                     setValue(valueText(card.value_cents));
@@ -389,12 +393,13 @@ export function FunnelCardPanel({
         name={name}
         reasons={read.reasons}
         firmReasons={read.firm_reasons}
+        again={card.outcome === "lost"}
         lose={actions.lose}
         onDone={(lost) => {
           setLosing(false);
           if (lost) {
-            setSaid({ text: w("done.lost", { name }), error: false });
-            router.refresh();
+            const text = card.outcome === "lost" ? w("done.reason", { name }) : w("done.lost", { name });
+            after(() => setSaid({ text, error: false }));
           }
         }}
         words={words}
