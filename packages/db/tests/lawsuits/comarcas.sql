@@ -5,8 +5,8 @@ select plan(13);
 
 select results_eq($$ select court, count(*)::int, count(distinct comarca)::int from ref.comarcas group by court order by court $$,
   $$ values ('TJAM', 62, 62), ('TJBA', 417, 203), ('TJDFT', 50, 1), ('TJES', 78, 67), ('TJGO', 246, 127), ('TJMG', 853, 298),
-            ('TJMS', 79, 55), ('TJMT', 142, 79), ('TJPE', 185, 131), ('TJPR', 399, 143), ('TJRJ', 92, 81), ('TJRS', 497, 165),
-            ('TJSC', 295, 113), ('TJSP', 645, 320) $$, 'each seeded court has its municipalities and comarcas');
+            ('TJMS', 79, 55), ('TJMT', 142, 79), ('TJPA', 144, 115), ('TJPE', 185, 131), ('TJPI', 224, 61), ('TJPR', 399, 143),
+            ('TJRJ', 92, 81), ('TJRS', 497, 165), ('TJSC', 295, 113), ('TJSE', 75, 40), ('TJSP', 645, 320) $$, 'each seeded court has its municipalities and comarcas');
 select is((select count(*)::int from ref.comarcas k
            where not exists (select 1 from ref.court_units u where u.court = k.court and u.comarca = k.comarca and u.kind = 'comum')
               or not exists (select 1 from ref.court_units u where u.court = k.court and u.comarca = k.comarca and u.kind = 'juizado')),

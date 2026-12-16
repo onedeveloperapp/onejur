@@ -4424,3 +4424,17 @@ IBGE (nenhum município faltando, nenhum repetido), cada comarca com a sua vara 
   atende. O juizado de São Gabriel da Palha e de Vila Valério é a Vara Única de São Domingos do Norte (AN 272/2025).
 - **As contagens:** `comarcas.sql` conta os catorze tribunais semeados; em `referencia.sql`, as unidades passam a 3.690
   e os foros por bairro a 287.
+
+## D54, as comarcas do TJSE, do TJPI e do TJPA (sem migração), 2026-12-16
+
+- **TJSE:** 75 municípios em 40 comarcas, os outros 35 sendo distritos judiciários de uma comarca (LC 88/2003, Anexo
+  II, como a LC 433/2025 o reescreveu), da página de comarcas do TJSE, que bate com a lei linha a linha.
+- **TJPI:** 224 municípios em 61 comarcas (LC 320/2025), do mapa de comarcas do TJPI, que a LC 305/2024 confirma em
+  223. Nazária fica em Demerval Lobão, como o mapa, a Resolução 544/2026 e as decisões dos juízes de 2026 a tratam,
+  onde a LC 305/2024 escreve Teresina: a ação proposta em Teresina é mandada embora.
+- **TJPA:** 144 municípios em 115 comarcas instaladas, da Lei 10.538/2024 (os cartórios de cada município, comarca a
+  comarca, a única lista atual do estado inteiro), conferida com os termos e os códigos das ações no Diário da Justiça
+  de outubro a dezembro de 2026. Floresta do Araguaia, criada e ainda não instalada, fica em Conceição do Araguaia até
+  a audiência de instalação (`docs/temporario.json`).
+- **As contagens:** `comarcas.sql` conta os dezessete tribunais semeados; as unidades em `referencia.sql` passam a
+  4.122.

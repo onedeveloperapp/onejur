@@ -213,6 +213,18 @@
         "paths": ["docs/decisoes/2026-12-15-dados-reais-no-projeto-gratuito.md"],
         "notes": "A decisão fica como histórico; o escritório sai do projeto gratuito para a produção."
       }
+    },
+    {
+      "id": "floresta-do-araguaia-em-conceicao",
+      "what": "Floresta do Araguaia (PA), comarca criada pela Lei 11.726/2026 e ainda não instalada, está semeada sob Conceição do Araguaia, que a atende até a audiência de instalação.",
+      "owner": "sessao",
+      "decision": "D54",
+      "ends_when": "O TJPA instala a comarca de Floresta do Araguaia (Resolução TJPA 24/2026, art. 16): a linha passa à comarca nova, com as suas unidades, pelo console dos tribunais ou por uma migração.",
+      "review_on": "2027-02-01",
+      "leaves_with": {
+        "paths": ["packages/db/seeds/ref/tribunais_comarcas.sql"],
+        "notes": "A linha de Floresta do Araguaia na semente do TJPA muda de comarca; a frase do cabeçalho sai."
+      }
     }
   ]
 }
