@@ -70,4 +70,6 @@ arquivo nunca muda. Depois, `npm run decisoes` refaz este índice; `npm run harn
 | 2026-12-12 | [Os avisos do processo fora da janela de 24 horas](2026-12-12-avisos-fora-da-janela.md) | em vigor |
 | 2026-12-15 | [A credencial do MNI no cofre, do escritório como entidade, nunca de um advogado](2026-12-15-credencial-do-mni.md) | em vigor |
 | 2026-12-15 | [O histórico do DJEN de uma ação importada, pedido e lido inteiro pelo OneJur](2026-12-15-historico-do-djen-automatico.md) | em vigor |
+| 2026-12-15 | [O módulo Direito do Passageiro depois de ir ao ar](2026-12-15-modulo-de-passageiros-depois-do-ar.md) | em vigor |
+| 2026-12-15 | [O primeiro escritório, o de Goiânia, de passageiros e consumo, nos tribunais de todo o Brasil](2026-12-15-primeiro-escritorio.md) | em vigor |
 | 2026-12-15 | [O WhatsApp Web no piloto, e o número do OneJur só para a equipe](2026-12-15-whatsapp-web-no-piloto.md) | em vigor |
