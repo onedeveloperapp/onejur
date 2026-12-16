@@ -50,6 +50,8 @@ export interface TriageStep {
   state: IntakeState | null;
   callTeam?: string;
   openCase?: { name: string; caseType: string | null; scriptId: string };
+  /** How the triage ended without a case nor a person called: the firm declined it, or the person said "Agora não". */
+  end?: "declined" | "not_now";
 }
 
 /**
@@ -84,7 +86,9 @@ function nextOf(script: AreaScript, area: TriageArea, state: IntakeState, treatm
       state: { ...state, asked: question?.chave ?? null, tries: 0 },
     };
   }
-  if (verdict.outcome === "declined") return { reply: refusalText(script, area.nome, treatment), state: null };
+  if (verdict.outcome === "declined") {
+    return { reply: refusalText(script, area.nome, treatment), state: null, end: "declined" };
+  }
   if (verdict.outcome === "person") {
     return { reply: calledText(treatment), state: null, callTeam: t("triage.call_person", { area: area.nome }) };
   }
@@ -159,7 +163,7 @@ export async function triageAnswer(
     if (chosen.key === "2") {
       return { reply: calledText(treatment), state: null, callTeam: t("triage.call_doubts", { area: area.nome }) };
     }
-    return { reply: input.notNow ?? t("triage.not_now"), state: null };
+    return { reply: input.notNow ?? t("triage.not_now"), state: null, end: "not_now" };
   }
 
   // A question of the script, or the kind of case.

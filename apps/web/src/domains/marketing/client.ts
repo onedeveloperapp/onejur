@@ -1,0 +1,7 @@
+// The browser's door of the marketing domain (scripts/eslint/fronteiras.mjs): the islands a page draws, imported by
+// that page alone, so a page that does not draw them never ships them. None reads or writes by itself: the page gives
+// each its server actions and its words.
+export { FunnelBoard, type FunnelBoardActions } from "./views/funnel-board.tsx";
+export { FunnelCardPanel, type FunnelPanelActions, type FunnelPanelTask } from "./views/funnel-card-panel.tsx";
+export { FunnelStagesPanel, type StagesSave, type StagesSaved } from "./views/funnel-stages-panel.tsx";
+export { MonthSelect } from "./views/month-select.tsx";

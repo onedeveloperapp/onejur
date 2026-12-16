@@ -3,8 +3,8 @@
 -- already has opens it for that person, and what came only fills what they lack). The case takes the firm's next
 -- number, the module's latest published version (by its trigger) or the area's script in force, the test mark of a
 -- test firm, and whoever opened it answers for it. On the case's timeline and on the record with its number, never a
--- person's data; its state is computed by the worker at once (cases.state). Never in a support visit. Returns the
--- case's id and number.
+-- person's data; its state is computed by the worker at once (cases.state), and the Funil follows the person's
+-- conversations (F12). Never in a support visit. Returns the case's id and number.
 drop function if exists api.open_case(uuid, jsonb, jsonb, text);
 create or replace function api.open_case(p_area uuid, p_person jsonb, p_read jsonb, p_note text)
 returns jsonb
@@ -69,6 +69,8 @@ begin
   perform private.enqueue('cases.state', v_case::text, v_firm);
   -- The firm's POP of a case opened and the firm's work of the area's script, by OneJur (F11, TR-035, TR-036).
   perform private.enqueue('work.pop_on_case_open', v_case::text, v_firm);
+  -- The Funil follows the person's conversations, where the card of the area ends with this case (F12, MK-003).
+  perform private.funnel_due(x.id) from msg.conversations x where x.org_id = v_firm and x.person_id = v_person;
   return jsonb_build_object('case', v_case, 'number', v_number);
 end
 $$;

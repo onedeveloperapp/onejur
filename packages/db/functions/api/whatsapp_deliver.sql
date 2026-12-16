@@ -87,6 +87,8 @@ begin
           last_preview = left(coalesce(e ->> 'body', '[' || coalesce(e ->> 'kind', 'mensagem') || ']'), 200),
           last_direction = 'in', unread = unread + 1, state = 'open', updated_at = now()
       where id = c.id;
+      -- The Funil follows the person's message (F12): their card, and the firm's own stages OneJur reads.
+      perform private.funnel_due(c.id);
       v_word := private.stop_word(e ->> 'body');
       if v_word = 'stop' then
         insert into msg.stops (org_id, wa_id, source) values (n.org_id, v_wa, 'keyword')
@@ -194,6 +196,8 @@ begin
           last_preview = left(coalesce(e ->> 'body', '[mensagem]'), 200), last_direction = 'out',
           holder = 'phone', held_by = null, updated_at = now()
       where id = c.id;
+      -- The firm's phone wrote: the Funil sees a person of the team in the conversation (F12).
+      perform private.funnel_due(c.id);
       v_applied := v_applied + 1;
     end if;
   end loop;

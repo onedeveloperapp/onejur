@@ -43,6 +43,7 @@ import { searchConversationsAction } from "./actions.ts";
 import { Composer } from "./composer.tsx";
 import { ScheduledList } from "./scheduled.tsx";
 import { ConversationTasks } from "../tarefas/conversation-tasks.tsx";
+import { ConversationFunnel } from "../marketing/funil/conversation-funnel.tsx";
 import { INBOX_SEARCH_COOKIE, INBOX_SEARCH_MARK, INBOX_SEARCH_MAX } from "./search.ts";
 
 /** The clock of the request, read once outside the render (how long a client waits). */
@@ -246,6 +247,10 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
       {/* The conversation's tasks and "Criar tarefa" (TR-039, TR-A03): their own read, which never holds the thread. */}
       <Suspense fallback={null}>
         <ConversationTasks conversationId={thread.id} name={name} />
+      </Suspense>
+      {/* Where the person's card stands on the Funil, one line per area (MK-011): its own read too. */}
+      <Suspense fallback={null}>
+        <ConversationFunnel conversationId={thread.id} />
       </Suspense>
       {thread.meeting ? (
         <p className="bg-primary-tint text-text-primary rounded-md px-3 py-2 text-sm">{meetingLine(thread.meeting)}</p>

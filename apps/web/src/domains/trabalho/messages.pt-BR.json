@@ -120,6 +120,7 @@
   "work.kind.work.script_tasks": "Trabalho do roteiro da área posto no quadro",
   "work.kind.work.pop_read": "Procedimentos escritos lidos como POP",
   "work.kind.work.task_proposed": "Tarefas propostas a partir de uma conversa",
+  "work.kind.mkt.card_moved": "Cartões do Funil movidos pelo que a conversa mostrou",
   "approvals.title": "Decisões",
   "approvals.hint": "O que o escritório deixou a uma pessoa decidir, de todos os casos, para quem decide muitas em sequência. Cada uma também está no seu lugar.",
   "approvals.what": "as decisões",

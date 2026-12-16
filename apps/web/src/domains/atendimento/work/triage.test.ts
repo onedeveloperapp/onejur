@@ -62,6 +62,10 @@ describe("the triage by an area's script", () => {
     const opened = await answer(offer.state!, "1");
     expect(opened.openCase).toEqual({ name: "Maria da Silva Teste", caseType: "Divórcio consensual", scriptId: "s1" });
     expect(opened.state).toBeNull();
+    expect(opened.end).toBeUndefined();
+    const later = await answer(offer.state!, "3");
+    expect(later.state).toBeNull();
+    expect(later.end).toBe("not_now");
   });
 
   it("ends with the firm's refusal, or calls a person, by the firm's table", async () => {
@@ -70,10 +74,12 @@ describe("the triage by an area's script", () => {
     const declined = await answer(pensao.state!, "2");
     expect(declined.reply).toContain("o escritório não vai poder cuidar deste caso de Família");
     expect(declined.state).toBeNull();
+    expect(declined.end).toBe("declined");
     const bens = await answer(start.state!, "1");
     const abroad = await answer(bens.state!, "2");
     const person = await answer(abroad.state!, "1");
     expect(person.callTeam).toContain("uma pessoa do escritório decida");
+    expect(person.end).toBeUndefined();
   });
 
   it("asks again once, then calls a person", async () => {

@@ -147,6 +147,10 @@ export interface TurnResult {
   area_intake?: IntakeState | null;
   /** The vacancy the person applies to in the conversation (TR-072), and why a person is called if it closed. */
   candidate?: { vacancy_id: string; fallback: string };
+  /** The area of the firm's own the turn read as a new subject, which the Funil follows (F12, MK-003). */
+  subject_area?: string;
+  /** How the subject's triage ended: the firm declined it, the person said "Agora não", a person was called. */
+  subject_end?: "declined" | "not_now" | "team";
 }
 
 /** A message the person sent with no words (a file, a picture): the turn reads it as "[document]" and the like. */
@@ -347,6 +351,7 @@ function triageResult(
         reply: step.reply ? say.team() : null,
         area_intake: null,
         call_team: t("triage.call_open_approval", { area: area?.nome ?? "" }),
+        subject_end: "team",
       };
     }
     return {
@@ -364,12 +369,14 @@ function triageResult(
       link_text: say.link(),
     };
   }
+  const end = step.callTeam ? "team" : step.end;
   return {
     ...base,
     path: step.callTeam ? "team" : "triage",
     reply: step.reply,
     area_intake: step.state,
     call_team: step.callTeam ?? null,
+    ...(end ? { subject_end: end } : {}),
   };
 }
 
@@ -518,15 +525,24 @@ export async function decideTurn(
           },
         };
       } else if (subject === "area" && sure && area && !area.modulo && area.script) {
-        // An area with a published script: its triage begins (AT-029).
+        // An area with a published script: its triage begins (AT-029), and the Funil follows the subject (F12).
         const step = triageStart(
           area,
           target.treatment,
           t("triage.opening", { who: assistantWho(target.firm, target.attendant) }),
         );
-        result = step
-          ? triageResult(target, base, area.id, step, say)
-          : { ...base, path: "team", reply: say.team(), call_team: summary ?? t("turn.reason_other") };
+        result = {
+          ...(step
+            ? triageResult(target, base, area.id, step, say)
+            : {
+                ...base,
+                path: "team" as const,
+                reply: say.team(),
+                call_team: summary ?? t("turn.reason_other"),
+                subject_end: "team" as const,
+              }),
+          subject_area: area.id,
+        };
       } else if (subject === "area" && sure && area && !area.modulo && target.open_case_mode === "auto") {
         result = {
           ...base,
@@ -534,6 +550,17 @@ export async function decideTurn(
           reply: say.opened(),
           open_case: { area_id: area.id, summary },
           link_text: say.link(),
+          subject_area: area.id,
+        };
+      } else if (subject === "area" && sure && area && !area.modulo) {
+        // An area of the firm's own where a person opens the case: the team is called, and the Funil follows it.
+        result = {
+          ...base,
+          path: "team",
+          reply: say.team(),
+          call_team: summary ?? t("turn.reason_other"),
+          subject_area: area.id,
+          subject_end: "team",
         };
       } else {
         result = {

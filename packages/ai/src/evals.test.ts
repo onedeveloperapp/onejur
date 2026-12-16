@@ -25,7 +25,6 @@ const WITHOUT_SET: Record<string, string> = {
   "atendimento.duvida": MODULE_ONLY,
   "atendimento.entrada": MODULE_ONLY,
   "atendimento.entrevista.resposta": MODULE_ONLY,
-  "atendimento.funil": NOT_CALLED,
   "atendimento.retomada": NOT_CALLED,
   "audiencia.resultado": NOT_CALLED,
   "caso.custo.leitura": "a leitura existe em @onejur/rules/reading, mas nenhuma tela a pede ainda",

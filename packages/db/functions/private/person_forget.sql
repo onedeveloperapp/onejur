@@ -3,7 +3,8 @@
 -- the CPF stay, which the firm's obligations ask for; the rest of the record goes; the person's documents and the
 -- client's account go with their files (removed from storage by the worker) and what the AI read of them; in the
 -- person's conversations the texts, the media, the names and what the AI answered go, and the dates and counts stay;
--- the outputs of the AI about the person's cases and conversations go. Returns the counts. Never exposed.
+-- the outputs of the AI about the person's cases and conversations go; the Funil's cards keep no word of theirs
+-- (MK-A12). Returns the counts. Never exposed.
 create or replace function private.person_forget(p_firm uuid, p_person uuid, p_by uuid) returns jsonb
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -81,11 +82,25 @@ begin
   where c.id = any (v_convs) and k.number_id = c.number_id and k.wa_id = c.wa_id;
   update msg.conversations c set profile_name = null, last_preview = null, updated_at = now() where c.id = any (v_convs);
 
-  -- What the AI answered about the person's cases and conversations.
+  -- The Funil's cards of the person and of their conversations keep no name of theirs (MK-A12): what OneJur read in
+  -- their words goes from the card and from its timeline; the stages, the dates and the counts stay.
+  update mkt.funnel_cards f
+  set moved_excerpt = null, suggested_excerpt = null, updated_at = now()
+  where f.org_id = firm and (f.person_id = p_person or f.conversation_id = any (v_convs))
+    and (f.moved_excerpt is not null or f.suggested_excerpt is not null);
+  update ops.entity_events e set detail = e.detail - 'excerpt'
+  where e.org_id = firm and e.entity_type = 'funnel_card' and e.detail ? 'excerpt'
+    and e.entity_id in (select f.id::text from mkt.funnel_cards f
+                        where f.org_id = firm and (f.person_id = p_person or f.conversation_id = any (v_convs)));
+
+  -- What the AI answered about the person's cases, conversations and cards of the Funil.
   update ai.runs r set output = null, output_until = null
   where r.org_id = firm and r.output is not null
     and (r.case_id = any (v_cases) or (r.subject_type = 'conversation' and r.subject_id = any (v_convs::text[]))
-         or (r.subject_type = 'case' and r.subject_id = any (v_cases::text[])));
+         or (r.subject_type = 'case' and r.subject_id = any (v_cases::text[]))
+         or (r.subject_type = 'funnel_card' and r.subject_id in (
+               select f.id::text from mkt.funnel_cards f
+               where f.org_id = firm and (f.person_id = p_person or f.conversation_id = any (v_convs)))));
   update ai.approvals a set final_output = null
   where a.org_id = firm and a.final_output is not null
     and (a.case_id = any (v_cases) or (a.subject_type = 'conversation' and a.subject_id = any (v_convs::text[])));

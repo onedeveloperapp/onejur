@@ -14,6 +14,7 @@ import financeiro from "../domains/financeiro/messages.pt-BR.json" with { type: 
 import gestao from "../domains/gestao/messages.pt-BR.json" with { type: "json" };
 import ia from "../domains/ia/messages.pt-BR.json" with { type: "json" };
 import identidade from "../domains/identidade/messages.pt-BR.json" with { type: "json" };
+import marketing from "../domains/marketing/messages.pt-BR.json" with { type: "json" };
 import operador from "../domains/operador/messages.pt-BR.json" with { type: "json" };
 import plataforma from "../domains/plataforma/messages.pt-BR.json" with { type: "json" };
 import site from "../domains/site/messages.pt-BR.json" with { type: "json" };
@@ -39,6 +40,7 @@ const BY_LOCALE: Readonly<Record<Locale, Catalogs>> = {
     gestao,
     ia,
     identidade,
+    marketing,
     operador,
     plataforma,
     site,

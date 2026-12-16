@@ -99,6 +99,8 @@ begin
         insert into core.firm_areas (org_id, law_area, name, source, created_by)
         select firm, l.key, l.name, v_source, uid from ref.law_areas l where l.key = v_law
         returning id into found_id;
+        -- Its board on the Funil (F12, MK-002).
+        perform private.funnel_stages_ensure(found_id);
       end if;
     else
       if v_name is null or char_length(v_name) not between 2 and 80 or v_name ~ '[[:cntrl:]]' then
@@ -110,6 +112,7 @@ begin
         insert into core.firm_areas (org_id, law_area, name, source, created_by)
         values (firm, null, v_name, 'person', uid)
         returning id into found_id;
+        perform private.funnel_stages_ensure(found_id);
       end if;
     end if;
     kept := kept || found_id;

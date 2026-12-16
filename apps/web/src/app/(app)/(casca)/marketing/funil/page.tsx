@@ -1,0 +1,414 @@
+// The Funil (docs/PLANO.md F12; parity MK-001 to MK-013; the canvas "Funil, antes e depois" approved on 2026-12-04):
+// for any person of the firm (a support visit only reads), the board of one of the firm's own areas (`?area=`, the
+// first by name when none is asked, MK-008) with the month's numbers on top (`?mes=`, this one by default: the month
+// holds the cases opened and the cards lost, the open stages show today), the line of how OneJur moves the cards, the
+// month drawn as a funnel and where its leads came from. A card opens its panel by the address (`?cartao=`), and who
+// decides for the firm opens the area's stages (`?etapas=1`). A Funil with nothing in it says so once (MK-010); a read
+// that failed is said, never drawn as empty. The page follows the firm's Funil by itself (the mark `funil`, MK-013).
+import { FunnelIcon, KanbanIcon, MegaphoneIcon } from "@phosphor-icons/react/ssr";
+import { funnelSteps, originRate } from "@onejur/rules/funil";
+import Link from "next/link";
+import {
+  FunnelBoard,
+  FunnelCardPanel,
+  FunnelStagesPanel,
+  MonthSelect,
+} from "../../../../../domains/marketing/client.ts";
+import {
+  funnelAddressOf,
+  funnelHref,
+  marketingHas,
+  marketingIslandWords,
+  marketingWords as t,
+  monthName,
+  readFunnelBoard,
+  readFunnelCard,
+  reais,
+  recentMonths,
+  type FunnelAddress,
+  type FunnelBoardRead,
+  type FunnelReachRead,
+} from "../../../../../domains/marketing/index.ts";
+import { readConversationTasks } from "../../../../../domains/tarefas/index.ts";
+import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
+import { currentClaims } from "../../../../../infra/session.ts";
+import { boardWords } from "../../../../../ui/board-words.ts";
+import { ButtonLink } from "../../../../../ui/button.tsx";
+import { Card, CardTitle } from "../../../../../ui/card.tsx";
+import { CardFailed } from "../../../../../ui/card-failed.tsx";
+import { cn } from "../../../../../ui/cn.ts";
+import { EmptyState } from "../../../../../ui/empty-state.tsx";
+import { FunnelChart } from "../../../../../ui/funnel-chart.tsx";
+import { LiveLine } from "../../../../../ui/live-line.tsx";
+import { liveWords } from "../../../../../ui/live-words.ts";
+import { NumberCard } from "../../../../../ui/number-card.tsx";
+import { PageHeader } from "../../../../../ui/page-header.tsx";
+import {
+  answerSuggestionAction,
+  loseCardAction,
+  moveCardAction,
+  saveStagesAction,
+  setValueAction,
+  undoMoveAction,
+} from "./actions.ts";
+
+export const metadata = { title: t("page.title") };
+
+const BOARD_HEADS = ["card.", "column.", "lose.", "done.", "error.", "origin."];
+const PANEL_HEADS = [...BOARD_HEADS, "panel.", "fact.", "value.", "history.", "event."];
+const STAGES_HEADS = ["stages.", "panel.close", "lose.choose", "error."];
+
+/** Today's day in Brasília, yyyy-mm-dd: the months a person picks count back from it. */
+const brasiliaToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+
+function Filters({ address, board }: { address: FunnelAddress; board: FunnelBoardRead }) {
+  const shown = board.month.slice(0, 7);
+  const months = recentMonths(brasiliaToday(), 12);
+  const current = months[0] ?? shown;
+  if (!months.includes(shown)) months.push(shown);
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <nav aria-label={t("areas.label")} className="flex flex-wrap items-center gap-2">
+        {board.areas.map((area) => {
+          const chosen = area.id === board.area?.id;
+          return (
+            <Link
+              key={area.id}
+              href={funnelHref(address, { area: area.id, card: null, stages: false })}
+              aria-current={chosen ? "page" : undefined}
+              className={cn(
+                "inline-flex h-10 items-center rounded-full border px-4 text-sm font-semibold no-underline",
+                chosen ? "border-primary bg-primary-tint text-text-primary" : "border-grey-100 text-text-primary",
+              )}
+            >
+              {area.name}
+            </Link>
+          );
+        })}
+      </nav>
+      <MonthSelect
+        label={t("month.label")}
+        value={shown}
+        months={months.map((month) => ({
+          value: month,
+          label: monthName(month),
+          href: funnelHref(address, { month: month === current ? null : month, card: null, stages: false }),
+        }))}
+      />
+    </div>
+  );
+}
+
+function Numbers({ board }: { board: FunnelBoardRead }) {
+  const n = board.numbers;
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <NumberCard
+        title={t("numbers.open")}
+        value={n.open_value_cents > 0 ? reais(n.open_value_cents) : t("numbers.open_none")}
+        line={
+          n.open === 0
+            ? t("numbers.open_line_zero")
+            : n.open === 1
+              ? t("numbers.open_line_one", { part: n.open_with_value })
+              : t("numbers.open_line", { part: n.open_with_value, whole: n.open })
+        }
+      />
+      <NumberCard
+        title={t("numbers.leads")}
+        value={n.leads}
+        line={t("numbers.leads_line", { won: n.won, lost: n.lost })}
+      />
+      <NumberCard
+        title={t("numbers.alone")}
+        value={t("numbers.alone_value", { part: n.alone, whole: n.leads })}
+        line={t("numbers.alone_line")}
+      />
+    </div>
+  );
+}
+
+/** The month drawn as a funnel (MK-007): one lead is said in a sentence, more are drawn. */
+function Reach({ reach, month }: { reach: FunnelReachRead; month: string }) {
+  const steps = funnelSteps(reach);
+  const name = monthName(month);
+  const won = t("column.won");
+  const last = [...steps].reverse().find((step) => step.value > 0);
+  return (
+    <Card>
+      <CardTitle icon={<FunnelIcon size={22} aria-hidden />} hint={t("reach.hint")}>
+        {t("reach.title")}
+      </CardTitle>
+      {reach.leads === 1 ? (
+        <p className="text-text-primary text-sm">
+          {t("reach.one", { month: name, stage: last ? (last.name ?? won) : (steps[0]?.name ?? won) })}
+        </p>
+      ) : (
+        <FunnelChart
+          label={t("reach.label", { month: name })}
+          steps={steps.map((step) => ({
+            key: step.key,
+            label: step.name ?? won,
+            value: step.value,
+            share: t("reach.share", { share: step.share }),
+            hint: t("reach.step", { stage: step.name ?? won, value: step.value, leads: reach.leads }),
+          }))}
+        />
+      )}
+      {reach.lost > 0 ? (
+        <p className="text-text-secondary-dark text-sm">
+          {reach.lost === 1 ? t("reach.lost_one") : t("reach.lost", { count: reach.lost })}
+        </p>
+      ) : null}
+    </Card>
+  );
+}
+
+/** Where the month's leads came from (MK-006): outside a module an agency counts as a referral, one line by name. */
+function Origins({ board }: { board: FunnelBoardRead }) {
+  const lines = new Map<string, { label: string; leads: number; qualified: number; cases: number }>();
+  for (const line of board.origins) {
+    const key = `origin.${line.origin}`;
+    const label = marketingHas(key) ? t(key) : line.origin;
+    const was = lines.get(label) ?? { label, leads: 0, qualified: 0, cases: 0 };
+    lines.set(label, {
+      label,
+      leads: was.leads + line.leads,
+      qualified: was.qualified + line.qualified,
+      cases: was.cases + line.cases,
+    });
+  }
+  const rows = [...lines.values()];
+  const total = rows.reduce(
+    (sum, row) => ({
+      leads: sum.leads + row.leads,
+      qualified: sum.qualified + row.qualified,
+      cases: sum.cases + row.cases,
+    }),
+    { leads: 0, qualified: 0, cases: 0 },
+  );
+  const rate = (row: { leads: number; cases: number }) => {
+    const value = originRate(row);
+    return value === null ? t("origins.few") : t("origins.percent", { rate: value });
+  };
+  return (
+    <Card>
+      <CardTitle icon={<MegaphoneIcon size={22} aria-hidden />} hint={t("origins.hint")}>
+        {t("origins.title")}
+      </CardTitle>
+      {rows.length === 0 ? (
+        <p className="text-text-muted text-sm">{t("origins.empty", { month: monthName(board.month) })}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-text-muted text-left text-xs">
+                <th className="py-2 pr-4 font-semibold">{t("origins.origin")}</th>
+                <th className="py-2 pr-4 text-right font-semibold">{t("origins.leads")}</th>
+                <th className="py-2 pr-4 text-right font-semibold">{t("origins.qualified")}</th>
+                <th className="py-2 pr-4 text-right font-semibold">{t("origins.cases")}</th>
+                <th className="py-2 text-right font-semibold">{t("origins.rate")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.label} className="border-grey-100 border-t">
+                  <td className="py-2.5 pr-4 font-semibold">{row.label}</td>
+                  <td className="py-2.5 pr-4 text-right tabular-nums">{row.leads}</td>
+                  <td className="py-2.5 pr-4 text-right tabular-nums">{row.qualified}</td>
+                  <td className="py-2.5 pr-4 text-right tabular-nums">{row.cases}</td>
+                  <td className="text-text-secondary-dark py-2.5 text-right tabular-nums">{rate(row)}</td>
+                </tr>
+              ))}
+              {rows.length > 1 ? (
+                <tr className="border-grey-200 border-t font-semibold">
+                  <td className="py-2.5 pr-4">{t("origins.total")}</td>
+                  <td className="py-2.5 pr-4 text-right tabular-nums">{total.leads}</td>
+                  <td className="py-2.5 pr-4 text-right tabular-nums">{total.qualified}</td>
+                  <td className="py-2.5 pr-4 text-right tabular-nums">{total.cases}</td>
+                  <td className="py-2.5 text-right tabular-nums">{rate(total)}</td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+async function CardPanel({ address }: { address: FunnelAddress }) {
+  if (!address.card) return null;
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const read = await readFunnelCard(claims, address.card).catch(() => null);
+  // A card that left the Funil (another firm's, or gone) opens nothing: the board stays as it is.
+  if (!read?.viewer.ok || !read.card) return null;
+  const conversation = read.card.card.conversation_id;
+  const tasks = conversation ? await readConversationTasks(claims, conversation).catch(() => null) : null;
+  return (
+    <FunnelCardPanel
+      read={read.card}
+      tasks={
+        tasks?.tasks?.items.map((task) => ({
+          id: task.id,
+          title: task.title,
+          owner: task.by_one ? t("panel.task_one") : (task.owner ?? t("panel.task_nobody")),
+          href: `/tarefas?tarefa=${task.id}`,
+        })) ?? null
+      }
+      closeHref={funnelHref(address, { card: null })}
+      words={marketingIslandWords(PANEL_HEADS)}
+      actions={{ lose: loseCardAction, undo: undoMoveAction, answer: answerSuggestionAction, value: setValueAction }}
+    />
+  );
+}
+
+export default async function FunnelPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const address = funnelAddressOf(await searchParams);
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const read = await readFunnelBoard(claims, address.area, address.month).catch(() => null);
+  if (!read?.viewer.ok || !read.board) {
+    return (
+      <>
+        <PageHeader title={t("page.title")} hint={t("page.hint")} />
+        <CardFailed what={t("page.what")} />
+      </>
+    );
+  }
+  const board = read.board;
+  const area = board.area;
+  const readOnly = Boolean(read.viewer.visit);
+  const decides = board.may.stages && !readOnly;
+  const header = (
+    <PageHeader
+      title={t("page.title")}
+      hint={t("page.hint")}
+      aside={
+        <>
+          <LiveLine words={liveWords()} />
+          {area && decides ? (
+            <ButtonLink
+              href={funnelHref(address, { stages: true, card: null })}
+              variant="outline"
+              size="sm"
+              scroll={false}
+            >
+              {t("page.stages")}
+            </ButtonLink>
+          ) : null}
+        </>
+      }
+    />
+  );
+
+  if (!area) {
+    return (
+      <>
+        {header}
+        <Card>
+          <EmptyState
+            icon={<KanbanIcon size={32} />}
+            title={t("empty.areas_title")}
+            line={t("empty.areas_line")}
+            action={
+              <ButtonLink href="/settings/roteiros" variant="outline" size="sm">
+                {t("empty.areas_action")}
+              </ButtonLink>
+            }
+          />
+        </Card>
+        <LiveTopics topics={["funil"]} />
+      </>
+    );
+  }
+
+  const n = board.numbers;
+  // MK-010: with no card, no lead and no origin, the Funil shows only its filters and the board's empty state.
+  const nothing = board.cards.length === 0 && n.leads === 0 && n.open === 0 && board.origins.length === 0;
+  const stagesPanel =
+    address.stages && decides ? (
+      <FunnelStagesPanel
+        area={{ id: area.id, name: area.name, proposed: area.proposed }}
+        stages={board.stages}
+        open={board.columns}
+        reasons={board.reasons}
+        firmReasons={board.firm_reasons}
+        closeHref={funnelHref(address, { stages: false })}
+        save={saveStagesAction}
+        words={marketingIslandWords(STAGES_HEADS)}
+      />
+    ) : null;
+
+  if (nothing) {
+    return (
+      <>
+        {header}
+        <Filters address={address} board={board} />
+        <Card>
+          <EmptyState
+            icon={<KanbanIcon size={32} />}
+            title={t("empty.board_title", { area: area.name })}
+            line={t("empty.board_line")}
+          />
+        </Card>
+        {stagesPanel}
+        <LiveTopics topics={["funil"]} />
+      </>
+    );
+  }
+
+  const reach = read.reach;
+  return (
+    <>
+      {header}
+      <Filters address={address} board={board} />
+      <Numbers board={board} />
+      <p className="text-text-secondary-dark text-sm">
+        {board.mode === "approval" ? t("board.approval") : t("board.auto")}{" "}
+        {decides ? (
+          <Link className="text-primary font-semibold" href="/settings/autonomia">
+            {t("board.mode")}
+          </Link>
+        ) : null}
+      </p>
+      {board.cards.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<KanbanIcon size={32} />}
+            title={t("empty.month_title")}
+            line={t("empty.month_line", { month: monthName(board.month) })}
+          />
+        </Card>
+      ) : (
+        <FunnelBoard
+          label={t("board.label", { area: area.name })}
+          address={address}
+          stages={board.stages}
+          columns={board.columns}
+          cards={board.cards}
+          reasons={board.reasons}
+          firmReasons={board.firm_reasons}
+          mayMove={board.may.move && !readOnly}
+          actions={{ move: moveCardAction, lose: loseCardAction, undo: undoMoveAction, answer: answerSuggestionAction }}
+          words={marketingIslandWords(BOARD_HEADS)}
+          boardWords={boardWords()}
+        />
+      )}
+      {reach && reach.leads > 0 ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Reach reach={reach} month={board.month} />
+          <Origins board={board} />
+        </div>
+      ) : null}
+      <CardPanel address={address} />
+      {stagesPanel}
+      <LiveTopics topics={["funil"]} />
+    </>
+  );
+}

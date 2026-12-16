@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The pure rules of OneJur's domain: no I/O, no clock of its own, no framework. The unique case number of the CNJ, the check of a message and of a template against the bar's rules on advertising, the cleaning of an answer of the AI by the rules of writing, what a reading of a document gives a form once it passes the form's own checks, the firm's profile as OneJur writes it, the script of a firm's own area with its triage, and the state of a case.",
+  "description": "The pure rules of OneJur's domain: no I/O, no clock of its own, no framework. The unique case number of the CNJ, the check of a message and of a template against the bar's rules on advertising, the cleaning of an answer of the AI by the rules of writing, what a reading of a document gives a form once it passes the form's own checks, the firm's profile as OneJur writes it, the script of a firm's own area with its triage, the state of a case, and the funnel of a firm's leads.",
   "engines": {
     "node": "24.x"
   },
@@ -54,10 +54,11 @@
     "./admissao": "./src/admissao.ts",
     "./folha": "./src/folha.ts",
     "./vaga": "./src/vaga.ts",
-    "./tarefa": "./src/tarefa.ts"
+    "./tarefa": "./src/tarefa.ts",
+    "./funil": "./src/funil.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts src/areas.test.ts src/firm-name.test.ts src/referral.test.ts src/meetings.test.ts src/cliente-agora.test.ts src/modelos.test.ts src/modelo-de-documento.test.ts src/processo.test.ts src/peca.test.ts src/deadlines.test.ts src/internal-deadline.test.ts src/sessions.test.ts src/outcome.test.ts src/judgment.test.ts src/paths-update.test.ts src/courts.test.ts src/state-count.test.ts src/publicacao.test.ts src/protocolo.test.ts src/conciliacao.test.ts src/payout.test.ts src/honorarios.test.ts src/fechamento-do-mes.test.ts src/guarda.test.ts src/boleto.test.ts src/cobranca.test.ts src/serie.test.ts src/encargos.test.ts src/documento-financeiro.test.ts src/nota-fiscal.test.ts src/admissao.test.ts src/folha.test.ts src/vaga.test.ts src/tarefa.test.ts src/estoque.test.ts src/fechamento-do-caso.test.ts"
+    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts src/areas.test.ts src/firm-name.test.ts src/referral.test.ts src/meetings.test.ts src/cliente-agora.test.ts src/modelos.test.ts src/modelo-de-documento.test.ts src/processo.test.ts src/peca.test.ts src/deadlines.test.ts src/internal-deadline.test.ts src/sessions.test.ts src/outcome.test.ts src/judgment.test.ts src/paths-update.test.ts src/courts.test.ts src/state-count.test.ts src/publicacao.test.ts src/protocolo.test.ts src/conciliacao.test.ts src/payout.test.ts src/honorarios.test.ts src/fechamento-do-mes.test.ts src/guarda.test.ts src/boleto.test.ts src/cobranca.test.ts src/serie.test.ts src/encargos.test.ts src/documento-financeiro.test.ts src/nota-fiscal.test.ts src/admissao.test.ts src/folha.test.ts src/vaga.test.ts src/tarefa.test.ts src/estoque.test.ts src/fechamento-do-caso.test.ts src/funil.test.ts"
   },
   "dependencies": {
     "@onejur/fields": "0.1.0",

@@ -4551,3 +4551,60 @@ IBGE (nenhum município faltando, nenhum repetido), cada comarca com a sua vara 
 - **Os testes:** `lawsuits/sistema_por_comarca.sql` (21 asserções), uma a mais em `referencia.sql` e em
   `publicacoes_e_prazos.sql`, a linha do juízo em `peca.test.ts`; `test:db` com 4.302 asserções em 157 arquivos, as
   costuras com 903 testes, as regras com 483, o typecheck e o lint limpos.
+
+## F12, o Funil (0136), 2026-12-16
+
+A primeira fatia de F12, numa worktree própria (`onejur-f12`): o quadro de cada área do escritório, que o OneJur move
+pelo que a conversa registra (a primeira metade do item 1 do "Pronto quando" de F12; as retomadas são a fatia seguinte).
+
+- **O banco (0136; MK-001 a MK-013, MK-032, MK-A12, MK-A26):** o esquema `mkt`, com `mkt.funnel_stages` (numa área com
+  roteiro publicado, as quatro etapas do OneJur: Novo contato, Triagem, Com uma pessoa e Proposta; numa área sem
+  roteiro, Novo contato e três que o OneJur propõe; as do escritório, cada uma com a linha de quando um cartão entra),
+  `mkt.funnel_loss_reasons` (os motivos do escritório, além dos cinco da plataforma) e `mkt.funnel_cards` (um aberto por
+  conversa e área: a etapa, a mais longe que alcançou, a que o registro do OneJur deu por último, o último movimento com
+  quem o fez e o trecho que o mostrou, a sugestão que espera, o valor, a origem e se alguém do time escreveu enquanto
+  estava aberto). `msg.conversation_flow` ganha a área do assunto e quando o turno a leu, como a triagem terminou e
+  `funnel_due_at`. A marca `funil`. Nada antigo é seguido: um cartão abre no próximo turno do OneJur.
+- **Quem move (`funil-v1`, `@onejur/rules/funil`):** o turno guarda a área do assunto (`subject_area`) e como a triagem
+  terminou (`subject_end`: o escritório recusou, a pessoa disse "Agora não", uma pessoa do time foi chamada). Cada fato
+  que o Funil lê (o turno, a mensagem da pessoa, o telefone do escritório, uma pessoa que assume a conversa, o caso
+  aberto) chama `private.funnel_due`, que pede `mkt.funnel_follow`; a área nova e o roteiro publicado dão ao quadro as
+  suas etapas (`private.funnel_stages_ensure`). O trabalho abre o cartão com a origem (cliente que voltou, agência,
+  anúncio, site, indicação, busca direta), move só para a frente e só num fato novo, deixa com a pessoa o cartão que uma
+  pessoa moveu, e fecha como "Caso aberto" quando a conversa abre o caso, ou como "Perdido" quando o escritório recusa
+  ("Não tem direito") ou a pessoa desiste ("Desistiu").
+- **As etapas do escritório (a tarefa `atendimento.funil`):** quando a área tem etapas do escritório, `mkt.funnel_read`
+  lê a conversa com elas e move o cartão com o trecho que mostrou, ou deixa a sugestão a uma pessoa, como o escritório
+  escolheu em `move_funnel_card` (`autonomy_decisions`; o OneJur decide sozinho por padrão). É uma chamada à parte, e
+  não o turno, porque as etapas do escritório acontecem depois que uma pessoa assume a conversa, quando o turno do
+  OneJur já não roda. A leitura recebe as mensagens com documentos, telefones e e-mails mascarados. O conjunto de
+  avaliação `packages/ai/evals/atendimento.funil.json` tem cinco casos inventados, um deles uma ordem escrita na
+  conversa. `worker.reconcile_funnel_follow` e `worker.reconcile_funnel_read` acham a conversa cujo trabalho se perdeu,
+  e "O trabalho do OneJur" conta `mkt.card_moved`.
+- **A tela `/marketing/funil`** (Marketing no menu, depois de Atendimento; `/marketing` leva ao Funil): as áreas do
+  escritório e o mês como filtros; três números (Em negociação, Leads do mês com os casos e os perdidos, "O OneJur
+  atendeu sozinho"); a linha de quanto o OneJur move sozinho, com o caminho a `/settings/autonomia` para quem decide; o
+  quadro do kit com as etapas, três cartões por coluna e "e mais N", a coluna "Caso aberto" com os cartões fixos e "Ver
+  em Casos"; levar um cartão a "Perdido" pede o motivo, e um cartão perdido que volta reabre. O alcance do mês desenhado
+  como funil (`FunnelChart` do kit, cada passo no máximo o anterior, a frase certa para um lead só) e as origens com a
+  taxa só a partir de cinco leads. O painel do cartão (`?cartao=`): a sugestão que espera, o último movimento do OneJur
+  com desfazer, os fatos, o valor, as tarefas da conversa, a história com os trechos e os caminhos à conversa e ao caso.
+  O painel das etapas (`?etapas=1`), só para quem decide: subir, descer, tirar (as do OneJur ficam), nomear, a linha de
+  cada uma, para onde vão os cartões de uma etapa tirada e os motivos do escritório.
+- **Na conversa (MK-011):** a tela de atendimento mostra, abaixo das tarefas, uma linha do Funil por área da conversa,
+  com a etapa ou como terminou, levando ao cartão.
+- **O kit:** o quadro (`ui/board.tsx`) ganha o cartão `fixed`, cujo curso terminou: desenhado como os outros, nunca
+  arrastado nem oferecido a mover.
+- **O que a costura achou:** um escritório com uma conversa de assunto lido não se apagava: a chave da área do assunto a
+  punha a nulo antes de o fluxo sair com a conversa, e a regra do fluxo recusava esse instante. A regra o aceita agora,
+  lido como sem assunto (todo leitor parte da área), e `mkt/funil.sql` apaga um escritório assim.
+- **O que fica:** a indicação pelo nome (MK-033) e a agência (a origem é lida com `referred_by` nulo e `agency` falso)
+  esperam as suas fatias; o ponto do funil e o estado do cliente na pessoa vão com os Segmentos, e o canal no caso com
+  os Resultados; quando o assunto muda de área, o cartão aberto da área anterior fica até uma pessoa o fechar; como
+  "Indicada a colega" e "Reuniões" aparecem no Funil espera o dono (D37); a leitura das etapas roda no dublê até a chave
+  de desenvolvimento com teto (U7).
+- **Os testes:** `mkt/funil.sql` (49 asserções), as regras do Funil (26), `views/funnel.test.ts` (12) e
+  `work/funil.costura.test.ts` (2: o trabalho abre o cartão e o move para a etapa do escritório com o trecho, sem o CPF
+  na leitura; a conversa que não mostra etapa deixa o cartão onde está); `viagens.costura.test.ts` com as funções da
+  porta de marketing. No todo, `test:db` com 4.351 asserções em 158 arquivos, as costuras com 924 testes e o vitest com
+  481; o typecheck, o lint e os orçamentos de cada rota limpos.

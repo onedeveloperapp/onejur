@@ -3,9 +3,9 @@
 -- of that area, for a person registered by their WhatsApp, and the client's link sent in the answer; the answer goes to
 -- the outbox, or waits for a person to press "Enviar" (the firm wants it checked, or the rules on advertising flag it);
 -- a subject of an area the firm does not serve goes to a colleague the firm registered for it, recorded; who wants to
--- work at the firm in an open vacancy becomes its candidate, never a lead of the funnel (TR-072); and the
--- conversation waits for the team, with why. Nothing is written when a person of the firm took the
--- conversation in the meantime. Returns what it did.
+-- work at the firm in an open vacancy becomes its candidate, never a lead of the funnel (TR-072); the conversation
+-- waits for the team, with why; and the subject of an area read, with how its triage ended, goes to the Funil (F12).
+-- Nothing is written when a person of the firm took the conversation in the meantime. Returns what it did.
 create or replace function worker.turn_apply(p_conversation uuid, p_result jsonb, p_origin text) returns jsonb
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -61,6 +61,30 @@ begin
     update msg.conversation_flow
     set area_intake = case when jsonb_typeof(p_result -> 'area_intake') = 'object' then p_result -> 'area_intake' end
     where conversation_id = c.id;
+  end if;
+  -- What the Funil follows (F12; MK-003, MK-009), kept apart from whether OneJur attends it: the area of the firm's own
+  -- the turn read as the subject, begun anew (with no end yet) when it is another area or no card of it is open; and
+  -- how the subject's triage ended (the firm declined it, the person said "Agora não", a person of the team was called).
+  if coalesce(p_result ->> 'subject_area', '') ~ '^[0-9a-f-]{36}$' then
+    update msg.conversation_flow w
+    set subject_area_id = x.area_id,
+        subject_at = case when x.anew then now() else w.subject_at end,
+        subject_end = case when x.anew then null else w.subject_end end,
+        subject_end_at = case when x.anew then null else w.subject_end_at end
+    from (select a.id as area_id,
+                 v.subject_area_id is distinct from a.id
+                   or not exists (select 1 from mkt.funnel_cards f where f.area_id = a.id and f.conversation_id = c.id
+                                    and f.outcome is null) as anew
+          from core.firm_areas a
+          join msg.conversation_flow v on v.conversation_id = c.id
+          where a.id = (p_result ->> 'subject_area')::uuid and a.org_id = c.org_id and a.removed_at is null
+            and not exists (select 1 from ref.law_areas l where l.key = a.law_area and l.module_key is not null)) x
+    where w.conversation_id = c.id;
+  end if;
+  if p_result ->> 'subject_end' in ('declined', 'not_now', 'team') then
+    update msg.conversation_flow
+    set subject_end = p_result ->> 'subject_end', subject_end_at = now()
+    where conversation_id = c.id and subject_area_id is not null;
   end if;
 
   -- A case opened from the conversation (AT-027), for a new contact only.
@@ -318,6 +342,8 @@ begin
      and jsonb_typeof(p_result -> 'candidate') is distinct from 'object' then
     perform private.wait_drop(c.id, 'not_answered', 'onejur');
   end if;
+  -- The Funil follows what the turn did (F12, mkt.funnel_follow).
+  perform private.funnel_due(c.id);
   return jsonb_build_object('done', 'applied', 'case', v_case, 'message', v_message);
 end
 $$;

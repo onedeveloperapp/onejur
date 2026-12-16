@@ -3166,6 +3166,69 @@ const CALLS: Record<string, Call> = {
   "tarefas.tarefasRefusal": none("tarefas.tarefasRefusal", "not_allowed"),
   "tarefas.tarefasTemplate": none("tarefas.tarefasTemplate", "card.case"),
   "tarefas.tarefasIslandWords": none("tarefas.tarefasIslandWords", ["panel."]),
+  // The Funil (F12; MK-001 to MK-013): the board and the month's funnel in one transaction, a card, the contact's lines,
+  // and each command one.
+  "marketing.readFunnelBoard": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "marketing.readFunnelBoard")(who, null, null)),
+  },
+  "marketing.readFunnelCard": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "marketing.readFunnelCard")(who, randomUUID())),
+  },
+  "marketing.readConversationFunnel": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "marketing.readConversationFunnel")(who, randomUUID())),
+  },
+  "marketing.moveFunnelCard": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.moveFunnelCard")({ card: randomUUID(), stage: randomUUID() })),
+  },
+  "marketing.loseFunnelCard": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.loseFunnelCard")({ card: randomUUID(), reason: "Achou caro", reasonId: null })),
+  },
+  "marketing.undoFunnelMove": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.undoFunnelMove")({ card: randomUUID() })),
+  },
+  "marketing.answerFunnelSuggestion": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.answerFunnelSuggestion")({ card: randomUUID(), accept: true })),
+  },
+  "marketing.setFunnelValue": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.setFunnelValue")({ card: randomUUID(), cents: 150_000 })),
+  },
+  "marketing.saveFunnelStages": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "marketing.saveFunnelStages",
+        )({
+          area: randomUUID(),
+          stages: [{ id: null, name: "Reunião marcada", rule: "A pessoa marcou dia e hora com um advogado." }],
+          moves: {},
+          reasons: null,
+        }),
+      ),
+  },
+  "marketing.funnelAddressOf": none("marketing.funnelAddressOf", { mes: "2099-01" }),
+  "marketing.funnelHref": none(
+    "marketing.funnelHref",
+    { area: null, month: null, card: null, stages: false },
+    { month: "2099-01" },
+  ),
+  "marketing.monthName": none("marketing.monthName", "2099-01"),
+  "marketing.reais": none("marketing.reais", 150_000),
+  "marketing.recentMonths": none("marketing.recentMonths", "2099-01-15", 3),
+  "marketing.marketingWords": none("marketing.marketingWords", "page.title"),
+  "marketing.marketingHas": none("marketing.marketingHas", "page.title"),
+  "marketing.marketingRefusal": none("marketing.marketingRefusal", "not_allowed"),
+  "marketing.marketingTemplate": none("marketing.marketingTemplate", "card.case"),
+  "marketing.marketingIslandWords": none("marketing.marketingIslandWords", ["panel."]),
   // The books' base (F10; FI-001 to FI-011, FI-077): each read one transaction, each command one.
   "financeiro.readBooksHome": { kind: "loader", run: (d, who) => settle(fn(d, "financeiro.readBooksHome")(who)) },
   "financeiro.readBooksSettings": {

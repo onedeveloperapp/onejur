@@ -6,7 +6,9 @@
 // the mouse, by its grip on a touch screen, or with "Mover para" in its menu from the keyboard; the board shows the card
 // in its new place at once and hands the move to `move`, which says whether it was kept: when it was not, the card goes
 // back and the board says so. With no `move` nobody drags (OneJur moves the cards: the control of the cases), and a
-// locked card (OneJur's own work) is never dragged nor offered a move. On a phone the board opens at the first column
+// locked card (OneJur's own work) or a fixed one (its course ended) is never dragged nor offered a move. A column may
+// keep a dropped card from staying (`accepts`), and `move` may ask the person first (a lost lead's reason), saying
+// false when they do not go on. On a phone the board opens at the first column
 // that holds a card, once, so a person's own scroll is never undone. MIT only: no component of a paid licence (rule 16).
 import {
   type PointerEvent as ReactPointerEvent,
@@ -35,6 +37,8 @@ export interface BoardCard {
   label: string;
   /** OneJur's own card: never dragged, never offered a move, drawn on the primary's tint. */
   locked?: boolean;
+  /** A card whose course ended (a lead that became a case): never dragged nor offered a move, drawn as the others. */
+  fixed?: boolean;
 }
 
 /** The board's words, from the kit's catalog on the server (`boardWords()`), with their {names} for the island. */
@@ -94,7 +98,7 @@ export function Board<C extends BoardCard>({
   const root = useRef<HTMLDivElement | null>(null);
   const moves = Boolean(move);
 
-  const movable = useCallback((card: C) => moves && !card.locked, [moves]);
+  const movable = useCallback((card: C) => moves && !card.locked && !card.fixed, [moves]);
   const allowed = useCallback(
     (card: C, column: string) => column !== card.column && (accepts ? accepts(card, column) : true),
     [accepts],

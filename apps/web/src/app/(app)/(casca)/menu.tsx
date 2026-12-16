@@ -1,8 +1,9 @@
 // The menu of the logged area (docs/PLANO.md 4.6). An item enters with its page: a link to a page that does not exist
 // yet would be a dead end. F1 and the domains after it add theirs (Hoje, Casos, Atendimento, Prazos e audiências,
-// Agenda, Configurações, as the approved canvas draws them). The drawer of what waits opens over a page at /espera,
-// and the mark stays on the page under it. "Financeiro" only to who reads the firm's books (FI-002), "Números" and
-// "Controladoria" only to who reads them (F11, TR-051, TR-054), as the viewer says on every request.
+// Agenda, Configurações, as the approved canvas draws them; F12 its Marketing, which opens on the Funil). The drawer of
+// what waits opens over a page at /espera, and the mark stays on the page under it. "Financeiro" only to who reads the
+// firm's books (FI-002), "Números" and "Controladoria" only to who reads them (F11, TR-051, TR-054), as the viewer
+// says on every request.
 import {
   AddressBookIcon,
   BooksIcon,
@@ -16,6 +17,7 @@ import {
   HouseIcon,
   KanbanIcon,
   ListChecksIcon,
+  MegaphoneIcon,
   NewspaperIcon,
   StackIcon,
   UsersThreeIcon,
@@ -82,6 +84,12 @@ export function Menu({
         <NavLink href="/atendimento" over={OVER}>
           <ChatsCircleIcon size={20} aria-hidden />
           {say("frame.menu.atendimento")}
+        </NavLink>
+      </li>
+      <li>
+        <NavLink href="/marketing" over={OVER}>
+          <MegaphoneIcon size={20} aria-hidden />
+          {say("frame.menu.marketing")}
         </NavLink>
       </li>
       <li>
