@@ -4857,3 +4857,67 @@ caso fechado, com o canal de cada custo de marketing proposto pelo OneJur e conf
     área (o custo por caso some com uma área escolhida), a troca para Geral na própria conta, a controladoria que lê sem
     botões, a advogada que lê por que não, as abas levando a área, o escuro e o celular. Os dados inventados saíram no
     fim.
+
+## F12, o Conteúdo (0143), 2026-12-16
+
+A quinta fatia de F12, na mesma worktree (`onejur-f12`): os posts do escritório nas redes, das perguntas que chegam ao
+atendimento à aprovação de um advogado (MK-039 a MK-049; os itens 2 e 3 do "Pronto quando" de F12). O OneJur lê as
+perguntas, planeja as semanas, escreve cada pauta e a confere pela regra da OAB; uma pessoa só decide o que só uma
+pessoa decide. As Artes (MK-050 a MK-054) são a próxima fatia: até lá, a peça vai ao advogado só com os textos e é
+publicada com uma imagem do escritório, o que o painel diz no passo a passo.
+
+- **As regras (3532b54):** `@onejur/rules/publicity` ganhou a regra do Provimento 205/2021 sobre um post, um slide, um
+  formulário e uma página (a versão `publicidade-v1`), ao lado da regra das mensagens. `@onejur/rules/conteudo` decide a
+  semana do escritório (os dias de n peças por semana, as duas próximas semanas com as ideias mais perguntadas, Instagram
+  e LinkedIn alternados, a regra `conteudo-v1`), o dia em que a peça vai ao advogado (cinco dias antes) e mantém os
+  assuntos, a pauta e a leitura da IA dentro das regras de texto e da forma que as Artes desenham; uma troca que só tira
+  palavras fica para o advogado também. O domínio de marketing leva o leiaute, o tema e as larguras medidas da Inter
+  (OFL, `scripts/art-widths.mjs`), para o OneJur saber antes das Artes se um slide cabe (`work/content-fit.ts`).
+- **O banco (0143; d4fa204):** `mkt.settings` (os endereços, quantas por semana, quem aprova, as áreas, desde quando e
+  quando o OneJur planeja de novo), `mkt.asked_topics` (a leitura semanal de cada área: quantas conversas, quantos
+  assuntos, o estado) e `mkt.content_pieces` (a peça da ideia à publicação: a origem, a pauta, a conferência, a
+  aprovação pela impressão digital dos textos com o nome e a OAB, o link do post), com a marca `conteudo`. Os trabalhos
+  `mkt.topics_read` (tarefa `conteudo.temas`, os identificadores mascarados antes da IA, uma área sem conversa registrada
+  sem a IA), `mkt.content_plan`, `mkt.content_write` e `mkt.content_rewrite` (tarefa `conteudo.pauta`, a regra da OAB
+  reescrita até duas vezes, o que não cabe encurtado, a leitura `conteudo.leitura_oab`) e `mkt.art_ask` (sem as Artes,
+  leva a peça pronta ao advogado), cada um com o seu reconciliador. As linhas de atenção pedem os ajustes a quem decide
+  pelo escritório, a aprovação aos advogados com OAB que podem aprovar e a publicação a quem age. As três tarefas de IA
+  têm o seu conjunto de avaliação, gerado pelos próprios montadores do trabalho.
+- **A tela `/marketing/conteudo` (b71943a),** a quinta aba de Marketing: na primeira vez, quem decide responde os
+  ajustes ali mesmo ou deixa para depois ("Agora não"), e quem não decide lê quem decide; depois, "Só você decide" (as
+  aprovações para quem pode aprovar, as publicações) ao lado de "O que o OneJur fez esta semana", e o quadro (Ideia, Em
+  fila, Em validação, Aguardando publicação, Publicado; Produzindo só aparece com uma peça nele, com as Artes), onde o
+  OneJur move as peças e ninguém arrasta. A peça abre por `?peca=` com os seus dados, de onde veio, a pauta, a
+  conferência da OAB linha a linha com as trocas do OneJur e a leitura da IA, a aprovação dos textos lidos, a mudança
+  pedida e o passo a passo para publicar à mão com o link do post; os ajustes abrem por `?ajustes=1`. As áreas do
+  escritório por padrão, a área de um módulo só quando escolhida.
+- **A Agenda e o Hoje (47307b2):** o calendário "Conteúdo" da Agenda (acento 4) desenha as peças com dia das áreas do
+  escritório, no dia planejado ou no dia em que uma publicada saiu, de todo o escritório, e abre o painel da peça; só
+  existe enquanto o escritório tem o Conteúdo ligado (`content_on` de `api.agenda_me`), nunca no e-mail da manhã nem no
+  link do calendário. O Hoje ganhou "Conteúdo da semana" (`api.content_week`): as peças da semana com as palavras do
+  quadro, a próxima a sair marcada e as que esperam desde antes primeiro, ao lado dos prazos e das publicações da semana,
+  que agora se arrumam lado a lado quantos couberem. A Agenda e o Hoje seguem a marca `conteudo`.
+- **Os testes:** `mkt/conteudo.sql` (105 asserções, dois escritórios: os ajustes, as leituras, o plano, a pauta escrita,
+  falha ou velha, a aprovação pela impressão digital e por quem a firma listou, a publicação pelo link da rede, a peça
+  tirada, as linhas de atenção, o quadro, os reconciliadores, a Agenda e o Hoje, nada entre escritórios); os testes das
+  regras (564), `views/content.test.ts` (16), `views/agenda.test.ts` com o calendário novo, `work/conteudo.test.ts` (10)
+  e `work/conteudo.costura.test.ts` (do pedido à peça em validação contra o banco embutido); os três conjuntos de
+  avaliação; `viagens.costura.test.ts` com as funções novas. No todo, `test:db` com 4.659 asserções em 163 arquivos, as
+  costuras de viagens e do Conteúdo com 910 testes; o typecheck e o lint limpos.
+- **A caminhada** (dev.onejur.com.br, de 47307b2 a 6ec11ac): um escritório inventado com a sócia sem OAB, uma advogada
+  com OAB e um atendente, duas áreas; os ajustes dados na página e seis peças escritas pelo SQL em cada estado (a IA de
+  teste não escreve pauta), o trabalhador do dev levando sozinho ao advogado a pauta pronta perto do dia. O que ela achou:
+  - (2af1278) A sócia lia "O conteúdo ainda não foi ajustado" no lugar dos ajustes: `api.content_board` testava a visita
+    com `current_setting('app.visit', true) = 'on'`, que é nulo numa conexão em que nenhuma visita entrou, e o `not`
+    disso também, de modo que "ajustar" e "agir" vinham nulos. Agora `is not distinct from 'on'`, e o `in_visit` da
+    Agenda do mesmo jeito. O pgTAP não pegava porque a fixture define `app.visit` vazio; o teste passou a exigir `true`
+    e `false` de uma sócia (105 asserções). Usado como condição de um `if`, o nulo é falso e não engana; usado como valor,
+    engana.
+  - (6ec11ac) O tipo do gancho, que a IA escreve em minúscula ("mito"), começa em maiúscula como os outros dados do
+    painel; a linha de uma leitura sem conversa dizia "Não achou conversa de 2 áreas" e agora diz o que o OneJur fez
+    ("Olhou as conversas de 2 áreas: nenhuma nos últimos 30 dias").
+  - A última caminhada passou nos 13 passos, sem achado: antes dos ajustes, nem o Hoje nem a Agenda falam do conteúdo; os
+    ajustes da primeira vez; o quadro e o que só a sócia decide (publicar, nunca aprovar); a ideia e a peça que o OneJur
+    escreve; a advogada revisa a primeira e aprova; a sócia publica (o link de outra rede recusado em palavras); a
+    Agenda com o calendário e o dia que abre a peça; o Hoje com a próxima a sair; os ajustes no painel; o atendente que lê
+    sem aprovar; o escuro e o celular. Os dados inventados saíram no fim.
