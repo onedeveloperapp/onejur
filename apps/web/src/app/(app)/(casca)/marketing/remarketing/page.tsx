@@ -2,11 +2,11 @@
 // answering, OneJur writes again by the rule of their card's stage on the Funil and, with no answer, loses the card
 // with the stage's reason. For any person of the firm (a support visit only reads), one of the firm's own areas
 // (`?area=`, the first by name when none is asked) with the month's numbers (`?mes=`, this one by default): the
-// messages that went and to how many people, how many answered after one, the cards lost for the silence; then each
-// stage's rule in words, changed by who decides for the firm in its panel (`?etapa=`); then who is in remarketing now,
-// the next to change first, each stopped in place. What keeps every message from going (OneJur's replies wait for an
-// approval, no number is connected) is said first. A read that failed is said, never drawn as empty. The page follows
-// the firm's Funil by itself (the mark `funil`).
+// messages that went and to how many people, how many answered after one, the cards lost for the silence; then who is
+// in remarketing now, the next to change first, each stopped in place, and beside it each stage's rule in words,
+// changed by who decides for the firm in its panel (`?etapa=`). What keeps every message from going (OneJur's replies
+// wait for an approval, no number is connected) is said first. A read that failed is said, never drawn as empty. The
+// page follows the firm's Funil by itself (the mark `funil`).
 import { ArrowsClockwiseIcon, ChatCircleDotsIcon, DotsThreeIcon, KanbanIcon } from "@phosphor-icons/react/ssr";
 import { proposalOf, TEAM_STAGE_KEY, type RemarketingRule } from "@onejur/rules/remarketing";
 import Link from "next/link";
@@ -250,9 +250,9 @@ function Live({ page, address, acts }: { page: RemarketingPageRead; address: Rem
             return (
               <li
                 key={card.id}
-                className="border-grey-100 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t py-3 first:border-t-0"
+                className="border-grey-100 flex items-start justify-between gap-3 border-t py-3 first:border-t-0"
               >
-                <span className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <Link
                     className="text-text-primary min-w-0 font-semibold"
                     href={funnelHref(
@@ -262,17 +262,15 @@ function Live({ page, address, acts }: { page: RemarketingPageRead; address: Rem
                   >
                     {name}
                   </Link>
+                  {line ? <span className="text-text-secondary-dark text-sm">{line}</span> : null}
                   <span className="text-text-muted text-xs">{card.stage}</span>
                 </span>
-                <span className="ml-auto flex items-center gap-1">
-                  {line ? <span className="text-text-secondary-dark text-sm sm:text-right">{line}</span> : null}
-                  <ActsMenu
-                    label={t("live.acts", { name })}
-                    icon={<DotsThreeIcon size={22} aria-hidden />}
-                    acts={menu}
-                    words={actsWords}
-                  />
-                </span>
+                <ActsMenu
+                  label={t("live.acts", { name })}
+                  icon={<DotsThreeIcon size={22} aria-hidden />}
+                  acts={menu}
+                  words={actsWords}
+                />
               </li>
             );
           })}
@@ -367,7 +365,9 @@ export default async function RemarketingPage({
         </Notice>
       ) : null}
       <Numbers page={page} />
+      {/* Who is in remarketing now comes first: it is what a person acts on; the rules change now and then. */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <Live page={page} address={address} acts={page.may.act && !readOnly} />
         <Card>
           <CardTitle icon={<ArrowsClockwiseIcon size={22} aria-hidden />} hint={t("rules.hint")}>
             {t("rules.title", { area: area.name })}
@@ -379,7 +379,6 @@ export default async function RemarketingPage({
           </ul>
           <p className="text-text-muted text-xs">{t("window.line")}</p>
         </Card>
-        <Live page={page} address={address} acts={page.may.act && !readOnly} />
       </div>
       {open && decides && open.stage.key !== TEAM_STAGE_KEY ? (
         <RemarketingRulePanel

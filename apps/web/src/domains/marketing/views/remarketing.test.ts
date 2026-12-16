@@ -75,11 +75,12 @@ describe("the line of a card's remarketing", () => {
 
   it("says when a card is lost once every message went, or with none sent", () => {
     const ending = view({ state: "ending", step: 2, next_at: null, lose_at: "2099-01-15T20:00:00Z" });
-    expect(lineWords(remarketingLine(ending, NOW), say)).toBe(
-      "Mensagens enviadas: 2 de 2 · perdido hoje às 17h sem resposta",
-    );
+    expect(lineWords(remarketingLine(ending, NOW), say)).toBe("2 mensagens enviadas · vai para Perdido hoje às 17h");
+    // Past the 24 hours the second never goes: the line says what went, never "1 de 2".
+    const one = view({ state: "ending", step: 1, next_at: null, lose_at: "2099-01-19T17:54:00Z" });
+    expect(lineWords(remarketingLine(one, NOW), say)).toBe("1 mensagem enviada · vai para Perdido em 19/01 às 14h54");
     const none = view({ state: "ending", step: 0, next_at: null, lose_at: "2099-01-15T20:00:00Z" });
-    expect(lineWords(remarketingLine(none, NOW), say)).toBe("Perdido hoje às 17h sem resposta");
+    expect(lineWords(remarketingLine(none, NOW), say)).toBe("Sem resposta · vai para Perdido hoje às 17h");
   });
 
   it("says a stop, a loss for the silence with how many went, and a loss undone", () => {
@@ -90,6 +91,8 @@ describe("the line of a card's remarketing", () => {
     expect(lineWords(remarketingLine(view({ state: "lost", step: 1 }), NOW), say)).toBe(
       "Perdido pelo silêncio depois de 1 mensagem",
     );
+    // Past the 24 hours nothing goes, so a card may be lost with no message sent.
+    expect(lineWords(remarketingLine(view({ state: "lost", step: 0 }), NOW), say)).toBe("Perdido pelo silêncio");
     expect(lineWords(remarketingLine(view({ state: "kept" }), NOW), say)).toBe("Perda pelo silêncio desfeita");
   });
 

@@ -85,13 +85,17 @@ export function lineWords(
   const when = "when" in line ? say(line.when.key, { day: line.when.day, hour: line.when.hour }) : "";
   switch (line.key) {
     case "line.next":
-    case "line.ending":
       return say(line.key, { step: line.step, total: line.total, when });
+    case "line.ending":
+      // No message goes after these, so the line says how many went, never "1 de 2".
+      return say(line.step === 1 ? "line.ending_one" : line.key, { step: line.step, when });
     case "line.first":
     case "line.ending_none":
       return say(line.key, { when });
     case "line.lost":
-      return say(line.step === 1 ? "line.lost_one" : line.key, { step: line.step });
+      return say(line.step === 0 ? "line.lost_none" : line.step === 1 ? "line.lost_one" : line.key, {
+        step: line.step,
+      });
     default:
       return say(line.key);
   }

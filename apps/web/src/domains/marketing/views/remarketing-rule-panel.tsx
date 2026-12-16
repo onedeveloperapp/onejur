@@ -233,13 +233,18 @@ export function RemarketingRulePanel({
           <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
             <legend className="text-text-primary mb-1 text-sm font-bold">{w("rule.steps")}</legend>
             <p className="text-text-secondary-dark m-0 text-sm">{w("rule.window")}</p>
-            <ol className="m-0 flex list-none flex-col gap-3 p-0">
+            <div className="flex flex-col gap-3">
               {steps.map((row, index) => {
                 const wrong = tried && minutesOfRow(row) === null;
                 return (
-                  <li key={row.key} className="border-grey-100 flex flex-col gap-2 rounded-xl border p-4">
+                  <div
+                    key={row.key}
+                    role="group"
+                    aria-labelledby={`mensagem-${row.key}-nome`}
+                    className="border-grey-100 flex flex-col gap-2 rounded-xl border p-4"
+                  >
                     <span className="flex items-center justify-between gap-2">
-                      <span className="text-text-primary text-sm font-semibold">
+                      <span id={`mensagem-${row.key}-nome`} className="text-text-primary text-sm font-semibold">
                         {w("rule.step", { n: index + 1 })}
                       </span>
                       {steps.length > 1 ? (
@@ -271,10 +276,10 @@ export function RemarketingRulePanel({
                         onChange={(event) => change(row.key, { unit: event.target.value as Unit })}
                       />
                     </span>
-                  </li>
+                  </div>
                 );
               })}
-            </ol>
+            </div>
             {steps.length < REMARKETING_MOST ? (
               <Button
                 variant="text"
