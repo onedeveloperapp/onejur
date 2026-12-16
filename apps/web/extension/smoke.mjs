@@ -12,10 +12,15 @@
 // It needs the full Chromium of Playwright (`npx playwright-core install chromium`), since an extension loads only
 // there, never in the headless shell: with none installed it says so and ends without failing. ONEJUR_SMOKE_CHROMIUM
 // names another Chromium's executable to run it with.
+//
+// `--capturas <folder>` also writes, on the same run, the screenshots the Chrome Web Store asks (D33): three PNGs of
+// 1280x800, the extension's real panel on the right, with the invented people below, and on the left OneJur's lockup
+// on the deep band with what the step is (the batch waiting, the lawyer's word before sending, the batch filed). The
+// stand-in court's own page is bare HTML, so it stays out of them.
 import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -23,6 +28,44 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const shots = process.argv.includes("--capturas")
+  ? path.resolve(process.argv[process.argv.indexOf("--capturas") + 1] ?? "capturas")
+  : null;
+// The store's size: the panel at the width it has beside a court's screen, and what the step is on the left.
+const SHOT = { width: 1280, height: 800, panel: 400 };
+// The deep band of the design tokens (`--background-deep`, common.css) and the lockup made for dark surfaces.
+const DEEP = "#303030";
+const LOCKUP = path.join(here, "..", "public", "brand", "lockup-dark.svg");
+const ABOUT = "A extensão do OneJur protocola na sessão que o advogado abriu no tribunal, com o próprio login.";
+
+/** Breaks a sentence into lines of at most `size` characters, at the spaces. */
+function lines(text, size) {
+  const out = [];
+  for (const word of text.split(" ")) {
+    const last = out.at(-1);
+    if (last !== undefined && `${last} ${word}`.length <= size) out[out.length - 1] = `${last} ${word}`;
+    else out.push(word);
+  }
+  return out;
+}
+
+/** The left of a screenshot: the deep band, the lockup, the step in large type and what the extension is below. */
+function sideSvg(caption) {
+  const width = SHOT.width - SHOT.panel;
+  const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const big = lines(caption, 30)
+    .map((line, i) => `<text x="72" y="${300 + i * 54}" class="big">${escape(line)}</text>`)
+    .join("");
+  const small = lines(ABOUT, 58)
+    .map((line, i) => `<text x="72" y="${660 + i * 34}" class="small">${escape(line)}</text>`)
+    .join("");
+  return Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${SHOT.height}">` +
+      `<style>.big{font:600 42px 'Segoe UI',Arial,sans-serif;fill:#ffffff}` +
+      `.small{font:400 24px 'Segoe UI',Arial,sans-serif;fill:#c8ccd2}</style>` +
+      `<rect width="100%" height="100%" fill="${DEEP}"/>${big}${small}</svg>`,
+  );
+}
 
 const executable = process.env.ONEJUR_SMOKE_CHROMIUM || chromium.executablePath();
 if (!existsSync(executable)) {
@@ -238,6 +281,7 @@ const profile = path.join(scratch, "profile");
 const context = await chromium.launchPersistentContext(profile, {
   executablePath: executable,
   headless: true,
+  ...(shots ? { viewport: { width: SHOT.width - SHOT.panel, height: SHOT.height } } : {}),
   args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
 });
 const refused = [];
@@ -268,6 +312,26 @@ try {
   assert.ok(court.signedIn, "the lawyer signed in at the stand-in court");
 
   const panel = await context.newPage();
+  if (shots) await panel.setViewportSize({ width: SHOT.panel, height: SHOT.height });
+  // One screenshot of the store's: what the step is on the left, the panel as it is on the right.
+  const shoot = async (name, caption) => {
+    if (!shots) return;
+    const { default: sharp } = await import("sharp");
+    const right = await panel.screenshot();
+    const lockup = await sharp(LOCKUP, { density: 216 }).resize({ height: 64 }).png().toBuffer();
+    const left = await sharp(sideSvg(caption))
+      .composite([{ input: lockup, left: 72, top: 96 }])
+      .png()
+      .toBuffer();
+    mkdirSync(shots, { recursive: true });
+    await sharp({ create: { width: SHOT.width, height: SHOT.height, channels: 3, background: DEEP } })
+      .composite([
+        { input: left, left: 0, top: 0 },
+        { input: right, left: SHOT.width - SHOT.panel, top: 0 },
+      ])
+      .png()
+      .toFile(path.join(shots, name));
+  };
   await panel.goto(`chrome-extension://${extensionId}/panel.html`);
   await panel.locator("#view-link").waitFor({ state: "visible" });
   assert.match(await panel.locator("h1").innerText(), /^OneJur · Protocolo nos tribunais$/);
@@ -277,6 +341,7 @@ try {
   assert.match(await panel.locator("#home-who").innerText(), /Ana Lima · Lima Advogados/);
   assert.match(await panel.locator("#home-version").innerText(), /Versão 0\.7\.0/);
   assert.match(await panel.locator("#home-batches").innerText(), /eproc do TJSP/);
+  await shoot("1-lote-aprovado.png", "O lote que você aprovou no OneJur espera ao lado da tela do tribunal.");
 
   // The court's tab is the one in front, as when the lawyer works on it with the panel beside.
   await courtTab.bringToFront();
@@ -286,10 +351,16 @@ try {
   // Nothing that may send was pressed before the lawyer's word: the court has the lawsuit's facts, no file yet.
   assert.deepEqual(court.values, ["10.000,00"]);
   assert.deepEqual(court.files, []);
+  await shoot(
+    "2-palavra-do-advogado.png",
+    "O OneJur preenche a tela do tribunal e para antes de enviar, para você confirmar.",
+  );
   await panel.click("#run-word-go");
   await panel.locator("#view-end").waitFor({ state: "visible", timeout: 60_000 });
   assert.match(await panel.locator("#end-title").innerText(), /Lote protocolado no eproc do TJSP/);
   assert.match(await panel.locator("#end-text").innerText(), /1 ação protocolada/);
+  await courtTab.bringToFront();
+  await shoot("3-lote-protocolado.png", "Protocolado: o número e o recibo de cada ação voltam para o caso.");
   assert.match(
     await panel.locator("#run-log").innerText(),
     /Caso 12 · Marina: protocolada, processo \d{7}-\d{2}\.2099/,

@@ -31,6 +31,12 @@ const standIn = local ? `${origin.origin}/tribunal-substituto` : "";
 
 const manifest = JSON.parse(readFileSync(path.join(here, "manifest.json"), "utf8"));
 
+// The Chrome Web Store refuses a name over 75 characters and a description over 132 (D33).
+if (manifest.name.length > 75) throw new Error(`manifest.json's name has ${manifest.name.length} characters, over 75`);
+if (manifest.description.length > 132) {
+  throw new Error(`manifest.json's description has ${manifest.description.length} characters, over 132`);
+}
+
 // The courts the manifest names are the ones the robot's capture knows (`COURT_SYSTEMS`), no more and no fewer.
 const { COURT_SYSTEMS } = await import(
   pathToFileURL(path.join(here, "..", "src", "domains", "tribunais", "robot", "capture.ts")).href

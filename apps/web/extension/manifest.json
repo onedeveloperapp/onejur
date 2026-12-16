@@ -3,7 +3,7 @@
   "name": "OneJur · Protocolo nos tribunais",
   "short_name": "OneJur",
   "version": "0.7.0",
-  "description": "Protocola no eproc do TJSP, no Projudi do TJGO, no eproc do TJRJ e no PJe do TJRJ os lotes que o advogado aprovou no OneJur, na sessão que ele abriu com o próprio login.",
+  "description": "Protocola nos tribunais os lotes que o advogado aprovou no OneJur, na sessão que ele mesmo abriu, com o próprio login.",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "scripting", "sidePanel"],
   "host_permissions": [

@@ -4309,3 +4309,18 @@ registrado, e a atenção de novembro que o plano pede (TB-A05, OP-044, risco 13
   13/01/2026), o que o alerta semanal lembra enquanto houver processo em curso neles; os calendários dos tribunais do
   primeiro escritório (D54) e dos TRT de um escritório trabalhista; os feriados municipais das comarcas fora das
   capitais.
+
+## D33, a extensão pronta para a Chrome Web Store (sem migração), 2026-12-15
+
+O que a loja pede e o repositório pode dar, para o usuário só criar a conta e enviar (`docs/operacao/extensao-na-loja.md`):
+
+- **O pacote da loja** (`package.mjs --loja`): os arquivos na raiz do zip, como a loja lê o `manifest.json`, chamando
+  `https://onejur.com.br`, em `apps/web/extension/loja/` (fora do git), recusando um endereço local ou sem https.
+- **As capturas** (`smoke.mjs --capturas <pasta>`): no mesmo percurso do smoke, com pessoas inventadas e o tribunal
+  substituto, três PNG de 1280 x 800 com o painel real à direita e, à esquerda, a marca na faixa escura e o passo.
+- **A descrição** do `manifest.json` tinha 169 caracteres, e a loja recusa acima de 132: agora tem 118, e o `build.mjs`
+  recusa um nome acima de 75 e uma descrição acima de 132.
+- **Os textos** para colar no painel: a descrição, a finalidade única, a justificativa de cada permissão, o uso de
+  dados declarado, a distribuição não listada no Brasil e as instruções de teste.
+- **O que segura o envio:** a política de privacidade publicada (D9), que a loja pede porque a extensão leva dados de
+  processos. Depois de publicada, o endereço da página na loja vem para o OneJur.

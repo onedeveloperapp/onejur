@@ -40,3 +40,5 @@ supabase/.temp/
 
 # The extension zip the app build packs with its own origin (apps/web/extension/package.mjs).
 apps/web/public/extensao/*.zip
+# The zip for the Chrome Web Store (package.mjs --loja), uploaded by hand.
+apps/web/extension/loja/
