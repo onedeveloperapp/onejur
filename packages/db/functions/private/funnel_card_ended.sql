@@ -1,7 +1,8 @@
 -- A card ends (parity MK-001, MK-004, MK-016), with the card locked by the caller: "Caso aberto" with its case, or
 -- "Perdido" with the reason (the platform's, the firm's own, or OneJur's record's). Whether a person of the team wrote
 -- while it was open is settled now; the suggestion that waited goes; the card's timeline says it, with what the caller
--- adds (the Remarketing says the loss was its own, after how many messages). Returns the card as it is now.
+-- adds (the Remarketing says the loss was its own, after how many messages). A case opened comes by the channel of the
+-- first card that became it. Returns the card as it is now.
 drop function if exists private.funnel_card_ended(uuid, text, uuid, text, uuid);
 create or replace function private.funnel_card_ended(p_card uuid, p_outcome text, p_case uuid, p_reason text,
   p_reason_id uuid, p_detail jsonb default '{}'::jsonb) returns mkt.funnel_cards
@@ -27,6 +28,14 @@ begin
       suggested_stage_id = null, suggested_excerpt = null, suggested_at = null, updated_at = now()
   where f.id = p_card
   returning * into card;
+  -- The case comes by the channel of the first card that became it (MK-036, MK-A13).
+  if p_outcome = 'won' then
+    update cases.cases c
+    set channel = (select f.origin from mkt.funnel_cards f where f.case_id = p_case order by f.created_at, f.id limit 1)
+    where c.id = p_case
+      and c.channel is distinct from (select f.origin from mkt.funnel_cards f where f.case_id = p_case
+                                      order by f.created_at, f.id limit 1);
+  end if;
   perform private.attention_close('mkt.funnel_suggestion', card.org_id, 'funnel_card', card.id::text);
   perform private.record_event('funnel_card', card.id::text, card.org_id,
     case p_outcome when 'won' then 'funnel.won' else 'funnel.lost' end,

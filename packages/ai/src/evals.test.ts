@@ -35,7 +35,6 @@ const WITHOUT_SET: Record<string, string> = {
   "conteudo.pauta": NOT_CALLED,
   "conteudo.temas": NOT_CALLED,
   "financeiro.honorarios.leitura": NOT_CALLED,
-  "marketing.canal_custo": NOT_CALLED,
   "parceiro.documento.leitura": MODULE_ONLY,
   "site.artigo": NOT_CALLED,
   "site.pagina": NOT_CALLED,

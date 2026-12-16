@@ -30,6 +30,10 @@ begin
     v_total := v_total + v_rows;
     exit when v_rows < batch;
   end loop;
+  -- What the AI wrote of a cost of marketing that was such an entry goes with it (MK-037).
+  update mkt.cost_channels x set proposed_reason = null, updated_at = now()
+  from fin.entries e
+  where x.entry_id = e.id and e.deidentified_at is not null and x.proposed_by = 'ai' and x.proposed_reason is not null;
   loop
     update fin.statement_lines l
     set memo = '', line_key = 'x|' || l.id::text, ai_counterparty = null, deidentified_at = now()

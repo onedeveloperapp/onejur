@@ -4,6 +4,7 @@ export {
   acceptMarketingTerm,
   answerFunnelSuggestion,
   archiveSegment,
+  confirmCostChannels,
   exportSegment,
   loseFunnelCard,
   moveFunnelCard,
@@ -12,6 +13,7 @@ export {
   saveFunnelStages,
   saveRemarketingRule,
   saveSegment,
+  setCostChannel,
   setFunnelValue,
   stopRemarketing,
   undoFunnelMove,
@@ -19,12 +21,22 @@ export {
 } from "./commands.ts";
 export {
   countSegment,
+  readBillChannels,
   readConversationFunnel,
   readFunnelBoard,
   readFunnelCard,
   readRemarketing,
+  readResults,
   readSegments,
 } from "./queries.ts";
+export {
+  billChannelLine,
+  billCost,
+  costChannelNames,
+  costChoice,
+  costChoiceWords,
+  dayOf as costDay,
+} from "./views/cost-choice.ts";
 export {
   FUNNEL_LIMITS,
   funnelAddressOf,
@@ -46,6 +58,28 @@ export {
   amountWords,
   type RemarketingAddress,
 } from "./views/remarketing.ts";
+export {
+  channelCost,
+  channelNameKey,
+  channelReach,
+  compared,
+  costPerCase,
+  costsToPay,
+  deltaText,
+  feeBar,
+  isHoped,
+  RESULT_SPANS,
+  resultsAddressOf,
+  resultsHref,
+  takesCost,
+  type BillChannel,
+  type ChannelResults,
+  type ChannelRow,
+  type ResultChannel,
+  type ResultsAddress,
+  type ResultSpan,
+  type Said,
+} from "./views/results.ts";
 export {
   chosenColumns,
   filtersCount,

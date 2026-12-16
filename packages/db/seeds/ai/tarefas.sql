@@ -44,7 +44,7 @@ insert into ai.tasks (key, name, lanes, shadow, revisable, approver_functions) v
   ('financeiro.honorarios.leitura', 'A leitura do contrato de honorários', array['ai-interactive', 'ai-background'], false, false, array['socio']::core.firm_function[]),
   ('financeiro.nota.leitura', 'A leitura de uma nota fiscal de serviço', array['ai-interactive', 'ai-background'], false, false, array['socio', 'controladoria']::core.firm_function[]),
   ('inicio.resumo_noite', 'O resumo da noite', array['ai-background', 'request'], false, false, array['socio', 'advogado', 'controladoria', 'atendimento']::core.firm_function[]),
-  ('marketing.canal_custo', 'O canal de um custo de marketing', array['ai-interactive', 'ai-background'], false, false, array['socio', 'advogado']::core.firm_function[]),
+  ('marketing.canal_custo', 'O canal de um custo de marketing', array['ai-interactive', 'ai-background', 'ai-batch'], false, false, array['socio', 'advogado']::core.firm_function[]),
   ('parceiro.documento.leitura', 'A leitura de um documento do parceiro', array['ai-interactive', 'ai-background'], true, false, array['socio', 'advogado']::core.firm_function[]),
   ('plataforma.verificacao', 'A checagem do executor', array['ai-interactive'], false, false, array['socio', 'advogado']::core.firm_function[]),
   ('protocolo.classe', 'A classe e o assunto pelas tabelas do CNJ', array['ai-interactive', 'ai-background'], false, false, array['socio', 'advogado']::core.firm_function[]),

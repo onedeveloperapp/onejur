@@ -23,6 +23,7 @@ import {
   stopSeries,
   undoBillsImport,
 } from "../../../../../domains/financeiro/index.ts";
+import { setCostChannel } from "../../../../../domains/marketing/index.ts";
 import type { Outcome } from "../../../../../ui/read-document.tsx";
 import { BILLS_SEARCH_COOKIE, BILLS_SEARCH_MARK, BILLS_SEARCH_MAX, BILLS_SEARCH_SECONDS } from "./search.ts";
 
@@ -183,4 +184,15 @@ export async function importBillsAction(input: {
 
 export async function undoImportAction(batch: string, _value?: string, note?: string): Promise<Settled> {
   return settled(await undoBillsImport({ batch, reason: note ?? "" }));
+}
+
+/** A bill of marketing given its channel from its own page (MK-038): the same command as Resultados por canal. */
+export async function setBillChannelAction(input: {
+  kind: "bill" | "entry";
+  id: string;
+  channel: "ads" | "organic" | "general";
+}): Promise<Settled> {
+  const result = settled(await setCostChannel(input));
+  if (!result.code) revalidatePath("/marketing/resultados");
+  return result;
 }

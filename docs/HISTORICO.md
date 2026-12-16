@@ -4780,3 +4780,58 @@ item 2 do "Pronto quando" de F12). O OneJur não envia campanha a partir de um s
   o que um aperto respondeu vale só enquanto o nome e os filtros são os daquele aperto. O terceiro passou nos 15 passos,
   sem nada a corrigir, e apagou o que criou. MK-029 a MK-031 marcados na paridade; os filtros e as colunas do módulo (a
   companhia aérea e o tipo de problema) entram com F13.
+
+## F12, os Resultados por canal (0142), 2026-12-16
+
+A quarta fatia de F12, na mesma worktree (`onejur-f12`): quanto cada canal trouxe em honorários e quanto custou cada
+caso fechado, com o canal de cada custo de marketing proposto pelo OneJur e confirmado por uma pessoa (o item 3 do
+"Pronto quando" de F12). É do núcleo: vale para qualquer escritório, e a área de um módulo só aparece no filtro de
+áreas de quem o tem.
+
+- **O banco (0142; MK-036 a MK-038, FI-084):** `cases.cases.channel` (cliente que voltou, agência, anúncio, site,
+  indicação, procura direta, outra), preenchido pelo cartão do Funil que virou o caso (`private.funnel_card_ended`, o
+  primeiro cartão pela criação) e, sem cartão, pela origem do caso (`private.case_channel_default`, anúncio e agência);
+  os casos que já existiam receberam o canal do mesmo modo. `ref.marketing_vendors`: a lista de quem vende anúncio
+  (Meta, Google Ads, TikTok, Kwai, LinkedIn e outros) e de quem vende domínio, hospedagem ou site, por palavras inteiras
+  do nome sem acento nem caixa, nunca "meta" sozinho. `mkt.cost_channels`: uma linha por custo (uma conta a pagar ou um
+  lançamento de despesa da categoria `despesa.marketing`, nunca o lançamento que paga uma conta), com o canal que o
+  OneJur propôs, por quê e por quem (o histórico do escritório, a lista, a IA), as tentativas da IA, e o canal que uma
+  pessoa confirmou, quando e quem. Os canais de um custo são três: anúncio, procura direta e geral; indicação e cliente
+  que voltou nunca recebem custo (Estatuto da Advocacia, art. 34, IV).
+- **O que o OneJur faz:** um custo de marketing escrito por qualquer comando do financeiro pede o seu canal ao fim da
+  transação (gatilhos adiados em `fin.bills` e `fin.entries`), e o trabalho `mkt.cost_channel_propose` (pista ai-batch,
+  com o reconciliador `worker.reconcile_cost_channel_propose` para o último ano) propõe pelo canal confirmado antes para
+  o mesmo credor, depois pela lista, e só sem nenhum dos dois pela tarefa `marketing.canal_custo`, que lê quem cobrou e
+  a descrição sem e-mail, CPF, CEP nem telefone; uma resposta sem um dos três canais é uma de três tentativas (de novo
+  10 minutos depois), a terceira diz que o OneJur não conseguiu ler, e a IA indisponível agora faz o custo esperar um
+  dia sem gastar tentativa. O motivo da IA é guardado como uma pessoa o lê (sem travessão, sem exclamação, uma linha, até
+  300 caracteres) e sai quando o apagamento tira a identidade dos lançamentos (`worker.erase_books_identity`). A linha de
+  atenção `mkt.canal_a_confirmar` conta os custos que esperam uma pessoa, para quem opera o financeiro.
+- **A leitura (`api.marketing_results`):** só para quem lê o financeiro (os outros leem por que não, e com o financeiro
+  fechado, que ele não foi aberto); o último mês inteiro, os três ou os doze últimos, de todas as áreas ou de uma: os
+  honorários pelo caixa nos casos do escritório (recebidos e a receber, um caso trazido de outro sistema ou do Diário
+  contando nos honorários, nunca como fechado), os casos fechados (os abertos no período, nunca recusados, trazidos nem
+  de teste), os leads e quantos viraram caso, cada número com o mesmo intervalo antes; os custos do escritório todo pelo
+  canal confirmado, os que esperam e os já com canal. A agência é indicação fora da área do módulo.
+  `api.marketing_cost_channel_set` e `api.marketing_cost_channels_confirm` gravam (quem opera o financeiro, com o
+  segundo fator, nunca numa visita) e põem na auditoria com o que o OneJur tinha proposto;
+  `api.marketing_bill_channels` dá o canal das contas de uma página. O cache de leitura do plano (`ops.read_cache`) ficou de fora: a leitura é uma só e mede bem sem ele.
+- **A tela `/marketing/resultados`** (a quarta aba de Marketing): as áreas e o período como escolhas; o que espera a
+  pessoa primeiro ("2 custos esperam o seu canal", com "Conferir os 2"); quatro números (honorários recebidos, casos
+  fechados, custo de marketing, custo por caso fechado), cada um com o mesmo intervalo antes e a seta verde só no sentido
+  esperado; "Por canal", cada canal com os leads, os casos fechados e quantos leads viraram caso, a barra do recebido e
+  do a receber contra o maior canal, e o recebido, o a receber, o custo e o custo por caso (indicação "não tem custo",
+  nunca R$ 0,00 por caso; com uma área escolhida, os custos são do escritório todo e não se dividem pelos casos dela);
+  "Custos de marketing", a barra por canal, o que espera e o que o OneJur está propondo. O painel (`?custos=1`): os que
+  esperam primeiro, cada um com o motivo da proposta, "Confirmar: Anúncio" e "Outro canal"; os já com canal, com quem
+  confirmou e quando e "Trocar"; "Confirmar os N como o OneJur propôs" ao pé. Nas Contas, uma conta de marketing diz o
+  seu canal numa linha (a confirmar, com o que o OneJur propõe), o menu leva a "Canal de marketing" e a própria conta
+  mostra o canal entre os dados e a mesma escolha.
+- **Os testes:** `mkt/resultados.sql` (60 asserções, dois escritórios: o canal do caso, os honorários pelo caixa, a
+  proposta pela lista, pelo histórico e pela IA, as três tentativas, a espera de um dia, a linha de atenção, a página
+  por quem lê e quem não lê, a confirmação, a auditoria, a área de um módulo e a própria, os períodos, o escritório B
+  sem nada do A), `views/results.test.ts` (19), `work/custos.test.ts` (4), `work/resultados.costura.test.ts` (o
+  trabalho contra o banco embutido: a lista sem chamar a IA; a IA com os dados mascarados e o motivo limpo; a resposta
+  sem canal contando uma tentativa), o conjunto de avaliação `marketing.canal_custo` (cinco casos inventados) e
+  `viagens.costura.test.ts` com as funções novas da porta de marketing. No todo, `test:db` com 4.554 asserções em 162
+  arquivos, as costuras com 979 testes e o vitest com 531; o typecheck e o lint limpos.

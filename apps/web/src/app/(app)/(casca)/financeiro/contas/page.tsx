@@ -4,8 +4,10 @@
 // the due day, by the value); a page of 100 at a time, counted in the database. "Para cobrar ou informar" opens on the
 // default by how long and who owes most, and says that OneJur reminds in the firm's name and never charges the client.
 // Each bill says its day and where it stands, who or what, what is still owed, its fine and interest, its receipt and
-// the one line of its reminders; OneJur's series and the old bills brought are listed with their acts. Who enters in
-// the books pays, receives, splits, renegotiates, cancels and edits; who configures them writes a bill off.
+// the one line of its reminders, and a bill of marketing its channel (MK-038: what OneJur proposes, waiting for a person,
+// or the channel given); OneJur's series and the old bills brought are listed with their acts. Who enters in the books
+// pays, receives, splits, renegotiates, cancels, edits and gives a bill of marketing its channel; who configures them
+// writes a bill off.
 import { CalendarCheckIcon, DotsThreeVerticalIcon, MagnifyingGlassIcon, ReceiptIcon } from "@phosphor-icons/react/ssr";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -29,6 +31,12 @@ import {
   type BillRow,
   type BillView,
 } from "../../../../../domains/financeiro/index.ts";
+import {
+  billChannelLine,
+  marketingWords,
+  readBillChannels,
+  type BillChannel,
+} from "../../../../../domains/marketing/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { ActsMenu, type ActsWords, type MenuAct, type MenuLink } from "../../../../../ui/acts-menu.tsx";
@@ -87,10 +95,11 @@ function what(row: Pick<BillRow, "counterparty" | "description" | "category_name
   return row.counterparty ?? row.description ?? row.category_name ?? t("contas.no_name");
 }
 
-function billActs(row: BillRow, configures: boolean): (MenuAct | MenuLink)[] {
+function billActs(row: BillRow, configures: boolean, marketing: boolean): (MenuAct | MenuLink)[] {
   const base = `/financeiro/contas/${row.id}`;
   const acts: (MenuAct | MenuLink)[] = [];
   const open = row.status === "open";
+  if (marketing) acts.push({ key: "channel", label: marketingWords("bill.channel_act"), href: `${base}?acao=canal` });
   if (open) {
     acts.push({
       key: "pay",
@@ -341,6 +350,13 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
   const configures = read?.viewer.ok === true && configuresBooks(read.viewer.books);
   const manages = read?.viewer.ok === true && (read.viewer.role === "owner" || read.viewer.role === "admin");
   const receiving = view === "receber" || view === "cobrar";
+  // The channel of the bills of marketing, read apart: a failure leaves the bills as they were.
+  const ids = (read?.rows ?? []).filter((row) => row.direction === "pay").map((row) => row.id);
+  const channels = new Map<string, BillChannel>(
+    ids.length > 0
+      ? ((await readBillChannels(claims, ids).catch(() => null))?.channels ?? []).map((one) => [one.bill, one])
+      : [],
+  );
   const header = (
     <PageHeader
       title={t("contas.title")}
@@ -501,6 +517,8 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
               const fine = Number(row.fine_cents);
               const interest = Number(row.interest_cents);
               const unsplit = Number(row.unsplit_cents);
+              const channel = channels.get(row.id);
+              const channelLine = channel ? billChannelLine(channel) : null;
               return (
                 <li
                   key={row.id}
@@ -555,6 +573,18 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
                         {t("contas.late_unsplit", { amount: billMoney(unsplit) })}
                       </span>
                     ) : null}
+                    {channelLine ? (
+                      <span className="text-text-secondary-dark flex items-center gap-1.5 text-xs">
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "size-2 shrink-0 rounded-full",
+                            channelLine.waiting ? "bg-warning" : channel?.channel ? "bg-success" : "bg-primary",
+                          )}
+                        />
+                        {channelLine.text}
+                      </span>
+                    ) : null}
                     {line ? (
                       <span className="text-text-secondary-dark flex items-center gap-1.5 text-xs">
                         <span
@@ -591,7 +621,12 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
                   </div>
                   {operates ? (
                     <div className="shrink-0">
-                      <ActsMenu label={what(row)} icon={MENU} acts={billActs(row, configures)} words={words} />
+                      <ActsMenu
+                        label={what(row)}
+                        icon={MENU}
+                        acts={billActs(row, configures, channels.has(row.id))}
+                        words={words}
+                      />
                     </div>
                   ) : null}
                 </li>

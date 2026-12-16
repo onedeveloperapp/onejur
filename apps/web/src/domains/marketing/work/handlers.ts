@@ -29,6 +29,14 @@ import type { TransactionSql } from "postgres";
 import { runForJob } from "../../../infra/ai.ts";
 import type { Handler, JobContext } from "../../../infra/worker/types.ts";
 import { t } from "../views/words.ts";
+import {
+  COST_CHANNEL_TASK,
+  costChannelInput,
+  costChannelMessage,
+  costChannelOf,
+  type CostChannel,
+  type CostTarget,
+} from "./custos.ts";
 import { kinds } from "./kinds.ts";
 
 type Json = Parameters<TransactionSql["json"]>[0];
@@ -257,9 +265,59 @@ async function send(ctx: JobContext) {
   };
 }
 
+/**
+ * The channel of one cost of marketing proposed (parity MK-037): by the firm's history or the vendors' list when
+ * either gives one, else by the AI; a reading that gave nothing is one of three tries, and with the AI not available
+ * now the cost waits a day, no try spent. The database keeps it in the job's last transaction.
+ */
+async function costChannel(ctx: JobContext) {
+  const key = ctx.job.key;
+  const [row] = await ctx.sql<{ t: CostTarget | null }[]>`select worker.cost_channel_target(${key}) as t`;
+  const target = row?.t;
+  if (!target) return;
+  let channel: CostChannel | null = null;
+  let by: "history" | "vendor" | "ai" | null = null;
+  let reason: string | null = null;
+  let held = false;
+  if (target.rule) {
+    channel = target.rule.channel;
+    by = target.rule.by;
+    reason = target.rule.reason ?? null;
+  } else {
+    const input = costChannelInput(target);
+    const result = await runForJob(ctx, {
+      orgId: target.org_id,
+      task: COST_CHANNEL_TASK,
+      input,
+      messages: [{ role: "user", content: costChannelMessage(input) }],
+      subjectType: "marketing_cost",
+      subjectId: key,
+      requestedBy: null,
+    });
+    if (result.kind === "failed") {
+      if (result.retry && ctx.job.attempts < tries(ctx.job.kind)) throw new Error(`cost_${result.code}`.slice(0, 60));
+    } else if (result.kind === "refused") {
+      held = true;
+    } else if (!result.approval && !result.shadow) {
+      const read = costChannelOf(result.output);
+      if (read) {
+        channel = read.channel;
+        by = "ai";
+        reason = read.reason;
+      }
+    }
+  }
+  return async (tx: TransactionSql) => {
+    const [done] = await tx<{ r: string }[]>`
+      select worker.cost_channel_proposed(${key}, ${channel}, ${by}, ${reason}, ${held}) as r`;
+    ctx.log("cost_channel_proposed", { cost: key, by, outcome: done?.r });
+  };
+}
+
 export const handlers: Record<string, Handler> = {
   "mkt.funnel_follow": follow,
   "mkt.funnel_read": read,
   "mkt.followup_settle": settle,
   "mkt.followup_send": send,
+  "mkt.cost_channel_propose": costChannel,
 };

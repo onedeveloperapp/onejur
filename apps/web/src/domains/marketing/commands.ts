@@ -213,3 +213,22 @@ export async function exportSegment(
     return { ok: false, code: refusalCode(error) };
   }
 }
+
+/**
+ * A person gives the channel of one cost of marketing, or changes it (MK-037, MK-038): Anúncio, Procura direta or
+ * Geral, never a referral nor a client who came back. Who enters in the books, at aal2, never in a support visit.
+ */
+export const setCostChannel = action(
+  z.object({ kind: z.enum(["bill", "entry"]), id, channel: z.enum(["ads", "organic", "general"]) }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ c: string }[]>`
+      select api.marketing_cost_channel_set(${input.kind}, ${input.id}::uuid, ${input.channel}) as c`;
+    return { channel: row?.c ?? input.channel };
+  },
+);
+
+/** OneJur's proposals confirmed as it made them, 1 to 200 at once (MK-037): answers how many it confirmed. */
+export const confirmCostChannels = action(z.object({ rows: z.array(id).min(1).max(200) }), async (input, { tx }) => {
+  const [row] = await tx<{ n: number }[]>`select api.marketing_cost_channels_confirm(${input.rows}::uuid[]) as n`;
+  return { count: row?.n ?? 0 };
+});

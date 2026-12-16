@@ -1,0 +1,315 @@
+"use client";
+
+// The channel of a cost of marketing (parity MK-037, MK-038): what OneJur proposed and why, beside the cost, confirmed
+// in one press or changed to another of the three channels (Anúncio, Procura direta, Geral); a cost with a channel
+// says who gave it and when, and may be changed. The panel of Resultados por canal lists those that wait first and
+// confirms OneJur's proposals together; a bill's own page draws the same choice. Nothing is decided here: the server
+// gives every text already said and each act goes to the database, which says who may give a channel.
+import { XIcon } from "@phosphor-icons/react/ssr";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { Button } from "../../../ui/button.tsx";
+import { cn } from "../../../ui/cn.ts";
+import { Drawer } from "../../../ui/drawer.tsx";
+import { fillTemplate } from "../../../ui/fill-template.ts";
+import { InfoHint } from "../../../ui/info-hint.tsx";
+
+export type CostChannelKey = "ads" | "organic" | "general";
+const CHANNELS: readonly CostChannelKey[] = ["ads", "organic", "general"];
+
+/** One cost as the server said it. */
+export interface CostChoiceItem {
+  kind: "bill" | "entry";
+  id: string;
+  /** Its row of channels, which "Confirmar todos" confirms; null while OneJur has not looked at it. */
+  row: string | null;
+  title: string;
+  line: string;
+  amount: string;
+  /** How OneJur came to its proposal, or why it has none. */
+  why: string | null;
+  proposed: CostChannelKey | null;
+  channel: CostChannelKey | null;
+  /** Who gave the channel and when, once it has one. */
+  done: string | null;
+}
+
+export interface CostChannelSet {
+  kind: "bill" | "entry";
+  id: string;
+  channel: CostChannelKey;
+}
+
+type Words = Record<string, string>;
+
+const say = (words: Words, key: string, values?: Record<string, string | number>) =>
+  values ? fillTemplate(words[key] ?? "", values) : (words[key] ?? "");
+
+const refusalOf = (words: Words, code: string) =>
+  words[`cost.error.${code}`] ?? words[`error.${code}`] ?? say(words, "error.failed");
+
+/** The channel of one cost: confirm what OneJur proposed, or give another. */
+export function CostChannelChoice({
+  item,
+  names,
+  may,
+  set,
+  words,
+}: {
+  item: CostChoiceItem;
+  /** The three channels' names. */
+  names: Record<CostChannelKey, string>;
+  /** Whether this person gives channels here (who enters in the books, never in a support visit). */
+  may: boolean;
+  set: (input: CostChannelSet) => Promise<{ code: string | null }>;
+  words: Words;
+}) {
+  const router = useRouter();
+  const [choosing, setChoosing] = useState(!item.proposed && !item.channel);
+  const [said, setSaid] = useState<{ text: string; failed: boolean } | null>(null);
+  const [pending, start] = useTransition();
+
+  const give = (channel: CostChannelKey) =>
+    start(async () => {
+      setSaid(null);
+      const result = await set({ kind: item.kind, id: item.id, channel }).catch(() => ({ code: "failed" }));
+      if (result.code) {
+        setSaid({ text: refusalOf(words, result.code), failed: true });
+        return;
+      }
+      setChoosing(false);
+      setSaid({ text: say(words, "cost.saved", { who: item.title, channel: names[channel] }), failed: false });
+      router.refresh();
+    });
+
+  const options = (
+    <div role="group" aria-label={say(words, "cost.choose")} className="flex flex-wrap gap-2">
+      {CHANNELS.map((channel) => (
+        <Button
+          key={channel}
+          size="sm"
+          variant="outline"
+          disabled={pending}
+          aria-pressed={item.channel === channel}
+          className={cn(item.channel === channel ? "border-primary" : null)}
+          onClick={() => give(channel)}
+        >
+          {names[channel]}
+        </Button>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      {item.channel ? (
+        <p className="text-text-secondary-dark m-0 flex items-center gap-2 text-sm">
+          <span aria-hidden className="bg-success size-2 shrink-0 rounded-full" />
+          <span className="min-w-0">{item.done}</span>
+        </p>
+      ) : item.why ? (
+        <p className="bg-grey-25 text-text-primary m-0 rounded-md px-3 py-2 text-sm">{item.why}</p>
+      ) : null}
+      {may ? (
+        item.channel ? (
+          choosing ? (
+            options
+          ) : (
+            <Button
+              size="sm"
+              variant="text"
+              className="self-start"
+              disabled={pending}
+              onClick={() => setChoosing(true)}
+            >
+              {say(words, "cost.change")}
+            </Button>
+          )
+        ) : item.proposed ? (
+          <>
+            <span className="flex flex-wrap items-center gap-2">
+              <Button size="sm" disabled={pending} onClick={() => give(item.proposed as CostChannelKey)}>
+                {say(words, "cost.confirm", { channel: names[item.proposed] })}
+              </Button>
+              {choosing ? null : (
+                <Button size="sm" variant="text" disabled={pending} onClick={() => setChoosing(true)}>
+                  {say(words, "cost.other")}
+                </Button>
+              )}
+            </span>
+            {choosing ? options : null}
+          </>
+        ) : (
+          options
+        )
+      ) : null}
+      {pending ? (
+        <p role="status" className="text-text-muted m-0 text-sm">
+          {say(words, "cost.saving")}
+        </p>
+      ) : said ? (
+        <p
+          role={said.failed ? "alert" : "status"}
+          className="text-text-primary m-0 flex items-center gap-2 text-sm font-semibold"
+        >
+          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", said.failed ? "bg-error" : "bg-success")} />
+          {said.text}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function CostRow({
+  item,
+  names,
+  may,
+  set,
+  words,
+}: {
+  item: CostChoiceItem;
+  names: Record<CostChannelKey, string>;
+  may: boolean;
+  set: (input: CostChannelSet) => Promise<{ code: string | null }>;
+  words: Words;
+}) {
+  return (
+    <li className="border-grey-100 flex flex-col gap-2 border-t py-4 first:border-t-0 first:pt-0">
+      <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <span className="text-text-primary min-w-0 font-semibold [overflow-wrap:anywhere]">{item.title}</span>
+        <span className="text-text-primary-dark font-bold whitespace-nowrap tabular-nums">{item.amount}</span>
+      </span>
+      {item.line ? <span className="text-text-muted -mt-1 text-xs">{item.line}</span> : null}
+      <CostChannelChoice item={item} names={names} may={may} set={set} words={words} />
+    </li>
+  );
+}
+
+/** The costs of marketing and their channels, opened by the address (?custos=1) over Resultados por canal. */
+export function CostChannelsPanel({
+  head,
+  note,
+  waiting,
+  more,
+  done,
+  names,
+  may,
+  closeHref,
+  set,
+  confirm,
+  words,
+}: {
+  /** "Últimos 3 meses: R$ 1.900,00 pagos na categoria Marketing". */
+  head: string;
+  /** Why this person only reads, when they do. */
+  note: string | null;
+  waiting: CostChoiceItem[];
+  /** How many more wait beyond the list, already said. */
+  more: string | null;
+  done: CostChoiceItem[];
+  names: Record<CostChannelKey, string>;
+  may: boolean;
+  closeHref: string;
+  set: (input: CostChannelSet) => Promise<{ code: string | null }>;
+  confirm: (rows: string[]) => Promise<{ code: string | null; count?: number }>;
+  words: Words;
+}) {
+  const router = useRouter();
+  const [said, setSaid] = useState<{ text: string; failed: boolean } | null>(null);
+  const [pending, start] = useTransition();
+  const rows = waiting.filter((item) => item.proposed !== null && item.row !== null).map((item) => item.row as string);
+
+  const confirmAll = () =>
+    start(async () => {
+      setSaid(null);
+      const result = await confirm(rows).catch(() => ({ code: "failed", count: 0 }));
+      if (result.code) {
+        setSaid({ text: refusalOf(words, result.code), failed: true });
+        return;
+      }
+      const count = result.count ?? 0;
+      setSaid({
+        text: count === 1 ? say(words, "cost.panel.confirmed_one") : say(words, "cost.panel.confirmed", { count }),
+        failed: false,
+      });
+      router.refresh();
+    });
+
+  return (
+    <Drawer
+      title={say(words, "cost.panel.title")}
+      closeLabel={say(words, "cost.panel.close")}
+      closeIcon={<XIcon size={22} aria-hidden />}
+      onClose={() => router.push(closeHref, { scroll: false })}
+      footer={
+        may && rows.length > 1 ? (
+          <div className="flex flex-col gap-2">
+            {said ? (
+              <p
+                role={said.failed ? "alert" : "status"}
+                className="text-text-primary m-0 flex items-center gap-2 text-sm font-semibold"
+              >
+                <span
+                  aria-hidden
+                  className={cn("size-2 shrink-0 rounded-full", said.failed ? "bg-error" : "bg-success")}
+                />
+                {said.text}
+              </p>
+            ) : null}
+            <span>
+              <Button disabled={pending} onClick={confirmAll}>
+                {pending
+                  ? say(words, "cost.panel.confirming")
+                  : say(words, "cost.panel.confirm_all", { count: rows.length })}
+              </Button>
+            </span>
+          </div>
+        ) : said ? (
+          <p role="status" className="text-text-primary m-0 text-sm font-semibold">
+            {said.text}
+          </p>
+        ) : undefined
+      }
+    >
+      <p className="text-text-primary-dark m-0 text-base font-semibold">{head}</p>
+      <p className="text-text-secondary-dark m-0 text-sm">{say(words, "cost.panel.law")}</p>
+      {note ? <p className="text-text-secondary-dark m-0 text-sm">{note}</p> : null}
+
+      <section className="flex flex-col gap-3">
+        <span className="flex items-center gap-2">
+          <h3 className="text-text-primary m-0 text-base font-bold">{say(words, "cost.panel.waiting")}</h3>
+          <InfoHint
+            text={say(words, "cost.panel.waiting_hint")}
+            openLabel={say(words, "info.open_card")}
+            closeLabel={say(words, "info.close")}
+          />
+        </span>
+        {waiting.length === 0 ? (
+          <p className="bg-success-tint text-text-primary m-0 rounded-md px-3.5 py-3 text-sm">
+            {say(words, "cost.panel.none_waiting")}
+          </p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col p-0">
+            {waiting.map((item) => (
+              <CostRow key={`${item.kind}:${item.id}`} item={item} names={names} may={may} set={set} words={words} />
+            ))}
+          </ul>
+        )}
+        {more ? <p className="text-text-muted m-0 text-sm">{more}</p> : null}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h3 className="text-text-primary m-0 text-base font-bold">{say(words, "cost.panel.done")}</h3>
+        {done.length === 0 ? (
+          <p className="text-text-muted m-0 text-sm">{say(words, "cost.panel.none_done")}</p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col p-0">
+            {done.map((item) => (
+              <CostRow key={`${item.kind}:${item.id}`} item={item} names={names} may={may} set={set} words={words} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </Drawer>
+  );
+}

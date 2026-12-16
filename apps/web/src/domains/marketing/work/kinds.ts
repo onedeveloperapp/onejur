@@ -58,4 +58,19 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [60, 300],
   },
+  {
+    // OneJur proposes the channel of a cost of marketing (parity MK-037; marketing.canal_custo): the channel a person
+    // gave before to the same payee, the vendors' list, or the AI reading who charged and the description, three
+    // readings at most, then a person chooses, told why. In the batch lane, where nobody waits. Enqueued by the command
+    // of the books that writes the cost, at the end of its transaction (E), and by a reading that gave nothing, ten
+    // minutes later; the hourly net asks again a cost with no proposal and no job, never asked or asked a day ago.
+    // Keyed by the cost ("bill:<id>" or "entry:<id>").
+    kind: "mkt.cost_channel_propose",
+    lane: "ai-batch",
+    trigger: "E",
+    reconciler: "worker.reconcile_cost_channel_propose",
+    leaseSeconds: 120,
+    maxAttempts: 3,
+    backoffSeconds: [60, 600],
+  },
 ];

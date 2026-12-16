@@ -10,6 +10,7 @@ import type {
   RemarketingPageRead,
   SegmentsPageRead,
 } from "./views/types.ts";
+import { resultsOf, type BillChannel, type ResultSpan, type ResultsRead } from "./views/results.ts";
 
 const MONTH = /^\d{4}-\d{2}$/u;
 
@@ -104,4 +105,36 @@ export async function countSegment(
       ] as const,
   );
   return { viewer, answer: results[0][0]?.v ?? null };
+}
+
+/**
+ * Resultados por canal (MK-036, MK-037): the period's numbers by channel and the costs of marketing with their channel,
+ * for who reads the books; the others read why there are none. Null when the answer is not one.
+ */
+export async function readResults(
+  claims: Claims,
+  span: ResultSpan,
+  area: string | null,
+): Promise<{ viewer: Viewer; results: ResultsRead | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: unknown }[]>`select api.marketing_results(${span}::int, ${area}::uuid) as v`] as const,
+  );
+  return { viewer, results: resultsOf(results[0][0]?.v) };
+}
+
+/**
+ * The channel of marketing of the bills a page of the books shows (MK-038), read apart from them so a failure leaves
+ * the bills as they were: only the bills of marketing come back. Null for who does not read the books.
+ */
+export async function readBillChannels(
+  claims: Claims,
+  bills: readonly string[],
+): Promise<{ viewer: Viewer; channels: BillChannel[] | null }> {
+  const ids = [...new Set(bills)].slice(0, 200);
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: BillChannel[] | null }[]>`select api.marketing_bill_channels(${ids}::uuid[]) as v`] as const,
+  );
+  return { viewer, channels: results[0][0]?.v ?? null };
 }
