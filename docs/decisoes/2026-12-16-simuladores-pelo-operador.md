@@ -16,8 +16,8 @@ habilitado, se não não consigo validar se realmente a implementação funciono
   simulador, qualquer que seja o interruptor, e o console nem oferece ligá-lo lá.
 - Os escritórios que já existiam no projeto gratuito ficaram com os simuladores ligados (migração 0135), para nenhum
   escritório inventado das caminhadas chegar a um fornecedor real: o operador desliga os do escritório real que vai
-  testar. Um escritório novo começa real. Os escritórios que os testes, as caminhadas e as medidas inventam nascem com
-  os simuladores ligados.
+  testar. Um escritório novo começa real. Os escritórios que os testes e as medidas inventam nascem com os simuladores
+  ligados, e uma caminhada que funda um escritório pelas telas os liga no dossiê dele antes de tudo.
 - Desligar os simuladores lê de novo, pelo DJEN real, as publicações das inscrições do escritório e traz para já a
   leitura do andamento dos seus processos, e o que um simulador fez por ele não vale mais: um número ou uma conta de
   assinatura do simulador deixa de entregar, e uma resposta da IA de mentira nunca é reaproveitada para ele.
