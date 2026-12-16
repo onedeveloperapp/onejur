@@ -16,8 +16,10 @@
  *           worker reads it at its next delivery. Also, once, the court logins' pair (ID-060): the public half to
  *           apps/web/.env.local, the private half to navegador.env, for OneJur's browser alone
  * ia        the AI providers of the development worker: ANTHROPIC_API_KEY and GEMINI_API_KEY from apps/web/.env.local
- *           where it has them, else AI_FAKE_PROVIDER=1, the stand-in the plan runs every task on until the U7 key
- *           (docs/PLANO.md 4.7); the lines written over worker.env's, then the worker recreated to read them
+ *           where it has them (or from the dotenv file --keys-from names, such as one `vercel env pull` wrote, read by
+ *           name and never printed), always with AI_FAKE_PROVIDER=1, the stand-in that answers only the firms whose
+ *           simulators the operator keeps on (the user, 2026-12-16); the lines written over worker.env's, then the
+ *           worker recreated to read them
  * aviso     the browser's notices (parity AT-054): the application server's VAPID pair of development, made once in
  *           apps/web/.env.local when it has none (the public half the browser subscribes with, the private half the
  *           worker signs with), and VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT written over worker.env's
@@ -223,16 +225,30 @@ if (steps.includes("cofre")) {
 
 if (steps.includes("ia")) {
   if (env !== "dev") fail("The AI keys of staging and production are given by the owner: F9 brings them.");
+  const from = value("--keys-from");
+  const fromFile = (name) => {
+    const line = fs
+      .readFileSync(from, "utf8")
+      .split(/\r?\n/u)
+      .find((l) => l.trim().startsWith(`${name}=`));
+    return line
+      ? line
+          .slice(line.indexOf("=") + 1)
+          .trim()
+          .replace(/^["']|["']$/gu, "")
+      : "";
+  };
   const keys = ["ANTHROPIC_API_KEY", "GEMINI_API_KEY"]
     .map((name) => {
       try {
-        return [name, readEnv(name)];
+        return [name, from ? fromFile(name) : readEnv(name)];
       } catch {
         return [name, ""];
       }
     })
     .filter(([, v]) => v);
-  const lines = keys.length ? keys.map(([name, v]) => `${name}=${v}`) : ["AI_FAKE_PROVIDER=1"];
+  // The stand-in stays beside the keys: it answers only a firm whose simulators the operator keeps on.
+  const lines = [...keys.map(([name, v]) => `${name}=${v}`), "AI_FAKE_PROVIDER=1"];
   await ssh(
     `umask 077 && f=${envFile} && { grep -vE '^(ANTHROPIC_API_KEY|GEMINI_API_KEY|AI_FAKE_PROVIDER)=' "$f" || true; cat; } > "$f.next" && ` +
       `chown onejur:onejur "$f.next" && chmod 600 "$f.next" && mv "$f.next" "$f" && ` +
@@ -243,7 +259,7 @@ if (steps.includes("ia")) {
     { quiet: true },
   ).then((names) =>
     console.log(
-      `ia: ${keys.length ? keys.map(([n]) => n).join(" and ") : "the stand-in"}; worker.env holds ${names.trim()}; the worker was recreated.`,
+      `ia: ${keys.length ? `${keys.map(([n]) => n).join(" and ")}, and the stand-in for the simulated firms` : "the stand-in"}; worker.env holds ${names.trim()}; the worker was recreated.`,
     ),
   );
 }

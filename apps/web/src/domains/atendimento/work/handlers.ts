@@ -16,6 +16,7 @@ import { sendScheduled } from "./scheduled.ts";
 import { fetchMedia } from "./media.ts";
 import { paperAsk } from "./papers.ts";
 import { clientNotice } from "./notice.ts";
+import { transcribeAudio } from "./audio.ts";
 import { push } from "./push.ts";
 import { signatureLink } from "./signature.ts";
 import { turn } from "./turn.ts";
@@ -36,6 +37,7 @@ export const handlers: Record<string, Handler> = {
   "msg.client_link": clientLink,
   "msg.signature_link": signatureLink,
   "msg.fetch_media": fetchMedia,
+  "msg.transcribe_audio": transcribeAudio,
   "msg.paper_ask": paperAsk,
   "msg.data_check": dataCheck,
   "msg.question": askQuestion,

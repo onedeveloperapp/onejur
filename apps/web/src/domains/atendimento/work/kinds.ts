@@ -107,6 +107,17 @@ export const kinds: readonly KindDeclaration[] = [
     backoffSeconds: [30, 120, 600, 1800, 3600],
   },
   {
+    // An audio a client sent, heard by the version that hears audio (Gemini; D26; the user, 2026-12-16), so OneJur's turn
+    // reads what the person said; the turn waits for it a short while. Keyed by the message.
+    kind: "msg.transcribe_audio",
+    lane: "ai-interactive",
+    trigger: "E",
+    reconciler: "worker.reconcile_transcribe_audio",
+    leaseSeconds: 180,
+    maxAttempts: 3,
+    backoffSeconds: [15, 60],
+  },
+  {
     // OneJur's word about documents in the conversation (parity AT-040): what arrived said back and the next asked, one
     // at a time; woken when a link goes and when a file joins the case. Keyed by the conversation.
     kind: "msg.paper_ask",

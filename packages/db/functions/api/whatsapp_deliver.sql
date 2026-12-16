@@ -111,6 +111,12 @@ begin
       elsif e ->> 'kind' = 'text' and private.question_said(c.id, v_message, e ->> 'body') then
         -- An answer to the question OneJur asked about the client's account: kept, and the next asked (AT-043).
         null;
+      elsif e ->> 'kind' = 'audio' and jsonb_typeof(e -> 'media') = 'object' and c.holder <> 'person'
+            and exists (select 1 from msg.conversation_flow w
+                        join private.questions_owed(c.id) o on o.answer_id = w.question_asked
+                        where w.conversation_id = c.id) then
+        -- An audio while a question waits: heard first, and its transcript is the answer (worker.audio_transcribed).
+        null;
       elsif c.holder <> 'person' and exists (select 1 from msg.conversation_flow w
                                              join private.questions_owed(c.id) o on o.answer_id = w.question_asked
                                              where w.conversation_id = c.id) then

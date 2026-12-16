@@ -1,8 +1,8 @@
 -- The questions about what the client's account lacks, asked in the conversation (docs/PLANO.md F4; parity AT-043,
 -- AT-045, CA-032), with two firms: owed by whoever of the case writes, one at a time; nothing begins over a document
--- asked or a question that waits; the client's text answers it, kept with the WhatsApp and the message, and the round
--- complete has the order written again; a turn writes nothing over a question that waits; the notice of the questions
--- is not sent while the conversation may be written to; nothing crosses firms.
+-- asked or a question that waits; the client's text answers it (an audio, once heard), kept with the WhatsApp and the
+-- message, and the round complete has the order written again; a turn writes nothing over a question that waits; the
+-- notice of the questions is not sent while the conversation may be written to; nothing crosses firms.
 select plan(16);
 
 select tests.two_firms();
@@ -67,8 +67,10 @@ select api.whatsapp_deliver('simulator', jsonb_build_array(jsonb_build_object('t
   'sim-aaaaaaaa', 'from', '5562999990001', 'providerMessageId', 'wamid.3', 'kind', 'audio',
   'media', jsonb_build_object('id', 'media-1', 'mime', 'audio/ogg'))));
 select results_eq($$ select (select answer from cases.answers where id = tests.id('q1')),
-                            (select (payload ->> 'again')::boolean from ops.jobs where kind = 'msg.question') $$,
-  $$ values (null::text, true) $$, 'an audio does not answer it: the question is asked again, to be answered in words');
+                            (select count(*)::int from ops.jobs where kind = 'msg.question'),
+                            (select count(*)::int from ops.jobs where kind = 'msg.fetch_media') $$,
+  $$ values (null::text, 0, 1) $$,
+  'an audio is heard before it answers (msg/audio_na_conversa.sql): the question is not asked again over it');
 delete from ops.jobs where kind in ('msg.question', 'msg.fetch_media', 'msg.turn');
 
 select api.whatsapp_deliver('simulator', jsonb_build_array(jsonb_build_object('type', 'message', 'phoneNumberId',

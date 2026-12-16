@@ -859,6 +859,7 @@
   "job.msg.client_link": "Mandar ao cliente o link do caso pelo WhatsApp",
   "job.msg.signature_link": "Mandar a quem assina o link para assinar pelo WhatsApp",
   "job.msg.fetch_media": "Buscar e guardar um arquivo que o cliente mandou pelo WhatsApp",
+  "job.msg.transcribe_audio": "Ouvir um áudio que o cliente mandou pelo WhatsApp",
   "job.msg.paper_ask": "Pedir ao cliente o próximo documento pela conversa",
   "job.msg.data_check": "Conferir com o cliente os dados dele pela conversa",
   "job.msg.question": "Perguntar ao cliente pela conversa o que falta no relato",

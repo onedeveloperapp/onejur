@@ -21,6 +21,10 @@ grant execute on function
 to app_worker;
 -- OneJur's turn (parity AT-019 to AT-021, AT-027): read and applied by the worker.
 grant execute on function worker.turn_target(uuid), worker.turn_apply(uuid, jsonb, text), worker.reconcile_turn() to app_worker;
+-- An audio a client sent, heard so the turn reads what was said (the user, 2026-12-16).
+grant execute on function worker.audio_transcribe_target(uuid), worker.audio_transcribed(uuid, text, text),
+  worker.reconcile_transcribe_audio()
+to app_worker;
 -- The team's notes and the firm's ready answers (parity AT-050, AT-056).
 grant select on msg.notes, msg.quick_replies, msg.conversation_flow to authenticated;
 grant execute on function api.note_add(uuid, text, uuid[]) to authenticated;

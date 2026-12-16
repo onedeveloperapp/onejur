@@ -111,6 +111,7 @@ As decisões valem como o dono as tomou, e a reconstrução as leva com o nome t
 | 2026-12-15 | [O primeiro escritório em cortesia até ir ao ar](decisoes/2026-12-15-cortesia-no-piloto.md) |
 | 2026-12-15 | [Os dados reais do piloto no projeto gratuito, com o risco aceito](decisoes/2026-12-15-dados-reais-no-projeto-gratuito.md) |
 | 2026-12-16 | [Fora da produção, os simuladores só no escritório em que o operador os liga](decisoes/2026-12-16-simuladores-pelo-operador.md) |
+| 2026-12-16 | [O Gemini onde a Anthropic não atende, como o áudio do WhatsApp (D26)](decisoes/2026-12-16-gemini-no-audio.md) |
 
 **Regras de produto que valem em tudo**
 
@@ -402,7 +403,6 @@ As decisões abertas, com a recomendação do plano, estão na seção 11. Fora 
 - O curador do conteúdo da plataforma e do módulo, recomendado antes do lançamento (D23): até ele, os modelos da plataforma ficam marcados "Versão provisória".
 - O armazenamento das cópias fora do fornecedor e a chave de desastre, que fica com o dono, fora de qualquer máquina (D46).
 - A decisão das 72 horas (D14).
-- A chave do Gemini para a transcrição de áudio, ou outra escolha (D26).
 - Os atos escritos dos tribunais do primeiro escritório lidos (a leitura feita cobre o TJGO, o TJRJ e o TJSP) e os calendários forenses do ano corrente e do seguinte desses tribunais (o do ano seguinte assim que o tribunal o publica; em novembro, o operador é avisado do que falta).
 - O que a lista de ir ou não ir pede dos fornecedores: a assinatura do cliente conferida no fornecedor real; um número real no OpenWA caminhado na homologação; o webhook do Asaas de produção recebido; a extensão publicada (D33), se algum advogado escolher a forma 2; o PSC real, se o tribunal do primeiro escritório pede o arquivo assinado; a REDEMET e a FlightAware, se o módulo for com ele (D42); os cadastros desses três pedidos logo que a D54 respondeu.
 - Antes do primeiro protocolo pelo navegador do OneJur ou pela extensão num tribunal real, uma sessão com um advogado naquele sistema (o teste do posto de protocolo, que já esperava no ONE).

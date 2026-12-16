@@ -13,7 +13,7 @@ import { chosenTime, isOfferMessage, momentWords, timeLabel } from "@onejur/rule
 import { chooseColleague } from "@onejur/rules/referral";
 import { runForJob } from "../../../infra/ai.ts";
 import { appOrigin } from "../../../infra/signatures.ts";
-import type { Handler } from "../../../infra/worker/types.ts";
+import { DeferError, type Handler } from "../../../infra/worker/types.ts";
 import { assistantWho, t } from "../views/words.ts";
 import { bookedText, cancelledText, offerAsk, offerMove, timesOf, type MeetingJson } from "./meeting.ts";
 import { triageAnswer, triageStart, type IntakeState, type TriageStep } from "./triage.ts";
@@ -76,6 +76,8 @@ export interface TurnTarget {
   open_case_mode: "auto" | "sampled" | "approval" | null;
   messages: { de: "pessoa" | "onejur" | "escritorio"; texto: string }[];
   newest: string | null;
+  /** An audio the person sent a moment ago is still being fetched or heard: the turn waits for it. */
+  waiting_audio?: boolean;
 }
 
 /** A case of the person as the turn reads it; for the number the client registered, what their link shows (AT-031). */
@@ -580,6 +582,9 @@ export const turn: Handler = async (ctx) => {
   const [row] = await ctx.sql<{ t: TurnTarget | null }[]>`select worker.turn_target(${id}::uuid) as t`;
   const target = row?.t;
   if (!target) return;
+  // What the person said in an audio a moment ago is read with the rest: its transcript wakes the turn when it comes,
+  // and the database stops the wait three minutes after the audio.
+  if (target.waiting_audio) throw new DeferError("audio_heard_soon", new Date(Date.now() + 8_000));
   const result = await decideTurn(ctx, target, { type: "conversation", id });
   return async (tx) => {
     const [done] = await tx<{ r: { done: string } }[]>`

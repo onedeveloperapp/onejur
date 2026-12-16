@@ -1,7 +1,8 @@
 -- What OneJur's turn reads of a conversation (msg.turn; parity AT-019, AT-023, AT-027): the firm (private.turn_firm),
 -- the person when the conversation knows them, with their cases (number, area, stage, whether the link was sent), the
 -- meetings, the triage under way, the firm's open vacancies and the candidacy the conversation already made (TR-072), the
--- last thirty messages with who wrote each, and the instant of the newest one. Null when the conversation is not
+-- last thirty messages with who wrote each (an audio by its transcript), the instant of the newest one and whether an
+-- audio of a moment ago is still being heard. Null when the conversation is not
 -- OneJur's, its number is off, the person asked to stop, or nothing new came since the last turn.
 create or replace function worker.turn_target(p_conversation uuid) returns jsonb
 language sql stable security definer set search_path = ''
@@ -60,11 +61,22 @@ as $$
         select m.created_at as at, m.id,
                jsonb_build_object('de', case m.author when 'client' then 'pessoa' when 'onejur' then 'onejur'
                                                     else 'escritorio' end,
-                                  'texto', coalesce(m.body, '[' || m.kind || ']')) as m
+                                  'texto', coalesce(m.body,
+                                                    case when m.kind = 'audio' and m.transcript_state = 'ready'
+                                                           then '(áudio) ' || m.transcript
+                                                         when m.kind = 'audio' and m.transcript_state = 'failed'
+                                                           then '[áudio que não foi possível ouvir]' end,
+                                                    '[' || m.kind || ']')) as m
         from msg.messages m where m.conversation_id = c.id
         order by m.created_at desc, m.id desc limit 30) x), '[]'::jsonb),
     'newest', (select max(coalesce(m.wa_at, m.created_at)) from msg.messages m
-               where m.conversation_id = c.id and m.direction = 'in'))
+               where m.conversation_id = c.id and m.direction = 'in'),
+    -- An audio the person sent a moment ago still being fetched or heard: the turn waits for it a short while.
+    'waiting_audio', exists (select 1 from msg.messages m
+                             where m.conversation_id = c.id and m.direction = 'in' and m.kind = 'audio'
+                               and m.created_at > now() - interval '3 minutes'
+                               and (m.transcript_state = 'waiting'
+                                    or (m.transcript_state is null and m.media_state = 'fetching'))))
     || private.turn_firm(c.org_id)
   from msg.conversations c
   join msg.numbers n on n.id = c.number_id and n.state = 'active'

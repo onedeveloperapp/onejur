@@ -4608,3 +4608,20 @@ pelo que a conversa registra (a primeira metade do item 1 do "Pronto quando" de 
   na leitura; a conversa que não mostra etapa deixa o cartão onde está); `viagens.costura.test.ts` com as funções da
   porta de marketing. No todo, `test:db` com 4.351 asserções em 158 arquivos, as costuras com 924 testes e o vitest com
   481; o typecheck, o lint e os orçamentos de cada rota limpos.
+## O áudio do WhatsApp ouvido, e as chaves da IA no trabalhador (0139, D26), 2026-12-16
+
+- **As chaves:** o usuário pôs `ANTHROPIC_API_KEY` e `GEMINI_API_KEY` na Vercel (Production), que não chama a IA; o
+  passo `ia` da preparação ganhou `--keys-from` (um arquivo de `vercel env pull`, lido pelo nome e nunca impresso) e
+  levou as duas ao `worker.env` de desenvolvimento, sempre com `AI_FAKE_PROVIDER=1` ao lado, para o dublê responder só
+  aos escritórios simulados. Conferidas de dentro do trabalhador (a lista de modelos de cada uma, 200), e os quatro
+  modelos que as versões nomeiam existem nas duas contas.
+- **A D26:** o Gemini fica para o que a Anthropic não atende, como ouvir um áudio
+  ([a decisão](decisoes/2026-12-16-gemini-no-audio.md)); sai o provisório `gemini-sem-provedor`.
+- **O áudio da conversa (0139):** um áudio que o cliente mandava pelo WhatsApp era recusado ao ser guardado (o
+  propósito `upload` não aceita áudio) e o turno do OneJur o lia como "[audio]". Agora `worker.media_reserve` guarda um
+  áudio como `account_audio`, `worker.media_stored` pede `msg.transcribe_audio`, que o ouve pela versão de
+  `caso.relato.transcricao` (Gemini) e guarda o texto em `msg.messages.transcript`; o turno espera até três minutos por
+  um áudio de agora (`waiting_audio`) e lê "(áudio) o que a pessoa disse", ou que não foi possível ouvir. Um áudio que
+  responde a uma pergunta do OneJur sobre o relato vale como a resposta, em vez de a pergunta ser repetida.
+- **Os testes:** `msg/audio_na_conversa.sql` (16 asserções), `perguntas_na_conversa.sql` com o áudio ouvido antes de
+  responder, `audio.test.ts`; `test:db`, as costuras (903), o vitest (470) e o lint limpos.

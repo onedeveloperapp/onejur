@@ -92,24 +92,13 @@
     },
     {
       "id": "ia-no-duble",
-      "what": "Sem ANTHROPIC_API_KEY de desenvolvimento (U7), as tarefas de IA de um escritório com os simuladores ligados pelo operador rodam no dublê (AI_FAKE_PROVIDER=1, nunca na produção), que responde pelo esquema de cada versão e fica registrado com o modelo fake, sem preço; as de um escritório real falham registradas como provider_not_configured (2026-12-16). As instruções em vigor são as do ONE antigo, lidas das sementes; nenhuma versão unida é publicada sem a avaliação.",
+      "what": "Desde 2026-12-16 as chaves ANTHROPIC_API_KEY e GEMINI_API_KEY estão no worker.env de desenvolvimento (postas pelo usuário na Vercel e levadas pelo passo ia da preparação): um escritório real usa a IA de verdade, e um escritório com os simuladores ligados pelo operador segue no dublê (AI_FAKE_PROVIDER=1, nunca na produção), registrado com o modelo fake, sem preço. As instruções em vigor são as do ONE antigo, lidas das sementes; nenhuma versão unida é publicada sem a avaliação.",
       "owner": "usuario",
-      "ends_when": "A chave de desenvolvimento da Anthropic (U7) está no .env.local e no worker.env de desenvolvimento, e o job avaliar roda os conjuntos de avaliação; antes do primeiro escritório, F9 os roda com a chave de produção.",
+      "ends_when": "O job avaliar roda os conjuntos de avaliação com a chave; antes do primeiro escritório, F9 os roda com a chave de produção.",
       "review_on": "2026-12-23",
       "leaves_with": {
         "paths": ["apps/web/src/infra/ai.ts"],
         "notes": "O dublê fica nos testes e nas costuras; fora deles, a tarefa cujo provedor não tem chave falha registrada como provider_not_configured."
-      }
-    },
-    {
-      "id": "gemini-sem-provedor",
-      "what": "A transcrição de áudio (caso.relato.transcricao) tem a versão do ONE antigo, que nomeia o Gemini, mas nenhum provedor Gemini foi construído enquanto a D26 está aberta: fora do dublê, a tarefa falha registrada como provider_not_configured.",
-      "owner": "dono",
-      "ends_when": "A D26 é respondida: o Gemini fica só para a transcrição (constrói-se o provedor, com GEMINI_API_KEY) ou sai (uma versão nova da transcrição por outro caminho).",
-      "review_on": "2026-12-23",
-      "leaves_with": {
-        "paths": ["packages/ai/src/types.ts"],
-        "notes": "Com a resposta, o nome gemini sai da lista de provedores ou ganha o seu provedor e o seu teste de contrato."
       }
     },
     {
