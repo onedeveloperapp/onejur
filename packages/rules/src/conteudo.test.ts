@@ -217,6 +217,23 @@ describe("pautaOf", () => {
     assert.ok(read.slides[1]!.label.length <= 16);
   });
 
+  it("keeps every swap the lawyer must see, a cut one included, and none with nothing it swapped", () => {
+    const read = pautaOf(
+      pauta({
+        trocas: [
+          { de: "Somos especialistas.", para: "" },
+          { de: "o melhor", para: "um" },
+          { de: "", para: "nada" },
+        ],
+      }),
+      "instagram",
+    )!;
+    assert.deepEqual(read.trocas, [
+      { de: "Somos especialistas.", para: "" },
+      { de: "o melhor", para: "um" },
+    ]);
+  });
+
   it("draws a post or a story of more than one slide as a carousel", () => {
     assert.equal(pautaOf(pauta({ formato: "post" }), "instagram")!.formato, "carrossel");
     assert.equal(pautaOf(pauta({ formato: "story" }), "instagram")!.formato, "carrossel");

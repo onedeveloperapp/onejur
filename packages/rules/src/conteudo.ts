@@ -317,7 +317,7 @@ export function pautaOf(raw: unknown, network: ContentNetwork | null): ContentPa
     slides,
     trocas: records(row.trocas)
       .map((swap) => ({ de: cut(swap.de, 200), para: cut(swap.para, 200) }))
-      .filter((swap) => swap.de && swap.para)
+      .filter((swap) => swap.de)
       .slice(0, 20),
   };
 }

@@ -1,6 +1,9 @@
 {
   "attention_suggestion": "O {brand} sugere mover um cartão do Funil",
   "attention_cost_channel": "Custos de marketing esperam o canal: {count}",
+  "attention_content_settings": "Ajustes do Conteúdo: diga onde o escritório publica e quem aprova as peças",
+  "attention_content_validation": "Peças do Conteúdo esperam a aprovação de um advogado: {count}",
+  "attention_content_publish": "Peças aprovadas do Conteúdo esperam a publicação: {count}",
   "page.title": "Funil",
   "page.hint": "Cada pessoa que escreve ao escritório sobre uma área vira um cartão. O {brand} move os cartões pelo que a conversa mostra, até o caso aberto ou a perda.",
   "page.what": "o funil",

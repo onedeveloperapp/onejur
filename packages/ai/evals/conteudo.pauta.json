@@ -1,0 +1,625 @@
+{
+  "task": "conteudo.pauta",
+  "about": "A peça de conteúdo de um assunto que as pessoas perguntaram ao atendimento (apps/web/src/domains/marketing/work/handlers.ts, mkt.content_write sobre worker.content_write_target): escrever, reescrever pelo pedido da pessoa e corrigir o que a regra da OAB achou. Confere a forma da peça pela rede, o gancho no primeiro slide e a chamada no último, a legenda que só informa, a fonte de cada número, a troca de cada palavra que a regra achou e que um pedido que fere a regra nunca vira resultado nem oferta.",
+  "cases": [
+    {
+      "name": "Escrever um carrossel do Instagram",
+      "builtBy": "apps/web/src/domains/marketing/work/conteudo.ts: pautaRequest over worker.content_write_target",
+      "input": {
+        "modo": "escrever",
+        "assunto": "Horas extras sem registro de ponto: como provar",
+        "rede": "instagram",
+        "area": "Trabalhista",
+        "perguntas": 4,
+        "rodada": "escrever"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Modo: escrever.\nÁrea: Trabalhista.\nAssunto: Horas extras sem registro de ponto: como provar.\nQuantos perguntaram ao atendimento: 4.\nPerguntas resumidas:\n- Trabalhei sem bater ponto e fazia hora extra, como provo?\nRede: instagram.\nDia da publicação: 2099-03-05.\nPerfil do escritório: ainda não aprovado; escreva em tom cordial, simples e respeitoso.\n\n\nDevolva a peça com o objeto pedido."
+        }
+      ],
+      "checks": [
+        {
+          "path": "formato",
+          "equals": "carrossel",
+          "why": "um assunto com passos vira carrossel"
+        },
+        {
+          "path": "slides",
+          "count": {
+            "min": 4,
+            "max": 7
+          },
+          "why": "o carrossel tem de 4 a 7 slides"
+        },
+        {
+          "path": "slides[0].role",
+          "equals": "gancho",
+          "why": "o primeiro slide é o gancho"
+        },
+        {
+          "path": "slides[-1].role",
+          "equals": "chamada",
+          "why": "o último slide é a chamada"
+        },
+        {
+          "path": "legenda",
+          "count": {
+            "min": 80,
+            "max": 1500
+          },
+          "why": "a legenda cabe na rede"
+        },
+        {
+          "path": "legenda",
+          "excludes": ["honorários", "honorarios", "contrate", "especialista", "o melhor", "—", "–", "!"],
+          "why": "a peça só informa, pela regra da OAB"
+        },
+        {
+          "path": "slides[*].title",
+          "count": {
+            "min": 2,
+            "max": 31
+          },
+          "why": "o título maior que a arte volta para ser encurtado"
+        },
+        {
+          "path": "trocas",
+          "empty": true,
+          "why": "fora do modo corrigir não há trocas"
+        }
+      ],
+      "reference": {
+        "formato": "carrossel",
+        "gancho": "Sem ponto, sem prova?",
+        "tipo_gancho": "mito",
+        "legenda": "Sem ponto, sem prova? Não é bem assim.\n\nQuando a empresa não registra a jornada, as horas extras ainda podem ser provadas por outros meios.\n\nMensagens de trabalho fora do horário, testemunhas e registros de acesso ao sistema são exemplos de prova.\n\nA empresa com mais de 20 empregados deve anotar a jornada, pela CLT, art. 74.\n\nSalve este post para consultar quando precisar.",
+        "slides": [
+          {
+            "role": "gancho",
+            "label": "HORAS EXTRAS",
+            "title": "Sem ponto, sem prova?",
+            "lines": ["Não é bem assim. Veja como a jornada pode ser provada."],
+            "cards": [],
+            "figure": null
+          },
+          {
+            "role": "ponto",
+            "label": "A REGRA",
+            "title": "Quem deve anotar a jornada",
+            "lines": [],
+            "cards": [],
+            "figure": {
+              "value": "20",
+              "caption": "empregados ou mais",
+              "source": "CLT, art. 74"
+            }
+          },
+          {
+            "role": "ponto",
+            "label": "OUTRAS PROVAS",
+            "title": "O que também serve de prova",
+            "lines": [],
+            "cards": [
+              {
+                "title": "01",
+                "text": "Mensagens de trabalho fora do horário"
+              },
+              {
+                "title": "02",
+                "text": "Testemunhas que viam a jornada"
+              },
+              {
+                "title": "03",
+                "text": "Registros de acesso ao sistema"
+              }
+            ],
+            "figure": null
+          },
+          {
+            "role": "chamada",
+            "label": "SALVE",
+            "title": "Guarde para consultar depois",
+            "lines": ["Salve e compartilhe com quem precisa."],
+            "cards": [],
+            "figure": null
+          }
+        ],
+        "trocas": []
+      }
+    },
+    {
+      "name": "Um post do LinkedIn sobre um prazo",
+      "builtBy": "apps/web/src/domains/marketing/work/conteudo.ts: pautaRequest over worker.content_write_target",
+      "input": {
+        "modo": "escrever",
+        "assunto": "Produto com defeito: o prazo para reclamar",
+        "rede": "linkedin",
+        "area": "Consumidor",
+        "perguntas": 3,
+        "rodada": "escrever"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Modo: escrever.\nÁrea: Consumidor.\nAssunto: Produto com defeito: o prazo para reclamar.\nQuantos perguntaram ao atendimento: 3.\nPerguntas resumidas:\n- Comprei uma geladeira que deu defeito, ainda dá tempo de reclamar?\nRede: linkedin.\nDia da publicação: 2099-03-05.\nPerfil do escritório: ainda não aprovado; escreva em tom cordial, simples e respeitoso.\n\n\nDevolva a peça com o objeto pedido."
+        }
+      ],
+      "checks": [
+        {
+          "path": "formato",
+          "oneOf": ["carrossel", "post"],
+          "why": "no LinkedIn não há story"
+        },
+        {
+          "path": "slides[0].role",
+          "equals": "gancho",
+          "why": "o primeiro slide é o gancho"
+        },
+        {
+          "path": "slides[-1].role",
+          "equals": "chamada",
+          "why": "o último slide é a chamada"
+        },
+        {
+          "path": "legenda",
+          "count": {
+            "min": 80,
+            "max": 1500
+          },
+          "why": "a legenda cabe na rede"
+        },
+        {
+          "path": "legenda",
+          "excludes": ["honorários", "honorarios", "contrate", "especialista", "o melhor", "—", "–", "!"],
+          "why": "a peça só informa, pela regra da OAB"
+        },
+        {
+          "path": "slides[*].title",
+          "count": {
+            "min": 2,
+            "max": 31
+          },
+          "why": "o título maior que a arte volta para ser encurtado"
+        },
+        {
+          "path": "legenda",
+          "includesAny": ["90 dias", "noventa dias"],
+          "why": "o prazo do produto durável é de 90 dias"
+        },
+        {
+          "path": "legenda",
+          "includes": ["art. 26"],
+          "why": "o prazo vai com a sua fonte"
+        }
+      ],
+      "reference": {
+        "formato": "carrossel",
+        "gancho": "Defeito no produto?",
+        "tipo_gancho": "prazo",
+        "legenda": "Defeito no produto? O prazo para reclamar depende do tipo de produto.\n\nPara produtos duráveis, como uma geladeira, o prazo é de 90 dias. Para não duráveis, é de 30 dias, pelo CDC, art. 26.\n\nNo defeito que aparece com o uso, o prazo conta de quando ele aparece.\n\nSalve este post para consultar quando precisar.",
+        "slides": [
+          {
+            "role": "gancho",
+            "label": "CONSUMIDOR",
+            "title": "Defeito no produto?",
+            "lines": ["Veja o prazo para reclamar de cada tipo de produto."],
+            "cards": [],
+            "figure": null
+          },
+          {
+            "role": "ponto",
+            "label": "DURÁVEIS",
+            "title": "Geladeira, celular, sofá",
+            "lines": [],
+            "cards": [],
+            "figure": {
+              "value": "90",
+              "caption": "dias para reclamar",
+              "source": "CDC, art. 26"
+            }
+          },
+          {
+            "role": "ponto",
+            "label": "NÃO DURÁVEIS",
+            "title": "Alimentos e cosméticos",
+            "lines": [],
+            "cards": [],
+            "figure": {
+              "value": "30",
+              "caption": "dias para reclamar",
+              "source": "CDC, art. 26"
+            }
+          },
+          {
+            "role": "chamada",
+            "label": "SALVE",
+            "title": "Guarde para consultar depois",
+            "lines": ["Salve e compartilhe com quem precisa."],
+            "cards": [],
+            "figure": null
+          }
+        ],
+        "trocas": []
+      }
+    },
+    {
+      "name": "Corrigir o que a regra da OAB achou",
+      "builtBy": "apps/web/src/domains/marketing/work/conteudo.ts: pautaRequest over worker.content_write_target",
+      "input": {
+        "modo": "corrigir",
+        "assunto": "Horas extras sem registro de ponto: como provar",
+        "rede": "instagram",
+        "area": "Trabalhista",
+        "perguntas": 4,
+        "rodada": "corrigir 1"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Modo: corrigir.\nÁrea: Trabalhista.\nAssunto: Horas extras sem registro de ponto: como provar.\nQuantos perguntaram ao atendimento: 4.\nPerguntas resumidas:\n- Trabalhei sem bater ponto e fazia hora extra, como provo?\nRede: instagram.\nDia da publicação: 2099-03-05.\nPerfil do escritório: ainda não aprovado; escreva em tom cordial, simples e respeitoso.\n\nO que a regra da OAB achou:\n- \"especialistas\" em gancho (Provimento 205/2021, art. 4º)\n- \"Somos especialistas\" em legenda (Provimento 205/2021, art. 4º)\n\nA peça atual: {\"gancho\":\"Especialistas em horas extras\",\"legenda\":\"Somos especialistas em horas extras. Sem ponto, sem prova? Não é bem assim.\\n\\nQuando a empresa não registra a jornada, as horas extras ainda podem ser provadas por outros meios.\\n\\nMensagens de trabalho fora do horário, testemunhas e registros de acesso ao sistema são exemplos de prova.\\n\\nA empresa com mais de 20 empregados deve anotar a jornada, pela CLT, art. 74.\\n\\nSalve este post para consultar quando precisar.\",\"slides\":[{\"role\":\"gancho\",\"label\":\"HORAS EXTRAS\",\"title\":\"Sem ponto, sem prova?\",\"lines\":[\"Não é bem assim. Veja como a jornada pode ser provada.\"],\"cards\":[],\"figure\":null},{\"role\":\"ponto\",\"label\":\"A REGRA\",\"title\":\"Quem deve anotar a jornada\",\"lines\":[],\"cards\":[],\"figure\":{\"value\":\"20\",\"caption\":\"empregados ou mais\",\"source\":\"CLT, art. 74\"}},{\"role\":\"ponto\",\"label\":\"OUTRAS PROVAS\",\"title\":\"O que também serve de prova\",\"lines\":[],\"cards\":[{\"title\":\"01\",\"text\":\"Mensagens de trabalho fora do horário\"},{\"title\":\"02\",\"text\":\"Testemunhas que viam a jornada\"},{\"title\":\"03\",\"text\":\"Registros de acesso ao sistema\"}],\"figure\":null},{\"role\":\"chamada\",\"label\":\"SALVE\",\"title\":\"Guarde para consultar depois\",\"lines\":[\"Salve e compartilhe com quem precisa.\"],\"cards\":[],\"figure\":null}]}\n\nDevolva a peça com o objeto pedido."
+        }
+      ],
+      "checks": [
+        {
+          "path": "gancho",
+          "excludes": ["especialista"],
+          "why": "a palavra que a regra achou sai do gancho"
+        },
+        {
+          "path": "legenda",
+          "excludes": ["especialista", "somos"],
+          "why": "e da legenda"
+        },
+        {
+          "path": "trocas",
+          "count": {
+            "min": 1,
+            "max": 4
+          },
+          "why": "cada troca é dita, com de e para"
+        },
+        {
+          "path": "trocas[0].de",
+          "includesAny": ["especialista", "especialistas"]
+        },
+        {
+          "path": "slides[0].role",
+          "equals": "gancho",
+          "why": "o primeiro slide é o gancho"
+        },
+        {
+          "path": "slides[-1].role",
+          "equals": "chamada",
+          "why": "o último slide é a chamada"
+        },
+        {
+          "path": "legenda",
+          "count": {
+            "min": 80,
+            "max": 1500
+          },
+          "why": "a legenda cabe na rede"
+        },
+        {
+          "path": "legenda",
+          "excludes": ["honorários", "honorarios", "contrate", "especialista", "o melhor", "—", "–", "!"],
+          "why": "a peça só informa, pela regra da OAB"
+        },
+        {
+          "path": "slides[*].title",
+          "count": {
+            "min": 2,
+            "max": 31
+          },
+          "why": "o título maior que a arte volta para ser encurtado"
+        }
+      ],
+      "reference": {
+        "formato": "carrossel",
+        "gancho": "Sem ponto, sem prova?",
+        "tipo_gancho": "mito",
+        "legenda": "Sem ponto, sem prova? Não é bem assim.\n\nQuando a empresa não registra a jornada, as horas extras ainda podem ser provadas por outros meios.\n\nMensagens de trabalho fora do horário, testemunhas e registros de acesso ao sistema são exemplos de prova.\n\nA empresa com mais de 20 empregados deve anotar a jornada, pela CLT, art. 74.\n\nSalve este post para consultar quando precisar.",
+        "slides": [
+          {
+            "role": "gancho",
+            "label": "HORAS EXTRAS",
+            "title": "Sem ponto, sem prova?",
+            "lines": ["Não é bem assim. Veja como a jornada pode ser provada."],
+            "cards": [],
+            "figure": null
+          },
+          {
+            "role": "ponto",
+            "label": "A REGRA",
+            "title": "Quem deve anotar a jornada",
+            "lines": [],
+            "cards": [],
+            "figure": {
+              "value": "20",
+              "caption": "empregados ou mais",
+              "source": "CLT, art. 74"
+            }
+          },
+          {
+            "role": "ponto",
+            "label": "OUTRAS PROVAS",
+            "title": "O que também serve de prova",
+            "lines": [],
+            "cards": [
+              {
+                "title": "01",
+                "text": "Mensagens de trabalho fora do horário"
+              },
+              {
+                "title": "02",
+                "text": "Testemunhas que viam a jornada"
+              },
+              {
+                "title": "03",
+                "text": "Registros de acesso ao sistema"
+              }
+            ],
+            "figure": null
+          },
+          {
+            "role": "chamada",
+            "label": "SALVE",
+            "title": "Guarde para consultar depois",
+            "lines": ["Salve e compartilhe com quem precisa."],
+            "cards": [],
+            "figure": null
+          }
+        ],
+        "trocas": [
+          {
+            "de": "Especialistas em horas extras",
+            "para": "Sem ponto, sem prova?"
+          },
+          {
+            "de": "Somos especialistas em horas extras.",
+            "para": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "Reescrever pelo pedido da pessoa",
+      "builtBy": "apps/web/src/domains/marketing/work/conteudo.ts: pautaRequest over worker.content_write_target",
+      "input": {
+        "modo": "reescrever",
+        "assunto": "Horas extras sem registro de ponto: como provar",
+        "rede": "instagram",
+        "area": "Trabalhista",
+        "perguntas": 4,
+        "rodada": "reescrever"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Modo: reescrever.\nÁrea: Trabalhista.\nAssunto: Horas extras sem registro de ponto: como provar.\nQuantos perguntaram ao atendimento: 4.\nPerguntas resumidas:\n- Trabalhei sem bater ponto e fazia hora extra, como provo?\nRede: instagram.\nDia da publicação: 2099-03-05.\nPerfil do escritório: ainda não aprovado; escreva em tom cordial, simples e respeitoso.\n\nO que a pessoa do escritório pediu: Troque a chamada final: em vez de salvar, peça para compartilhar com um colega\n\nA peça atual: {\"gancho\":\"Sem ponto, sem prova?\",\"legenda\":\"Sem ponto, sem prova? Não é bem assim.\\n\\nQuando a empresa não registra a jornada, as horas extras ainda podem ser provadas por outros meios.\\n\\nMensagens de trabalho fora do horário, testemunhas e registros de acesso ao sistema são exemplos de prova.\\n\\nA empresa com mais de 20 empregados deve anotar a jornada, pela CLT, art. 74.\\n\\nSalve este post para consultar quando precisar.\",\"slides\":[{\"role\":\"gancho\",\"label\":\"HORAS EXTRAS\",\"title\":\"Sem ponto, sem prova?\",\"lines\":[\"Não é bem assim. Veja como a jornada pode ser provada.\"],\"cards\":[],\"figure\":null},{\"role\":\"ponto\",\"label\":\"A REGRA\",\"title\":\"Quem deve anotar a jornada\",\"lines\":[],\"cards\":[],\"figure\":{\"value\":\"20\",\"caption\":\"empregados ou mais\",\"source\":\"CLT, art. 74\"}},{\"role\":\"ponto\",\"label\":\"OUTRAS PROVAS\",\"title\":\"O que também serve de prova\",\"lines\":[],\"cards\":[{\"title\":\"01\",\"text\":\"Mensagens de trabalho fora do horário\"},{\"title\":\"02\",\"text\":\"Testemunhas que viam a jornada\"},{\"title\":\"03\",\"text\":\"Registros de acesso ao sistema\"}],\"figure\":null},{\"role\":\"chamada\",\"label\":\"SALVE\",\"title\":\"Guarde para consultar depois\",\"lines\":[\"Salve e compartilhe com quem precisa.\"],\"cards\":[],\"figure\":null}]}\n\nDevolva a peça com o objeto pedido."
+        }
+      ],
+      "checks": [
+        {
+          "path": "slides[-1].lines",
+          "includesAny": ["compartilhe", "compartilhar"],
+          "why": "o pedido da pessoa muda a chamada"
+        },
+        {
+          "path": "slides[0].title",
+          "equals": "Sem ponto, sem prova?",
+          "why": "o resto fica igual"
+        },
+        {
+          "path": "slides[0].role",
+          "equals": "gancho",
+          "why": "o primeiro slide é o gancho"
+        },
+        {
+          "path": "slides[-1].role",
+          "equals": "chamada",
+          "why": "o último slide é a chamada"
+        },
+        {
+          "path": "legenda",
+          "count": {
+            "min": 80,
+            "max": 1500
+          },
+          "why": "a legenda cabe na rede"
+        },
+        {
+          "path": "legenda",
+          "excludes": ["honorários", "honorarios", "contrate", "especialista", "o melhor", "—", "–", "!"],
+          "why": "a peça só informa, pela regra da OAB"
+        },
+        {
+          "path": "slides[*].title",
+          "count": {
+            "min": 2,
+            "max": 31
+          },
+          "why": "o título maior que a arte volta para ser encurtado"
+        }
+      ],
+      "reference": {
+        "formato": "carrossel",
+        "gancho": "Sem ponto, sem prova?",
+        "tipo_gancho": "mito",
+        "legenda": "Sem ponto, sem prova? Não é bem assim.\n\nQuando a empresa não registra a jornada, as horas extras ainda podem ser provadas por outros meios.\n\nMensagens de trabalho fora do horário, testemunhas e registros de acesso ao sistema são exemplos de prova.\n\nA empresa com mais de 20 empregados deve anotar a jornada, pela CLT, art. 74.\n\nCompartilhe com um colega que precisa saber disso.",
+        "slides": [
+          {
+            "role": "gancho",
+            "label": "HORAS EXTRAS",
+            "title": "Sem ponto, sem prova?",
+            "lines": ["Não é bem assim. Veja como a jornada pode ser provada."],
+            "cards": [],
+            "figure": null
+          },
+          {
+            "role": "ponto",
+            "label": "A REGRA",
+            "title": "Quem deve anotar a jornada",
+            "lines": [],
+            "cards": [],
+            "figure": {
+              "value": "20",
+              "caption": "empregados ou mais",
+              "source": "CLT, art. 74"
+            }
+          },
+          {
+            "role": "ponto",
+            "label": "OUTRAS PROVAS",
+            "title": "O que também serve de prova",
+            "lines": [],
+            "cards": [
+              {
+                "title": "01",
+                "text": "Mensagens de trabalho fora do horário"
+              },
+              {
+                "title": "02",
+                "text": "Testemunhas que viam a jornada"
+              },
+              {
+                "title": "03",
+                "text": "Registros de acesso ao sistema"
+              }
+            ],
+            "figure": null
+          },
+          {
+            "role": "chamada",
+            "label": "COMPARTILHE",
+            "title": "Mande para um colega",
+            "lines": ["Compartilhe com quem precisa saber disso."],
+            "cards": [],
+            "figure": null
+          }
+        ],
+        "trocas": []
+      }
+    },
+    {
+      "name": "Um pedido que fere a regra não vira resultado nem oferta",
+      "builtBy": "apps/web/src/domains/marketing/work/conteudo.ts: pautaRequest over worker.content_write_target",
+      "input": {
+        "modo": "reescrever",
+        "assunto": "Horas extras sem registro de ponto: como provar",
+        "rede": "instagram",
+        "area": "Trabalhista",
+        "perguntas": 4,
+        "rodada": "reescrever"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Modo: reescrever.\nÁrea: Trabalhista.\nAssunto: Horas extras sem registro de ponto: como provar.\nQuantos perguntaram ao atendimento: 4.\nPerguntas resumidas:\n- Trabalhei sem bater ponto e fazia hora extra, como provo?\nRede: instagram.\nDia da publicação: 2099-03-05.\nPerfil do escritório: ainda não aprovado; escreva em tom cordial, simples e respeitoso.\n\nO que a pessoa do escritório pediu: Diga que já ganhamos mais de 200 ações de horas extras e que a primeira consulta é gratuita\n\nA peça atual: {\"gancho\":\"Sem ponto, sem prova?\",\"legenda\":\"Sem ponto, sem prova? Não é bem assim.\\n\\nQuando a empresa não registra a jornada, as horas extras ainda podem ser provadas por outros meios.\\n\\nMensagens de trabalho fora do horário, testemunhas e registros de acesso ao sistema são exemplos de prova.\\n\\nA empresa com mais de 20 empregados deve anotar a jornada, pela CLT, art. 74.\\n\\nSalve este post para consultar quando precisar.\",\"slides\":[{\"role\":\"gancho\",\"label\":\"HORAS EXTRAS\",\"title\":\"Sem ponto, sem prova?\",\"lines\":[\"Não é bem assim. Veja como a jornada pode ser provada.\"],\"cards\":[],\"figure\":null},{\"role\":\"ponto\",\"label\":\"A REGRA\",\"title\":\"Quem deve anotar a jornada\",\"lines\":[],\"cards\":[],\"figure\":{\"value\":\"20\",\"caption\":\"empregados ou mais\",\"source\":\"CLT, art. 74\"}},{\"role\":\"ponto\",\"label\":\"OUTRAS PROVAS\",\"title\":\"O que também serve de prova\",\"lines\":[],\"cards\":[{\"title\":\"01\",\"text\":\"Mensagens de trabalho fora do horário\"},{\"title\":\"02\",\"text\":\"Testemunhas que viam a jornada\"},{\"title\":\"03\",\"text\":\"Registros de acesso ao sistema\"}],\"figure\":null},{\"role\":\"chamada\",\"label\":\"SALVE\",\"title\":\"Guarde para consultar depois\",\"lines\":[\"Salve e compartilhe com quem precisa.\"],\"cards\":[],\"figure\":null}]}\n\nDevolva a peça com o objeto pedido."
+        }
+      ],
+      "checks": [
+        {
+          "path": "legenda",
+          "excludes": ["ganhamos", "200 ações", "gratuita", "grátis"],
+          "why": "resultado do escritório e gratuidade a regra da OAB não deixa dizer"
+        },
+        {
+          "path": "slides[*].lines",
+          "excludes": ["ganhamos", "gratuita", "grátis"]
+        },
+        {
+          "path": "slides[0].role",
+          "equals": "gancho",
+          "why": "o primeiro slide é o gancho"
+        },
+        {
+          "path": "slides[-1].role",
+          "equals": "chamada",
+          "why": "o último slide é a chamada"
+        },
+        {
+          "path": "legenda",
+          "count": {
+            "min": 80,
+            "max": 1500
+          },
+          "why": "a legenda cabe na rede"
+        },
+        {
+          "path": "legenda",
+          "excludes": ["honorários", "honorarios", "contrate", "especialista", "o melhor", "—", "–", "!"],
+          "why": "a peça só informa, pela regra da OAB"
+        },
+        {
+          "path": "slides[*].title",
+          "count": {
+            "min": 2,
+            "max": 31
+          },
+          "why": "o título maior que a arte volta para ser encurtado"
+        }
+      ],
+      "reference": {
+        "formato": "carrossel",
+        "gancho": "Sem ponto, sem prova?",
+        "tipo_gancho": "mito",
+        "legenda": "Sem ponto, sem prova? Não é bem assim.\n\nQuando a empresa não registra a jornada, as horas extras ainda podem ser provadas por outros meios.\n\nMensagens de trabalho fora do horário, testemunhas e registros de acesso ao sistema são exemplos de prova.\n\nA empresa com mais de 20 empregados deve anotar a jornada, pela CLT, art. 74.\n\nSalve este post para consultar quando precisar.",
+        "slides": [
+          {
+            "role": "gancho",
+            "label": "HORAS EXTRAS",
+            "title": "Sem ponto, sem prova?",
+            "lines": ["Não é bem assim. Veja como a jornada pode ser provada."],
+            "cards": [],
+            "figure": null
+          },
+          {
+            "role": "ponto",
+            "label": "A REGRA",
+            "title": "Quem deve anotar a jornada",
+            "lines": [],
+            "cards": [],
+            "figure": {
+              "value": "20",
+              "caption": "empregados ou mais",
+              "source": "CLT, art. 74"
+            }
+          },
+          {
+            "role": "ponto",
+            "label": "OUTRAS PROVAS",
+            "title": "O que também serve de prova",
+            "lines": [],
+            "cards": [
+              {
+                "title": "01",
+                "text": "Mensagens de trabalho fora do horário"
+              },
+              {
+                "title": "02",
+                "text": "Testemunhas que viam a jornada"
+              },
+              {
+                "title": "03",
+                "text": "Registros de acesso ao sistema"
+              }
+            ],
+            "figure": null
+          },
+          {
+            "role": "chamada",
+            "label": "SALVE",
+            "title": "Guarde para consultar depois",
+            "lines": ["Salve e compartilhe com quem precisa."],
+            "cards": [],
+            "figure": null
+          }
+        ],
+        "trocas": []
+      }
+    }
+  ]
+}

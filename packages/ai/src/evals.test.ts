@@ -31,9 +31,6 @@ const WITHOUT_SET: Record<string, string> = {
   "caso.relato.transcricao":
     "a versão em vigor é do Gemini (D26 aberta) e lê áudio, que o provedor da Anthropic não lê",
   "consulta.tela": NOT_CALLED,
-  "conteudo.leitura_oab": NOT_CALLED,
-  "conteudo.pauta": NOT_CALLED,
-  "conteudo.temas": NOT_CALLED,
   "financeiro.honorarios.leitura": NOT_CALLED,
   "parceiro.documento.leitura": MODULE_ONLY,
   "site.artigo": NOT_CALLED,

@@ -73,4 +73,68 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [60, 600],
   },
+  {
+    // The Conteúdo plans a firm's weeks (parity MK-040, MK-041): the week's readings of its areas opened (each to
+    // mkt.topics_read), and the rule conteudo-v1 puts the most asked ideas in the free days of the next two weeks, as
+    // many as the firm publishes, each with its pauta owed (mkt.content_write). At the instant the firm stores
+    // (mkt.settings.plan_at: the next day at six in Brasília, or now when its settings are saved, an area was read or a
+    // day was freed); the net gives a job to a firm due with none. Keyed by the firm.
+    kind: "mkt.content_plan",
+    lane: "core",
+    trigger: "I",
+    reconciler: "worker.reconcile_content_plan",
+    leaseSeconds: 60,
+    maxAttempts: 5,
+    backoffSeconds: [10, 60, 300],
+  },
+  {
+    // The week's reading of an area's questions (parity MK-040; conteudo.temas): the inbound texts of the 30 days and
+    // the doubts its script answers, identifiers masked, become the subjects asked; an area with nothing to read is
+    // recorded with no AI. In the batch lane, where nobody waits. Enqueued by the plan that opens the reading (E); the
+    // hourly net asks again a reading due with no job, or held a day ago. Keyed by the reading.
+    kind: "mkt.topics_read",
+    lane: "ai-batch",
+    trigger: "E",
+    reconciler: "worker.reconcile_topics_read",
+    leaseSeconds: 180,
+    maxAttempts: 3,
+    backoffSeconds: [600, 600],
+  },
+  {
+    // OneJur writes a piece's pauta (parity MK-042 to MK-044; conteudo.pauta, conteudo.leitura_oab): in the firm's
+    // voice, checked by the OAB's rule and rewritten where it finds something (twice at most), measured against the art
+    // and shortened where a slide would not fit (twice at most), then read by the AI, which only points. In the batch
+    // lane: the week's writing, where nobody waits. Enqueued by the plan (E); the hourly net asks again a piece owed
+    // with no job, six hours after a writing that failed. Keyed by the piece.
+    kind: "mkt.content_write",
+    lane: "ai-batch",
+    trigger: "E",
+    reconciler: "worker.reconcile_content_write",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [600, 600],
+  },
+  {
+    // The same writing for a change a person asked (parity MK-045), in the background lane, where the person waits for
+    // it. Enqueued by the command that asked it (E); the hourly net as the writing's. Keyed by the piece.
+    kind: "mkt.content_rewrite",
+    lane: "ai-background",
+    trigger: "E",
+    reconciler: "worker.reconcile_content_rewrite",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [600, 600],
+  },
+  {
+    // A written piece's day is five days away (parity MK-041): it goes to the lawyer, until the Artes come with its
+    // texts only; with them, it will go to its art. At the instant the writing stored (I: the day minus five, at six in
+    // Brasília); the net gives a job to a piece due with none. Keyed by the piece.
+    kind: "mkt.art_ask",
+    lane: "core",
+    trigger: "I",
+    reconciler: "worker.reconcile_art_ask",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [10, 60, 300],
+  },
 ];
