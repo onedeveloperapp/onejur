@@ -246,7 +246,10 @@ export function Board<C extends BoardCard>({
                     {column.title}
                   </h3>
                   <span className="bg-background-paper text-text-muted rounded-full px-2 text-xs font-semibold tabular-nums">
-                    {column.count ?? inColumn.length}
+                    {column.count === undefined
+                      ? inColumn.length
+                      : // A count given by the page follows a move still on its way, as the cards drawn do.
+                        column.count + inColumn.length - cards.filter((card) => card.column === column.key).length}
                   </span>
                 </div>
                 {column.hint ? <span className="text-text-muted text-xs">{column.hint}</span> : null}
@@ -269,7 +272,7 @@ export function Board<C extends BoardCard>({
                             event.preventDefault();
                           }
                         }}
-                        className={`relative flex gap-1 rounded-xl border p-3 shadow-xs ${
+                        className={`relative flex flex-wrap gap-1 rounded-xl border p-3 shadow-xs ${
                           card.locked ? "border-primary/30 bg-primary-tint" : "border-grey-100 bg-background-paper"
                         } ${movable(card) ? "cursor-grab" : ""} ${being ? "opacity-40" : ""}`}
                       >
@@ -294,7 +297,7 @@ export function Board<C extends BoardCard>({
                         ) : null}
                         <div className="min-w-0 flex-1">{renderCard(card)}</div>
                         {targets.length > 0 ? (
-                          <div data-board-menu={card.id} className="relative -mt-1 -mr-1 shrink-0">
+                          <div data-board-menu={card.id} className="-mt-1 -mr-1 shrink-0">
                             <button
                               type="button"
                               aria-label={fillIn(words.menu, { card: card.label })}
@@ -308,23 +311,28 @@ export function Board<C extends BoardCard>({
                                 <circle cx="14" cy="2" r="1.6" />
                               </svg>
                             </button>
-                            {open ? (
-                              <div className="border-grey-100 bg-background-paper absolute right-0 z-20 mt-1 flex w-56 flex-col rounded-md border p-1.5 shadow-lg">
-                                {targets.map((item) => (
-                                  <button
-                                    key={item.key}
-                                    type="button"
-                                    className={ITEM}
-                                    onClick={() => {
-                                      setMenu(null);
-                                      void go(card, item.key);
-                                    }}
-                                  >
-                                    {fillIn(words.moveTo, { column: item.title })}
-                                  </button>
-                                ))}
-                              </div>
-                            ) : null}
+                          </div>
+                        ) : null}
+                        {/* In the card's own flow, never over it: the board scrolls sideways, and a menu laid over
+                            the columns would be cut at their edge. */}
+                        {open && targets.length > 0 ? (
+                          <div
+                            data-board-menu={card.id}
+                            className="border-grey-100 flex basis-full flex-col border-t pt-1"
+                          >
+                            {targets.map((item) => (
+                              <button
+                                key={item.key}
+                                type="button"
+                                className={ITEM}
+                                onClick={() => {
+                                  setMenu(null);
+                                  void go(card, item.key);
+                                }}
+                              >
+                                {fillIn(words.moveTo, { column: item.title })}
+                              </button>
+                            ))}
                           </div>
                         ) : null}
                       </article>

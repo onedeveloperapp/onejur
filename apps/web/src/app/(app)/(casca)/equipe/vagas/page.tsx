@@ -32,7 +32,7 @@ import {
 import { CandidatesBoard, VacancyLink } from "../../../../../domains/equipe/client.vagas.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims, requestOrigin } from "../../../../../infra/session.ts";
-import { ActsMenu, type ActsWords, type MenuAct } from "../../../../../ui/acts-menu.tsx";
+import { ActsMenu, ConfirmButton, type ActsWords, type MenuAct } from "../../../../../ui/acts-menu.tsx";
 import { ButtonLink } from "../../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
@@ -151,7 +151,11 @@ async function VacancyCard({ v, read }: { v: VacancyRow; read: HiringRead }) {
   const factors = factorWords();
   const center = v.cost_center_id ? read.choices.costCenters.find((c) => c.id === v.cost_center_id)?.name : null;
   const link = v.token ? `${await requestOrigin()}/vaga/${v.token}` : null;
-  const acts = manages ? vacancyActs(v) : [];
+  const all = manages ? vacancyActs(v) : [];
+  // A draft's one next step is publishing it, a button in sight (never only in the menu); a draft whose criteria the
+  // rule flags never opens, so it offers none.
+  const publish = flagged.length === 0 ? all.find((act) => act.key === "publish") : undefined;
+  const acts = all.filter((act) => act.key !== "publish");
   return (
     <Card>
       <CardTitle
@@ -172,21 +176,20 @@ async function VacancyCard({ v, read }: { v: VacancyRow; read: HiringRead }) {
           {flagged.length > 0 ? t("vagas.protected_line") : t("vagas.draft_line")}
         </Notice>
       ) : null}
-      <dl className="m-0 grid gap-4 sm:grid-cols-3">
-        <Fact label={t("vagas.facts.bond")}>{v.bond ? vacancyBondWord(v.bond) : t("vagas.facts.none")}</Fact>
-        {manages ? <Fact label={t("vagas.facts.cost_center")}>{center ?? t("vagas.facts.none")}</Fact> : null}
+      {/* A fact the vacancy has no value for hides its line, never a placeholder. */}
+      <dl className="m-0 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {v.opened_at ? (
+          <Fact label={t(v.closed_at ? "vagas.facts.closed_on" : "vagas.facts.opened_on")}>
+            {shownDay(v.closed_at ?? v.opened_at)}
+          </Fact>
+        ) : null}
         <Fact label={t("vagas.facts.interviewers")}>
           {v.interviewers.length > 0
             ? v.interviewers.map((i) => i.name ?? t("vagas.event.someone")).join(", ")
             : t("vagas.facts.nobody")}
         </Fact>
-        {v.opened_at ? (
-          <Fact label={t(v.closed_at ? "vagas.status.closed" : "vagas.status.open")}>
-            {v.closed_at
-              ? t("vagas.facts.closed", { day: shownDay(v.closed_at) })
-              : t("vagas.facts.opened", { day: shownDay(v.opened_at) })}
-          </Fact>
-        ) : null}
+        {v.bond ? <Fact label={t("vagas.facts.bond")}>{vacancyBondWord(v.bond)}</Fact> : null}
+        {manages && center ? <Fact label={t("vagas.facts.cost_center")}>{center}</Fact> : null}
       </dl>
       {v.about ? <p className="text-text-secondary-dark m-0 text-sm whitespace-pre-line">{v.about}</p> : null}
       <div className="flex flex-col gap-2">
@@ -220,9 +223,12 @@ async function VacancyCard({ v, read }: { v: VacancyRow; read: HiringRead }) {
         </div>
       ) : null}
       {manages && v.status !== "closed" ? (
-        <ButtonLink href={`/equipe/vagas/${v.id}/editar`} variant="outline" size="sm" className="self-start">
-          {t("vagas.edit")}
-        </ButtonLink>
+        <div className="flex flex-wrap items-center gap-2">
+          {publish ? <ConfirmButton act={publish} variant="primary" words={actsWords()} /> : null}
+          <ButtonLink href={`/equipe/vagas/${v.id}/editar`} variant="outline">
+            {t("vagas.edit")}
+          </ButtonLink>
+        </div>
       ) : null}
     </Card>
   );
@@ -415,14 +421,11 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
         <>
           <Chooser vacancies={read.vacancies} chosen={chosen?.id ?? null} />
           {chosen ? (
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-              <div className="flex min-w-0 flex-col gap-6">
-                <BoardCard v={chosen} read={read} />
-              </div>
-              <div className="flex min-w-0 flex-col gap-6">
-                <VacancyCard v={chosen} read={read} />
-                <BankCard read={read} />
-              </div>
+            // The board takes the page's width: its columns side by side need it more than the vacancy's facts do.
+            <div className="flex min-w-0 flex-col gap-6">
+              <VacancyCard v={chosen} read={read} />
+              <BoardCard v={chosen} read={read} />
+              <BankCard read={read} />
             </div>
           ) : null}
         </>

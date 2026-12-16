@@ -231,7 +231,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       {state.status === "closed" ? (
         <Card>
           <CardTitle icon={<ListChecksIcon size={22} aria-hidden />}>
-            {t("folha.close_title", { month: label })}
+            {t("folha.closed_title", { month: label })}
           </CardTitle>
           <p className="text-text-primary text-sm">
             {[
@@ -254,6 +254,8 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
         <Card>
           {state.reading_status === "waiting" ? <StateLine doing={t("folha.reading")} /> : null}
           {state.reading_status === "failed" ? <Notice tone="warning">{t("folha.reading_failed")}</Notice> : null}
+          {/* A reading that ended with no line found no payroll in the file: said from the month, so a reload keeps it. */}
+          {state.reading_status === "done" ? <Notice tone="warning">{t("folha.read_not_payroll")}</Notice> : null}
           <EmptyState
             icon={<FileTextIcon size={32} aria-hidden />}
             title={t("folha.empty_title", { month: label })}
@@ -299,14 +301,20 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               />
             ))}
           </ul>
-          <dl className="border-grey-100 grid grid-cols-2 gap-3 border-t pt-4 sm:grid-cols-4">
-            {PAYROLL_VALUES.map((value) => (
-              <div key={value} className="flex flex-col gap-1">
-                <dt className="text-text-muted text-xs">{lineWords.values[value]}</dt>
-                <dd className="text-text-primary font-semibold tabular-nums">{payrollMoney(totals[value])}</dd>
-              </div>
-            ))}
-          </dl>
+          {/* The month's sums, named: with one person they would read as the line said twice. */}
+          {lines.length > 1 ? (
+            <div className="border-grey-100 flex flex-col gap-3 border-t pt-4">
+              <span className="text-text-primary text-sm font-semibold">{t("folha.totals")}</span>
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {PAYROLL_VALUES.map((value) => (
+                  <div key={value} className="flex flex-col gap-1">
+                    <dt className="text-text-muted text-xs">{lineWords.values[value]}</dt>
+                    <dd className="text-text-primary font-semibold tabular-nums">{payrollMoney(totals[value])}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ) : null}
           {writes ? send : null}
         </Card>
       )}

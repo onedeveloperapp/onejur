@@ -4279,6 +4279,18 @@ teclado, o cartão do OneJur travado, e o cartão que volta ao lugar quando o se
 - **O que fica:** a semelhança das peças em Números (TR-051) espera uma medida guardada; a tarefa do OneJur que segue a
   peça intermediária (TR-031) espera IA-047; o calendário Entrevistas (TR-A01) espera o canvas; as leituras de admissão,
   folha, POP e currículo rodam no dublê até a chave de desenvolvimento com teto (U7) e esperam a cota de IA (D7).
+- **O passeio** (scratchpad `f11-viva.mjs`, o build de produção contra o projeto de dev, pessoas inventadas): 29 de 29
+  pontos (o menu de quem lê os números, o quadro vazio, o POP de caso aberto aplicado pelo OneJur, a tarefa no cartão do
+  caso, uma tarefa à mão movida pelo menu do cartão, a Controladoria e uma meta, uma pessoa admitida, o relatório da
+  folha lido, casado pelo CPF e fechado nas contas a pagar, uma vaga publicada, a candidatura pela página pública no
+  celular, o currículo lido e o painel do candidato, o resumo semanal nas configurações, a atendente sem Números nem
+  Controladoria). Ele achou, e ficou corrigido: o menu do cartão cortado pela rolagem do quadro (agora no fluxo do
+  cartão); "Publicar a vaga" só no menu ⋮ (agora o botão principal de um rascunho); a folha que esquecia, depois de
+  recarregar, que o arquivo não tinha folha; o total do mês sem nome, que com uma pessoa parecia a linha repetida, e o
+  cartão de uma folha fechada que ainda dizia "Fechar a folha"; o quadro dos candidatos espremido ao lado da vaga (agora
+  na largura da página) e os fatos vazios da vaga com "Não definido"; e a contagem de uma coluna do quadro que ficava
+  para trás enquanto um cartão se movia. O leitor de teste do worker de desenvolvimento diz que o arquivo não é uma
+  folha: o passeio grava a resposta de um modelo e aplica a leitura como o worker aplica.
 
 ## TB-A05, os calendários forenses de outros anos e tribunais (sem migração), 2026-12-15
 
