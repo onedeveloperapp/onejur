@@ -3,8 +3,9 @@
 -- person's message opens or follows their conversation (the same message twice is one), SAIR stops what OneJur writes
 -- on its own and VOLTAR takes it back; a status moves a message the firm sent and never back; an echo of the firm's
 -- phone is kept as the phone's and the conversation is the phone's. Each event touches only a number of the provider the
--- delivery was signed for: a delivery signed by the simulator can only touch simulated numbers. What it does not know
--- is left. Called by the app's server role. Returns how many events it applied.
+-- delivery was signed for: a delivery signed by the simulator can only touch simulated numbers, of a firm whose
+-- simulators the operator keeps on (the user, 2026-12-16). What it does not know is left. Called by the app's server
+-- role. Returns how many events it applied.
 create or replace function api.whatsapp_deliver(p_provider text, p_events jsonb) returns int
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -27,7 +28,8 @@ begin
   end if;
   for e in select x from jsonb_array_elements(p_events) x loop
     select * into n from msg.numbers x
-    where x.provider = p_provider and x.phone_number_id = e ->> 'phoneNumberId' and x.state = 'active';
+    where x.provider = p_provider and x.phone_number_id = e ->> 'phoneNumberId' and x.state = 'active'
+      and (p_provider <> 'simulator' or private.firm_stand_ins(x.org_id));
     if not found then
       continue;
     end if;

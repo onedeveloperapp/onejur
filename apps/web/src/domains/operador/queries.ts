@@ -36,6 +36,7 @@ export const FIRM_FILTERS = [
   "suspended",
   "idle",
   "test",
+  "stand_ins",
 ] as const;
 export type FirmFilter = (typeof FIRM_FILTERS)[number];
 
@@ -55,6 +56,8 @@ export interface FirmRow {
   modules: string[];
   idle: boolean;
   test: boolean;
+  /** The operator keeps its simulators on (the user, 2026-12-16). */
+  stand_ins: boolean;
   /** Its subscription's charge failed. */
   past_due: boolean;
   /** The firm scheduled the end of its subscription. */
@@ -157,6 +160,8 @@ export interface FirmAccount {
   id: string;
   name: string;
   created_at: string;
+  /** Since when the operator keeps the firm's simulators on (the user, 2026-12-16); null, it reaches the real vendors. */
+  stand_ins_since: string | null;
   entitlement: {
     plan_key: string;
     plan_name: string;

@@ -1,18 +1,18 @@
 // Where the course of a lawsuit is read (parity TB-061; docs/PLANO.md F6): TJGO's Projudi through its public web
 // service, for a number of TJGO; elsewhere the aggregator the platform set (ref.settings court_aggregator, D32), with
-// its key from the worker's environment. Outside production the stand-in reads what the test court did with a test
-// firm's lawsuit, and no real court nor aggregator is ever asked. Never a lawyer's login: by the number alone.
+// its key from the worker's environment. For every firm in production, and outside it for a firm whose simulators the
+// operator keeps off (the user, 2026-12-16); a firm on its simulators reads the stand-in, what the test court did with
+// a test firm's lawsuit, and never a real court nor aggregator (work/course.ts). Never a lawyer's login: by the number
+// alone.
 import { EscavadorSource } from "@onejur/courts/providers/escavador";
 import { JuditSource } from "@onejur/courts/providers/judit";
 import { isTjgoNumber, ProjudiTjgoSource } from "@onejur/courts/providers/projudi";
 import type { ProceedingSource } from "@onejur/courts/types";
-import { isProduction } from "./stand-in.ts";
 
 let projudi: ProjudiTjgoSource | null = null;
 
-/** The source of a number's course in production, or null where none reads it. */
+/** The real source of a number's course, or null where none reads it. */
 export function courseSource(cnj: string, aggregator: string): ProceedingSource | null {
-  if (!isProduction()) return null;
   if (isTjgoNumber(cnj)) {
     projudi ??= new ProjudiTjgoSource();
     return projudi;

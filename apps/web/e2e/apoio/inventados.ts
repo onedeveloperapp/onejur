@@ -119,11 +119,12 @@ export class Inventados {
 
   /**
    * An invented firm with its owner as a partner, on the courtesy plan, its setup and the owner's answered unless
-   * asked otherwise: the state the operator's invitation and the setup leave a firm in.
+   * asked otherwise: the state the operator's invitation and the setup leave a firm in. On the simulators, as the
+   * operator keeps them for an invented firm.
    */
   async firm(owner: Pessoa, name: string, options: { setup?: boolean; test?: boolean } = {}): Promise<string> {
     const [f] = await this.sql<{ id: string }[]>`
-      insert into core.firms (name, created_by) values (${name}, ${owner.id}) returning id`;
+      insert into core.firms (name, created_by, stand_ins_since) values (${name}, ${owner.id}, now()) returning id`;
     const id = f!.id;
     this.firms.push(id);
     await this.sql`
@@ -139,9 +140,13 @@ export class Inventados {
     return id;
   }
 
-  /** A firm a journey's screens made, so the cleanup deletes it too. */
-  adopt(firm: string): void {
+  /**
+   * A firm a journey's screens made, so the cleanup deletes it too, put on the simulators at once: a firm founded by the
+   * screens starts on the real vendors, and an invented one never reaches them.
+   */
+  async adopt(firm: string): Promise<void> {
     if (!this.firms.includes(firm)) this.firms.push(firm);
+    await this.sql`update core.firms set stand_ins_since = now() where id = ${firm} and stand_ins_since is null`;
   }
 
   /** Deletes every firm and person of this run, and what hangs on them outside a firm (the invitations). */

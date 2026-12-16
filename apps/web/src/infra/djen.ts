@@ -1,7 +1,10 @@
-// The DJEN for the worker (docs/PLANO.md F6, pronto 4; parity TB-023): the public API in production, read from the one
-// place the worker runs, one registration at a time; outside production, the stand-in (DJEN_SIMULATOR=1), which answers
-// what the test court and the walks wrote in lawsuits.djen_stand_in, or nothing at all. A development machine holds
-// invented firms, and an invented registration may be a real lawyer's number: it never reaches the API by accident.
+// The DJEN for the worker (docs/PLANO.md F6, pronto 4; parity TB-023): the public API, read from the one place the
+// worker runs, one registration at a time, for every firm in production and, outside it, for a firm whose simulators
+// the operator keeps off (the user, 2026-12-16), so a real firm is read where it is published. A firm on its
+// simulators reads the stand-in (DJEN_SIMULATOR=1), which answers what the test court and the walks wrote in
+// lawsuits.djen_stand_in, or nothing at all: an invented firm holds invented registrations, and one may be a real
+// lawyer's number, so it never reaches the API. The platform's own look (the watch) reads as before: the API in
+// production, the stand-in or nothing elsewhere.
 import {
   DjenHttpClient,
   DjenInvalidQueryError,
@@ -11,7 +14,7 @@ import {
 } from "@onejur/courts/providers/djen";
 import type { DjenClient, DjenCommunication, DjenProbe } from "@onejur/courts/types";
 import type { Sql } from "postgres";
-import { isProduction, standIn } from "./stand-in.ts";
+import { isProduction, onStandIns, standIn } from "./stand-in.ts";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/u;
 
@@ -48,13 +51,22 @@ export class StandInDjen implements DjenClient {
 
 let real: DjenClient | null = null;
 
-/** The client the worker reads with, or null where the reading is off (outside production with no stand-in). */
-export function djenClient(sql: Sql): DjenClient | null {
-  if (isProduction()) {
+/**
+ * The client a firm's reading goes through, or null where it is off: the API for a firm on the real vendors, the
+ * stand-in for a firm on its simulators (`simulated`, its switch as firmSimulated reads it), off where the
+ * environment offers none.
+ */
+export function djenClient(sql: Sql, simulated: boolean): DjenClient | null {
+  if (!onStandIns(simulated)) {
     real ??= new DjenHttpClient();
     return real;
   }
   return standIn("DJEN_SIMULATOR") ? new StandInDjen(sql) : null;
+}
+
+/** The client of the platform's own look, of no firm: the API in production, elsewhere the stand-in or nothing. */
+export function platformDjenClient(sql: Sql): DjenClient | null {
+  return djenClient(sql, !isProduction());
 }
 
 /** Whether a listing asked more days than one listing reads: fewer days are asked again. */

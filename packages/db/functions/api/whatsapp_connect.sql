@@ -1,6 +1,7 @@
 -- Who manages the firm account connects the firm's WhatsApp (parity AT-001, AT-005, AT-006, AT-007), at aal2: the
 -- number of a connection whose token the vault keeps (the official Cloud API, OpenWA) or of the simulator, which stands
--- where the vendor stands. One number in use per firm: a second is refused while one is active; the same number again
+-- where the vendor stands, for a firm whose simulators the operator turned on (the user, 2026-12-16). One number in
+-- use per firm: a second is refused while one is active; the same number again
 -- is the same row, active again. On the record. Returns the number.
 create or replace function api.whatsapp_connect(p_connection uuid, p_provider text, p_phone_number_id text,
   p_waba_id text, p_display_phone text, p_name text) returns uuid
@@ -26,6 +27,9 @@ begin
   if p_connection is not null and not exists (
     select 1 from core.connections c where c.id = p_connection and c.org_id = firm and c.owner_id is null) then
     raise exception 'connection_not_found' using errcode = 'P0002';
+  end if;
+  if p_provider = 'simulator' and not private.firm_stand_ins(firm) then
+    raise exception 'simulator_off' using errcode = '42501';
   end if;
   if p_provider <> 'simulator' and p_connection is null then
     raise exception 'connection_required' using errcode = '22023';

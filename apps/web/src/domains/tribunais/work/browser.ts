@@ -9,7 +9,7 @@
 // only this process opens the firm's credential. Its log holds ids, codes and counts only.
 import type { Browser, BrowserContext } from "playwright-core";
 import { workerCustody } from "../../../infra/custody.ts";
-import { isProduction } from "../../../infra/stand-in.ts";
+import { firmSimulated } from "../../../infra/stand-in.ts";
 import type { Handler, JobContext } from "../../../infra/worker/types.ts";
 import { courtBrowser } from "../robot/browser.ts";
 import type { BrowserBackend, BrowserStarted, ClaimedBatch, LoginCheck, PageHooks } from "../robot/browser-types.ts";
@@ -57,7 +57,10 @@ const refused = <T>(error: string): OneAnswer<T> => ({ ok: false, error });
 /** The stand-in court's numbers: one per receipt it gives in this process. */
 let standInSequence = Math.floor(Date.now() / 1000) % 9_000_000;
 
-/** Outside production, every request of the browser is answered by the stand-in court, whatever host it asked. */
+/**
+ * For a firm on its simulators (the user, 2026-12-16), every request of the browser is answered by the stand-in court,
+ * whatever host it asked; a firm on the real vendors reaches the court's own system, as in production.
+ */
 async function standInRoutes(context: BrowserContext): Promise<void> {
   await context.route("**/*", async (route) => {
     const request = route.request();
@@ -336,7 +339,7 @@ async function runBrowserJob(ctx: JobContext, env: BrowserEnv, job: { batch?: st
     pageScript: env.pageScript,
     log: ctx.log,
     commit: process.env.COMMIT ?? "local",
-    prepare: isProduction() ? undefined : standInRoutes,
+    prepare: (await firmSimulated(ctx.sql, ctx.job.org_id)) ? standInRoutes : undefined,
     fetchFile: (url) => readStored(url, ctx.signal),
   });
   const stop = () => worker.stop();

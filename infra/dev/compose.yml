@@ -32,8 +32,9 @@ services:
 
   # OneJur's browser (docs/PLANO.md 4.5 and E7): the lane browser alone, in the image of the app's Playwright, with the
   # court's private keys in navegador.env, which only this service reads. One Chromium with no window per job, closed at
-  # its end; outside production every request goes to the stand-in court (robot/stand-in-court.ts). The same release as
-  # the worker; it needs no public route and opens no port.
+  # its end; outside production, a firm whose simulators the operator keeps on is answered by the stand-in court
+  # (robot/stand-in-court.ts), and every other firm reaches the court's own system. The same release as the worker; it
+  # needs no public route and opens no port.
   navegador:
     image: mcr.microsoft.com/playwright:v1.65.2-noble
     command: ["node", "--enable-source-maps", "/app/releases/${COMMIT:?run receber.sh first}/navegador.mjs"]

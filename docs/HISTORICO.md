@@ -4485,3 +4485,35 @@ IBGE (nenhum município faltando, nenhum repetido), cada comarca com a sua vara 
   IBGE, é de Ferreira Gomes e leva para lá.
 - **O todo:** os 27 tribunais estaduais têm as suas comarcas e unidades; `comarcas.sql` conta cada um e recusa um
   tribunal estadual sem comarca; as unidades em `referencia.sql` passam a 5.070.
+
+## Os simuladores por escritório, ligados só pelo operador (0135), 2026-12-16
+
+- **O pedido:** o usuário, em 2026-12-16: no dev, testes sem simulador, direto no TJRJ para o escritório do Rio de
+  Janeiro; simulador só onde o operador o liga
+  ([a decisão](decisoes/2026-12-16-simuladores-pelo-operador.md)).
+- **O interruptor (0135):** `core.firms.stand_ins_since`, nulo num escritório real. A migração o liga em todos os
+  escritórios que já existiam, para nenhum escritório inventado das caminhadas chegar a um fornecedor real; um
+  escritório novo começa real. `admin.set_firm_stand_ins` o liga ou desliga (o operador, no segundo fator, com uma nota
+  de 8 a 500 caracteres, auditado como `admin.firm_stand_ins_on` ou `admin.firm_stand_ins_off`); `private.firm_stand_ins`
+  o lê, e `worker.firm_stand_ins` e `api.firm_stand_ins` o dão ao trabalhador e à sessão.
+- **O console:** o dossiê do escritório diz desde quando os simuladores estão ligados e os liga ou desliga, com a nota;
+  a lista de escritórios ganha o filtro e o selo "Com simuladores". Na produção o comando recusa ligá-los
+  (`stand_ins_in_production`) e o dossiê não o oferece.
+- **O código:** `firmSimulated(sql, org)` (sempre falso na produção) decide por escritório o DJEN (a captura, o
+  histórico, a consulta, o raio X), o andamento, o planejador das telas, o navegador do tribunal (a corte substituta só
+  para um escritório simulado), o MNI (o endereço de produção do tribunal para um escritório real), o PSC, a agenda, o
+  conversor de documentos, a assinatura e o WhatsApp do simulador e a IA: o dublê só para um escritório simulado, e um
+  escritório real sem a chave (U7) falha como `provider_not_configured`. O trabalho sem escritório (a sonda do DJEN, os
+  índices) segue como antes.
+- **O banco segura:** um número do simulador só liga e só recebe entrega num escritório simulado (`whatsapp_connect`,
+  `whatsapp_deliver`, `whatsapp_simulator_thread`); a conta de assinatura do simulador só vale nele (`begin_connection`,
+  `private.signature_account`, `simulator_view`, `simulator_answer`); uma resposta da IA de mentira nunca é reaproveitada
+  para um escritório real (`worker.ai_reserve`). Conexões, o WhatsApp e a controladoria leem o interruptor.
+- **Desligar:** `private.stand_ins_switched` faz o DJEN ler de novo as publicações das inscrições do escritório
+  (`through` nulo) e traz para já a leitura do andamento e os trabalhos dos dois que esperavam na fila.
+- **Os escritórios inventados:** `tests.firm()`, as costuras, o e2e (`inventados.firm` e `adopt`) e as medidas criam
+  escritórios com os simuladores ligados.
+- **A produção:** `infra/prod/compose.yml` põe `DEPLOY_ENV=prod` no trabalhador e no navegador, que `infra/stand-in.ts`
+  já lia e nenhum arquivo punha.
+- **Os testes:** `core/simuladores.sql` (36 asserções); `test:db` com 4.279 asserções em 156 arquivos, as costuras com
+  902 testes e o vitest com 469, o typecheck e o lint limpos.

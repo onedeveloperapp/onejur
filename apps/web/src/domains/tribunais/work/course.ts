@@ -1,9 +1,11 @@
-// The course of a lawsuit read at its court by the number alone (parity TB-061): TJGO's Projudi or the aggregator in
-// production (infra/course.ts), the test court's stand-in for a test firm outside it; each movement kept once, the next
-// reading kept for its day, a failure tried again a week later.
+// The course of a lawsuit read at its court by the number alone (parity TB-061): TJGO's Projudi or the aggregator
+// (infra/course.ts) for a firm on the real vendors, in production and, outside it, for one whose simulators the
+// operator keeps off (the user, 2026-12-16); the test court's stand-in for a test firm on its simulators, and nothing
+// for another firm on them. Each movement kept once, the next reading kept for its day, a failure tried again a week
+// later.
 import type { TransactionSql } from "postgres";
 import { courseFailure, courseSource } from "../../../infra/course.ts";
-import { isProduction } from "../../../infra/stand-in.ts";
+import { onStandIns } from "../../../infra/stand-in.ts";
 import type { Handler } from "../../../infra/worker/types.ts";
 
 interface CourseTarget {
@@ -11,6 +13,7 @@ interface CourseTarget {
   cnj: string;
   court: string;
   test_firm: boolean;
+  stand_ins: boolean;
   aggregator: string;
 }
 
@@ -22,7 +25,7 @@ export const courseHandler: Handler = async ({ job, sql, log }) => {
   let source: string | null = null;
   let read: unknown = null;
   let failure: string | null = null;
-  if (!isProduction()) {
+  if (onStandIns(t.stand_ins)) {
     if (t.test_firm) {
       source = "teste";
       const [stand] = await sql<{ r: unknown }[]>`select worker.course_stand_in(${t.cnj}) as r`;

@@ -4,6 +4,7 @@ import { operatorAction, operatorStepsAction, refusalCode, type Envelope } from 
 import { providerFor } from "../../infra/billing.ts";
 import { DatabaseRefusal, operatorBeyondVisit } from "../../infra/db.ts";
 import { currentClaims } from "../../infra/session.ts";
+import { isProduction } from "../../infra/stand-in.ts";
 import { settingRange, supportNumber } from "./views/settings.ts";
 
 /** Invites an address to found a firm (D5); the link comes back at once, to copy. */
@@ -40,6 +41,21 @@ export const setTestFirm = operatorAction(
   async (input, { tx }) => {
     const [row] = await tx<{ outcome: string }[]>`
       select admin.set_test_firm(${input.firm}, ${input.on}, ${input.note}) as outcome`;
+    return { changed: row?.outcome === "changed" };
+  },
+);
+
+/**
+ * Turns a firm's simulators on, or off, with a note (the user, 2026-12-16): on, each stand-in this environment offers
+ * takes its vendor's place for the firm; off, the firm reaches the real vendors, as in production. Production never
+ * honours a stand-in, so it is never turned on there.
+ */
+export const setFirmStandIns = operatorAction(
+  z.object({ firm: z.uuid(), on: z.boolean(), note }),
+  async (input, { tx }) => {
+    if (input.on && isProduction()) throw new DatabaseRefusal("stand_ins_in_production");
+    const [row] = await tx<{ outcome: string }[]>`
+      select admin.set_firm_stand_ins(${input.firm}, ${input.on}, ${input.note}) as outcome`;
     return { changed: row?.outcome === "changed" };
   },
 );

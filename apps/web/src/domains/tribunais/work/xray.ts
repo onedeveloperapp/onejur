@@ -5,7 +5,8 @@ import { kindOfCommunication } from "@onejur/courts/djen-systems";
 import type { DjenCommunication } from "@onejur/courts/types";
 import { type LawsuitSign, proposeAreas } from "@onejur/rules/areas";
 import type { TransactionSql } from "postgres";
-import { djenClient, djenStopCode, tooManyDays } from "../../../infra/djen.ts";
+import { djenClient, djenStopCode, platformDjenClient, tooManyDays } from "../../../infra/djen.ts";
+import { firmSimulated } from "../../../infra/stand-in.ts";
 import type { Handler } from "../../../infra/worker/types.ts";
 
 const tally = (keys: string[]) =>
@@ -62,11 +63,13 @@ const addDays = (day: string, n: number) => {
 
 export const xrayHandler: Handler = async ({ job, sql, log }) => {
   const id = job.key;
-  const [row] = await sql<{ t: { uf: string; number: string; since: string; until: string; firm: boolean } | null }[]>`
-    select worker.xray_target(${id}::uuid) as t`;
+  const [row] = await sql<
+    { t: { uf: string; number: string; since: string; until: string; firm: boolean; org_id: string | null } | null }[]
+  >`select worker.xray_target(${id}::uuid) as t`;
   const t = row?.t;
   if (!t) return;
-  const client = djenClient(sql);
+  // A firm's X-ray reads where the firm stands (the user, 2026-12-16); the operator's, of no firm, as the platform's.
+  const client = t.org_id ? djenClient(sql, await firmSimulated(sql, t.org_id)) : platformDjenClient(sql);
   const items: DjenCommunication[] = [];
   let failure: string | null = client ? null : "djen_off";
   let from = t.since;

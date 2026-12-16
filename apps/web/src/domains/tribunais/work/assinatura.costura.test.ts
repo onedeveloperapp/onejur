@@ -77,12 +77,16 @@ describe.skipIf(!url)("the signed package", () => {
       return row!.s;
     });
     // The lawyer authorizes at the stand-in of the PSC, which answers at once, and the token is sealed for them.
-    const psc = await pscProvider({
-      provider: "birdid",
-      base_url: "https://api.birdid.com.br/v0",
-      hash_encoding: "hex",
-      token_body: "json",
-    });
+    // The invented firm runs on its simulators (tests.firm), as api.psc_pending_save says to the app.
+    const psc = await pscProvider(
+      {
+        provider: "birdid",
+        base_url: "https://api.birdid.com.br/v0",
+        hash_encoding: "hex",
+        token_body: "json",
+      },
+      true,
+    );
     expect(psc).not.toBeNull();
     const verifier = newVerifier();
     const back = new URL(

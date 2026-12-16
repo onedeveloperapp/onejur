@@ -23,6 +23,7 @@ export {
   saveSupportChannels,
   setBlocked,
   setFirmModule,
+  setFirmStandIns,
   setOperator,
   setTestFirm,
   suspendSubscription,

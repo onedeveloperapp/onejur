@@ -2,8 +2,9 @@
 -- firm account; and the lawyers' custodies (ID-059, ID-060), each read by its own lawyer, by the sócios and by who
 -- manages, with whether this person may end it. Never a token: the seals are in custody.secrets,
 -- which this does not read. A person with no part in any of
--- it reads an empty list, and `manages` says whether they may connect or end an account. What asks for an act comes
--- first: a failure, then an end of validity, then what is starting, what works and what was ended.
+-- it reads an empty list, and `manages` says whether they may connect or end an account; `stand_ins`, whether the
+-- operator turned the firm's simulators on (the user, 2026-12-16), with which a stand-in may be connected. What asks
+-- for an act comes first: a failure, then an end of validity, then what is starting, what works and what was ended.
 create or replace function api.firm_connections_view() returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -19,6 +20,7 @@ begin
   manages := coalesce(mine in ('owner', 'admin'), false);
   return jsonb_build_object(
     'manages', manages,
+    'stand_ins', private.firm_stand_ins(firm),
     'connections', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', c.id, 'provider', c.provider, 'external_id', c.external_id, 'label', c.label, 'status', c.status,

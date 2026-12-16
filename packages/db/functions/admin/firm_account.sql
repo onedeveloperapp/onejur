@@ -1,7 +1,7 @@
 -- The account of one firm, for the operator's dossier (parity OP-008): the firm, what it may (the plan, the limits,
--- the modules, until when, the test mark), its people with their account facts (role, function, verified factors,
--- registrations at the bar, confirmation, last sign-in, block, time zone, the news), its open invitations and what it
--- pays (the subscription and the courtesy). The account, never what the firm keeps (D43); no token, hash or text of a
+-- the modules, until when, the test mark, its simulators), its people with their account facts (role, function,
+-- verified factors, registrations at the bar, confirmation, last sign-in, block, time zone, the news), its open
+-- invitations and what it pays (the subscription and the courtesy). The account, never what the firm keeps (D43); no token, hash or text of a
 -- term.
 create or replace function admin.firm_account(p_firm uuid)
 returns jsonb
@@ -20,6 +20,7 @@ begin
     'id', f.id,
     'name', f.name,
     'created_at', f.created_at,
+    'stand_ins_since', f.stand_ins_since,
     'entitlement', (
       select jsonb_build_object(
         'plan_key', e.plan_key, 'plan_name', p.name, 'source', e.source, 'limits', e.limits,

@@ -1,5 +1,6 @@
 // The simulator of the firm's WhatsApp (WHATSAPP_SIMULATOR; parity AT-006): the page plays a client's phone, served
-// only where the simulator stands, never in production. It says it is a simulator and that nothing goes out; the
+// only where the simulator is offered, never in production, and for a firm whose simulators the operator keeps on (the
+// user, 2026-12-16: the read answers nothing for another). It says it is a simulator and that nothing goes out; the
 // client writes to the firm's simulated number and reads the firm's answers, as the firm's attendance writes them.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";

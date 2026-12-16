@@ -11,6 +11,7 @@ import {
   resetFactors,
   setBlocked,
   setFirmModule,
+  setFirmStandIns,
   setTestFirm,
   suspendSubscription,
 } from "../../../../../domains/operador/index.ts";
@@ -39,6 +40,16 @@ export async function setTestAction(
   note?: string,
 ): Promise<{ code: string | null }> {
   return settled(firm, await setTestFirm({ firm, on, note: note ?? "" }));
+}
+
+/** Turns the firm's simulators on or off (the user, 2026-12-16), with the note the dialog asked for. */
+export async function setStandInsAction(
+  firm: string,
+  on: boolean,
+  _value?: string,
+  note?: string,
+): Promise<{ code: string | null }> {
+  return settled(firm, await setFirmStandIns({ firm, on, note: note ?? "" }));
 }
 
 /** Asks the firm to let the support in (parity OP-019), with the reason the dialog asked for. */

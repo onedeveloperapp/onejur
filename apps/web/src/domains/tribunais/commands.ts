@@ -456,7 +456,7 @@ export async function startCloudSignature(
   const state = newState();
   const kept = await beginSignature({ provider: parsed.data.provider, state, verifier });
   if (!kept.ok) return { ok: false, code: kept.code };
-  const psc = await pscProvider(kept.data);
+  const psc = await pscProvider(kept.data, kept.data.stand_ins);
   if (!psc) return { ok: false, code: "psc_unavailable" };
   const url = psc.provider.authorizeUrl({
     clientId: psc.clientId,
@@ -476,7 +476,7 @@ const beginSignature = action(
   async (input, { tx }) => {
     const [begun] = await tx<{ s: { connection_id: string } }[]>`
       select api.begin_custody('cloud_signature', ${`psc.${input.provider}`}, ${input.provider}) as s`;
-    const [row] = await tx<{ r: (PscRow & { cpf: string | null }) | null }[]>`
+    const [row] = await tx<{ r: (PscRow & { cpf: string | null; stand_ins: boolean }) | null }[]>`
       select api.psc_pending_save(${begun!.s.connection_id}::uuid, ${input.provider}, ${input.state},
         ${input.verifier}) as r`;
     if (!row?.r) throw new DatabaseRefusal("psc_unknown");
@@ -486,7 +486,11 @@ const beginSignature = action(
 
 const takePending = action(z.object({ state: z.string().max(200) }), async (input, { tx }) => {
   const [row] = await tx<
-    { p: (PscRow & { org_id: string; connection: string; verifier: string; cpf: string | null }) | null }[]
+    {
+      p:
+        | (PscRow & { org_id: string; connection: string; verifier: string; cpf: string | null; stand_ins: boolean })
+        | null;
+    }[]
   >`
     select api.psc_pending_take(${input.state}) as p`;
   if (!row?.p) throw new DatabaseRefusal("psc_return_unknown");
@@ -511,7 +515,7 @@ export async function finishCloudSignature(input: unknown): Promise<{ ok: true }
   const pending = await takePending({ state: parsed.data.state });
   if (!pending.ok) return { ok: false, code: pending.code };
   const p = pending.data;
-  const psc = await pscProvider(p);
+  const psc = await pscProvider(p, p.stand_ins);
   if (!psc) return { ok: false, code: "psc_unavailable" };
   try {
     const token = await psc.provider.exchangeCode({
@@ -541,13 +545,16 @@ export async function finishCloudSignature(input: unknown): Promise<{ ok: true }
   }
 }
 
-/** Who manages the firm starts connecting its Google calendar (TB-055): the state kept ten minutes, Google's address. */
+/**
+ * Who manages the firm starts connecting its Google calendar (TB-055): the state kept ten minutes, Google's address,
+ * or the stand-in's for a firm on its simulators (the user, 2026-12-16).
+ */
 export async function startGoogleCalendar(): Promise<{ ok: true; url: string } | { ok: false; code: string }> {
-  const provider = calendarProvider();
-  if (!provider) return { ok: false, code: "calendar_unavailable" };
   const state = newState();
   const kept = await saveCalendarPending({ state });
   if (!kept.ok) return { ok: false, code: kept.code };
+  const provider = calendarProvider(kept.data.standIns);
+  if (!provider) return { ok: false, code: "calendar_unavailable" };
   return {
     ok: true,
     url: provider.authorizationUrl({ state, redirectUri: `${await requestOrigin()}/api/agenda/google/retorno` }),
@@ -556,13 +563,15 @@ export async function startGoogleCalendar(): Promise<{ ok: true; url: string } |
 
 const saveCalendarPending = action(z.object({ state: z.string() }), async (input, { tx }) => {
   await tx`select api.calendar_pending_save(${input.state})`;
-  return { kept: true };
+  const [row] = await tx<{ on: boolean }[]>`select api.firm_stand_ins() as on`;
+  return { kept: true, standIns: row?.on === true };
 });
 
 const takeCalendarPending = action(z.object({ state: z.string().max(200) }), async (input, { tx }) => {
-  const [row] = await tx<{ org: string | null }[]>`select api.calendar_pending_take(${input.state}) as org`;
+  const [row] = await tx<{ org: string | null; on: boolean }[]>`
+    select api.calendar_pending_take(${input.state}) as org, api.firm_stand_ins() as on`;
   if (!row?.org) throw new DatabaseRefusal("calendar_return_unknown");
-  return { org: row.org };
+  return { org: row.org, standIns: row.on === true };
 });
 
 const beginCalendarConnection = action(z.object({}), async (_input, { tx }) => {
@@ -588,10 +597,10 @@ const calendarConnected = action(
 export async function finishGoogleCalendar(input: unknown): Promise<{ ok: true } | { ok: false; code: string }> {
   const parsed = z.object({ code: z.string().min(2).max(2000), state: z.string().min(10).max(200) }).safeParse(input);
   if (!parsed.success) return { ok: false, code: "calendar_return_unknown" };
-  const provider = calendarProvider();
-  if (!provider) return { ok: false, code: "calendar_unavailable" };
   const pending = await takeCalendarPending({ state: parsed.data.state });
   if (!pending.ok) return { ok: false, code: pending.code };
+  const provider = calendarProvider(pending.data.standIns);
+  if (!provider) return { ok: false, code: "calendar_unavailable" };
   try {
     const grant = await provider.exchangeCode({
       code: parsed.data.code,

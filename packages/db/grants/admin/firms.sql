@@ -4,6 +4,8 @@ grant execute on function admin.firm_account(uuid) to operator;
 grant execute on function admin.firm_modules(uuid) to operator;
 grant execute on function admin.set_firm_module(uuid, text, boolean, text) to operator;
 grant execute on function admin.set_test_firm(uuid, boolean, text) to operator;
+-- The firm's simulators, on or off (the user, 2026-12-16).
+grant execute on function admin.set_firm_stand_ins(uuid, boolean, text) to operator;
 grant execute on function admin.open_visit(uuid, text) to operator;
 grant execute on function admin.end_visit() to operator;
 -- The operator's acts on a person of a firm (parity OP-014, OP-015).

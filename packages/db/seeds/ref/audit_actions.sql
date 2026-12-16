@@ -82,6 +82,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('admin.test_firm_marked', array['operator'], 'Marcou um escritório como de teste.'),
   ('admin.test_court_link', array['operator'], 'Fez o link do tribunal de teste de um escritório de teste.'),
   ('admin.test_firm_unmarked', array['operator'], 'Desmarcou um escritório de teste.'),
+  ('admin.firm_stand_ins_on', array['operator'], 'Ligou os simuladores de um escritório.'),
+  ('admin.firm_stand_ins_off', array['operator'], 'Desligou os simuladores de um escritório.'),
   ('support.access_granted', array['person'], 'Deixou o suporte do OneJur entrar no escritório.'),
   ('support.access_ended', array['person'], 'Encerrou o acesso do suporte do OneJur.'),
   ('support.visit_started', array['operator'], 'Abriu uma visita de suporte à conta de uma pessoa.'),

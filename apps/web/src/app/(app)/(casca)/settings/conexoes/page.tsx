@@ -3,8 +3,9 @@
 // ID-060), each read and ended by its own lawyer, the sócios and who manages; one the firm or the system ended stays
 // in its lawyer's list with why, since the bell sends them here. The cards that connect an account come with their
 // domains (WhatsApp in F4, signatures in F3, the Google calendar of hearings in F6).
-// The client's signature (parity CA-050) has its own card: the firm's signature account, and where the stand-in stands
-// (SIGNATURES_SIMULATOR, never in production), the stand-in to connect in its place.
+// The client's signature (parity CA-050) has its own card: the firm's signature account, and where the stand-in is
+// offered (SIGNATURES_SIMULATOR, never in production) for a firm whose simulators the operator keeps on (the user,
+// 2026-12-16), the stand-in to connect in its place.
 // The court's channel (D53) has its card where a court opened its channel to OneJur: the firm's credential there.
 // The page follows the database (the mark conexoes): a token that expires or fails shows at once.
 import { PlugsConnectedIcon, PlugsIcon, ShieldCheckIcon, SignatureIcon } from "@phosphor-icons/react/ssr";
@@ -136,7 +137,8 @@ export default async function ConnectionsPage({
   );
   // The firm's signature account: the newest connected, as the cases use it.
   const signature = accounts.find((c) => c.status === "connected" && /^signature[.]/u.test(c.provider)) ?? null;
-  const simulator = standIn("SIGNATURES_SIMULATOR");
+  // The stand-in only where it is offered and for a firm whose simulators the operator keeps on (2026-12-16).
+  const simulator = view.stand_ins && standIn("SIGNATURES_SIMULATOR");
   const words = {
     back: t("settings.back"),
     confirm: t("settings.confirm"),

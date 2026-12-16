@@ -35,7 +35,8 @@ language plpgsql as $$
 declare
   firm uuid;
 begin
-  insert into core.firms (name, created_by) values (name, owner) returning id into firm;
+  -- An invented firm runs on the simulators, as the operator keeps them for one (the user, 2026-12-16).
+  insert into core.firms (name, created_by, stand_ins_since) values (name, owner, now()) returning id into firm;
   insert into core.memberships (org_id, user_id, role, firm_function) values (firm, owner, 'owner', owner_function);
   return firm;
 end

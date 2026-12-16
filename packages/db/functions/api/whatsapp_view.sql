@@ -2,11 +2,14 @@
 -- the last one), whether the reader manages the firm account, and how many conversations wait. A number of WhatsApp
 -- Web says whether it answers (ready, or offline since when); the linking by QR open, or ended in the last ten minutes,
 -- says how it stands, and its QR goes only to who manages the firm account, who reads it with the firm's phone.
+-- `stand_ins` says whether the operator turned the firm's simulators on (the user, 2026-12-16), with which the
+-- simulator may be connected as the firm's number.
 create or replace function api.whatsapp_view() returns jsonb
 language sql stable security definer set search_path = ''
 as $$
   select jsonb_build_object(
     'manages', private.firm_role() in ('owner', 'admin'),
+    'stand_ins', private.firm_stand_ins(me.org_id),
     'number', (select jsonb_build_object('id', n.id, 'provider', n.provider, 'display_phone', n.display_phone,
                                          'verified_name', n.verified_name, 'state', n.state, 'mode', n.mode,
                                          'phone_number_id', case when n.provider = 'simulator' then n.phone_number_id end,

@@ -1325,6 +1325,20 @@ const CALLS: Record<string, Call> = {
       expect(marked).toMatchObject({ ok: false, code: "not_operator" });
     },
   },
+  "operador.setFirmStandIns": {
+    kind: "action",
+    run: async (d) => {
+      const turned = (await fn(
+        d,
+        "operador.setFirmStandIns",
+      )({
+        firm: randomUUID(),
+        on: false,
+        note: "Escritório real em teste",
+      })) as { ok: boolean; code?: string };
+      expect(turned).toMatchObject({ ok: false, code: "not_operator" });
+    },
+  },
   "operador.openVisit": {
     kind: "action",
     run: async (d) => {

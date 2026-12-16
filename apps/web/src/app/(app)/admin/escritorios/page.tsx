@@ -79,6 +79,7 @@ function Row({ firm }: { firm: FirmRow }) {
           {firm.suspended ? <Chip tone="error">{t("firms.suspended")}</Chip> : null}
           {firm.past_due ? <Chip tone="error">{t("firms.past_due")}</Chip> : null}
           {firm.test ? <Chip tone="info">{t("firms.test")}</Chip> : null}
+          {firm.stand_ins ? <Chip tone="neutral">{t("firms.stand_ins")}</Chip> : null}
           {firm.idle ? <Chip tone="warning">{t("firms.idle")}</Chip> : null}
         </span>
         <span className="text-text-secondary-dark text-sm">

@@ -1,8 +1,9 @@
-// What a court's screen asks (parity TB-090, TB-099): read by the stand-in court's own planner outside production,
-// where every screen is the stand-in's, and by the AI in production (protocolo.tela), from the screen's structure and
-// the facts' names alone; the robot's own code types the values. For OneJur's browser and the lawyer's extension alike.
+// What a court's screen asks (parity TB-090, TB-099): read by the AI (protocolo.tela), from the screen's structure and
+// the facts' names alone, for a firm on the real vendors, in production and outside it alike (the user, 2026-12-16);
+// by the stand-in court's own planner for a firm on its simulators, whose every screen is the stand-in's. The robot's
+// own code types the values. For OneJur's browser and the lawyer's extension alike.
 import { runForJob } from "../../../infra/ai.ts";
-import { isProduction } from "../../../infra/stand-in.ts";
+import { firmSimulated } from "../../../infra/stand-in.ts";
 import type { Handler, JobContext } from "../../../infra/worker/types.ts";
 import { filingFactsOf, type ToSend } from "../robot/facts.ts";
 import type { DoneAction, PathStep } from "../robot/plan.ts";
@@ -17,7 +18,7 @@ export async function planOf(
   filing: string,
   input: PlanInput,
 ): Promise<ScreenPlan | null> {
-  if (!isProduction()) return standInPlan(input);
+  if (await firmSimulated(ctx.sql, orgId)) return standInPlan(input);
   const result = await runForJob(ctx, {
     orgId,
     task: "protocolo.tela",

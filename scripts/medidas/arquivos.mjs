@@ -42,7 +42,7 @@ async function invented(label) {
   made.users.push(user.id);
   await admin`insert into core.profiles (id, display_name) values (${user.id}, 'Pessoa Inventada')`;
   const [{ id: firm }] =
-    await admin`insert into core.firms (name, created_by) values (${`Escritório Arquivos ${label}`}, ${user.id}) returning id`;
+    await admin`insert into core.firms (name, created_by, stand_ins_since) values (${`Escritório Arquivos ${label}`}, ${user.id}, now()) returning id`;
   made.firms.push(firm);
   await admin`insert into core.memberships (org_id, user_id, role, firm_function) values (${firm}, ${user.id}, 'owner', 'socio')`;
   const session = await call("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } });

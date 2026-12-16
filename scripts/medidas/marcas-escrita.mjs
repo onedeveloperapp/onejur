@@ -35,7 +35,7 @@ await admin.unsafe(`
 `);
 const firms = (
   await admin`
-  insert into core.firms (name) select 'Escritório da Medida ' || g from generate_series(1, 16) g returning id`
+  insert into core.firms (name, stand_ins_since) select 'Escritório da Medida ' || g, now() from generate_series(1, 16) g returning id`
 ).map((r) => r.id);
 await admin`select worker.fold_marks(1000)`;
 

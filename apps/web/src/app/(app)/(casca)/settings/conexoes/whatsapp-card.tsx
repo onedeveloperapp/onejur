@@ -1,7 +1,8 @@
 // The firm's WhatsApp on Conexões (parity AT-001, AT-006, AT-007, AT-009): the one number of the firm, how it is
 // connected and since when, for who manages the firm account to disconnect it; with none, the way to connect it. Where
-// the simulator stands (WHATSAPP_SIMULATOR, never in production), it may be connected in its place, with the page that
-// plays a client. Its own read: when it fails, only this card says so.
+// the simulator is offered (WHATSAPP_SIMULATOR, never in production) and the operator keeps the firm's simulators on
+// (the user, 2026-12-16), it may be connected in its place, with the page that plays a client. Its own read: when it
+// fails, only this card says so.
 // WhatsApp Web, the way of the pilot (the user, 2026-12-15): who manages the firm account reads the risk, accepts it and
 // reads a QR with the firm's phone, which the worker writes as the platform's OpenWA gives it; a number of WhatsApp Web
 // that stopped answering says since when, with the QR to read again.
@@ -63,7 +64,8 @@ export async function WhatsappCard({
   if (!read || !read.viewer.ok || !read.view) return <CardFailed title={t("wa.title")} what={t("wa.title")} />;
   const { manages, number, web_risk: risk, link } = read.view;
   const active = number?.state === "active" ? number : null;
-  const simulator = standIn("WHATSAPP_SIMULATOR");
+  // The simulator only where it is offered and for a firm whose simulators the operator keeps on (2026-12-16).
+  const simulator = read.view.stand_ins && standIn("WHATSAPP_SIMULATOR");
   const acts = {
     ...words,
     errors: atendimentoRefusals(["number_in_use", "simulator_off", "number_not_found", "risk_not_accepted"]),

@@ -110,6 +110,7 @@ As decisões valem como o dono as tomou, e a reconstrução as leva com o nome t
 | 2026-12-15 | [O módulo Direito do Passageiro depois de ir ao ar](decisoes/2026-12-15-modulo-de-passageiros-depois-do-ar.md) |
 | 2026-12-15 | [O primeiro escritório em cortesia até ir ao ar](decisoes/2026-12-15-cortesia-no-piloto.md) |
 | 2026-12-15 | [Os dados reais do piloto no projeto gratuito, com o risco aceito](decisoes/2026-12-15-dados-reais-no-projeto-gratuito.md) |
+| 2026-12-16 | [Fora da produção, os simuladores só no escritório em que o operador os liga](decisoes/2026-12-16-simuladores-pelo-operador.md) |
 
 **Regras de produto que valem em tudo**
 

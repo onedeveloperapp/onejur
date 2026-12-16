@@ -120,7 +120,7 @@ test("jornada 1: do cadastro por convite ao passo a passo do escritório", async
     firm_function: "socio",
   });
   const firm = member!.org_id;
-  inventados.adopt(firm);
+  await inventados.adopt(firm);
 
   // The setup opens past the factor, at Você.
   await s.goto("/configurar");

@@ -66,6 +66,8 @@ export interface BoardCardRow {
 export interface BoardRead {
   testsCounted: boolean;
   hasReal: boolean;
+  /** The firm runs on its simulators (the user, 2026-12-16): its courts are the test court's. */
+  standIns: boolean;
   testCases: number;
   limits: unknown;
   ages: BoardAge[];
@@ -120,6 +122,7 @@ export async function readControl(
     ? {
         testsCounted: rawBoard.tests_counted === true,
         hasReal: rawBoard.has_real === true,
+        standIns: rawBoard.stand_ins === true,
         testCases: Number(rawBoard.test_cases ?? 0),
         limits: rawBoard.limits ?? null,
         ages: Array.isArray(rawBoard.ages) ? (rawBoard.ages as BoardAge[]) : [],

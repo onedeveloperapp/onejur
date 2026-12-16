@@ -8,6 +8,7 @@ import { SCRIPT_TASK, scriptOf } from "@onejur/rules/area-script";
 import { PERSONALITY_TASK, personalityOutputOf } from "@onejur/rules/personality";
 import { runForJob } from "../../../infra/ai.ts";
 import { officeConverter } from "../../../infra/office.ts";
+import { firmSimulated } from "../../../infra/stand-in.ts";
 import { readSiteText } from "../../../infra/site-text.ts";
 import { objectReader, storeFailure } from "../../../infra/storage.ts";
 import { workerVault } from "../../../infra/vault.ts";
@@ -103,7 +104,7 @@ export const handlers: Record<string, Handler> = {
     } else if (target.mime === DOCX_MIME) {
       const pages = letterheadPagesDocx(read.bytes);
       if (!pages) return fail("not_docx");
-      const suite = officeConverter();
+      const suite = officeConverter(await firmSimulated(sql, org));
       if (!suite) {
         if (last) return fail("unavailable");
         throw new Error("office_missing");

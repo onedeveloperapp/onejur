@@ -1,7 +1,8 @@
 // The provider of a firm's signature account, for the worker (docs/PLANO.md 4.6; parity CA-049, CA-050): ZapSign or
 // D4Sign with the token the vault opens for one declared use, or the stand-in that plays a signature platform in
 // development (SIGNATURES_SIMULATOR), kept in the database so the client signs on its page and the worker reads it
-// back as it reads ZapSign. Production never takes the stand-in.
+// back as it reads ZapSign, for a firm whose simulators the operator keeps on (the user, 2026-12-16). Production never
+// takes the stand-in.
 import { createHash } from "node:crypto";
 import { D4SignProvider, d4signWebhookUrl } from "@onejur/signatures/providers/d4sign";
 import { ZapSignProvider } from "@onejur/signatures/providers/zapsign";
@@ -15,7 +16,7 @@ import {
   type SignedDocument,
 } from "@onejur/signatures/types";
 import type { Sql } from "postgres";
-import { isProduction } from "./stand-in.ts";
+import { firmSimulated, isProduction } from "./stand-in.ts";
 import { workerVault } from "./vault.ts";
 
 /** Whose account an envelope goes through. */
@@ -36,13 +37,15 @@ export type ProviderAccess =
 
 /**
  * The provider of an envelope's account, for one use (`signature.open`, `signature.sync`, `signature.cancel`): the
- * stand-in outside production; ZapSign or D4Sign with the token the vault opens, the read recorded with its purpose.
- * A refusal is a short code: the account is gone, cut, or its token does not open; the stand-in in production.
+ * stand-in for a firm on its simulators outside production; ZapSign or D4Sign with the token the vault opens, the read
+ * recorded with its purpose. A refusal is a short code: the account is gone, cut, or its token does not open; the
+ * stand-in in production, or for a firm whose simulators the operator turned off.
  */
 export async function providerFor(sql: Sql, target: SignatureAccount, purpose: string): Promise<ProviderAccess> {
   const none = async () => {};
   if (target.method === "simulador") {
     if (isProduction()) return { kind: "refused", code: "simulator_in_production" };
+    if (!(await firmSimulated(sql, target.org_id))) return { kind: "refused", code: "simulator_off" };
     const origin = appOrigin();
     if (!origin) return { kind: "refused", code: "origin_missing" };
     return { kind: "ready", provider: new SimulatedSignatures(sql, target.org_id, origin), report: none };

@@ -15,6 +15,8 @@ services:
     env_file: worker.env
     environment:
       COMMIT: ${COMMIT:?run receber.sh first}
+      # Production: no simulator is honoured here, whatever a firm's switch says (apps/web/src/infra/stand-in.ts).
+      DEPLOY_ENV: prod
       WORKER_POOL: "4"
       OFFICE_URL: http://office:3000
     volumes:
@@ -34,14 +36,15 @@ services:
 
   # OneJur's browser (docs/PLANO.md 4.5 and E7): the lane browser alone, in the image of the app's Playwright, with the
   # court's private keys in navegador.env, which only this service reads. One Chromium with no window per job, closed at
-  # its end; outside production every request goes to the stand-in court (robot/stand-in-court.ts). The same release as
-  # the worker; it needs no public route and opens no port.
+  # its end. DEPLOY_ENV says this is production, where every firm reaches the court's own system and the stand-in court
+  # (robot/stand-in-court.ts) never answers. The same release as the worker; it needs no public route and opens no port.
   navegador:
     image: mcr.microsoft.com/playwright:v1.65.2-noble
     command: ["node", "--enable-source-maps", "/app/releases/${COMMIT:?run receber.sh first}/navegador.mjs"]
     env_file: navegador.env
     environment:
       COMMIT: ${COMMIT:?run receber.sh first}
+      DEPLOY_ENV: prod
       WORKER_POOL: "2"
       HOME: /tmp
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright

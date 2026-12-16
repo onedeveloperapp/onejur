@@ -26,8 +26,8 @@ begin
     perform private.record_work('lawsuits.djen_read', p_org, null, 'bar_registration', p_registration::text);
     return 'done';
   end if;
-  -- A turn that ran out of time goes on at once; where the reading is off (outside production, with no stand-in),
-  -- nothing is read and nothing is said to the firm.
+  -- A turn that ran out of time goes on at once; where the reading is off (a firm on the simulators where the
+  -- environment offers no stand-in of the DJEN), nothing is read and nothing is said to the firm.
   if v_code = 'paused' then
     update lawsuits.djen_reads set last_at = now(), last_code = 'paused', next_at = now()
     where registration_id = p_registration and org_id = p_org;

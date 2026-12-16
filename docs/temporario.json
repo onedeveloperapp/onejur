@@ -92,7 +92,7 @@
     },
     {
       "id": "ia-no-duble",
-      "what": "Sem ANTHROPIC_API_KEY de desenvolvimento (U7), as tarefas de IA rodam no dublê (AI_FAKE_PROVIDER=1, nunca na produção), que responde pelo esquema de cada versão e fica registrado com o modelo fake, sem preço. As instruções em vigor são as do ONE antigo, lidas das sementes; nenhuma versão unida é publicada sem a avaliação.",
+      "what": "Sem ANTHROPIC_API_KEY de desenvolvimento (U7), as tarefas de IA de um escritório com os simuladores ligados pelo operador rodam no dublê (AI_FAKE_PROVIDER=1, nunca na produção), que responde pelo esquema de cada versão e fica registrado com o modelo fake, sem preço; as de um escritório real falham registradas como provider_not_configured (2026-12-16). As instruções em vigor são as do ONE antigo, lidas das sementes; nenhuma versão unida é publicada sem a avaliação.",
       "owner": "usuario",
       "ends_when": "A chave de desenvolvimento da Anthropic (U7) está no .env.local e no worker.env de desenvolvimento, e o job avaliar roda os conjuntos de avaliação; antes do primeiro escritório, F9 os roda com a chave de produção.",
       "review_on": "2026-12-23",
@@ -171,7 +171,7 @@
     },
     {
       "id": "livros-lembrete-so-pelo-simulador",
-      "what": "O lembrete de cobrança só chega a um telefone real pela API oficial, com o modelo aprovado no app do OneJur na Meta; até lá vai pelo simulador, e fora das 24 horas um número da Meta pula o passo sem modelo.",
+      "what": "O lembrete de cobrança só chega a um telefone real pela API oficial, com o modelo aprovado no app do OneJur na Meta; até lá vai pelo simulador num escritório com os simuladores ligados pelo operador, e fora das 24 horas um número da Meta pula o passo sem modelo.",
       "owner": "dono",
       "ends_when": "O app do OneJur na Meta existe e o modelo do lembrete foi aprovado (FI-A07), depois de a D18 dizer quais contas são lembradas por padrão.",
       "review_on": "2027-02-01",
@@ -204,7 +204,7 @@
     },
     {
       "id": "piloto-no-projeto-gratuito",
-      "what": "O piloto do escritório de Goiânia roda com dados reais no projeto gratuito de desenvolvimento do Supabase, ao lado dos testes e dos dublês, sem a cópia gerenciada do Pro.",
+      "what": "O piloto do escritório de Goiânia roda com dados reais no projeto gratuito de desenvolvimento do Supabase, ao lado dos testes e dos dublês, sem a cópia gerenciada do Pro; o escritório do Rio de Janeiro testa ali direto no TJRJ, com os simuladores desligados pelo operador (o usuário, 2026-12-16).",
       "owner": "dono",
       "decision": "D54",
       "ends_when": "A produção existe (F9) e o escritório passa a ela com os seus dados (o dono, 2026-12-15).",

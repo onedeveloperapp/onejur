@@ -54,7 +54,8 @@ describe.skipIf(!url)("the firm's Google calendar", () => {
   it("writes the hearing as an event naming nobody, and takes it out once cancelled", async () => {
     const { calendarProvider } = await import("../../../infra/calendar.ts");
     const { serverVault } = await import("../../../infra/vault.ts");
-    const google = calendarProvider() as FakeCalendarProvider;
+    // The invented firm runs on its simulators (tests.firm), as the app reads it at the connection.
+    const google = calendarProvider(true) as FakeCalendarProvider;
     const grant = await google.exchangeCode({ code: "consentiu", redirectUri: "http://localhost/x" });
     const calendar = await google.createCalendar(
       { refreshToken: grant.refreshToken },

@@ -1,6 +1,7 @@
 -- The first of the two trips of a run (docs/PLANO.md 4.7; parity IA-001, IA-008): answers, in one statement, what the
 -- run may do. `started` with the run's id and the version's (the worker keeps versions in memory); `replayed` with the
--- answer of a run of the same firm, task, version and input that succeeded, so a new reservation never pays twice:
+-- answer of a run of the same firm, task, version and input that succeeded, so a new reservation never pays twice
+-- (the stand-in's answer only while the operator keeps the firm's simulators on, the user, 2026-12-16):
 -- a run of its own at no cost (replay_of), weighed like any answer against how the firm takes the task's decision
 -- (approval names the row that waits for a person, shadow says the task only watches);
 -- `refused` with a code (an unknown task, a lane the task does not allow, a person of another firm, no version in
@@ -67,6 +68,7 @@ begin
   from ai.runs r
   where r.org_id = p_org and r.task = p_task and r.version_id = v.id and r.input_hash = p_input_hash
     and r.status = 'succeeded' and r.output is not null
+    and (r.model is distinct from 'fake' or private.firm_stand_ins(p_org))
   order by r.finished_at desc
   limit 1;
   if v_done.id is not null then

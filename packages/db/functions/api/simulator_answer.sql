@@ -1,7 +1,8 @@
 -- A signer answers on the stand-in's page (SIGNATURES_SIMULATOR, parity CA-072): signs at their position (the envelope
 -- is signed once every signer has) or refuses (it ends refused); then the stand-in calls back as a vendor's webhook
 -- would, enqueuing docs.signature_sync for the envelope that carries it, which reads it again as it reads ZapSign.
--- Raises simulated_not_found, simulated_ended or position_invalid. Answers the stand-in's status.
+-- Raises simulated_not_found, simulated_ended, position_invalid, or simulator_off for a firm whose simulators the
+-- operator turned off (the user, 2026-12-16). Answers the stand-in's status.
 create or replace function api.simulator_answer(p_id text, p_position int, p_answer text) returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -17,6 +18,9 @@ begin
   select * into s from docs.simulated_envelopes x where x.id = p_id for update;
   if not found then
     raise exception 'simulated_not_found' using errcode = 'P0002';
+  end if;
+  if not private.firm_stand_ins(s.org_id) then
+    raise exception 'simulator_off' using errcode = '42501';
   end if;
   if s.status <> 'pending' then
     raise exception 'simulated_ended' using errcode = '22023';

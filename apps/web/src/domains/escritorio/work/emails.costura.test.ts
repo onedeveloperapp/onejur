@@ -32,7 +32,7 @@ describe.skipIf(!url)("the e-mails of the subscription", () => {
         values (${id}, ${`${who}.${tag}@exemplo.test`}, 'authenticated', 'authenticated', now(), now(), now())`;
     }
     const [row] = await admin<{ id: string }[]>`
-      insert into core.firms (name, created_by) values ('Escritório Exemplo', ${owner}) returning id`;
+      insert into core.firms (name, created_by, stand_ins_since) values ('Escritório Exemplo', ${owner}, now()) returning id`;
     firm = row!.id;
     await admin`insert into core.memberships (org_id, user_id, role, firm_function) values
       (${firm}, ${owner}, 'owner', 'socio'), (${firm}, ${member}, 'member', 'advogado')`;

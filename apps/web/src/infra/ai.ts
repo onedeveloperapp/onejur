@@ -1,9 +1,10 @@
 // The AI layer's executor in the app (docs/PLANO.md 4.7; parity IA-001 to IA-003): @onejur/ai's run, with its store
 // over the database's definer functions (worker.ai_reserve, worker.ai_version, worker.ai_finish; grants/ai/executor.sql)
 // and its providers: Anthropic with ANTHROPIC_API_KEY, Gemini with GEMINI_API_KEY (what a model hears, D26), or, where
-// AI_FAKE_PROVIDER=1 outside production, the stand-in that answers every task from its version's schema, recorded
-// under the model "fake". A version whose provider this environment does not have fails recorded as
-// provider_not_configured: another provider is never put in its place.
+// AI_FAKE_PROVIDER=1 outside production and only for a firm whose simulators the operator keeps on (the user,
+// 2026-12-16), the stand-in that answers every task from its version's schema, recorded under the model "fake". A
+// version whose provider this environment does not have fails recorded as provider_not_configured: another provider is
+// never put in its place, and a real firm's work is never answered by the stand-in.
 // This module alone reads the key and never hands it out; the run is never given a database client (rule 5).
 import {
   type AiProviderName,
@@ -22,7 +23,7 @@ import { FakeChatProvider } from "@onejur/ai/fake";
 import { AnthropicProvider } from "@onejur/ai/providers/anthropic";
 import { GeminiProvider } from "@onejur/ai/providers/gemini";
 import type { Sql } from "postgres";
-import { isProduction, standIn } from "./stand-in.ts";
+import { firmSimulated, isProduction, standIn } from "./stand-in.ts";
 import { DeferError, type JobContext } from "./worker/types.ts";
 
 type Json = Parameters<Sql["json"]>[0];
@@ -128,7 +129,7 @@ const shared = globalThis as typeof globalThis & { __onejurFakeAi?: FakeChatProv
 let anthropic: AnthropicProvider | null = null;
 let gemini: GeminiProvider | null = null;
 
-/** The stand-in, one per process, or null where it is not allowed. */
+/** The stand-in, one per process, or null where it is not offered. */
 export function fakeAi(): FakeChatProvider | null {
   if (!standIn("AI_FAKE_PROVIDER")) return null;
   shared.__onejurFakeAi ??= new FakeChatProvider();
@@ -141,11 +142,8 @@ export function setAiProviders(providers: ((name: AiProviderName) => ChatProvide
   override = providers;
 }
 
-/** The provider a version names, as this environment has it: the stand-in first where it stands, then the key's. */
-export function aiProvider(name: AiProviderName): ChatProvider | null {
-  if (override) return override(name);
-  const fake = fakeAi();
-  if (fake) return fake;
+/** The provider a version names by the key this environment holds, or null with none. */
+function keyProvider(name: AiProviderName): ChatProvider | null {
   if (name === "anthropic") {
     const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
     if (!apiKey) return null;
@@ -156,6 +154,26 @@ export function aiProvider(name: AiProviderName): ChatProvider | null {
   if (!apiKey) return null;
   gemini ??= new GeminiProvider({ apiKey });
   return gemini;
+}
+
+/**
+ * The provider a version names for the platform's own check of a provider marked down (ai.provider_check): the key's,
+ * never the stand-in, which is never down.
+ */
+export function aiProvider(name: AiProviderName): ChatProvider | null {
+  if (override) return override(name);
+  return keyProvider(name);
+}
+
+/**
+ * The providers of a firm's runs: the stand-in where it is offered, for a firm on its simulators (`simulated`, its
+ * switch as firmSimulated reads it); the key's for every other firm.
+ */
+export function firmAiProviders(simulated: boolean): (name: AiProviderName) => ChatProvider | null {
+  return (name) => {
+    if (override) return override(name);
+    return (simulated ? fakeAi() : null) ?? keyProvider(name);
+  };
 }
 
 /**
@@ -187,8 +205,9 @@ export async function runForJob(
   const orgId = request.orgId ?? ctx.job.org_id;
   if (!orgId) return { kind: "refused", code: "firm_missing" };
   const lane = ctx.job.lane as RunRequest["lane"];
+  const simulated = await firmSimulated(ctx.sql, orgId);
   const result = await runTask(
-    { store: new SqlRunStore(ctx.sql), provider: aiProvider },
+    { store: new SqlRunStore(ctx.sql), provider: firmAiProviders(simulated) },
     { ...request, orgId, lane, jobId: ctx.job.id, signal: ctx.signal },
   );
   if (result.kind === "wait") throw new DeferError(result.code, new Date(result.until));

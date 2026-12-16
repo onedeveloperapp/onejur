@@ -12,6 +12,7 @@ import {
 import { eventIdOf } from "@onejur/calendar/event-id";
 import type { TransactionSql } from "postgres";
 import { calendarProvider } from "../../../infra/calendar.ts";
+import { firmSimulated } from "../../../infra/stand-in.ts";
 import { workerVault } from "../../../infra/vault.ts";
 import { DeferError, type Handler } from "../../../infra/worker/types.ts";
 
@@ -66,7 +67,7 @@ export const calendarHandler: Handler = async ({ job, sql, log }) => {
     const [saved] = await tx<{ s: string }[]>`select worker.calendar_synced(${id}::uuid, ${outcome}, ${failure}) as s`;
     log("calendar_synced", { hearing: id, outcome: saved?.s, failure });
   };
-  const provider = calendarProvider();
+  const provider = calendarProvider(await firmSimulated(sql, t.org_id));
   if (!provider) return done("failed", "calendar_unavailable");
   const vault = workerVault(sql);
   if (!vault) return done("failed", "vault_unavailable");

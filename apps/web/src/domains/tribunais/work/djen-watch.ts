@@ -1,16 +1,18 @@
 // The DJEN watched and read by a lawsuit's number (parity TB-015, TB-030, TB-086): one look an hour at a state court's
 // day, kept with what it saw; a lawsuit's history, on the lawyer's request; and a filing whose answer was lost, whose
 // number is the one act of the DJEN that names its court, its claimants, its opponent and its day
-// (@onejur/rules/protocolo, numero-no-djen-v1). The public API in production, the stand-in outside it.
+// (@onejur/rules/protocolo, numero-no-djen-v1). The public API for a firm on the real vendors, the stand-in for one on
+// its simulators (the user, 2026-12-16); the platform's look, the API in production and the stand-in outside it.
 import { lostFilingNumber, type DjenSeen } from "@onejur/rules/protocolo";
 import type { TransactionSql } from "postgres";
-import { djenClient, djenStopCode } from "../../../infra/djen.ts";
+import { djenClient, djenStopCode, platformDjenClient } from "../../../infra/djen.ts";
+import { firmSimulated } from "../../../infra/stand-in.ts";
 import type { Handler } from "../../../infra/worker/types.ts";
 
 export const probeHandler: Handler = async ({ sql, log }) => {
   const [row] = await sql<{ t: { court: string; day: string } | null }[]>`select worker.djen_probe_target() as t`;
   const t = row?.t;
-  const client = djenClient(sql);
+  const client = platformDjenClient(sql);
   if (!t || !client) return;
   const started = Date.now();
   let seen: Awaited<ReturnType<typeof client.probe>> | null = null;
@@ -35,7 +37,7 @@ export const historyHandler: Handler = async ({ job, sql, log }) => {
     select worker.djen_history_target(${id}::uuid) as t`;
   const t = row?.t;
   if (!t) return;
-  const client = djenClient(sql);
+  const client = djenClient(sql, await firmSimulated(sql, t.org_id));
   let items: unknown[] = [];
   let failure: string | null = client ? null : "djen_off";
   if (client) {
@@ -66,8 +68,9 @@ export const lookupHandler: Handler = async ({ job, sql, log }) => {
   const id = job.key;
   const [row] = await sql<{ t: LostTarget | null }[]>`select worker.lookup_djen_target(${id}::uuid) as t`;
   const t = row?.t;
-  const client = djenClient(sql);
-  if (!t || !client) return;
+  if (!t) return;
+  const client = djenClient(sql, await firmSimulated(sql, t.org_id));
+  if (!client) return;
   const seen: DjenSeen[] = [];
   for (const registration of t.registrations) {
     try {

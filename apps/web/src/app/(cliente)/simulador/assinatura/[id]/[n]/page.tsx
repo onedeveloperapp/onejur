@@ -1,5 +1,6 @@
 // The signature platform's stand-in (SIGNATURES_SIMULATOR; parity CA-072): the page a vendor would show the signer,
-// served only where the stand-in stands, never in production. It says it is a stand-in and that nothing signed here
+// served only where the stand-in is offered, never in production, and for a firm whose simulators the operator keeps on
+// (the user, 2026-12-16: the read answers nothing for another). It says it is a stand-in and that nothing signed here
 // is worth anything; the signer signs or refuses, and the stand-in calls back as a vendor's webhook would.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";

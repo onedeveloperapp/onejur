@@ -119,7 +119,7 @@ async function person(n) {
 /** A firm of the load with its partner, its setup answered and its areas. */
 async function firm(owner, name) {
   const [f] =
-    await sql`insert into core.firms (name, created_by, setup_answered_at) values (${name}, ${owner}, now()) returning id`;
+    await sql`insert into core.firms (name, created_by, setup_answered_at, stand_ins_since) values (${name}, ${owner}, now(), now()) returning id`;
   await sql`
     insert into core.memberships (org_id, user_id, role, firm_function, setup_answered_at)
     values (${f.id}, ${owner}, 'owner', 'socio', now())`;

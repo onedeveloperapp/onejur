@@ -36,7 +36,7 @@ import {
 import { ControlBoard, type ControlCard, type ControlColumnFoot } from "../../../../domains/gestao/client.ts";
 import { LiveTopics } from "../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../infra/session.ts";
-import { isProduction } from "../../../../infra/stand-in.ts";
+import { onStandIns } from "../../../../infra/stand-in.ts";
 import { boardWords } from "../../../../ui/board-words.ts";
 import { ButtonLink } from "../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
@@ -404,7 +404,7 @@ export default async function ControlPage({ searchParams }: { searchParams: Prom
           title={t("ctl.n.never")}
           value={counts?.nunca_lido ?? 0}
           href={casesHref(null, area, cuts.nunca_lido)}
-          line={isProduction() ? t("ctl.n.never_line") : t("ctl.court_env")}
+          line={onStandIns(board.standIns) ? t("ctl.court_env") : t("ctl.n.never_line")}
         />
       </section>
       {goals ? <GoalsCard goals={goals.goals} today={goals.today} mayManage={goals.mayManage} /> : null}
@@ -440,7 +440,7 @@ export default async function ControlPage({ searchParams }: { searchParams: Prom
           <CardTitle
             icon={<GavelIcon size={22} aria-hidden />}
             hint={t("ctl.court_hint")}
-            aside={isProduction() ? undefined : t("ctl.court_env_short")}
+            aside={onStandIns(board.standIns) ? t("ctl.court_env_short") : undefined}
           >
             {t("ctl.court_title")}
           </CardTitle>

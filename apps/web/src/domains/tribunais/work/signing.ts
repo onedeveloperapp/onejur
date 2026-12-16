@@ -8,6 +8,7 @@ import { PscError } from "@onejur/psc/types";
 import type { TransactionSql } from "postgres";
 import { workerCustody } from "../../../infra/custody.ts";
 import { pscProvider, type PscRow } from "../../../infra/psc.ts";
+import { firmSimulated } from "../../../infra/stand-in.ts";
 import { objectReader, storeFailure } from "../../../infra/storage.ts";
 import type { Handler } from "../../../infra/worker/types.ts";
 
@@ -35,7 +36,7 @@ export const signHandler: Handler = async ({ job, sql, signal, log }) => {
         select worker.package_signed(${id}::uuid, ${tx.json(items as never)}::jsonb, ${t.signer}::uuid, ${failure}) as s`;
       log("package_signed", { package: id, outcome: saved?.s, files: items.length, failure });
     };
-  const psc = await pscProvider(t);
+  const psc = await pscProvider(t, await firmSimulated(sql, t.org_id));
   if (!psc) return done([], [], "psc_unavailable");
   const place = { orgId: t.org_id, connectionId: t.connection };
   const custody = workerCustody(sql);

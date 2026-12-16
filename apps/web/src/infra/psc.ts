@@ -1,13 +1,14 @@
-// The PSC of a lawyer's cloud signature (docs/PLANO.md F6; parity TB-074, TB-076): the client of the ITI's norm in
-// production, configured by the platform's row of the PSC and its credentials (PSC_<SLUG>_CLIENT_ID and
-// PSC_<SLUG>_CLIENT_SECRET); outside production, the stand-in (PSC_FAKE=1), which plays the PSC on both sides: the app
-// that authorizes and the worker that signs share it through a secret both hold, so a token the app took is signed by
-// the worker. Production never takes the stand-in.
+// The PSC of a lawyer's cloud signature (docs/PLANO.md F6; parity TB-074, TB-076): the client of the ITI's norm,
+// configured by the platform's row of the PSC and its credentials (PSC_<SLUG>_CLIENT_ID and PSC_<SLUG>_CLIENT_SECRET),
+// for a firm on the real vendors, in production and outside it (the user, 2026-12-16). For a firm on its simulators,
+// the stand-in (PSC_FAKE=1), which plays the PSC on both sides: the app that authorizes and the worker that signs share
+// it through a secret both hold, so a token the app took is signed by the worker; none where it is not offered.
+// Production never takes the stand-in.
 import { createHash } from "node:crypto";
 import { FakePsc } from "@onejur/psc/fake";
 import { ItiPscProvider } from "@onejur/psc/providers/iti";
 import type { PscProvider } from "@onejur/psc/types";
-import { isProduction, standIn } from "./stand-in.ts";
+import { firmStandIn, onStandIns } from "./stand-in.ts";
 
 export interface PscRow {
   provider: string;
@@ -27,11 +28,15 @@ function fakeSecret(): string {
     .digest("hex");
 }
 
-/** The PSC a row names, with the credentials OneJur has there; null where none can be used here. */
+/**
+ * The PSC a row names, with the credentials OneJur has there, for a firm whose switch is `simulated`; null where none
+ * can be used here.
+ */
 export async function pscProvider(
   row: PscRow,
+  simulated: boolean,
 ): Promise<{ provider: PscProvider; clientId: string; clientSecret: string } | null> {
-  if (!isProduction() && standIn("PSC_FAKE")) {
+  if (firmStandIn("PSC_FAKE", simulated)) {
     shared.__onejurFakePsc ??= FakePsc.create({
       name: row.provider,
       consentAtOnce: true,
@@ -40,7 +45,7 @@ export async function pscProvider(
     });
     return { provider: await shared.__onejurFakePsc, clientId: "onejur", clientSecret: "simulador" };
   }
-  if (!isProduction()) return null;
+  if (onStandIns(simulated)) return null;
   const key = row.provider.toUpperCase();
   const clientId = process.env[`PSC_${key}_CLIENT_ID`]?.trim();
   const clientSecret = process.env[`PSC_${key}_CLIENT_SECRET`]?.trim();

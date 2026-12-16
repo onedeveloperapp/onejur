@@ -5,6 +5,7 @@
 import type { DjenClient, DjenCommunication } from "@onejur/courts/types";
 import type { TransactionSql } from "postgres";
 import { djenClient, djenStopCode, tooManyDays } from "../../../infra/djen.ts";
+import { firmSimulated } from "../../../infra/stand-in.ts";
 import type { Handler, JobContext } from "../../../infra/worker/types.ts";
 
 interface CaptureTarget {
@@ -79,7 +80,7 @@ export async function readRegistration(
 export const captureHandler: Handler = async (ctx) => {
   const [registration, org] = ctx.job.key.split(":");
   if (!registration || !org) return;
-  const client = djenClient(ctx.sql);
+  const client = djenClient(ctx.sql, await firmSimulated(ctx.sql, org));
   const outcome = client ? await readRegistration(ctx, client, registration, org) : "djen_off";
   return async (tx: TransactionSql) => {
     if (outcome === "gone") return;

@@ -1,5 +1,6 @@
 -- The return from the PSC (parity TB-074): the authorization in course that the state names, only for the same person
--- and within its ten minutes, taken once; with the CPF they declared. Null otherwise.
+-- and within its ten minutes, taken once; with the CPF they declared and whether the firm runs on its simulators (the
+-- user, 2026-12-16). Null otherwise.
 create or replace function api.psc_pending_take(p_state text) returns jsonb
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -16,6 +17,7 @@ begin
     'verifier', p.verifier, 'cpf', (select l.cpf from core.lawyer_cpfs l where l.user_id = p.user_id),
     'base_url', (select r.base_url from ref.psc_providers r where r.slug = p.provider),
     'hash_encoding', (select r.hash_encoding from ref.psc_providers r where r.slug = p.provider),
-    'token_body', (select r.token_body from ref.psc_providers r where r.slug = p.provider));
+    'token_body', (select r.token_body from ref.psc_providers r where r.slug = p.provider),
+    'stand_ins', private.firm_stand_ins(p.org_id));
 end
 $$;

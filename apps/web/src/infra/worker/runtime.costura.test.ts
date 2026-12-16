@@ -251,7 +251,7 @@ describe.skipIf(!url)("the worker against the database", () => {
     });
     const [firm] = await admin<
       { id: string }[]
-    >`insert into core.firms (name) values ('Escritório de Costura') returning id`;
+    >`insert into core.firms (name, stand_ins_since) values ('Escritório de Costura', now()) returning id`;
     const folded = await waitFor(
       async () =>
         (await admin`select 1 from ops.firm_marks where org_id = ${firm!.id} and topic = 'configuracao' and rev = 1`)

@@ -335,6 +335,8 @@ export interface FirmConnection {
 export interface FirmConnections {
   /** Whoever reads manages the firm account: they see the vendor accounts and may end one. */
   manages: boolean;
+  /** The operator keeps the firm's simulators on (the user, 2026-12-16): a stand-in may be connected. */
+  stand_ins: boolean;
   connections: FirmConnection[];
 }
 

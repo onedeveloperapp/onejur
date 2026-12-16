@@ -1,7 +1,8 @@
 // The one way to the firm's WhatsApp vendor (docs/PLANO.md F4; parity AT-001, AT-006, AT-013): the worker's sender for
 // a number (the official Cloud API with the firm's token opened from the vault for the declared purpose, WhatsApp Web
-// through the platform's OpenWA, or the simulator, which never reaches the network and never stands in production), and
-// the secret a delivery is signed with (Meta's app secret; the simulator's own, only while the simulator stands).
+// through the platform's OpenWA, or the simulator, which never reaches the network, never stands in production and
+// serves only a firm whose simulators the operator keeps on, the user, 2026-12-16), and the secret a delivery is signed
+// with (Meta's app secret; the simulator's own, only while the simulator stands).
 // Nothing else builds a provider.
 //
 // OpenWA (the user, 2026-12-15: the way of the pilot) lives on the VPS's own network and only the worker speaks to it,
@@ -13,7 +14,7 @@ import { OpenWaProvider, openWaSessions } from "@onejur/whatsapp/providers/openw
 import { SimulatorProvider } from "@onejur/whatsapp/simulator";
 import type { WhatsAppProvider } from "@onejur/whatsapp/types";
 import type { Sql } from "postgres";
-import { isProduction, standIn } from "./stand-in.ts";
+import { firmSimulated, isProduction, standIn } from "./stand-in.ts";
 import { workerVault } from "./vault.ts";
 
 export interface WhatsAppTarget {
@@ -34,6 +35,7 @@ export async function whatsappSender(sql: Sql, target: WhatsAppTarget, purpose: 
   const none = async () => {};
   if (target.provider === "simulator") {
     if (isProduction()) return { kind: "refused", code: "simulator_in_production" };
+    if (!(await firmSimulated(sql, target.org_id))) return { kind: "refused", code: "simulator_off" };
     return { kind: "ready", provider: new SimulatorProvider(), report: none };
   }
   if (target.provider === "openwa") {
@@ -64,7 +66,10 @@ export function deliverySecret(provider: "meta" | "simulator"): string | null {
   return standIn("WHATSAPP_SIMULATOR") ? process.env.WHATSAPP_SIMULATOR_SECRET?.trim() || null : null;
 }
 
-/** Whether the simulator stands here: development and previews, never production. */
+/**
+ * Whether the simulator is offered here: development and previews, never production; a firm connects it only while the
+ * operator keeps its simulators on (api.whatsapp_connect).
+ */
 export function whatsappSimulatorOn(): boolean {
   return standIn("WHATSAPP_SIMULATOR");
 }

@@ -1,7 +1,8 @@
 // The dossier of one firm (parity OP-008, OP-010, OP-011): its account (the plan, where it comes from, until when, the
-// seats, the test mark), its team with each person's account facts, its open invitations and its modules, each module
-// given or taken and the test mark set with a note that goes to the trail. Whether the firm lets the support in, and
-// the support's last request (OP-019), asked here with its reason when it does not; each person's menu (OP-013) enters
+// seats, the test mark, and whether its simulators are on, which only the operator decides since 2026-12-16), its team
+// with each person's account facts, its open invitations and its modules, each module given or taken and the test mark
+// and the simulators set with a note that goes to the trail. Whether the firm lets the support in, and the support's
+// last request (OP-019), asked here with its reason when it does not; each person's menu (OP-013) enters
 // as them (OP-017), zeroes their second factor (OP-015) or blocks the account (OP-014), never another operator's. What
 // the firm pays, with the courtesy given or ended (ID-056). Its AI in the month, by day, with the share of the quota
 // its plan includes (IA-071, D7). What it paid, who of it signs in and how its OneJur runs (OP-008, OP-009), with the
@@ -37,6 +38,7 @@ import {
 } from "../../../../../domains/operador/index.ts";
 import { dollars, everyDay, iaWords, reais, readFirmAiMonth } from "../../../../../domains/ia/index.ts";
 import { currentClaims } from "../../../../../infra/session.ts";
+import { isProduction } from "../../../../../infra/stand-in.ts";
 import { ActsMenu, ConfirmButton, type ActsWords, type MenuAct, type MenuLink } from "../../../../../ui/acts-menu.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
@@ -53,6 +55,7 @@ import {
   resetFactorsAction,
   setBlockedAction,
   setModuleAction,
+  setStandInsAction,
   setTestAction,
   suspendAction,
 } from "./actions.ts";
@@ -89,6 +92,7 @@ const CODES = [
   "until_invalid",
   "subscribed",
   "no_subscription",
+  "stand_ins_in_production",
 ];
 const ASK = {
   label: t("dossier.request_reason"),
@@ -151,6 +155,9 @@ function AccountCard({ account }: { account: FirmAccount }) {
   const waiting = Boolean(account.support_request && !account.support_request.closed_at);
   const seatsMax = typeof e?.limits.assentos_max === "number" ? e.limits.assentos_max : null;
   const test = e?.test_since ?? null;
+  const standIns = account.stand_ins_since;
+  // Production never honours a stand-in: the switch is only said there, and only turned off.
+  const production = isProduction();
   return (
     <Card>
       <CardTitle icon={<WalletIcon size={22} aria-hidden />}>{t("dossier.account")}</CardTitle>
@@ -164,6 +171,12 @@ function AccountCard({ account }: { account: FirmAccount }) {
           </Fact>
         ) : null}
         <Fact label={t("dossier.test")}>{test ? t("dossier.test_on", { day: day(test) }) : t("dossier.test_off")}</Fact>
+        <Fact label={t("dossier.stand_ins")}>
+          {standIns ? t("dossier.stand_ins_on", { day: day(standIns) }) : t("dossier.stand_ins_off")}
+          {production ? (
+            <span className="text-text-muted block text-sm">{t("dossier.stand_ins_production")}</span>
+          ) : null}
+        </Fact>
         <Fact label={t("dossier.support")}>
           {account.support
             ? t("dossier.support_on", {
@@ -188,6 +201,21 @@ function AccountCard({ account }: { account: FirmAccount }) {
           }}
           words={actsWords()}
         />
+        {production && !standIns ? null : (
+          <ConfirmButton
+            act={{
+              key: standIns ? "stand-ins-off" : "stand-ins-on",
+              label: standIns ? t("dossier.stand_ins_turn_off") : t("dossier.stand_ins_turn_on"),
+              title: standIns
+                ? t("dossier.stand_ins_off_title", { name: account.name })
+                : t("dossier.stand_ins_on_title", { name: account.name }),
+              line: standIns ? t("dossier.stand_ins_off_line") : t("dossier.stand_ins_on_line"),
+              note: NOTE,
+              run: setStandInsAction.bind(null, account.id, !standIns),
+            }}
+            words={actsWords()}
+          />
+        )}
         {account.support ? null : (
           <ConfirmButton
             act={{

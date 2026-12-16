@@ -2,8 +2,9 @@
 -- column of the board (the step its rule stored, the court for a case the court has, "updating" for one whose state
 -- is being written), how many reached it on each day of Brasília, so the rule estoque-v1 says their age and which
 -- stagnated (the limits of the setting `controladoria` go with it); the first cases of each column, the longest there
--- first (more of the one named in p_more); the open cases of each of the firm's areas; and whether the test cases are
--- counted (TR-055: while the firm has no real case, or when asked). Of an area, or of all. Null for anybody else.
+-- first (more of the one named in p_more); the open cases of each of the firm's areas; whether the test cases are
+-- counted (TR-055: while the firm has no real case, or when asked); and whether the firm runs on its simulators (the
+-- user, 2026-12-16), which read the test court in place of the courts. Of an area, or of all. Null for anybody else.
 create or replace function api.gestao_control_board(p_area uuid, p_tests boolean, p_more text) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -28,6 +29,7 @@ as $$
     jsonb_build_object(
       'tests_counted', (select counted from t),
       'has_real', (select has_real from t),
+      'stand_ins', private.firm_stand_ins((select id from t)),
       'test_cases', (select count(*)::int from cases.cases c
                      where c.org_id = (select id from firm) and c.is_test and c.stage not in ('closed', 'refused')
                        and (p_area is null or c.area_id = p_area)),

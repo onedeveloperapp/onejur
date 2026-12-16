@@ -3,14 +3,16 @@
 // (the court's id and password, or the firm's e-CNPJ A1). Each lawsuit of the batch is made into the MNI's filing
 // (mni-filing.ts), marked as going before it is sent, so one that may have reached the court is never sent again by
 // itself, and what the court answered is kept (worker.mni_submission_result). A court that could not be reached hands
-// the batch back for the job's next try, and stops it at the last. Outside production the filing goes to the court's
-// homologation, or to the stand-in court (MNI_SIMULATOR, or no homologation known): a run in development never reaches
-// a court's production. Its log holds ids, codes and counts only.
+// the batch back for the job's next try, and stops it at the last. A firm on the real vendors files at the court's
+// production, as in production, outside it too (the user, 2026-12-16: a real firm's batch, approved by its lawyer, goes
+// where it is filed); a firm on its simulators files at the court's homologation, or at the stand-in court
+// (MNI_SIMULATOR, or no homologation known), and never reaches a court's production. Its log holds ids, codes and
+// counts only.
 import type { FilingChannel, FilingOutcome } from "@onejur/courts/types";
 import { readAttachedCms } from "@onejur/documents/cms";
 import { browserMni } from "../../../infra/custody.ts";
 import { mniChannel, standInChannel } from "../../../infra/mni.ts";
-import { isProduction, standIn } from "../../../infra/stand-in.ts";
+import { firmSimulated, onStandIns, standIn } from "../../../infra/stand-in.ts";
 import type { JobContext } from "../../../infra/worker/types.ts";
 import type { ToSend } from "../robot/facts.ts";
 import { keepFile, readStored, STORE, type SentItem } from "./court-files.ts";
@@ -41,11 +43,15 @@ interface MniNext {
 const LEASE_MARGIN_MS = 180_000;
 const MAX_ATTEMPTS = kinds.find((kind) => kind.kind === "filing.mni_batch")?.maxAttempts ?? 1;
 
-/** Where the filing goes: the court's production only in production, its homologation or the stand-in elsewhere. */
+/**
+ * Where the filing goes: the court's production for a firm on the real vendors; its homologation or the stand-in for a
+ * firm on its simulators (`simulated`, its switch as firmSimulated reads it), never in production.
+ */
 export function mniTarget(
   start: Pick<MniStart, "endpoint" | "homologation_endpoint">,
+  simulated: boolean,
 ): { kind: "court"; endpoint: string } | { kind: "stand_in" } | { kind: "closed" } {
-  if (isProduction()) return start.endpoint ? { kind: "court", endpoint: start.endpoint } : { kind: "closed" };
+  if (!onStandIns(simulated)) return start.endpoint ? { kind: "court", endpoint: start.endpoint } : { kind: "closed" };
   if (standIn("MNI_SIMULATOR") || !start.homologation_endpoint) return { kind: "stand_in" };
   return { kind: "court", endpoint: start.homologation_endpoint };
 }
@@ -96,7 +102,7 @@ export async function mniBatch(ctx: JobContext): Promise<void> {
     return done?.c ?? "not_working";
   };
 
-  const target = mniTarget(start);
+  const target = mniTarget(start, await firmSimulated(sql, start.org_id));
   if (target.kind === "closed") {
     await finish("channel_closed");
     log("mni_batch_stopped", { batch, code: "channel_closed" });

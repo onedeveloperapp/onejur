@@ -47,7 +47,7 @@ try {
   ).id;
   await admin`insert into core.profiles (id, display_name) values (${userId}, 'Pessoa Inventada')`;
   [{ id: firmId }] =
-    await admin`insert into core.firms (name, created_by) values ('Escritório Inventado', ${userId}) returning id`;
+    await admin`insert into core.firms (name, created_by, stand_ins_since) values ('Escritório Inventado', ${userId}, now()) returning id`;
   await admin`insert into core.memberships (org_id, user_id, role, firm_function) values (${firmId}, ${userId}, 'owner', 'socio')`;
 
   const session = await call("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } });

@@ -46,7 +46,10 @@ Pro. O que existe:
   esbuild e o fflate da raiz e roda o husky sem ele).
 - **Os endereços:** `dev.onejur.com.br`, o domínio da prévia, sobre o projeto Free de desenvolvimento com os dublês
   (`WHATSAPP_SIMULATOR`, `SIGNATURES_SIMULATOR`, `BILLING_FAKE`, `SITE_INDEX=off`); `onejur.com.br` na produção, com o
-  site, sobre o mesmo banco até F9; `www` redireciona para `onejur.com.br`.
+  site, sobre o mesmo banco até F9; `www` redireciona para `onejur.com.br`. Os dublês servem só um escritório com os
+  simuladores ligados pelo operador no dossiê dele; um escritório real chega aos fornecedores e aos tribunais reais
+  também no dev ([2026-12-16](../decisoes/2026-12-16-simuladores-pelo-operador.md)). Os escritórios que existiam em
+  2026-12-16 ficaram com os simuladores ligados: o do piloto é desligado no console antes de testar.
 - **O deploy:** pela CLI da Vercel, de uma cópia `git archive` de um commit já enviado, enquanto o GitHub Actions está
   bloqueado. Nessa cópia saem os `crons` do `apps/web/vercel.json`, porque o Hobby recusa um a cada 10 minutos: a
   vigia (`/api/vigia`) não roda, e os alertas do trabalhador e do `copias` seguem.
@@ -97,7 +100,9 @@ sai.
 - **Só na produção:** `NEXT_PUBLIC_SITE_URL`.
 - **Só na homologação:** `SITE_INDEX=off`, que tira o ambiente dos buscadores e faz o `robots.txt` recusar tudo.
 
-Nenhum simulador (`WHATSAPP_SIMULATOR`, `CALENDAR_FAKE`, `PSC_FAKE`, `AI_FAKE_PROVIDER`) na produção.
+Nenhum simulador (`WHATSAPP_SIMULATOR`, `CALENDAR_FAKE`, `PSC_FAKE`, `AI_FAKE_PROVIDER`) na produção. Na VPS, o
+`infra/prod/compose.yml` põe `DEPLOY_ENV=prod` no trabalhador e no navegador: com ele, o código recusa todo simulador,
+seja qual for o interruptor do escritório.
 
 **VPS, em `/opt/onejur/<ambiente>/`:**
 

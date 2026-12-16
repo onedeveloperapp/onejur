@@ -36,6 +36,8 @@ export interface WebLink {
 
 export interface WhatsAppView {
   manages: boolean;
+  /** The operator keeps the firm's simulators on (the user, 2026-12-16): the simulator may be its number. */
+  stand_ins: boolean;
   number: WhatsAppNumber | null;
   link: WebLink | null;
   /** The firm's acceptance of the risk of WhatsApp Web for the process notices (D34, D55), or null. */

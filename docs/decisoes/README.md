@@ -75,3 +75,4 @@ arquivo nunca muda. Depois, `npm run decisoes` refaz este índice; `npm run harn
 | 2026-12-15 | [O módulo Direito do Passageiro depois de ir ao ar](2026-12-15-modulo-de-passageiros-depois-do-ar.md) | em vigor |
 | 2026-12-15 | [O primeiro escritório, o de Goiânia, de passageiros e consumo, nos tribunais de todo o Brasil](2026-12-15-primeiro-escritorio.md) | em vigor |
 | 2026-12-15 | [O WhatsApp Web no piloto, e o número do OneJur só para a equipe](2026-12-15-whatsapp-web-no-piloto.md) | em vigor |
+| 2026-12-16 | [Fora da produção, os simuladores só no escritório em que o operador os liga](2026-12-16-simuladores-pelo-operador.md) | em vigor |
