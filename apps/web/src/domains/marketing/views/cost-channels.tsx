@@ -45,6 +45,8 @@ type Words = Record<string, string>;
 const say = (words: Words, key: string, values?: Record<string, string | number>) =>
   values ? fillTemplate(words[key] ?? "", values) : (words[key] ?? "");
 
+const keyOf = (item: Pick<CostChoiceItem, "kind" | "id">) => `${item.kind}:${item.id}`;
+
 const refusalOf = (words: Words, code: string) =>
   words[`cost.error.${code}`] ?? words[`error.${code}`] ?? say(words, "error.failed");
 
@@ -67,7 +69,10 @@ export function CostChannelChoice({
   const router = useRouter();
   const [choosing, setChoosing] = useState(!item.proposed && !item.channel);
   const [said, setSaid] = useState<{ text: string; failed: boolean } | null>(null);
+  // The channel given here, until the server's read says it (a cost of an earlier month leaves the panel's lists).
+  const [given, setGiven] = useState<CostChannelKey | null>(null);
   const [pending, start] = useTransition();
+  const channel = item.channel ?? given;
 
   const give = (channel: CostChannelKey) =>
     start(async () => {
@@ -78,23 +83,24 @@ export function CostChannelChoice({
         return;
       }
       setChoosing(false);
+      setGiven(channel);
       setSaid({ text: say(words, "cost.saved", { who: item.title, channel: names[channel] }), failed: false });
       router.refresh();
     });
 
   const options = (
     <div role="group" aria-label={say(words, "cost.choose")} className="flex flex-wrap gap-2">
-      {CHANNELS.map((channel) => (
+      {CHANNELS.map((one) => (
         <Button
-          key={channel}
+          key={one}
           size="sm"
           variant="outline"
           disabled={pending}
-          aria-pressed={item.channel === channel}
-          className={cn(item.channel === channel ? "border-primary" : null)}
-          onClick={() => give(channel)}
+          aria-pressed={channel === one}
+          className={cn(channel === one ? "border-primary" : null)}
+          onClick={() => give(one)}
         >
-          {names[channel]}
+          {names[one]}
         </Button>
       ))}
     </div>
@@ -102,16 +108,18 @@ export function CostChannelChoice({
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      {item.channel ? (
-        <p className="text-text-secondary-dark m-0 flex items-center gap-2 text-sm">
-          <span aria-hidden className="bg-success size-2 shrink-0 rounded-full" />
-          <span className="min-w-0">{item.done}</span>
-        </p>
+      {channel ? (
+        item.done ? (
+          <p className="text-text-secondary-dark m-0 flex items-center gap-2 text-sm">
+            <span aria-hidden className="bg-success size-2 shrink-0 rounded-full" />
+            <span className="min-w-0">{item.done}</span>
+          </p>
+        ) : null
       ) : item.why ? (
         <p className="bg-grey-25 text-text-primary m-0 rounded-md px-3 py-2 text-sm">{item.why}</p>
       ) : null}
       {may ? (
-        item.channel ? (
+        channel ? (
           choosing ? (
             options
           ) : (
@@ -128,7 +136,12 @@ export function CostChannelChoice({
         ) : item.proposed ? (
           <>
             <span className="flex flex-wrap items-center gap-2">
-              <Button size="sm" disabled={pending} onClick={() => give(item.proposed as CostChannelKey)}>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={pending}
+                onClick={() => give(item.proposed as CostChannelKey)}
+              >
                 {say(words, "cost.confirm", { channel: names[item.proposed] })}
               </Button>
               {choosing ? null : (
@@ -217,7 +230,18 @@ export function CostChannelsPanel({
   const router = useRouter();
   const [said, setSaid] = useState<{ text: string; failed: boolean } | null>(null);
   const [pending, start] = useTransition();
-  const rows = waiting.filter((item) => item.proposed !== null && item.row !== null).map((item) => item.row as string);
+  // The costs the panel opened with keep their place while it is open: one given its channel says so where it was,
+  // never jumping to the other list under the person's hand. What the server reads again fills each in.
+  const [opened] = useState(() => waiting);
+  const fresh = new Map([...done, ...waiting].map((item) => [keyOf(item), item]));
+  const keptKeys = new Set(opened.map(keyOf));
+  const shownWaiting = [
+    ...opened.map((item) => fresh.get(keyOf(item)) ?? item),
+    ...waiting.filter((item) => !keptKeys.has(keyOf(item))),
+  ];
+  const shownDone = done.filter((item) => !keptKeys.has(keyOf(item)));
+  const open = shownWaiting.filter((item) => item.channel === null);
+  const rows = open.filter((item) => item.proposed !== null && item.row !== null).map((item) => item.row as string);
 
   const confirmAll = () =>
     start(async () => {
@@ -284,28 +308,29 @@ export function CostChannelsPanel({
             closeLabel={say(words, "info.close")}
           />
         </span>
-        {waiting.length === 0 ? (
+        {open.length === 0 ? (
           <p className="bg-success-tint text-text-primary m-0 rounded-md px-3.5 py-3 text-sm">
             {say(words, "cost.panel.none_waiting")}
           </p>
-        ) : (
+        ) : null}
+        {shownWaiting.length > 0 ? (
           <ul className="m-0 flex list-none flex-col p-0">
-            {waiting.map((item) => (
-              <CostRow key={`${item.kind}:${item.id}`} item={item} names={names} may={may} set={set} words={words} />
+            {shownWaiting.map((item) => (
+              <CostRow key={keyOf(item)} item={item} names={names} may={may} set={set} words={words} />
             ))}
           </ul>
-        )}
+        ) : null}
         {more ? <p className="text-text-muted m-0 text-sm">{more}</p> : null}
       </section>
 
       <section className="flex flex-col gap-3">
         <h3 className="text-text-primary m-0 text-base font-bold">{say(words, "cost.panel.done")}</h3>
-        {done.length === 0 ? (
+        {shownDone.length === 0 ? (
           <p className="text-text-muted m-0 text-sm">{say(words, "cost.panel.none_done")}</p>
         ) : (
           <ul className="m-0 flex list-none flex-col p-0">
-            {done.map((item) => (
-              <CostRow key={`${item.kind}:${item.id}`} item={item} names={names} may={may} set={set} words={words} />
+            {shownDone.map((item) => (
+              <CostRow key={keyOf(item)} item={item} names={names} may={may} set={set} words={words} />
             ))}
           </ul>
         )}

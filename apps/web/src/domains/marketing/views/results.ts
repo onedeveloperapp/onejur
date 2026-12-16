@@ -82,7 +82,8 @@ export interface ResultArea {
 }
 
 export interface ChannelResults {
-  period: { first: string; last: string; months: ResultSpan; before: string };
+  /** compareMoney: the books were open all through the span before, so its money is compared; else it is left out. */
+  period: { first: string; last: string; months: ResultSpan; before: string; compareMoney: boolean };
   areas: ResultArea[];
   area: ResultArea | null;
   channels: ChannelRow[];
@@ -177,7 +178,13 @@ export function resultsOf(raw: unknown): ResultsRead | null {
   return {
     access: "ready",
     results: {
-      period: { first: period.first, last: period.last, months: months as ResultSpan, before: period.before },
+      period: {
+        first: period.first,
+        last: period.last,
+        months: months as ResultSpan,
+        before: period.before,
+        compareMoney: period.compare_money === true,
+      },
       areas: (Array.isArray(answer.areas) ? answer.areas : []).map(areaOf).filter((area) => area !== null),
       area: areaOf(answer.area),
       channels: answer.channels
@@ -313,7 +320,9 @@ function periodEnd(last: string): string {
  * The bills of marketing of the period still to pay: a cost counts when it is paid ("o que saiu"), so a bill open in
  * the period is said beside the cost, never left as if no cost had been given.
  */
-export function costsToPay(results: Pick<ChannelResults, "period" | "waiting" | "done">): number {
+export function costsToPay(
+  results: { period: Pick<ChannelResults["period"], "first" | "last"> } & Pick<ChannelResults, "waiting" | "done">,
+): number {
   const end = periodEnd(results.period.last);
   const seen = new Set<string>();
   let cents = 0;

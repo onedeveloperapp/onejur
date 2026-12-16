@@ -107,20 +107,24 @@ function Numbers({ results, address }: { results: ChannelResults; address: Resul
   const areaChosen = results.area !== null;
   const toPay = costsToPay(results);
   const perCase = costPerCase(costs.totalCents, totals.cases);
-  const perCaseBefore = costPerCase(costs.beforeCents, totals.casesBefore);
+  // Money before the books' first day was never counted: its comparison is left out, never drawn as a zero.
+  const money = results.period.compareMoney;
+  const perCaseBefore = money ? costPerCase(costs.beforeCents, totals.casesBefore) : null;
   return (
     <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2", areaChosen ? "xl:grid-cols-3" : "xl:grid-cols-4")}>
       <NumberCard
         title={t("res.number.received")}
         value={reais(totals.receivedCents)}
         line={
-          <Before
-            now={totals.receivedCents}
-            before={totals.receivedBeforeCents}
-            hope="up"
-            unit={reais}
-            results={results}
-          />
+          money ? (
+            <Before
+              now={totals.receivedCents}
+              before={totals.receivedBeforeCents}
+              hope="up"
+              unit={reais}
+              results={results}
+            />
+          ) : undefined
         }
       />
       <NumberCard
@@ -150,7 +154,9 @@ function Numbers({ results, address }: { results: ChannelResults; address: Resul
               <span>{t("res.number.cost_waiting", { value: reais(costs.waitingCents) })}</span>
             ) : null}
             {toPay > 0 ? <span>{t("res.number.cost_to_pay", { value: reais(toPay) })}</span> : null}
-            <Before now={costs.totalCents} before={costs.beforeCents} hope={null} unit={reais} results={results} />
+            {money ? (
+              <Before now={costs.totalCents} before={costs.beforeCents} hope={null} unit={reais} results={results} />
+            ) : null}
           </span>
         }
       />

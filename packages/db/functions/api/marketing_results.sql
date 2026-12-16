@@ -150,7 +150,11 @@ begin
     )
     select jsonb_build_object(
       'access', 'ready',
-      'period', jsonb_build_object('first', first_day, 'last', last_month, 'months', span, 'before', prev_first),
+      -- The money of the span before is compared only when the books were open all through it: before their first day
+      -- nothing was counted, which is no zero.
+      'period', jsonb_build_object('first', first_day, 'last', last_month, 'months', span, 'before', prev_first,
+                                   'compare_money', (select s.opened_on <= prev_first from fin.firm_settings s
+                                                     where s.org_id = firm)),
       'areas', coalesce((
         select jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name, 'module', l.module_key is not null)
                          order by l.module_key is not null, lower(a.name), a.id)

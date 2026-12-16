@@ -9,7 +9,7 @@
 -- in the module's area, the costs are the whole firm's and count in a channel only once a person confirmed it, and
 -- Indicação never takes one; confirming needs who enters in the books at aal2, audited with OneJur's proposal; the
 -- channel of a page of bills; and firm B reads nothing of firm A.
-select plan(60);
+select plan(61);
 
 select set_config('tests.today', ((now() at time zone 'America/Sao_Paulo')::date)::text, true);
 select set_config('tests.lm', (date_trunc('month', current_setting('tests.today')::date) - interval '1 month')::date::text,
@@ -303,6 +303,8 @@ select is((select r -> 'totals' ->> 'cases' from (select api.marketing_results(1
 select is((select r -> 'costs' ->> 'total' from (select api.marketing_results(1, tests.id('familia')) as r) x), '220000',
   'and the costs stay the whole firm''s');
 select is((select r -> 'period' ->> 'months' from (select api.marketing_results(3, null) as r) x), '3', 'three months');
+select is((select r -> 'period' ->> 'compare_money' from (select api.marketing_results(3, null) as r) x), 'false',
+  'the money of three months before is not compared: the books were not open all through them');
 select is((select r -> 'period' ->> 'months' from (select api.marketing_results(7, null) as r) x), '1',
   'any other span is the last month');
 select tests.sign_out();

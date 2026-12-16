@@ -88,6 +88,7 @@ describe("the results' read", () => {
     if (read?.access !== "ready") return;
     const r = read.results;
     expect(r.period.months).toBe(1);
+    expect(r.period.compareMoney).toBe(false);
     expect(r.areas).toEqual([{ id: AREA, name: "Consumidor", module: false }]);
     expect(r.channels.map((c) => c.key)).toEqual(["ads", "referral"]);
     expect(r.channels[0]).toMatchObject({ leadsWon: 2, openCents: 20_000, costCents: 90_000 });
@@ -101,6 +102,8 @@ describe("the results' read", () => {
   });
 
   it("says why there is nothing for a person, and no answer is never an empty page", () => {
+    const compared = resultsOf({ ...READY, period: { ...READY.period, compare_money: true } });
+    expect(compared?.access === "ready" && compared.results.period.compareMoney).toBe(true);
     expect(resultsOf({ access: "none" })).toEqual({ access: "none" });
     expect(resultsOf({ access: "closed", decides: true })).toEqual({ access: "closed", decides: true });
     expect(resultsOf(null)).toBeNull();
