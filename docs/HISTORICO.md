@@ -4761,3 +4761,22 @@ item 2 do "Pronto quando" de F12). O OneJur não envia campanha a partir de um s
   `views/segments.test.ts` (11) e `viagens.costura.test.ts` com as funções novas da porta de marketing. No todo,
   `test:db` com 4.494 asserções em 161 arquivos, as costuras com 952 testes e o vitest com 508; o typecheck e o lint
   limpos.
+- **O passeio** (2026-12-16, `dev.onejur.com.br` em 7a93f71, de novo em c8adad0 e em 88eecd5): um escritório inventado
+  com a área Família e onze pessoas (seis adultos que podem entrar, uma menor, um adulto que um responsável representa,
+  quem recusou, quem foi apagado e quem só tem caso de teste), uma sócia, uma pessoa da controladoria e uma advogada; um
+  texto de desenvolvimento do termo, publicado só porque o projeto não tinha um e tirado no fim. Na tela: a página antes
+  de o termo existir; os números (6, 1 e 2) e o segmento vazio sem pedir o termo; "Novo segmento" abrindo o termo e, com
+  o aceite, o segmento novo; a contagem ao vivo a cada filtro (6, 4 em Goiânia, 2 com o tipo de caso), a idade de 17
+  recusada; o segmento salvo na lista com "4 pessoas" e o aceite ao pé; a guarda do que não foi salvo; o nome repetido
+  recusado; a planilha baixada com as quatro pessoas, sem a menor, o representado, quem recusou, quem foi apagado nem o
+  caso de teste, a folha Sobre e o registro de quem, quantas e quais colunas; arquivar com o motivo e trazer de volta;
+  uma versão nova do termo, com o cartão do termo primeiro, a controladoria lendo sem poder aceitar e os segmentos
+  esperando até a sócia aceitar de novo; a advogada só com os números; as abas levando a área; no escuro e no celular. O
+  que o primeiro passeio achou, corrigido em c8adad0: a contagem e o salvar mandavam os filtros como um texto JSON e o
+  banco os recusava todos como `filters_invalid` (agora vão como jsonb, como nos outros domínios), e uma contagem que
+  falha não dizia nada no painel (agora diz); um teste de costura, `segmentos.costura.test.ts`, passa pelo termo, pela
+  rota da contagem, pelo salvar, pela leitura da página e pela rota da planilha contra o banco embutido, e falhava com o
+  defeito. O segundo passeio achou o aviso da idade parado no pé do painel depois de a idade sair, corrigido em 88eecd5:
+  o que um aperto respondeu vale só enquanto o nome e os filtros são os daquele aperto. O terceiro passou nos 15 passos,
+  sem nada a corrigir, e apagou o que criou. MK-029 a MK-031 marcados na paridade; os filtros e as colunas do módulo (a
+  companhia aérea e o tipo de problema) entram com F13.
