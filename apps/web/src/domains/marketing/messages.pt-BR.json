@@ -407,6 +407,7 @@
   "segp.count_one": "1 pessoa agora",
   "segp.count_none": "Ninguém agora",
   "segp.counting": "Contando",
+  "segp.count_failed": "Não foi possível contar agora. A contagem volta na próxima mudança.",
   "segp.save": "Salvar",
   "segp.cancel": "Cancelar",
   "segp.unsaved": "As mudanças deste segmento não foram salvas.",

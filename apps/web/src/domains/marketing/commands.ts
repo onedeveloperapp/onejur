@@ -160,7 +160,7 @@ export const saveSegment = action(
   async (input, { tx }) => {
     const filters: SegmentFilters = cleanFilters(input.filters);
     const [row] = await tx<{ id: string }[]>`
-      select api.segment_save(${input.segment}::uuid, ${input.name}, ${JSON.stringify(filters)}::jsonb) as id`;
+      select api.segment_save(${input.segment}::uuid, ${input.name}, ${tx.json(filters as never)}::jsonb) as id`;
     return { id: row?.id ?? null };
   },
 );

@@ -100,7 +100,7 @@ export async function countSegment(
     (tx) =>
       [
         tx<{ v: { ok: true; count: number } | { ok: false; code: string } | null }[]>`
-          select api.segment_count(${JSON.stringify(filters)}::jsonb) as v`,
+          select api.segment_count(${tx.json(filters as never)}::jsonb) as v`,
       ] as const,
   );
   return { viewer, answer: results[0][0]?.v ?? null };

@@ -226,7 +226,9 @@ export function SegmentPanel({
             : count.count === 1
               ? w("segp.count_one")
               : w("segp.count", { count: count.count.toLocaleString("pt-BR") })
-          : null;
+          : count.state === "failed"
+            ? w("segp.count_failed")
+            : null;
 
   const ownAreas = areas.filter((one) => one.own);
   const moduleAreas = areas.filter((one) => !one.own);
