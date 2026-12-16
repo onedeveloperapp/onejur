@@ -44,8 +44,9 @@ select tests.sign_out();
 select is((select ways from ref.screen_systems where key = 'projudi-tjgo'), array['extension'], 'kept');
 
 -- ---------- The calendars owed (TB-A05) ----------
--- Courts no seed gives a calendar: TJAC with a lawsuit in course of a firm, TJBA with both years checked, TJAM with its
--- lawsuit closed, TJAP with a lawsuit of a test firm.
+-- Four courts with their seeded years taken out, so the test reads only its own: TJAC with a lawsuit in course of a
+-- firm, TJBA with both years checked, TJAM with its lawsuit closed, TJAP with a lawsuit of a test firm.
+delete from ref.calendar_years where court in ('TJAC', 'TJBA', 'TJAM', 'TJAP');
 insert into kept select 'year', to_jsonb(extract(year from private.brasilia_today())::int);
 insert into cases.cases (org_id, number, origin, opened_by)
 values (tests.id('firm_a'), 901, 'hand', tests.id('person_a')) returning tests.keep('case_a', id);

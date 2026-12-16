@@ -4339,3 +4339,28 @@ a sessão dos calendários; as comarcas e a leitura das regras escritas, com est
   Ipanema está suspenso por liminar do TJMG. Cada comarca tem a sua vara cível e o seu juizado, com escopo de comarca.
 - **O teste:** `tests/lawsuits/comarcas.sql` conta municípios e comarcas por tribunal, confere que cada comarca tem as
   duas unidades e que nenhum município está em duas comarcas; o total de unidades em `referencia.sql` passa a 850.
+
+## TB-A05, os calendários forenses dos 27 tribunais do primeiro escritório (sem migração), 2026-12-15
+
+Com a D54 (o primeiro escritório litiga nos 27 tribunais de justiça), os calendários de 2026 e 2027 de todos eles, na
+ordem das ações de passageiros no DJEN. A outra sessão ficou com as comarcas (`seeds/ref/tribunais_comarcas.sql`) e a
+leitura das regras escritas de cada tribunal; os calendários ficam em `seeds/ref/tribunais_calendarios.sql`.
+
+- **Os dados** (53 anos e 1.375 dias, com o TJGO de 2026 em `tribunais_referencia.sql`): lidos em 15/12/2026 no ato
+  de cada tribunal, no seu diário ou na lista oficial do próprio tribunal, com o endereço de onde cada ano e cada dia
+  vieram. 37 anos conferidos. 16 ficam sem conferência, com os dias que a lei de organização judiciária ou o regimento
+  fixa todo ano, e o alerta semanal os pede ao operador: os de 2027 que os tribunais ainda não publicaram (TJMG, TJRJ,
+  TJSC, TJGO, TJMT, TJES, TJRN, TJAL, TJPB, TJRR, TJCE, TJAC), o TJPA de 2027 (lido só na notícia do tribunal que
+  copia o anexo), o TJSE de 2027 (12 pontos facultativos só previstos, que dependem de uma portaria cada) e os anos
+  cujo ato não se deixou ler (TJRN de 2026, site fechado à leitura automática; TJAL de 2026, diário com captcha).
+- **O que ficou de fora**, sempre do lado que não põe um prazo depois do que ele é: os feriados nacionais e a suspensão
+  de 20/12 a 20/01 (do código), os dias em fim de semana, o que valeu para uma unidade, um prédio, um tipo de parte ou só
+  os processos físicos, os pontos facultativos só previstos, e três dias sem fonte do próprio tribunal: o 30/10/2026 do
+  TJPB (só a notícia do MPPB), o 30/11/2026 do TJAL (só o decreto estadual) e o 29/06/2026 do TJAP (o ato manteve os
+  prazos). Um dia de sistema fora do ar só vale para o sistema que o ato nomeia.
+- O gerador fica fora do repositório (os arquivos de pesquisa por tribunal e ano, e o script que os junta e confere:
+  dia útil, sem feriado nacional, sem repetição, rótulos e endereços).
+- pgTAP: a suíte inteira passou (4.229); `lawsuits/referencia` conta 1.410 dias, e `ops/console_dos_tribunais` tira
+  os anos semeados dos quatro tribunais que usa, para ler só os seus.
+- **O que fica:** conferir os 16 anos quando os tribunais publicarem ou deixarem ler (o alerta lembra), e os feriados
+  municipais das comarcas fora das capitais.
