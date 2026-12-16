@@ -4835,3 +4835,25 @@ caso fechado, com o canal de cada custo de marketing proposto pelo OneJur e conf
   sem canal contando uma tentativa), o conjunto de avaliação `marketing.canal_custo` (cinco casos inventados) e
   `viagens.costura.test.ts` com as funções novas da porta de marketing. No todo, `test:db` com 4.554 asserções em 162
   arquivos, as costuras com 979 testes e o vitest com 531; o typecheck e o lint limpos.
+- **A caminhada** (dev.onejur.com.br, de 22ea584 a 6e7b39c): um escritório inventado com a sócia, uma pessoa da
+  controladoria que lê o financeiro e uma advogada sem ele, duas áreas, 12 cartões e 6 casos, honorários de dois meses e
+  cinco custos de marketing (o Meta em dois meses, uma redatora, a hospedagem e um estúdio ainda a pagar); o trabalhador
+  do dev propôs o canal de cada um, o Meta e a hospedagem pela lista, os outros pela IA de teste. O que ela achou:
+  - (2ebdae0) Um custo confirmado no painel pulava para "Já com canal" e levava junto a linha do que foi salvo: os
+    custos guardam o lugar enquanto o painel está aberto, cada um dizendo quem deu o canal e quando. Todo custo tinha um
+    "Confirmar" cheio: agora contornado, e o único cheio é o "Confirmar os N" do pé. Um canal cujos custos pagos ainda
+    esperavam dizia "Nenhum pago" (agora "Nenhum confirmado"), e quem só lê via "Esperam a sua confirmação" (agora
+    "Esperam a confirmação"). Nos 3 e 12 meses, o dinheiro era comparado com meses antes de o financeiro existir ("Nos 3
+    meses antes: R$ 0,00"): `compare_money` só compara quando o financeiro estava aberto em todo o intervalo anterior
+    (`mkt/resultados.sql` passou a 61 asserções).
+  - (5492cb8) Depois de "Confirmar os 4", o painel ainda oferecia "Confirmar os 2": um custo do mês anterior, já com
+    canal, sai das duas listas da leitura do período e voltava a contar como à espera. O painel guarda o que ele mesmo
+    deu (`views/cost-panel.ts`, com seis testes), e um custo confirmado assim diz "Anúncio · proposto pelo OneJur,
+    confirmado agora".
+  - (6e7b39c) Na página da conta, o dado "Canal de marketing" dizia "Canal de marketing: Anúncio": sob o próprio nome,
+    agora diz "Anúncio", ou "A confirmar: o OneJur propõe Anúncio".
+  - A última caminhada passou nos 13 passos, sem achado: o financeiro fechado, as propostas do trabalhador, a página, a
+    linha "a confirmar" nas Contas, o painel (trocar um, confirmar os demais), o custo por caso depois, os 3 meses e a
+    área (o custo por caso some com uma área escolhida), a troca para Geral na própria conta, a controladoria que lê sem
+    botões, a advogada que lê por que não, as abas levando a área, o escuro e o celular. Os dados inventados saíram no
+    fim.
