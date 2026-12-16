@@ -50,13 +50,21 @@ Pro. O que existe:
 - **O deploy:** pela CLI da Vercel, de uma cópia `git archive` de um commit já enviado, enquanto o GitHub Actions está
   bloqueado. Nessa cópia saem os `crons` do `apps/web/vercel.json`, porque o Hobby recusa um a cada 10 minutos: a
   vigia (`/api/vigia`) não roda, e os alertas do trabalhador e do `copias` seguem.
-- **O endereço do trabalhador de desenvolvimento:** quando o DNS responder, `APP_ORIGIN=https://dev.onejur.com.br` no
-  trabalhador (`node scripts/vps/preparar.mjs --steps origem`). A partir daí, um link que o trabalhador manda (o do
-  cliente, os e-mails, a agenda) abre o app publicado, e não a cópia local de uma caminhada.
+- **O domínio do dev não anda sozinho:** depois de um deploy pela CLI com `--environment=preview`, aponte o domínio para
+  ele com `vercel alias set <endereço da prévia> dev.onejur.com.br` (ou `POST /v2/deployments/<id>/aliases`). A produção
+  (`--prod`) passa a servir `onejur.com.br` sem esse passo.
+- **A proteção de deploy da Vercel está desligada** (escolha do usuário, 2026-12-15): `dev.onejur.com.br` e as prévias
+  `*.vercel.app` abrem sem o login da Vercel, e o dev responde `x-robots-tag: noindex` e um `robots.txt` que recusa tudo
+  (`SITE_INDEX=off`). A área logada continua pedindo a entrada no OneJur.
+- **O endereço do trabalhador de desenvolvimento** é `APP_ORIGIN=https://dev.onejur.com.br` desde 2026-12-15
+  (`node scripts/vps/preparar.mjs --steps origem`, a partir de uma cópia limpa do `origin/main`). Um link que o
+  trabalhador manda (o do cliente, os e-mails, a agenda) abre o app publicado, e não a cópia local de uma caminhada; a
+  extensão que o dev serve chama `https://dev.onejur.com.br`.
 
 **Do usuário:**
 
-1. Os registros de DNS de `onejur.com.br`, `www` e `dev` na Cloudflare, como a Vercel pede para cada domínio.
+1. Feito em 2026-12-15: os registros de DNS de `onejur.com.br`, `www` e `dev` na Cloudflare, com o proxy da
+   Cloudflare ligado; os três respondem em HTTPS, e `www` redireciona (308) para `onejur.com.br`.
 2. No Supabase do desenvolvimento, em Authentication, URL Configuration: a Site URL `https://dev.onejur.com.br`, e nas
    Redirect URLs `https://dev.onejur.com.br/**` e `https://onejur.com.br/**`, mantendo as de `localhost`. O app monta o
    retorno do login pela origem do próprio pedido (`requestOrigin`, em `identidade/auth.ts`), sempre para
