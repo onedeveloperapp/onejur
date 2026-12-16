@@ -4381,3 +4381,16 @@ IBGE (nenhum município faltando, nenhum repetido), cada comarca com a sua vara 
 - **TJBA:** 417 municípios em 203 comarcas ativas, da página de comarcas da Corregedoria do TJBA, conferidas com a
   Resolução 10/2011 e as listas de magistrados de 2026. O município de uma comarca desativada vai à que a absorveu.
 - **As contagens:** `comarcas.sql` conta os cinco tribunais semeados; as unidades em `referencia.sql` passam a 2.058.
+
+## D54, as comarcas do TJPR, do TJSC e do TJAM (sem migração), 2026-12-16
+
+- **TJPR:** 399 municípios em 143 comarcas, do CODJ (Anexo III, Tabelas 1 e 2, atualizadas até 2026), conferidas com a
+  Resolução TJPR 93/2013, que concorda em 398: Saudade do Iguaçu vai a Chopinzinho (Lei 19.888/2019), onde a resolução
+  nunca foi atualizada. As três comarcas metropolitanas guardam o nome do tribunal (Região Metropolitana de Curitiba, de
+  Londrina e de Maringá), e os seus foros por município ficam fora da tabela, como o foro regional de São Paulo.
+- **TJSC:** 295 municípios em 113 comarcas, da Resolução TJ 35/2025, que a tabela de composição do tribunal confirma
+  nos 295. O juizado de Biguaçu e de Santo Amaro da Imperatriz é o da Capital (Resolução TJ 34/2026), e o teste o
+  confere. A capital é a comarca "Florianópolis", com as unidades "da Comarca da Capital".
+- **TJAM:** 62 municípios, cada um a sua comarca desde Tonantins (2025), da Resolução TJAM 18/2025 e da Lei
+  7.744/2025; o município de Careiro é a comarca "Careiro Castanho".
+- **As contagens:** `comarcas.sql` conta os oito tribunais semeados; as unidades em `referencia.sql` passam a 2.694.
