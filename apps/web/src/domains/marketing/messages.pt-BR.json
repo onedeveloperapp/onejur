@@ -588,6 +588,8 @@
   "bill.channel_line": "Canal de marketing: {channel}",
   "bill.channel_waiting": "Canal de marketing a confirmar: o {brand} propõe {channel}",
   "bill.channel_none": "Canal de marketing a confirmar",
+  "bill.channel_fact_waiting": "A confirmar: o {brand} propõe {channel}",
+  "bill.channel_fact_none": "A confirmar",
   "bill.channel_act": "Canal de marketing",
   "bill.channel_title": "Canal de marketing",
   "bill.channel_panel_line": "O canal de onde esta conta de marketing traz clientes, para Resultados por canal. Ela só conta no canal depois de confirmada.",

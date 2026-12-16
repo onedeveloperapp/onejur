@@ -100,13 +100,23 @@ export function billCost(
 
 /**
  * The line a bill of marketing carries on the list of bills: its channel, what OneJur proposes for a person to confirm
- * (or that it could not read it), or that OneJur is still proposing, which is OneJur's work and asks nobody.
+ * (or that it could not read it), or that OneJur is still proposing, which is OneJur's work and asks nobody. Under the
+ * name "Canal de marketing" (a fact of the bill's own page, `labelled`) it leaves that name out.
  */
-export function billChannelLine(channel: BillChannel): { text: string; waiting: boolean } {
+export function billChannelLine(channel: BillChannel, labelled = false): { text: string; waiting: boolean } {
   const names = costChannelNames();
-  if (channel.channel) return { text: t("bill.channel_line", { channel: names[channel.channel] }), waiting: false };
-  if (channel.proposed) return { text: t("bill.channel_waiting", { channel: names[channel.proposed] }), waiting: true };
-  if (channel.failed) return { text: t("bill.channel_none"), waiting: true };
+  if (channel.channel) {
+    const name = names[channel.channel];
+    return { text: labelled ? name : t("bill.channel_line", { channel: name }), waiting: false };
+  }
+  if (channel.proposed) {
+    const name = names[channel.proposed];
+    return {
+      text: t(labelled ? "bill.channel_fact_waiting" : "bill.channel_waiting", { channel: name }),
+      waiting: true,
+    };
+  }
+  if (channel.failed) return { text: t(labelled ? "bill.channel_fact_none" : "bill.channel_none"), waiting: true };
   return { text: t("cost.why.pending"), waiting: false };
 }
 

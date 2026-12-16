@@ -304,6 +304,12 @@ describe("a cost as its island draws it", () => {
       waiting: true,
     });
     expect(billChannelLine({ ...base, proposed: null, channel: null }).waiting).toBe(false);
+    // Under its name, on the bill's own page, the line leaves the name out.
+    expect(billChannelLine({ ...base, proposed: null, channel: "ads" }, true).text).toBe("Anúncio");
+    expect(billChannelLine({ ...base, proposed: "organic", channel: null }, true).text).toMatch(
+      /^A confirmar: o .+ propõe Procura direta$/u,
+    );
+    expect(billChannelLine({ ...base, proposed: null, channel: null, failed: true }, true).text).toBe("A confirmar");
     const cost = billCost(
       { ...base, proposed: "ads", proposed_by: "vendor", reason: "Meta", channel: null },
       {

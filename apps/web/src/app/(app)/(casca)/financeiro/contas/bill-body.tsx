@@ -86,7 +86,7 @@ export async function BillBody({ id, act, search }: { id: string; act: string; s
     bill.direction === "pay"
       ? ((await readBillChannels(claims, [bill.id]).catch(() => null))?.channels ?? []).find((c) => c.bill === bill.id)
       : undefined;
-  const channelLine = channel ? billChannelLine(channel) : null;
+  const channelLine = channel ? billChannelLine(channel, true) : null;
   const chosen = operates && (ACTS as readonly string[]).includes(act) ? (act as Act) : null;
   const open = bill.status === "open";
   const standing = billStanding(bill, today);
