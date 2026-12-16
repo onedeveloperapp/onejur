@@ -5,7 +5,7 @@
 -- rule finds something, by the ones listed; a change that voids it; the publication with the network's link; a piece
 -- taken out; the lines of attention and the need of the OAB; the board; the nets; the Agenda and the Hoje; nothing
 -- crosses firms.
-select plan(104);
+select plan(105);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -359,6 +359,12 @@ select results_eq(
 select is((select jsonb_agg(p ->> 'title') from jsonb_array_elements(api.content_board(tests.id('passageiro')) -> 'pieces') p),
   '["Voo cancelado: o que fazer"]'::jsonb, 'a module''s area only once it is chosen');
 select is(api.content_board() -> 'reading' ->> 'state', 'failed', 'and says the reading that failed');
+select tests.sign_out();
+select tests.sign_in(tests.id('person_a'));
+select results_eq(
+  $$ select b -> 'may' -> 'settings', b -> 'may' -> 'approve', b -> 'may' -> 'act' from api.content_board() b $$,
+  $$ values ('true'::jsonb, 'false'::jsonb, 'true'::jsonb) $$,
+  'a partner with no OAB sets the Conteúdo and acts, never approves, each said as true or false');
 select tests.sign_out();
 select tests.sign_in(tests.id('person_b'));
 select is(jsonb_array_length(api.content_board() -> 'pieces'), 0, 'firm B reads nothing of firm A');

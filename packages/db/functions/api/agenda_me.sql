@@ -28,7 +28,7 @@ begin
                   where l.purpose = 'agenda_ics' and l.subject_type = 'person' and l.subject_id = me::text
                     and l.org_id = firm and l.revoked_at is null),
       'writes', coalesce(writes, false),
-      'in_visit', current_setting('app.visit', true) = 'on'),
+      'in_visit', current_setting('app.visit', true) is not distinct from 'on'),
     'team', coalesce((
       select jsonb_agg(jsonb_build_object('id', m.user_id, 'name', coalesce(nullif(btrim(p.display_name), ''), ''))
                order by m.user_id = me desc, lower(coalesce(p.display_name, '')), m.user_id)

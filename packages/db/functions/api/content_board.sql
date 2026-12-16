@@ -12,7 +12,8 @@ declare
   firm uuid := private.funnel_reader();
   s mkt.settings;
   v_week timestamptz;
-  v_visit boolean := current_setting('app.visit', true) = 'on';
+  -- Never null: a connection that no visit touched has no app.visit at all.
+  v_visit boolean := current_setting('app.visit', true) is not distinct from 'on';
 begin
   if firm is null then
     return null;
