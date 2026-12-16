@@ -13,6 +13,7 @@ import { cn } from "../../../ui/cn.ts";
 import { Drawer } from "../../../ui/drawer.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { InfoHint } from "../../../ui/info-hint.tsx";
+import { type CostKey, costKey as keyOf, type GivenHere, panelLists } from "./cost-panel.ts";
 
 export type CostChannelKey = "ads" | "organic" | "general";
 const CHANNELS: readonly CostChannelKey[] = ["ads", "organic", "general"];
@@ -45,8 +46,6 @@ type Words = Record<string, string>;
 const say = (words: Words, key: string, values?: Record<string, string | number>) =>
   values ? fillTemplate(words[key] ?? "", values) : (words[key] ?? "");
 
-const keyOf = (item: Pick<CostChoiceItem, "kind" | "id">) => `${item.kind}:${item.id}`;
-
 const refusalOf = (words: Words, code: string) =>
   words[`cost.error.${code}`] ?? words[`error.${code}`] ?? say(words, "error.failed");
 
@@ -56,6 +55,7 @@ export function CostChannelChoice({
   names,
   may,
   set,
+  onGiven,
   words,
 }: {
   item: CostChoiceItem;
@@ -64,6 +64,8 @@ export function CostChannelChoice({
   /** Whether this person gives channels here (who enters in the books, never in a support visit). */
   may: boolean;
   set: (input: CostChannelSet) => Promise<{ code: string | null }>;
+  /** Told once the channel is saved, so a list around it stops counting the cost as waiting. */
+  onGiven?: (channel: CostChannelKey) => void;
   words: Words;
 }) {
   const router = useRouter();
@@ -84,6 +86,7 @@ export function CostChannelChoice({
       }
       setChoosing(false);
       setGiven(channel);
+      onGiven?.(channel);
       setSaid({ text: say(words, "cost.saved", { who: item.title, channel: names[channel] }), failed: false });
       router.refresh();
     });
@@ -178,12 +181,14 @@ function CostRow({
   names,
   may,
   set,
+  onGiven,
   words,
 }: {
   item: CostChoiceItem;
   names: Record<CostChannelKey, string>;
   may: boolean;
   set: (input: CostChannelSet) => Promise<{ code: string | null }>;
+  onGiven: (channel: CostChannelKey) => void;
   words: Words;
 }) {
   return (
@@ -193,7 +198,7 @@ function CostRow({
         <span className="text-text-primary-dark font-bold whitespace-nowrap tabular-nums">{item.amount}</span>
       </span>
       {item.line ? <span className="text-text-muted -mt-1 text-xs">{item.line}</span> : null}
-      <CostChannelChoice item={item} names={names} may={may} set={set} words={words} />
+      <CostChannelChoice item={item} names={names} may={may} set={set} onGiven={onGiven} words={words} />
     </li>
   );
 }
@@ -231,17 +236,28 @@ export function CostChannelsPanel({
   const [said, setSaid] = useState<{ text: string; failed: boolean } | null>(null);
   const [pending, start] = useTransition();
   // The costs the panel opened with keep their place while it is open: one given its channel says so where it was,
-  // never jumping to the other list under the person's hand. What the server reads again fills each in.
+  // never jumping to the other list under the person's hand; and what the panel gave counts as given (`panelLists`).
   const [opened] = useState(() => waiting);
-  const fresh = new Map([...done, ...waiting].map((item) => [keyOf(item), item]));
-  const keptKeys = new Set(opened.map(keyOf));
-  const shownWaiting = [
-    ...opened.map((item) => fresh.get(keyOf(item)) ?? item),
-    ...waiting.filter((item) => !keptKeys.has(keyOf(item))),
-  ];
-  const shownDone = done.filter((item) => !keptKeys.has(keyOf(item)));
-  const open = shownWaiting.filter((item) => item.channel === null);
-  const rows = open.filter((item) => item.proposed !== null && item.row !== null).map((item) => item.row as string);
+  const [given, setGiven] = useState<ReadonlyMap<CostKey, GivenHere>>(() => new Map());
+  const give = (entries: readonly (readonly [CostKey, CostChannelKey])[], all: boolean) =>
+    setGiven((was) => {
+      const next = new Map(was);
+      for (const [key, channel] of entries) next.set(key, { channel, all });
+      return next;
+    });
+  const {
+    waiting: shownWaiting,
+    done: shownDone,
+    open,
+    proposed,
+  } = panelLists({
+    opened,
+    waiting,
+    done,
+    given,
+    confirmedNow: (channel) => say(words, "cost.done.proposed_now", { channel: names[channel] }),
+  });
+  const rows = proposed.map((item) => item.row as string);
 
   const confirmAll = () =>
     start(async () => {
@@ -251,6 +267,10 @@ export function CostChannelsPanel({
         setSaid({ text: refusalOf(words, result.code), failed: true });
         return;
       }
+      give(
+        proposed.map((item) => [keyOf(item), item.proposed as CostChannelKey] as const),
+        true,
+      );
       const count = result.count ?? 0;
       setSaid({
         text: count === 1 ? say(words, "cost.panel.confirmed_one") : say(words, "cost.panel.confirmed", { count }),
@@ -316,7 +336,15 @@ export function CostChannelsPanel({
         {shownWaiting.length > 0 ? (
           <ul className="m-0 flex list-none flex-col p-0">
             {shownWaiting.map((item) => (
-              <CostRow key={keyOf(item)} item={item} names={names} may={may} set={set} words={words} />
+              <CostRow
+                key={keyOf(item)}
+                item={item}
+                names={names}
+                may={may}
+                set={set}
+                onGiven={(channel) => give([[keyOf(item), channel]], false)}
+                words={words}
+              />
             ))}
           </ul>
         ) : null}
@@ -330,7 +358,15 @@ export function CostChannelsPanel({
         ) : (
           <ul className="m-0 flex list-none flex-col p-0">
             {shownDone.map((item) => (
-              <CostRow key={keyOf(item)} item={item} names={names} may={may} set={set} words={words} />
+              <CostRow
+                key={keyOf(item)}
+                item={item}
+                names={names}
+                may={may}
+                set={set}
+                onGiven={(channel) => give([[keyOf(item), channel]], false)}
+                words={words}
+              />
             ))}
           </ul>
         )}

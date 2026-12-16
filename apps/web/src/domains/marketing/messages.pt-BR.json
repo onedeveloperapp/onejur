@@ -581,6 +581,7 @@
   "cost.done.proposed_none": "{channel} · proposto pelo {brand}, confirmado em {day}",
   "cost.done.chosen": "{channel} · escolhido por {who} em {day}",
   "cost.done.chosen_none": "{channel} · escolhido em {day}",
+  "cost.done.proposed_now": "{channel} · proposto pelo {brand}, confirmado agora",
   "cost.error.not_allowed": "Isso é de quem opera o financeiro do escritório.",
   "cost.error.cost_not_found": "Esta conta não é mais um custo de marketing.",
   "cost.error.invalid_data": "Escolha Anúncio, Procura direta ou Geral.",
