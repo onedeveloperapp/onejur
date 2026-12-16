@@ -103,7 +103,11 @@ export function piecePanelView(
   if (piece.planned_on) facts.push({ name: say("cntp.fact_day"), value: fullDay(piece.planned_on) });
   if (piece.network) facts.push({ name: say("cntp.fact_network"), value: say(`network.${piece.network}`) });
   if (piece.format && written) facts.push({ name: say("cntp.fact_format"), value: say(`format.${piece.format}`) });
-  if (piece.hook_type && written) facts.push({ name: say("cntp.fact_hook_type"), value: piece.hook_type });
+  // The AI names the hook's kind in lower case ("mito"); a fact's value starts as the others do.
+  if (piece.hook_type && written) {
+    const kind = piece.hook_type.trim();
+    facts.push({ name: say("cntp.fact_hook_type"), value: kind.charAt(0).toLocaleUpperCase("pt-BR") + kind.slice(1) });
+  }
 
   const examples = piece.origin === "atendimento" ? (piece.examples ?? []) : [];
   const origin =

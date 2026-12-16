@@ -654,7 +654,7 @@
   "n.excerpt": "{count} trechos",
   "did.read": "Leu {conversations} de {areas} e achou {topics}",
   "did.read_nothing": "Leu {conversations} de {areas} e não achou assunto novo",
-  "did.read_empty": "Não achou conversa de {areas} nos últimos 30 dias",
+  "did.read_empty": "Olhou as conversas de {areas}: nenhuma nos últimos 30 dias",
   "did.written": "Escreveu {pautas} na voz aprovada do atendimento",
   "did.shortened": "Encurtou {pautas} que não cabiam na arte",
   "did.checked": "Conferiu {texts} pela regra da OAB",
