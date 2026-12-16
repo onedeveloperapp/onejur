@@ -1,8 +1,9 @@
 // The Hoje (parity TR-001 to TR-011; the canvas of the Hoje, 2026-12-04): who opens it sees only what they do or decide
 // (grouped as the header counts it), what OneJur did, the firm's numbers of the period beside the span before, the week's
-// deadlines and publications for who works them, and the firm's cases (the empty Hoje says OneJur waits for the first
-// case: it opens them from the conversation, never as the firm's step). Each part reads and fails on its own, with
-// "Tentar de novo" in its place; the Hoje never falls whole. It follows the firm while open.
+// deadlines and publications for who works them, the week's Conteúdo while the firm has it on (F12), and the firm's
+// cases (the empty Hoje says OneJur waits for the first case: it opens them from the conversation, never as the firm's
+// step). Each part reads and fails on its own, with "Tentar de novo" in its place; the Hoje never falls whole. It
+// follows the firm while open.
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -18,6 +19,7 @@ import { cache, Suspense, type ReactNode } from "react";
 import { readSetupFacts } from "../../../../domains/identidade/index.ts";
 import { casesWords } from "../../../../domains/casos/index.ts";
 import { financeiroWords, OverdueCard, readOverdueValues } from "../../../../domains/financeiro/index.ts";
+import { brasiliaDay, ContentWeekCard, marketingWords, readContentWeek } from "../../../../domains/marketing/index.ts";
 import { readFrame } from "../../../../domains/plataforma/index.ts";
 import {
   durationSaid,
@@ -275,7 +277,7 @@ async function Week() {
   // A card whose source the person does not work is not drawn, not even as zero.
   if (week === null) return null;
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <>
       <Card>
         <CardTitle icon={<ClockIcon size={22} aria-hidden />} aside={String(week.deadlines.count)}>
           {t("home.week_deadlines")}
@@ -310,8 +312,20 @@ async function Week() {
         }
         href="/publicacoes"
       />
-    </div>
+    </>
   );
+}
+
+/** "Conteúdo da semana" (MK-048): only while the firm has its Conteúdo on, read and failed on its own. */
+async function ContentWeek() {
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const read = await readContentWeek(claims).catch(() => undefined);
+  if (read === undefined) {
+    return <CardFailed title={marketingWords("cnw.title")} what={marketingWords("cnw.what")} />;
+  }
+  if (!read?.on) return null;
+  return <ContentWeekCard week={read} today={brasiliaDay(new Date())} />;
 }
 
 async function Cases() {
@@ -427,9 +441,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
       <Suspense fallback={<PartSkeleton />}>
         <OneJurDid period={period} />
       </Suspense>
-      <Suspense fallback={<PartSkeleton />}>
-        <Week />
-      </Suspense>
+      {/* The week's cards side by side as many as fit, a card alone on its row taking the whole of it. */}
+      <div className="flex flex-wrap gap-4 *:min-w-0 *:flex-[1_1_18rem]">
+        <Suspense fallback={<PartSkeleton />}>
+          <Week />
+        </Suspense>
+        <Suspense fallback={<PartSkeleton />}>
+          <ContentWeek />
+        </Suspense>
+      </div>
       <Suspense fallback={<PartSkeleton />}>
         <Cases />
       </Suspense>
@@ -446,6 +466,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           "resumo",
           "financeiro",
           "tarefas",
+          "conteudo",
         ]}
       />
     </>

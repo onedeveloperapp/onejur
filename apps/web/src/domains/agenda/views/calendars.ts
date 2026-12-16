@@ -4,11 +4,13 @@
 // and the day it is.
 //
 // A person switched off hides what is theirs (the hearings they go to, the meetings they hold, their tasks); what is the
-// whole firm's (the deadlines, the publications, the courts' days) stays. A calendar with no source yet (the content)
-// is no calendar here: a calendar with no source is never drawn. The tasks came with F11, never OneJur's own work.
+// whole firm's (the deadlines, the publications, the Conteúdo's pieces, the courts' days) stays. A calendar with no
+// source is never drawn: the Conteúdo's only while the firm has it on. The tasks came with F11, never OneJur's own work;
+// the Conteúdo's pieces with F12, of the firm's own areas (the Agenda has no module chosen).
 import { comarcaKey, inYearEndSuspension, nationalHoliday } from "@onejur/rules/deadlines";
 import {
   addDays,
+  type AgendaContent,
   agendaEntries,
   type AgendaEntry,
   type AgendaItems,
@@ -25,7 +27,15 @@ import {
   localOf,
 } from "./agenda.ts";
 
-export const AGENDA_CALENDARS = ["prazos", "audiencias", "reunioes", "publicacoes", "tarefas", "recesso"] as const;
+export const AGENDA_CALENDARS = [
+  "prazos",
+  "audiencias",
+  "reunioes",
+  "publicacoes",
+  "tarefas",
+  "conteudo",
+  "recesso",
+] as const;
 export type AgendaCalendar = (typeof AGENDA_CALENDARS)[number];
 export const isAgendaCalendar = (value: unknown): value is AgendaCalendar =>
   (AGENDA_CALENDARS as readonly unknown[]).includes(value);
@@ -45,7 +55,8 @@ export type CalendarSource =
   | { kind: "entry"; entry: AgendaEntry }
   | { kind: "publication"; publication: AgendaPublication; asks: PublicationAsk }
   | { kind: "meeting"; meeting: AgendaMeeting; endTime: string }
-  | { kind: "task"; task: AgendaTask };
+  | { kind: "task"; task: AgendaTask }
+  | { kind: "content"; piece: AgendaContent };
 
 /** One item of a calendar on one day. */
 export interface CalendarItem {
@@ -71,6 +82,7 @@ const RANK: Record<string, number> = {
   meeting: 2,
   publication: 3,
   task: 4,
+  content: 4,
   internal: 5,
 };
 
@@ -92,6 +104,7 @@ export function itemCase(item: CalendarItem): { caseId: string | null; caseNumbe
     const k = source.task;
     return { caseId: k.caseId, caseNumber: k.caseNumber, isTest: k.isTest };
   }
+  if (source.kind === "content") return { caseId: null, caseNumber: null, isTest: false };
   const entry = source.entry;
   const of =
     entry.kind === "hearing"
@@ -105,7 +118,8 @@ export function itemCase(item: CalendarItem): { caseId: string | null; caseNumbe
 /**
  * Every item of the days from `from` to `to`, each in its calendar, in the order of its day: the deadlines (fatal and
  * internal) the whole firm's, the hearings and the sessions with who answers for them, the meetings with a lawyer at
- * their hour in Brasília, and the publications on the day the DJEN made them available.
+ * their hour in Brasília, the publications on the day the DJEN made them available, the people's tasks on their day and
+ * the Conteúdo's pieces on theirs, the whole firm's.
  */
 export function calendarItems(items: AgendaItems, from: string, to: string, today: string): CalendarItem[] {
   const within = (day: string) => day >= from && day <= to;
@@ -171,6 +185,18 @@ export function calendarItems(items: AgendaItems, from: string, to: string, toda
       people: task.people,
       overdue: false,
       source: { kind: "task", task },
+    });
+  }
+  for (const piece of items.content) {
+    if (!within(piece.day)) continue;
+    out.push({
+      id: `content:${piece.id}`,
+      calendar: "conteudo",
+      day: piece.day,
+      time: null,
+      people: [],
+      overdue: false,
+      source: { kind: "content", piece },
     });
   }
   return out.sort(

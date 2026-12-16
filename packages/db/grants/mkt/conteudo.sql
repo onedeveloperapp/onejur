@@ -1,9 +1,10 @@
--- The Conteúdo (docs/PLANO.md F12; MK-039 to MK-049): the board, read through api by the firm's people; the settings
--- given or set aside by who decides for the firm, and a piece taken out, taken to the lawyer now, changed, approved or
--- published, through api; what OneJur reads of an area, the firm's weeks, the pautas and the nets, in the worker. No
--- table is read directly.
+-- The Conteúdo (docs/PLANO.md F12; MK-039 to MK-049): the board and the Hoje's week, read through api by the firm's
+-- people; the settings given or set aside by who decides for the firm, and a piece taken out, taken to the lawyer now,
+-- changed, approved or published, through api; what OneJur reads of an area, the firm's weeks, the pautas and the nets,
+-- in the worker. No table is read directly.
 grant execute on function
   api.content_board(uuid),
+  api.content_week(),
   api.content_settings_save(jsonb),
   api.content_decline(),
   api.content_piece_drop(uuid),

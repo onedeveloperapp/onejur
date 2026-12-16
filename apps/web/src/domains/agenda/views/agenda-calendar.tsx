@@ -127,6 +127,7 @@ export function AgendaCalendar({
   words,
   actions,
   initial,
+  contentOn = false,
 }: {
   place: AgendaPlace & { mode: CalendarMode };
   today: string;
@@ -138,6 +139,8 @@ export function AgendaCalendar({
   words: IslandWords;
   actions: AddActions;
   initial: AgendaFirstRead | null;
+  /** Whether the firm has its Conteúdo on: its calendar is drawn only then (a calendar with no source never is). */
+  contentOn?: boolean;
 }) {
   const w = wordOf(words);
   const [place, setPlace] = useState(initialPlace);
@@ -414,28 +417,30 @@ export function AgendaCalendar({
             {w("cal.calendars")}
           </h2>
           <div className="flex flex-wrap gap-2 lg:flex-col lg:gap-0">
-            {AGENDA_CALENDARS.map((calendar: AgendaCalendar) => {
-              const on = !place.calendarsOff.includes(calendar);
-              const look = CALENDAR_LOOK[calendar];
-              return (
-                <Toggle
-                  key={calendar}
-                  on={on}
-                  label={w(`cal.calendar.${calendar}`)}
-                  onFlip={() => go({ calendarsOff: flip(place.calendarsOff, calendar) })}
-                  mark={
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "size-4 shrink-0 rounded-[5px] border-2",
-                        look.mark,
-                        on ? look.dot : "bg-transparent",
-                      )}
-                    />
-                  }
-                />
-              );
-            })}
+            {AGENDA_CALENDARS.filter((calendar) => calendar !== "conteudo" || contentOn).map(
+              (calendar: AgendaCalendar) => {
+                const on = !place.calendarsOff.includes(calendar);
+                const look = CALENDAR_LOOK[calendar];
+                return (
+                  <Toggle
+                    key={calendar}
+                    on={on}
+                    label={w(`cal.calendar.${calendar}`)}
+                    onFlip={() => go({ calendarsOff: flip(place.calendarsOff, calendar) })}
+                    mark={
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "size-4 shrink-0 rounded-[5px] border-2",
+                          look.mark,
+                          on ? look.dot : "bg-transparent",
+                        )}
+                      />
+                    }
+                  />
+                );
+              },
+            )}
           </div>
         </section>
 

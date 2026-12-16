@@ -7,6 +7,8 @@ import {
   contentDidLines,
   contentHref,
   contentWaits,
+  contentWeekLines,
+  contentWeekOf,
   didWords,
   pieceStanding,
   sentenceDay,
@@ -245,5 +247,34 @@ describe("the board read back", () => {
       reading: null,
     });
     expect(board?.pieces[0]?.slides).toBeNull();
+  });
+});
+
+describe("the Hoje's week", () => {
+  it("orders the week by day, marks the next to go out and counts only the week's own", () => {
+    const week = {
+      on: true,
+      from: "2099-03-02",
+      to: "2099-03-08",
+      pieces: [
+        piece({ id: "c", status: "em_fila", planned_on: "2099-03-05" }),
+        piece({ id: "a", status: "em_validacao", planned_on: "2099-02-27" }),
+        piece({ id: "b", status: "publicado", planned_on: "2099-03-06", published_at: "2099-03-02T13:00:00Z" }),
+        piece({ id: "d", status: "aguardando", planned_on: "2099-03-03" }),
+      ],
+    };
+    const { lines, inWeek } = contentWeekLines(week, TODAY);
+    expect(lines.map((line) => [line.piece.id, line.day, line.next])).toEqual([
+      ["a", "2099-02-27", false],
+      ["b", "2099-03-02", false],
+      ["d", "2099-03-03", true],
+      ["c", "2099-03-05", false],
+    ]);
+    expect(inWeek).toBe(3);
+  });
+
+  it("reads a week that is off, and nothing that is not a week", () => {
+    expect(contentWeekOf(null)).toBeNull();
+    expect(contentWeekOf({ on: false })).toEqual({ on: false, from: null, to: null, pieces: [] });
   });
 });

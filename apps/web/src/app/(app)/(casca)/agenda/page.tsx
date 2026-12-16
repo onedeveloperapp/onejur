@@ -1,10 +1,11 @@
 // The Agenda (parity TR-040 to TR-046; docs/PLANO.md F7; the canvas the owner approved on 2026-12-04). `?modo=mes`,
 // `semana` or `dia` draws the calendars (the menu opens the month): the deadlines with the internal day beside the
-// fatal one, the hearings and the sessions, the meetings, the publications and the days with no deadline, each
-// calendar and each person switched on and off, `?dia=`, `?desligar=` and `?sem=` kept in the address. With no mode it
-// is the list of the hearings, where every count of hearings leads (`?ver=`, `?pagina=`), with the publications that
-// still owe one above it. One read of the page: who looks and the month on screen, or a page of the list. Everyone of
-// the firm sees everyone's (D45). The person's e-mail of the morning and calendar link are in a panel of the header.
+// fatal one, the hearings and the sessions, the meetings, the publications, the tasks, the Conteúdo's pieces while the
+// firm has it on, and the days with no deadline, each calendar and each person switched on and off, `?dia=`,
+// `?desligar=` and `?sem=` kept in the address. With no mode it is the list of the hearings, where every count of
+// hearings leads (`?ver=`, `?pagina=`), with the publications that still owe one above it. One read of the page: who
+// looks and the month on screen, or a page of the list. Everyone of the firm sees everyone's (D45). The person's e-mail
+// of the morning and calendar link are in a panel of the header.
 import Link from "next/link";
 import {
   agendaDayWords,
@@ -34,7 +35,7 @@ import { HearingListView } from "./hearing-list.tsx";
 export const metadata = { title: t("page.title") };
 
 /** The topics the Agenda follows: what each of its calendars and its list reads. */
-const TOPICS = ["prazos", "audiencias", "publicacoes", "reunioes", "tarefas"] as const;
+const TOPICS = ["prazos", "audiencias", "publicacoes", "reunioes", "tarefas", "conteudo"] as const;
 
 function Morning({ me, now }: { me: AgendaMe; now: Date }) {
   return (
@@ -112,6 +113,7 @@ export default async function AgendaPage({
           words={agendaIslandWords()}
           actions={{ saveDeadline: saveDeadlineAction, saveHearing: saveHearingAction }}
           initial={read?.days ? { from: month.from, to: month.to, raw: read.days } : null}
+          contentOn={me.content_on === true}
         />
       ) : (
         <CardFailed what={t("page.failed_calendar")} />

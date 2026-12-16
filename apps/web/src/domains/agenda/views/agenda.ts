@@ -132,6 +132,16 @@ export interface AgendaTask {
   people: string[];
 }
 
+/** A piece of the firm's Conteúdo with a day (F12, MK-048): the day planned, or the day a published one went out. */
+export interface AgendaContent {
+  id: string;
+  title: string;
+  day: string;
+  status: "em_fila" | "produzindo" | "em_validacao" | "aguardando" | "publicado";
+  areaName: string | null;
+  changedAt: string | null;
+}
+
 /** A day of a court's calendar with no deadline: closed, or with the terms suspended. */
 export interface CourtDay {
   court: string;
@@ -161,6 +171,8 @@ export interface AgendaItems {
   meetings: AgendaMeeting[];
   /** The people's tasks with a day (F11): only the screen draws them. */
   tasks: AgendaTask[];
+  /** The Conteúdo's pieces with a day, of the firm's own areas (F12): only the screen draws them. */
+  content: AgendaContent[];
   courtDays: CourtDay[];
   courtPlaces: CourtPlace[];
 }
@@ -310,6 +322,7 @@ export function readAgendaItems(raw: unknown): AgendaItems {
     publications: readPublications(answer.publications),
     meetings: readMeetings(answer.meetings),
     tasks: readTasks(answer.tasks),
+    content: readContentPieces(answer.content),
     courtDays: readCourtDays(answer.court_days),
     courtPlaces: readCourtPlaces(answer.court_places),
   };
@@ -385,6 +398,20 @@ function readTasks(raw: unknown): AgendaTask[] {
         changedAt: text(row.changed_at),
         people: ids(row.people),
       },
+    ];
+  });
+}
+
+const CONTENT_STATUSES = ["em_fila", "produzindo", "em_validacao", "aguardando", "publicado"] as const;
+
+function readContentPieces(raw: unknown): AgendaContent[] {
+  return list(raw).flatMap((row): AgendaContent[] => {
+    const id = text(row.id);
+    const day = dayOf(row.day);
+    const status = CONTENT_STATUSES.find((one) => one === row.status);
+    if (!id || !day || !status) return [];
+    return [
+      { id, title: text(row.title) ?? "", day, status, areaName: text(row.area_name), changedAt: text(row.changed_at) },
     ];
   });
 }

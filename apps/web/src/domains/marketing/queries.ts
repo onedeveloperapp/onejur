@@ -10,7 +10,7 @@ import type {
   RemarketingPageRead,
   SegmentsPageRead,
 } from "./views/types.ts";
-import { contentBoardOf, type ContentBoardRead } from "./views/content.ts";
+import { contentBoardOf, contentWeekOf, type ContentBoardRead, type ContentWeekRead } from "./views/content.ts";
 import { resultsOf, type BillChannel, type ResultSpan, type ResultsRead } from "./views/results.ts";
 
 const MONTH = /^\d{4}-\d{2}$/u;
@@ -145,6 +145,12 @@ export async function readBillChannels(
  * who may approve, the pieces of the area chosen (the firm's own areas by default), what OneJur did this week and how
  * the last reading went. Null when the answer is not one.
  */
+/** The Hoje's "Conteúdo da semana" (MK-048): null for whoever is not of a firm; `on` false while it is not set up. */
+export async function readContentWeek(claims: Claims): Promise<ContentWeekRead | null> {
+  const { results } = await read(claims, (tx) => [tx<{ v: unknown }[]>`select api.content_week() as v`] as const);
+  return contentWeekOf(results[0][0]?.v);
+}
+
 export async function readContent(
   claims: Claims,
   area: string | null,

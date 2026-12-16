@@ -3412,6 +3412,7 @@ const CALLS: Record<string, Call> = {
   "marketing.costDay": none("marketing.costDay", "2099-01-10"),
   // The Conteúdo (F12; MK-039 to MK-047): the page's read one transaction, each command one.
   "marketing.readContent": { kind: "loader", run: (d, who) => settle(fn(d, "marketing.readContent")(who, null)) },
+  "marketing.readContentWeek": { kind: "loader", run: (d, who) => settle(fn(d, "marketing.readContentWeek")(who)) },
   "marketing.saveContentSettings": {
     kind: "action",
     run: (d) =>

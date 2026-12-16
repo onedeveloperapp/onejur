@@ -28,6 +28,7 @@ import {
   visibleItems,
 } from "./calendars.ts";
 import { agendaEvents, foldLine, writeIcs } from "./ics.ts";
+import { itemCaseLine, itemNotes, itemTitle } from "./look.ts";
 import { dayWords, lineWords, say } from "./words.ts";
 
 const ANA = "a1000000-0000-4000-8000-000000000001";
@@ -369,6 +370,32 @@ describe("the calendars", () => {
     expect(noCaio.some((item) => item.id === "hearing:h1")).toBe(true);
     expect(noCaio.some((item) => item.id === "fatal:d1")).toBe(true);
     expect(visibleItems(all, new Set(["prazos"]), new Set()).some((item) => item.calendar === "prazos")).toBe(false);
+  });
+
+  it("puts the Conteúdo's pieces in their calendar, the whole firm's, with their state and no case", () => {
+    const withContent = readAgendaItems({
+      ...raw,
+      content: [
+        { id: "p1", title: "Divórcio consensual", day: "2026-11-12", status: "em_validacao", area_name: "Família" },
+        { id: "p2", title: "Guarda compartilhada", day: "2026-11-13", status: "publicado", area_name: null },
+        { id: "p3", title: "Uma ideia", day: "2026-11-14", status: "ideia" },
+        { id: "p4", title: "Sem dia", day: null, status: "em_fila" },
+      ],
+    });
+    const pieces = calendarItems(withContent, "2026-11-01", "2026-11-30", "2026-11-20").filter(
+      (item) => item.calendar === "conteudo",
+    );
+    expect(pieces.map((item) => [item.id, item.day, item.people])).toEqual([
+      ["content:p1", "2026-11-12", []],
+      ["content:p2", "2026-11-13", []],
+    ]);
+    const w = (key: string) => `[${key}]`;
+    expect(itemTitle(pieces[0]!, w)).toBe("Divórcio consensual");
+    expect(itemNotes(pieces[0]!, w)).toEqual(["[cal.content_status.em_validacao]", "Família"]);
+    expect(itemNotes(pieces[1]!, w)).toEqual(["[cal.content_status.publicado]"]);
+    expect(itemCaseLine(pieces[0]!, w)).toBe("");
+    expect(visibleItems(pieces, new Set(), new Set([ANA, CAIO]))).toHaveLength(2);
+    expect(visibleItems(pieces, new Set(["conteudo"]), new Set())).toHaveLength(0);
   });
 
   it("stands side by side only what meets in time", () => {

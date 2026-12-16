@@ -16,6 +16,8 @@ export interface AgendaMe {
   };
   team: { id: string; name: string }[];
   acts: { slug: string; name: string; days: number; counting: "business" | "calendar"; kinds: string[] }[];
+  /** Whether the firm has its Conteúdo on (F12): the calendar of its pieces is drawn only then. */
+  content_on: boolean;
   /** The items of today and the next two days, what the e-mail of the morning says (private.agenda_items). */
   morning: unknown;
 }

@@ -10,8 +10,9 @@ import {
   type ContentSlide,
   type ContentStatus,
 } from "@onejur/rules/conteudo";
+import type { ContentTurn } from "./content-turn.ts";
 
-export { CONTENT_COLUMNS, type ContentStatus };
+export { CONTENT_COLUMNS, type ContentStatus, type ContentTurn };
 
 /** The catalog, as the page or an island says it. */
 type Say = (key: string, values?: Record<string, string | number>) => string;
@@ -138,9 +139,7 @@ export function contentHref(address: ContentAddress, change: Partial<ContentAddr
 export const brasiliaDay = (now: Date): string =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);
 
-/** Whose turn a piece is: a person of the firm's, OneJur's, or done. */
-export type ContentTurn = "person" | "onejur" | "done";
-
+/** Where a piece stands, in words of the catalog, and whose turn it is: a person of the firm's, OneJur's, or done. */
 export interface Standing {
   key: string;
   values: Record<string, string | number>;
@@ -154,7 +153,13 @@ export const findingsOf = (piece: Pick<ContentPieceRead, "check">): number => pi
  * Where a piece stands, in one line, with whose turn it is: the work OneJur owes on it first, then the lawyer's
  * approval (or what the rule still finds), then the publication. Days come as yyyy-mm-dd, said by the page.
  */
-export function pieceStanding(piece: ContentPieceRead, today: string): Standing {
+/** What says where a piece stands: the board's piece, or the Hoje's (api.content_week). */
+export type StandingPiece = Pick<
+  ContentPieceRead,
+  "status" | "work" | "work_failed" | "written_at" | "planned_on" | "check" | "approved_by_name" | "published_at"
+>;
+
+export function pieceStanding(piece: StandingPiece, today: string): Standing {
   switch (piece.status) {
     case "ideia":
       return { key: "standing.idea", values: {}, turn: "onejur" };
@@ -214,6 +219,52 @@ export function contentWaits(pieces: readonly ContentPieceRead[]): {
     approve: pieces.filter((piece) => piece.status === "em_validacao").sort(byDay),
     publish: pieces.filter((piece) => piece.status === "aguardando").sort(byDay),
   };
+}
+
+/** A piece of the Hoje's "Conteúdo da semana" (api.content_week). */
+export type ContentWeekPiece = StandingPiece & Pick<ContentPieceRead, "id" | "title" | "network" | "format">;
+
+/** The Hoje's week: whether the firm has its Conteúdo on and, when it has, the week's pieces of its own areas. */
+export interface ContentWeekRead {
+  on: boolean;
+  from: string | null;
+  to: string | null;
+  pieces: ContentWeekPiece[];
+}
+
+export function contentWeekOf(raw: unknown): ContentWeekRead | null {
+  if (!raw || typeof raw !== "object") return null;
+  const read = raw as Partial<ContentWeekRead>;
+  return {
+    on: read.on === true,
+    from: typeof read.from === "string" ? read.from : null,
+    to: typeof read.to === "string" ? read.to : null,
+    pieces: Array.isArray(read.pieces) ? read.pieces : [],
+  };
+}
+
+/** The day of a piece on the Agenda and the Hoje: the day planned, or the day a published one went out (Brasília). */
+export function pieceDay(piece: Pick<ContentPieceRead, "status" | "planned_on" | "published_at">): string | null {
+  if (piece.status === "publicado" && piece.published_at) return brasiliaDay(new Date(piece.published_at));
+  return piece.planned_on;
+}
+
+/**
+ * The Hoje's lines in the order of their days, the next to go out marked (the first not published on today or after);
+ * and how many fall in the week (those still waiting from before it are not counted, only shown).
+ */
+export function contentWeekLines(
+  week: ContentWeekRead,
+  today: string,
+): { lines: { piece: ContentWeekPiece; day: string | null; next: boolean }[]; inWeek: number } {
+  const dated = week.pieces
+    .map((piece) => ({ piece, day: pieceDay(piece) }))
+    .sort((a, b) => (a.day ?? "9999").localeCompare(b.day ?? "9999") || a.piece.id.localeCompare(b.piece.id));
+  const next = dated.find(({ piece, day }) => piece.status !== "publicado" && day !== null && day >= today);
+  const inWeek = dated.filter(
+    ({ day }) => day !== null && (!week.from || day >= week.from) && (!week.to || day <= week.to),
+  ).length;
+  return { lines: dated.map((line) => ({ ...line, next: line === next })), inWeek };
 }
 
 /** The lines of "O que o OneJur fez esta semana", each with its counts; a line of zero is not said. */

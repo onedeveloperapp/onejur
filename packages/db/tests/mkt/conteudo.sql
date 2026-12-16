@@ -3,8 +3,9 @@
 -- of the attendance and the ideas they keep; the firm's weeks as the rule planned them; a pauta written, failed or
 -- stale, and the day it goes to the lawyer; the approval by a lawyer at the OAB, by the fingerprint, never while the
 -- rule finds something, by the ones listed; a change that voids it; the publication with the network's link; a piece
--- taken out; the lines of attention and the need of the OAB; the board; the nets; nothing crosses firms.
-select plan(94);
+-- taken out; the lines of attention and the need of the OAB; the board; the nets; the Agenda and the Hoje; nothing
+-- crosses firms.
+select plan(104);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -390,5 +391,51 @@ select set_eq(
      where org_id = tests.id('firm_a') and kind in ('mkt.peca_validacao', 'mkt.peca_publicar') $$,
   $$ select kind, subject_type, subject_id from private.content_due(tests.id('firm_a')) $$,
   'the hourly check agrees with what the commands kept');
+
+-- ---------- The Agenda and the Hoje ----------
+
+-- Days no piece of the nets holds (today plus 2, 10, 12 and 13): one still waiting from last week, one today, one three
+-- weeks ahead, and a module's on another day.
+insert into mkt.content_pieces (org_id, area_id, status, origin, title, network, planned_on, written_at) values
+  (tests.id('firm_a'), tests.id('familia'), 'em_validacao', 'atendimento', 'Pensão em atraso', 'instagram',
+   date_trunc('week', private.brasilia_today())::date - 2, now()),
+  (tests.id('firm_a'), tests.id('familia'), 'em_validacao', 'atendimento', 'Partilha de bens', 'instagram',
+   private.brasilia_today(), now()),
+  (tests.id('firm_a'), tests.id('familia'), 'em_fila', 'atendimento', 'União estável', 'instagram',
+   date_trunc('week', private.brasilia_today())::date + 21, null),
+  (tests.id('firm_a'), tests.id('passageiro'), 'em_fila', 'atendimento', 'Bagagem extraviada', 'instagram',
+   private.brasilia_today() + 1, null);
+select set_eq(
+  $$ select p ->> 'title' from jsonb_array_elements(private.agenda_items(tests.id('firm_a'), private.brasilia_today() - 1,
+       private.brasilia_today() + 25, true) -> 'content') p $$,
+  $$ values ('Divórcio consensual sem brigar'), ('Aviso prévio'), ('Horas extras'), ('Férias vencidas'),
+            ('Partilha de bens'), ('União estável') $$,
+  'the Agenda draws the pieces with a day of the firm''s own areas, never an idea, one taken out nor a module''s');
+select is((select (p ->> 'day')::date from jsonb_array_elements(private.agenda_items(tests.id('firm_a'),
+    private.brasilia_today() - 1, private.brasilia_today() + 25, true) -> 'content') p
+  where p ->> 'title' = 'Divórcio consensual sem brigar'), private.brasilia_today(),
+  'a published piece on the day it went out');
+select is(private.agenda_items(tests.id('firm_a'), private.brasilia_today() - 1, private.brasilia_today() + 25, false)
+  -> 'content', '[]'::jsonb, 'never in the e-mail of the morning nor the calendar link');
+select is(private.agenda_items(tests.id('firm_b'), private.brasilia_today() - 1, private.brasilia_today() + 25, true)
+  -> 'content', '[]'::jsonb, 'nor in another firm''s Agenda');
+select set_config('tests.week', date_trunc('week', private.brasilia_today())::date::text, true);
+select tests.sign_in(tests.id('attendant_a'));
+select is((api.agenda_me() ->> 'content_on')::boolean, true, 'the Agenda knows the firm has its Conteúdo on');
+select results_eq(
+  $$ select (w ->> 'on')::boolean, (w ->> 'from')::date, (w ->> 'to')::date from api.content_week() w $$,
+  $$ select true, w, w + 6 from (select current_setting('tests.week')::date as w) x $$,
+  'the Hoje reads the week from Monday to Sunday');
+select set_eq(
+  $$ select p ->> 'title' from jsonb_array_elements(api.content_week() -> 'pieces') p
+     where p ->> 'title' <> 'Aviso prévio' $$,
+  $$ values ('Divórcio consensual sem brigar'), ('Pensão em atraso'), ('Partilha de bens') $$,
+  'the week''s pieces of the firm''s own areas, with one still waiting from before');
+select tests.sign_out();
+select tests.sign_in(tests.id('person_b'));
+select is((api.agenda_me() ->> 'content_on')::boolean, false, 'a firm that set it aside has no calendar of it');
+select is(api.content_week(), '{"on": false}'::jsonb, 'nor a card of it on the Hoje');
+select tests.sign_out();
+select is(api.content_week(), null, 'nothing for whoever is not of a firm');
 
 select * from finish();

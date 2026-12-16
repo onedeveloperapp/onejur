@@ -2,7 +2,8 @@
 -- people, who are calendars too; whether this person reads the whole firm in their e-mail and link, whether their
 -- e-mail of the morning goes and since when their calendar link exists (never the link itself, which is shown once);
 -- whether they write deadlines and hearings (who signs or looks after deadlines, never in a support visit), with the
--- acts a deadline takes; and the items of today and the next two days, what their e-mail of the morning says.
+-- acts a deadline takes; whether the firm has its Conteúdo on (the calendar of its pieces is drawn only then); and the
+-- items of today and the next two days, what their e-mail of the morning says.
 create or replace function api.agenda_me() returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -38,6 +39,7 @@ begin
                                           'kinds', a.proceeding_kinds)
                order by a.position, a.name)
       from ref.deadline_acts a where a.active), '[]'::jsonb) else '[]'::jsonb end,
+    'content_on', exists (select 1 from mkt.settings s where s.org_id = firm and s.content_since is not null),
     'morning', private.agenda_items(firm, today, today + 2, false));
 end
 $$;

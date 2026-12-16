@@ -5,8 +5,10 @@
 -- the firm has not said whether it argues; each with who answers for it. With p_screen, also what only the screen
 -- draws: the publications on the day the DJEN made them available (what was triaged, never OneJur's reading nor the
 -- text), the meetings with a lawyer set or held, and the courts' closed and suspended days with where the firm's
--- lawsuits still open run, so the screen keeps a day only when it touches one of them; and the people's tasks with a
--- day (F11), never OneJur's own work.
+-- lawsuits still open run, so the screen keeps a day only when it touches one of them; the people's tasks with a day
+-- (F11), never OneJur's own work; and the Conteúdo's pieces with a day (F12, parity MK-048), while the firm has it on:
+-- of the firm's own areas only, since the Agenda has no module chosen (a module's area is read on the Conteúdo's board
+-- once chosen), on the day planned, or the day a published one went out.
 create or replace function private.agenda_items(p_org uuid, p_from date, p_to date, p_screen boolean)
 returns jsonb
 language sql stable security definer set search_path = ''
@@ -102,6 +104,21 @@ as $$
       from work.tasks t
       left join cases.cases c on c.id = t.case_id
       where t.org_id = p_org and not t.by_one and t.due_on between p_from and p_to
+    ), '[]'::jsonb) else '[]'::jsonb end,
+    'content', case when p_screen then coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', p.id, 'title', p.title, 'day', x.day, 'status', p.status, 'network', p.network, 'format', p.format,
+        'area_name', a.name, 'changed_at', p.updated_at
+      ) order by x.day, p.id)
+      from mkt.content_pieces p
+      join mkt.settings s on s.org_id = p.org_id and s.content_since is not null
+      left join core.firm_areas a on a.id = p.area_id
+      left join ref.law_areas l on l.key = a.law_area
+      cross join lateral (
+        select case when p.status = 'publicado' and p.published_at is not null
+                    then (p.published_at at time zone 'America/Sao_Paulo')::date else p.planned_on end as day) x
+      where p.org_id = p_org and p.status in ('em_fila', 'produzindo', 'em_validacao', 'aguardando', 'publicado')
+        and l.module_key is null and x.day between p_from and p_to
     ), '[]'::jsonb) else '[]'::jsonb end,
     'court_days', case when p_screen then coalesce((
       select jsonb_agg(jsonb_build_object(

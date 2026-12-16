@@ -7,8 +7,9 @@
 import Link from "next/link";
 import { Board, type BoardCard, type BoardColumn, type BoardWords } from "../../../ui/board.tsx";
 import { cn } from "../../../ui/cn.ts";
+import { type ContentTurn, TURN_DOT } from "./content-turn.ts";
 
-export type ContentTurn = "person" | "onejur" | "done";
+export type { ContentTurn };
 
 /** One piece as the board draws it, every word already said. */
 export interface ContentTile extends BoardCard {
@@ -19,12 +20,6 @@ export interface ContentTile extends BoardCard {
   turn: ContentTurn;
   href: string;
 }
-
-const TURN_DOT: Record<ContentTurn, string> = {
-  person: "bg-warning",
-  onejur: "bg-primary",
-  done: "bg-success",
-};
 
 export function ContentBoard({
   label,

@@ -30,6 +30,7 @@ export {
   countSegment,
   readBillChannels,
   readContent,
+  readContentWeek,
   readConversationFunnel,
   readFunnelBoard,
   readFunnelCard,
@@ -53,8 +54,10 @@ export {
   type ContentAddress,
   type ContentBoardRead,
   type ContentPieceRead,
+  type ContentWeekRead,
 } from "./views/content.ts";
 export { piecePanelView, type PiecePanelView } from "./views/content-panel.ts";
+export { ContentWeekCard } from "./views/content-week.tsx";
 export {
   billChannelLine,
   billCost,

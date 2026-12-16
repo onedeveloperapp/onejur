@@ -1,7 +1,7 @@
 // The day opened beside the calendar (parity TR-042; the old DayPanel): each item whole, in the order of the day, with
 // what it is, where it stands, its case and its lawsuit, whose it is, and the way to where it is worked: the case
 // ("Abrir o caso"), the publications for a publication with no case, the conversation for a meeting with no case, a
-// task's panel on the board (F11).
+// task's panel on the board (F11), a piece's panel on the Conteúdo's board (F12).
 import { XIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { buttonClass } from "../../../ui/button.tsx";
@@ -11,9 +11,14 @@ import type { AgendaPerson } from "./agenda-calendar.tsx";
 import { type AgendaBand, type CalendarItem, itemCase } from "./calendars.ts";
 import { bandWords, itemCaseLine, itemNotes, itemTitle, lookOf, type Word } from "./look.ts";
 
-/** Where an item is worked: its case, else the list of the publications, else its conversation. */
-function whereTo(item: CalendarItem): { href: string; kind: "case" | "publications" | "conversation" | "task" } | null {
+/** Where an item is worked: a task's or a piece's own panel, its case, else the publications, else its conversation. */
+function whereTo(
+  item: CalendarItem,
+): { href: string; kind: "case" | "publications" | "conversation" | "task" | "content" } | null {
   if (item.source.kind === "task") return { href: `/tarefas?tarefa=${item.source.task.id}`, kind: "task" };
+  if (item.source.kind === "content") {
+    return { href: `/marketing/conteudo?peca=${item.source.piece.id}`, kind: "content" };
+  }
   const { caseId } = itemCase(item);
   if (caseId) return { href: `/casos/${caseId}`, kind: "case" };
   if (item.source.kind === "publication") return { href: "/publicacoes", kind: "publications" };
