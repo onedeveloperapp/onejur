@@ -4324,3 +4324,18 @@ O que a loja pede e o repositório pode dar, para o usuário só criar a conta e
   dados declarado, a distribuição não listada no Brasil e as instruções de teste.
 - **O que segura o envio:** a política de privacidade publicada (D9), que a loja pede porque a extensão leva dados de
   processos. Depois de publicada, o endereço da página na loja vem para o OneJur.
+
+## D54, as comarcas dos 27 tribunais, a primeira: o TJMG (sem migração), 2026-12-15
+
+O primeiro escritório litiga nos 27 tribunais de justiça (D54), e cada estado pede as suas comarcas e unidades. A ordem
+é a do volume das ações de passageiros, medido no DJEN público de 1 a 12/12/2026 (comunicações com LATAM, GOL ou Azul
+como parte): TJSP, TJMG, TJRJ, TJBA, TJPR, TJSC, TJAM, TJGO, TJRS, TJMT e os demais. Os calendários forenses ficam com
+a sessão dos calendários; as comarcas e a leitura das regras escritas, com esta.
+
+- **O TJMG:** os 853 municípios de Minas Gerais sob as 298 comarcas instaladas, lidos no Guia Judiciário do TJMG, cada
+  linha com o endereço da página da sua comarca, conferidos contra a lista do IBGE (nenhum faltando, nenhum repetido) e
+  contra a contagem de comarcas instaladas do próprio TJMG. Um município de comarca criada e nunca instalada fica na
+  comarca de antes (LC 59/2001, art. 3º, § 3º); São José do Mantimento fica em Lajinha, porque o artigo que o mudou para
+  Ipanema está suspenso por liminar do TJMG. Cada comarca tem a sua vara cível e o seu juizado, com escopo de comarca.
+- **O teste:** `tests/lawsuits/comarcas.sql` conta municípios e comarcas por tribunal, confere que cada comarca tem as
+  duas unidades e que nenhum município está em duas comarcas; o total de unidades em `referencia.sql` passa a 850.
