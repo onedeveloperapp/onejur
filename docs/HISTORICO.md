@@ -4394,3 +4394,16 @@ IBGE (nenhum município faltando, nenhum repetido), cada comarca com a sua vara 
 - **TJAM:** 62 municípios, cada um a sua comarca desde Tonantins (2025), da Resolução TJAM 18/2025 e da Lei
   7.744/2025; o município de Careiro é a comarca "Careiro Castanho".
 - **As contagens:** `comarcas.sql` conta os oito tribunais semeados; as unidades em `referencia.sql` passam a 2.694.
+
+## D54, as comarcas do TJRS, do TJMT e do TJMS (sem migração), 2026-12-16
+
+- **TJRS:** 497 municípios em 165 comarcas, da página de cada comarca no TJRS, conferidas com a página de cada
+  município (nenhum conflito em 497) e com os 165 foros do Ato Conjunto 02/2024-P e CGJ. Os foros de Porto Alegre ficam
+  dentro da comarca, fora da tabela.
+- **TJMT:** 142 municípios em 79 comarcas instaladas, da LC 774/2023 e da tabela da Corregedoria de 2026. Os municípios
+  das 4 comarcas nunca instaladas e Boa Esperança do Norte vão à comarca que os atende. O juizado de 67 comarcas é o
+  Núcleo de Justiça 4.0 dos Juizados Especiais, do estado inteiro (Resolução TJMT/OE 08/2023); só 12 guardam o seu, e o
+  teste confere os dois casos.
+- **TJMS:** 79 municípios em 55 comarcas instaladas, do CODJ (Anexo I, Lei 5.443/2019); cada uma das 24 comarcas a
+  instalar é atendida pela sua comarca regional (art. 13, § 1º).
+- **As contagens:** `comarcas.sql` conta os onze tribunais semeados; as unidades em `referencia.sql` passam a 3.292.

@@ -1,11 +1,11 @@
 -- The comarcas of the state courts (D54, 2026-12-15; parity TB-002): each court's municipalities under its comarcas, read
 -- from the court's own sources, every municipality in one comarca only, every comarca with its civil court and its
 -- small-claims court, and nothing said confirmed before a person did. One count per court seeded.
-select plan(7);
+select plan(9);
 
 select results_eq($$ select court, count(*)::int, count(distinct comarca)::int from ref.comarcas group by court order by court $$,
-  $$ values ('TJAM', 62, 62), ('TJBA', 417, 203), ('TJGO', 246, 127), ('TJMG', 853, 298), ('TJPR', 399, 143), ('TJRJ', 92, 81),
-            ('TJSC', 295, 113), ('TJSP', 645, 320) $$, 'each seeded court has its municipalities and comarcas');
+  $$ values ('TJAM', 62, 62), ('TJBA', 417, 203), ('TJGO', 246, 127), ('TJMG', 853, 298), ('TJMS', 79, 55), ('TJMT', 142, 79),
+            ('TJPR', 399, 143), ('TJRJ', 92, 81), ('TJRS', 497, 165), ('TJSC', 295, 113), ('TJSP', 645, 320) $$, 'each seeded court has its municipalities and comarcas');
 select is((select count(*)::int from ref.comarcas k
            where not exists (select 1 from ref.court_units u where u.court = k.court and u.comarca = k.comarca and u.kind = 'comum')
               or not exists (select 1 from ref.court_units u where u.court = k.court and u.comarca = k.comarca and u.kind = 'juizado')),
@@ -21,5 +21,9 @@ select is((select count(*)::int from ref.forum_areas f
   0, 'every forum by neighbourhood sits in a seeded comarca');
 select is((select name from ref.court_units where court = 'TJSC' and comarca = 'Biguaçu' and kind = 'juizado'),
   'Juizado Especial Cível da Comarca da Capital', 'a small claim of Biguaçu goes to the Capital''s small-claims courts');
+select is((select name from ref.court_units where court = 'TJMT' and comarca = 'Jaciara' and kind = 'juizado'),
+  'Núcleo de Justiça 4.0 dos Juizados Especiais', 'a small claim of Jaciara goes to the statewide unit of Mato Grosso');
+select is((select name from ref.court_units where court = 'TJMT' and comarca = 'Sinop' and kind = 'juizado'),
+  'Juizado Especial Cível da Comarca de Sinop', 'and one of Sinop stays in its own small-claims court');
 
 select * from finish();
