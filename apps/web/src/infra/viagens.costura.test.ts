@@ -3283,6 +3283,45 @@ const CALLS: Record<string, Call> = {
   "marketing.marketingRefusal": none("marketing.marketingRefusal", "not_allowed"),
   "marketing.marketingTemplate": none("marketing.marketingTemplate", "card.case"),
   "marketing.marketingIslandWords": none("marketing.marketingIslandWords", ["panel."]),
+  // The Segments (F12; MK-029 to MK-031): the page's read one transaction, the live count one, each command one, the
+  // spreadsheet one.
+  "marketing.readSegments": { kind: "loader", run: (d, who) => settle(fn(d, "marketing.readSegments")(who)) },
+  "marketing.countSegment": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "marketing.countSegment")(who, { ufs: ["GO"] })),
+  },
+  "marketing.saveSegment": {
+    kind: "action",
+    run: (d) =>
+      settle(fn(d, "marketing.saveSegment")({ segment: null, name: "Clientes de Goiás", filters: { ufs: ["GO"] } })),
+  },
+  "marketing.archiveSegment": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.archiveSegment")({ segment: randomUUID(), reason: "Campanha encerrada" })),
+  },
+  "marketing.restoreSegment": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.restoreSegment")({ segment: randomUUID() })),
+  },
+  "marketing.acceptMarketingTerm": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.acceptMarketingTerm")({ term: randomUUID() })),
+  },
+  "marketing.exportSegment": {
+    kind: "action",
+    run: (d, who) => settle(fn(d, "marketing.exportSegment")(who, { segment: randomUUID(), columns: ["nome"] })),
+  },
+  "marketing.chosenColumns": none("marketing.chosenColumns", ["nome", "email"]),
+  "marketing.filtersCount": none("marketing.filtersCount", { ufs: ["GO"], age_min: 30 }),
+  "marketing.filtersOf": none("marketing.filtersOf", { ufs: ["GO"] }),
+  "marketing.segmentCells": none("marketing.segmentCells", ["nome"], [{ nome: "Ana" }], (key: string) => key),
+  "marketing.segmentFileName": none("marketing.segmentFileName", "Clientes de Goiás", "2099-01-15"),
+  "marketing.segmentsAddressOf": none("marketing.segmentsAddressOf", { segmento: "novo" }),
+  "marketing.segmentsHref": none(
+    "marketing.segmentsHref",
+    { segment: null, export: null, term: false, area: null, month: null },
+    { term: true },
+  ),
   // The books' base (F10; FI-001 to FI-011, FI-077): each read one transaction, each command one.
   "financeiro.readBooksHome": { kind: "loader", run: (d, who) => settle(fn(d, "financeiro.readBooksHome")(who)) },
   "financeiro.readBooksSettings": {

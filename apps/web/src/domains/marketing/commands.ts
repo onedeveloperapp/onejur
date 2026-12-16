@@ -3,8 +3,18 @@
 // the screen's rules): the schemas below, the forms' maxLength and the columns' checks say the same numbers.
 import { z } from "zod";
 import { LOSE_MINUTES, REMARKETING_MOST, STEP_MINUTES } from "@onejur/rules/remarketing";
-import { action } from "../../infra/action.ts";
+import { action, refusalCode } from "../../infra/action.ts";
+import { write, type Claims } from "../../infra/db.ts";
 import { FUNNEL_LIMITS } from "./views/funnel.ts";
+import {
+  cleanFilters,
+  SEGMENT_COLUMNS,
+  SEGMENT_LIMITS,
+  SEGMENT_ORIGINS,
+  SEGMENT_OUTCOMES,
+  type SegmentFilters,
+} from "./views/segments.ts";
+import type { SegmentExportRead } from "./views/types.ts";
 
 const id = z.string().uuid();
 
@@ -117,3 +127,89 @@ export const undoRemarketingLoss = action(z.object({ card: id }), async (input, 
   const [row] = await tx<{ s: string }[]>`select api.remarketing_undo(${input.card}::uuid) as s`;
   return { did: row?.s ?? null };
 });
+
+const short = (most: number) => z.string().trim().min(1).max(most);
+const age = z.number().int().min(SEGMENT_LIMITS.age.min).max(SEGMENT_LIMITS.age.max).nullable().optional();
+
+/** A segment's filters as the panel sends them (MK-029); the database checks again that they fit the firm's areas. */
+const segmentFilters = z
+  .object({
+    area: id.nullable().optional(),
+    case_types: z.array(short(80)).max(SEGMENT_LIMITS.caseTypes).optional(),
+    origins: z.array(z.enum(SEGMENT_ORIGINS)).max(SEGMENT_ORIGINS.length).optional(),
+    age_min: age,
+    age_max: age,
+    outcomes: z.array(z.enum(SEGMENT_OUTCOMES)).max(SEGMENT_OUTCOMES.length).optional(),
+    active: z.boolean().nullable().optional(),
+    cities: z.array(short(120)).max(SEGMENT_LIMITS.cities).optional(),
+    ufs: z
+      .array(z.string().regex(/^[A-Z]{2}$/u))
+      .max(SEGMENT_LIMITS.ufs)
+      .optional(),
+    professions: z.array(short(120)).max(SEGMENT_LIMITS.professions).optional(),
+  })
+  .strict();
+
+/** A segment made, or one in use changed (MK-029): its name and its filters, kept with no empty one. */
+export const saveSegment = action(
+  z.object({
+    segment: id.nullable(),
+    name: z.string().trim().min(SEGMENT_LIMITS.name.min).max(SEGMENT_LIMITS.name.max),
+    filters: segmentFilters,
+  }),
+  async (input, { tx }) => {
+    const filters: SegmentFilters = cleanFilters(input.filters);
+    const [row] = await tx<{ id: string }[]>`
+      select api.segment_save(${input.segment}::uuid, ${input.name}, ${JSON.stringify(filters)}::jsonb) as id`;
+    return { id: row?.id ?? null };
+  },
+);
+
+/** A segment archived with its reason: it leaves the list in use and is no longer exported (MK-029). */
+export const archiveSegment = action(
+  z.object({
+    segment: id,
+    reason: z.string().trim().min(SEGMENT_LIMITS.reason.min).max(SEGMENT_LIMITS.reason.max),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ s: string }[]>`select api.segment_archive(${input.segment}::uuid, ${input.reason}) as s`;
+    return { did: row?.s ?? null };
+  },
+);
+
+/** An archived segment brought back to the list in use (MK-029). */
+export const restoreSegment = action(z.object({ segment: id }), async (input, { tx }) => {
+  const [row] = await tx<{ s: string }[]>`select api.segment_archive(${input.segment}::uuid, null) as s`;
+  return { did: row?.s ?? null };
+});
+
+/** The marketing term in force accepted for the firm, by the version read (MK-030). */
+export const acceptMarketingTerm = action(z.object({ term: id }), async (input, { tx }) => {
+  const [row] = await tx<{ s: string }[]>`select api.marketing_term_accept(${input.term}::uuid) as s`;
+  return { did: row?.s ?? null };
+});
+
+/**
+ * A segment's people for the spreadsheet the route writes (MK-031): one command, which checks who may, the term, the
+ * day's limit and the most a file holds, and puts how many people and which columns on the record before answering. A
+ * refusal is its code.
+ */
+export async function exportSegment(
+  claims: Claims,
+  input: { segment: string; columns: readonly string[] },
+): Promise<{ ok: true; read: SegmentExportRead } | { ok: false; code: string }> {
+  const columns = input.columns.filter((column) => (SEGMENT_COLUMNS as readonly string[]).includes(column));
+  if (!id.safeParse(input.segment).success || columns.length === 0 || columns.length !== input.columns.length) {
+    return { ok: false, code: "columns_invalid" };
+  }
+  try {
+    const { result } = await write(claims, async (tx) => {
+      const [row] = await tx<{ v: SegmentExportRead | null }[]>`
+        select api.segment_export(${input.segment}::uuid, ${columns}::text[]) as v`;
+      return row?.v ?? null;
+    });
+    return result ? { ok: true, read: result } : { ok: false, code: "failed" };
+  } catch (error) {
+    return { ok: false, code: refusalCode(error) };
+  }
+}

@@ -4710,3 +4710,54 @@ mensagem de remarketing"; o código guarda `followup`, e a tarefa da IA, a chave
   ganharam o nome do grupo ("Mensagem 1") para o leitor de tela. O segundo passeio passou nos 18 passos, sem nada a
   corrigir, e apagou o que criou. MK-001 a MK-020 e AT-063 marcados na paridade, as Retomadas do ONE com o nome de
   Remarketing.
+
+## F12, os Segmentos (0141), 2026-12-16
+
+A terceira fatia de F12, na mesma worktree (`onejur-f12`): os grupos de pessoas que o escritório leva às próprias
+ferramentas de marketing, com a contagem ao vivo, o termo de marketing aceito por um sócio e a planilha em Excel (o
+item 2 do "Pronto quando" de F12). O OneJur não envia campanha a partir de um segmento.
+
+- **O banco (0141; MK-029 a MK-031):** `mkt.segments` (o nome, único entre os em uso do escritório sem caixa nem
+  acento, os filtros em jsonb, quem fez e mudou, e o arquivamento com o motivo) e `core.firm_term_acceptances` (o aceite
+  do escritório de uma versão de um termo, de quem e quando, que fica quando a pessoa sai), as duas fora das marcas; um
+  índice parcial das pessoas que podem receber marketing. O termo é um texto legal como os de D9: a espécie
+  `marketing-escritorio` em `ref.consent_kinds`, sem texto semeado, o texto publicado pelo operador em `/admin/termos`
+  (`core.consent_terms`, congelado por versão) e revisto pelo curador (D23); uma versão nova pede um aceite novo. Os
+  limites ficam em `ref.settings` (`segments`: 20.000 pessoas por planilha e 20 planilhas por dia por pessoa).
+- **Quem entra (`private.segment_base`, `segment_facts`, `segment_people`):** só uma pessoa que é parte de um caso real
+  do escritório na área, nunca um caso de teste; nunca quem teve os dados apagados, quem recusou marketing ou um menor
+  (pela data de nascimento, ou o autor que um responsável representa). Os filtros: a área primeiro (todas, uma própria ou
+  a de um módulo), o tipo de caso só numa área própria e do roteiro dela, as origens do Funil (a agência só na área de um
+  módulo; fora dela é indicação), as idades de 18 a 120, os resultados do processo, o caso em andamento, as cidades, os
+  estados e as profissões (as cidades e as profissões comparadas sem acento nem caixa). `private.segment_filters_ok`
+  confere a forma e que a área é
+  do escritório; um segmento cuja área saiu não conta nem exporta até mudar. A companhia aérea e o tipo de problema do
+  módulo ficam para F13.
+- **Quem faz:** um sócio (ou quem administra o escritório sem sócio) ou a controladoria, com o segundo fator, nunca numa
+  visita de suporte (`private.segment_manager`); só quem decide pelo escritório aceita o termo
+  (`api.marketing_term_accept`, que recusa uma versão que saiu de vigor enquanto a pessoa lia). Sem o termo aceito, a
+  página mostra só os números. `api.segments` dá a página inteira numa leitura (os números, o termo, as áreas com os
+  tipos, as cidades, estados e profissões de quem pode entrar com quantas pessoas cada, e os segmentos com a contagem de
+  agora); `api.segment_count` conta os filtros enquanto a pessoa monta; `api.segment_save` e `api.segment_archive`
+  gravam e põem na auditoria; `api.segment_export` confere tudo de novo, trava por pessoa, conta o limite do dia e o
+  máximo de uma planilha, registra quem, qual segmento, quantas pessoas e quais colunas antes de ler uma linha, e
+  devolve só as colunas escolhidas.
+- **A tela `/marketing/segmentos`** (a terceira aba de Marketing, levando a área e o mês do Funil): os três números
+  (quem pode entrar num segmento, quem recusou marketing, os menores, os dois últimos sempre de fora); a lista dos
+  segmentos em uso, cada um com quantas pessoas tem agora, a área e quantos filtros, quem mudou e quando, e o menu
+  (Exportar em Excel, Mudar, Arquivar com o motivo); os arquivados à parte, com "Trazer de volta"; o aceite do termo ao
+  pé, com "Ler o termo". O termo pede o aceite só quando alguém quer um segmento: "Novo segmento" abre o termo no lugar
+  do painel e, aceito, segue para o segmento novo; com segmentos que esperam uma versão nova, o cartão do termo vem
+  primeiro. O painel do segmento (`?segmento=`): o nome, a área, cada filtro com o que as pessoas do escritório têm (com
+  procura numa lista longa), a contagem de novo 400 ms depois de cada mudança por uma rota que recebe os filtros no
+  corpo (`/marketing/segmentos/contagem`), quem fica sempre de fora e a guarda do que não foi salvo. O painel da
+  planilha (`?exportar=`): os dados pessoais e quantas pessoas ditos antes, as colunas escolhidas (nome, primeiro nome,
+  e-mail e telefone, cidade e UF já marcados) e o registro; o servidor escreve a planilha
+  (`/marketing/segmentos/planilha`) com a folha "Pessoas" e a folha "Sobre", que diz o segmento, quantas pessoas, quando
+  foi feita e que leva dados pessoais, e diz quantas exportações restam no dia.
+- **Os testes:** `mkt/segmentos.sql` (68 asserções, dois escritórios: o menor por nascimento e o representado, quem
+  recusou, quem foi apagado, quem só tem caso de teste e quem não tem caso ficam de fora; cada filtro; os filtros
+  recusados; o termo e a versão nova; salvar, arquivar e trazer de volta; a planilha, o limite do dia e o registro),
+  `views/segments.test.ts` (11) e `viagens.costura.test.ts` com as funções novas da porta de marketing. No todo,
+  `test:db` com 4.494 asserções em 161 arquivos, as costuras com 952 testes e o vitest com 508; o typecheck e o lint
+  limpos.

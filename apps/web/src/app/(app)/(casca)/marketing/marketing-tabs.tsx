@@ -1,10 +1,11 @@
-// The tabs of Marketing (docs/PLANO.md F12): the Funil and the Remarketing, each a page of its own, for everybody of the
-// firm who reads the Funil. The area and the month go with a tab, so moving between them keeps what the person chose.
+// The tabs of Marketing (docs/PLANO.md F12): the Funil, the Remarketing and the Segments, each a page of its own, for
+// everybody of the firm who reads the Funil. The area and the month go with a tab, so moving between them keeps what
+// the person chose.
 import Link from "next/link";
 import { marketingWords as t } from "../../../../domains/marketing/index.ts";
 import { cn } from "../../../../ui/cn.ts";
 
-export type MarketingTab = "funil" | "remarketing";
+export type MarketingTab = "funil" | "remarketing" | "segmentos";
 
 export function MarketingTabs({
   current,
@@ -22,6 +23,7 @@ export function MarketingTabs({
   const tabs: { key: MarketingTab; label: string }[] = [
     { key: "funil", label: t("tabs.funnel") },
     { key: "remarketing", label: t("tabs.remarketing") },
+    { key: "segmentos", label: t("tabs.segments") },
   ];
   return (
     <nav aria-label={t("tabs.label")} className="flex flex-wrap gap-2">

@@ -8,6 +8,7 @@ import type {
   FunnelCardRead,
   FunnelReachRead,
   RemarketingPageRead,
+  SegmentsPageRead,
 } from "./views/types.ts";
 
 const MONTH = /^\d{4}-\d{2}$/u;
@@ -75,4 +76,32 @@ export async function readRemarketing(
       [tx<{ v: RemarketingPageRead | null }[]>`select api.remarketing(${area}::uuid, ${day}::date) as v`] as const,
   );
   return { viewer, page: results[0][0]?.v ?? null };
+}
+
+/** The Segments page (MK-029, MK-030): the term, the numbers, the areas and options, and the segments for who makes them. */
+export async function readSegments(claims: Claims): Promise<{ viewer: Viewer; page: SegmentsPageRead | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: SegmentsPageRead | null }[]>`select api.segments() as v`] as const,
+  );
+  return { viewer, page: results[0][0]?.v ?? null };
+}
+
+/**
+ * How many people a segment's filters hold now (MK-029), for the count the panel shows while it is made: the database
+ * answers a refusal as its code (not_allowed, term_missing, filters_invalid), never raises it.
+ */
+export async function countSegment(
+  claims: Claims,
+  filters: unknown,
+): Promise<{ viewer: Viewer; answer: { ok: true; count: number } | { ok: false; code: string } | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) =>
+      [
+        tx<{ v: { ok: true; count: number } | { ok: false; code: string } | null }[]>`
+          select api.segment_count(${JSON.stringify(filters)}::jsonb) as v`,
+      ] as const,
+  );
+  return { viewer, answer: results[0][0]?.v ?? null };
 }

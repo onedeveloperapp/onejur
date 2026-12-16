@@ -186,3 +186,62 @@ export interface RemarketingPageRead {
   approval: boolean;
   may: { rules: boolean; act: boolean };
 }
+
+/** The marketing term in force and the firm's word on it (MK-030), as private.marketing_term gives it. */
+export interface MarketingTermRead {
+  /** Whether the operator published a version: with none, no segment is made. */
+  published: boolean;
+  id: string | null;
+  version: number | null;
+  title: string | null;
+  body: string | null;
+  publishedAt: string | null;
+  /** Whether the firm accepted the version in force. */
+  accepted: boolean;
+  acceptedAt: string | null;
+  acceptedBy: string | null;
+  /** Whether the firm accepted a version before the one in force. */
+  acceptedBefore: boolean;
+}
+
+/** A segment as its list reads it (MK-029). */
+export interface SegmentRead {
+  id: string;
+  name: string;
+  /** As the database kept them; read by filtersOf. */
+  filters: unknown;
+  /** How many people it holds now; null while the term is not accepted, when archived or when it fits no more. */
+  count: number | null;
+  /** Whether its filters still fit the firm's areas (an area taken out leaves it with none). */
+  fits: boolean;
+  by: string | null;
+  at: string;
+  archivedAt: string | null;
+  archivedReason: string | null;
+}
+
+/** An option of the cities, states or professions the people a segment may take have, with how many. */
+export interface SegmentOption {
+  value: string;
+  count: number;
+}
+
+/** The Segments page (MK-029, MK-030), as api.segments gives it. */
+export interface SegmentsPageRead {
+  may: { manage: boolean; accept: boolean };
+  term: MarketingTermRead;
+  numbers: { reachable: number; refused: number; minors: number };
+  areas: { id: string; name: string; own: boolean; types: { key: string; name: string }[] }[];
+  options: { cities: SegmentOption[]; ufs: SegmentOption[]; professions: SegmentOption[] };
+  /** The segments, for who makes them; null for anybody else. */
+  segments: SegmentRead[] | null;
+}
+
+/** A segment's people for the spreadsheet (MK-031), as api.segment_export gives them. */
+export interface SegmentExportRead {
+  name: string;
+  columns: string[];
+  rows: Record<string, string | number | string[] | null>[];
+  count: number;
+  left: number;
+}

@@ -5,4 +5,7 @@ export { FunnelBoard, type FunnelBoardActions } from "./views/funnel-board.tsx";
 export { FunnelCardPanel, type FunnelPanelActions, type FunnelPanelTask } from "./views/funnel-card-panel.tsx";
 export { FunnelStagesPanel, type StagesSave, type StagesSaved } from "./views/funnel-stages-panel.tsx";
 export { MonthSelect } from "./views/month-select.tsx";
+export { MarketingTermPanel } from "./views/marketing-term-panel.tsx";
 export { RemarketingRulePanel, type RuleSave } from "./views/remarketing-rule-panel.tsx";
+export { SegmentExportPanel } from "./views/segment-export-panel.tsx";
+export { SegmentPanel, type SegmentSave } from "./views/segment-panel.tsx";
