@@ -1,12 +1,12 @@
 -- The comarcas of the state courts (D54, 2026-12-15; parity TB-002): each court's municipalities under its comarcas, read
 -- from the court's own sources, every municipality in one comarca only, every comarca with its civil court and its
 -- small-claims court, and nothing said confirmed before a person did. One count per court seeded.
-select plan(13);
+select plan(14);
 
 select results_eq($$ select court, count(*)::int, count(distinct comarca)::int from ref.comarcas group by court order by court $$,
-  $$ values ('TJAM', 62, 62), ('TJBA', 417, 203), ('TJDFT', 50, 1), ('TJES', 78, 67), ('TJGO', 246, 127), ('TJMG', 853, 298),
-            ('TJMS', 79, 55), ('TJMT', 142, 79), ('TJPA', 144, 115), ('TJPE', 185, 131), ('TJPI', 224, 61), ('TJPR', 399, 143),
-            ('TJRJ', 92, 81), ('TJRS', 497, 165), ('TJSC', 295, 113), ('TJSE', 75, 40), ('TJSP', 645, 320) $$, 'each seeded court has its municipalities and comarcas');
+  $$ values ('TJAL', 102, 54), ('TJAM', 62, 62), ('TJBA', 417, 203), ('TJDFT', 50, 1), ('TJES', 78, 67), ('TJGO', 246, 127), ('TJMG', 853, 298),
+            ('TJMS', 79, 55), ('TJMT', 142, 79), ('TJPA', 144, 115), ('TJPB', 223, 50), ('TJPE', 185, 131), ('TJPI', 224, 61),
+            ('TJPR', 399, 143), ('TJRJ', 92, 81), ('TJRN', 167, 54), ('TJRS', 497, 165), ('TJSC', 295, 113), ('TJSE', 75, 40), ('TJSP', 645, 320) $$, 'each seeded court has its municipalities and comarcas');
 select is((select count(*)::int from ref.comarcas k
            where not exists (select 1 from ref.court_units u where u.court = k.court and u.comarca = k.comarca and u.kind = 'comum')
               or not exists (select 1 from ref.court_units u where u.court = k.court and u.comarca = k.comarca and u.kind = 'juizado')),
@@ -35,5 +35,7 @@ select is((select name from ref.court_units where court = 'TJPE' and comarca = '
   'a small claim of Moreno goes to the small-claims court of its circumscription''s seat');
 select is((select name from ref.court_units where court = 'TJES' and comarca = 'São Gabriel da Palha' and kind = 'juizado'),
   'Vara Única da Comarca de São Domingos do Norte', 'a small claim of São Gabriel da Palha goes to São Domingos do Norte');
+select is((select name from ref.court_units where court = 'TJPB' and comarca = 'Cabedelo' and kind = 'juizado'),
+  'Juizado Especial Cível da Capital e de Cabedelo', 'a small claim of Cabedelo goes to the Capital''s small-claims courts');
 
 select * from finish();

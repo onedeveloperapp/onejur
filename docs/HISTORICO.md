@@ -4438,3 +4438,18 @@ IBGE (nenhum município faltando, nenhum repetido), cada comarca com a sua vara 
   a audiência de instalação (`docs/temporario.json`).
 - **As contagens:** `comarcas.sql` conta os dezessete tribunais semeados; as unidades em `referencia.sql` passam a
   4.122.
+
+## D54, as comarcas do TJRN, do TJAL e do TJPB (sem migração), 2026-12-16
+
+- **TJRN:** 167 municípios em 54 comarcas, da LC 758/2024 e das resoluções que agregaram comarcas ou moveram termos
+  (Tibau a Mossoró, Res. 37/2024). Duas linhas pedem a conferência de uma pessoa: Bodó, em Currais Novos pela Res.
+  43/2024, lida só na nota da lei compilada, e Ipueira, em Caicó com São João do Sabugi, de quem era termo.
+- **TJAL:** 102 municípios em 54 comarcas, da relação de comarcas e jurisdição do TJAL de maio de 2024, sem mudança de
+  território nos atos de 2024 a 2026. A comarca desativada ou agregada recebe a ação nova na comarca que a absorveu. O
+  TJAL adotou o eproc no lugar do e-SAJ (Resolução 03/2025): no DJEN de 14 e 15/12/2026, 93 de 1.200 comunicações já
+  apontam para o eproc1g.tjal.jus.br e 980 para o e-SAJ, de modo que o sistema das ações novas do TJAL é conferido no
+  cronograma do tribunal antes do primeiro protocolo lá (`ref.court_systems` continua dizendo e-SAJ).
+- **TJPB:** 223 municípios em 50 comarcas, da LC 225/2026 (a nova LOJE, na republicação de 18/07/2026, que corrigiu a
+  primeira, sem 11 comarcas). Itabaiana e Pedras de Fogo protocolam como as Comarcas Integradas do Vale do Paraíba
+  (Res. 87/2026); o juizado de Cabedelo e de Lucena é o da Capital (LC 225/2026, Anexo III), e o teste o confere.
+- **As contagens:** `comarcas.sql` conta os vinte tribunais semeados; as unidades em `referencia.sql` passam a 4.438.
