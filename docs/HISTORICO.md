@@ -4407,3 +4407,20 @@ IBGE (nenhum município faltando, nenhum repetido), cada comarca com a sua vara 
 - **TJMS:** 79 municípios em 55 comarcas instaladas, do CODJ (Anexo I, Lei 5.443/2019); cada uma das 24 comarcas a
   instalar é atendida pela sua comarca regional (art. 13, § 1º).
 - **As contagens:** `comarcas.sql` conta os onze tribunais semeados; as unidades em `referencia.sql` passam a 3.292.
+
+## D54, as comarcas do TJPE, do TJDFT e do TJES (sem migração), 2026-12-16
+
+- **TJPE:** 185 municípios em 130 comarcas e a Vara Única Distrital de Fernando de Noronha (LC 100/2007, art. 8), da
+  página de comarcas do TJPE corrigida pela lista de unidades de 2026, que marca as cinco agregações que a página não
+  mostra. O juizado de cada comarca é o da sede da sua circunscrição (Resolução 407/2017, art. 42, e a tabela da
+  Resolução 427/2019): Moreno, por exemplo, vai ao de Jaboatão dos Guararapes, e o teste o confere.
+- **TJDFT:** o Distrito Federal é um município só (Brasília), com 17 circunscrições por região administrativa. A
+  comarca é Brasília; cada uma das 37 regiões (as duas de 2026 na circunscrição de onde saíram) é também um nome que o
+  cliente escreve como cidade, levando a Brasília, e um bairro da tabela de foros, levando à sua circunscrição, igual
+  para juizado e vara cível. Um nome que se repete em várias regiões (Sol Nascente) ficou de fora.
+- **TJES:** 78 municípios em 67 comarcas e juízos. Os juízos da Capital ficam cada um sobre o seu município; a comarca
+  digital que protocola em nome próprio e é julgada pelos juízes de uma comarca polo guarda o seu nome, que é o do
+  protocolo; as duas comarcas regionais guardam o nome do tribunal; as nove comarcas nunca instaladas vão à que as
+  atende. O juizado de São Gabriel da Palha e de Vila Valério é a Vara Única de São Domingos do Norte (AN 272/2025).
+- **As contagens:** `comarcas.sql` conta os catorze tribunais semeados; em `referencia.sql`, as unidades passam a 3.690
+  e os foros por bairro a 287.

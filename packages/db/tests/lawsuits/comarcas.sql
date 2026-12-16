@@ -1,11 +1,12 @@
 -- The comarcas of the state courts (D54, 2026-12-15; parity TB-002): each court's municipalities under its comarcas, read
 -- from the court's own sources, every municipality in one comarca only, every comarca with its civil court and its
 -- small-claims court, and nothing said confirmed before a person did. One count per court seeded.
-select plan(9);
+select plan(13);
 
 select results_eq($$ select court, count(*)::int, count(distinct comarca)::int from ref.comarcas group by court order by court $$,
-  $$ values ('TJAM', 62, 62), ('TJBA', 417, 203), ('TJGO', 246, 127), ('TJMG', 853, 298), ('TJMS', 79, 55), ('TJMT', 142, 79),
-            ('TJPR', 399, 143), ('TJRJ', 92, 81), ('TJRS', 497, 165), ('TJSC', 295, 113), ('TJSP', 645, 320) $$, 'each seeded court has its municipalities and comarcas');
+  $$ values ('TJAM', 62, 62), ('TJBA', 417, 203), ('TJDFT', 50, 1), ('TJES', 78, 67), ('TJGO', 246, 127), ('TJMG', 853, 298),
+            ('TJMS', 79, 55), ('TJMT', 142, 79), ('TJPE', 185, 131), ('TJPR', 399, 143), ('TJRJ', 92, 81), ('TJRS', 497, 165),
+            ('TJSC', 295, 113), ('TJSP', 645, 320) $$, 'each seeded court has its municipalities and comarcas');
 select is((select count(*)::int from ref.comarcas k
            where not exists (select 1 from ref.court_units u where u.court = k.court and u.comarca = k.comarca and u.kind = 'comum')
               or not exists (select 1 from ref.court_units u where u.court = k.court and u.comarca = k.comarca and u.kind = 'juizado')),
@@ -25,5 +26,14 @@ select is((select name from ref.court_units where court = 'TJMT' and comarca = '
   'Núcleo de Justiça 4.0 dos Juizados Especiais', 'a small claim of Jaciara goes to the statewide unit of Mato Grosso');
 select is((select name from ref.court_units where court = 'TJMT' and comarca = 'Sinop' and kind = 'juizado'),
   'Juizado Especial Cível da Comarca de Sinop', 'and one of Sinop stays in its own small-claims court');
+select is((select comarca from ref.comarcas where court = 'TJDFT' and municipality = 'Taguatinga'), 'Brasília',
+  'a client of the Distrito Federal who writes their região administrativa as the city is in Brasília');
+select is((select forum from ref.forum_areas where court = 'TJDFT' and kind = 'juizado' and district = 'Ceilândia'), 'Ceilândia',
+  'and their região administrativa leads to its circunscrição');
+select is((select name from ref.court_units where court = 'TJPE' and comarca = 'Moreno' and kind = 'juizado'),
+  'Juizado Especial Cível e das Relações de Consumo da Comarca de Jaboatão dos Guararapes',
+  'a small claim of Moreno goes to the small-claims court of its circumscription''s seat');
+select is((select name from ref.court_units where court = 'TJES' and comarca = 'São Gabriel da Palha' and kind = 'juizado'),
+  'Vara Única da Comarca de São Domingos do Norte', 'a small claim of São Gabriel da Palha goes to São Domingos do Norte');
 
 select * from finish();

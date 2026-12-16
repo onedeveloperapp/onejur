@@ -7,7 +7,7 @@ select results_eq($$ select (select count(*) from ref.court_systems)::int, (sele
                             (select count(*) from ref.forum_areas)::int, (select count(*) from ref.calendar_days)::int,
                             (select count(*) from ref.deadline_acts)::int, (select count(*) from ref.oral_argument_rules)::int,
                             (select count(*) from ref.screen_systems)::int, (select count(*) from ref.psc_providers)::int $$,
-  $$ values (90, 3292, 189, 1410, 15, 13, 4, 8) $$, 'the platform''s rows are seeded');
+  $$ values (90, 3690, 287, 1410, 15, 13, 4, 8) $$, 'the platform''s rows are seeded');
 select is((select system from ref.court_systems where court = 'TJGO' and kind = 'juizado'), 'projudi',
   'the TJGO takes new small-claims lawsuits on the Projudi');
 select is((select count(*)::int from ref.court_systems where confirmed), 0, 'and no row is said confirmed before a person did');
