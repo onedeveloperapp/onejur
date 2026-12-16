@@ -108,6 +108,8 @@ As decisões valem como o dono as tomou, e a reconstrução as leva com o nome t
 | 2026-12-15 | [A credencial do MNI no cofre, do escritório como entidade, nunca de um advogado](decisoes/2026-12-15-credencial-do-mni.md) |
 | 2026-12-15 | [O primeiro escritório, o de Goiânia, de passageiros e consumo, nos tribunais de todo o Brasil](decisoes/2026-12-15-primeiro-escritorio.md) |
 | 2026-12-15 | [O módulo Direito do Passageiro depois de ir ao ar](decisoes/2026-12-15-modulo-de-passageiros-depois-do-ar.md) |
+| 2026-12-15 | [O primeiro escritório em cortesia até ir ao ar](decisoes/2026-12-15-cortesia-no-piloto.md) |
+| 2026-12-15 | [Os dados reais do piloto no projeto gratuito, com o risco aceito](decisoes/2026-12-15-dados-reais-no-projeto-gratuito.md) |
 
 **Regras de produto que valem em tudo**
 
@@ -460,7 +462,7 @@ As decisões abertas, com a recomendação do plano, estão na seção 11. Fora 
 
 | # | O que decidir | Recomendação do plano | Antes de |
 | --- | --- | --- | --- |
-| D7 | Os termos comerciais: faixas, preços, limites, a conta do Asaas, a cota de IA, o que conta nela e o que acontece no limite, o financeiro nas faixas, o monitor de voo como recurso de faixa ou adicional e o plano da FlightAware, o WhatsApp Web no preço | definir antes do primeiro escritório real, ou dar cortesia a ele; tudo conta na cota; aviso aos 80%; no limite, o que ninguém espera aguarda e o que uma pessoa espera passa a uma pessoa (configuração da faixa, com isso como padrão até a resposta) | F9 |
+| D7 | Os termos comerciais: faixas, preços, limites, a conta do Asaas, a cota de IA, o que conta nela e o que acontece no limite, o financeiro nas faixas, o monitor de voo como recurso de faixa ou adicional e o plano da FlightAware, o WhatsApp Web no preço | o primeiro escritório em cortesia até ir ao ar ([decisão de 2026-12-15](decisoes/2026-12-15-cortesia-no-piloto.md)); os termos definidos antes de ir ao ar; tudo conta na cota; aviso aos 80%; no limite, o que ninguém espera aguarda e o que uma pessoa espera passa a uma pessoa (configuração da faixa, com isso como padrão até a resposta) | F9 |
 | D9 | Os textos legais com o nome OneJur e a empresa que opera; os textos que o cliente aceita no link; as palavras antes da cláusula da agência; um novo aceite a cada versão | encomendar já, junto com a D56, ao mesmo advogado; publicar como versão 1 antes de qualquer escritório; os rascunhos para o advogado revisar estão em `docs/textos-legais/` | F9 (segura a ida ao ar) |
 | D12 | O logo provisório e a frase da marca | a marca de hoje mais a palavra "OneJur" em Urbanist ExtraBold; "A automação com IA do escritório de contencioso de massa." | F8 |
 | D13 | O que o site diz, e o funil herdado do site | nenhum rastreador no lançamento; ajuda e blog como artigos do operador; sem comentários, newsletter nem atribuição; as frases do item "O que o site promete", acima; o início sem o piloto e com as três formas de protocolar | F8 |

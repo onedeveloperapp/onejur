@@ -201,6 +201,18 @@
         "paths": ["docs/operacao/ir-ao-ar.md"],
         "notes": "Sai a seção do Hobby de ir-ao-ar.md e a frase do Hobby no CLAUDE.md; o vercel.json fica como está."
       }
+    },
+    {
+      "id": "piloto-no-projeto-gratuito",
+      "what": "O piloto do escritório de Goiânia roda com dados reais no projeto gratuito de desenvolvimento do Supabase, ao lado dos testes e dos dublês, sem a cópia gerenciada do Pro.",
+      "owner": "dono",
+      "decision": "D54",
+      "ends_when": "A produção existe (F9) e o escritório passa a ela com os seus dados (o dono, 2026-12-15).",
+      "review_on": "2027-02-01",
+      "leaves_with": {
+        "paths": ["docs/decisoes/2026-12-15-dados-reais-no-projeto-gratuito.md"],
+        "notes": "A decisão fica como histórico; o escritório sai do projeto gratuito para a produção."
+      }
     }
   ]
 }

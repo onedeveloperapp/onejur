@@ -4364,3 +4364,20 @@ leitura das regras escritas de cada tribunal; os calendários ficam em `seeds/re
   os anos semeados dos quatro tribunais que usa, para ler só os seus.
 - **O que fica:** conferir os 16 anos quando os tribunais publicarem ou deixarem ler (o alerta lembra), e os feriados
   municipais das comarcas fora das capitais.
+
+## D54, as comarcas do TJSP, do TJRJ e do TJBA (sem migração), 2026-12-15
+
+A seguir do TJMG, na ordem de volume, cada estado lido nas fontes do próprio tribunal e conferido contra a lista do
+IBGE (nenhum município faltando, nenhum repetido), cada comarca com a sua vara cível e o seu juizado:
+
+- **TJSP:** 645 municípios em 320 comarcas, da página de cada município no TJSP ("Lista Telefônica"), conferidas com a
+  página das regiões judiciárias e o mapa de comarcas de 2025. Onde a LC 877/2000 criou uma unidade que as páginas do
+  tribunal não mostram (Barrinha, Cajati, Guapiaçu, Tarumã e outras), vale o que o tribunal mostra. A capital é uma
+  comarca, com as unidades "da Comarca da Capital"; o foro regional por rua fica fora da tabela.
+- **TJRJ:** 92 municípios em 81 comarcas instaladas, da Lei 10.633/2024 e da Res. TJ/OE 35/2022. Tanguá vai a
+  Itaboraí (comarca nunca instalada); São José de Ubá vai com Cambuci, como todos os atos com que o tribunal funciona
+  o escrevem, onde o anexo da lei o põe com Itaperuna. A capital é a comarca "Rio de Janeiro", o nome que os foros por
+  bairro já usam, e o teste confere que todo foro por bairro fica numa comarca semeada.
+- **TJBA:** 417 municípios em 203 comarcas ativas, da página de comarcas da Corregedoria do TJBA, conferidas com a
+  Resolução 10/2011 e as listas de magistrados de 2026. O município de uma comarca desativada vai à que a absorveu.
+- **As contagens:** `comarcas.sql` conta os cinco tribunais semeados; as unidades em `referencia.sql` passam a 2.058.
