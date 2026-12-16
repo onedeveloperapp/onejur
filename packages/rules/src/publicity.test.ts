@@ -3,9 +3,16 @@ import test from "node:test";
 
 import {
   checkMessage,
+  checkPiece,
+  checkPublicity,
   checkTemplate,
+  foldText,
   paramCountOf,
   placeholdersOf,
+  PUBLICITY_RULE,
+  type PublicityCode,
+  type PublicityKind,
+  publicityLines,
   renderTemplate,
   type TemplateDraft,
 } from "./publicity.ts";
@@ -96,5 +103,139 @@ test("a promise, a word about price, pressure and the marketing category are poi
       (finding) => finding.severity === "warning",
     ),
     true,
+  );
+});
+
+// ---------- The rule of a firm's content ----------
+
+/** The codes found, each once. */
+const codes = (text: string, kind: PublicityKind = "caption"): PublicityCode[] => [
+  ...new Set(checkPublicity(text, { kind }).findings.map((finding) => finding.code)),
+];
+
+test("folding keeps where each character came from", () => {
+  const folded = foldText("Ação  Justiça");
+  assert.equal(folded.text, "acao justica");
+  assert.equal(folded.at.length, folded.text.length);
+  assert.equal(folded.at[4], 4, "the one space stands for the first of the two");
+  assert.equal(folded.at[5], 6);
+});
+
+test("an informative text passes", () => {
+  const caption = [
+    "Muita gente acha que, sem cartão de ponto, não há como cobrar a hora extra. A lei aceita outras provas.",
+    "Mensagens de WhatsApp, e-mails, registros de acesso e testemunhas podem mostrar o horário de verdade.",
+    "O pedido pode ser feito até dois anos depois da saída da empresa, e alcança os últimos cinco anos.",
+    "O trabalhador pode entrar na justiça até dois anos depois da saída. A justiça gratuita vale para quem não pode pagar as custas.",
+    "O auxílio paga 100% do salário de benefício. O FGTS é um direito garantido pela Constituição.",
+    "Agende o atendimento no INSS pelo aplicativo ou ligue 135.",
+    "O perito é um médico especialista em ortopedia.",
+    "Salve para consultar depois.",
+  ].join("\n");
+  const check = checkPublicity(caption, { kind: "caption" });
+  assert.equal(check.version, PUBLICITY_RULE);
+  assert.deepEqual(check.findings, []);
+});
+
+test("fees, gratuity, discounts and payment are found (art. 3º, I)", () => {
+  assert.deepEqual(codes("Consulta grátis para quem foi demitido."), ["price"]);
+  assert.deepEqual(codes("Honorários só no final."), ["price"]);
+  assert.deepEqual(codes("Você só paga se ganhar."), ["price"]);
+  assert.deepEqual(codes("Parcelamos em até 10x."), ["price"]);
+  assert.ok(codes("Desconto para aposentados.").includes("price"));
+});
+
+test("persuasive, self-aggrandizing and comparing words are found (art. 3º, IV), and a claimed specialty (art. 3º, III)", () => {
+  const found = checkPublicity("Essa é a melhor forma de garantir o benefício.", { kind: "caption" }).findings;
+  assert.deepEqual(found, [{ code: "persuasive", article: "art. 3º, IV", excerpt: "a melhor forma" }]);
+  assert.deepEqual(codes("O melhor escritório de Goiânia."), ["persuasive"], "the narrower pattern adds nothing");
+  assert.deepEqual(codes("Somos referência em direito previdenciário."), ["persuasive"]);
+  assert.deepEqual(codes("Mais de 20 anos de experiência."), ["persuasive"]);
+  assert.deepEqual(codes("Somos especialistas em aposentadoria."), ["specialty"]);
+  assert.deepEqual(codes("Advogados especializados em INSS."), ["specialty"]);
+});
+
+test("incitement to a lawsuit or to hiring is found (art. 3º, § 1º)", () => {
+  assert.deepEqual(codes("Entre na justiça contra a empresa."), ["incitement"]);
+  assert.deepEqual(codes("Processe o banco."), ["incitement"]);
+  assert.deepEqual(codes("Não deixe barato."), ["incitement"]);
+  assert.deepEqual(codes("Contrate um advogado de confiança.", "broadcast"), ["hiring"]);
+  assert.deepEqual(codes("Agende uma consulta.", "form"), ["hiring"]);
+  assert.deepEqual(codes("Fale com um advogado antes de assinar.", "broadcast"), ["hiring"]);
+});
+
+test("the firm's results, clients and cases are found (art. 4º, § 2º, and art. 5º, § 3º)", () => {
+  assert.deepEqual(codes("Ganhamos mais uma ação contra a companhia."), ["results"]);
+  assert.deepEqual(codes("Nossa cliente recebeu a pensão."), ["results"]);
+  assert.deepEqual(codes("Veja o processo 0000001-23.2099.8.09.0001."), ["results"]);
+  assert.deepEqual(codes("CPF 529.982.247-25"), ["personal"]);
+});
+
+test("a promise of a result is found (art. 6º)", () => {
+  assert.deepEqual(codes("Resultado garantido."), ["promise"]);
+  assert.deepEqual(codes("Com certeza você vai receber."), ["promise"]);
+  assert.deepEqual(codes("Causa ganha."), ["promise"]);
+  assert.deepEqual(codes("Sucesso de 100%."), ["promise"]);
+});
+
+test("until the legal opinion, a post's call never reaches for the firm, while a form or a broadcast may", () => {
+  assert.deepEqual(codes("Chame a gente no WhatsApp."), ["call"]);
+  assert.deepEqual(codes("Link na bio."), ["call"]);
+  assert.deepEqual(codes("(62) 99999-0000", "slide"), ["call"]);
+  assert.deepEqual(codes("Entre em contato.", "slide"), ["call"]);
+  assert.deepEqual(codes("Chame a gente no WhatsApp.", "broadcast"), []);
+  assert.deepEqual(codes("Fale conosco pelo WhatsApp (62) 99999-0000.", "page"), []);
+  assert.deepEqual(
+    codes("Consulta grátis. Contrate já.", "page"),
+    ["price", "hiring"],
+    "a site page keeps every other rule",
+  );
+  assert.deepEqual(codes("Salve, compartilhe e siga.", "slide"), []);
+});
+
+test("the excerpt is the text's own words, accents and case kept", () => {
+  const [finding] = checkPublicity("Somos REFERÊNCIA EM Previdência.", { kind: "caption" }).findings;
+  assert.equal(finding?.excerpt, "REFERÊNCIA EM");
+});
+
+test("a piece is checked text by text, and a figure without its source is found (art. 3º, II)", () => {
+  const check = checkPiece({
+    hook: "Sem cartão de ponto, a hora extra ainda pode ser provada.",
+    caption: "Muita gente acha que não há como provar. Link na bio.",
+    slides: [
+      { role: "gancho", title: "Sem cartão de ponto, a hora extra ainda pode ser provada." },
+      {
+        role: "ponto",
+        title: "Quem controla o horário",
+        figure: { value: "20 empregados", caption: "a partir de", source: "CLT, art. 74, § 2º" },
+      },
+      { role: "ponto", title: "O prazo", figure: { value: "2 anos", caption: "depois da saída" } },
+      {
+        role: "ponto",
+        title: "O que serve de prova",
+        cards: [{ title: "Mensagens" }, { title: "Garantimos a vitória" }],
+      },
+      { role: "chamada", label: "Salve", title: "Salve para consultar depois" },
+    ],
+  });
+  assert.deepEqual(
+    check.findings.map((finding) => `${finding.where}:${finding.code}`),
+    ["legenda:call", "slide 3:source", "slide 4:promise"],
+  );
+});
+
+test("the lines of the check a lawyer reads, in order, with what each found", () => {
+  const lines = publicityLines(checkPublicity("Honorários só no final. Link na bio.", { kind: "caption" }).findings);
+  assert.deepEqual(
+    lines.map((line) => [line.key, line.findings.length]),
+    [
+      ["valores", 1],
+      ["persuasao", 0],
+      ["chamado", 0],
+      ["resultados", 0],
+      ["promessa", 0],
+      ["fontes", 0],
+      ["chamada", 1],
+    ],
   );
 });
