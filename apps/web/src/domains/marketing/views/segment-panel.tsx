@@ -134,7 +134,8 @@ export function SegmentPanel({
   const [ageMin, setAgeMin] = useState(first.age_min ? String(first.age_min) : "");
   const [ageMax, setAgeMax] = useState(first.age_max ? String(first.age_max) : "");
   const [tried, setTried] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
+  // What a press answered, with what was typed then: once the person changes it, the answer no longer stands.
+  const [answer, setAnswer] = useState<{ text: string; for: string } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [count, setCount] = useState<Count>({ state: "idle" });
   const [pending, start] = useTransition();
@@ -150,6 +151,9 @@ export function SegmentPanel({
 
   // The count follows the filters, a moment after the last change; an older answer never covers a newer one.
   const shape = JSON.stringify(now);
+  const typed = `${nameNow}|${shape}`;
+  const said = answer && answer.for === typed ? answer.text : null;
+  const setSaid = (text: string | null) => setAnswer(text === null ? null : { text, for: typed });
   useEffect(() => {
     if (problem) return;
     const mine = ++turn.current;
