@@ -20,8 +20,9 @@ import postgres from "postgres";
 import { ROOT } from "./lib.mjs";
 
 const plan = process.argv.includes("--plan");
+// A file of the commit may be bigger than execFileSync's 1 MiB by default (the comarcas' seed passed it on 2026-12-16).
 const git = (args, encoding = "utf8") =>
-  execFileSync("git", args, { cwd: ROOT, encoding, stdio: ["ignore", "pipe", "pipe"] });
+  execFileSync("git", args, { cwd: ROOT, encoding, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 26 });
 
 function readUrl() {
   const fromEnv = process.env.DEV_DATABASE_URL?.trim();
