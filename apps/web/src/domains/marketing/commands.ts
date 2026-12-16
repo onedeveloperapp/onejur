@@ -5,6 +5,7 @@ import { z } from "zod";
 import { LOSE_MINUTES, REMARKETING_MOST, STEP_MINUTES } from "@onejur/rules/remarketing";
 import { action, refusalCode } from "../../infra/action.ts";
 import { write, type Claims } from "../../infra/db.ts";
+import { CONTENT_LIMITS } from "./views/content.ts";
 import { FUNNEL_LIMITS } from "./views/funnel.ts";
 import {
   cleanFilters,
@@ -232,3 +233,80 @@ export const confirmCostChannels = action(z.object({ rows: z.array(id).min(1).ma
   const [row] = await tx<{ n: number }[]>`select api.marketing_cost_channels_confirm(${input.rows}::uuid[]) as n`;
   return { count: row?.n ?? 0 };
 });
+
+const address = z.string().trim().max(CONTENT_LIMITS.address.max).nullable();
+
+/**
+ * The Conteúdo's settings (MK-039), by who decides for the firm: where it publishes, how many pieces a week, who
+ * approves and from which areas (null: every area). The first save starts OneJur's reading: answers whether it was.
+ */
+export const saveContentSettings = action(
+  z.object({
+    instagram: address,
+    linkedin: address,
+    youtube: address,
+    perWeek: z.number().int().min(CONTENT_LIMITS.perWeek.min).max(CONTENT_LIMITS.perWeek.max),
+    approvers: z.enum(["any_lawyer", "listed"]),
+    approverIds: z.array(id).max(50),
+    areaIds: z.array(id).min(1).max(50).nullable(),
+  }),
+  async (input, { tx }) => {
+    const settings = {
+      instagram: input.instagram,
+      linkedin: input.linkedin,
+      youtube: input.youtube,
+      per_week: String(input.perWeek),
+      approvers: input.approvers,
+      approver_ids: input.approvers === "listed" ? input.approverIds : [],
+      area_ids: input.areaIds,
+    };
+    const [row] = await tx<{ r: { first: boolean } | null }[]>`
+      select api.content_settings_save(${tx.json(settings as never)}::jsonb) as r`;
+    return { first: row?.r?.first === true };
+  },
+);
+
+/** The Conteúdo set aside the first time it is asked ("Agora não", MK-039), by who decides for the firm. */
+export const declineContent = action(z.object({}), async (_input, { tx }) => {
+  await tx`select api.content_decline()`;
+  return { declined: true };
+});
+
+/** A piece taken out of the board (MK-047): its day is free, and OneJur plans again. */
+export const dropContentPiece = action(z.object({ piece: id }), async (input, { tx }) => {
+  await tx`select api.content_piece_drop(${input.piece}::uuid)`;
+  return { dropped: true };
+});
+
+/** A written piece taken to the lawyer now, before the five days of its day (MK-047): answers its status. */
+export const validateContentPieceNow = action(z.object({ piece: id }), async (input, { tx }) => {
+  const [row] = await tx<{ s: string | null }[]>`select api.content_piece_validate_now(${input.piece}::uuid) as s`;
+  return { status: row?.s ?? null };
+});
+
+/** What changes in a written piece (MK-045): OneJur rewrites it, checks it again and takes it back to the lawyer. */
+export const changeContentPiece = action(
+  z.object({ piece: id, note: z.string().trim().min(CONTENT_LIMITS.note.min).max(CONTENT_LIMITS.note.max) }),
+  async (input, { tx }) => {
+    await tx`select api.content_piece_change(${input.piece}::uuid, ${input.note})`;
+    return { changed: true };
+  },
+);
+
+/** A lawyer's approval of the very texts they read, by their fingerprint (MK-045). */
+export const approveContentPiece = action(
+  z.object({ piece: id, hash: z.string().regex(/^[0-9a-f]{32}$/u) }),
+  async (input, { tx }) => {
+    await tx`select api.content_piece_approve(${input.piece}::uuid, ${input.hash})`;
+    return { approved: true };
+  },
+);
+
+/** An approved piece marked as published, with the post's link on its network (MK-046). */
+export const publishContentPiece = action(
+  z.object({ piece: id, link: z.string().trim().min(10).max(CONTENT_LIMITS.link.max) }),
+  async (input, { tx }) => {
+    await tx`select api.content_piece_publish(${input.piece}::uuid, ${input.link})`;
+    return { published: true };
+  },
+);

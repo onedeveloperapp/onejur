@@ -10,6 +10,7 @@ import type {
   RemarketingPageRead,
   SegmentsPageRead,
 } from "./views/types.ts";
+import { contentBoardOf, type ContentBoardRead } from "./views/content.ts";
 import { resultsOf, type BillChannel, type ResultSpan, type ResultsRead } from "./views/results.ts";
 
 const MONTH = /^\d{4}-\d{2}$/u;
@@ -137,4 +138,20 @@ export async function readBillChannels(
     (tx) => [tx<{ v: BillChannel[] | null }[]>`select api.marketing_bill_channels(${ids}::uuid[]) as v`] as const,
   );
   return { viewer, channels: results[0][0]?.v ?? null };
+}
+
+/**
+ * The board of the Conteúdo (MK-039, MK-045 to MK-047): the settings, what the person may do, the areas, the lawyers
+ * who may approve, the pieces of the area chosen (the firm's own areas by default), what OneJur did this week and how
+ * the last reading went. Null when the answer is not one.
+ */
+export async function readContent(
+  claims: Claims,
+  area: string | null,
+): Promise<{ viewer: Viewer; board: ContentBoardRead | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: unknown }[]>`select api.content_board(${area}::uuid) as v`] as const,
+  );
+  return { viewer, board: contentBoardOf(results[0][0]?.v) };
 }

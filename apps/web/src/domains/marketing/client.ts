@@ -8,6 +8,9 @@ export {
   type CostChannelSet,
   type CostChoiceItem,
 } from "./views/cost-channels.tsx";
+export { ContentBoard, type ContentTile, type ContentTurn } from "./views/content-board.tsx";
+export { ContentPieceGone, ContentPiecePanel, type PieceActions } from "./views/content-piece-panel.tsx";
+export { ContentSettingsPanel, type ContentSettingsSave } from "./views/content-settings-panel.tsx";
 export { FunnelBoard, type FunnelBoardActions } from "./views/funnel-board.tsx";
 export { FunnelCardPanel, type FunnelPanelActions, type FunnelPanelTask } from "./views/funnel-card-panel.tsx";
 export { FunnelStagesPanel, type StagesSave, type StagesSaved } from "./views/funnel-stages-panel.tsx";

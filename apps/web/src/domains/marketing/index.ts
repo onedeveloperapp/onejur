@@ -3,13 +3,19 @@
 export {
   acceptMarketingTerm,
   answerFunnelSuggestion,
+  approveContentPiece,
   archiveSegment,
+  changeContentPiece,
   confirmCostChannels,
+  declineContent,
+  dropContentPiece,
   exportSegment,
   loseFunnelCard,
   moveFunnelCard,
+  publishContentPiece,
   restartRemarketing,
   restoreSegment,
+  saveContentSettings,
   saveFunnelStages,
   saveRemarketingRule,
   saveSegment,
@@ -18,10 +24,12 @@ export {
   stopRemarketing,
   undoFunnelMove,
   undoRemarketingLoss,
+  validateContentPieceNow,
 } from "./commands.ts";
 export {
   countSegment,
   readBillChannels,
+  readContent,
   readConversationFunnel,
   readFunnelBoard,
   readFunnelCard,
@@ -29,6 +37,24 @@ export {
   readResults,
   readSegments,
 } from "./queries.ts";
+export {
+  brasiliaDay,
+  cardDay,
+  CONTENT_COLUMNS,
+  contentAddressOf,
+  contentDidLines,
+  contentHref,
+  contentWaits,
+  countedValues,
+  didWords,
+  pieceStanding,
+  sentenceDay,
+  standingWords,
+  type ContentAddress,
+  type ContentBoardRead,
+  type ContentPieceRead,
+} from "./views/content.ts";
+export { piecePanelView, type PiecePanelView } from "./views/content-panel.ts";
 export {
   billChannelLine,
   billCost,
