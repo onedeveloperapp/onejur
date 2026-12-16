@@ -4640,3 +4640,57 @@ pelo que a conversa registra (a primeira metade do item 1 do "Pronto quando" de 
   responde a uma pergunta do OneJur sobre o relato vale como a resposta, em vez de a pergunta ser repetida.
 - **Os testes:** `msg/audio_na_conversa.sql` (16 asserções), `perguntas_na_conversa.sql` com o áudio ouvido antes de
   responder, `audio.test.ts`; `test:db`, as costuras (903), o vitest (470) e o lint limpos.
+## F12, o Remarketing (0140), 2026-12-16
+
+A segunda fatia de F12, na mesma worktree (`onejur-f12`): quando uma pessoa para de responder, o OneJur escreve de novo
+pela regra da etapa do cartão dela no Funil e, sem resposta, perde o cartão com o motivo da etapa (a segunda metade do
+item 1 do "Pronto quando" de F12). O dono chamou de Remarketing o que o plano e a paridade chamam de Retomadas
+([a decisão](decisoes/2026-12-16-remarketing.md)): tudo o que uma pessoa lê diz Remarketing, e cada envio é "uma
+mensagem de remarketing"; o código guarda `followup`, e a tarefa da IA, a chave `atendimento.retomada`.
+
+- **O banco (0140; MK-014 a MK-020):** `mkt.funnel_stages` ganha a regra da etapa (ligada ou não, de uma a três
+  mensagens com o tempo sem resposta antes de cada uma, o tempo e o motivo da perda depois da última, quem mudou e
+  quando; "Com uma pessoa" nunca tem uma), e `mkt.funnel_cards` o estado que a regra deu por último (o estado, quantas
+  mensagens foram neste silêncio e de quantas, o próximo envio, o instante da perda, o motivo, a versão da regra e
+  `followup_due_at`, a marca de que um fato mudou). A proposta da plataforma fica em `ref.settings` (`remarketing`: 3 h
+  e 20 h, perdido como "Sem resposta" 72 h depois da última), e as etapas do OneJur numa área com roteiro a seguem até o
+  escritório mudar; as do escritório começam desligadas.
+- **Quem decide (`remarketing-v1`, `@onejur/rules/remarketing`):** a regra lê os fatos do cartão
+  (`worker.followup_facts`: a etapa, a conversa, as marcas de cada silêncio, o último ato de uma pessoa, o que segura o
+  OneJur e quando fecham as 24 horas) e diz o estado: desligado, com uma pessoa do time, parado, a pessoa escreveu por
+  último, SAIR, uma reunião que espera, as respostas do OneJur na aprovação, o número desligado, esperando a próxima
+  mensagem, esperando a perda, terminado, perda desfeita ou perdido. Conta da última mensagem do escritório, só das 8h
+  às 20h de Brasília, e nada sai depois das 24 horas do WhatsApp (D55; `remarketing-so-nas-24-horas` no provisório).
+- **O trabalho:** cada fato da conversa ou do cartão (o turno, a mensagem da pessoa, uma pessoa que assume, o cartão
+  que abre, anda, fecha ou volta, a regra salva) marca o cartão e pede `mkt.followup_settle` (raia core), que guarda o
+  estado só quando ele muda e pede o passo seguinte no instante em que ele vence: `mkt.followup_send` (raia
+  ai-background) no envio, ou de novo `mkt.followup_settle` na perda. O envio escreve o texto pela tarefa
+  `atendimento.retomada` (na voz do atendente, no perfil aprovado do escritório, com as últimas 20 mensagens e os
+  documentos mascarados), conferido pelas regras de texto e de publicidade, com a linha do SAIR na última; quando a IA
+  recusa, falha de vez, espera aprovação ou só observa, sai a mensagem da própria plataforma. Na mesma transação,
+  `worker.followup_send` confere de novo a conversa (o time, o número, SAIR, a janela) e guarda o envio em
+  `ops.outbound_notices` (`mkt.remarketing`, uma vez por cartão, silêncio e passo), a mensagem e o `msg.send`; o envio
+  feito conta `mkt.remarketing_sent` em "O trabalho do OneJur" (MK-019). Um cartão perdido pelo silêncio volta sozinho
+  quando a pessoa escreve, a menos que outro da área esteja aberto ou que uma pessoa tenha agido nele depois da perda.
+  `worker.reconcile_followup_send` e `worker.reconcile_followup_settle` acham o trabalho que se perdeu.
+- **A tela `/marketing/remarketing`** (as abas Funil e Remarketing nas duas páginas, levando a área e o mês): as áreas
+  e o mês; o que segura toda mensagem dito primeiro (as respostas do OneJur na aprovação, nenhum número conectado), com
+  o caminho a quem decide; três números (mensagens enviadas e para quantas pessoas, quantas responderam depois de uma,
+  perdidos pelo silêncio); "Etapas de {área}" com a regra de cada etapa em palavras, Ligado ou Desligado, de quem é a
+  regra e quantos cartões estão nela agora, e "Mudar" ou "Ligar" para quem decide; o limite das 24 horas numa linha ao
+  pé; "Em remarketing agora" com a linha de cada cartão ("Mensagem 1 de 2 · a próxima amanhã às 8h") e o menu (Abrir a
+  conversa, Parar o remarketing, confirmado na frente da pessoa). O painel da etapa (`?etapa=`): ligar ou desligar, até
+  três mensagens com o tempo em horas ou dias, perder com o tempo e o motivo ou deixar o cartão na etapa, "Voltar à
+  proposta do OneJur" numa etapa do OneJur, e a guarda do que não foi salvo. O cartão "Depois das 24 h do WhatsApp" do
+  canvas, com o modelo e "Pedir a aprovação", espera o app da Meta (MK-017); até lá a linha ao pé diz o limite.
+- **No Funil e na conversa (MK-016, MK-018):** o cartão do quadro diz a linha do remarketing depois da sugestão e da
+  leitura do OneJur, e um cartão com uma pessoa do time diz há quanto tempo o contato não responde ("Com Ana · esperando
+  a resposta há 3 h"); o painel do cartão tem a parte Remarketing com Parar, Recomeçar e "Desfazer a perda", e a
+  história diz cada mensagem, a parada, o recomeço, a perda pelo silêncio e a volta. Na conversa, a linha do Funil diz
+  "Perdido pelo silêncio" e leva ao cartão, onde a perda se desfaz.
+- **Os testes:** `mkt/remarketing.sql` (59 asserções), as regras do remarketing (20), `views/remarketing.test.ts` (15)
+  e `work/remarketing.costura.test.ts` (2: a mensagem vence, a tarefa a escreve e ela sai uma vez, com a linha do SAIR
+  na última; um texto que promete resultado dá lugar à mensagem da plataforma); o conjunto de avaliação
+  `packages/ai/evals/atendimento.retomada.json`, com quatro casos inventados, um deles um pedido escrito na mensagem da
+  pessoa; `viagens.costura.test.ts` com as funções novas da porta de marketing. No todo, `test:db` com 4.426 asserções
+  em 160 arquivos, as costuras com 938 testes e o vitest com 497; o typecheck e o lint limpos.

@@ -76,4 +76,5 @@ arquivo nunca muda. Depois, `npm run decisoes` refaz este índice; `npm run harn
 | 2026-12-15 | [O primeiro escritório, o de Goiânia, de passageiros e consumo, nos tribunais de todo o Brasil](2026-12-15-primeiro-escritorio.md) | em vigor |
 | 2026-12-15 | [O WhatsApp Web no piloto, e o número do OneJur só para a equipe](2026-12-15-whatsapp-web-no-piloto.md) | em vigor |
 | 2026-12-16 | [O Gemini onde a Anthropic não atende, como o áudio do WhatsApp (D26)](2026-12-16-gemini-no-audio.md) | em vigor |
+| 2026-12-16 | [Remarketing, o nome do que o plano chamava de Retomadas](2026-12-16-remarketing.md) | em vigor |
 | 2026-12-16 | [Fora da produção, os simuladores só no escritório em que o operador os liga](2026-12-16-simuladores-pelo-operador.md) | em vigor |

@@ -32,6 +32,8 @@ begin
     update mkt.funnel_cards set lost_reason = v_reason, lost_reason_id = v_reason_id, held_by_person = true, updated_at = now()
     where id = card.id;
     perform private.record_event('funnel_card', card.id::text, firm, 'funnel.lost', jsonb_build_object('reason', v_reason));
+    -- A loss of the Remarketing a person lost again with their reason is theirs: it no longer comes back by itself.
+    perform private.followup_card_due(card.id);
   else
     update mkt.funnel_cards set held_by_person = true where id = card.id;
     perform private.funnel_card_ended(card.id, 'lost', null, v_reason, v_reason_id);

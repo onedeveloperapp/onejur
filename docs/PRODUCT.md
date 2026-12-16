@@ -112,6 +112,7 @@ As decisões valem como o dono as tomou, e a reconstrução as leva com o nome t
 | 2026-12-15 | [Os dados reais do piloto no projeto gratuito, com o risco aceito](decisoes/2026-12-15-dados-reais-no-projeto-gratuito.md) |
 | 2026-12-16 | [Fora da produção, os simuladores só no escritório em que o operador os liga](decisoes/2026-12-16-simuladores-pelo-operador.md) |
 | 2026-12-16 | [O Gemini onde a Anthropic não atende, como o áudio do WhatsApp (D26)](decisoes/2026-12-16-gemini-no-audio.md) |
+| 2026-12-16 | [Remarketing, o nome do que o plano chamava de Retomadas](decisoes/2026-12-16-remarketing.md) |
 
 **Regras de produto que valem em tudo**
 
@@ -168,14 +169,14 @@ O caminho de um caso, na ordem em que ele anda, para qualquer área. As linhas m
 | Pessoas | As pessoas com quem o escritório fala, com o ponto do funil e o estado do cliente, a busca e, por pessoa, a exportação e a exclusão (LGPD). | F3 |
 | Financeiro | Os livros do escritório, abertos por escolha dele: lançamentos, conciliação pelo extrato, contas a pagar e a receber, honorários e custos de cada caso, a divisão de um valor liberado e a prestação de contas ao cliente, recibos com código, relatórios, o fechamento do mês e o pacote do contador; os lembretes de cobrança em nome do escritório. Os sócios veem e configuram e dão a outras pessoas "Vê", "Lança e concilia" ou "Configura", com o segundo fator; as demais leem os custos dos casos; uma visita de suporte não vê nada dos livros. | F10 |
 | Gestão e equipe | Tarefas e POPs (o OneJur aplica o POP de abertura de caso), Números, Controladoria e Metas, o Time (vínculos, admissão pelo documento, saída e fim do acesso), a Folha, as Vagas com página pública e currículos lidos pelo OneJur (nada que a Lei 9.029/1995 e a LGPD proíbem chega à IA, e só uma pessoa move um candidato), o resumo semanal. | F11 |
-| Marketing | O Funil, desenhado como funil, cujos cartões o OneJur move pelo que a conversa registra; as Retomadas, no horário; os Segmentos, que nunca levam menor, quem recusou marketing, quem foi apagado ou caso de teste; a origem do lead e o pedido de indicação quando o cliente confirma que o dinheiro chegou; os Resultados por canal, com os custos; o Conteúdo, com a semana planejada, escrita no tamanho que cabe e desenhada nas Artes, que o advogado aprova; o site de cada escritório, montado e publicado pelo OneJur, sem formulário, cookie ou rastreador; o Radar, com contagens públicas por estado. Anúncios, formulários, o envio de transmissões e a publicação pela Meta esperam o app da Meta e o parecer sobre captação e publicidade. | F12 |
+| Marketing | O Funil, desenhado como funil, cujos cartões o OneJur move pelo que a conversa registra; o Remarketing, no horário; os Segmentos, que nunca levam menor, quem recusou marketing, quem foi apagado ou caso de teste; a origem do lead e o pedido de indicação quando o cliente confirma que o dinheiro chegou; os Resultados por canal, com os custos; o Conteúdo, com a semana planejada, escrita no tamanho que cabe e desenhada nas Artes, que o advogado aprova; o site de cada escritório, montado e publicado pelo OneJur, sem formulário, cookie ou rastreador; o Radar, com contagens públicas por estado. Anúncios, formulários, o envio de transmissões e a publicação pela Meta esperam o app da Meta e o parecer sobre captação e publicidade. | F12 |
 
 **Cobertura do fluxo do escritório de referência.** Os mapas de fluxo do escritório que serviu de referência (`attachments/fluxo_geral.md`, `fuxo_passageiros.md`, fora do repositório), comparados ao que o OneJur faz:
 
 | Etapa do fluxo | No OneJur |
 | --- | --- |
-| Lead e marketing (tráfego, conteúdo) | A origem do lead, o Funil, as Retomadas, o Conteúdo com as Artes e o site do escritório (F12, depois de ir ao ar); os anúncios esperam o app da Meta e o parecer. |
-| Atendimento (script, follow-up, "não tem direito") | O atendente de IA, com o roteiro de cada área e a indicação a colega (F4); a qualificação do caso do passageiro (F13); o seguimento de quem parou, nas Retomadas (F12). |
+| Lead e marketing (tráfego, conteúdo) | A origem do lead, o Funil, o Remarketing, o Conteúdo com as Artes e o site do escritório (F12, depois de ir ao ar); os anúncios esperam o app da Meta e o parecer. |
+| Atendimento (script, follow-up, "não tem direito") | O atendente de IA, com o roteiro de cada área e a indicação a colega (F4); a qualificação do caso do passageiro (F13); o seguimento de quem parou, no Remarketing (F12). |
 | Contratação (procuração, contrato, dados, documentos, questionário, resumo dos fatos) | F3. O pagamento continua do escritório, pelo Pix ou pelo link dele; o OneJur lembra o cliente em nome do escritório (F10). |
 | Reclamação administrativa | O registro, no módulo (F13). |
 | Petição inicial (fatos, direitos, pedidos, documentos na vertical, em PDF, no tamanho e na ordem) | F5, com o pacote em F6. |
@@ -330,7 +331,7 @@ Todo fornecedor fica atrás de um adaptador, com a versão real, um simulador e 
 | F9 | Ir ao ar: produção e homologação em São Paulo, a entrega do app e do trabalhador juntos, as cópias e o ensaio de restauração, os alertas, a primeira integração com os fornecedores reais, a saída da carteira inteira, a caminhada cronometrada, a lista de ir ou não ir | 14 a 24 | sim |
 | F10 | Financeiro: os livros, os honorários e custos do caso, o dinheiro do cliente, os relatórios e o fechamento, o contador, os lembretes de cobrança | 20,5 a 31 | depois |
 | F11 | Gestão e equipe: Tarefas e POPs, Números, Controladoria e Metas, o Time, a Folha, as Vagas, o resumo semanal | 18,5 a 29 | depois |
-| F12 | Marketing e CRM: Funil, Retomadas, Segmentos, a origem do lead e o pedido de indicação, os Resultados por canal, o Conteúdo com as Artes, o site de cada escritório, o Radar | 19,5 a 29 | depois |
+| F12 | Marketing e CRM: Funil, Remarketing, Segmentos, a origem do lead e o pedido de indicação, os Resultados por canal, o Conteúdo com as Artes, o site de cada escritório, o Radar | 19,5 a 29 | depois |
 | F13 | O módulo Direito do Passageiro: os fatos e as regras do caso do passageiro, os voos, a entrada do passageiro na conversa, a abertura pelo DJEN, o acompanhamento das viagens, a agência parceira, o mercado e a previsão | 36,25 a 56,75 | o dono decide (D42) |
 | | **Paridade completa** (mais cerca de 9,5 a 14,5 por correr F10 a F13 com um escritório no ar) | **365,75 a 582,25** | |
 

@@ -1,7 +1,8 @@
 -- A card as the board and its panel draw it (parity MK-001, MK-004): who it is by the person's record, the name the
 -- firm saved or the WhatsApp's (never a copy on the card, MK-A12), what it is about, where it stands, its value and its
 -- origin; the conversation now (with OneJur, or with whom of the firm), the suggestion that waits, the last move with
--- who made it and whether it is undone in one click, and whether OneJur attended it alone. Never a fee share.
+-- who made it and whether it is undone in one click, whether OneJur attended it alone, and where its remarketing stands
+-- as the rule last said (MK-018), with what a person may do of it. Never a fee share.
 create or replace function private.funnel_card_view(f mkt.funnel_cards) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -24,7 +25,13 @@ as $$
       'how', f.moved_how, 'by', m.display_name, 'by_one', f.moved_by is null, 'from', f.moved_from,
       'excerpt', f.moved_excerpt, 'at', f.moved_at,
       'undoable', f.moved_how = 'reading' and f.outcome is null and f.moved_from is not null
-        and exists (select 1 from mkt.funnel_stages s where s.id = f.moved_from and s.removed_at is null)) end)
+        and exists (select 1 from mkt.funnel_stages s where s.id = f.moved_from and s.removed_at is null)) end,
+    'followup', case when f.followup_state is not null then jsonb_build_object(
+      'state', f.followup_state, 'step', f.followup_step, 'total', f.followup_total,
+      'next_at', f.followup_next_at, 'lose_at', f.followup_lose_at, 'reason', f.followup_reason,
+      'stoppable', f.outcome is null and f.followup_state in ('waiting', 'ending'),
+      'restartable', f.outcome is null and f.followup_state in ('stopped', 'done', 'kept', 'ending'),
+      'undoable', f.outcome = 'lost' and f.followup_state = 'lost') end)
   from (select 1) one
   left join core.people p on p.id = f.person_id
   left join msg.conversations c on c.id = f.conversation_id

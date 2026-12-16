@@ -58,6 +58,8 @@ begin
       else
         perform private.record_event('funnel_card', card.id::text, c.org_id, 'funnel.opened',
           jsonb_build_object('stage', v_stage.id, 'origin', card.origin));
+        -- The Remarketing reads the new card (MK-015).
+        perform private.followup_card_due(card.id);
       end if;
     end if;
   elsif v_act = 'follow' then

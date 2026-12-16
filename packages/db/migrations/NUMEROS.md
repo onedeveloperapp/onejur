@@ -143,3 +143,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0137 | onejur-simuladores | indisponibilidade-prorroga | 2026-12-16 |
 | 0138 | onejur-simuladores | sistema-por-comarca | 2026-12-16 |
 | 0139 | onejur-simuladores | audio-da-conversa | 2026-12-16 |
+| 0140 | onejur-f12 | remarketing | 2026-12-16 |

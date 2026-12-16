@@ -4,11 +4,15 @@ export {
   answerFunnelSuggestion,
   loseFunnelCard,
   moveFunnelCard,
+  restartRemarketing,
   saveFunnelStages,
+  saveRemarketingRule,
   setFunnelValue,
+  stopRemarketing,
   undoFunnelMove,
+  undoRemarketingLoss,
 } from "./commands.ts";
-export { readConversationFunnel, readFunnelBoard, readFunnelCard } from "./queries.ts";
+export { readConversationFunnel, readFunnelBoard, readFunnelCard, readRemarketing } from "./queries.ts";
 export {
   FUNNEL_LIMITS,
   funnelAddressOf,
@@ -20,6 +24,16 @@ export {
   WON_COLUMN,
   type FunnelAddress,
 } from "./views/funnel.ts";
+export {
+  lineWords as remarketingLineWords,
+  remarketingAddressOf,
+  remarketingHref,
+  remarketingLine,
+  ruleOfStage,
+  stepsWords,
+  amountWords,
+  type RemarketingAddress,
+} from "./views/remarketing.ts";
 export type {
   ConversationFunnelLine,
   FunnelBoardRead,
@@ -28,6 +42,9 @@ export type {
   FunnelOriginLine,
   FunnelReachRead,
   FunnelStage,
+  RemarketingPageRead,
+  RemarketingStageRead,
+  RemarketingView,
 } from "./views/types.ts";
 export {
   has as marketingHas,

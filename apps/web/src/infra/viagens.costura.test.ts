@@ -3215,6 +3215,60 @@ const CALLS: Record<string, Call> = {
         }),
       ),
   },
+  // The Remarketing (F12; MK-014 to MK-020): the page's read one transaction, each command one.
+  "marketing.readRemarketing": {
+    kind: "loader",
+    run: (d, who) => settle(fn(d, "marketing.readRemarketing")(who, null, null)),
+  },
+  "marketing.saveRemarketingRule": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "marketing.saveRemarketingRule",
+        )({ stage: randomUUID(), enabled: true, steps: [180, 1200], loseAfter: 4320, loseReason: "Sem resposta" }),
+      ),
+  },
+  "marketing.stopRemarketing": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.stopRemarketing")({ card: randomUUID() })),
+  },
+  "marketing.restartRemarketing": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.restartRemarketing")({ card: randomUUID() })),
+  },
+  "marketing.undoRemarketingLoss": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.undoRemarketingLoss")({ card: randomUUID() })),
+  },
+  "marketing.remarketingLine": none(
+    "marketing.remarketingLine",
+    {
+      state: "waiting",
+      step: 1,
+      total: 2,
+      next_at: "2099-01-15T11:00:00Z",
+      lose_at: null,
+      reason: null,
+      undoable: false,
+    },
+    new Date("2099-01-15T09:00:00Z"),
+  ),
+  "marketing.remarketingLineWords": none("marketing.remarketingLineWords", { key: "line.kept" }, (key: string) => key),
+  "marketing.ruleOfStage": none(
+    "marketing.ruleOfStage",
+    { id: "x", key: null, name: "Interessado", proposed: false, saved: null, by: null, at: null, live: 0 },
+    null,
+  ),
+  "marketing.amountWords": none("marketing.amountWords", 180, (key: string) => key),
+  "marketing.stepsWords": none("marketing.stepsWords", [180, 1200], (key: string) => key),
+  "marketing.remarketingAddressOf": none("marketing.remarketingAddressOf", { mes: "2099-01" }),
+  "marketing.remarketingHref": none(
+    "marketing.remarketingHref",
+    { area: null, month: null, stage: null },
+    { month: "2099-01" },
+  ),
   "marketing.funnelAddressOf": none("marketing.funnelAddressOf", { mes: "2099-01" }),
   "marketing.funnelHref": none(
     "marketing.funnelHref",

@@ -14,7 +14,7 @@ insert into ai.tasks (key, name, lanes, shadow, revisable, approver_functions) v
   ('atendimento.entrada', 'A leitura da primeira mensagem', array['ai-interactive', 'ai-background'], false, false, array['socio', 'advogado', 'controladoria', 'atendimento']::core.firm_function[]),
   ('atendimento.entrevista.resposta', 'A resposta de uma pergunta da entrevista', array['ai-interactive', 'ai-background'], false, false, array['socio', 'advogado', 'controladoria', 'atendimento']::core.firm_function[]),
   ('atendimento.funil', 'A etapa do funil que a conversa mostra', array['ai-interactive', 'ai-background'], false, false, array['socio', 'advogado', 'controladoria', 'atendimento']::core.firm_function[]),
-  ('atendimento.retomada', 'A retomada de quem parou de responder', array['ai-background'], false, false, array['socio', 'advogado', 'controladoria', 'atendimento']::core.firm_function[]),
+  ('atendimento.retomada', 'A mensagem de remarketing a quem parou de responder', array['ai-background'], false, false, array['socio', 'advogado', 'controladoria', 'atendimento']::core.firm_function[]),
   ('atendimento.sugestao', 'A resposta sugerida a quem atende', array['ai-interactive', 'ai-background', 'request'], false, false, array['socio', 'advogado', 'controladoria', 'atendimento']::core.firm_function[]),
   ('atendimento.triagem', 'A opção da triagem que a resposta escolhe', array['ai-interactive', 'ai-background'], false, false, array['socio', 'advogado', 'controladoria', 'atendimento']::core.firm_function[]),
   ('audiencia.preparo', 'O preparo de uma audiência', array['ai-background'], false, false, array['socio', 'advogado', 'controladoria']::core.firm_function[]),

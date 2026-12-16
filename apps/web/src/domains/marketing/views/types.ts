@@ -2,6 +2,7 @@
 // (api.funnel_board, api.funnel_reach, api.funnel_card, api.conversation_funnel). Plain types: the page and its islands
 // read them both.
 import type { FunnelKey, FunnelOrigin } from "@onejur/rules/funil";
+import type { RemarketingRule, RemarketingStateName } from "@onejur/rules/remarketing";
 
 export type FunnelOutcome = "won" | "lost";
 
@@ -56,6 +57,22 @@ export interface FunnelCardView {
     at: string;
     undoable: boolean;
   } | null;
+  /** Where its remarketing stands, as the rule last said (MK-018); null until the worker first read it. */
+  followup: RemarketingView | null;
+}
+
+/** A card's remarketing as the database stores it (rule remarketing-v1), with what a person may do of it. */
+export interface RemarketingView {
+  state: RemarketingStateName;
+  /** How many messages went in this silence, of how many the stage has. */
+  step: number;
+  total: number;
+  next_at: string | null;
+  lose_at: string | null;
+  reason: string | null;
+  stoppable?: boolean;
+  restartable?: boolean;
+  undoable: boolean;
 }
 
 export interface FunnelNumbers {
@@ -131,4 +148,41 @@ export interface ConversationFunnelLine {
   stage: string;
   outcome: FunnelOutcome | null;
   case_number: number | null;
+  followup: RemarketingView | null;
+}
+
+/** A stage as the Remarketing page reads it (MK-014): the rule the firm saved there, if any. */
+export interface RemarketingStageRead {
+  id: string;
+  key: FunnelKey | null;
+  name: string;
+  /** OneJur's own stage of an area with a script: it follows the platform's proposal until the firm changes it. */
+  proposed: boolean;
+  saved: RemarketingRule | null;
+  /** Who changed it, and when. */
+  by: string | null;
+  at: string | null;
+  /** How many of its cards are in remarketing now. */
+  live: number;
+}
+
+/** The Remarketing of an area for a month (api.remarketing; parity MK-017, MK-020). */
+export interface RemarketingPageRead {
+  /** The first day of the month read, as yyyy-mm-dd. */
+  month: string;
+  areas: { id: string; name: string }[];
+  area: { id: string; name: string; script: boolean } | null;
+  /** The platform's proposal as its settings write it (hours), read by the rule. */
+  proposal: unknown;
+  stages: RemarketingStageRead[];
+  numbers: { sent: number; people: number; answered: number; lost: number };
+  live: (FunnelCardView & { stage: string })[];
+  live_count: number;
+  reasons: string[];
+  firm_reasons: { id: string; name: string }[];
+  /** The provider of the firm's active number, or null with none. */
+  number: "meta" | "openwa" | "simulator" | null;
+  /** OneJur's replies wait for a person's approval: no message of remarketing goes on its own. */
+  approval: boolean;
+  may: { rules: boolean; act: boolean };
 }

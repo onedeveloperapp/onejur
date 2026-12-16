@@ -23,6 +23,7 @@ import {
   type FunnelAddress,
 } from "./funnel.ts";
 import { LoseDialog, type LoseAct } from "./funnel-lose.tsx";
+import { lineWords, remarketingLine, sinceWords } from "./remarketing.ts";
 import { useAfterRead } from "./use-after-read.ts";
 import type { FunnelCardView, FunnelStage } from "./types.ts";
 
@@ -44,6 +45,30 @@ export function cardName(card: Pick<FunnelCardView, "name" | "wa_end">, words: R
   return words["card.no_name"] ?? "";
 }
 
+/**
+ * What a tile says on the board (MK-018): OneJur's suggestion or reading first, then its remarketing, then how long a
+ * contact with a person of the firm has not answered, then the rest.
+ */
+function tileLine(
+  view: FunnelCardView,
+  stageName: (id: string) => string | null,
+  now: Date,
+  words: Record<string, string>,
+): string | null {
+  const line = cardLine(view, stageName);
+  if (line?.key === "card.suggested" || line?.key === "card.read") return lineText(line, words);
+  const say = (key: string, values?: Record<string, string | number>) => fillTemplate(words[key] ?? "", values ?? {});
+  const remarketing = remarketingLine(view.followup, now);
+  // A loss undone says so in the card's panel; on the board the card is back like any other.
+  if (remarketing && remarketing.key !== "line.kept") return lineWords(remarketing, say);
+  // A card with a person of the firm says how long the contact has not answered.
+  if (line?.key === "card.with" && view.last_direction === "out" && view.last_at) {
+    const since = sinceWords(view.last_at, now, say);
+    if (since) return say("card.with_waiting", { who: line.who, since });
+  }
+  return lineText(line, words);
+}
+
 /** A card's line in words, from the screen rule's key and values. */
 export function lineText(line: CardLine, words: Record<string, string>): string | null {
   if (!line) return null;
@@ -63,6 +88,7 @@ export function FunnelBoard({
   actions,
   words,
   boardWords,
+  now,
 }: {
   label: string;
   address: FunnelAddress;
@@ -77,6 +103,8 @@ export function FunnelBoard({
   actions: FunnelBoardActions;
   words: Record<string, string>;
   boardWords: BoardWords;
+  /** The moment the page was read, so the server and the browser say a remarketing's day alike. */
+  now: string;
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [losing, setLosing] = useState<{ card: FunnelCardView; settle: (lost: boolean) => void } | null>(null);
@@ -202,7 +230,7 @@ export function FunnelBoard({
             view={card.view}
             name={card.label}
             href={funnelHref(address, { card: card.id, stages: false })}
-            line={lineText(cardLine(card.view, stageName), words)}
+            line={tileLine(card.view, stageName, new Date(now), words)}
             act={cardAct(card.view, firstStage, mayMove)}
             busy={pending || waiting}
             onAnswer={(accept) =>

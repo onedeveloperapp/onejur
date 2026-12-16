@@ -43,6 +43,8 @@ import { LiveLine } from "../../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../../ui/live-words.ts";
 import { NumberCard } from "../../../../../ui/number-card.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { MarketingTabs } from "../marketing-tabs.tsx";
+import { restartRemarketingAction, stopRemarketingAction, undoRemarketingAction } from "../remarketing/actions.ts";
 import {
   answerSuggestionAction,
   loseCardAction,
@@ -54,8 +56,8 @@ import {
 
 export const metadata = { title: t("page.title") };
 
-const BOARD_HEADS = ["card.", "column.", "lose.", "done.", "error.", "origin."];
-const PANEL_HEADS = [...BOARD_HEADS, "panel.", "fact.", "value.", "history.", "event."];
+const BOARD_HEADS = ["card.", "column.", "lose.", "done.", "error.", "origin.", "line.", "when.", "amount."];
+const PANEL_HEADS = [...BOARD_HEADS, "panel.", "fact.", "value.", "history.", "event.", "act."];
 const STAGES_HEADS = ["stages.", "panel.close", "lose.choose", "error."];
 
 /** Today's day in Brasília, yyyy-mm-dd: the months a person picks count back from it. */
@@ -259,7 +261,16 @@ async function CardPanel({ address }: { address: FunnelAddress }) {
       }
       closeHref={funnelHref(address, { card: null })}
       words={marketingIslandWords(PANEL_HEADS)}
-      actions={{ lose: loseCardAction, undo: undoMoveAction, answer: answerSuggestionAction, value: setValueAction }}
+      now={new Date().toISOString()}
+      actions={{
+        lose: loseCardAction,
+        undo: undoMoveAction,
+        answer: answerSuggestionAction,
+        value: setValueAction,
+        stopRemarketing: stopRemarketingAction,
+        restartRemarketing: restartRemarketingAction,
+        undoRemarketing: undoRemarketingAction,
+      }}
     />
   );
 }
@@ -277,6 +288,7 @@ export default async function FunnelPage({
     return (
       <>
         <PageHeader title={t("page.title")} hint={t("page.hint")} />
+        <MarketingTabs current="funil" area={address.area} month={address.month} />
         <CardFailed what={t("page.what")} />
       </>
     );
@@ -307,10 +319,13 @@ export default async function FunnelPage({
     />
   );
 
+  const tabs = <MarketingTabs current="funil" area={address.area} month={address.month} />;
+
   if (!area) {
     return (
       <>
         {header}
+        {tabs}
         <Card>
           <EmptyState
             icon={<KanbanIcon size={32} />}
@@ -349,6 +364,7 @@ export default async function FunnelPage({
     return (
       <>
         {header}
+        {tabs}
         <Filters address={address} board={board} />
         <Card>
           <EmptyState
@@ -367,6 +383,7 @@ export default async function FunnelPage({
   return (
     <>
       {header}
+      {tabs}
       <Filters address={address} board={board} />
       <Numbers board={board} />
       <p className="text-text-secondary-dark text-sm">
@@ -398,6 +415,7 @@ export default async function FunnelPage({
           actions={{ move: moveCardAction, lose: loseCardAction, undo: undoMoveAction, answer: answerSuggestionAction }}
           words={marketingIslandWords(BOARD_HEADS)}
           boardWords={boardWords()}
+          now={new Date().toISOString()}
         />
       )}
       {reach && reach.leads > 0 ? (

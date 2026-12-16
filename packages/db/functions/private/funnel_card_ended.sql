@@ -1,8 +1,10 @@
--- A card ends (parity MK-001, MK-004), with the card locked by the caller: "Caso aberto" with its case, or "Perdido"
--- with the reason (the platform's, the firm's own, or OneJur's record's). Whether a person of the team wrote while it was
--- open is settled now; the suggestion that waited goes; the card's timeline says it. Returns the card as it is now.
+-- A card ends (parity MK-001, MK-004, MK-016), with the card locked by the caller: "Caso aberto" with its case, or
+-- "Perdido" with the reason (the platform's, the firm's own, or OneJur's record's). Whether a person of the team wrote
+-- while it was open is settled now; the suggestion that waited goes; the card's timeline says it, with what the caller
+-- adds (the Remarketing says the loss was its own, after how many messages). Returns the card as it is now.
+drop function if exists private.funnel_card_ended(uuid, text, uuid, text, uuid);
 create or replace function private.funnel_card_ended(p_card uuid, p_outcome text, p_case uuid, p_reason text,
-  p_reason_id uuid) returns mkt.funnel_cards
+  p_reason_id uuid, p_detail jsonb default '{}'::jsonb) returns mkt.funnel_cards
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare
@@ -28,7 +30,9 @@ begin
   perform private.attention_close('mkt.funnel_suggestion', card.org_id, 'funnel_card', card.id::text);
   perform private.record_event('funnel_card', card.id::text, card.org_id,
     case p_outcome when 'won' then 'funnel.won' else 'funnel.lost' end,
-    jsonb_strip_nulls(jsonb_build_object('case', card.case_id, 'reason', card.lost_reason, 'from', card.stage_id)));
+    coalesce(p_detail, '{}'::jsonb)
+      || jsonb_strip_nulls(jsonb_build_object('case', card.case_id, 'reason', card.lost_reason, 'from', card.stage_id)));
+  perform private.followup_card_due(card.id);
   return card;
 end
 $$;

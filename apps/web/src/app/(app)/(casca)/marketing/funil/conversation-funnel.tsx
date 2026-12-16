@@ -1,8 +1,9 @@
-// The Funil on the contact's card of the attendance (parity MK-011): one line per area with where the person's card
-// stands (its stage, the case it became, or that it was lost), each opening that card on the Funil. The attendance's
-// page mounts this piece where its contact's card is (the attendance itself is F4's): `<ConversationFunnel
-// conversationId={...} />`. Its own read: when it fails, only this piece says so; a conversation with no card draws
-// nothing, so the contact's card keeps no place for the Funil.
+// The Funil on the contact's card of the attendance (parity MK-011, MK-016): one line per area with where the
+// person's card stands (its stage, the case it became, or that it was lost, for the silence when the Remarketing lost
+// it), each opening that card on the Funil, where its loss is undone. The attendance's page mounts this piece where its
+// contact's card is (the attendance itself is F4's): `<ConversationFunnel conversationId={...} />`. Its own read: when
+// it fails, only this piece says so; a conversation with no card draws nothing, so the contact's card keeps no place
+// for the Funil.
 import { FunnelIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { funnelHref, marketingWords as t, readConversationFunnel } from "../../../../../domains/marketing/index.ts";
@@ -39,7 +40,9 @@ export async function ConversationFunnel({ conversationId }: { conversationId: s
                   ? t("card.case", { number: line.case_number })
                   : t("contact.won")
                 : line.outcome === "lost"
-                  ? t("contact.lost")
+                  ? line.followup?.state === "lost"
+                    ? t("contact.lost_silence")
+                    : t("contact.lost")
                   : line.stage}
             </span>
           </li>

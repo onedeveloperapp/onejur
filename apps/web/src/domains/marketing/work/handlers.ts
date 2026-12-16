@@ -1,7 +1,22 @@
 // The handlers of marketing's work (docs/PLANO.md 4.5, F12): the Funil following a conversation into its card by the
-// rule funil-v1 (parity MK-003), and the reading of a card's conversation with the firm's own stages
-// (atendimento.funil). The rule decides in code; the database stores what it decided with the rule's version.
+// rule funil-v1 (parity MK-003), the reading of a card's conversation with the firm's own stages (atendimento.funil),
+// and the Remarketing by the rule remarketing-v1 (parity MK-015, MK-016): a card looked at again, lost for a silence,
+// and a message written and sent. The rule decides in code; the database stores what it decided with the rule's version.
 import { maskIdentifiers } from "@onejur/rules/modelo-de-documento";
+import {
+  fallbackMessage,
+  firstNameOf,
+  losesNow,
+  owesNow,
+  readRemarketingOutput,
+  REMARKETING_RULE_VERSION,
+  REMARKETING_TASK,
+  remarketingReadOf,
+  remarketingState,
+  remarketingTextOf,
+  type RemarketingRead,
+  type RemarketingState,
+} from "@onejur/rules/remarketing";
 import {
   FUNNEL_RULE_VERSION,
   FUNNEL_TASK,
@@ -13,6 +28,7 @@ import {
 import type { TransactionSql } from "postgres";
 import { runForJob } from "../../../infra/ai.ts";
 import type { Handler, JobContext } from "../../../infra/worker/types.ts";
+import { t } from "../views/words.ts";
 import { kinds } from "./kinds.ts";
 
 type Json = Parameters<TransactionSql["json"]>[0];
@@ -98,7 +114,152 @@ async function read(ctx: JobContext) {
   return finish(reading?.stageId ?? null, reading?.excerpt ?? null);
 }
 
+// ---------- The Remarketing ----------
+
+/** What OneJur reads to write a message of remarketing (worker.followup_write_target). */
+interface WriteTarget {
+  org_id: string;
+  firm: string | null;
+  attendant: string | null;
+  profile: unknown;
+  stage: string | null;
+  name: string | null;
+  messages: ReadTarget["messages"];
+}
+
+/** What the rule reads of a card, resolved; null when the card is gone or its facts do not hold together. */
+async function remarketingRead(sql: JobContext["sql"] | TransactionSql, id: string): Promise<RemarketingRead | null> {
+  const [row] = await sql<{ f: unknown }[]>`select worker.followup_facts(${id}::uuid) as f`;
+  return row?.f ? remarketingReadOf(row.f) : null;
+}
+
+/** Stores what the rule says of the card, the instant it was due as the worker read it. */
+async function store(tx: TransactionSql, id: string, state: RemarketingState, due: string | null): Promise<string> {
+  const [row] = await tx<{ s: string }[]>`
+    select worker.followup_store(${id}::uuid, ${tx.json(state as unknown as Json)}::jsonb, ${REMARKETING_RULE_VERSION},
+                                 ${due}::timestamptz) as s`;
+  return row?.s ?? "gone";
+}
+
+/** Who writes, as the person reads it: the attendant by name, of the firm, or the firm's virtual assistant. */
+export function remarketingWho(firm: string, attendant: string | null): string {
+  const name = (attendant ?? "").trim();
+  return name ? t("remarketing.who_named", { name, firm }) : t("remarketing.who", { firm });
+}
+
+/** What the task is given: who writes, the firm, its profile, the stage, which message this is, and the last messages. */
+export function remarketingInput(target: WriteTarget, step: number, total: number): Record<string, unknown> {
+  const first = firstNameOf(target.name);
+  const profile = target.profile && typeof target.profile === "object" ? target.profile : null;
+  return {
+    escritorio: target.firm ?? "",
+    atendente: remarketingWho(target.firm ?? "", target.attendant),
+    ...(profile ? { perfil: profile } : {}),
+    etapa: target.stage ?? "",
+    retomada: step,
+    total,
+    ultima: step >= total,
+    ...(first ? { primeiro_nome: first } : {}),
+    mensagens: target.messages.map(messageForModel),
+  };
+}
+
+/**
+ * The card looked at again in one transaction, held while it is: lost when the rule says the while after the last
+ * message passed, and its state stored with the instant it changes by itself.
+ */
+function settleCard(ctx: JobContext, id: string) {
+  return async (tx: TransactionSql) => {
+    const [held] = await tx<{ h: boolean }[]>`select worker.followup_hold(${id}::uuid) as h`;
+    if (!held?.h) return;
+    let read = await remarketingRead(tx, id);
+    if (!read) {
+      ctx.log("followup_facts_invalid", { card: id });
+      return;
+    }
+    let state = remarketingState(read.facts);
+    if (losesNow(state, read.facts.now)) {
+      const [lost] = await tx<{ r: string }[]>`
+        select worker.followup_lose(${id}::uuid, ${state.reason}, ${state.step}) as r`;
+      ctx.log("followup_lost", { card: id, done: lost?.r });
+      read = (await remarketingRead(tx, id)) ?? read;
+      state = remarketingState(read.facts);
+    }
+    const stored = await store(tx, id, state, read.due);
+    ctx.log("followup_settled", { card: id, state: stored });
+  };
+}
+
+async function settle(ctx: JobContext) {
+  return settleCard(ctx, ctx.job.key);
+}
+
+/**
+ * The words of a message: what the task wrote from the conversation, checked before it goes; OneJur's own when the
+ * task's may not go (refused, only watched, held for a person, or failed for good).
+ */
+async function wordsOf(
+  ctx: JobContext,
+  id: string,
+  read: RemarketingRead,
+  step: number,
+  total: number,
+): Promise<{ body: string; by: "ai" | "onejur" }> {
+  const [row] = await ctx.sql<{ t: WriteTarget | null }[]>`select worker.followup_write_target(${id}::uuid) as t`;
+  const target = row?.t ?? null;
+  const own = {
+    body: fallbackMessage({ step, total, name: target?.name ?? null, missing: null }),
+    by: "onejur" as const,
+  };
+  if (!target || target.messages.length === 0) return own;
+  const result = await runForJob(ctx, {
+    orgId: read.orgId,
+    task: REMARKETING_TASK,
+    input: remarketingInput(target, step, total),
+    subjectType: "funnel_card",
+    subjectId: id,
+    requestedBy: null,
+  });
+  if (result.kind === "failed") {
+    if (result.retry && ctx.job.attempts < tries(ctx.job.kind)) throw new Error(`followup_${result.code}`.slice(0, 60));
+    return own;
+  }
+  if (result.kind === "refused" || result.approval || result.shadow) return own;
+  const body = remarketingTextOf(readRemarketingOutput(result.output), step >= total);
+  return body ? { body, by: "ai" } : own;
+}
+
+async function send(ctx: JobContext) {
+  const id = ctx.job.key;
+  const read = await remarketingRead(ctx.sql, id);
+  const before = read ? remarketingState(read.facts) : null;
+  // Nothing owed now (the person answered, a person took it, its moment moved): the card is only looked at again.
+  if (!read || !before || !owesNow(before, read.facts.now)) return settleCard(ctx, id);
+  const step = before.step + 1;
+  const words = await wordsOf(ctx, id, read, step, before.total);
+  return async (tx: TransactionSql) => {
+    const [held] = await tx<{ h: boolean }[]>`select worker.followup_hold(${id}::uuid) as h`;
+    if (!held?.h) return;
+    const fresh = await remarketingRead(tx, id);
+    if (!fresh) return;
+    const now = remarketingState(fresh.facts);
+    // Only the message the words were written for, of the same silence: anything else waits for the next look.
+    if (owesNow(now, fresh.facts.now) && now.step + 1 === step && now.silenceFrom === before.silenceFrom) {
+      const [sent] = await tx<{ r: string }[]>`
+        select worker.followup_send(${id}::uuid, ${step}, ${now.total}, ${now.silenceFrom}::timestamptz, ${words.body},
+                                    ${words.by}, ${REMARKETING_RULE_VERSION}) as r`;
+      ctx.log("followup_sent", { card: id, step, total: now.total, by: words.by, done: sent?.r });
+      // The database refused what the rule owed: a disagreement to see, never a message written again at once.
+      if (sent?.r !== "sent") throw new Error(`followup_${sent?.r ?? "refused"}`.slice(0, 60));
+    }
+    const after = (await remarketingRead(tx, id)) ?? fresh;
+    await store(tx, id, remarketingState(after.facts), after.due);
+  };
+}
+
 export const handlers: Record<string, Handler> = {
   "mkt.funnel_follow": follow,
   "mkt.funnel_read": read,
+  "mkt.followup_settle": settle,
+  "mkt.followup_send": send,
 };

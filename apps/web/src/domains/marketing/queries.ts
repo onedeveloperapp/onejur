@@ -2,7 +2,13 @@
 // transaction with my_viewer, the database checking who reads (a person of the firm at aal2; a support visit only
 // reads). A read never writes.
 import { read, type Claims, type Viewer } from "../../infra/db.ts";
-import type { ConversationFunnelLine, FunnelBoardRead, FunnelCardRead, FunnelReachRead } from "./views/types.ts";
+import type {
+  ConversationFunnelLine,
+  FunnelBoardRead,
+  FunnelCardRead,
+  FunnelReachRead,
+  RemarketingPageRead,
+} from "./views/types.ts";
 
 const MONTH = /^\d{4}-\d{2}$/u;
 
@@ -54,4 +60,19 @@ export async function readConversationFunnel(
       ] as const,
   );
   return { viewer, lines: results[0][0]?.v ?? null };
+}
+
+/** The Remarketing of an area for a month (MK-017): its stages' rules, the month's numbers and who is in it now. */
+export async function readRemarketing(
+  claims: Claims,
+  area: string | null,
+  month: string | null,
+): Promise<{ viewer: Viewer; page: RemarketingPageRead | null }> {
+  const day = monthDay(month);
+  const { viewer, results } = await read(
+    claims,
+    (tx) =>
+      [tx<{ v: RemarketingPageRead | null }[]>`select api.remarketing(${area}::uuid, ${day}::date) as v`] as const,
+  );
+  return { viewer, page: results[0][0]?.v ?? null };
 }

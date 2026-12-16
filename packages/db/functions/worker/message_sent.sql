@@ -21,9 +21,13 @@ begin
                         then left(lower(regexp_replace(coalesce(p_code, 'failed'), '[^a-zA-Z0-9_]', '_', 'g')), 63) end,
       updated_at = now()
   where id = m.id;
-  -- What OneJur wrote and went counts as its work (TR-049): a notice to the client, or an answer in the conversation.
+  -- What OneJur wrote and went counts as its work (TR-049): a message of remarketing (MK-019), a notice to the client,
+  -- or an answer in the conversation.
   if p_outcome = 'sent' and m.author = 'onejur' then
-    if m.notice_id is not null then
+    if m.notice_id is not null and exists (select 1 from ops.outbound_notices n
+                                           where n.id = m.notice_id and n.kind = 'mkt.remarketing') then
+      perform private.record_work('mkt.remarketing_sent', m.org_id, null, 'conversation', m.conversation_id::text);
+    elsif m.notice_id is not null then
       perform private.record_work('msg.client_notice', m.org_id, null, 'conversation', m.conversation_id::text);
     elsif coalesce(m.reply, true) then
       perform private.record_work('msg.replied', m.org_id, null, 'conversation', m.conversation_id::text);

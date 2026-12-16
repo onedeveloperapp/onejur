@@ -33,6 +33,8 @@ begin
   perform private.record_event('funnel_card', card.id::text, card.org_id, 'funnel.moved',
     jsonb_strip_nulls(jsonb_build_object('from', card.moved_from, 'to', v_to.id, 'how', p_how,
                                          'excerpt', card.moved_excerpt)));
+  -- Another stage, another rule of the Remarketing.
+  perform private.followup_card_due(card.id);
   return card;
 end
 $$;

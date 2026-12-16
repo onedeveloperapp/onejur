@@ -41,6 +41,7 @@ const card = (change: Partial<FunnelCardView> = {}): FunnelCardView => ({
   held_by_person: false,
   suggested: null,
   moved: null,
+  followup: null,
   ...change,
 });
 

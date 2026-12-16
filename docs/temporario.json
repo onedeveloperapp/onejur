@@ -225,6 +225,18 @@
         "paths": ["packages/db/seeds/ref/tribunais_referencia.sql"],
         "notes": "Nada sai: as linhas entram na semente e numa migração para o projeto que já tem a tabela."
       }
+    },
+    {
+      "id": "remarketing-so-nas-24-horas",
+      "what": "O remarketing só escreve dentro das 24 horas do WhatsApp: passado esse prazo nenhuma mensagem sai (worker.followup_facts diz templateUsable falso a todo escritório), e a página do Remarketing não tem o cartão do modelo nem o pedido de aprovação.",
+      "owner": "dono",
+      "decision": "D55",
+      "ends_when": "O app do OneJur na Meta existe e o escritório tem o modelo de remarketing aprovado na categoria marketing (MK-015, MK-017); pelo WhatsApp Web nada sai fora das 24 horas, que a D55 abre só aos avisos do processo.",
+      "review_on": "2027-03-01",
+      "leaves_with": {
+        "paths": ["packages/db/functions/worker/followup_facts.sql"],
+        "notes": "O fato templateUsable passa a ler o modelo aprovado do número da Meta do escritório (a regra remarketing-v1 já manda pelo modelo quando ele vale), e a página ganha o cartão do modelo com Pedir a aprovação."
+      }
     }
   ]
 }

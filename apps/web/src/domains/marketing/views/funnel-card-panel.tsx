@@ -15,6 +15,7 @@ import { Field } from "../../../ui/field.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { cardName } from "./funnel-board.tsx";
 import { LoseDialog, type LoseAct } from "./funnel-lose.tsx";
+import { lineWords, remarketingLine } from "./remarketing.ts";
 import { useAfterRead } from "./use-after-read.ts";
 import { centsOf, reais, valueText } from "./funnel.ts";
 import type { FunnelCardRead, FunnelEvent } from "./types.ts";
@@ -26,6 +27,10 @@ export interface FunnelPanelActions {
   undo: (card: string) => Promise<Settled>;
   answer: (card: string, accept: boolean) => Promise<Settled>;
   value: (card: string, cents: number | null) => Promise<Settled>;
+  /** A card's remarketing stopped for this silence, started again, or its loss for the silence undone (MK-018). */
+  stopRemarketing: (card: string) => Promise<Settled>;
+  restartRemarketing: (card: string) => Promise<Settled>;
+  undoRemarketing: (card: string) => Promise<Settled>;
 }
 
 /** A task of the card's conversation, as the panel lists it (the Tasks of F11 keep it). */
@@ -71,11 +76,23 @@ export function eventText(
     case "funnel.won":
       return say("event.won");
     case "funnel.lost":
-      return say(event.by_one ? "event.lost_record" : "event.lost", {
-        reason: typeof detail.reason === "string" ? detail.reason : "",
-      });
+      return say(
+        detail.by === "remarketing" ? "event.lost_silence" : event.by_one ? "event.lost_record" : "event.lost",
+        { reason: typeof detail.reason === "string" ? detail.reason : "" },
+      );
     case "funnel.reopened":
-      return say("event.reopened", { to: name("to") });
+      return detail.by === "remarketing" ? say("event.reopened_silence") : say("event.reopened", { to: name("to") });
+    case "remarketing.sent":
+      return say("event.remarketing_sent", {
+        step: typeof detail.step === "number" ? detail.step : 1,
+        total: typeof detail.total === "number" ? detail.total : 1,
+      });
+    case "remarketing.stopped":
+      return say("event.remarketing_stopped");
+    case "remarketing.restarted":
+      return say("event.remarketing_restarted");
+    case "remarketing.undone":
+      return say("event.remarketing_undone");
     case "funnel.value":
       return typeof detail.cents === "number"
         ? say("event.value", { value: reais(detail.cents) })
@@ -95,6 +112,7 @@ export function FunnelCardPanel({
   closeHref,
   actions,
   words,
+  now,
 }: {
   read: FunnelCardRead;
   /** The tasks of the card's conversation, or null when it has none to show. */
@@ -103,6 +121,8 @@ export function FunnelCardPanel({
   closeHref: string;
   actions: FunnelPanelActions;
   words: Record<string, string>;
+  /** The moment the page was read, so the server and the browser say a remarketing's day alike. */
+  now: string;
 }) {
   const router = useRouter();
   const card = read.card;
@@ -157,6 +177,14 @@ export function FunnelCardPanel({
     .map((event, index) => ({ event, index, text: eventText(event, read.names, words) }))
     .filter((line): line is { event: FunnelEvent; index: number; text: string } => line.text !== null);
   const withWho = card.with_one ? w("card.with_one") : card.with;
+  const followup = card.followup;
+  const remarketing = lineWords(remarketingLine(followup, new Date(now), true), (key, values) =>
+    fillTemplate(words[key] ?? "", values ?? {}),
+  );
+  const mayStop = may && Boolean(followup?.stoppable);
+  const mayRestart =
+    may && Boolean(followup?.restartable) && (followup?.state === "stopped" || followup?.state === "kept");
+  const mayUndoLoss = may && Boolean(followup?.undoable);
 
   const facts: { label: string; value: string }[] = [
     { label: w("fact.area"), value: read.area?.name ?? "" },
@@ -266,6 +294,47 @@ export function FunnelCardPanel({
               >
                 {w("panel.undo")}
               </Button>
+            </span>
+          ) : null}
+        </section>
+      ) : null}
+
+      {remarketing ? (
+        <section className="border-grey-100 flex flex-col gap-2 rounded-xl border p-4">
+          <h3 className="text-text-primary text-sm font-bold">{w("panel.remarketing")}</h3>
+          <p className="text-text-secondary-dark text-sm">{remarketing}</p>
+          {mayStop || mayRestart || mayUndoLoss ? (
+            <span className="flex flex-wrap gap-2">
+              {mayUndoLoss ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => run(() => actions.undoRemarketing(card.id), w("act.undone", { name }))}
+                >
+                  {w("act.undo")}
+                </Button>
+              ) : null}
+              {mayStop ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => run(() => actions.stopRemarketing(card.id), w("act.stopped", { name }))}
+                >
+                  {w("act.stop")}
+                </Button>
+              ) : null}
+              {mayRestart ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => run(() => actions.restartRemarketing(card.id), w("act.restarted", { name }))}
+                >
+                  {w("act.restart")}
+                </Button>
+              ) : null}
             </span>
           ) : null}
         </section>

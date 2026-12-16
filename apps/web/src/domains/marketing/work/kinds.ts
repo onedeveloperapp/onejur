@@ -30,4 +30,32 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 3,
     backoffSeconds: [60, 600],
   },
+  {
+    // The Remarketing looks at a card again (parity MK-015, MK-016, MK-018): the rule remarketing-v1 says where it
+    // stands, the card OneJur lost for the silence is lost with the stage's reason, and the state is stored on the card
+    // with the instant it changes by itself, which the next message (mkt.followup_send) or this job wakes at. Enqueued
+    // by each event of the card or its conversation (E: a message, a person who took it, a move, a rule saved, a stop),
+    // and at the instant of the loss (I); the net asks again a card due for a minute or waiting to be lost with no job.
+    // Keyed by the card.
+    kind: "mkt.followup_settle",
+    lane: "core",
+    trigger: "I",
+    reconciler: "worker.reconcile_followup_settle",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [10, 60, 300],
+  },
+  {
+    // A message of remarketing goes (parity MK-015): at the instant the card stored, OneJur writes it from the
+    // conversation in the voice of the firm's attendant (atendimento.retomada), checked before it goes, else its own
+    // words; the database writes each step of each silence once and the outbox sends it. Enqueued by the store at that
+    // instant (I); the net gives a job to a waiting card with none. Keyed by the card.
+    kind: "mkt.followup_send",
+    lane: "ai-background",
+    trigger: "I",
+    reconciler: "worker.reconcile_followup_send",
+    leaseSeconds: 120,
+    maxAttempts: 3,
+    backoffSeconds: [60, 300],
+  },
 ];
