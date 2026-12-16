@@ -4694,3 +4694,19 @@ mensagem de remarketing"; o código guarda `followup`, e a tarefa da IA, a chave
   `packages/ai/evals/atendimento.retomada.json`, com quatro casos inventados, um deles um pedido escrito na mensagem da
   pessoa; `viagens.costura.test.ts` com as funções novas da porta de marketing. No todo, `test:db` com 4.426 asserções
   em 160 arquivos, as costuras com 938 testes e o vitest com 497; o typecheck e o lint limpos.
+- **O passeio** (2026-12-16, `dev.onejur.com.br` em 2247b98 e de novo em ddd3426, com o trabalhador do VPS e a IA de
+  teste): um escritório inventado com duas áreas e quatro contatos que pararam de responder em horas diferentes. O
+  trabalhador mandou a primeira mensagem de A, escrita pela tarefa, uma vez só; B esperava a primeira; C foi perdido pelo
+  silêncio; D, com uma pessoa do time, ficou de fora. Depois, na tela: a página sem área e antes de qualquer conversa, os
+  números, as etapas e quem está em remarketing; as abas levando a área e o mês ao Funil e de volta; a regra mudada no
+  painel e de volta à proposta do OneJur, a guarda do que não foi salvo, a etapa de uma área sem roteiro ligada; parar
+  pelo menu da lista; o quadro do Funil, o painel do cartão com Parar, Recomeçar e a história; a conversa dizendo a
+  perda pelo silêncio e a perda desfeita no cartão; no escuro, no celular e como atendente, que lê sem mudar as regras.
+  O que o primeiro passeio achou, corrigido em ddd3426: o cartão cuja segunda mensagem cairia depois das 24 horas dizia
+  "Mensagens enviadas: 1 de 2 · perdido em ...", como se a segunda ainda fosse sair, e agora diz o que saiu e para onde
+  vai ("1 mensagem enviada · vai para Perdido em 19/12 às 15h03"); um cartão perdido sem mensagem enviada teria dito "0
+  mensagens", e agora diz só "Perdido pelo silêncio"; "Em remarketing agora" ficava no pé da página no celular e com a
+  linha longe do nome, e agora vem antes das etapas, a linha sob o nome; os dois campos de cada mensagem do painel
+  ganharam o nome do grupo ("Mensagem 1") para o leitor de tela. O segundo passeio passou nos 18 passos, sem nada a
+  corrigir, e apagou o que criou. MK-001 a MK-020 e AT-063 marcados na paridade, as Retomadas do ONE com o nome de
+  Remarketing.
