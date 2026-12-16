@@ -68,8 +68,8 @@ Pro. O que existe:
 2. No Supabase do desenvolvimento, em Authentication, URL Configuration: a Site URL `https://dev.onejur.com.br`, e nas
    Redirect URLs `https://dev.onejur.com.br/**`, `https://onejur.com.br/**`, `http://localhost:3201/**` e
    `http://localhost:3200/**`. Sem as duas de `localhost`, o link de cadastro, de recuperação ou de troca de e-mail de
-   uma caminhada local cai em `dev.onejur.com.br`. Feito em 2026-12-15 sem as de `localhost` (conferido pelo retorno do
-   `/auth/v1/verify`, sem enviar e-mail); elas foram pedidas ao usuário. O app monta o
+   uma caminhada local cai em `dev.onejur.com.br`. Feito em 2026-12-15, as quatro conferidas pelo retorno do
+   `/auth/v1/verify` com um código que não existe, que não envia e-mail. O app monta o
    retorno do login pela origem do próprio pedido (`requestOrigin`, em `identidade/auth.ts`), sempre para
    `/entrar/retorno`.
 3. Confirmar o segundo fator da Vercel quando a CLI pedir.
