@@ -5000,3 +5000,29 @@ site, e o kit em `src/ui`), o guarda lista os componentes do kit e manda ler `ap
 e o teste do harness confere as quatro pastas e que o site sozinho não dispara o guarda. Rodado sobre os 1.041 arquivos
 do app, o lint acha avisos em 83 (rótulos sem `htmlFor`, interruptores sem nome, cores escritas à mão, três `confirm`
 do navegador): o que se mede por máquina. O que a skill pede de julgamento em cada tela segue para a revisão das telas.
+## A IA de teste lê a identidade e o comprovante como uma leitura, 2026-12-17
+
+O usuário, em 17/12, num escritório do projeto gratuito: "Abrir um caso à mão" não preenche os campos depois de enviar
+os documentos. O painel preenchia só o nome, com "Resposta de teste.", marcado "Lido pelo OneJur", e deixava vazios o
+CPF, a data de nascimento, a nacionalidade e o endereço. A causa não estava no formulário: o escritório tinha os
+simuladores ligados pela própria 0135 (o `stand_ins_since` é o instante em que ela foi aplicada, sem um evento
+`admin.firm_stand_ins_on`), que os ligou em todo escritório que já existia, e a leitura rodou na IA de teste
+(`ai.runs.model = 'fake'`), como as duas leituras dos papéis do escritório do mesmo dia. A IA de teste respondia cada
+tarefa com a amostra do esquema, "Resposta de teste." em cada texto: o nome passa nas conferências do formulário, e o
+CPF, o dia, a nacionalidade e o endereço não.
+
+- **A resposta da IA de teste** (`apps/web/src/infra/ai-stand-in.ts`): a leitura de uma identidade ou de um comprovante
+  de endereço (`caso.documento.leitura`, reconhecida pelo nome da saída e pelo tipo dito no texto que acompanha o
+  arquivo) responde como uma leitura de verdade, com uma pessoa inventada cujo nome diz o que ela é: Maria Simulada de
+  Souza, o CPF 529.982.247-25 dos manuais, nascida em 15/03/1988, brasileira, na Avenida Paulista, 1000, apartamento
+  12, Bela Vista, São Paulo, e a observação "Leitura do simulador: os dados são de uma pessoa inventada.". Cada chave
+  vem do esquema da versão em vigor, e a identidade não traz endereço nem o comprovante traz a pessoa, como o texto da
+  tarefa pede. As outras tarefas, e outro documento dito, seguem com a amostra do esquema. `@onejur/ai` exporta
+  `schemaName`, o nome da saída de uma tarefa, para a IA de teste reconhecer a tarefa pela mesma regra do executor.
+- **Os testes:** `infra/ai-stand-in.test.ts` (5), contra as versões que a semente põe em vigor: a identidade e o
+  comprovante passam pela mesma regra que o trabalhador roda sobre uma resposta (`documentReadingOf`) e enchem cada
+  campo do formulário; as outras tarefas respondem a amostra; nenhuma resposta deixa de fora uma chave exigida. O
+  typecheck, o lint e os testes de `@onejur/ai` limpos.
+- **O que fica com o operador:** um escritório real que vai testar a leitura de verdade tem os simuladores desligados
+  no dossiê ("Desligar os simuladores", [2026-12-16](decisoes/2026-12-16-simuladores-pelo-operador.md)); só então a
+  leitura vai à IA de verdade.

@@ -151,7 +151,8 @@ async function versionOf(store: RunStore, id: string): Promise<RunVersion | null
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const schemaName = (task: string): string => task.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
+/** The name a task's structured output goes by to the provider ([a-zA-Z0-9_-], up to 64): a stand-in keys on it. */
+export const schemaName = (task: string): string => task.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
 
 /** Why a call produced no answer, and whether another try could work. */
 function failureOf(error: unknown): { status: RunStatus; code: string; retry: boolean } {

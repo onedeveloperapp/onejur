@@ -2,9 +2,10 @@
 // over the database's definer functions (worker.ai_reserve, worker.ai_version, worker.ai_finish; grants/ai/executor.sql)
 // and its providers: Anthropic with ANTHROPIC_API_KEY, Gemini with GEMINI_API_KEY (what a model hears, D26), or, where
 // AI_FAKE_PROVIDER=1 outside production and only for a firm whose simulators the operator keeps on (the user,
-// 2026-12-16), the stand-in that answers every task from its version's schema, recorded under the model "fake". A
-// version whose provider this environment does not have fails recorded as provider_not_configured: another provider is
-// never put in its place, and a real firm's work is never answered by the stand-in.
+// 2026-12-16), the stand-in that answers every task from its version's schema (a person's identity or proof of
+// address with an invented person, ai-stand-in.ts), recorded under the model "fake". A version whose provider this
+// environment does not have fails recorded as provider_not_configured: another provider is never put in its place,
+// and a real firm's work is never answered by the stand-in.
 // This module alone reads the key and never hands it out; the run is never given a database client (rule 5).
 import {
   type AiProviderName,
@@ -23,6 +24,7 @@ import { FakeChatProvider } from "@onejur/ai/fake";
 import { AnthropicProvider } from "@onejur/ai/providers/anthropic";
 import { GeminiProvider } from "@onejur/ai/providers/gemini";
 import type { Sql } from "postgres";
+import { standInAnswer } from "./ai-stand-in.ts";
 import { firmSimulated, isProduction, standIn } from "./stand-in.ts";
 import { DeferError, type JobContext } from "./worker/types.ts";
 
@@ -129,10 +131,13 @@ const shared = globalThis as typeof globalThis & { __onejurFakeAi?: FakeChatProv
 let anthropic: AnthropicProvider | null = null;
 let gemini: GeminiProvider | null = null;
 
-/** The stand-in, one per process, or null where it is not offered. */
+/**
+ * The stand-in, one per process, or null where it is not offered: each task answered from its schema, a person's
+ * document read as an invented person (ai-stand-in.ts).
+ */
 export function fakeAi(): FakeChatProvider | null {
   if (!standIn("AI_FAKE_PROVIDER")) return null;
-  shared.__onejurFakeAi ??= new FakeChatProvider();
+  shared.__onejurFakeAi ??= new FakeChatProvider("anthropic", standInAnswer);
   return shared.__onejurFakeAi;
 }
 
