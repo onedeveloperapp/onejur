@@ -1,6 +1,7 @@
-// The Conteúdo (docs/PLANO.md F12; parity MK-039 to MK-047; the canvas of the Conteúdo agreed on 2026-12-07): the
-// firm's posts, from the questions that reach its attendance to a lawyer's approval. OneJur reads the questions, plans
-// the weeks, writes each pauta and checks it by the OAB's rule; a person only decides what only a person decides. For
+// The Conteúdo (docs/PLANO.md F12; parity MK-039 to MK-054; the canvases of the Conteúdo and of the Artes agreed on
+// 2026-12-07): the firm's posts, from the questions that reach its attendance to a lawyer's approval. OneJur reads the
+// questions, plans the weeks, writes each pauta, checks it by the OAB's rule and draws its art in the firm's brand; a
+// person only decides what only a person decides. For
 // any person of the firm (a support visit only reads): the first time, who decides for the firm answers the settings in
 // place or sets them aside ("Agora não"); then "Só você decide" (the approvals for a lawyer who may, the publications)
 // beside "O que o OneJur fez esta semana", and the board, where OneJur moves the pieces and nobody drags. The pieces of
@@ -31,8 +32,10 @@ import {
   marketingWords as t,
   pieceStanding,
   piecePanelView,
+  pieceArtToDraw,
   readContent,
   sentenceDay,
+  slideWords,
   standingWords,
   type ContentAddress,
   type ContentBoardRead,
@@ -53,17 +56,18 @@ import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { MarketingTabs } from "../marketing-tabs.tsx";
 import {
   approvePieceAction,
+  artThemeAction,
+  askArtAction,
   changePieceAction,
   declineContentAction,
   dropPieceAction,
   publishPieceAction,
   saveSettingsAction,
-  validateNowAction,
 } from "./actions.ts";
 
 export const metadata = { title: t("cnt.title") };
 
-const PANEL_HEADS = ["cntp.", "cnts.no_lawyer_go", "error."];
+const PANEL_HEADS = ["cntp.", "arte.", "cnts.no_lawyer_go", "error."];
 const SETTINGS_HEADS = ["cnts.", "error."];
 /** Where a lawyer registers their OAB: the first card of their professional settings. */
 const REGISTER_HREF = "/settings/atuacao";
@@ -114,6 +118,11 @@ function tileOf(piece: ContentPieceRead, address: ContentAddress, today: string)
     standing: standingWords(standing, today, say),
     turn: standing.turn,
     href: contentHref(address, { piece: piece.id }),
+    art: (() => {
+      const drawn = pieceArtToDraw(piece);
+      const first = drawn?.art.slides[0];
+      return drawn && first ? { ...drawn, label: say("arte.thumb", { words: slideWords(first) }) } : null;
+    })(),
   };
 }
 
@@ -427,7 +436,8 @@ export default async function ContentPage({
               approve: approvePieceAction.bind(null, opened.id),
               change: changePieceAction.bind(null, opened.id),
               publish: publishPieceAction.bind(null, opened.id),
-              validateNow: validateNowAction.bind(null, opened.id),
+              artNow: askArtAction.bind(null, opened.id),
+              theme: artThemeAction.bind(null, opened.id),
               drop: dropPieceAction.bind(null, opened.id),
             }}
             words={marketingIslandWords(PANEL_HEADS)}

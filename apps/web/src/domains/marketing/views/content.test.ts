@@ -49,6 +49,9 @@ function piece(over: Partial<ContentPieceRead> = {}): ContentPieceRead {
     change_note: null,
     check: { version: "publicidade-v1", findings: [], swapped: [], ai: { pontos: [] } },
     art_state: null,
+    art_rounds: 0,
+    art: null,
+    approved_art_version: null,
     approved_by_name: null,
     approved_oab: null,
     approved_at: null,
@@ -99,13 +102,30 @@ describe("where a piece stands", () => {
     expect(pieceStanding(piece({ work: "shorten" }), TODAY).key).toBe("standing.shortening");
   });
 
-  it("goes to the lawyer five days before its day", () => {
+  it("goes to its art five days before its day, and OneJur draws it", () => {
     expect(pieceStanding(piece(), TODAY)).toEqual({
-      key: "standing.to_lawyer_on",
+      key: "standing.to_art_on",
       values: { day: "2099-03-07" },
       turn: "onejur",
     });
-    expect(pieceStanding(piece({ planned_on: "2099-03-06" }), TODAY).key).toBe("standing.to_lawyer_today");
+    expect(pieceStanding(piece({ planned_on: "2099-03-06" }), TODAY).key).toBe("standing.to_art_today");
+    expect(pieceStanding(piece({ status: "produzindo", art_state: "pedida" }), TODAY)).toMatchObject({
+      key: "standing.drawing",
+      turn: "onejur",
+    });
+    expect(pieceStanding(piece({ status: "produzindo", work: "shorten" }), TODAY).key).toBe("standing.shortening");
+  });
+
+  it("says, with the lawyer, an art that did not fit after OneJur's rounds, or that OneJur could not draw", () => {
+    expect(pieceStanding(piece({ status: "em_validacao", art_state: "nao_coube" }), TODAY)).toMatchObject({
+      key: "standing.lawyer_over",
+      turn: "person",
+    });
+    expect(pieceStanding(piece({ status: "em_validacao", art_state: "falhou" }), TODAY).key).toBe(
+      "standing.lawyer_no_art",
+    );
+    expect(pieceStanding(piece({ status: "em_validacao", art_state: "pronta" }), TODAY).key).toBe("standing.lawyer");
+    expect(pieceStanding(piece({ status: "em_validacao", art_state: "sem_arte" }), TODAY).key).toBe("standing.lawyer");
   });
 
   it("is a person's while the lawyer reads it, saying what the rule still finds", () => {
@@ -155,7 +175,7 @@ describe("what waits for a person", () => {
 });
 
 describe("what OneJur did this week", () => {
-  const none = { conversations: 0, areas: 0, topics: 0, written: 0, shortened: 0, checked: 0, swapped: 0 };
+  const none = { conversations: 0, areas: 0, topics: 0, written: 0, shortened: 0, drawn: 0, checked: 0, swapped: 0 };
 
   it("says nothing of a count of zero", () => {
     expect(contentDidLines(none)).toEqual([]);
@@ -168,17 +188,25 @@ describe("what OneJur did this week", () => {
     expect(contentDidLines({ ...none, areas: 1 }).map((line) => line.key)).toEqual(["did.read_empty"]);
   });
 
-  it("lists the reading, the pautas, the shortening and the check with its swaps", () => {
+  it("lists the reading, the pautas, the shortening, the arts and the check with its swaps", () => {
     const lines = contentDidLines({
       conversations: 12,
       areas: 2,
       topics: 3,
       written: 2,
       shortened: 1,
+      drawn: 3,
       checked: 3,
       swapped: 2,
     });
-    expect(lines.map((line) => line.key)).toEqual(["did.read", "did.written", "did.shortened", "did.checked_swapped"]);
+    expect(lines.map((line) => line.key)).toEqual([
+      "did.read",
+      "did.written",
+      "did.shortened",
+      "did.drawn",
+      "did.checked_swapped",
+    ]);
+    expect(didWords(lines[3]!, say)).toBe('did.drawn({"arts":"n.art({\\"count\\":3})"})');
     expect(didWords(lines[0]!, say)).toBe(
       'did.read({"conversations":"n.conversation({\\"count\\":12})","areas":"n.area({\\"count\\":2})","topics":"n.topic({\\"count\\":3})"})',
     );
@@ -233,6 +261,29 @@ describe("who approves", () => {
 });
 
 describe("the board read back", () => {
+  it("reads each piece's art and the brand, an old answer with none", () => {
+    const board = contentBoardOf({
+      settings: null,
+      may: { settings: true, approve: false, act: true },
+      area: null,
+      areas: [],
+      lawyers: [],
+      pieces: [
+        {
+          ...piece(),
+          art_rounds: undefined,
+          art: { state: "pedida", format: "post", ratio: "4:5", slides: [], firm_name: "Exemplo", theme: "x" },
+        },
+      ],
+      did: { conversations: 0, areas: 0, topics: 0, written: 0, shortened: 0, checked: 0, swapped: 0 },
+      reading: null,
+    });
+    expect(board?.pieces[0]?.art).toMatchObject({ state: "pedida", theme: null, files: [], over: [] });
+    expect(board?.pieces[0]?.art_rounds).toBe(0);
+    expect(board?.did.drawn).toBe(0);
+    expect(board?.brand).toEqual({ color: null, theme: null, logo_file_id: null, firm_name: null, may_theme: false });
+  });
+
   it("refuses what is not a board and keeps the slides a list", () => {
     expect(contentBoardOf(null)).toBeNull();
     expect(contentBoardOf({ pieces: [] })).toBeNull();

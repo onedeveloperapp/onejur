@@ -1,5 +1,5 @@
-// The screen's rules of the Conteúdo (docs/PLANO.md F12; parity MK-045 to MK-047): what the page's address holds,
-// where a piece stands in one line with whose turn it is, what waits for a person ("Só você decide", the same pieces
+// The screen's rules of the Conteúdo (docs/PLANO.md F12; parity MK-045 to MK-047, MK-053): what the page's address
+// holds, where a piece stands in one line with whose turn it is (its art too), what waits for a person ("Só você decide", the same pieces
 // the bell's lines count), what OneJur did this week in lines, and the days as a person reads them, in Brasília. Pure:
 // the page and its islands say the words from the catalog by the keys these return.
 import {
@@ -10,6 +10,7 @@ import {
   type ContentSlide,
   type ContentStatus,
 } from "@onejur/rules/conteudo";
+import { artOf, isArtTheme, type ArtBrandRead, type ArtRead } from "./art.ts";
 import type { ContentTurn } from "./content-turn.ts";
 
 export { CONTENT_COLUMNS, type ContentStatus, type ContentTurn };
@@ -58,7 +59,12 @@ export interface ContentPieceRead {
   work_failed: boolean;
   change_note: string | null;
   check: ContentCheck | null;
-  art_state: string | null;
+  art_state: "pedida" | "pronta" | "nao_coube" | "falhou" | "sem_arte" | null;
+  /** The rounds OneJur shortened the texts for the art since the last change a person asked. */
+  art_rounds: number;
+  /** The art's latest version not replaced, with its files; null before any was asked. */
+  art: ArtRead | null;
+  approved_art_version: number | null;
   approved_by_name: string | null;
   approved_oab: string | null;
   approved_at: string | null;
@@ -86,6 +92,7 @@ export interface ContentDid {
   topics: number;
   written: number;
   shortened: number;
+  drawn: number;
   checked: number;
   swapped: number;
 }
@@ -99,6 +106,8 @@ export interface ContentBoardRead {
   lawyers: { user_id: string; name: string; oab: string | null }[];
   pieces: ContentPieceRead[];
   did: ContentDid;
+  /** The firm's brand as the Artes draw it, and whether this person chooses the theme. */
+  brand: ArtBrandRead;
   reading: { state: "due" | "done" | "empty" | "failed"; period_to: string; area_name: string } | null;
 }
 
@@ -156,7 +165,15 @@ export const findingsOf = (piece: Pick<ContentPieceRead, "check">): number => pi
 /** What says where a piece stands: the board's piece, or the Hoje's (api.content_week). */
 export type StandingPiece = Pick<
   ContentPieceRead,
-  "status" | "work" | "work_failed" | "written_at" | "planned_on" | "check" | "approved_by_name" | "published_at"
+  | "status"
+  | "work"
+  | "work_failed"
+  | "written_at"
+  | "planned_on"
+  | "check"
+  | "art_state"
+  | "approved_by_name"
+  | "published_at"
 >;
 
 export function pieceStanding(piece: StandingPiece, today: string): Standing {
@@ -175,12 +192,16 @@ export function pieceStanding(piece: StandingPiece, today: string): Standing {
       if (piece.status === "produzindo") return { key: "standing.drawing", values: {}, turn: "onejur" };
       const day = piece.planned_on ? artDayOf(piece.planned_on) : today;
       return day <= today
-        ? { key: "standing.to_lawyer_today", values: {}, turn: "onejur" }
-        : { key: "standing.to_lawyer_on", values: { day }, turn: "onejur" };
+        ? { key: "standing.to_art_today", values: {}, turn: "onejur" }
+        : { key: "standing.to_art_on", values: { day }, turn: "onejur" };
     }
     case "em_validacao": {
       const found = findingsOf(piece);
       if (found > 0) return { key: "standing.findings", values: { found }, turn: "person" };
+      // OneJur tried: a text that did not fit after its rounds is the lawyer's to shorten; an art it could not draw
+      // leaves the texts to approve, the image the firm's.
+      if (piece.art_state === "nao_coube") return { key: "standing.lawyer_over", values: {}, turn: "person" };
+      if (piece.art_state === "falhou") return { key: "standing.lawyer_no_art", values: {}, turn: "person" };
       return { key: "standing.lawyer", values: {}, turn: "person" };
     }
     case "aguardando": {
@@ -281,6 +302,7 @@ export function contentDidLines(did: ContentDid): { key: string; values: Record<
   }
   if (did.written > 0) lines.push({ key: "did.written", values: { pautas: did.written } });
   if (did.shortened > 0) lines.push({ key: "did.shortened", values: { pautas: did.shortened } });
+  if (did.drawn > 0) lines.push({ key: "did.drawn", values: { arts: did.drawn } });
   if (did.checked > 0) {
     lines.push({
       key: did.swapped > 0 ? "did.checked_swapped" : "did.checked",
@@ -296,6 +318,7 @@ const COUNTED: Readonly<Record<string, string>> = {
   areas: "n.area",
   topics: "n.topic",
   pautas: "n.pauta",
+  arts: "n.art",
   texts: "n.text",
   swaps: "n.swap",
   found: "n.excerpt",
@@ -389,10 +412,21 @@ export function contentBoardOf(raw: unknown): ContentBoardRead | null {
   if (!Array.isArray(board.pieces) || !Array.isArray(board.areas) || !board.may || !board.did) return null;
   return {
     ...(board as ContentBoardRead),
+    did: { ...board.did, drawn: board.did.drawn ?? 0 },
+    brand: {
+      color: board.brand?.color ?? null,
+      theme: isArtTheme(board.brand?.theme) ? board.brand.theme : null,
+      logo_file_id: board.brand?.logo_file_id ?? null,
+      firm_name: board.brand?.firm_name ?? null,
+      may_theme: board.brand?.may_theme === true,
+    },
     pieces: board.pieces.map((piece) => ({
       ...piece,
       slides: Array.isArray(piece.slides) ? piece.slides : null,
       examples: Array.isArray(piece.examples) ? piece.examples : null,
+      art_rounds: piece.art_rounds ?? 0,
+      approved_art_version: piece.approved_art_version ?? null,
+      art: artOf(piece.art),
     })),
   };
 }

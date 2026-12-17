@@ -278,11 +278,27 @@ export const dropContentPiece = action(z.object({ piece: id }), async (input, { 
   return { dropped: true };
 });
 
-/** A written piece taken to the lawyer now, before the five days of its day (MK-047): answers its status. */
-export const validateContentPieceNow = action(z.object({ piece: id }), async (input, { tx }) => {
-  const [row] = await tx<{ s: string | null }[]>`select api.content_piece_validate_now(${input.piece}::uuid) as s`;
+/**
+ * A written piece's art asked now, before the five days of its day, or again when OneJur could not draw it (MK-047):
+ * OneJur draws it and takes it to the lawyer. Answers the piece's status.
+ */
+export const askContentArt = action(z.object({ piece: id }), async (input, { tx }) => {
+  const [row] = await tx<{ s: string | null }[]>`select api.content_art_ask(${input.piece}::uuid) as s`;
   return { status: row?.s ?? null };
 });
+
+/**
+ * The theme of the firm's arts (MK-052), by who manages the firm's account: Claro, Escuro, Cor da marca, or OneJur's
+ * choice by contrast (null). It holds for the arts asked after it, and the piece in front of the person is drawn again.
+ */
+export const saveArtTheme = action(
+  z.object({ theme: z.enum(["claro", "escuro", "marca"]).nullable(), piece: id.nullable() }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ s: string | null }[]>`
+      select api.content_art_theme_save(${input.theme}, ${input.piece}::uuid) as s`;
+    return { did: row?.s ?? null };
+  },
+);
 
 /** What changes in a written piece (MK-045): OneJur rewrites it, checks it again and takes it back to the lawyer. */
 export const changeContentPiece = action(

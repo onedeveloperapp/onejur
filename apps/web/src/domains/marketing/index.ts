@@ -5,6 +5,7 @@ export {
   answerFunnelSuggestion,
   approveContentPiece,
   archiveSegment,
+  askContentArt,
   changeContentPiece,
   confirmCostChannels,
   declineContent,
@@ -15,6 +16,7 @@ export {
   publishContentPiece,
   restartRemarketing,
   restoreSegment,
+  saveArtTheme,
   saveContentSettings,
   saveFunnelStages,
   saveRemarketingRule,
@@ -24,7 +26,6 @@ export {
   stopRemarketing,
   undoFunnelMove,
   undoRemarketingLoss,
-  validateContentPieceNow,
 } from "./commands.ts";
 export {
   countSegment,
@@ -56,7 +57,8 @@ export {
   type ContentPieceRead,
   type ContentWeekRead,
 } from "./views/content.ts";
-export { piecePanelView, type PiecePanelView } from "./views/content-panel.ts";
+export { artToDraw as pieceArtToDraw, piecePanelView, type PiecePanelView } from "./views/content-panel.ts";
+export { slideWords } from "./views/art.ts";
 export { ContentWeekCard } from "./views/content-week.tsx";
 export {
   billChannelLine,

@@ -3436,9 +3436,13 @@ const CALLS: Record<string, Call> = {
     kind: "action",
     run: (d) => settle(fn(d, "marketing.dropContentPiece")({ piece: randomUUID() })),
   },
-  "marketing.validateContentPieceNow": {
+  "marketing.askContentArt": {
     kind: "action",
-    run: (d) => settle(fn(d, "marketing.validateContentPieceNow")({ piece: randomUUID() })),
+    run: (d) => settle(fn(d, "marketing.askContentArt")({ piece: randomUUID() })),
+  },
+  "marketing.saveArtTheme": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.saveArtTheme")({ theme: "escuro", piece: null })),
   },
   "marketing.changeContentPiece": {
     kind: "action",
@@ -3477,6 +3481,13 @@ const CALLS: Record<string, Call> = {
   "marketing.didWords": none("marketing.didWords", { key: "did.written", values: { pautas: 2 } }, (key: string) => key),
   "marketing.countedValues": none("marketing.countedValues", { pautas: 1 }, (key: string) => key),
   "marketing.contentWaits": none("marketing.contentWaits", []),
+  "marketing.pieceArtToDraw": none("marketing.pieceArtToDraw", {
+    art: null,
+    art_state: null,
+    work: null,
+    status: "em_fila",
+  }),
+  "marketing.slideWords": none("marketing.slideWords", { role: "gancho", label: "DIVÓRCIO", title: "Sem briga" }),
   "marketing.pieceStanding": none(
     "marketing.pieceStanding",
     { status: "ideia", work: null, written_at: null, work_failed: false },
@@ -3515,6 +3526,9 @@ const CALLS: Record<string, Call> = {
       change_note: null,
       check: null,
       art_state: null,
+      art_rounds: 0,
+      art: null,
+      approved_art_version: null,
       approved_by_name: null,
       approved_oab: null,
       approved_at: null,
@@ -3530,7 +3544,8 @@ const CALLS: Record<string, Call> = {
       areas: [],
       lawyers: [],
       pieces: [],
-      did: { conversations: 0, areas: 0, topics: 0, written: 0, shortened: 0, checked: 0, swapped: 0 },
+      did: { conversations: 0, areas: 0, topics: 0, written: 0, shortened: 0, drawn: 0, checked: 0, swapped: 0 },
+      brand: { color: null, theme: null, logo_file_id: null, firm_name: null, may_theme: false },
       reading: null,
     },
     "2099-03-02",

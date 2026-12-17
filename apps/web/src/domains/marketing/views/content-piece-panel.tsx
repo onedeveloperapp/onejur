@@ -1,13 +1,14 @@
 "use client";
 
-// A piece of the Conteúdo opened by the address (?peca=; parity MK-045 to MK-047): where it stands first, then where
-// it came from, the pauta OneJur wrote, the OAB's check beside the AI's reading, and the act its stage asks at the foot:
-// a lawyer approves the very texts they read, or asks what changes; an approved piece is published by hand, its caption
-// copied and the post's link pasted. What is rare (taking the piece to the lawyer before its day, taking it out of the
-// board) is in its "⋯". Every word comes said by the page; the acts are the page's server actions, bound to the piece.
+// A piece of the Conteúdo opened by the address (?peca=; parity MK-045 to MK-047, MK-053): where it stands first, then
+// its art (the preview loads only when there is one), where it came from, the pauta OneJur wrote, the OAB's check
+// beside the AI's reading, and the act its stage asks at the foot: a lawyer approves the very texts and art they read,
+// or asks what changes; an approved piece is published by hand, its art downloaded, its caption copied and the post's
+// link pasted. What is rare (asking the art before its day, taking the piece out of the board) is in its "⋯". Every
+// word comes said by the page; the acts are the page's server actions, bound to the piece.
 import { DotsThreeIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { lazy, Suspense, useState, useTransition } from "react";
 import { ActsMenu, ConfirmButton, type ActsWords, type MenuAct } from "../../../ui/acts-menu.tsx";
 import { Button, ButtonLink } from "../../../ui/button.tsx";
 import { cn } from "../../../ui/cn.ts";
@@ -15,7 +16,10 @@ import { Drawer } from "../../../ui/drawer.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { Notice } from "../../../ui/notice.tsx";
-import type { PiecePanelView } from "./content-panel.ts";
+import type { ArtThemeKey } from "./art-theme.ts";
+import type { ArtTone, PiecePanelView } from "./content-panel.ts";
+
+const ArtPreview = lazy(() => import("./art-preview.tsx"));
 
 type Settled = { code: string | null };
 
@@ -23,11 +27,21 @@ export interface PieceActions {
   approve: (hash: string) => Promise<Settled>;
   change: (value?: string, note?: string) => Promise<Settled>;
   publish: (link: string) => Promise<Settled>;
-  validateNow: () => Promise<Settled>;
+  /** The art asked now, or again when OneJur could not draw it. */
+  artNow: () => Promise<Settled>;
+  /** The theme of the firm's arts, and this piece drawn again with it. */
+  theme: (theme: ArtThemeKey | null) => Promise<Settled>;
   drop: () => Promise<Settled>;
 }
 
 const TURN_DOT = { person: "bg-warning", onejur: "bg-primary", done: "bg-success" } as const;
+const TONE_DOT: Record<ArtTone, string> = {
+  done: "bg-success",
+  onejur: "bg-primary",
+  person: "bg-warning",
+  failed: "bg-error",
+  info: "bg-grey-400",
+};
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -55,6 +69,7 @@ export function ContentPiecePanel({
   const [link, setLink] = useState("");
   const [said, setSaid] = useState<string | null>(null);
   const [copied, setCopied] = useState<"done" | "failed" | null>(null);
+  const [asked, setAsked] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const close = () => router.push(closeHref, { scroll: false });
 
@@ -85,15 +100,15 @@ export function ContentPiecePanel({
     run: actions.change,
   };
   const menu: MenuAct[] = [
-    ...(view.acts.validateNow
+    ...(view.acts.artNow
       ? [
           {
-            key: "advogado",
-            label: w("cntp.validate_now"),
-            title: w("cntp.validate_now_title"),
-            line: view.acts.validateNow,
-            confirm: w("cntp.validate_now"),
-            run: actions.validateNow,
+            key: "arte",
+            label: w("cntp.art_now"),
+            title: w("cntp.art_now_title"),
+            line: view.acts.artNow,
+            confirm: w("cntp.art_now"),
+            run: actions.artNow,
           },
         ]
       : []),
@@ -118,6 +133,15 @@ export function ContentPiecePanel({
     start(async () => {
       const result = await actions.publish(link.trim()).catch(() => ({ code: "failed" }));
       if (result.code) setSaid(words[`error.${result.code}`] ?? w("error.failed"));
+      else router.refresh();
+    });
+  };
+
+  const askAgain = () => {
+    setAsked(null);
+    start(async () => {
+      const result = await actions.artNow().catch(() => ({ code: "failed" }));
+      if (result.code) setAsked(words[`error.${result.code}`] ?? w("error.failed"));
       else router.refresh();
     });
   };
@@ -150,7 +174,7 @@ export function ContentPiecePanel({
               key: "aprovar",
               label: w("cntp.approve"),
               title: w("cntp.approve_title"),
-              line: w("cntp.approve_line"),
+              line: view.approval.confirm,
               confirm: w("cntp.approve"),
               run: () => actions.approve(view.approval!.hash),
             }}
@@ -221,6 +245,12 @@ export function ContentPiecePanel({
             <dt className="text-text-muted text-xs">{w("cntp.approved_when")}</dt>
             <dd className="text-text-primary m-0 text-sm font-semibold">{view.approved.when}</dd>
           </div>
+          {view.approved.art ? (
+            <div className="flex min-w-0 flex-col">
+              <dt className="text-text-muted text-xs">{w("cntp.approved_art")}</dt>
+              <dd className="text-text-primary m-0 text-sm font-semibold">{view.approved.art}</dd>
+            </div>
+          ) : null}
         </dl>
       ) : null}
 
@@ -274,6 +304,41 @@ export function ContentPiecePanel({
             </li>
           </ol>
           <p className="text-text-muted m-0 text-xs">{w("cntp.meta_note")}</p>
+        </Section>
+      ) : null}
+
+      {view.art ? (
+        <Section title={w("arte.title")}>
+          {view.art.draw ? (
+            <Suspense
+              fallback={
+                <div
+                  className="bg-grey-100 w-full max-w-sm self-center rounded-md"
+                  style={{ aspectRatio: view.art.draw.art.ratio.replace(":", " / ") }}
+                  aria-hidden
+                />
+              }
+            >
+              <ArtPreview view={{ ...view.art, draw: view.art.draw }} words={words} chooseTheme={actions.theme} />
+            </Suspense>
+          ) : (
+            <span className="flex items-start gap-2 text-sm">
+              <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", TONE_DOT[view.art.state.tone])} />
+              <span className="text-text-primary">{view.art.state.line}</span>
+            </span>
+          )}
+          {view.art.retry ? (
+            <span className="flex flex-wrap items-center gap-3">
+              <Button size="sm" variant="outline" disabled={pending} onClick={askAgain}>
+                {pending ? w("cntp.working") : view.art.retry}
+              </Button>
+              {asked ? (
+                <span role="status" className="text-text-primary text-sm">
+                  {asked}
+                </span>
+              ) : null}
+            </span>
+          ) : null}
         </Section>
       ) : null}
 
