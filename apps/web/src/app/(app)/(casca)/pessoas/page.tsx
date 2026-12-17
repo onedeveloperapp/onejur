@@ -2,18 +2,22 @@
 // share of the total and opening the list it counts, over the list they filter; a search by name, CPF or phone that
 // never goes in the address; a page at a time (a page past the last one shows the last one). Each person shows their
 // initials in the colour of their stage, the CPF by its middle, and one chip that says where they stand (a client says
-// whether active, former or in default); on a phone each person is a block, nothing cut off. People come in as OneJur
-// opens their cases: "Nova pessoa" is the exception, offered in the empty state while there is nobody.
-import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+// whether active, former or in default); on a phone each person is a block, nothing cut off. Beside the search, the
+// list's other views in one menu (parity MK-021, MK-A11), each with how many it holds, in two groups whose titles are
+// no choice of their own and each view named in full. People come in as OneJur opens their cases: "Nova pessoa" is the
+// exception, offered in the empty state while there is nobody.
+import { CaretDownIcon, ListBulletsIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import {
   FUNNEL_STAGES,
+  PEOPLE_MENU,
   PEOPLE_VIEWS,
   casesCpfMiddle as cpfMiddle,
   casesPhone as phone,
   casesWords as t,
   readPeople,
+  type PeopleCounts,
   type PeopleView,
   type PersonRow,
 } from "../../../../domains/casos/index.ts";
@@ -28,6 +32,7 @@ import { Chip } from "../../../../ui/chip.tsx";
 import { cn } from "../../../../ui/cn.ts";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { LiveLine } from "../../../../ui/live-line.tsx";
+import { MenuButton } from "../../../../ui/menu-button.tsx";
 import { liveWords } from "../../../../ui/live-words.ts";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { DOT, TINT, type Tone } from "../../../../ui/tone.ts";
@@ -98,6 +103,60 @@ function casesOf(row: PersonRow): string {
         : null,
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(" · ") : t("people.cases_none");
+}
+
+const MENU_ITEM =
+  "text-text-primary hover:bg-grey-25 hover:text-text-primary flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm no-underline";
+
+/**
+ * The list's other views (MK-021, MK-A11): a group's title is only a title, and a view is named in full and says how
+ * many it holds; the one in force is marked and named on the button. Who is in default is offered only once the books
+ * are open.
+ */
+function ViewsMenu({ current, counts }: { current: { view: PeopleView; query: string | null }; counts: PeopleCounts }) {
+  const inMenu = ([...PEOPLE_MENU.people, ...PEOPLE_MENU.clients] as readonly PeopleView[]).includes(current.view);
+  return (
+    <MenuButton
+      trigger={
+        <>
+          <ListBulletsIcon size={18} aria-hidden />
+          {inMenu && current.view !== "todos" ? t(`people.view.${current.view}`) : t("people.views_menu")}
+          <CaretDownIcon size={14} aria-hidden />
+        </>
+      }
+      buttonClassName="border-grey-200 bg-background-paper text-text-primary hover:bg-grey-25 h-11 gap-2 rounded-md border px-3 text-sm font-semibold"
+      panelClassName="divide-grey-100 right-0 mt-1 w-64 divide-y p-1.5"
+    >
+      {(Object.keys(PEOPLE_MENU) as (keyof typeof PEOPLE_MENU)[]).map((group) => (
+        <div
+          key={group}
+          role="group"
+          aria-label={t(`people.views_group.${group}`)}
+          className="flex flex-col py-1 first:pt-0 last:pb-0"
+        >
+          <span aria-hidden className="text-text-muted px-3 pt-1 pb-0.5 text-xs font-semibold">
+            {t(`people.views_group.${group}`)}
+          </span>
+          {PEOPLE_MENU[group].map((v) => {
+            const count = counts[v];
+            if (count === null) return null;
+            const chosen = current.view === v;
+            return (
+              <Link
+                key={v}
+                href={hrefOf(current, { ver: v === "todos" ? null : v, pagina: null })}
+                aria-current={chosen ? "page" : undefined}
+                className={cn(MENU_ITEM, chosen && "bg-primary-tint font-semibold")}
+              >
+                <span className="min-w-0">{t(`people.view.${v}`)}</span>
+                <span className="text-text-muted tabular-nums">{count}</span>
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+    </MenuButton>
+  );
 }
 
 function Initials({ row }: { row: PersonRow }) {
@@ -213,23 +272,26 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
           );
         })}
       </nav>
-      <form action={searchPeopleAction} className="flex flex-wrap items-end gap-3">
-        {view === "todos" ? null : <input type="hidden" name="ver" value={view} />}
-        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-semibold">
-          {t("people.search")}
-          <input
-            type="search"
-            name="busca"
-            defaultValue={query ?? ""}
-            maxLength={PEOPLE_SEARCH_MAX}
-            className="border-grey-200 bg-background-paper h-11 rounded-md border px-3 text-base font-normal"
-          />
-        </label>
-        <button type="submit" className={buttonClass("outline")}>
-          <MagnifyingGlassIcon size={18} aria-hidden />
-          {t("people.search_go")}
-        </button>
-      </form>
+      <div className="flex flex-wrap items-end gap-3">
+        <form action={searchPeopleAction} className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
+          {view === "todos" ? null : <input type="hidden" name="ver" value={view} />}
+          <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-semibold">
+            {t("people.search")}
+            <input
+              type="search"
+              name="busca"
+              defaultValue={query ?? ""}
+              maxLength={PEOPLE_SEARCH_MAX}
+              className="border-grey-200 bg-background-paper h-11 rounded-md border px-3 text-base font-normal"
+            />
+          </label>
+          <button type="submit" className={buttonClass("outline")}>
+            <MagnifyingGlassIcon size={18} aria-hidden />
+            {t("people.search_go")}
+          </button>
+        </form>
+        <ViewsMenu current={current} counts={counts} />
+      </div>
       <Card className="p-0">
         {rows.length === 0 ? (
           <div className="p-5">

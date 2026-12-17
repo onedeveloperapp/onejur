@@ -481,10 +481,19 @@ export async function readLinkView(token: string, count: boolean): Promise<LinkV
 // ---------- The firm's people (parity CA-092, CA-096, CA-097): the list by stage of the funnel, a person's page in
 // one read, and the search at the top of the logged area.
 
-/** The stages of the funnel kept on each person, and the list's views over them. */
+/** The stages of the funnel kept on each person, the cards over the list. */
 export const FUNNEL_STAGES = ["client", "lead", "unqualified", "contact"] as const;
 export type FunnelStage = (typeof FUNNEL_STAGES)[number];
-export const PEOPLE_VIEWS = ["todos", ...FUNNEL_STAGES] as const;
+/**
+ * The other views of the list, in its menu (parity MK-021, MK-A11): every person by their cases and their word about
+ * marketing, then the state of a client. Each group's title is no choice of its own, and each view is named in full,
+ * since it is read alone ("Clientes ativos", never "Ativos" under a title). `private.people_view_ok` is their rule.
+ */
+export const PEOPLE_MENU = {
+  people: ["todos", "em-andamento", "sem-caso", "sem-marketing"],
+  clients: ["clientes-ativos", "inadimplentes", "ex-clientes"],
+} as const;
+export const PEOPLE_VIEWS = [...FUNNEL_STAGES, ...PEOPLE_MENU.people, ...PEOPLE_MENU.clients] as const;
 export type PeopleView = (typeof PEOPLE_VIEWS)[number];
 
 export interface PersonRow {
@@ -500,7 +509,8 @@ export interface PersonRow {
   total: string;
 }
 
-export type PeopleCounts = Record<PeopleView, number>;
+/** How many each view holds; who is in default only once the firm opened its books (null before: no such view). */
+export type PeopleCounts = Record<Exclude<PeopleView, "inadimplentes">, number> & { inadimplentes: number | null };
 
 export interface PeopleQuery {
   view: PeopleView;
@@ -518,11 +528,17 @@ export async function readPeople(
     (tx) =>
       [
         tx<PersonRow[]>`select * from api.people_list(${q.view}, ${q.query}, ${q.page}, ${q.size})`,
-        tx<Record<PeopleView, string>[]>`select * from api.people_counts()`,
+        tx<Record<string, string | null>[]>`select * from api.people_counts()`,
       ] as const,
   );
   const raw = results[1][0];
-  const counts = Object.fromEntries(PEOPLE_VIEWS.map((v) => [v, Number(raw?.[v] ?? 0)])) as PeopleCounts;
+  // The view "sem-caso" is the column sem_caso; a count the database does not give (the books closed) stays null.
+  const counts = Object.fromEntries(
+    PEOPLE_VIEWS.map((v) => {
+      const value = raw?.[v.replaceAll("-", "_")];
+      return [v, v === "inadimplentes" && value == null ? null : Number(value ?? 0)];
+    }),
+  ) as PeopleCounts;
   return { viewer, rows: results[0], counts };
 }
 

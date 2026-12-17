@@ -131,6 +131,7 @@ export {
 } from "./queries.ts";
 export {
   FUNNEL_STAGES,
+  PEOPLE_MENU,
   PEOPLE_VIEWS,
   readPeople,
   readPerson,
