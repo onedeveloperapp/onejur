@@ -20,7 +20,13 @@
 
 import { readFileSync } from "node:fs";
 
-import { extractToolPaths, isCodexHook, normalizeToolPath, resolveToolPath } from "./lib/tool-paths.mjs";
+import {
+  extractToolPaths,
+  isCodexHook,
+  isProductScreenPath,
+  normalizeToolPath,
+  resolveToolPath,
+} from "./lib/tool-paths.mjs";
 
 const LINTABLE = /\.(tsx|ts|jsx|js|css)$/;
 
@@ -74,9 +80,9 @@ function hasAccessibleName(tag) {
 
 function lint(filePath, content) {
   const p = filePath.replace(/\\/g, "/");
-  // Admin consoles are intentionally EN-only (apps/web/CLAUDE.md) — the
-  // hardcoded-copy advisory applies to user-facing screens only.
-  const isScreen = /\/app\/\(dashboard\)\//.test(p) && !/\/app\/\(dashboard\)\/admin\//.test(p);
+  // The operator's console is exempt from the copy rules — the hardcoded-copy
+  // advisory applies to the screens people of a firm or a client read.
+  const isScreen = !/\/app\/\(app\)\/admin\//.test(p) && !/\/domains\/operador\//.test(p);
   const violations = [];
   const advisories = [];
   const lines = content.split(/\r?\n/);
@@ -99,7 +105,7 @@ function lint(filePath, content) {
       const text = line.match(JSX_TEXT);
       if (text)
         advisories.push(
-          `[hardcoded-copy?] ${at}: JSX text "${text[1].slice(0, 60)}" — product copy goes through the product namespace of the message catalog (packages/content/messages/pt-BR.json).`,
+          `[hardcoded-copy?] ${at}: JSX text "${text[1].slice(0, 60)}" — copy for people goes through the domain's message catalog (domains/<name>/messages.pt-BR.json, said with t() or the island's words).`,
         );
     }
   });
@@ -126,12 +132,12 @@ function lint(filePath, content) {
   }
 
   // Semantic data in a raw TextField — the field catalog exists for these.
-  if (!/\/components\/product\/fields\//.test(p)) {
-    for (const { index, tag } of scanOpeningTags(content, "TextField")) {
+  if (!/\/src\/ui\//.test(p)) {
+    for (const { index, tag } of [...scanOpeningTags(content, "TextField"), ...scanOpeningTags(content, "Field")]) {
       const semantic = tag.match(/\b(?:phone|celular|whatsapp|cpf|cnpj|cep|postal|zip.?code)\b/i);
       if (semantic)
         advisories.push(
-          `[semantic-field?] line ${lineOf(content, index)}: raw <TextField> named "${semantic[0]}" — use the semantic fields (components/product/fields: PhoneField/CpfField/CnpjField/CepField) for mask + check-digit validation + CEP auto-fill; persist onlyDigits().`,
+          `[semantic-field?] line ${lineOf(content, index)}: a plain field named "${semantic[0]}" — use the kit's semantic fields (src/ui: PhoneField, DocumentField, CepField) for the mask, the check digits and the CEP's address; persist onlyDigits().`,
         );
     }
   }
@@ -147,17 +153,15 @@ function lint(filePath, content) {
     }
   }
 
-  // A component invented where the catalog already has one. The audit that
-  // produced this rule found a filter row built from eleven `<Box
-  // component="button">` with a border and a radius, next to a packaged
-  // StatTile that exists for exactly that and is named in the catalog. Nothing
-  // caught it: hand-rolled markup type-checks perfectly.
+  // A component invented where the kit already has one. The audit that
+  // produced this rule found a filter row built from eleven buttons with a
+  // border and a radius, next to a packaged tile that existed for exactly
+  // that. Nothing caught it: hand-rolled markup type-checks perfectly.
   //
-  // The catalog is the first stop, always. When nothing there fits, the new
-  // component is built in the existing visual language (tokens, radii,
-  // TILE_TONE, type scale) and added to catalog.json in the same commit —
-  // never improvised.
-  if (!/\/components\/product\//.test(p)) {
+  // The kit (src/ui) is the first stop, always. When nothing there fits, the
+  // new component is built in the kit's visual language (tokens, radii, tones,
+  // type scale) and added to the kit in the same commit — never improvised.
+  if (!/\/src\/ui\//.test(p)) {
     for (const tagName of ["Box", "div"]) {
       for (const { index, tag } of scanOpeningTags(content, tagName)) {
         if (!TILE_CHROME.test(tag) || !TILE_SURFACE.test(tag)) continue;
@@ -166,8 +170,8 @@ function lint(filePath, content) {
         if (interactive) {
           violations.push(
             `[invented-component] line ${line}: a clickable <${tagName}> with a radius and a border is a CARD written by hand. ` +
-              `Use the packaged shape — StatTile (a counter, including a filter), QuickActionTile (a shortcut), or MUI's Card — ` +
-              `and check components/product/catalog.json before writing container markup.`,
+              `Use the kit's shape (src/ui: Card, ChoiceCard, NumberCard, ToggleChip for a filter) ` +
+              `or add the missing one to the kit, never a one-off on a page.`,
           );
           continue;
         }
@@ -175,8 +179,8 @@ function lint(filePath, content) {
         // number, which is what StatTile exists for.
         if (/variant=["']h[45]["']/.test(content.slice(index, index + 600)))
           advisories.push(
-            `[invented-component?] line ${line}: a bordered, rounded <${tagName}> wrapping an h4/h5 value — that is the StatTile shape. ` +
-              `Check components/product/catalog.json; if nothing fits, port the template section instead of improvising.`,
+            `[invented-component?] line ${line}: a bordered, rounded <${tagName}> wrapping a headline value — that is the kit's NumberCard. ` +
+              `Check src/ui first; if nothing fits, add the shape to the kit instead of improvising.`,
           );
       }
     }
@@ -213,11 +217,7 @@ process.stdin.on("end", () => {
 
     for (const toolPath of extractToolPaths(input)) {
       const p = normalizeToolPath(toolPath);
-      const isProduct =
-        !/\/app\/(?:\[locale\]\/)?\(marketing\)\//.test(p) &&
-        !/\/components\/marketing\//.test(p) &&
-        (/\/app\/\(dashboard\)\//.test(p) || /\/components\/product\//.test(p));
-      if (!isProduct || !LINTABLE.test(p)) continue;
+      if (!isProductScreenPath(p) || !LINTABLE.test(p)) continue;
 
       // PostToolUse: the file is already on disk — lint the real result.
       const filePath = resolveToolPath(input, toolPath);

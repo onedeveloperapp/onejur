@@ -59,7 +59,7 @@ assert(
 const mixedPatch = [
   "*** Begin Patch",
   "*** Update File: apps/web/src/domains/site/views/home/hero.tsx",
-  "*** Update File: apps/web/src/app/(dashboard)/settings/page.tsx",
+  "*** Update File: apps/web/src/app/(app)/(casca)/settings/page.tsx",
   "*** End Patch",
 ].join("\n");
 const productCodex = runHook("product-screen-guard.mjs", {
@@ -67,6 +67,30 @@ const productCodex = runHook("product-screen-guard.mjs", {
   tool_input: { command: mixedPatch },
 });
 assert(productCodex?.systemMessage?.includes("product-screen"), "Codex product guard did not fire");
+// Every folder of a product screen fires it, the site alone does not (the guard once looked for the old platform's
+// screen folder, which never existed here, and fired on no screen from F1 to F11).
+for (const screen of [
+  "apps/web/src/app/(app)/(casca)/casos/page.tsx",
+  "apps/web/src/app/(cliente)/c/[token]/page.tsx",
+  "apps/web/src/domains/equipe/views/vagas-quadro.tsx",
+  "apps/web/src/ui/card.tsx",
+]) {
+  const fired = runHook("product-screen-guard.mjs", {
+    cwd: repoRoot,
+    hook_event_name: "PreToolUse",
+    tool_input: { file_path: join(repoRoot, screen) },
+  });
+  assert(
+    fired?.hookSpecificOutput?.additionalContext?.includes("product-screen"),
+    `Product guard did not fire on ${screen}`,
+  );
+}
+const siteOnly = runHook("product-screen-guard.mjs", {
+  cwd: repoRoot,
+  hook_event_name: "PreToolUse",
+  tool_input: { file_path: join(repoRoot, "apps/web/src/app/(site)/page.tsx") },
+});
+assert(!siteOnly?.hookSpecificOutput, "Product guard fired on the public site");
 
 const lintPath = "apps/web/src/domains/site/views/__harness_probe__.tsx";
 const lintCodex = runHook("marketing-lint.mjs", {
@@ -89,7 +113,7 @@ const lintClaude = runHook("marketing-lint.mjs", {
 });
 assert(lintClaude?.decision === "block", "Claude marketing lint compatibility failed");
 
-const productLintPath = "apps/web/src/app/(dashboard)/__harness_probe__/page.tsx";
+const productLintPath = "apps/web/src/app/(app)/(casca)/__harness_probe__/page.tsx";
 const productViolation = [
   'const color = "#fff";',
   "export default function Probe() {",

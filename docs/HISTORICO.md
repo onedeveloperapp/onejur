@@ -4986,3 +4986,17 @@ com a arte desenhada, os arquivos prontos para baixar e postar.
     a peça; o atendente pede a arte da peça que não cabe, sem poder escolher o tema, e o painel diz o slide e o motivo;
     o post de dois slides vai sem arte, dizendo por quê; a advogada aprova e a peça guarda "Versão 2"; o escuro e o
     celular. Os dados inventados saíram no fim.
+
+## O guarda e o lint das telas nas pastas do OneJur (sem migração), 2026-12-17
+
+O usuário, testando, achou de novo problemas de UI e UX que a primeira versão já tinha tratado. As lições escritas
+vieram inteiras (as 187 da skill `product-screen`, a `product-verify` e as regras de `.claude/rules/app-ux.md`, só com
+"ONE" trocado por "OneJur"), mas o gancho que carrega a skill antes de cada edição de tela e o lint do produto ainda
+procuravam a pasta de telas da plataforma antiga, que não existe aqui; o teste do harness conferia os dois na mesma
+pasta antiga, e por isso nada falhou. De F1 a F11, nenhuma tela foi escrita com a skill carregada pelo gancho, e só 6
+das 39 partes entregues a agentes a citavam no pedido. Agora `isProductScreenPath` (`.claude/hooks/lib/tool-paths.mjs`)
+diz o que é tela do produto (`app/(app)`, `(cliente)`, `(link)`, `_conta`, `_dados`, as `views` de cada domínio menos o
+site, e o kit em `src/ui`), o guarda lista os componentes do kit e manda ler `app-ux.md`, o lint fala do kit e não do MUI,
+e o teste do harness confere as quatro pastas e que o site sozinho não dispara o guarda. Rodado sobre os 1.041 arquivos
+do app, o lint acha avisos em 83 (rótulos sem `htmlFor`, interruptores sem nome, cores escritas à mão, três `confirm`
+do navegador): o que se mede por máquina. O que a skill pede de julgamento em cada tela segue para a revisão das telas.

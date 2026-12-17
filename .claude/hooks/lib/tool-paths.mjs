@@ -59,3 +59,22 @@ export function resolveToolPath(input, path) {
 export function isCodexHook(input) {
   return Object.prototype.hasOwnProperty.call(input ?? {}, "model");
 }
+
+/**
+ * A file of OneJur's logged product (the screens the `product-screen` skill and the product lint cover): the logged
+ * area `app/(app)/`, the pages a client or a person opens by link (`(cliente)`, `(link)`), the shared parts `_conta`
+ * and `_dados`, every domain's views but the public site's, and the kit in `src/ui`. The public site (`app/(site)/`,
+ * `domains/site/`) has its own guard. The old platform's `app/(dashboard)/` never existed here: a guard that looked for
+ * it fired on no screen from F1 to F11.
+ */
+const PRODUCT_SCREEN = [
+  /\/src\/app\/\((?:app|cliente|link)\)\//,
+  /\/src\/app\/_(?:conta|dados)\//,
+  /\/src\/domains\/(?!site\/)[^/]+\/views\//,
+  /\/src\/ui\/[^/]+\.tsx$/,
+];
+
+export function isProductScreenPath(path) {
+  const p = normalizeToolPath(path);
+  return PRODUCT_SCREEN.some((re) => re.test(p));
+}
