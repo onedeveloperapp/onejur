@@ -710,6 +710,28 @@ describe("caseState", () => {
   });
 });
 
+describe("the court's side of the way", () => {
+  const inCourt = (court: Partial<typeof NO_COURT>) =>
+    caseState(facts({ stage: "filed", needs: NO_NEEDS, court: { ...NO_COURT, ...court } }), day(60));
+  it("is the hearing until one is held, and again while another one is set ahead", () => {
+    assert.equal(inCourt({}).step, "hearing");
+    assert.equal(inCourt({ heldAt: day(50), nextHearing: day(70) }).step, "hearing");
+  });
+  it("is the judgment after the hearing, the payment after it, and closing the case after a payment", () => {
+    assert.equal(inCourt({ heldAt: day(50) }).step, "judgment");
+    assert.equal(inCourt({ heldAt: day(50), decidedAt: day(55) }).step, "payment");
+    // A judgment with no hearing (the court may judge without one) still reaches the payment.
+    assert.equal(inCourt({ decidedAt: day(55) }).step, "payment");
+    assert.equal(inCourt({ decidedAt: day(55), paidAt: day(58) }).step, "closed");
+  });
+  it("keeps the day the case went to court as since when, and the court as who has it", () => {
+    const state = inCourt({ heldAt: day(50), decidedAt: day(55) });
+    assert.equal(state.stepSince, facts().stageSince);
+    assert.equal(state.holder, "court");
+    assert.equal(state.why, "in_court");
+  });
+});
+
 describe("stepOf", () => {
   it("shows ready and filed as the filing, and a refusal as the end", () => {
     assert.equal(stepOf("ready"), "filing");
@@ -776,7 +798,16 @@ describe("caseFactsOf", () => {
       stage_since: opened,
       opened_at: opened,
       filing: { to_request: 1, alone: true, ready: 2, code: 1, since: opened },
-      court: { ack_owed: 1, ack_since: opened, open: 2, next_due: "2099-04-15", next_hearing: opened, unnotified: 1 },
+      court: {
+        ack_owed: 1,
+        ack_since: opened,
+        open: 2,
+        next_due: "2099-04-15",
+        next_hearing: opened,
+        unnotified: 1,
+        held_at: opened,
+        decided_at: "nunca",
+      },
     });
     assert.deepEqual(read?.filing, { ...NO_FILING, toRequest: 1, alone: true, ready: 2, code: 1, since: opened });
     assert.deepEqual(read?.court, {
@@ -787,6 +818,9 @@ describe("caseFactsOf", () => {
       nextDue: "2099-04-15",
       nextHearing: opened,
       unnotified: 1,
+      heldAt: opened,
+      decidedAt: null,
+      paidAt: null,
     });
     assert.equal(
       caseFactsOf({ stage: "filed", stage_since: opened, opened_at: opened, court: { next_due: "amanhã" } })?.court

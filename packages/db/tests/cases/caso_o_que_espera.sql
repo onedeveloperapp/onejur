@@ -3,7 +3,7 @@
 -- (a publication's awareness, an open deadline, a hearing with nobody going, a client a hearing's notice cannot
 -- reach); where the filing stands; the fold and the filing asking the case's state at once; the top saying since when
 -- it updates; and nothing across firms.
-select plan(21);
+select plan(24);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, name, source)
@@ -73,6 +73,31 @@ select is((worker.case_facts(tests.id('case_a')) #>> '{facts,court,unnotified}')
   'and once the notice can go, no more');
 select is((worker.case_facts(tests.id('case_b')) #>> '{facts,court,ack_owed}')::int, 0,
   'firm B''s case counts nothing of firm A''s lawsuit');
+
+-- ---------- The court's side of the way (caso-v3) ----------
+
+select is(worker.case_facts(tests.id('case_a')) #> '{facts,court,held_at}', 'null'::jsonb,
+  'no hearing held yet: the case is at the hearing');
+insert into lawsuits.hearings (org_id, lawsuit_id, case_id, kind, starts_at, origin, status, result)
+values (tests.id('firm_a'), tests.id('lawsuit_a'), tests.id('case_a'), 'una', now() - interval '20 days', 'person',
+        'held', 'sem_acordo');
+insert into lawsuits.publications (org_id, hash, court, cnj, available_on, kind, body, lawsuit_id, case_id, category,
+  triaged_by, triaged_at, judgment)
+values (tests.id('firm_a'), 'hash-caso-espera-sentenca', 'TJGO', '00000018820998090001', current_date - 5, 'Intimação',
+        'Texto de teste.', tests.id('lawsuit_a'), tests.id('case_a'), 'decisao', 'person', now(), true),
+       (tests.id('firm_a'), 'hash-caso-espera-pagamento', 'TJGO', '00000018820998090001', current_date - 1, 'Intimação',
+        'Texto de teste.', tests.id('lawsuit_a'), tests.id('case_a'), 'pagamento', 'person', now(), null);
+select results_eq(
+  $$ select (f #>> '{facts,court,held_at}')::timestamptz < now(),
+            (f #>> '{facts,court,decided_at}')::timestamptz,
+            (f #>> '{facts,court,paid_at}')::timestamptz
+     from worker.case_facts(tests.id('case_a')) f $$,
+  $$ values (true, (current_date - 5)::timestamp at time zone 'America/Sao_Paulo',
+             (current_date - 1)::timestamp at time zone 'America/Sao_Paulo') $$,
+  'the facts read the hearing held, the judgment and the payment published, each day at midnight in Brasília'
+);
+select is(worker.case_facts(tests.id('case_b')) #> '{facts,court,decided_at}', 'null'::jsonb,
+  'firm B''s case reads nothing of firm A''s judgment');
 
 -- ---------- The fold asks the state of a case whose facts moved ----------
 

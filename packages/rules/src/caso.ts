@@ -8,7 +8,7 @@
  * and a card in it). OneJur's own work is never a line of the firm's (the owner, 2026-11-03).
  */
 
-export const CASE_RULE_VERSION = "caso-v2";
+export const CASE_RULE_VERSION = "caso-v3";
 
 /** Where a case is before the court, set by OneJur as it advances and, as the exception, by a person. */
 export const CASE_STAGES = [
@@ -249,6 +249,14 @@ export interface CourtFacts {
   noAttendee: number;
   unreported: number;
   unreportedSince: string | null;
+  /**
+   * What the lawsuits show of the court's side of the way (caso-v3; parity CA-015, ONE's `courtStep`): the latest
+   * hearing held, the first decision published that was said to be the judgment, and the first publication of a
+   * payment. Optional for facts read before caso-v3: none.
+   */
+  heldAt?: string | null;
+  decidedAt?: string | null;
+  paidAt?: string | null;
 }
 
 export const NO_COURT: CourtFacts = {
@@ -336,7 +344,20 @@ export const FIRM_STALE_DAYS = 3;
 
 const plusDays = (iso: string, days: number) => new Date(Date.parse(iso) + days * DAY_MS).toISOString();
 
-/** The step of the path a stage shows before the court reads the case. */
+/**
+ * The step a case in court is at, by what its lawsuits show (caso-v3; ONE's `courtStep`): the hearing while none was
+ * held or while another one is set ahead, then the judgment, then the payment once a decision said to be the judgment
+ * was published, then closing the case once a payment was published. Since when stays the day the case went to court:
+ * the board and the cuts count a case in court from it.
+ */
+export function courtStepOf(court: CourtFacts): CaseStep {
+  if (court.paidAt) return "closed";
+  if (court.decidedAt) return "payment";
+  if (court.heldAt && !court.nextHearing) return "judgment";
+  return "hearing";
+}
+
+/** The step of the path a stage shows before the court reads the case (a case in court: `courtStepOf`). */
 export function stepOf(stage: CaseStage): CaseStep {
   switch (stage) {
     case "ready":
@@ -408,6 +429,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
     const court = facts.court ?? NO_COURT;
     return {
       ...base,
+      step: courtStepOf(court),
       holder: "court",
       why: "in_court",
       stagnantAfter: null,
@@ -921,6 +943,9 @@ function courtOf(raw: unknown, iso: (value: unknown) => string | null, count: (v
     noAttendee: count(c.no_attendee),
     unreported: count(c.unreported),
     unreportedSince: iso(c.unreported_since),
+    heldAt: iso(c.held_at),
+    decidedAt: iso(c.decided_at),
+    paidAt: iso(c.paid_at),
   };
 }
 

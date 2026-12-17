@@ -5726,3 +5726,18 @@ Resultados que abrem `/casos` com o período e a origem (marketing-6), e a perda
 - **Fica com o usuário:** MK-A11 (U4), como os grupos do menu se abrem. A recomendação é o título do grupo não ser
   clicável e as visões terem o nome completo. Esperam o dono ou F13: D11, D36, o canvas de D37, o app e o parecer da
   Meta, D38 e D39, MK-069, MK-070 a 072, MK-084 e MK-021 a 028.
+## Os passos do tribunal no caminho do caso, 2026-12-17
+
+- **Por quê:** com o caminho desenhado, um caso no tribunal ficava sempre em Distribuição, porque a regra do caso só
+  conhecia os estágios de antes do tribunal. No ONE, o caminho seguia o que as ações mostram.
+- **A regra (`caso-v3`):** um caso no tribunal fica na Audiência enquanto nenhuma foi realizada ou outra está marcada
+  à frente. Passa para a Sentença depois da audiência realizada, para o Pagamento quando sai a decisão dita sentença
+  (com ou sem audiência antes) e para o Encerrado quando sai uma publicação de pagamento. `worker.case_facts` lê, só
+  das publicações em vigor, a última audiência realizada, a primeira sentença e o primeiro pagamento publicados. O
+  "desde quando" de um caso no tribunal continua sendo o dia em que ele entrou lá, que é o que o quadro da
+  Controladoria e os recortes contam. O topo diz, em cada passo, o que o processo espera.
+- **A migração 0154:** os mesmos fatos dão agora outro estado sem que nenhum fato se mova. Por isso o estado de cada
+  caso no tribunal escrito por uma regra anterior fica devido de novo dez minutos depois, para que o trabalhador desta
+  entrega já seja quem o lê. Até lá, o topo de um estado antigo diz o tribunal, e não o protocolo.
+- **Os testes:** a regra em testes de tabela (os quatro passos, a sentença sem audiência, o "desde quando" e quem tem
+  o caso) e o pgTAP de `caso_o_que_espera` com os três fatos e a outra firma, que não lê nada da primeira.

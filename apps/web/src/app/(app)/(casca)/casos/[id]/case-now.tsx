@@ -56,7 +56,10 @@ const STEP_CARD: Partial<Record<CaseStep, string>> = {
   payment: "dinheiro",
 };
 
-/** What happens at each step, in a sentence; a case in court says what OneJur follows there. */
+/**
+ * What happens at each step, in a sentence; in court, what its lawsuits wait for (caso-v3: the hearing, the judgment,
+ * the payment, and closing the case once a payment was published).
+ */
 const STEP_NOW = {
   intake: "now.intake",
   documents: "now.documents",
@@ -64,9 +67,9 @@ const STEP_NOW = {
   drafting: "now.drafting",
   filing: "now.filing",
   hearing: "now.in_court",
-  judgment: "now.in_court",
-  payment: "now.in_court",
-  closed: "now.closed",
+  judgment: "now.judgment",
+  payment: "now.payment",
+  closed: "now.closing",
 } as const satisfies Record<CaseStep, string>;
 
 /** How long the worker normally takes to compute a case's state again; past it, the top says it may be late. */
@@ -175,7 +178,8 @@ function Now({ top, state }: { top: CaseTop; state: StoredState }) {
     <ProgressNow
       tone={state.holder === "platform" ? "doing" : "waiting"}
       lead={`${t(`holder.${state.holder}`)}.`}
-      text={t(state.why === "in_court" ? "now.in_court" : STEP_NOW[state.step])}
+      // A state of a case in court written before caso-v3 still says the filing until the worker reads it again.
+      text={t(state.holder === "court" && state.step === "filing" ? "now.in_court" : STEP_NOW[state.step])}
       aside={
         <>
           {since}

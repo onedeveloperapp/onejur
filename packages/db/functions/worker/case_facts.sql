@@ -2,6 +2,7 @@
 -- instants, never a person's words, with the revision they were read at. Null for a case that is gone. Since caso-v2:
 -- whether OneJur writes the client's link on the firm's WhatsApp, or why not (caso-1 of the review); where the filing
 -- of each lawsuit stands, from its package and its newest filing (caso-5); and what the lawsuits in court ask (caso-4).
+-- Since caso-v3: the court's side of the way, the hearing held, the judgment and the payment published.
 create or replace function worker.case_facts(p_case uuid) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -181,7 +182,20 @@ as $$
                  'unreported', (select count(*) from lawsuits.hearings h
                                 where h.case_id = c.id and h.status = 'scheduled' and h.starts_at <= now()),
                  'unreported_since', (select min(h.starts_at) from lawsuits.hearings h
-                                      where h.case_id = c.id and h.status = 'scheduled' and h.starts_at <= now())),
+                                      where h.case_id = c.id and h.status = 'scheduled' and h.starts_at <= now()),
+                 -- The court's side of the way (caso-v3): the latest hearing held, the first decision said to be the
+                 -- judgment and the first payment published, each of a publication in force, its day at midnight in
+                 -- Brasília.
+                 'held_at', (select max(h.starts_at) from lawsuits.hearings h
+                             where h.case_id = c.id and h.status = 'held'),
+                 'decided_at', (select min(p.available_on)::timestamp at time zone 'America/Sao_Paulo'
+                                from lawsuits.publications p
+                                where p.case_id = c.id and p.org_id = c.org_id and p.active
+                                  and p.category = 'decisao' and p.judgment),
+                 'paid_at', (select min(p.available_on)::timestamp at time zone 'America/Sao_Paulo'
+                             from lawsuits.publications p
+                             where p.case_id = c.id and p.org_id = c.org_id and p.active
+                               and p.category = 'pagamento')),
       'closed', case when c.stage in ('closed', 'refused')
                      then jsonb_build_object('by_one', c.closed_by_one, 'acknowledged', c.close_acked_at is not null)
                 end
