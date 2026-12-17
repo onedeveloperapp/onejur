@@ -24,7 +24,8 @@ export function NumberCard({
   className?: string;
 }) {
   // An amount of money, or any long value, never breaks across lines: it steps down to the width its card has, every
-  // amount by the same steps, so a row of amounts reads at one size; a million steps down once more.
+  // amount by the same steps, so a row of amounts reads at one size; a million steps down once more. A value in words
+  // ("Nenhum custo pago") has no digit to keep together, and breaks at its spaces instead of leaving its card.
   const text = String(value ?? "");
   const size =
     !text.includes("R$") && text.length <= 8
@@ -44,7 +45,13 @@ export function NumberCard({
           <span className="text-text-secondary-dark text-sm">{pending}</span>
         </>
       ) : (
-        <span className={cn("text-text-primary-dark font-extrabold whitespace-nowrap tabular-nums", size)}>
+        <span
+          className={cn(
+            "text-text-primary-dark font-extrabold tabular-nums",
+            /\d/u.test(text) && "whitespace-nowrap",
+            size,
+          )}
+        >
           {value}
         </span>
       )}

@@ -230,8 +230,9 @@ export function Composer({
             </button>
           ))}
         </div>
+        {/* At least 14rem wide, so a narrow column puts it under the tabs instead of a word a line beside them. */}
         {!canWrite && hold ? (
-          <p id={`${conversation}-segura`} className="text-text-secondary-dark m-0 min-w-0 flex-1 text-xs">
+          <p id={`${conversation}-segura`} className="text-text-secondary-dark m-0 min-w-56 flex-1 text-xs">
             {hold}
           </p>
         ) : null}

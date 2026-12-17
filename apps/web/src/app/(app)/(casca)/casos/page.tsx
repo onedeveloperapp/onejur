@@ -285,7 +285,9 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
       </div>
       {cut ? (
         <span className="flex flex-wrap items-center gap-2 text-sm">
-          <Chip tone="primary">{cutLabel(cut, gestaoSay)}</Chip>
+          <Chip tone="primary" wrap>
+            {cutLabel(cut, gestaoSay)}
+          </Chip>
           <Link href={hrefOf(current, { corte: null, pagina: null })} className="text-primary">
             {gestaoWords("ctl.cut_clear")}
           </Link>

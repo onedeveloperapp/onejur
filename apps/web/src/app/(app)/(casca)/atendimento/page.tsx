@@ -547,7 +547,7 @@ function Conversation({
           </div>
         ) : null}
         <MeetingLine thread={thread} />
-        <ThreadScroll key={thread.id} count={items.length} label={t("inbox.thread_label", { name })}>
+        <ThreadScroll key={`scroll-${thread.id}`} count={items.length} label={t("inbox.thread_label", { name })}>
           {thread.older ? (
             <p className="m-0 flex flex-col items-center gap-1 pb-2 text-center text-xs">
               {place.messages < THREAD_MESSAGES_MAX ? (
@@ -614,9 +614,11 @@ function Conversation({
             failed: t("error.failed"),
           }}
         />
-        {/* Mounted once per conversation: OneJur's new answer never empties what the person types. */}
+        {/* Mounted once per conversation: OneJur's new answer never empties what the person types. Its key differs from
+            the thread's, its sibling: two children of one parent with the same key made a refresh draw the thread twice,
+            the old one left in place. */}
         <Composer
-          key={thread.id}
+          key={`composer-${thread.id}`}
           draft={thread.draft?.text ?? null}
           draftAt={thread.draft?.at ?? null}
           unread={thread.unread}
