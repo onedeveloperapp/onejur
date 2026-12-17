@@ -115,6 +115,8 @@ export function FilingFields({
   const refused = data.systems.some((system) => errorAt(`way:${system.key}`) !== null);
   const byBrowser = data.systems.filter((_, position) => ways[position] === "browser");
   const withLogin = byBrowser.filter((system) => system.connection !== null).length;
+  // Folded settings only where a system offers a choice: with by hand alone, each line would repeat the one way.
+  const choosing = data.systems.some((system) => offeredWays(system, firmWays).length > 1);
   return (
     <>
       {data.testFirm ? <Line>{words.testFirm}</Line> : null}
@@ -172,61 +174,63 @@ export function FilingFields({
           {byBrowser.length > withLogin ? (
             <Line>{fillTemplate(words.logins, { saved: withLogin, total: byBrowser.length })}</Line>
           ) : null}
-          <details open={differs > 0 || refused} className="border-grey-200 rounded-md border">
-            <summary className="text-text-primary cursor-pointer px-4 py-3 text-sm font-semibold">
-              {words.advanced}
-              {differs > 0 ? (
-                <span className="text-text-muted font-normal">
-                  {" · "}
-                  {differs === 1 ? words.differsOne : fillTemplate(words.differs, { count: differs })}
-                </span>
-              ) : null}
-            </summary>
-            <div className="flex flex-col gap-4 px-4 pb-4">
-              {data.systems.map((system, position) => {
-                const offered = offeredWays(system, firmWays);
-                const way = ways[position] ?? "hand";
-                const error = errorAt(`way:${system.key}`);
-                return (
-                  <div
-                    key={system.key}
-                    className="border-grey-100 flex flex-col gap-3 border-t pt-4 first:border-t-0 first:pt-0"
-                  >
-                    {offered.length > 1 ? (
-                      <SelectField
-                        name={`forma-${system.key}`}
-                        label={system.name}
-                        value={way}
-                        options={offered.map((option) => ({ value: option, label: words.queue.ways[option] }))}
-                        onChange={(event) => onWay(system.key, event.target.value as Way)}
-                        error={error}
-                        className="max-w-md"
-                      />
-                    ) : (
-                      <div className="flex flex-col gap-1">
-                        <p className="text-text-primary m-0 text-sm font-semibold">{system.name}</p>
-                        <Line>{words.queue.ways.hand}</Line>
-                        {error ? <Line>{error}</Line> : null}
-                      </div>
-                    )}
-                    {way === "browser" ? (
-                      <section className="flex flex-col gap-2">
-                        <h3 className="text-text-primary m-0 text-sm font-semibold">{words.loginTitle}</h3>
-                        <Line>{system.loginLine}</Line>
-                        <CourtLogin
-                          court={system.court}
-                          system={system.system}
-                          connection={system.connection}
-                          words={words.queue}
-                          outlined
+          {choosing ? (
+            <details open={differs > 0 || refused} className="border-grey-200 rounded-md border">
+              <summary className="text-text-primary cursor-pointer px-4 py-3 text-sm font-semibold">
+                {words.advanced}
+                {differs > 0 ? (
+                  <span className="text-text-muted font-normal">
+                    {" · "}
+                    {differs === 1 ? words.differsOne : fillTemplate(words.differs, { count: differs })}
+                  </span>
+                ) : null}
+              </summary>
+              <div className="flex flex-col gap-4 px-4 pb-4">
+                {data.systems.map((system, position) => {
+                  const offered = offeredWays(system, firmWays);
+                  const way = ways[position] ?? "hand";
+                  const error = errorAt(`way:${system.key}`);
+                  return (
+                    <div
+                      key={system.key}
+                      className="border-grey-100 flex flex-col gap-3 border-t pt-4 first:border-t-0 first:pt-0"
+                    >
+                      {offered.length > 1 ? (
+                        <SelectField
+                          name={`forma-${system.key}`}
+                          label={system.name}
+                          value={way}
+                          options={offered.map((option) => ({ value: option, label: words.queue.ways[option] }))}
+                          onChange={(event) => onWay(system.key, event.target.value as Way)}
+                          error={error}
+                          className="max-w-md"
                         />
-                      </section>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          </details>
+                      ) : (
+                        <div className="flex flex-col gap-1">
+                          <p className="text-text-primary m-0 text-sm font-semibold">{system.name}</p>
+                          <Line>{words.queue.ways.hand}</Line>
+                          {error ? <Line>{error}</Line> : null}
+                        </div>
+                      )}
+                      {way === "browser" ? (
+                        <section className="flex flex-col gap-2">
+                          <h3 className="text-text-primary m-0 text-sm font-semibold">{words.loginTitle}</h3>
+                          <Line>{system.loginLine}</Line>
+                          <CourtLogin
+                            court={system.court}
+                            system={system.system}
+                            connection={system.connection}
+                            words={words.queue}
+                            outlined
+                          />
+                        </section>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
+          ) : null}
           {ways.includes("extension") ? (
             <section className="flex flex-col gap-2">
               <h3 className="text-text-primary m-0 text-sm font-semibold">{words.extensionTitle}</h3>

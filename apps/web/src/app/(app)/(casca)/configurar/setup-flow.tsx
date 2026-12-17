@@ -1020,15 +1020,16 @@ export function SetupFlow({
       title: w("setup.profile_title"),
       hint: w("setup.profile_hint"),
       done: data.done.perfil,
-      primaryLabel: toApprove
-        ? w(ends("perfil") ? "setup.profile_approve_end" : "setup.profile_approve")
-        : profileDirty
-          ? w(ends("perfil") ? "setup.profile_save_end" : "setup.profile_save")
+      // What the person changed is saved as theirs ("Usar o perfil"), a draft as OneJur wrote it is approved.
+      primaryLabel: profileDirty
+        ? w(ends("perfil") ? "setup.profile_save_end" : "setup.profile_save")
+        : toApprove
+          ? w(ends("perfil") ? "setup.profile_approve_end" : "setup.profile_approve")
           : undefined,
-      busyLabel: toApprove
-        ? w("setup.profile_approving")
-        : profileDirty
-          ? w("setup.profile_saving")
+      busyLabel: profileDirty
+        ? w("setup.profile_saving")
+        : toApprove
+          ? w("setup.profile_approving")
           : w("setup.working"),
       canAdvance: !retrying && !reading,
       onPrimary: async () => (await saveProfile(false)) && (ends("perfil") ? finish(hasWhatsapp) : true),
