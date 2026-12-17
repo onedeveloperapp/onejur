@@ -847,7 +847,7 @@
   "cntp.link_missing": "Cole o link do post do {network}.",
   "cntp.outcome_approved_title": "Peça aprovada",
   "cntp.outcome_approved_line": "O {brand} guardou o seu nome, a sua OAB e o que você aprovou.",
-  "cntp.outcome_approved_next": "A peça espera a publicação. No dia, os passos para publicar aparecem nesta peça.",
+  "cntp.outcome_approved_next": "A peça espera a publicação no dia marcado. Os passos para publicar já estão nesta peça.",
   "cntp.outcome_published_title": "Peça publicada",
   "cntp.outcome_published_line": "A peça foi para Publicado, com o link do post guardado.",
   "cntp.outcome_close": "Entendi",
