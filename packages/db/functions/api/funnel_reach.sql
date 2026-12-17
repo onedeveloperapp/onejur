@@ -20,8 +20,8 @@ begin
   return (
     with cohort as (
       select f.outcome, far.position as far_position
-      from mkt.funnel_cards f join mkt.funnel_stages far on far.id = f.furthest_stage_id
-      where f.org_id = firm and f.area_id = a.id and f.created_at >= v_from and f.created_at < v_to
+      from private.funnel_leads(firm, v_from, v_to) f join mkt.funnel_stages far on far.id = f.furthest_stage_id
+      where f.area_id = a.id
     )
     select jsonb_build_object(
       'month', v_month,

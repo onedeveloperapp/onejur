@@ -9,7 +9,8 @@
 --     sucumbência) on a case of the firm, and what is still to receive of those categories now. A fee with no case
 --     counts nowhere; a case brought in (an import, the DJEN) counts here.
 --   - A case closed is one opened in the period, never refused nor brought in, nor a test case (counted apart, to be
---     said). The leads are the cards of the Funil opened in the period, those that became a case said apart.
+--     said). The leads are the cards of the Funil opened in the period (private.funnel_leads, the Hoje's and the
+--     Funil's rule), those that became a case said apart.
 --   - The costs are what left in the category Marketing (a bill counts when paid), whole firm whatever the area, in the
 --     channel a person confirmed; a cost still with none waits. Only Anúncio and Procura direta have a cost of their
 --     own; Geral is the firm's, never spread over the channels. With an area chosen, a channel shows only for what the
@@ -100,13 +101,8 @@ begin
              count(*) filter (where f.created_at >= from_at) as now_n,
              count(*) filter (where f.created_at < from_at) as before_n,
              count(*) filter (where f.created_at >= from_at and f.outcome = 'won') as won_n
-      from mkt.funnel_cards f
-      join core.firm_areas a on a.id = f.area_id
-      left join ref.law_areas l on l.key = a.law_area
-      where f.org_id = firm and f.created_at >= prev_at and f.created_at < to_at
-        and (v_area is null or f.area_id = v_area)
-        and (l.module_key is null
-             or exists (select 1 from core.firm_modules m where m.org_id = firm and m.module_key = l.module_key))
+      from private.funnel_leads(firm, prev_at, to_at) f
+      where v_area is null or f.area_id = v_area
       group by 1
     ),
     spent as (

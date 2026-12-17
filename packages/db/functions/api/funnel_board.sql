@@ -60,7 +60,7 @@ begin
         'open', count(*) filter (where f.outcome is null),
         'open_with_value', count(*) filter (where f.outcome is null and f.value_cents is not null),
         'open_value_cents', coalesce(sum(f.value_cents) filter (where f.outcome is null), 0),
-        'leads', count(*) filter (where f.created_at >= v_from and f.created_at < v_to),
+        'leads', (select count(*) from private.funnel_leads(firm, v_from, v_to) l where l.area_id = a.id),
         'alone', count(*) filter (where f.created_at >= v_from and f.created_at < v_to and f.conversation_id is not null
                                     and f.person_wrote_at is null),
         'won', count(*) filter (where f.outcome = 'won' and f.closed_at >= v_from and f.closed_at < v_to),
@@ -71,8 +71,8 @@ begin
                                           order by o.leads desc, o.origin)
                          from (select f.origin, count(*) as leads, count(*) filter (where f.qualified_at is not null) as qualified,
                                       count(*) filter (where f.outcome = 'won') as cases
-                               from mkt.funnel_cards f
-                               where f.org_id = firm and f.area_id = a.id and f.created_at >= v_from and f.created_at < v_to
+                               from private.funnel_leads(firm, v_from, v_to) f
+                               where f.area_id = a.id
                                group by f.origin) o), '[]'::jsonb),
     'reasons', coalesce((select private.knobs()) #> '{funnel,loss_reasons}', '[]'::jsonb),
     'firm_reasons', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'name', r.name) order by r.position, r.created_at)

@@ -1,6 +1,7 @@
 -- The Hoje's numbers of a period (parity TR-003), each beside the same span just before it: the conversations the firm
 -- answered (distinct conversations with an answer, never the count of answers), the median time OneJur and the team
--- took to answer (the waits closed in the period), who waits for the team now, the meetings booked and the new leads.
+-- took to answer (the waits closed in the period), who waits for the team now, the meetings booked and the new leads,
+-- the cards of the Funil opened in the period by the rule the Funil and Resultados count (private.funnel_leads; MK-A13).
 -- The firm's, never a person's. Null outside a firm.
 create or replace function api.home_numbers(p_from timestamptz, p_to timestamptz) returns jsonb
 language sql stable security definer set search_path = ''
@@ -23,9 +24,7 @@ as $$
          and w.ended_at >= s.a and w.ended_at < s.b) as team_seconds,
       (select count(*)::int from work.client_meetings k
        where k.org_id = (select id from firm) and k.booked_at >= s.a and k.booked_at < s.b) as meetings,
-      (select count(*)::int from core.people p
-       where p.org_id = (select id from firm) and p.funnel_stage in ('lead', 'client', 'unqualified')
-         and p.created_at >= s.a and p.created_at < s.b) as leads
+      (select count(*)::int from private.funnel_leads((select id from firm), s.a, s.b)) as leads
     from spans s
   )
   select case when (select id from firm) is null or p_to <= p_from then null else jsonb_build_object(

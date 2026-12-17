@@ -205,4 +205,43 @@ describe.skipIf(!url)("the Funil's work", () => {
     );
     expect(opened).toEqual({ origin: "referral", detail: "Joana Ribeiro" });
   });
+
+  it("opens the card and the case by the ad when the person came from one and also said who referred her (MK-A13)", async () => {
+    const fake = new FakeChatProvider("anthropic", () => ({ etapa: "", trecho: "" }));
+    const c = await conversation("d", "Vi o anúncio de vocês, e a Joana Ribeiro também me indicou.");
+    await admin`
+      update msg.conversations
+      set ad_referral = ${admin.json({ sourceType: "ad", sourceId: "120000000000000" })},
+          ad_at = now() - interval '3 minutes'
+      where id = ${c.conversation}`;
+    await admin`
+      update msg.conversation_flow set referred_by = 'Joana Ribeiro', referred_at = now()
+      where conversation_id = ${c.conversation}`;
+    await worker(fake);
+    await admin`select private.funnel_due(${c.conversation}::uuid)`;
+    const card = async () => {
+      const [row] = await admin<{ origin: string; detail: string | null; outcome: string | null }[]>`
+        select origin, origin_detail as detail, outcome from mkt.funnel_cards where conversation_id = ${c.conversation}`;
+      return row ?? null;
+    };
+    expect(await until(card, (row) => row !== null)).toEqual({ origin: "ads", detail: null, outcome: null });
+
+    // OneJur opens the case from the conversation, as the turn does; the card that becomes it ends as a case.
+    const [turn] = await admin<{ done: string }[]>`
+      select worker.turn_apply(${c.conversation}::uuid, ${admin.json({
+        seen_until: new Date().toISOString(),
+        path: "team",
+        reply: null,
+        reply_mode: "send",
+        call_team: "Demissão sem a rescisão",
+        open_case: { area_id: c.area, name: "Pessoa Do Funil Teste" },
+      })}, null) ->> 'done' as done`;
+    expect(turn!.done).toBe("applied");
+    await admin`select private.funnel_due(${c.conversation}::uuid)`;
+    expect(await until(card, (row) => row?.outcome === "won")).toMatchObject({ origin: "ads", outcome: "won" });
+    const [kase] = await admin<{ origin: string; channel: string | null }[]>`
+      select k.origin, k.channel from cases.cases k
+      join mkt.funnel_cards f on f.case_id = k.id where f.conversation_id = ${c.conversation}`;
+    expect(kase).toEqual({ origin: "ads", channel: "ads" });
+  });
 });
