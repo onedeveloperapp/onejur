@@ -33,7 +33,7 @@ function blockText(block: SiteBlock): string {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="border-grey-100 flex flex-col gap-2 border-t pt-4">
+    <section className="border-grey-100 flex flex-col gap-2 border-t pt-4 first:border-t-0 first:pt-0">
       <h3 className="text-text-primary m-0 text-base font-bold">{title}</h3>
       {children}
     </section>

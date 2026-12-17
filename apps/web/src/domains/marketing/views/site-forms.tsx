@@ -1,13 +1,12 @@
 "use client";
 
-// The small forms of the Site (parity MK-055, MK-056, MK-059, MK-061): "Montar o site", with what the site should say
-// and the site the firm already has; the firm's own domain; a site to read now; an article asked on a subject of the
-// attendance, with who signs it. Each sends what the person gave and confirmed, never a proposal they did not answer
+// The small forms of the Site (parity MK-055, MK-056, MK-059, MK-061): "Montar o site", with what the site should say;
+// the firm's own domain; a site to read now, which is where the site the firm already has is given; an article asked
+// on a subject of the attendance, with who signs it. Each sends what the person gave and confirmed, never a proposal they did not answer
 // (the product rule "propose, never ask for a technical fact"), and reads the page again once the database said yes.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../ui/button.tsx";
-import { ChoiceCard } from "../../../ui/choice-card.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { Notice } from "../../../ui/notice.tsx";
@@ -24,9 +23,6 @@ const say = (words: Words, key: string, values?: Record<string, string | number>
 export const refusalWords = (words: Words, head: string, code: string): string =>
   words[`${head}error_${code}`] ?? words[`error.${code}`] ?? words["error.failed"] ?? "";
 
-/** What the firm's current site is, as the person answered: the address and where it came from, or none. */
-type Current = { url: string; from: "profile" | "email" | "person" } | null;
-
 export interface SiteStart {
   note: string | null;
   currentUrl: string | null;
@@ -36,8 +32,6 @@ export interface SiteStart {
 export function SiteBuildForm({
   again,
   note,
-  known,
-  proposal,
   start,
   limits,
   words,
@@ -46,41 +40,23 @@ export function SiteBuildForm({
   again: boolean;
   /** What the firm said the last time. */
   note: string | null;
-  /** The site the firm already has, as it was given or confirmed: no question again. */
-  known: Current;
-  /** The site OneJur takes for the firm's own, asked as a question. */
-  proposal: { url: string; from: "profile" | "email" } | null;
   start: (input: SiteStart) => Promise<Settled>;
-  limits: { note: number; url: number };
+  limits: { note: number };
   words: Words;
 }) {
   const router = useRouter();
   const [text, setText] = useState(note ?? "");
-  const [answer, setAnswer] = useState<"yes" | "other" | "none" | null>(null);
-  const [typed, setTyped] = useState(known?.url ?? "");
   const [said, setSaid] = useState<string | null>(null);
   const [pending, run] = useTransition();
-  const asks = !known && proposal !== null;
-  const typing = known !== null || !proposal || answer === "other";
 
-  /** What goes as the firm's current site: only what the person typed or said yes to. */
-  const current = (): Current => {
-    if (asks && answer === "yes") return { url: proposal.url, from: proposal.from };
-    if (asks && answer !== "other") return null;
-    const url = typed.trim();
-    if (!url) return null;
-    return { url, from: known && url === known.url ? known.from : "person" };
-  };
-
+  // The site the firm already has is given and confirmed in one place, the reading of the site (SiteDiagnosisForm):
+  // "Montar o site" sends only what the site should say, never an address the person did not read.
   const submit = () =>
     run(async () => {
       setSaid(null);
-      const chosen = current();
-      const result = await start({
-        note: text.trim() || null,
-        currentUrl: chosen?.url ?? null,
-        currentFrom: chosen?.from ?? null,
-      }).catch(() => ({ code: "failed" }));
+      const result = await start({ note: text.trim() || null, currentUrl: null, currentFrom: null }).catch(() => ({
+        code: "failed",
+      }));
       if (result.code) {
         setSaid(refusalWords(words, "sitef.", result.code));
         return;
@@ -105,44 +81,6 @@ export function SiteBuildForm({
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
-      <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
-        <legend className="text-text-primary mb-1 text-sm font-bold">{say(words, "sitef.current_title")}</legend>
-        {asks ? (
-          <>
-            <p className="text-text-primary m-0 text-sm">
-              {say(words, proposal.from === "email" ? "sitef.proposed_email" : "sitef.proposed", {
-                address: proposal.url.replace(/^https?:\/\//u, ""),
-              })}
-            </p>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {(["yes", "other", "none"] as const).map((value) => (
-                <ChoiceCard
-                  key={value}
-                  name="site-atual"
-                  value={value}
-                  title={say(words, value === "yes" ? "sitef.yes" : value === "other" ? "sitef.other" : "sitef.none")}
-                  checked={answer === value}
-                  onChange={() => setAnswer(value)}
-                />
-              ))}
-            </div>
-          </>
-        ) : !known ? (
-          <p className="text-text-secondary-dark m-0 text-sm">{say(words, "sitef.none_known")}</p>
-        ) : null}
-        {typing ? (
-          <Field
-            name="site-atual-endereco"
-            label={say(words, "sitef.url_label")}
-            hint={say(words, "sitef.url_hint")}
-            inputMode="url"
-            autoComplete="url"
-            maxLength={limits.url}
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-          />
-        ) : null}
-      </fieldset>
       {again ? <p className="text-text-secondary-dark m-0 text-sm">{say(words, "sitef.again_line")}</p> : null}
       {said ? <Notice tone="error">{said}</Notice> : null}
       <span>

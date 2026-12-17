@@ -348,7 +348,6 @@ function Build({ board, may, readOnly }: { board: SiteBoardRead; may: boolean; r
     missing.length > 1 ? `${missing.slice(0, -1).join(", ")} ${t("site.and")} ${missing.at(-1)}` : (missing[0] ?? "");
   const agreed = board.members.filter((member) => member.answer === "yes").length;
   const waiting = board.members.filter((member) => member.answer === "none").map((member) => member.name);
-  const proposal = board.site?.current_url ? null : proposedSite(board);
   return (
     <Card>
       <CardTitle
@@ -438,14 +437,8 @@ function Build({ board, may, readOnly }: { board: SiteBoardRead; may: boolean; r
           <SiteBuildForm
             again={stage !== "first"}
             note={board.site?.note ?? null}
-            known={
-              board.site?.current_url
-                ? { url: board.site.current_url, from: board.site.current_from ?? "person" }
-                : null
-            }
-            proposal={proposal}
             start={startSiteAction}
-            limits={{ note: SITE_LIMITS.note, url: SITE_LIMITS.url }}
+            limits={{ note: SITE_LIMITS.note }}
             words={marketingIslandWords(["sitef.", "error."])}
           />
         </>
@@ -797,6 +790,8 @@ function Diagnosis({ board, may, readOnly }: { board: SiteBoardRead; may: boolea
     ? (siteAddress(board) ?? "")
     : (latest?.url ?? board.site?.current_url ?? proposedSite(board)?.url ?? "");
   const asks = may && !readOnly && latest?.state !== "waiting";
+  // The site the firm already has is proposed here, once: where OneJur found it, in the field, read only when asked.
+  const proposal = !ours && !latest && !board.site?.current_url ? proposedSite(board) : null;
   const form = asks ? (
     <SiteDiagnosisForm
       initial={initial.replace(/^https?:\/\//u, "")}
@@ -821,6 +816,13 @@ function Diagnosis({ board, may, readOnly }: { board: SiteBoardRead; may: boolea
             title={t("site.diag_empty_title")}
             line={t("site.diag_empty_line")}
           />
+          {proposal && asks ? (
+            <Line tone="primary">
+              {t(proposal.from === "email" ? "site.diag_proposed_email" : "site.diag_proposed_profile", {
+                address: proposal.url.replace(/^https?:\/\//u, ""),
+              })}
+            </Line>
+          ) : null}
           {form}
         </>
       ) : (
@@ -1006,7 +1008,7 @@ function Articles({
           <EmptyState
             icon={<ArticleIcon size={32} aria-hidden />}
             title={t("site.articles_empty_title")}
-            line={t("site.articles_empty_line")}
+            line={board.topics.length === 0 ? t("site.articles_empty_line_waiting") : t("site.articles_empty_line")}
           />
         ) : (
           <ul className="m-0 flex list-none flex-col p-0">
@@ -1023,63 +1025,56 @@ function Articles({
           </ul>
         )}
       </Card>
-      <Card>
-        <CardTitle icon={<ChatsCircleIcon size={22} aria-hidden />} hint={t("site.topics_hint")}>
-          {t("site.topics_title")}
-        </CardTitle>
-        {board.topics.length === 0 ? (
-          <EmptyState
-            icon={<ChatsCircleIcon size={32} aria-hidden />}
-            title={t("site.topics_empty_title")}
-            line={t("site.topics_empty_line")}
-          />
-        ) : (
-          <>
-            {authors.length === 0 ? <Notice tone="info">{t("site.topics_no_author")}</Notice> : null}
-            <ul className="m-0 flex list-none flex-col p-0">
-              {board.topics.map((topic) => (
-                <li
-                  key={`${topic.area_id}-${topic.key}`}
-                  className="border-grey-100 flex flex-wrap items-center justify-between gap-3 border-t py-3 first:border-t-0"
-                >
-                  <span className="flex min-w-0 flex-1 basis-64 flex-col">
-                    <span className="text-text-primary text-sm font-semibold">{topic.title}</span>
-                    <span className="text-text-muted text-xs">
-                      {counted("site.topic_asked", topic.asked, { area: topic.area_name })}
-                    </span>
+      {/* With no subject yet, the articles' card says how they come: one empty state, never two side by side. */}
+      {board.topics.length === 0 ? null : (
+        <Card>
+          <CardTitle icon={<ChatsCircleIcon size={22} aria-hidden />} hint={t("site.topics_hint")}>
+            {t("site.topics_title")}
+          </CardTitle>
+          {authors.length === 0 ? <Notice tone="info">{t("site.topics_no_author")}</Notice> : null}
+          <ul className="m-0 flex list-none flex-col p-0">
+            {board.topics.map((topic) => (
+              <li
+                key={`${topic.area_id}-${topic.key}`}
+                className="border-grey-100 flex flex-wrap items-center justify-between gap-3 border-t py-3 first:border-t-0"
+              >
+                <span className="flex min-w-0 flex-1 basis-64 flex-col">
+                  <span className="text-text-primary text-sm font-semibold">{topic.title}</span>
+                  <span className="text-text-muted text-xs">
+                    {counted("site.topic_asked", topic.asked, { area: topic.area_name })}
                   </span>
-                  {may && !readOnly ? (
-                    <span className="flex flex-wrap items-center gap-2">
-                      <SiteTopicAsk
-                        label={topic.title}
-                        authors={authors}
-                        me={board.me}
-                        ask={askArticleAction.bind(null, topic.area_id, topic.key)}
-                        words={topicWords}
-                      />
-                      <ActsMenu
-                        label={t("site.topic_more")}
-                        icon={MENU}
-                        acts={[
-                          {
-                            key: `deixar-${topic.key}`,
-                            label: t("site.topic_dismiss"),
-                            title: t("site.topic_dismiss_title"),
-                            line: t("site.topic_dismiss_line"),
-                            confirm: t("site.topic_dismiss"),
-                            run: dismissTopicAction.bind(null, topic.area_id, topic.key),
-                          },
-                        ]}
-                        words={actsWords()}
-                      />
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </Card>
+                </span>
+                {may && !readOnly ? (
+                  <span className="flex flex-wrap items-center gap-2">
+                    <SiteTopicAsk
+                      label={topic.title}
+                      authors={authors}
+                      me={board.me}
+                      ask={askArticleAction.bind(null, topic.area_id, topic.key)}
+                      words={topicWords}
+                    />
+                    <ActsMenu
+                      label={t("site.topic_more")}
+                      icon={MENU}
+                      acts={[
+                        {
+                          key: `deixar-${topic.key}`,
+                          label: t("site.topic_dismiss"),
+                          title: t("site.topic_dismiss_title"),
+                          line: t("site.topic_dismiss_line"),
+                          confirm: t("site.topic_dismiss"),
+                          run: dismissTopicAction.bind(null, topic.area_id, topic.key),
+                        },
+                      ]}
+                      words={actsWords()}
+                    />
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </>
   );
 }
