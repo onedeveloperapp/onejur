@@ -6,7 +6,11 @@ import {
   acceptHearing,
   actInText,
   changesHearing,
+  courtExcerpt,
+  courtText,
   dates,
+  EXCERPT_HEAD,
+  EXCERPT_TAIL,
   hearingIntimation,
   inText,
   judgmentSession,
@@ -41,6 +45,60 @@ test("plain and unmarked read a court's page as words", () => {
   assert.equal(unmarked("&Aacute;&#65;&#x41;&foo;&amp;lt;"), "áAA &lt;");
   assert.equal(unmarked("<script>x</script>y <NOME DA PARTE>"), " y <NOME DA PARTE>");
   assert.equal(unmarked("<!-- nota -->texto"), " texto");
+});
+
+test("courtText reads a page of TJMG as words, never as marks", () => {
+  const page =
+    '<html><head><meta charset="utf-8"><title>DJEN</title><style>p { margin: 0 } .x { display: none }</style></head>' +
+    '<body><p align="center"><b>Tribunal de Justi&ccedil;a do Estado de Minas Gerais</b></p><p>&nbsp;</p>' +
+    "<p>Processo 0000001-88.2099.8.13.0001</p>\n<table><tr><td>ADVOGADO</td><td>Fulano de Tal &Aacute;vila</td></tr></table>" +
+    '<p>Intime-se a parte para, no prazo de 15 dias, <s>pagar</s> manifestar-se.</p><div style="display:none">oculto</div>' +
+    '<p>Veja <a href="https://exemplo.jus.br/doc?a=1&amp;b=2">o documento</a> e &sect; 2&ordm;.</p></body></html>';
+  const text = courtText(page, { struck: (words) => `[riscado: ${words}]` });
+  assert.equal(
+    text,
+    [
+      "Tribunal de Justiça do Estado de Minas Gerais",
+      "",
+      "Processo 0000001-88.2099.8.13.0001",
+      "",
+      "ADVOGADO Fulano de Tal Ávila",
+      "",
+      "Intime-se a parte para, no prazo de 15 dias, [riscado: pagar] manifestar-se.",
+      "",
+      "Veja o documento (https://exemplo.jus.br/doc?a=1&b=2) e § 2º.",
+    ].join("\n"),
+  );
+  assert.ok(!/[<>]|&[a-z#][a-z0-9]*;/i.test(text), "no mark nor entity reaches the screen");
+});
+
+test("courtText keeps a plain text of TJGO in its lines, with its letters", () => {
+  const text = courtText("Intima&ccedil;&atilde;o&nbsp;&nbsp;da parte\n\n\n\nPrazo: 15 dias &amp; nada mais.");
+  assert.equal(text, "Intimação da parte\n\nPrazo: 15 dias & nada mais.");
+});
+
+test("courtText drops the mark, the entity or the hidden part a window cuts", () => {
+  assert.equal(courtText('<p>Come&ccedil;o do texto</p><p align="cen', { cutEnd: true }), "Começo do texto");
+  assert.equal(courtText("<p>Texto &aacu", { cutEnd: true }), "Texto");
+  assert.equal(courtText("<html><head><style>p { margin: 0 }", { cutEnd: true }), "");
+  assert.equal(courtText('ign="center">Fim do texto</p></body>', { cutStart: true }), "Fim do texto");
+  assert.equal(courtText("cedil;&atilde;o final</p>", { cutStart: true }), "ão final");
+  assert.equal(courtText("margin: 0 }</style></head><body><p>Texto</p>", { cutStart: true }), "Texto");
+});
+
+test("courtExcerpt shows a short text whole, a long one by its start and end on whole words", () => {
+  assert.deepEqual(courtExcerpt("<p>Curto</p>", null), { head: "Curto", tail: null });
+  const words = Array.from({ length: 400 }, (_, i) => `palavra${i}`).join(" ");
+  const shown = courtExcerpt(`<p>${words}</p>`, null);
+  assert.ok(shown.head.length <= EXCERPT_HEAD && shown.head.startsWith("palavra0 "));
+  assert.ok(shown.tail !== null && shown.tail.length <= EXCERPT_TAIL && shown.tail.endsWith("palavra399"));
+  assert.ok(/^palavra\d+$/.test(shown.head.split(" ").at(-1) ?? ""), "the start ends on a whole word");
+  assert.ok(/^palavra\d+$/.test(shown.tail?.split(" ")[0] ?? ""), "the end starts on a whole word");
+  const cut = courtExcerpt(
+    "<html><head><style>x</style></head><body><p>In&iacute;cio",
+    "fim do texto</p></body></html>",
+  );
+  assert.deepEqual(cut, { head: "Início", tail: "fim do texto" });
 });
 
 test("inText finds an excerpt word for word, long enough", () => {

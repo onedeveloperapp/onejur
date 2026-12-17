@@ -8,7 +8,7 @@
 -- what the firm kept of a release becomes its revenue and settles the success fee; a case's costs are read by anybody
 -- of the firm, its fees only by who reads the books; a person's money that waits keeps their data; and firm B reaches
 -- nothing of firm A's.
-select plan(77);
+select plan(83);
 
 select set_config('tests.today', ((now() at time zone 'America/Sao_Paulo')::date)::text, true);
 select tests.two_firms();
@@ -18,6 +18,7 @@ select tests.keep('control_a', tests.person('controladoria.a'));
 select tests.member(tests.id('firm_a'), tests.id('control_a'), 'controladoria');
 insert into core.firm_areas (org_id, name, source) values (tests.id('firm_a'), 'Consumidor', 'person');
 select tests.keep('area_a', (select id from core.firm_areas where org_id = tests.id('firm_a')));
+insert into core.firm_modules (org_id, module_key) values (tests.id('firm_a'), 'passageiro');
 
 select tests.sign_in(tests.id('person_a'));
 select api.fin_open_books(current_setting('tests.today')::date - 30);
@@ -56,6 +57,12 @@ select lives_ok(format($$ select api.fin_fee_terms_save(jsonb_build_object('area
   tests.id('area_a')), 'the terms of an area confirmed again');
 select is((select count(*)::int from fin.fee_terms where org_id = tests.id('firm_a') and area_id = tests.id('area_a')
            and archived_at is not null), 1, 'the terms they replace are archived, never deleted');
+select is(api.fin_money_settings() -> 'modules' -> 0 ->> 'name', 'Direito do Passageiro',
+  'a module the firm has is offered for the terms by its name, never its key');
+select tests.sign_out();
+select tests.sign_in(tests.id('person_b'));
+select is(coalesce(jsonb_array_length(api.fin_money_settings() -> 'modules'), 0), 0,
+  'another firm reads none of the first firm''s modules');
 select tests.sign_out();
 select is((private.finance_terms_for(tests.id('case_a'))).area_id, tests.id('area_a'),
   'a case takes the terms of its area over those of every case');
@@ -169,6 +176,17 @@ select tests.keep('receipt_two', (select id from fin.client_papers where payment
 select is((select detail ->> 'why' from ops.attention where kind = 'fin.recibo_espera'
            and subject_id = tests.id('receipt_two')::text), 'held',
   'where the firm keeps the receipt for a person, it waits for "Emitir"');
+select is((select (detail ->> 'bill')::uuid from ops.attention where kind = 'fin.recibo_espera'
+           and subject_id = tests.id('receipt_two')::text), tests.id('bill_two'),
+  'and names the bill it was paid on, so the books'' line opens that bill');
+select tests.sign_in(tests.id('lawyer_a'));
+select is(api.fin_bill(tests.id('bill_two')) -> 'receipt' ->> 'id', tests.id('receipt_two')::text,
+  'the bill reads its client''s receipt, so it is issued from the bill');
+select is(api.fin_bill(tests.id('bill_two')) -> 'receipt' ->> 'status', 'owed', 'and where the receipt stands');
+select tests.sign_out();
+select tests.sign_in(tests.id('person_b'));
+select is(api.fin_bill(tests.id('bill_two')), null, 'another firm reads nothing of the bill nor its receipt');
+select tests.sign_out();
 select tests.sign_in(tests.id('lawyer_a'));
 select throws_ok(format('select api.fin_paper_issue(%L)', tests.id('receipt_two')), '42501', 'not_allowed',
   'who only reads the books does not issue');

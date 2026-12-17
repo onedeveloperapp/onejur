@@ -8,7 +8,7 @@
  * and a card in it). OneJur's own work is never a line of the firm's (the owner, 2026-11-03).
  */
 
-export const CASE_RULE_VERSION = "caso-v1";
+export const CASE_RULE_VERSION = "caso-v2";
 
 /** Where a case is before the court, set by OneJur as it advances and, as the exception, by a person. */
 export const CASE_STAGES = [
@@ -41,8 +41,8 @@ export type CaseStep = (typeof CASE_STEPS)[number];
 export const HOLDERS = ["client", "firm", "platform", "court", "closed"] as const;
 export type Holder = (typeof HOLDERS)[number];
 
-/** The tabs of a case, where each line is solved. */
-export const CASE_TABS = ["cliente", "documentos", "acao", "historico"] as const;
+/** The tabs of a case, in the order of its way, where each line is solved (app-ux.md, "The case in tabs"). */
+export const CASE_TABS = ["cliente", "documentos", "acao", "processo", "dinheiro", "historico"] as const;
 export type CaseTab = (typeof CASE_TABS)[number];
 
 /** The client's link, as the case knows it. */
@@ -57,7 +57,26 @@ export interface LinkFacts {
   openedAt: string | null;
   /** When an open link stops opening: the case changes then, by itself. */
   expiresAt?: string | null;
+  /**
+   * Whether OneJur writes the link on the firm's WhatsApp to a claimant who never had one (parity AT-047), or why not:
+   * sending (the client's conversation is inside its 24 hours), on_message (OneJur writes it once the client writes),
+   * no_whatsapp (the firm has no number connected), by_person (the firm asks a person to send it), no_phone (no
+   * claimant has a WhatsApp), stopped (the client wrote SAIR), with_person (a person of the firm holds the
+   * conversation). Absent for facts read before it existed: no_whatsapp.
+   */
+  byOne?: LinkByOne;
 }
+
+export const LINK_BY_ONE = [
+  "sending",
+  "on_message",
+  "no_whatsapp",
+  "by_person",
+  "no_phone",
+  "stopped",
+  "with_person",
+] as const;
+export type LinkByOne = (typeof LINK_BY_ONE)[number];
 
 /** What the case asks of its client, counted by where it stands (parity CA-037). */
 export interface NeedsFacts {
@@ -167,6 +186,86 @@ export interface LawsuitFacts {
 
 export const NO_LAWSUIT: LawsuitFacts = { planned: 0, toConfirm: 0, noOpponent: 0, piece: "none", pieceSince: null };
 
+/**
+ * The filing of the case's lawsuits once their petition is issued (parity TB-072, TB-085, TB-092 to TB-097): lawsuits
+ * whose package nobody asked yet and whether OneJur asks it alone (request_package); packages being built or checked,
+ * that failed, that something holds, whose files wait for a lawyer's signature, ready; and their newest filing:
+ * OneJur filing it, waiting for the court's code, for the lawyer's confirmation of OneJur's first filing at a system,
+ * stopped, sent with no answer read, or refused by the court.
+ */
+export interface FilingFacts {
+  toRequest: number;
+  alone: boolean;
+  building: number;
+  checking: number;
+  failed: number;
+  held: number;
+  toSign: number;
+  ready: number;
+  running: number;
+  code: number;
+  confirm: number;
+  stopped: number;
+  unknown: number;
+  refused: number;
+  /** Since when the newest package or filing stands where it is. */
+  since: string | null;
+}
+
+export const NO_FILING: FilingFacts = {
+  toRequest: 0,
+  alone: false,
+  building: 0,
+  checking: 0,
+  failed: 0,
+  held: 0,
+  toSign: 0,
+  ready: 0,
+  running: 0,
+  code: 0,
+  confirm: 0,
+  stopped: 0,
+  unknown: 0,
+  refused: 0,
+  since: null,
+};
+
+/**
+ * What the lawsuits in court ask (parity TB-032, TB-046, TB-049; caso-4 of the review): publications whose awareness
+ * the firm owes, deadlines OneJur counts, that wait for a person to confirm, and open ones with the soonest day; the
+ * hearings ahead (the next one's start, those whose client OneJur could not tell, those with nobody going) and those
+ * past with no word of what they gave.
+ */
+export interface CourtFacts {
+  ackOwed: number;
+  ackSince: string | null;
+  counting: number;
+  toConfirm: number;
+  toConfirmSince: string | null;
+  open: number;
+  nextDue: string | null;
+  nextHearing: string | null;
+  unnotified: number;
+  noAttendee: number;
+  unreported: number;
+  unreportedSince: string | null;
+}
+
+export const NO_COURT: CourtFacts = {
+  ackOwed: 0,
+  ackSince: null,
+  counting: 0,
+  toConfirm: 0,
+  toConfirmSince: null,
+  open: 0,
+  nextDue: null,
+  nextHearing: null,
+  unnotified: 0,
+  noAttendee: 0,
+  unreported: 0,
+  unreportedSince: null,
+};
+
 /** What the rule reads of a case: ids and instants, never a person's words. */
 export interface CaseFacts {
   stage: CaseStage;
@@ -185,13 +284,20 @@ export interface CaseFacts {
   account?: AccountFacts;
   /** Optional for facts read before the lawsuit existed: none. */
   lawsuit?: LawsuitFacts;
+  /** Optional for facts read before the filing was read by the rule: none. */
+  filing?: FilingFacts;
+  /** Optional for facts read before the court was read by the rule: none. */
+  court?: CourtFacts;
   /** Set when the case ended: whether OneJur ended it and whether a person of the firm acknowledged it. */
   closed: { byOne: boolean; acknowledged: boolean } | null;
 }
 
 /** One line of the top of a case. */
 export interface CaseLine {
-  /** doing: OneJur does it now; will: OneJur will do it; holds: it holds the case until its owner acts. */
+  /**
+   * doing: OneJur does it now; will: OneJur will do it next, said apart and never whose turn it is; holds: it holds the
+   * case until its owner acts.
+   */
   kind: "doing" | "will" | "holds";
   owner: Holder;
   /** The reason, turned into words by the screen (`case.line.<code>`). */
@@ -201,6 +307,8 @@ export interface CaseLine {
   card: string;
   /** Since when, where it has an instant. */
   since: string | null;
+  /** When it falls due (a deadline's day, a hearing's start), where it has one. */
+  due?: string | null;
 }
 
 export interface CaseState {
@@ -260,7 +368,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
               kind: "holds",
               owner: "firm",
               code: "closed_by_one",
-              tab: "historico",
+              tab: "processo",
               card: "encerramento",
               since: facts.stageSince,
             },
@@ -268,15 +376,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
         : [];
     return { ...base, holder: "closed", why: facts.stage, stagnantAfter: null, lines, tabMarks: marksOf(lines) };
   }
-  // A lawsuit already in court (filed by the firm, or brought by the import of a portfolio): the court has it, and what
-  // it does there is read from its publications, never counted as the case stopped.
-  if (facts.stage === "filed") {
-    return { ...base, holder: "court", why: "in_court", stagnantAfter: null, lines: [], tabMarks: {} };
-  }
-
-  const lines: CaseLine[] = [];
   const needs = facts.needs;
-  const papers = facts.papers ?? NO_PAPERS;
   const nowMs = Date.parse(now);
   const later = (a: string | null, b: string | null) =>
     a === null ? b : b === null ? a : Date.parse(a) >= Date.parse(b) ? a : b;
@@ -285,42 +385,49 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
   const dispensableWaits =
     needs.dispensableOwed > 0 && (needs.dispensableUntil === null || Date.parse(needs.dispensableUntil) > nowMs);
   const docsOwed = needs.essentialOwed > 0 || dispensableWaits;
+
+  // A lawsuit already in court (filed by the firm, or brought by the import of a portfolio): the court has it, never
+  // counted as the case stopped; what its lawsuits ask is a line each, with its owner (caso-4 of the review): a
+  // publication's awareness, a deadline to confirm or to meet, a hearing whose client OneJur could not tell, with
+  // nobody going or with no word of what it gave, and what the client still owes.
+  if (facts.stage === "filed") {
+    const lines = [...courtLines(facts.court ?? NO_COURT), ...documentLines(needs)];
+    if (docsOwed) {
+      const wait = linkWait(facts, true);
+      lines.push(
+        wait?.line ?? {
+          kind: "holds",
+          owner: "client",
+          code: needs.essentialOwed > 0 ? "client_documents" : "client_dispensable",
+          tab: "documentos",
+          card: "documentos",
+          since: later(facts.link.openedAt, needs.owedSince),
+        },
+      );
+    }
+    const court = facts.court ?? NO_COURT;
+    return {
+      ...base,
+      holder: "court",
+      why: "in_court",
+      stagnantAfter: null,
+      // A hearing that passes asks what it gave: the state is read again at its start.
+      nextChangeAt: nextOf(now, [court.nextHearing]),
+      lines,
+      tabMarks: marksOf(lines),
+    };
+  }
+
+  const lines: CaseLine[] = [];
+  const papers = facts.papers ?? NO_PAPERS;
   const account = facts.account ?? NO_ACCOUNT;
   const papersSigned = papers.issued > 0 && (papers.signed ?? 0) >= papers.issued;
   // Once the papers are signed, the client tells what happened (CA-048): with no account yet, the client owes it.
   const accountOwed = !docsOwed && papersSigned && account.total === 0;
   const clientOwes = docsOwed || accountOwed;
+  const linkHold = linkWait(facts, clientOwes);
 
-  if (needs.toDecide > 0) {
-    lines.push({
-      kind: "holds",
-      owner: "firm",
-      code: "documents_to_decide",
-      tab: "documentos",
-      card: "documentos",
-      since: needs.decideSince,
-    });
-  }
-  if (needs.failed > 0) {
-    lines.push({
-      kind: "holds",
-      owner: "firm",
-      code: "document_check_failed",
-      tab: "documentos",
-      card: "documentos",
-      since: null,
-    });
-  }
-  if (needs.checking > 0) {
-    lines.push({
-      kind: "doing",
-      owner: "platform",
-      code: "documents_checking",
-      tab: "documentos",
-      card: "documentos",
-      since: null,
-    });
-  }
+  lines.push(...documentLines(needs));
 
   let holder: Holder;
   let why: string;
@@ -330,23 +437,15 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
     why = "wait:author_missing";
     since = facts.openedAt;
     lines.unshift({ kind: "holds", owner: "firm", code: "author_missing", tab: "cliente", card: "pessoas", since });
-  } else if (
-    clientOwes &&
-    (facts.link.state !== "open" || (facts.link.sentAt === null && facts.link.openedAt === null))
-  ) {
-    // Until OneJur writes to clients on the firm's WhatsApp, the firm sends the link it copies: a link made and not yet
-    // sent is still the firm's to send.
-    holder = "firm";
-    why = facts.link.state === "ended" ? "wait:link_ended" : "wait:link_to_send";
-    since = facts.link.state === "open" ? (facts.link.madeAt ?? facts.openedAt) : (facts.link.sentAt ?? facts.openedAt);
-    lines.unshift({
-      kind: "holds",
-      owner: "firm",
-      code: facts.link.state === "ended" ? "link_ended" : "link_to_send",
-      tab: "cliente",
-      card: "link",
-      since,
-    });
+  } else if (linkHold) {
+    // The link the client needs is OneJur's to write on the firm's WhatsApp (caso-1 of the review), or the firm's to
+    // send, with why OneJur cannot.
+    const wait = linkHold;
+    holder = wait.holder;
+    why = wait.why;
+    since = wait.line.since ?? facts.openedAt;
+    if (wait.line.kind === "doing") lines.push(wait.line);
+    else lines.unshift(wait.line);
   } else if (clientOwes && facts.link.openedAt === null) {
     holder = "client";
     why = "wait:link_not_opened";
@@ -515,7 +614,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
     // Every paper is signed and the account is in order: the lawsuit, then its petition, are OneJur's (TB-016, IA-032).
     const lawsuit = facts.lawsuit ?? NO_LAWSUIT;
     const pieceSince = lawsuit.pieceSince ?? facts.stageSince;
-    const step: { kind: "doing" | "will" | "holds"; code: string; card: string; at: string } =
+    const step: Step =
       lawsuit.toConfirm > 0
         ? { kind: "holds", code: "lawsuit_to_confirm", card: "processos", at: facts.stageSince }
         : lawsuit.planned > 0 && lawsuit.noOpponent > 0 && lawsuit.piece === "none"
@@ -531,7 +630,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
                   : lawsuit.piece === "approved"
                     ? { kind: "doing", code: "piece_issuing", card: "pecas", at: pieceSince }
                     : lawsuit.piece === "issued"
-                      ? { kind: "will", code: "filing_next", card: "pecas", at: facts.stageSince }
+                      ? filingStep(facts.filing ?? NO_FILING, facts.stageSince)
                       : lawsuit.planned > 0
                         ? { kind: "will", code: "piece_next", card: "pecas", at: facts.stageSince }
                         : { kind: "will", code: "lawsuit_next", card: "processos", at: facts.stageSince };
@@ -541,6 +640,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       since = step.at;
       lines.unshift({ kind: "holds", owner: "firm", code: step.code, tab: "acao", card: step.card, since: step.at });
     } else {
+      // OneJur's own step, now or next: a "will" line is said apart on the screen and never holds the screen.
       holder = "platform";
       why = step.code;
       since = step.at;
@@ -598,6 +698,132 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
   };
 }
 
+interface Step {
+  kind: "doing" | "will" | "holds";
+  code: string;
+  card: string;
+  at: string;
+}
+
+/**
+ * Where the filing of an issued petition stands, read from its package and its newest filing (caso-5 of the review):
+ * whoever acts has the turn, the lawyer for what only they do (approve the batch, type the court's code, confirm
+ * OneJur's first filing at a system, check a filing whose answer was not read, file by hand), OneJur while it builds,
+ * checks or files; "the filing comes next" only while nothing of it exists yet and OneJur asks the package alone.
+ */
+function filingStep(f: FilingFacts, stageSince: string): Step {
+  const at = f.since ?? stageSince;
+  const holds = (code: string): Step => ({ kind: "holds", code, card: "protocolo", at });
+  if (f.unknown > 0) return holds("filing_unknown");
+  if (f.confirm > 0) return holds("filing_confirm");
+  if (f.code > 0) return holds("filing_code");
+  if (f.stopped > 0) return holds("filing_stopped");
+  if (f.refused > 0) return holds("filing_refused");
+  if (f.failed > 0) return holds("package_failed");
+  if (f.held > 0) return holds("package_held");
+  if (f.toSign > 0) return holds("package_sign");
+  if (f.ready > 0) return holds("filing_ready");
+  if (f.running > 0) return { kind: "doing", code: "filing_running", card: "protocolo", at };
+  if (f.building > 0 || f.checking > 0) return { kind: "doing", code: "package_building", card: "protocolo", at };
+  if (f.toRequest > 0 && !f.alone) return holds("package_request");
+  return { kind: "will", code: "filing_next", card: "protocolo", at: stageSince };
+}
+
+/**
+ * The link the client needs to send what they owe, when it is not with them yet (caso-1 of the review): OneJur's to
+ * write on the firm's WhatsApp to a claimant who never had one (now, or once the client writes), else the firm's to
+ * send, with why OneJur cannot; a link made and not yet sent, or ended, is the firm's. Null when the client has the
+ * link (sent or opened).
+ */
+function linkWait(facts: CaseFacts, clientOwes: boolean): { holder: Holder; why: string; line: CaseLine } | null {
+  const link = facts.link;
+  if (!clientOwes || (link.state === "open" && (link.sentAt !== null || link.openedAt !== null))) return null;
+  const byOne = link.byOne ?? "no_whatsapp";
+  if (link.state === "none" && (byOne === "sending" || byOne === "on_message")) {
+    const line: CaseLine = {
+      kind: byOne === "sending" ? "doing" : "holds",
+      owner: "platform",
+      code: byOne === "sending" ? "link_sending" : "link_on_message",
+      tab: "cliente",
+      card: "link",
+      since: facts.openedAt,
+    };
+    return { holder: "platform", why: byOne === "sending" ? "link_sending" : "wait:link_on_message", line };
+  }
+  const since = link.state === "open" ? (link.madeAt ?? facts.openedAt) : (link.sentAt ?? facts.openedAt);
+  const code =
+    link.state === "ended"
+      ? "link_ended"
+      : link.state === "open" || byOne === "no_whatsapp"
+        ? "link_to_send"
+        : `link_to_send_${byOne}`;
+  return {
+    holder: "firm",
+    why: link.state === "ended" ? "wait:link_ended" : "wait:link_to_send",
+    line: { kind: "holds", owner: "firm", code, tab: "cliente", card: "link", since },
+  };
+}
+
+/** The documents a person of the firm decides, and those OneJur checks now. */
+function documentLines(needs: NeedsFacts): CaseLine[] {
+  const lines: CaseLine[] = [];
+  if (needs.toDecide > 0) {
+    lines.push({
+      kind: "holds",
+      owner: "firm",
+      code: "documents_to_decide",
+      tab: "documentos",
+      card: "documentos",
+      since: needs.decideSince,
+    });
+  }
+  if (needs.failed > 0) {
+    lines.push({
+      kind: "holds",
+      owner: "firm",
+      code: "document_check_failed",
+      tab: "documentos",
+      card: "documentos",
+      since: null,
+    });
+  }
+  if (needs.checking > 0) {
+    lines.push({
+      kind: "doing",
+      owner: "platform",
+      code: "documents_checking",
+      tab: "documentos",
+      card: "documentos",
+      since: null,
+    });
+  }
+  return lines;
+}
+
+/** What the lawsuits in court ask of the firm, and what OneJur does there now, a line each (caso-4 of the review). */
+function courtLines(court: CourtFacts): CaseLine[] {
+  const lines: CaseLine[] = [];
+  const firm = (code: string, card: string, since: string | null, due: string | null = null) =>
+    lines.push({ kind: "holds", owner: "firm", code, tab: "processo", card, since, due });
+  if (court.unnotified > 0) firm("hearing_client_unnotified", "audiencias", null, court.nextHearing);
+  if (court.ackOwed > 0) firm("publication_ack", "publicacoes", court.ackSince);
+  if (court.toConfirm > 0) firm("deadline_to_confirm", "prazos", court.toConfirmSince);
+  if (court.open > 0) firm("deadline_open", "prazos", null, court.nextDue);
+  if (court.noAttendee > 0) firm("hearing_no_attendee", "audiencias", null, court.nextHearing);
+  if (court.unreported > 0) firm("hearing_unreported", "audiencias", court.unreportedSince);
+  if (court.counting > 0) {
+    lines.push({
+      kind: "doing",
+      owner: "platform",
+      code: "deadline_counting",
+      tab: "processo",
+      card: "prazos",
+      since: null,
+    });
+  }
+  return lines;
+}
+
 /** The soonest instant after now at which the state changes by time alone, or null. */
 function nextOf(now: string, instants: readonly (string | null)[]): string | null {
   const after = instants.filter((at): at is string => at !== null && Date.parse(at) > Date.parse(now));
@@ -640,12 +866,61 @@ export function caseFactsOf(raw: unknown): CaseFacts | null {
       sentAt: iso(link.sent_at),
       openedAt: iso(link.opened_at),
       expiresAt: iso(link.expires_at),
+      byOne: (LINK_BY_ONE as readonly unknown[]).includes(link.by_one) ? (link.by_one as LinkByOne) : "no_whatsapp",
     },
     needs: needsOf(r.needs, iso, count),
     papers: papersOf(r.papers, iso, count),
     account: accountOf(r.account, iso, count),
     lawsuit: lawsuitOf(r.lawsuit, iso, count),
+    filing: filingOf(r.filing, iso, count),
+    court: courtOf(r.court, iso, count),
     closed: closed ? { byOne: closed.by_one === true, acknowledged: closed.acknowledged === true } : null,
+  };
+}
+
+function filingOf(
+  raw: unknown,
+  iso: (value: unknown) => string | null,
+  count: (value: unknown) => number,
+): FilingFacts {
+  if (!raw || typeof raw !== "object") return NO_FILING;
+  const f = raw as Record<string, unknown>;
+  return {
+    toRequest: count(f.to_request),
+    alone: f.alone === true,
+    building: count(f.building),
+    checking: count(f.checking),
+    failed: count(f.failed),
+    held: count(f.held),
+    toSign: count(f.to_sign),
+    ready: count(f.ready),
+    running: count(f.running),
+    code: count(f.code),
+    confirm: count(f.confirm),
+    stopped: count(f.stopped),
+    unknown: count(f.unknown),
+    refused: count(f.refused),
+    since: iso(f.since),
+  };
+}
+
+function courtOf(raw: unknown, iso: (value: unknown) => string | null, count: (value: unknown) => number): CourtFacts {
+  if (!raw || typeof raw !== "object") return NO_COURT;
+  const c = raw as Record<string, unknown>;
+  const day = (value: unknown) => (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value : null);
+  return {
+    ackOwed: count(c.ack_owed),
+    ackSince: iso(c.ack_since),
+    counting: count(c.counting),
+    toConfirm: count(c.to_confirm),
+    toConfirmSince: iso(c.to_confirm_since),
+    open: count(c.open),
+    nextDue: day(c.next_due),
+    nextHearing: iso(c.next_hearing),
+    unnotified: count(c.unnotified),
+    noAttendee: count(c.no_attendee),
+    unreported: count(c.unreported),
+    unreportedSince: iso(c.unreported_since),
   };
 }
 

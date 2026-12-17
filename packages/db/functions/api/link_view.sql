@@ -1,8 +1,10 @@
 -- The client's page by its token, in one read (docs/PLANO.md 4.3; parity CA-063, CA-066, CA-067, CA-072): the token
--- resolved once. A link that does not exist says none; one ended or past its days says so, in the firm's brand; an
+-- resolved once. A link that does not exist says none; one ended or past its days says so, in the firm's brand and with
+-- the firm's WhatsApp (its one number, the firm's contact, never a simulated one) to ask for a new one; an
 -- open one gives the firm's name, colour and logo, the client's first name, the case's number and area, with whom the
--- case is, and what they sign with their own address at the provider; never another claimant's data nor the firm's
--- note. Counted (p_count), the visit is kept apart from the marks and the first opening moves the case to the client;
+-- case is, and what they sign with their own address at the provider; once a lawsuit is in court, its next hearing
+-- (the day, the hour in its zone, how it is held, where or by which address) and its latest movements in the court's
+-- words; never another claimant's data nor the firm's note. Counted (p_count), the visit is kept apart from the marks and the first opening moves the case to the client;
 -- a messenger's preview robot is read with p_count false and leaves no trace. Called by the app's server role, never
 -- by a session.
 drop function if exists api.link_view(text, boolean);
@@ -32,7 +34,9 @@ begin
            'name', f.name,
            'color', b.color,
            'logo', case when b.logo_file_id is not null and lf.state = 'stored'
-                        then jsonb_build_object('bucket', lf.bucket, 'path', lf.path) end)
+                        then jsonb_build_object('bucket', lf.bucket, 'path', lf.path) end,
+           'whatsapp', (select n.display_phone from msg.numbers n
+                        where n.org_id = f.id and n.state = 'active' and n.provider <> 'simulator'))
     into v_firm
   from core.firms f
   left join core.firm_brands b on b.org_id = f.id
@@ -70,6 +74,21 @@ begin
                                           'stopped', exists (select 1 from msg.stops t where t.org_id = s.org_id
                                                              and t.wa_id = private.wa_of(p.phone)))
                 from cases.parties x join core.people p on p.id = x.person_id where x.id = s.party_id),
+    -- The client's word about the firm's marketing, apart from the notices (api.link_marketing).
+    'marketing', (select jsonb_build_object('off', p.marketing_off_at is not null)
+                  from cases.parties x join core.people p on p.id = x.person_id where x.id = s.party_id),
+    -- The next hearing of the case, while it is to come (or under way, three hours from its start), and the latest
+    -- five movements of its lawsuits as the court wrote them.
+    'hearing', (select jsonb_build_object('kind', h.kind, 'starts_at', h.starts_at, 'zone', h.zone, 'mode', h.mode,
+                                         'place', h.place, 'link', h.link)
+                from lawsuits.hearings h
+                where h.case_id = s.case_id and h.org_id = s.org_id and h.status = 'scheduled'
+                  and h.starts_at > now() - interval '3 hours'
+                order by h.starts_at limit 1),
+    'movements', coalesce((select jsonb_agg(jsonb_build_object('at', m.at, 'title', m.title) order by m.at desc)
+                           from (select x.at, x.title from lawsuits.movements x
+                                 where x.case_id = s.case_id and x.org_id = s.org_id
+                                 order by x.at desc limit 5) m), '[]'::jsonb),
     'files_left', greatest(0, coalesce(((select private.knobs()) ->> 'link_files_max')::int, 60)
                               - (select count(*) from docs.case_documents d where d.link_id = s.id))
   ) || private.link_facts(s.case_id, s.party_id)

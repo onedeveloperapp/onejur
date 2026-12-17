@@ -1,6 +1,7 @@
 -- The publications of the firm (parity TB-031): what nobody triaged, oldest first; what owes an acknowledgement; the
 -- deadline publications that opened no deadline (what the reader triaged a moment ago stays where they triaged it); the triaged and the cancelled, newest first; a search by the
--- lawsuit's number from seven digits. With the counts of each view and where the reading of each registration stands.
+-- lawsuit's number from seven digits. With the counts of each view (the triaged too, so every view says how many it
+-- holds) and where the reading of each registration stands.
 create or replace function api.firm_publications(p_view text default 'triar', p_search text default null,
   p_limit int default 50)
 returns jsonb
@@ -25,6 +26,7 @@ begin
       'ciencia', count(*) filter (where p.ack_owed),
       'ciencia_minha', count(*) filter (where p.ack_owed and p.ack_user = auth.uid()),
       'sem_prazo', (select count(*) from private.attention_publication_no_deadline() a where a.org_id = firm),
+      'triadas', count(*) filter (where p.category is not null and p.active),
       'canceladas', count(*) filter (where not p.active))
       from lawsuits.publications p where p.org_id = firm),
     'items', coalesce((

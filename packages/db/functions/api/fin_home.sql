@@ -1,9 +1,11 @@
 -- The books' home (FI-077), to who reads the books, in one read: four numbers, each against the same days of the month
 -- before (the balance of the accounts, the month's income and expenses by the day of the cash, and the clients' money
--- in the accounts); each account with what the books keep of it (its balance, the lines of its statement that wait,
--- its last statement's day and the gap with the bank, or that it matches); and the eight latest entries, OneJur's
--- marked. What waits in the books comes from api.my_attention, with the rest of what waits for the person. Null with the
--- books closed or below the level that reads them.
+-- in the accounts), the comparison null where those days come before the books' first day (a balance on a day before
+-- it, or a span that starts before it): a month the books never counted is no zero; each account with what the books
+-- keep of it (its balance, the lines of its statement that wait, its last statement's day and the gap with the bank,
+-- or that it matches); and the eight latest entries, OneJur's marked. What waits in the books comes from
+-- api.my_attention, with the rest of what waits for the person. Null with the books closed or below the level that
+-- reads them.
 create or replace function api.fin_home() returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -29,27 +31,31 @@ begin
         'balance', coalesce(sum(a.opening_cents) filter (where a.archived_at is null), 0)
                    + coalesce((select sum(e.cents) from fin.entries e join fin.accounts x on x.id = e.account_id
                                where e.org_id = firm and e.cancelled_at is null and x.archived_at is null), 0),
-        'balance_before', coalesce(sum(a.opening_cents) filter (where a.archived_at is null), 0)
+        'balance_before', case when prev_same >= opened then
+                   coalesce(sum(a.opening_cents) filter (where a.archived_at is null), 0)
                    + coalesce((select sum(e.cents) from fin.entries e join fin.accounts x on x.id = e.account_id
                                where e.org_id = firm and e.cancelled_at is null and x.archived_at is null
-                                 and e.occurred_on <= prev_same), 0),
+                                 and e.occurred_on <= prev_same), 0) end,
         'income', coalesce((select sum(e.cents) from fin.entries e
                             where e.org_id = firm and e.cancelled_at is null and e.kind = 'income'
                               and e.occurred_on between month_start and today), 0),
-        'income_before', coalesce((select sum(e.cents) from fin.entries e
+        'income_before', case when prev_start >= opened then
+                         coalesce((select sum(e.cents) from fin.entries e
                                    where e.org_id = firm and e.cancelled_at is null and e.kind = 'income'
-                                     and e.occurred_on between prev_start and prev_same), 0),
+                                     and e.occurred_on between prev_start and prev_same), 0) end,
         'expense', coalesce((select -sum(e.cents) from fin.entries e
                              where e.org_id = firm and e.cancelled_at is null and e.kind = 'expense'
                                and e.occurred_on between month_start and today), 0),
-        'expense_before', coalesce((select -sum(e.cents) from fin.entries e
+        'expense_before', case when prev_start >= opened then
+                          coalesce((select -sum(e.cents) from fin.entries e
                                     where e.org_id = firm and e.cancelled_at is null and e.kind = 'expense'
-                                      and e.occurred_on between prev_start and prev_same), 0),
+                                      and e.occurred_on between prev_start and prev_same), 0) end,
         'client_money', coalesce((select sum(e.cents) from fin.entries e
                                   where e.org_id = firm and e.cancelled_at is null and e.kind = 'client_money'), 0),
-        'client_money_before', coalesce((select sum(e.cents) from fin.entries e
+        'client_money_before', case when prev_same >= opened then
+                               coalesce((select sum(e.cents) from fin.entries e
                                          where e.org_id = firm and e.cancelled_at is null and e.kind = 'client_money'
-                                           and e.occurred_on <= prev_same), 0))
+                                           and e.occurred_on <= prev_same), 0) end)
       from fin.accounts a where a.org_id = firm),
     'accounts_ever', exists (select 1 from fin.accounts a where a.org_id = firm),
     'accounts', coalesce((

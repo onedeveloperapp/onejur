@@ -153,3 +153,4 @@ Cada linha é escrita pelo alocador (`npm run db:new`) e vai no commit da sua mi
 | 0147 | onejur-simuladores | contrato_de_honorarios | 2026-12-17 |
 | 0149 | onejur-f12 | o_radar_geral | 2026-12-17 |
 | 0150 | onejur-f12 | a_indicacao_pelo_nome | 2026-12-17 |
+| 0148 | onejur | resposta-do-onejur-aprovada | 2026-12-17 |

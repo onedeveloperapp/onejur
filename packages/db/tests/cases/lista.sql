@@ -1,9 +1,10 @@
 -- The list of cases, its numbers and the timeline (parity CA-026, CA-081, CA-082, CA-083), with two firms: every view's
 -- count opens a list of that size; the cases in court; the month's new, filed and ended ones against the same days of
--- the month before, never counting what an import brought; the search by the lawsuit's number; the kind of case as a
--- filter and its list; the lawsuits on the case's top; the timeline, the newest first, a page at a time; nothing across
--- firms.
-select plan(23);
+-- the month before, never counting what an import brought; the search by the lawsuit's number, and in the default view
+-- over the ended cases too, a name found word by word; a page past the last one reads the last one; the kind of case as
+-- a filter and its list; the lawsuits on the case's top; the timeline, the newest first, a page at a time; nothing
+-- across firms.
+select plan(27);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, law_area, name, source)
@@ -75,6 +76,14 @@ select is((select count(*)::int from api.cases_list('abertos', null, null, '0010
   'a few digits are never a lawsuit''s number');
 select is((select count(*)::int from api.cases_list('abertos', null, null, '0010001-50', 1, 100)), 1,
   'its sequence and check digits are');
+select results_eq($$ select number from api.cases_list('abertos', null, null, 'pedro', 1, 100) $$, $$ values (2) $$,
+  'a search in the default view finds an ended case too');
+select is((select count(*)::int from api.cases_list('cliente', null, null, 'pedro', 1, 100)), 0,
+  'while a view chosen keeps to its own cases');
+select results_eq($$ select number from api.cases_list('abertos', null, null, 'TESTE antiga', 1, 100) $$, $$ values (4) $$,
+  'a name is found word by word, in any order, case ignored');
+select results_eq($$ select count(*)::int, min(total)::int from api.cases_list('abertos', null, null, null, 99, 3) $$,
+  $$ values (1, 4) $$, 'a page past the last one reads the last one');
 select results_eq($$ select case_type, cases from api.case_types(null) $$,
   $$ values ('Ação Trabalhista', 1::bigint), ('Divórcio Litigioso', 1) $$, 'the kinds of case the firm has');
 select results_eq($$ select number from api.cases_list('encerrados', null, 'Divórcio Litigioso', null, 1, 100) $$,

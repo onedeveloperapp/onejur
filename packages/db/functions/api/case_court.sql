@@ -1,6 +1,9 @@
 -- What a case has of the court (parity TB-032, TB-046, TB-049, TB-057): its publications, newest first; its deadlines,
 -- its hearings (with who of the team or of the firm's list may go) and its sessions of judgment; open deadlines by
 -- their day, with the lawsuits in court a deadline may be written for and the acts it may be of. Null for a case the reader cannot see.
+-- Since the review of 2026-12-17: the newest filing of each package with the batch it went in, so the card says whose
+-- turn it is and asks the court's code or the first filing's confirmation in place (caso-7); and why a notice of a
+-- hearing owed to the client cannot reach them (caso-15).
 create or replace function api.case_court(p_case uuid) returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -97,7 +100,20 @@ begin
                            from lawsuits.facts f where f.lawsuit_id = l.id), '[]'::jsonb),
         'receipt', (select jsonb_build_object('number', r.number, 'filed_on', r.filed_on, 'file_id', r.file_id,
                                               'before', r.before_platform)
-                    from filing.receipts r where r.lawsuit_id = l.id))
+                    from filing.receipts r where r.lawsuit_id = l.id),
+        'sending', (select jsonb_build_object('id', s.id, 'state', s.state, 'channel', s.channel, 'at', s.updated_at,
+                                              'held', s.held_at is not null and s.confirmed_at is null,
+                                              'summary_file', s.summary_file_id,
+                                              'batch', b.id, 'batch_status', b.status, 'turn', b.turn,
+                                              'waiting_for', b.waiting_for, 'code_kind', b.code_kind,
+                                              'stopped_reason', b.stopped_reason,
+                                              'lawyer', (select p.display_name from core.profiles p where p.id = b.user_id),
+                                              'mine', coalesce(b.user_id, s.created_by) = auth.uid())
+                    from filing.packages k
+                    join filing.submissions s on s.package_id = k.id
+                    left join filing.batches b on b.id = s.batch_id
+                    where k.lawsuit_id = l.id and k.status <> 'cancelled'
+                    order by s.created_at desc limit 1))
         order by l.created_at)
       from lawsuits.lawsuits l where l.org_id = firm and l.case_id = p_case), '[]'::jsonb),
     'publications', coalesce((select jsonb_agg(private.publication_row(p) order by p.available_on desc, p.captured_at desc)
@@ -118,6 +134,13 @@ begin
         'attendee_user', h.attendee_user, 'attendee_contact', h.attendee_contact,
         'result', h.result, 'result_note', h.result_note, 'settlement_cents', h.settlement_cents,
         'settlement_due_on', h.settlement_due_on, 'cancel_reason', h.cancel_reason,
+        -- Why a notice of it owed to the client now cannot reach them (no_phone, stopped, no_number,
+        -- template_missing, risk_not_accepted), or null.
+        'unnotified', (select private.notice_blocker(firm, x.wa_id) from private.notice_candidates(p_case) x
+                       where x.kind in ('notice.hearing', 'notice.hearing_soon') and x.due_at <= now()
+                         and split_part(x.occurrence, ':', 1) = h.id::text
+                         and private.notice_blocker(firm, x.wa_id) is not null
+                       limit 1),
         -- The guide OneJur wrote for who goes (TB-051), for this day and hour.
         'brief', (select jsonb_build_object('state', b.state, 'output', b.output, 'written_at', b.written_at)
                   from lawsuits.hearing_briefs b where b.hearing_id = h.id and b.for_starts_at = h.starts_at))

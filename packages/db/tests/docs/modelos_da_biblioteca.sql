@@ -4,7 +4,7 @@
 -- a module the firm has; a name once; one default per use, the old one on the record; at most library_max_models; the
 -- library reads the firm's and the platform's general ones, a module's only when chosen and the firm has it; the text
 -- on its own read; removal; nothing crosses firms.
-select plan(25);
+select plan(28);
 
 select tests.two_firms();
 select tests.keep('person_c', tests.person('pessoa.c'));
@@ -72,9 +72,11 @@ select is(jsonb_array_length(api.library_models('passageiro') -> 'platform'), 3,
   'a module''s only when the firm has it');
 select ok(api.library_model((select id from ref.models where module_key = 'passageiro' limit 1)) is null,
   'nor its text');
+select is(api.library_models() -> 'modules', '[]'::jsonb, 'a firm with no module is offered none to filter by');
 select tests.sign_out();
 insert into core.firm_modules (org_id, module_key) values (tests.id('firm_a'), 'passageiro');
 select tests.sign_in(tests.id('person_a'));
+select is(api.library_models() -> 'modules' -> 0 ->> 'key', 'passageiro', 'a firm that has a module is offered it');
 select is(jsonb_array_length(api.library_models('passageiro') -> 'platform'), 15, 'and the person chose it');
 select is(api.library_model(tests.id('m1')) ->> 'body', '[[JUIZO]] [[PARTES]] contra [[RE]], [COMPLETAR: os fatos].',
   'a model''s text is read on its own');
@@ -84,4 +86,5 @@ select tests.sign_out();
 
 select tests.sign_in(tests.id('person_b'));
 select is(jsonb_array_length(api.library_models() -> 'firm'), 0, 'another firm reads none of its models');
+select is(api.library_models() -> 'modules', '[]'::jsonb, 'nor the modules of another firm');
 select tests.sign_out();

@@ -1,8 +1,8 @@
 -- The fold (docs/PLANO.md 4.2): for each dirty firm, in one transaction, it forgets that the firm is dirty, takes the
--- firm's log rows out and adds them into the counters, and tells the firm's private Realtime channel which topics
--- moved, with ids and counters only. A writer arriving meanwhile marks the firm dirty again and notifies again, and its
--- rows wait for the next fold. Called by the worker on "marcas" (after a short wait to gather) and by every tick.
--- Returns how many firms it folded.
+-- firm's log rows out and adds them into the counters, tells the firm's private Realtime channel which topics moved,
+-- with ids and counters only, and asks the state of each case whose facts moved. A writer arriving meanwhile marks the
+-- firm dirty again and notifies again, and its rows wait for the next fold. Called by the worker on "marcas" (after a
+-- short wait to gather) and by every tick. Returns how many firms it folded.
 create or replace function worker.fold_marks(p_limit int default 200) returns int
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -44,6 +44,11 @@ begin
         select case_id, jsonb_object_agg(topic, rev) as topics from up_case group by case_id
       ) t)
     into v_firm, v_cases;
+    -- A case whose facts moved (any topic but its own top, which only its state writes) has its state computed again
+    -- at once, so its top never says it is updating for longer than the worker takes (caso-10 of the review).
+    perform private.enqueue('cases.state', e.key, firm)
+    from jsonb_each(coalesce(v_cases, '{}'::jsonb)) e
+    where exists (select 1 from jsonb_object_keys(e.value) t (topic) where t.topic <> 'topo');
     if v_firm is not null or v_cases is not null then
       perform realtime.send(
         jsonb_build_object('firm', coalesce(v_firm, '{}'::jsonb), 'cases', coalesce(v_cases, '{}'::jsonb)),

@@ -1,7 +1,10 @@
 -- The firm's board (parity TR-027, TR-029): its columns, the people of the firm, and the open tasks of the view the address
 -- names (all, mine, late: past their day; week: from today to six days ahead; one: OneJur's own work), of one person
 -- or of nobody, at most a thousand in the board's order; with the count of each view and of the done ones, so the screen's
--- numbers match its lists. Everybody of the firm reads it; a support visit only reads. Null for anybody else.
+-- numbers match its lists. The tasks done in the last days (seven unless the knob says otherwise) stay in their done
+-- column, of the same person or nobody, in the views that are not of a day (all, mine, one), the latest first: a done
+-- column always empty said nothing of the work just done. Everybody of the firm reads it; a support visit only reads.
+-- Null for anybody else.
 create or replace function api.task_board(p_view text, p_person text) returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -12,6 +15,7 @@ declare
   v_person uuid := case when p_person ~ '^[0-9a-f-]{36}$' then p_person::uuid end;
   v_nobody boolean := coalesce(p_person = 'ninguem', false);
   v_most int := coalesce(((select private.knobs()) -> 'tasks' ->> 'board_most')::int, 1000);
+  v_done_days int := coalesce(((select private.knobs()) -> 'tasks' ->> 'board_done_days')::int, 7);
 begin
   if firm is null then
     return null;
@@ -40,18 +44,32 @@ begin
       from work.tasks t where t.org_id = firm and t.done_at is null),
     'done', (select count(*) from work.tasks t where t.org_id = firm and t.done_at is not null),
     'shown_most', v_most,
-    'cards', coalesce((select jsonb_agg(private.task_card(x) order by x.position, x.id) from (
-        select t.* from work.tasks t
-        where t.org_id = firm and t.done_at is null
-          and case v_view
-                when 'mine' then t.owner_id = auth.uid()
-                when 'late' then not t.by_one and t.due_on < today
-                when 'week' then not t.by_one and t.due_on between today and today + 6
-                when 'one' then t.by_one
-                else true end
-          and (v_person is null or t.owner_id = v_person)
-          and (not v_nobody or (t.owner_id is null and not t.by_one))
-        order by t.position, t.id
-        limit v_most) x), '[]'::jsonb));
+    'done_days', v_done_days,
+    'cards', coalesce((select jsonb_agg(private.task_card(x)
+                                        order by x.done_at is not null, x.done_at desc, x.position, x.id) from (
+        (select t.* from work.tasks t
+         where t.org_id = firm and t.done_at is null
+           and case v_view
+                 when 'mine' then t.owner_id = auth.uid()
+                 when 'late' then not t.by_one and t.due_on < today
+                 when 'week' then not t.by_one and t.due_on between today and today + 6
+                 when 'one' then t.by_one
+                 else true end
+           and (v_person is null or t.owner_id = v_person)
+           and (not v_nobody or (t.owner_id is null and not t.by_one))
+         order by t.position, t.id
+         limit v_most)
+        union all
+        (select t.* from work.tasks t
+         where t.org_id = firm and t.done_at >= now() - make_interval(days => v_done_days)
+           and v_view in ('all', 'mine', 'one')
+           and case v_view
+                 when 'mine' then t.owner_id = auth.uid()
+                 when 'one' then t.by_one
+                 else true end
+           and (v_person is null or t.owner_id = v_person)
+           and (not v_nobody or (t.owner_id is null and not t.by_one))
+         order by t.done_at desc, t.id
+         limit v_most)) x), '[]'::jsonb));
 end
 $$;

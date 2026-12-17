@@ -1,10 +1,12 @@
 -- One bill with what its panels need (FI-026 to FI-028, FI-036), to who reads the books: its fields, whether it may
 -- still be edited (open with nothing paid), each payment (what it paid of the bill, what came above it and how that was
--- split, the discount, by whom, undone or not, the account), the late terms of its case's fee contract, and of a bill
+-- split, the discount, by whom, undone or not, the account, the statement's line it was read from), the late terms of its case's fee contract, and of a bill
 -- to receive its reminders: whether the firm's are on and it said how its client pays it, whom it reminds (the person
 -- chosen, else its case's client), OneJur's proposal when it has nobody (the only person of the firm with the bill's
--- name, for a person to confirm), the people of its case, and the steps kept. Null for a bill of another firm or below
--- the level that reads the books.
+-- name, for a person to confirm), the people of its case, and the steps kept; and the client's receipt of its latest
+-- payment (its paper, where it stands, whether "Emitir" was asked, and the code that shows it once issued), so the
+-- bill issues and shows it (the review of 2026-12-17, financeiro-17). Null for a bill of another firm or below the
+-- level that reads the books.
 create or replace function api.fin_bill(p_id uuid) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -26,10 +28,18 @@ as $$
                'id', p.id, 'paid_on', p.paid_on, 'base_cents', p.base_cents, 'extra_cents', p.extra_cents,
                'discount_cents', p.discount_cents, 'fine_cents', p.fine_cents, 'interest_cents', p.interest_cents,
                'split_by', p.split_by, 'by_one', p.by_one, 'undone', p.undone_at is not null,
+               'line', (select e.statement_line_id from fin.entries e where e.id = p.entry_id),
                'account', (select a.name from fin.entries e join fin.accounts a on a.id = e.account_id
                            where e.id = p.entry_id))
              order by p.paid_on, p.created_at)
       from fin.bill_payments p where p.bill_id = b.id), '[]'::jsonb),
+    'receipt', (select jsonb_build_object('id', cp.id, 'status', cp.status, 'requested', cp.requested_at is not null,
+                                          'code', d.code)
+                from fin.client_papers cp
+                join fin.bill_payments bp on bp.id = cp.payment_id
+                left join docs.issued_documents d on d.id = cp.issued_document_id
+                where bp.bill_id = b.id and cp.kind = 'recibo'
+                order by cp.created_at desc limit 1),
     'terms', (select jsonb_build_object('fine_percent', f.late_fine_percent, 'interest_percent', f.late_interest_percent)
               from fin.case_finance f where f.case_id = b.case_id and b.source in ('fees', 'act')),
     'reminder', case when b.direction = 'receive' then jsonb_build_object(

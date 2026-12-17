@@ -1,8 +1,12 @@
--- A conversation and its messages, the last fifty (parity AT-020), for a person of the firm at aal2: who it is, who
--- holds it, whether the window to write freely is open and until when, whether the person said SAIR, and each message
--- with who wrote it (the client, a person of the firm, OneJur or the firm's phone) and where it stands. Null for a
+-- A conversation and its latest messages (parity AT-020), fifty unless more are asked (up to five hundred), and whether
+-- older ones exist, for a person of the firm at aal2: who it is, who holds it, what of it waits for the reader and why
+-- (private.team_owes_why, the rule the list's rows read), whether the window to write freely is open and until when,
+-- whether the person said SAIR, and each message with who wrote it (the client, a person of the firm, OneJur, OneJur's
+-- answer a person approved, or the firm's phone), where it stands, the file a media was kept in (or that it is being
+-- fetched, could not be fetched, or was refused) with an audio's transcript, and the step of a retomada. Null for a
 -- conversation not of the reader's firm.
-create or replace function api.conversation_thread(p_conversation uuid) returns jsonb
+drop function if exists api.conversation_thread(uuid);
+create or replace function api.conversation_thread(p_conversation uuid, p_messages int default 50) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
   select jsonb_build_object(
@@ -11,6 +15,7 @@ as $$
     'held_by', (select h.display_name from core.profiles h where h.id = c.held_by),
     'held_by_me', c.held_by = auth.uid(),
     'unread', c.unread,
+    'owes', private.team_owes_why(c.id),
     'window_until', case when c.last_inbound_at > now() - interval '24 hours' then c.last_inbound_at + interval '24 hours' end,
     'stopped', exists (select 1 from msg.stops s where s.org_id = c.org_id and s.wa_id = c.wa_id),
     'number_active', (select n.state = 'active' from msg.numbers n where n.id = c.number_id),
@@ -18,11 +23,14 @@ as $$
                    from msg.conversation_flow w where w.conversation_id = c.id and w.waits_team_since is not null),
     'draft', (select jsonb_build_object('text', w.draft, 'at', w.draft_at, 'why', w.draft_why)
               from msg.conversation_flow w where w.conversation_id = c.id and w.draft is not null),
-    -- The meeting with a lawyer that waits or comes next (AT-032).
-    'meeting', (select private.meeting_json(m.id) from work.client_meetings m
+    -- The meeting with a lawyer that waits or comes next (AT-032), whether it began, and whether the reader says how the
+    -- case goes on after it (a sócio, an advogado, or who manages the firm).
+    'meeting', (select private.meeting_json(m.id) || jsonb_build_object('held', m.starts_at <= now())
+                from work.client_meetings m
                 where m.conversation_id = c.id
                   and (m.status in ('offered', 'to_person') or (m.status = 'scheduled' and m.ends_at > now() - interval '2 days'))
                 order by m.status = 'scheduled', m.starts_at nulls first limit 1),
+    'decides', private.firm_function() in ('socio', 'advogado') or private.firm_role() in ('owner', 'admin'),
     'cases', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'number', k.number) order by k.number)
                        from cases.parties x join cases.cases k on k.id = x.case_id
                        where x.person_id = c.person_id), '[]'::jsonb),
@@ -69,6 +77,10 @@ as $$
                          'id', n.id, 'body', n.body, 'at', n.created_at,
                          'by', (select b.display_name from core.profiles b where b.id = n.author)) order by n.created_at)
                        from msg.notes n where n.conversation_id = c.id), '[]'::jsonb),
+    -- Whether messages older than the ones read exist, for "Ver mensagens anteriores".
+    'older', (select count(*) > least(greatest(coalesce(p_messages, 50), 50), 500)
+              from (select 1 from msg.messages m where m.conversation_id = c.id
+                    limit least(greatest(coalesce(p_messages, 50), 50), 500) + 1) o),
     'messages', coalesce((select jsonb_agg(x.m order by x.at, x.id) from (
         -- In the order OneJur received or wrote them: the vendor's time comes in whole seconds, and an answer would show
         -- above the message it answers, written in the same second.
@@ -81,9 +93,27 @@ as $$
                                   'reminder', r.id is not null,
                                   'state', m.state, 'error_code', m.error_code,
                                   'by', (select b.display_name from core.profiles b where b.id = m.sent_by),
+                                  -- OneJur's answer a person sent as it was written: who approved it.
+                                  'approved_by', (select b.display_name from core.profiles b where b.id = m.approved_by),
                                   'at', coalesce(m.wa_at, m.created_at),
                                   -- When OneJur received or wrote it, the order of the thread (AT-049).
                                   'received_at', m.created_at,
+                                  -- A media the client sent (AT-012): the firm's file it was kept in, or where its
+                                  -- fetching stands; an audio's transcript once heard.
+                                  'media', case when m.kind in ('image', 'document', 'audio', 'video', 'sticker') then
+                                             jsonb_build_object(
+                                               'state', m.media_state,
+                                               'file_id', (select f.id from docs.files f where f.id = m.media_file_id
+                                                           and f.deleted_at is null),
+                                               'name', (select f.name from docs.files f where f.id = m.media_file_id),
+                                               'mime', (select f.mime from docs.files f where f.id = m.media_file_id),
+                                               'bytes', (select f.bytes from docs.files f where f.id = m.media_file_id),
+                                               'transcript', case when m.transcript_state = 'ready' then m.transcript end,
+                                               'hearing', m.transcript_state = 'waiting') end,
+                                  -- A retomada of the Funil (MK-019): its step and how many the rule has.
+                                  'followup', case when f2.id is not null then jsonb_build_object(
+                                                'step', (f2.params ->> 'step')::int,
+                                                'total', (f2.params ->> 'total')::int) end,
                                   -- The answer that ended a client's wait says in how long, and whose (AT-049, AT-052).
                                   'answered', (select jsonb_build_object(
                                                  'seconds', greatest(0, floor(extract(epoch from w.ended_at - w.started_at)))::int,
@@ -91,8 +121,9 @@ as $$
                                                from msg.waits w where w.end_message_id = m.id)) as m
         from msg.messages m
         left join ops.outbound_notices r on r.id = m.notice_id and r.kind = 'fin.bill_reminder'
+        left join ops.outbound_notices f2 on f2.id = m.notice_id and f2.kind = 'mkt.remarketing'
         where m.conversation_id = c.id
-        order by m.created_at desc, m.id desc limit 50) x), '[]'::jsonb))
+        order by m.created_at desc, m.id desc limit least(greatest(coalesce(p_messages, 50), 50), 500)) x), '[]'::jsonb))
   from core.memberships me
   join msg.conversations c on c.org_id = me.org_id and c.id = p_conversation
   left join core.people p on p.id = c.person_id

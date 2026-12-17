@@ -1,10 +1,11 @@
 -- The firm's people (docs/PLANO.md F3; parity CA-092, CA-096, CA-097), with two firms: who a case is opened for becomes
--- the firm's client, a person only registered stays a contact; the list by stage of the funnel, searched by name, CPF
--- or phone, with its counts matching it; a case opened from a person's page is that person's, with nothing typed
+-- the firm's client, a person only registered stays a contact; the list by stage of the funnel, searched by name (word
+-- by word, in any order), CPF or phone, with its counts matching it, a page past the last one reading the last; a case
+-- opened from a person's page is that person's, with nothing typed
 -- again; the person's page in one read, with their cases, documents and papers; the search at the top, people first,
 -- then cases; a person registered with no case, a CPF the firm has answering as that person; the word about marketing,
 -- with how it was given; and nothing across firms.
-select plan(37);
+select plan(39);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, law_area, name, source)
@@ -49,6 +50,10 @@ select results_eq($$ select full_name from api.people_list(null, 'joana', 1, 25)
 select is((select count(*)::int from api.people_list(null, 'Maria Outra', 1, 25)), 0,
   'another firm''s person is never found');
 select is((select count(*)::int from api.people_list(null, null, 2, 1)), 1, 'a page at a time');
+select results_eq($$ select full_name from api.people_list(null, 'TESTE contato', 1, 25) $$,
+  $$ values ('Carlos Contato Teste') $$, 'a name is found word by word, in any order');
+select results_eq($$ select full_name from api.people_list(null, null, 9, 1) $$,
+  $$ values ('Joana Cliente Teste') $$, 'a page past the last one reads the last one');
 
 -- ---------- A case opened from the person's page ----------
 

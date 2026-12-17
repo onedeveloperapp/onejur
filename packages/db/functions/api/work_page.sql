@@ -2,7 +2,8 @@
 -- with its family and the decision it follows, what OneJur did alone and stayed, what a person approved and the test
 -- firm's acts, each month apart; the minutes each act would take a person (the firm's estimate, else OneJur's); and, to
 -- who decides for the firm alone, the average cost of an hour. Never a person's measure. The books' family only to who
--- reads the books (FI-080). Null outside a firm.
+-- reads the books (FI-080). `since` is the month of Brasília the firm came in, before which nothing is counted, so the
+-- page draws no month it could not have. Null outside a firm.
 create or replace function api.work_page() returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -13,6 +14,8 @@ as $$
   )
   select case when (select id from firm) is null then null else jsonb_build_object(
     'months', (select jsonb_agg(m.month order by m.month) from months m),
+    'since', (select date_trunc('month', (f.created_at at time zone 'America/Sao_Paulo'))::date
+              from core.firms f where f.id = (select id from firm)),
     'decides', private.decides(),
     'cost_cents', case when private.decides() then (select c.hour_cents from core.firm_work_cost c
                                                     where c.org_id = (select id from firm)) end,

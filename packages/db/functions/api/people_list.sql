@@ -2,8 +2,9 @@
 -- kept on each person (every one, clients, leads, not qualified, contacts) and by a search over the name, the CPF and
 -- the phone; by name. Each row with how many of their cases are open and closed, so the list says whether a client is
 -- active or a former one, and whether the books say they owe a bill past its day ("Inadimplente", FI-082: written by
--- the books on core.people, never the value, and said only once the firm opened its books). `total` counts every row of
--- the filter.
+-- the books on core.people, never the value, and said only once the firm opened its books). A name matches word by
+-- word, in any order, accents and case aside, as the case list's search. `total` counts every row of the filter; a page
+-- past the last one gives the last one.
 drop function if exists api.people_list(text, text, int, int);
 create or replace function api.people_list(p_view text, p_query text, p_page int, p_size int)
 returns table (
@@ -25,7 +26,8 @@ as $$
   ),
   q as (
     select nullif(btrim(coalesce(p_query, '')), '') as text,
-           nullif(regexp_replace(coalesce(p_query, ''), '[^0-9]', '', 'g'), '') as digits
+           nullif(regexp_replace(coalesce(p_query, ''), '[^0-9]', '', 'g'), '') as digits,
+           string_to_array(nullif(private.plain_words(p_query), ''), ' ') as words
   ),
   rows as (
     select p.id, p.full_name, p.cpf, p.phone, p.funnel_stage,
@@ -39,12 +41,18 @@ as $$
     cross join q
     where (coalesce(p_view, 'todos') = 'todos' or p.funnel_stage = p_view)
       and (q.text is null
-           or p.full_name ilike '%' || q.text || '%'
+           or (q.words is not null
+               and not exists (select 1 from unnest(q.words) w where strpos(private.plain_words(p.full_name), w) = 0))
            or (q.digits is not null and char_length(q.digits) >= 3
                and (p.cpf like '%' || q.digits || '%' or p.phone like '%' || q.digits || '%')))
+  ),
+  n as (select count(*) as total from rows),
+  page as (
+    select greatest(1, least(coalesce(p_size, 25), 100)) as size,
+           greatest(coalesce(p_page, 1), 1) - 1 as asked
   )
-  select r.*, count(*) over () from rows r
+  select r.*, n.total from rows r cross join n
   order by r.full_name, r.id
-  limit greatest(1, least(coalesce(p_size, 25), 100))
-  offset (greatest(coalesce(p_page, 1), 1) - 1) * greatest(1, least(coalesce(p_size, 25), 100))
+  limit (select size from page)
+  offset (select least(p.asked, greatest(((select total from n) - 1) / p.size, 0)) * p.size from page p)
 $$;

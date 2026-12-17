@@ -4,7 +4,7 @@
 -- deadline the rule accepted; the deadline is counted and confirmed as the firm lets; a count that moves under a
 -- confirmed day sends it to be seen again; a cancelled publication sends its deadline to be seen again; nothing
 -- crosses firms.
-select plan(27);
+select plan(29);
 
 select tests.two_firms();
 insert into core.bar_registrations (user_id, uf, number) values (tests.id('person_a'), 'GO', '12345')
@@ -48,6 +48,15 @@ select is((select count(*)::int from ops.jobs where kind = 'lawsuits.publication
   1, 'its reading is asked');
 select is(worker.djen_capture_end(tests.id('oab_a'), tests.id('firm_a'), 'done'), 'done', 'the reading ends');
 
+select results_eq($$ select r ->> 'head' = p.body, r -> 'tail' = 'null'::jsonb
+                     from lawsuits.publications p, private.publication_row(p) r where p.id = tests.id('pub') $$,
+  $$ values (true, true) $$, 'a short text reaches the screen whole, for the server to read it as words');
+select results_eq($$ select char_length(r ->> 'head'), r ->> 'head' = left(b, 20000), r ->> 'tail' = right(b, 4000)
+                     from lawsuits.publications p,
+                          lateral (select '<p>' || repeat('palavra ', 4000) || '</p>' as b) long,
+                          private.publication_row(jsonb_populate_record(p, jsonb_build_object('body', long.b))) r
+                     where p.id = tests.id('pub') $$,
+  $$ values (20000, true, true) $$, 'a long one by a long start and end, never the marks of its first 600 characters alone');
 select is(worker.publication_read_target(tests.id('pub')) ->> 'has_lawsuit', 'true', 'the reading reads it');
 select is(worker.publication_read_save(tests.id('pub'), jsonb_build_object(
   'triage', jsonb_build_object('categoria', 'prazo', 'certeza', 'alta', 'resumo', 'Manifestação', 'urgente', false),

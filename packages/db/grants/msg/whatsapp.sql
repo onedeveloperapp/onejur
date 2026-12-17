@@ -7,8 +7,8 @@ grant execute on function api.whatsapp_connect(uuid, text, text, text, text, tex
 grant execute on function api.whatsapp_disconnect(uuid) to authenticated;
 grant execute on function api.whatsapp_view() to authenticated;
 grant execute on function api.conversations_list(text, int, text, text, text, uuid, text) to authenticated;
-grant execute on function api.conversations_counts() to authenticated;
-grant execute on function api.conversation_thread(uuid) to authenticated;
+grant execute on function api.conversations_counts(text, text, uuid, text) to authenticated;
+grant execute on function api.conversation_thread(uuid, int) to authenticated;
 grant execute on function api.message_send(uuid, text) to authenticated;
 grant execute on function api.conversation_hold(uuid, text) to authenticated;
 grant execute on function api.conversation_pass(uuid, uuid, text) to authenticated;

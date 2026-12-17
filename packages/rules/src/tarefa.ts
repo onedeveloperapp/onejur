@@ -64,6 +64,14 @@ export type TaskOrigin = (typeof TASK_ORIGINS)[number];
 export const POP_TRIGGERS = ["deadline", "case_opened", "admission", "exit", "manual"] as const;
 export type PopTrigger = (typeof POP_TRIGGERS)[number];
 
+/**
+ * Whether a POP of this event may count a step's days back from an end: a deadline's end, the day of an admission or of
+ * an exit, all ahead of the event. A case opened and a POP applied by hand have nothing ahead, so each step falls after.
+ */
+export function popCountsBefore(trigger: PopTrigger): boolean {
+  return trigger === "deadline" || trigger === "admission" || trigger === "exit";
+}
+
 /** Who a step is of: who cares for the case, the lawsuit's lawyer, a function, a person, who applies it, or OneJur. */
 export const POP_WHO = ["responsible", "case_lawyer", "function", "person", "applier", "one"] as const;
 export type PopWho = (typeof POP_WHO)[number];
@@ -233,7 +241,17 @@ export interface PopStep {
 }
 
 export type PopStepProblem =
-  "steps_count" | "title" | "offset" | "who" | "function" | "person" | "one_work" | "message" | "checklist" | "after";
+  | "steps_count"
+  | "title"
+  | "offset"
+  | "before"
+  | "who"
+  | "function"
+  | "person"
+  | "one_work"
+  | "message"
+  | "checklist"
+  | "after";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 // eslint-disable-next-line no-control-regex -- a title may hold no control character, as the database's check says.
@@ -249,7 +267,7 @@ export function cleanLine(value: unknown, least: number, most: number): string |
 /**
  * What is wrong with a POP's steps, by the first step that has it (1-based; 0 for the list itself), or null when every
  * step is one a POP may hold. A step of OneJur's piece is only for a deadline's POP; telling the client, only where
- * there is a case (a deadline, a case opened, by hand).
+ * there is a case (a deadline, a case opened, by hand); a step counted back from an end, only where the event has one.
  */
 export function popStepsProblem(
   steps: readonly PopStep[],
@@ -261,6 +279,9 @@ export function popStepsProblem(
     if (cleanLine(step.title, TASK_MINIMUMS.title, TASK_LIMITS.title) === null) return { step: at, code: "title" };
     if (readPopOffset(step.offset) === null || popOffsetCode(readPopOffset(step.offset)!) !== step.offset) {
       return { step: at, code: "offset" };
+    }
+    if (readPopOffset(step.offset)!.direction === "before" && !popCountsBefore(trigger)) {
+      return { step: at, code: "before" };
     }
     if (!(POP_WHO as readonly string[]).includes(step.who)) return { step: at, code: "who" };
     if (step.who === "function" && !(FIRM_FUNCTIONS as readonly string[]).includes(step.function ?? "")) {

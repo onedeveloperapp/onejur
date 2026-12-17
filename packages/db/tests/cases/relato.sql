@@ -4,7 +4,7 @@
 -- held for a person is decided on the case (approved, returned with what to change, rejected); the client writes on
 -- the link, sees the order once it is the case's and confirms it or says what is wrong, which writes it again within
 -- the rounds and past them waits for the firm; the case's facts carry it; nothing crosses firms.
-select plan(39);
+select plan(40);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, law_area, name, source)
@@ -122,6 +122,8 @@ select tests.sign_in(tests.id('person_a'));
 select is(api.order_decide(tests.id('case_a'), 'approved', null), 'approved', 'approved');
 select results_eq($$ select state, decided_how from cases.account_order where case_id = tests.id('case_a') $$,
   $$ values ('ready', 'person') $$, 'it is the case''s order, decided by a person');
+select is((api.case_accounts(tests.id('case_a')) ->> 'can_go_on')::boolean, true,
+  'a partner is offered to go on without the answers');
 select tests.sign_out();
 
 -- ---------- Nothing across firms ----------

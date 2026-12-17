@@ -1,7 +1,7 @@
 -- The names of the frame (docs/PLANO.md 4.6), with two firms: each person reads their own firm's name and their own,
 -- never the other firm's; a person whose second factor is due reads no firm, and one with no firm reads only their name.
 -- The plan of the indicator (parity ID-057) is the firm's own, read by name, with where it comes from.
-select plan(11);
+select plan(15);
 
 select tests.two_firms();
 select tests.keep('guarded_a', tests.person('protegida.a', true));
@@ -54,7 +54,25 @@ select is((select firm_name from api.my_frame()), null, 'no firm yet: reads no f
 select is((select person_name from api.my_frame()), 'Sem Escritorio', 'no firm yet: reads their own name');
 select is((select plan_name from api.my_frame()), null, 'no firm yet: reads no plan');
 
+select is((select plans_on_sale from api.my_frame()), null, 'no firm yet: reads nothing of the plans on sale');
+
+-- "Ver os planos" shows only while OneJur sells a plan: none on sale, then one.
 select tests.sign_out();
+update billing.plans set on_sale = false;
+select tests.sign_in(tests.id('person_a'));
+select is((select plans_on_sale from api.my_frame()), false, 'no plan on sale: the frame says so');
+select tests.sign_out();
+update billing.plans set on_sale = true where key = 'moldura_b';
+select tests.sign_in(tests.id('person_b'));
+select is((select plans_on_sale from api.my_frame()), true, 'a plan on sale: the frame says so');
+
+select tests.sign_out();
+select is(
+  (select count(*)::int from information_schema.role_routine_grants
+    where routine_schema = 'private' and routine_name = 'plans_on_sale' and grantee = 'anon'),
+  0,
+  'whether a plan is on sale is not given to a visitor through the helper'
+);
 select is(
   (select count(*)::int from information_schema.role_routine_grants
     where routine_schema = 'private' and routine_name = 'plan_name' and grantee = 'anon'),

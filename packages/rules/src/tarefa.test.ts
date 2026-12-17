@@ -7,6 +7,7 @@ import {
   popDays,
   popOffsetCode,
   popReadingOf,
+  popCountsBefore,
   popStepsProblem,
   popTaskDay,
   readPopOffset,
@@ -270,6 +271,19 @@ describe("the steps a POP may hold", () => {
     });
     assert.equal(popStepsProblem([step(), step({ after: 1 })], "manual"), null);
     assert.deepEqual(popStepsProblem([step(), step({ after: 2 })], "manual"), { step: 2, code: "after" });
+  });
+
+  it("counts a step back from an end only where the event has one ahead", () => {
+    assert.deepEqual(
+      ["deadline", "case_opened", "admission", "exit", "manual"].map((trigger) =>
+        popCountsBefore(trigger as Parameters<typeof popCountsBefore>[0]),
+      ),
+      [true, false, true, true, false],
+    );
+    assert.equal(popStepsProblem([step({ offset: "D-2u" })], "deadline"), null);
+    assert.equal(popStepsProblem([step({ offset: "D-10" })], "admission"), null);
+    assert.deepEqual(popStepsProblem([step(), step({ offset: "D-1" })], "case_opened"), { step: 2, code: "before" });
+    assert.deepEqual(popStepsProblem([step({ offset: "D-0" })], "manual"), { step: 1, code: "before" });
   });
 
   it("counts every step's day for one event", () => {

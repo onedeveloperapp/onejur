@@ -1,7 +1,9 @@
 -- The firm's entries, a page at a time (FI-008), to who reads the books: by view (todos, receitas, despesas, cliente:
 -- a client's money, separar: a client's money to set apart, socios, transferencias, automaticos: what OneJur wrote,
 -- cancelados) and a search over who, what and the case's number; the newest day first. Every view but cancelados
--- leaves the cancelled out. Each row says who wrote it, a person or OneJur, and `total` counts the filter's rows.
+-- leaves the cancelled out. Each row says who wrote it, a person or OneJur, the line of the statement it came from
+-- (so what OneJur wrote is undone from the entry itself, the review of 2026-12-17, financeiro-11), and `total` counts
+-- the filter's rows.
 drop function if exists api.fin_entries(text, text, int, int);
 create or replace function api.fin_entries(p_view text, p_query text, p_page int, p_size int)
 returns table (
@@ -26,6 +28,7 @@ returns table (
   in_custody boolean,
   cancelled_reason text,
   created_by_name text,
+  line_id uuid,
   total bigint
 )
 language sql stable security definer set search_path = ''
@@ -39,7 +42,7 @@ as $$
            a.kind as account_kind, c.name as category_name, x.name as center_name, e.counterparty, e.description,
            e.case_id, k.number as case_number, e.transfer_id, e.by_one, e.file_id is not null as has_file,
            e.apart_at is not null as apart, a.kind = 'custody' as in_custody, e.cancelled_reason,
-           p.display_name as created_by_name, e.created_at
+           p.display_name as created_by_name, e.statement_line_id as line_id, e.created_at
     from fin.entries e
     join fin.accounts a on a.id = e.account_id
     left join fin.categories c on c.id = e.category_id
@@ -68,7 +71,7 @@ as $$
   )
   select r.id, r.kind, r.cents, r.occurred_on::text, r.competence_on::text, r.account_id, r.account_name, r.account_kind,
          r.category_name, r.center_name, r.counterparty, r.description, r.case_id, r.case_number, r.transfer_id,
-         r.by_one, r.has_file, r.apart, r.in_custody, r.cancelled_reason, r.created_by_name,
+         r.by_one, r.has_file, r.apart, r.in_custody, r.cancelled_reason, r.created_by_name, r.line_id,
          count(*) over ()
   from rows r
   order by r.occurred_on desc, r.created_at desc, r.id

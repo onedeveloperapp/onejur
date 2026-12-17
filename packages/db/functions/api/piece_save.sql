@@ -1,7 +1,11 @@
 -- A lawyer writes a version of a piece by hand (parity IA-034): its text, read by the rule @onejur/rules/peca in the
 -- command (the sources against the library, what is left to complete, the marks), with its hash. Only a piece waiting
--- for a lawyer. Returns the version.
-create or replace function api.piece_save(p_piece uuid, p_body text, p_reading jsonb, p_hash text) returns int
+-- for a lawyer. Given the version the lawyer began from, a newer one written meanwhile (by OneJur or a colleague) is
+-- never written over: the save is refused with piece_version_changed (the review of 2026-12-17, biblioteca-20).
+-- Returns the version.
+drop function if exists api.piece_save(uuid, text, jsonb, text);
+create or replace function api.piece_save(p_piece uuid, p_body text, p_reading jsonb, p_hash text,
+                                          p_base int default null) returns int
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare
@@ -15,6 +19,9 @@ begin
   end if;
   if p.status <> 'review' then
     raise exception 'piece_not_in_review' using errcode = '22023';
+  end if;
+  if p_base is not null and p.version <> p_base then
+    raise exception 'piece_version_changed' using errcode = '22023';
   end if;
   v_number := p.version + 1;
   insert into lawsuits.piece_versions (piece_id, org_id, number, body, author, reading, hash, created_by)

@@ -1,7 +1,9 @@
 -- The account of a case, as its card reads it (parity CA-030, CA-031, CA-032), for a person of the firm at aal2: each
 -- account with who sent it, its text (written or transcribed) and where it stands; the order of the facts OneJur
 -- wrote, with what is still missing, the questions, the other party and the place, the client's answer and its
--- rounds; and the answers given. Null for a case not of the reader's firm.
+-- rounds; and the answers given; and whether the reader may go on without the answers (a sócio or an advogado, never
+-- in a support visit), so the card offers it only to them (the review of 2026-12-17, caso-19). Null for a case not of
+-- the reader's firm.
 create or replace function api.case_accounts(p_case uuid) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -30,7 +32,9 @@ as $$
                  'id', n.id, 'round', n.round, 'code', n.code, 'question', n.question, 'answer', n.answer,
                  'answered_by', n.answered_by, 'answered_at', n.answered_at, 'channel', n.channel)
                  order by n.round, n.created_at)
-               from cases.answers n where n.case_id = c.id), '[]'::jsonb))
+               from cases.answers n where n.case_id = c.id), '[]'::jsonb),
+    'can_go_on', coalesce(m.firm_function in ('socio', 'advogado'), false)
+                 and current_setting('app.visit', true) is distinct from 'on')
   from core.memberships m
   join cases.cases c on c.org_id = m.org_id and c.id = p_case
   where m.user_id = auth.uid() and m.org_id = private.firm() and private.aal_ok()

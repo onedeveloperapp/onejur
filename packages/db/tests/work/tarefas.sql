@@ -7,7 +7,7 @@
 -- team's POPs put in motion by private.pop_apply_on once per person; the deadline's proposal applied or declined once;
 -- the area's script's firm work on the board; the proposal from a conversation read by who asked; the Agenda's tasks;
 -- a person who leaves leaving their tasks to nobody; and firm B reaching nothing of firm A's.
-select plan(57);
+select plan(60);
 
 select tests.two_firms();
 select tests.keep('person_c', tests.person('pessoa.c'));
@@ -72,6 +72,13 @@ select tests.sign_out();
 select results_eq($$ select done_at is not null, done_by from work.tasks where id = tests.id('task') $$,
   $$ values (true, tests.id('person_a')) $$, 'is done, by who moved it');
 select is((select count(*)::int from ops.attention where subject_id = tests.id('task')::text), 0, 'and asks nobody anything');
+select tests.sign_in(tests.id('person_a'));
+select is((select count(*)::int from jsonb_array_elements(api.task_board('all', null) -> 'cards') x
+           where x ->> 'id' = tests.id('task')::text and x ->> 'column_id' = tests.id('done_column')::text), 1,
+  'a task done this week stays on the board, in its done column');
+select is((select count(*)::int from jsonb_array_elements(api.task_board('late', null) -> 'cards') x
+           where x ->> 'id' = tests.id('task')::text), 0, 'never among the late ones');
+select tests.sign_out();
 select results_eq($$ select user_id, message_key, link from msg.notifications where source_key = 'task_comment:' || tests.id('comment')::text $$,
   $$ values (tests.id('person_c'), 'tarefas.bell.mention', '/tarefas?tarefa=' || tests.id('task')::text) $$,
   'a comment rings the colleague it names, with the task''s address, never a person of another firm');
@@ -235,6 +242,7 @@ select tests.sign_out();
 -- Firm B reaches nothing of firm A's.
 select tests.sign_in(tests.id('person_b'));
 select is((api.task_board('all', null) -> 'counts' ->> 'all')::int, 0, 'firm B''s board has none of firm A''s tasks');
+select is(jsonb_array_length(api.task_board('all', null) -> 'cards'), 0, 'nor draws a done one of them');
 select is(api.task_detail(tests.id('task')), null, 'nor reads one of them');
 select throws_ok(format($$ select api.task_done(%L, true) $$, tests.id('task')), 'P0002', 'task_not_found',
   'nor moves one');

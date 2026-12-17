@@ -4,7 +4,7 @@
 -- once per person and day, skipped with nothing, recorded as skipped past its window, written with a stop link of its
 -- own that stops it in one click; the calendar link kept as its hash, ended by a new one and by leaving the firm; the
 -- list of hearings with the publications that owe one, the hearing saved for one keeping it; the lawsuits searched.
-select plan(34);
+select plan(35);
 
 select tests.two_firms();
 select tests.keep('person_c', tests.person('caio.agenda'));
@@ -157,6 +157,8 @@ select lives_ok($$ select api.hearing_save(tests.id('lawsuit_a'), null, jsonb_bu
 select results_eq($$ select jsonb_array_length(api.agenda_hearings('proximas', 0) -> 'owing'),
                             (api.agenda_hearings('proximas', 0) -> 'counts' ->> 'proximas')::int $$,
   $$ values (0, 1) $$, 'which then owes nothing, and the hearing is listed among the next');
+select ok(api.agenda_hearings('proximas', 0) -> 'rows' -> 0 ? 'unnotified',
+  'each hearing ahead says whether its notice cannot reach the client');
 select is(jsonb_array_length(api.agenda_lawsuits(current_setting('test.case_number'))), 1,
   'the lawsuits are searched by the case''s number');
 select tests.sign_out();

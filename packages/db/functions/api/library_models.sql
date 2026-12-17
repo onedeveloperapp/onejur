@@ -2,7 +2,8 @@
 -- in one read, without their texts (a model's text is read by api.library_model, on its own page): the firm's, with who
 -- changed each last and when; the platform's, general first, a module's only when the person chose that module
 -- (p_module) and the firm has it (2026-12-05); what a form offers (the kinds of a piece, the firm's areas that are not a
--- module's, the module chosen when the firm has it); the limit; and whether the reader may write. Null for no firm.
+-- module's, the module chosen when the firm has it); the modules the firm has, for the library's "Área" filter, which
+-- offers a module only to a firm that contracted it; the limit; and whether the reader may write. Null for no firm.
 create or replace function api.library_models(p_module text default null) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -16,6 +17,10 @@ as $$
     'max', coalesce((select (s.value #>> '{}')::int from ref.settings s where s.key = 'library_max_models'), 40),
     'module', (select c.key from chosen c),
     'module_name', (select m.name from ref.modules m where m.key = (select c.key from chosen c)),
+    'modules', coalesce((
+      select jsonb_agg(jsonb_build_object('key', m.key, 'name', m.name) order by m.name)
+      from core.firm_modules fm join ref.modules m on m.key = fm.module_key
+      where fm.org_id = me.org_id), '[]'::jsonb),
     'firm', coalesce((
       select jsonb_agg(jsonb_build_object(
           'id', m.id, 'name', m.name, 'document', m.document, 'proceeding_kind', m.proceeding_kind,

@@ -15,8 +15,9 @@ begin
   v_kind := case x.kind when 'recibo' then 'fin.recibo_espera' else 'fin.prestacao_espera' end;
   if x.status = 'failed' or (x.status = 'owed' and x.requested_at is null) then
     perform private.attention_open(v_kind, x.org_id, 'client_paper', x.id::text, x.case_id,
-      p_detail => jsonb_build_object('why', case when x.status = 'failed' then 'failed' else 'held' end,
-                                     'cents', x.cents));
+      p_detail => jsonb_strip_nulls(jsonb_build_object(
+        'why', case when x.status = 'failed' then 'failed' else 'held' end, 'cents', x.cents,
+        'bill', (select p.bill_id from fin.bill_payments p where p.id = x.payment_id))));
   else
     perform private.attention_close(v_kind, x.org_id, 'client_paper', x.id::text);
   end if;

@@ -2,7 +2,8 @@
 -- column of the board (the step its rule stored, the court for a case the court has, "updating" for one whose state
 -- is being written), how many reached it on each day of Brasília, so the rule estoque-v1 says their age and which
 -- stagnated (the limits of the setting `controladoria` go with it); the first cases of each column, the longest there
--- first (more of the one named in p_more); the open cases of each of the firm's areas; whether the test cases are
+-- first (more of the one named in p_more), each with who has it now (the client, the firm, OneJur, the court); the
+-- open cases of each of the firm's areas; whether the test cases are
 -- counted (TR-055: while the firm has no real case, or when asked); and whether the firm runs on its simulators (the
 -- user, 2026-12-16), which read the test court in place of the courts. Of an area, or of all. Null for anybody else.
 create or replace function api.gestao_control_board(p_area uuid, p_tests boolean, p_more text) returns jsonb
@@ -13,7 +14,7 @@ as $$
   ),
   t as (select f.id, f.has_real, coalesce(p_tests, false) or not f.has_real as counted from firm f),
   k as (
-    select c.id, c.number, c.area_id, c.is_test, s.step_since,
+    select c.id, c.number, c.area_id, c.is_test, s.step_since, s.holder,
            case when s.case_id is null then 'updating' when s.holder = 'court' then 'court' else s.step end as col
     from cases.cases c
     left join cases.case_state s on s.case_id = c.id
@@ -42,6 +43,7 @@ as $$
       'cards', coalesce((
         select jsonb_agg(jsonb_build_object(
             'id', r.id, 'number', r.number, 'col', r.col, 'since', r.step_since, 'is_test', r.is_test,
+            'holder', r.holder,
             'people', (select string_agg(p.full_name, ', ' order by x.position, x.added_at)
                        from cases.parties x join core.people p on p.id = x.person_id
                        where x.case_id = r.id and x.role = 'author'))

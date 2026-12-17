@@ -6,7 +6,7 @@
 -- legs; a client's money in an account of the firm's own waits to be set apart; a cancellation needs its reason and
 -- takes both legs of a transfer; the accounts' state follows every write; a person at "costs" reads no entry; and firm
 -- B reads nothing of firm A's books.
-select plan(49);
+select plan(51);
 
 select set_config('tests.today', ((now() at time zone 'America/Sao_Paulo')::date)::text, true);
 select tests.two_firms();
@@ -144,6 +144,18 @@ select is((select count(*)::int from fin.entries where org_id = tests.id('firm_a
            and cancelled_at is not null), 2, 'with both its legs');
 select is((select (r -> 'numbers' ->> 'balance')::bigint from api.fin_home() r), (100000 + 50000 - 20000 + 300000)::bigint,
   'the home''s balance leaves the cancelled out');
+-- The books opened 30 days ago: the month before is compared only where its first day is not before theirs.
+select is((select jsonb_typeof(r -> 'numbers' -> 'income_before') from api.fin_home() r),
+  case when (date_trunc('month', current_setting('tests.today')::date) - interval '1 month')::date
+            < current_setting('tests.today')::date - 30 then 'null' else 'number' end,
+  'a month before the books'' first day is never compared as a zero');
+select is((select jsonb_typeof(r -> 'numbers' -> 'balance_before') from api.fin_home() r),
+  case when least(((date_trunc('month', current_setting('tests.today')::date) - interval '1 month')::date
+                   + (current_setting('tests.today')::date
+                      - date_trunc('month', current_setting('tests.today')::date)::date))::date,
+                  date_trunc('month', current_setting('tests.today')::date)::date - 1)
+            < current_setting('tests.today')::date - 30 then 'null' else 'number' end,
+  'nor a balance on a day before them');
 select is((select todos from api.fin_entry_counts(null)), 3::bigint, 'the list counts what stays');
 select is((select cancelados from api.fin_entry_counts(null)), 2::bigint, 'and the cancelled apart');
 select tests.sign_out();

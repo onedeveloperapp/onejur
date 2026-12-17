@@ -3,7 +3,7 @@
 -- the login asks the certificate; a test firm's cases go to the test court whatever the choice; the lawyer approves a
 -- batch of the ready packages they sign; the operator makes the test court's link; the test court receives the package,
 -- gives a number of 2099 that is valid, and the lawsuit is filed; its steps become publications OneJur reads.
-select plan(16);
+select plan(19);
 
 select tests.two_firms();
 select tests.operator();
@@ -40,6 +40,10 @@ returning tests.keep('package', id);
 
 select tests.sign_in(tests.id('person_a'));
 select is((api.filing_queue() #>> '{systems,0,ready}')::int, 1, 'the queue counts the ready package');
+select is((api.filing_queue() #>> '{systems,0,learning}')::boolean, false,
+  'the test court learns no screen, so the batch never stops at a summary');
+select is((api.filing_queue() #>> '{systems,0,receipt}')::int, 0, 'nothing filed waits for its receipt yet');
+select is((api.filing_queue() ->> 'unplaced')::int, 0, 'a lawsuit whose court''s system is known waits for nobody');
 select tests.keep('batch', api.batch_approve('TJGO', 'projudi', array[tests.id('package')]));
 select throws_ok($$ select api.batch_approve('TJGO', 'projudi', array[tests.id('package')]) $$, '22023',
   'batch_not_ready', 'a package already in a batch is never approved twice');

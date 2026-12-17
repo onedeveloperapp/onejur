@@ -146,6 +146,179 @@ export function inText(excerpt: string | null | undefined, body: string | null |
   return said.length >= Math.max(shortest, 1) && ` ${written} `.includes(` ${said} `);
 }
 
+// ---------- The court's words as a person reads them ----------
+
+/** The named entities a court's page writes, as a reader sees them; a letter keeps the case its name gives it. */
+const SHOWN: Record<string, string> = {
+  ...NAMED,
+  amp: "&",
+  sect: "§",
+  para: "¶",
+  deg: "°",
+  middot: "·",
+  hellip: "…",
+  bull: "•",
+  ldquo: "“",
+  rdquo: "”",
+  lsquo: "‘",
+  rsquo: "’",
+  laquo: "«",
+  raquo: "»",
+  ndash: "–",
+  mdash: "—",
+  copy: "©",
+  reg: "®",
+  euro: "€",
+  times: "×",
+  sup1: "¹",
+  sup2: "²",
+  sup3: "³",
+  frac12: "½",
+  ensp: " ",
+  emsp: " ",
+  thinsp: " ",
+  shy: "",
+  zwnj: "",
+  zwj: "",
+};
+
+function shownEntity(code: string): string {
+  if (code.startsWith("#x") || code.startsWith("#X")) return characterOf(Number.parseInt(code.slice(2), 16)) ?? "";
+  if (code.startsWith("#")) return characterOf(Number(code.slice(1))) ?? "";
+  const found = SHOWN[code.toLowerCase()];
+  if (found === undefined) return " ";
+  const first = code.charAt(0);
+  return found.length === 1 && first !== first.toLowerCase() ? found.toUpperCase() : found;
+}
+
+/** The elements whose start and end part lines: a paragraph, a row of a table, an item, a heading. */
+const LINE_TAGS =
+  "p|div|tr|li|h[1-6]|table|tbody|thead|tfoot|ul|ol|dl|dt|dd|blockquote|center|pre|hr|section|article|header|footer|address|caption|body|html|form|fieldset|main|nav|aside|figure|figcaption|details|summary";
+const LINE = new RegExp(`</?(?:${LINE_TAGS})(?:[\\s/][^<>]*)?>`, "gi");
+/** An element the page never shows, with what is inside it. */
+const UNSHOWN = /<(script|style|head|title|template|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+/** An element the page hides by its attribute or its style, with what is inside it. */
+const HIDDEN =
+  /<([a-z][a-z0-9]*)\b[^>]*?(?:\shidden(?=[\s>=/])|display\s*:\s*none|visibility\s*:\s*hidden)[^>]*>[\s\S]*?<\/\1\s*>/gi;
+const LINK = /<a\b[^>]*?\bhref\s*=\s*(["']?)(https?:\/\/[^"'\s<>]+)\1[^>]*>([\s\S]*?)<\/a\s*>/gi;
+const STRUCK = /<(del|s|strike)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi;
+const STRUCK_BY_STYLE = /<([a-z][a-z0-9]*)\b[^>]*?line-through[^>]*>([\s\S]*?)<\/\1\s*>/gi;
+const ENTITY = /&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{1,9});/g;
+const HTML = /<\/?[a-z][a-z0-9]*(?:[\s/][^<>]*)?>/i;
+
+export interface CourtTextOptions {
+  /** How struck words are said: they stay, said struck (the screen gives its words). */
+  struck?: (words: string) => string;
+  /** The text is a window that starts inside a longer text: a mark cut at its start is left out. */
+  cutStart?: boolean;
+  /** The text is a window that ends inside a longer text: a mark cut at its end is left out. */
+  cutEnd?: boolean;
+}
+
+/**
+ * A court's text as a person reads it, never as markup (ONE's /publicacoes): what the page never shows or hides left
+ * out; a paragraph, a row or a line break a new line, a cell a space; where a link leads written beside its words;
+ * struck words said struck; every entity its character, a letter in its case; spaces as one, and one blank line at
+ * most. A text with no marks keeps its own lines; in a page of marks, a line break of the source is a space. A window
+ * cut from a longer text drops the mark, the entity or the hidden element it cuts in two.
+ */
+export function courtText(source: string | null | undefined, options: CourtTextOptions = {}): string {
+  let text = source ?? "";
+  const html = HTML.test(text);
+  if (options.cutStart) {
+    for (const tag of ["style", "script", "head", "title"]) {
+      const close = text.search(new RegExp(`</${tag}\\s*>`, "i"));
+      const open = text.search(new RegExp(`<${tag}\\b`, "i"));
+      if (close >= 0 && (open < 0 || close < open)) text = text.slice(text.indexOf(">", close) + 1);
+    }
+    const comment = text.indexOf("-->");
+    if (comment >= 0 && (text.indexOf("<!--") < 0 || comment < text.indexOf("<!--"))) text = text.slice(comment + 3);
+    const close = text.indexOf(">");
+    const open = text.indexOf("<");
+    if (html && close >= 0 && close < 1000 && (open < 0 || close < open)) text = text.slice(close + 1);
+    text = text.replace(/^[a-zA-Z0-9#]{1,10};/, "");
+  }
+  if (options.cutEnd) {
+    text = text.replace(/<(style|script|head|title)\b(?![\s\S]*<\/\1\s*>)[\s\S]*$/i, " ");
+    text = text.replace(/<!--(?![\s\S]*-->)[\s\S]*$/, " ");
+    text = text.replace(/<[^<>]*$/, "");
+    text = text.replace(/&[a-zA-Z0-9#]{0,10}$/, "");
+  }
+  if (html) text = text.replace(/\r?\n|\r/g, " ");
+  text = text.replace(/<!--[\s\S]*?-->/g, " ");
+  text = text.replace(UNSHOWN, " ");
+  text = text.replace(HIDDEN, " ");
+  text = text.replace(LINK, (whole, _quote: string, href: string, words: string) => {
+    const address = href.replace(/&amp;/gi, "&");
+    return words.includes(href) || words.includes(address) ? words : `${words} (${address})`;
+  });
+  const struck = options.struck ?? ((words: string) => words);
+  const strike = (_whole: string, _tag: string, words: string) => {
+    const said = courtText(words).replace(/\s+/g, " ").trim();
+    return said ? struck(said) : " ";
+  };
+  text = text.replace(STRUCK, strike);
+  text = text.replace(STRUCK_BY_STYLE, strike);
+  text = text.replace(/<br\s*\/?>/gi, "\n");
+  text = text.replace(LINE, "\n");
+  text = text.replace(/<\/?(?:td|th)(?:[\s/][^<>]*)?>/gi, " ");
+  text = text.replace(INLINE, "");
+  text = text.replace(BLOCK, " ");
+  text = text.replace(/<[!?][^<>]*>/g, " ");
+  text = text.replace(ENTITY, (_whole, code: string) => shownEntity(code));
+  text = text.replace(/[\u00a0\u202f\u2009\u2002\u2003\u2007\t\f\v]/g, " ").replace(/[\u200b\u200c\ufeff\u00ad]/g, "");
+  // The joiner alone: inside a class beside another mark it reads as one joined character.
+  text = text.replace(/\u200d/g, "");
+  const lines = text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.replace(/ {2,}/g, " ").trim());
+  return lines
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** The start of a text, up to a length, ending on a whole word when one ends near it. */
+function startOf(text: string, length: number): string {
+  if (text.length <= length) return text;
+  const cut = text.slice(0, length);
+  const space = cut.search(/\s\S*$/);
+  return (space > length - 80 ? cut.slice(0, space) : cut).trimEnd();
+}
+
+/** The end of a text, up to a length, starting on a whole word when one starts near it. */
+function endOf(text: string, length: number): string {
+  if (text.length <= length) return text;
+  const cut = text.slice(text.length - length);
+  const space = cut.search(/\s/);
+  return (space >= 0 && space < 80 ? cut.slice(space) : cut).trimStart();
+}
+
+/** How much of a court's text a list shows: its start and its end, or the whole when it is short. */
+export const EXCERPT_HEAD = 600;
+export const EXCERPT_TAIL = 300;
+
+/**
+ * What a list shows of a court's text (`publication_row` gives the text whole when short, else a long start and a long
+ * end): the words read by `courtText`, whole when they fit the start and the end together, else their first
+ * `EXCERPT_HEAD` and last `EXCERPT_TAIL` characters, each cut on a whole word.
+ */
+export function courtExcerpt(
+  head: string | null | undefined,
+  tail: string | null | undefined,
+  options: Pick<CourtTextOptions, "struck"> = {},
+): { head: string; tail: string | null } {
+  if (tail === null || tail === undefined) {
+    const whole = courtText(head, options);
+    if (whole.length <= EXCERPT_HEAD + EXCERPT_TAIL) return { head: whole, tail: null };
+    return { head: startOf(whole, EXCERPT_HEAD), tail: endOf(whole, EXCERPT_TAIL) };
+  }
+  const start = courtText(head, { ...options, cutEnd: true });
+  const end = courtText(tail, { ...options, cutStart: true });
+  return { head: startOf(start, EXCERPT_HEAD), tail: endOf(end, EXCERPT_TAIL) || null };
+}
+
 // ---------- Numbers and terms ----------
 
 const NUMBER_WORDS: Record<string, number> = {

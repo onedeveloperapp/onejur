@@ -3,11 +3,14 @@ import { describe, it } from "node:test";
 
 import {
   CASE_RULE_VERSION,
+  CASE_TABS,
   type CaseFacts,
   caseFactsOf,
   caseState,
   NO_NEEDS,
   NO_ACCOUNT,
+  NO_COURT,
+  NO_FILING,
   NO_LAWSUIT,
   NO_PAPERS,
   type NeedsFacts,
@@ -414,7 +417,7 @@ describe("caseState", () => {
       line: "piece_review",
     },
     {
-      name: "an issued petition: the filing comes next",
+      name: "an issued petition with nothing of its filing yet: OneJur asks the package next",
       facts: facts({
         link: openLink,
         needs: { ...NO_NEEDS, total: 2 },
@@ -426,6 +429,113 @@ describe("caseState", () => {
       holder: "platform",
       why: "filing_next",
       line: "filing_next",
+    },
+    {
+      name: "an issued petition whose package nobody asked, where a person asks it, waits for the firm",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: signedPapers,
+        account: { ...NO_ACCOUNT, total: 1, ready: 1, order: "ready", clientAnswer: "confirmed" },
+        lawsuit: { planned: 1, toConfirm: 0, noOpponent: 0, piece: "issued", pieceSince: day(5) },
+        filing: { ...NO_FILING, toRequest: 1, alone: false },
+      }),
+      now: day(6),
+      holder: "firm",
+      why: "wait:package_request",
+      line: "package_request",
+    },
+    {
+      name: "a package ready waits for the lawyer, never said as OneJur's",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: signedPapers,
+        account: { ...NO_ACCOUNT, total: 1, ready: 1, order: "ready", clientAnswer: "confirmed" },
+        lawsuit: { planned: 1, toConfirm: 0, noOpponent: 0, piece: "issued", pieceSince: day(5) },
+        filing: { ...NO_FILING, ready: 1, since: day(6) },
+      }),
+      now: day(6),
+      holder: "firm",
+      why: "wait:filing_ready",
+      line: "filing_ready",
+    },
+    {
+      name: "OneJur filing the batch has the case",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: signedPapers,
+        account: { ...NO_ACCOUNT, total: 1, ready: 1, order: "ready", clientAnswer: "confirmed" },
+        lawsuit: { planned: 1, toConfirm: 0, noOpponent: 0, piece: "issued", pieceSince: day(5) },
+        filing: { ...NO_FILING, running: 1, since: day(6) },
+      }),
+      now: day(6),
+      holder: "platform",
+      why: "filing_running",
+      line: "filing_running",
+    },
+    {
+      name: "the court's code OneJur's browser waits for is the lawyer's turn",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: signedPapers,
+        account: { ...NO_ACCOUNT, total: 1, ready: 1, order: "ready", clientAnswer: "confirmed" },
+        lawsuit: { planned: 1, toConfirm: 0, noOpponent: 0, piece: "issued", pieceSince: day(5) },
+        filing: { ...NO_FILING, running: 1, code: 1, since: day(6) },
+      }),
+      now: day(6),
+      holder: "firm",
+      why: "wait:filing_code",
+      line: "filing_code",
+    },
+    {
+      name: "a filing whose answer was not read waits for the lawyer to check the court, before anything else",
+      facts: facts({
+        link: openLink,
+        needs: { ...NO_NEEDS, total: 2 },
+        papers: signedPapers,
+        account: { ...NO_ACCOUNT, total: 1, ready: 1, order: "ready", clientAnswer: "confirmed" },
+        lawsuit: { planned: 1, toConfirm: 0, noOpponent: 0, piece: "issued", pieceSince: day(5) },
+        filing: { ...NO_FILING, unknown: 1, ready: 1, since: day(6) },
+      }),
+      now: day(6),
+      holder: "firm",
+      why: "wait:filing_unknown",
+      line: "filing_unknown",
+    },
+    {
+      name: "with the firm's WhatsApp, OneJur writes the link while the client's conversation is open",
+      facts: facts({ link: { state: "none", madeAt: null, sentAt: null, openedAt: null, byOne: "sending" } }),
+      now: day(0),
+      holder: "platform",
+      why: "link_sending",
+      line: "link_sending",
+    },
+    {
+      name: "with the firm's WhatsApp, OneJur writes the link once the client writes, never the firm's task",
+      facts: facts({ link: { state: "none", madeAt: null, sentAt: null, openedAt: null, byOne: "on_message" } }),
+      now: day(0),
+      holder: "platform",
+      why: "wait:link_on_message",
+      line: "link_on_message",
+    },
+    {
+      name: "a client with no WhatsApp leaves the link to the firm, saying why",
+      facts: facts({ link: { state: "none", madeAt: null, sentAt: null, openedAt: null, byOne: "no_phone" } }),
+      now: day(0),
+      holder: "firm",
+      why: "wait:link_to_send",
+      line: "link_to_send_no_phone",
+    },
+    {
+      name: "a link the firm made and did not send stays the firm's, even with the WhatsApp on",
+      facts: facts({ link: { state: "open", madeAt: day(0), sentAt: null, openedAt: null, byOne: "on_message" } }),
+      now: day(0),
+      holder: "firm",
+      why: "wait:link_to_send",
+      line: "link_to_send",
     },
     {
       name: "a case that asks nothing needs no link to go on",
@@ -460,6 +570,26 @@ describe("caseState", () => {
       line: null,
     },
     {
+      name: "a lawsuit in court says first the hearing whose client was not told",
+      facts: facts({
+        stage: "filed",
+        needs: NO_NEEDS,
+        court: {
+          ...NO_COURT,
+          ackOwed: 1,
+          ackSince: day(38),
+          open: 1,
+          nextDue: "2099-04-15",
+          unnotified: 1,
+          nextHearing: day(43),
+        },
+      }),
+      now: day(40),
+      holder: "court",
+      why: "in_court",
+      line: "hearing_client_unnotified",
+    },
+    {
       name: "a refused case is with nobody",
       facts: facts({ stage: "refused", closed: { byOne: false, acknowledged: false } }),
       now: day(2),
@@ -488,6 +618,10 @@ describe("caseState", () => {
     assert.equal(caseState(facts(), day(4)).flags.includes("stagnant"), true, "the firm's wait is shorter");
   });
 
+  it("lists the six tabs in the order of the case's way", () => {
+    assert.deepEqual([...CASE_TABS], ["cliente", "documentos", "acao", "processo", "dinheiro", "historico"]);
+  });
+
   it("marks only the tabs where the firm has something to do", () => {
     assert.deepEqual(caseState(facts(), day(0)).tabMarks, { cliente: 1 });
     assert.deepEqual(
@@ -498,6 +632,77 @@ describe("caseState", () => {
 
   it("flags a test case and one with a minor", () => {
     assert.deepEqual(caseState(facts({ isTest: true, minors: 1 }), day(0)).flags, ["test", "minor"]);
+  });
+
+  it("says every thing a lawsuit in court asks, with its owner and its day, and marks the tab of the process", () => {
+    const state = caseState(
+      facts({
+        stage: "filed",
+        link: openLink,
+        needs: { ...owing, essentialOwed: 2, owedSince: day(2) },
+        court: {
+          ...NO_COURT,
+          ackOwed: 1,
+          ackSince: day(38),
+          counting: 1,
+          open: 2,
+          nextDue: "2099-04-15",
+          nextHearing: day(43),
+          unnotified: 1,
+          noAttendee: 1,
+        },
+      }),
+      day(40),
+    );
+    assert.equal(state.holder, "court");
+    assert.equal(state.stagnantAfter, null);
+    assert.deepEqual(
+      state.lines.map((line) => `${line.owner}:${line.code}:${line.card}`),
+      [
+        "firm:hearing_client_unnotified:audiencias",
+        "firm:publication_ack:publicacoes",
+        "firm:deadline_open:prazos",
+        "firm:hearing_no_attendee:audiencias",
+        "platform:deadline_counting:prazos",
+        "client:client_documents:documentos",
+      ],
+    );
+    assert.equal(state.lines.find((line) => line.code === "deadline_open")?.due, "2099-04-15");
+    assert.equal(state.lines.find((line) => line.code === "publication_ack")?.since, day(38));
+    assert.deepEqual(state.tabMarks, { processo: 4 });
+    assert.equal(state.nextChangeAt, day(43), "the hearing that passes is read again at its start");
+  });
+
+  it("never gives OneJur's next step the turn while a lawyer's act waits, and says OneJur's next step apart", () => {
+    const issued = {
+      link: openLink,
+      needs: { ...NO_NEEDS, total: 2 },
+      papers: signedPapers,
+      account: { ...NO_ACCOUNT, total: 1, ready: 1, order: "ready" as const, clientAnswer: "confirmed" as const },
+      lawsuit: { planned: 1, toConfirm: 0, noOpponent: 0, piece: "issued" as const, pieceSince: day(5) },
+    };
+    const next = caseState(facts({ ...issued, filing: { ...NO_FILING, toRequest: 1, alone: true } }), day(6));
+    assert.deepEqual(
+      next.lines.map((line) => `${line.kind}:${line.code}:${line.card}:${line.tab}`),
+      ["will:filing_next:protocolo:acao"],
+    );
+    for (const [over, code] of [
+      [{ held: 1 }, "package_held"],
+      [{ toSign: 1 }, "package_sign"],
+      [{ confirm: 1 }, "filing_confirm"],
+      [{ stopped: 1 }, "filing_stopped"],
+      [{ refused: 1 }, "filing_refused"],
+      [{ failed: 1 }, "package_failed"],
+    ] as const) {
+      const state = caseState(facts({ ...issued, filing: { ...NO_FILING, ...over } }), day(6));
+      assert.equal(state.holder, "firm", code);
+      assert.equal(state.lines[0]?.code, code);
+      assert.equal(state.lines[0]?.card, "protocolo");
+    }
+    const building = caseState(facts({ ...issued, filing: { ...NO_FILING, building: 1, since: day(6) } }), day(6));
+    assert.equal(building.holder, "platform");
+    assert.equal(building.lines[0]?.kind, "doing");
+    assert.equal(building.lines[0]?.code, "package_building");
   });
 
   it("gives the same state for the same facts and instant", () => {
@@ -523,7 +728,14 @@ describe("caseFactsOf", () => {
       is_test: true,
       authors: 2,
       minors: 1,
-      link: { state: "open", made_at: opened, sent_at: opened, opened_at: null, expires_at: opened },
+      link: {
+        state: "open",
+        made_at: opened,
+        sent_at: opened,
+        opened_at: null,
+        expires_at: opened,
+        by_one: "on_message",
+      },
       needs: { total: 2, essential_owed: 2, owed_since: opened },
       papers: { total: 1, incomplete: 1, held_since: opened },
       closed: null,
@@ -534,7 +746,7 @@ describe("caseFactsOf", () => {
         isTest: true,
         authors: 2,
         minors: 1,
-        link: { state: "open", madeAt: day(0), sentAt: opened, openedAt: null, expiresAt: opened },
+        link: { state: "open", madeAt: day(0), sentAt: opened, openedAt: null, expiresAt: opened, byOne: "on_message" },
         papers: {
           ...NO_PAPERS,
           total: 1,
@@ -553,7 +765,37 @@ describe("caseFactsOf", () => {
         },
         account: NO_ACCOUNT,
         lawsuit: NO_LAWSUIT,
+        filing: NO_FILING,
+        court: NO_COURT,
       }),
+    );
+  });
+  it("reads the filing and the court as the database gives them, and a bad day as none", () => {
+    const read = caseFactsOf({
+      stage: "filed",
+      stage_since: opened,
+      opened_at: opened,
+      filing: { to_request: 1, alone: true, ready: 2, code: 1, since: opened },
+      court: { ack_owed: 1, ack_since: opened, open: 2, next_due: "2099-04-15", next_hearing: opened, unnotified: 1 },
+    });
+    assert.deepEqual(read?.filing, { ...NO_FILING, toRequest: 1, alone: true, ready: 2, code: 1, since: opened });
+    assert.deepEqual(read?.court, {
+      ...NO_COURT,
+      ackOwed: 1,
+      ackSince: opened,
+      open: 2,
+      nextDue: "2099-04-15",
+      nextHearing: opened,
+      unnotified: 1,
+    });
+    assert.equal(
+      caseFactsOf({ stage: "filed", stage_since: opened, opened_at: opened, court: { next_due: "amanhã" } })?.court
+        ?.nextDue,
+      null,
+    );
+    assert.equal(
+      caseFactsOf({ stage: "intake", stage_since: opened, opened_at: opened, link: { by_one: "x" } })?.link.byOne,
+      "no_whatsapp",
     );
   });
   it("refuses what is not a case's facts", () => {

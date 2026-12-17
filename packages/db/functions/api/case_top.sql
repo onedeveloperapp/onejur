@@ -1,7 +1,8 @@
 -- The top of a case, in one read (docs/PLANO.md F3: "o topo numa transação"; parity CA-016, CA-021), for a person of the
 -- firm at aal2: its number, area, origin, stage and since when, who answers for it, the firm's note, the people it is
 -- for, the state the rule stored, with whether it is being computed again (no state yet, or a fact moved after it), and
--- its lawsuits, and whether the firm's WhatsApp is connected.
+-- its lawsuits, and whether the firm's WhatsApp is connected; and since when the worker was asked the state it computes
+-- now, so the top says since when it updates and when that took longer than it should (caso-10 of the review).
 -- Null for a case that is not of the reader's firm.
 drop function if exists api.case_top(uuid);
 create or replace function api.case_top(p_case uuid)
@@ -26,7 +27,8 @@ returns table (
   link jsonb,
   firm text,
   lawsuits jsonb,
-  whatsapp_on boolean
+  whatsapp_on boolean,
+  updating_since timestamptz
 )
 language sql stable security definer set search_path = ''
 as $$
@@ -61,7 +63,9 @@ as $$
                                order by l.created_at)
               from lawsuits.lawsuits l where l.case_id = c.id), '[]'::jsonb),
     -- Whether the firm's WhatsApp is connected: OneJur then sends the client's link itself (AT-047).
-    exists (select 1 from msg.numbers n where n.org_id = c.org_id and n.state = 'active')
+    exists (select 1 from msg.numbers n where n.org_id = c.org_id and n.state = 'active'),
+    (select min(j.created_at) from ops.jobs j
+     where j.kind = 'cases.state' and j.key = c.id::text and j.state in ('queued', 'running'))
   from core.memberships m
   join cases.cases c on c.org_id = m.org_id and c.id = p_case
   left join core.firm_areas a on a.id = c.area_id

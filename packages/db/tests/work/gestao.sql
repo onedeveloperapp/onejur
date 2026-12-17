@@ -6,7 +6,7 @@
 -- the record, and counts the closings of its period; a case closes once; the weekly summary is owed to who decides for
 -- the firm, reserved once per person and week, written with its own stop link, which stops it in one click; and nothing
 -- crosses firms.
-select plan(64);
+select plan(65);
 
 select tests.two_firms();
 select tests.keep('person_c', tests.person('caio.gestao'));
@@ -138,6 +138,8 @@ select results_eq(
   $$ values ('documents', 1) $$, 'the board counts the real case at its step, by the day it reached it');
 select is(jsonb_array_length(api.gestao_control_board(null, true, null) -> 'cards'), 2,
   'and draws the test case when asked');
+select is((select c ->> 'holder' from jsonb_array_elements(api.gestao_control_board(null, true, null) -> 'cards') c
+           where c ->> 'id' = tests.id('case_t')::text), 'platform', 'each card says who has the case now');
 select ok((api.gestao_control_board(null, false, null) -> 'limits' ->> 'documents')::int = 15,
   'with the limits of the setting, which the rule reads');
 select is(jsonb_array_length(api.gestao_control_board(null, false, null) -> 'areas'), 1, 'and the stock of each area');

@@ -1,9 +1,10 @@
 -- What OneJur did for the firm (docs/PLANO.md F7; parity TR-005, TR-049, TR-050), with two firms: every kind counted
 -- has its family; an act is recorded with its firm, a test firm's apart; the hourly summary counts what stayed, what a
 -- person approved and the tests apart, and an act undone leaves it; the page reads the 12 months with the minutes, the
--- cost of an hour only to who decides; the Hoje's line joins equal acts in a row and says the month's total the page
--- says; only who decides sets the estimates, on the record; nothing crosses firms.
-select plan(15);
+-- cost of an hour only to who decides, and the month each firm came in (its own); the Hoje's line joins equal acts in a
+-- row and says the month's total the page says; only who decides sets the estimates, on the record; nothing crosses
+-- firms.
+select plan(17);
 
 select tests.two_firms();
 select tests.keep('colleague', tests.person('colega.a'));
@@ -37,6 +38,10 @@ select tests.sign_in(tests.id('person_a'));
 select is((select (x -> 'acts' ->> 11)::int from jsonb_array_elements(api.work_page() -> 'kinds') x
            where x ->> 'kind' = 'msg.replied'), 2, 'the page reads the month as the summary counts it');
 select is(jsonb_array_length(api.work_page() -> 'months'), 12, 'over the last 12 months');
+select is((api.work_page() ->> 'since')::date,
+  (select date_trunc('month', created_at at time zone 'America/Sao_Paulo')::date from core.firms
+   where id = tests.id('firm_a')),
+  'the page says the month the firm came in, before which nothing is counted');
 select results_eq($$ select x ->> 'kind', (x ->> 'count')::int from jsonb_array_elements(api.work_timeline(now() - interval '1 day') -> 'lines') x $$,
   $$ values ('docs.document_checked'::text, 2), ('msg.replied'::text, 2) $$,
   'the Hoje joins equal acts in a row, newest first');
@@ -55,9 +60,11 @@ select throws_ok($$ select api.work_estimates_save('{"msg.replied": 1}'::jsonb, 
   'nor sets the estimates');
 select tests.sign_out();
 
+update core.firms set created_at = '2020-03-15 12:00-03' where id = tests.id('firm_b');
 select tests.sign_in(tests.id('person_b'));
 select is((select sum((x -> 'acts' ->> 11)::int)::int from jsonb_array_elements(api.work_page() -> 'kinds') x), 0,
   'another firm reads nothing of it, and its test acts stay apart');
+select is(api.work_page() ->> 'since', '2020-03-01', 'and the month its own firm came in');
 select tests.sign_out();
 
 select * from finish();

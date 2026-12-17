@@ -27,6 +27,7 @@ grant execute on function api.client_link_make(uuid) to authenticated;
 grant execute on function api.client_link_sent(uuid, text) to authenticated;
 grant execute on function api.client_link_end_now(uuid) to authenticated;
 grant execute on function api.link_view(text, boolean) to app_server;
+grant execute on function api.link_marketing(text, boolean) to app_server;
 -- What the case asks of its client and the documents that answer it (parity CA-036 to CA-040, CA-071): read by a
 -- person of the firm through the card's definer read and under the policies; sent by the client through the link's
 -- commands, held by the app's server role; decided by a person, or by OneJur in the worker's check.
@@ -147,7 +148,7 @@ grant execute on function worker.lawsuit_plan_target(uuid), worker.lawsuit_plan_
 -- The piece of a planned lawsuit (IA-032 to IA-039): read and acted on through api; written and issued by the worker.
 grant select on lawsuits.pieces, lawsuits.piece_versions to authenticated;
 grant execute on function api.case_pieces(uuid), api.piece_request(uuid), api.piece_revise(uuid, text),
-  api.piece_save(uuid, text, jsonb, text), api.piece_approve(uuid, int, text), api.piece_library_keys(uuid)
+  api.piece_save(uuid, text, jsonb, text, int), api.piece_approve(uuid, int, text), api.piece_library_keys(uuid)
   to authenticated;
 grant execute on function worker.piece_target(uuid), worker.piece_written(uuid, text, text, jsonb, jsonb, text, uuid,
   text), worker.piece_issue_target(uuid), worker.piece_reserve(uuid, bigint), worker.piece_issued(uuid, uuid, text[]),

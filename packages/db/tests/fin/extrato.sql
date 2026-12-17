@@ -8,7 +8,7 @@
 -- rule, or undoes what was decided (the entry cancelled, the bill reopened, OneJur's act undone, never decided again);
 -- a statement removed undoes what it brought; a PDF enters only as read and is set aside when it does not add up; what
 -- waits is opened by account; and firm B reads and changes nothing of firm A's.
-select plan(93);
+select plan(96);
 
 select set_config('tests.today', ((now() at time zone 'America/Sao_Paulo')::date)::text, true);
 select tests.two_firms();
@@ -271,6 +271,17 @@ select ok((select count(*) from ops.jobs where kind = 'fin.decide_lines') >= 1,
 select tests.sign_in(tests.id('person_a'));
 
 -- ---------- Undoing ----------
+select is((select count(*)::int from api.fin_entries('automaticos', null, 1, 50) where line_id = tests.id('l_bill')), 1,
+  'an entry OneJur wrote from a line names that line, so it is undone from the entry');
+select is((select count(*)::int from jsonb_array_elements(api.fin_bill(tests.id('bill_a')) -> 'payments') p
+           where p ->> 'line' = tests.id('l_bill')::text), 1,
+  'and the bill''s payment read in the statement names its line too');
+select tests.sign_out();
+select tests.sign_in(tests.id('person_b'));
+select is((select count(*)::int from api.fin_entries('todos', null, 1, 50) where line_id = tests.id('l_bill')), 0,
+  'another firm reads none of those entries');
+select tests.sign_out();
+select tests.sign_in(tests.id('person_a'));
 select is(api.fin_line_undo(tests.id('l_bill')), '{"changed": true}'::jsonb, 'who enters undoes what OneJur decided');
 select is((select cancelled_reason is not null from fin.entries where statement_line_id = tests.id('l_bill')), true,
   'its entry is cancelled with the reason');

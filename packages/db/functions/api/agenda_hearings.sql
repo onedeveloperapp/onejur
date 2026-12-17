@@ -1,9 +1,10 @@
 -- The list of the firm's hearings (parity TR-043), where every count of hearings leads: the next ones, those past with
 -- no result said, the held and the cancelled ones, paged here (20 a page, ordered down to the id), each with its zone,
--- how and where, who goes and where it stands on the firm's Google calendar (only when the firm connected one); the
--- count of each view is that of its list. Above it, the publications triaged as a hearing that still owe one (the
--- predicate of the attention lawsuits.publication_no_hearing), each with what OneJur read of the hearing, to start
--- the form from. Everyone of the firm reads it; who signs or looks after deadlines writes.
+-- how and where, who goes, whether its notice cannot reach the client, and where it stands on the firm's Google
+-- calendar (only when the firm connected one); the count of each view is that of its list. Above it, the publications
+-- triaged as a hearing that still owe one (the predicate of the attention lawsuits.publication_no_hearing), each with
+-- what OneJur read of the hearing and why it left the hearing to a person, to start the form from. Everyone of the firm
+-- reads it; who signs or looks after deadlines writes.
 create or replace function api.agenda_hearings(p_view text, p_page int) returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -42,6 +43,14 @@ begin
         'attendee', coalesce((select p.display_name from core.profiles p where p.id = h.attendee_user),
                              (select k.name from lawsuits.hearing_contacts k where k.id = h.attendee_contact)),
         'attendee_alone', h.attendee_alone,
+        -- Why a notice of a hearing still ahead owed to the client now cannot reach them, as the case's card says it
+        -- (no_phone, stopped, no_number, template_missing, risk_not_accepted), or null.
+        'unnotified', case when h.status = 'scheduled' and h.starts_at >= now() then
+                        (select private.notice_blocker(firm, n.wa_id) from private.notice_candidates(h.case_id) n
+                         where n.kind in ('notice.hearing', 'notice.hearing_soon') and n.due_at <= now()
+                           and split_part(n.occurrence, ':', 1) = h.id::text
+                           and private.notice_blocker(firm, n.wa_id) is not null
+                         limit 1) end,
         'calendar', case
           when v_calendar is null then null
           when v_calendar = 'lost' then 'lost'

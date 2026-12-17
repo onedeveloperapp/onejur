@@ -8,7 +8,7 @@
 -- change only where the task's code reads the note), the line closes and the task's domain takes it from there; the
 -- operator holds a decision for every firm and sets a task's ceiling; the hourly check reopens a missed line; an
 -- approved answer leaves past its time.
-select plan(74);
+select plan(76);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -201,6 +201,9 @@ select is(
 
 update ai.tasks set on_decided = 'tests.eco' where key = 'caso.documento.conferencia';
 select tests.sign_out();
+-- An answer the page does not decide (a triage, decided where it lives) waits beside it.
+insert into ai.approvals (org_id, run_id, task, approver_functions)
+values (tests.id('firm_a'), tests.id('run_s'), 'publicacao.triagem', array['socio']::core.firm_function[]);
 select tests.sign_in(tests.id('person_b'));
 select throws_ok(format('select api.decide_approval(%L, %L)', tests.id('approval2'), 'approved'), 'P0002',
   'approval_unknown', 'another firm''s answer is unknown');
@@ -208,6 +211,8 @@ select tests.sign_out();
 select tests.sign_in(tests.id('person_a'));
 select results_eq($$ select x ->> 'task', (x ->> 'can_decide')::boolean from jsonb_array_elements(api.approvals_page(1) -> 'items') x $$,
   $$ values ('caso.documento.conferencia'::text, true) $$, 'the queue lists the answer that waits, which the reader decides');
+select is((api.approvals_page(1) ->> 'total')::int, 1,
+  'and counts only what it decides: the triage waits where it lives, out of the page and its count');
 select throws_ok(format('select api.decide_approval(%L, %L, null, %L)', tests.id('approval2'), 'returned', 'Mude.'),
   '22023', 'not_revisable', 'an answer whose task reads no note is never returned');
 select throws_ok(format('select api.decide_approval(%L, %L)', tests.id('approval2'), 'rejected'), '22023',
@@ -264,6 +269,12 @@ select throws_ok(format('select api.decide_approval(%L, %L)', tests.id('approval
   'not_your_decision', 'nor decides it');
 select tests.sign_out();
 select tests.sign_in(tests.id('lawyer_a'));
+select results_eq(
+  $$ select x -> 'account' -> 'texts', x -> 'account' -> 'returned', x -> 'output' ->> 'cronologia'
+     from jsonb_array_elements(api.approvals_page(1) -> 'items') x where x ->> 'id' = tests.id('approval3')::text $$,
+  $$ values ('[]'::jsonb, 'null'::jsonb, 'x'::text) $$,
+  'an order of the facts comes with what it is checked against: the accounts and what was sent back before it'
+);
 select throws_ok(format('select api.decide_approval(%L, %L)', tests.id('approval3'), 'returned'), '22023',
   'note_required', 'what to change is said');
 select is(api.decide_approval(tests.id('approval3'), 'returned', null, 'Ponha o embarque antes do atraso.'), 'decided',
@@ -326,6 +337,8 @@ select tests.keep('run_r', (worker.ai_reserve(tests.id('firm_a'), 'caso.document
 select tests.keep('approval4', (worker.ai_finish(tests.id('run_r'), 'succeeded', '{"aceito": true}', null, 'fake', 1,
   1, 0, 0) ->> 'approval')::uuid);
 select tests.sign_out();
+-- The triage that waited where it lives leaves, so the check counts the page's answers alone.
+delete from ai.approvals where task = 'publicacao.triagem';
 delete from ops.attention where kind = 'ai.approval_waiting';
 select tests.as_worker();
 select is(worker.attention_reconcile('ai.approval_waiting'), 1, 'the hourly check opens the line a command missed');

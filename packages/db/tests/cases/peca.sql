@@ -4,7 +4,7 @@
 -- the firm lets it and its issue asked; one the gate holds waits for a lawyer; a lawyer approves once, on the version
 -- and hash they read, never a blocked one; asks a new version; writes one by hand; an issue that lacks a fact waits;
 -- with no model of that use the piece fails saying why; nothing crosses firms.
-select plan(42);
+select plan(43);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, name, source) values (tests.id('firm_a'), 'Consumidor', 'person');
@@ -56,8 +56,11 @@ select is(worker.piece_written(tests.id('piece'), 'escritorio-x', 'Texto com [CO
 select tests.sign_in(tests.id('person_a'));
 select throws_ok(format('select api.piece_approve(%L, 1, %L)', tests.id('piece'), repeat('a', 64)), '22023',
   'piece_blocked', 'never a blocked version');
+select throws_ok(format('select api.piece_save(%L, %L, %L, %L, 0)', tests.id('piece'), 'Texto de outra versão.',
+  '{"blockers": []}', repeat('c', 64)), '22023', 'piece_version_changed',
+  'a version begun from one older than the latest is never written over it');
 select is(api.piece_save(tests.id('piece'), 'Texto conferido pelo advogado, sem nada a completar.',
-  '{"blockers": []}', repeat('b', 64)), 2, 'a lawyer writes a version by hand');
+  '{"blockers": []}', repeat('b', 64), 1), 2, 'a lawyer writes a version by hand');
 select throws_ok(format('select api.piece_approve(%L, 2, %L)', tests.id('piece'), repeat('a', 64)), '22023',
   'piece_version_changed', 'approved only on the hash they read');
 select api.piece_approve(tests.id('piece'), 2, repeat('b', 64));

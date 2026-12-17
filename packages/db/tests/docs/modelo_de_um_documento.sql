@@ -4,7 +4,7 @@
 -- answers and the marking again; a model with nothing to look at is saved by OneJur where the firm lets it, prepared,
 -- the default only where the firm has none; one held waits with why and a person saves it; the line of attention and
 -- the bell follow the request; a request is set aside or forgotten at its instant; nothing crosses firms.
-select plan(28);
+select plan(30);
 
 select tests.two_firms();
 select tests.keep('person_c', tests.person('pessoa.c'));
@@ -59,6 +59,22 @@ select tests.sign_out();
 select is((select array_agg(kind order by kind) from ops.jobs where key = tests.id('r1')::text),
   array['docs.model_import_expire', 'docs.model_import_transcribe'], 'the reading and the expiry are enqueued');
 select is((select take_back_at from docs.files where id = tests.id('file_a')), null, 'the file is no longer taken back');
+
+-- The platform's AI not set up: the reading waits for it, and the panel says since when.
+select tests.sign_in(tests.id('person_a'));
+select is(api.model_imports() -> 0 -> 'platform_wait_since', 'null'::jsonb, 'a request being read waits for nothing');
+select tests.sign_out();
+update ops.jobs set last_error_code = 'provider_missing'
+where kind = 'docs.model_import_transcribe' and key = tests.id('r1')::text;
+insert into ops.job_runs (job_id, kind, lane, org_id, key, attempt, outcome, error_code, worker, started_at)
+select j.id, j.kind, j.lane, j.org_id, j.key, 0, 'deferred', 'provider_missing', 'teste', now()
+from ops.jobs j where j.kind = 'docs.model_import_transcribe' and j.key = tests.id('r1')::text;
+select tests.sign_in(tests.id('person_a'));
+select ok(api.model_imports() -> 0 ->> 'platform_wait_since' is not null,
+  'one waiting for the platform''s AI says since when, the request still being read');
+select tests.sign_out();
+update ops.jobs set last_error_code = null
+where kind = 'docs.model_import_transcribe' and key = tests.id('r1')::text;
 
 select is(worker.model_import_read(tests.id('r1'), '["PROCURAÇÃO", "OUTORGANTE: Joana Exemplo."]'::jsonb, null),
   'marking', 'the text read');
