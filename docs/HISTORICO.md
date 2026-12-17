@@ -4921,3 +4921,68 @@ publicada com uma imagem do escritório, o que o painel diz no passo a passo.
     escreve; a advogada revisa a primeira e aprova; a sócia publica (o link de outra rede recusado em palavras); a
     Agenda com o calendário e o dia que abre a peça; o Hoje com a próxima a sair; os ajustes no painel; o atendente que lê
     sem aprovar; o escuro e o celular. Os dados inventados saíram no fim.
+
+## F12, as Artes (0144, 0145), 2026-12-16
+
+A sexta fatia de F12, na mesma worktree (`onejur-f12`): a arte de cada peça do Conteúdo desenhada pelo OneJur na marca
+do escritório (MK-050 a MK-054, e o que o Conteúdo deixou esperando por elas em MK-041, MK-044, MK-045 e MK-047; o item 2
+do "Pronto quando" de F12). Só estilo gráfico: a letra, as formas, a cor e o logo do escritório, nunca foto nem imagem
+feita por IA. Cinco dias antes do dia, a pauta pronta vai para a arte (a coluna Produzindo), e a peça chega ao advogado
+com a arte desenhada, os arquivos prontos para baixar e postar.
+
+- **Os arquivos (fbf5ce7):** `@onejur/documents/post-image` faz do slide o JPEG 4:4:4 que um feed aceita, abaixo de
+  8 MB, baixando a qualidade aos poucos (jpeg-js, BSD), e `@onejur/documents/slides-pdf` junta os slides de um carrossel
+  num PDF, um pixel por ponto, como o LinkedIn recebe um carrossel.
+- **O banco (0144, b6a91ea; 0145, b38108b):** o tema das artes em `mkt.settings.art_theme`, `mkt.content_arts` (uma
+  linha por versão da arte de uma peça: o que foi pedido, com a impressão digital dos textos, da medida e da marca; o
+  tema desenhado, o que não coube, por que falhou) e `mkt.content_art_files` (o JPEG de cada slide, a medida e o hash),
+  com a marca `conteudo`; o propósito de arquivo `content_art` e os limites em `ref.settings` (`content_arts`: 10 slides,
+  48 horas, 3 rodadas). `private.art_ask` pede a arte (os mesmos textos e marca devolvem a mesma versão, nunca um segundo
+  desenho; uma peça que as Artes não desenham vai ao advogado sem arte, dizendo por quê) e enfileira `mkt.art_draw` (raia
+  render, a chave é a versão) e `mkt.art_timeout` (48 horas depois). `worker.art_drawn` registra o que veio: desenhada,
+  a peça vai ao advogado e as versões de antes dão lugar, os arquivos que nenhuma versão guarda voltam; o que não coube
+  volta a `mkt.content_rewrite` para o OneJur encurtar, três rodadas, e depois vai ao advogado; a falha vai ao advogado
+  com os textos. `api.content_art_ask` ("Pedir a arte agora", e "Pedir a arte de novo" depois de uma falha) substituiu
+  `api.content_piece_validate_now`, que a 0145 apaga, o primeiro caminho de `packages/db/removidos.txt`.
+  `api.content_art_theme_save` guarda o tema e redesenha a peça em validação, mantendo os slides que não mudaram. O
+  quadro e o Hoje levam a arte de cada peça, as rodadas e a versão aprovada; a aprovação guarda a versão da arte.
+- **O desenho no servidor (a618b1b):** `mkt.art_draw` lê a versão, recusa o slide que a regra da OAB barra e manda o
+  que desenhar ao serviço `render` (`worker/render.ts`, empacotado como `render.mjs` com a página e a letra Inter
+  escritas dentro): uma página vazia no Chromium da imagem do Playwright, que não alcança nada, roda o mesmo leiaute e a
+  mesma pintura da prévia e devolve os pixels de cada slide ou o que não coube. O trabalhador faz os JPEGs, o PDF e o ZIP
+  de um carrossel, reserva e grava cada arquivo, mede e registra. O serviço não tem chave nem banco: roda ao lado do
+  trabalhador na rede interna `artes`, um desenho por vez, com 1 GB e meia CPU, o Chromium fechado depois de dez minutos
+  parado. `receber.sh`, o passo de entrega e o pipeline levam o bundle; o console dá nome aos dois trabalhos novos.
+- **A tela (12bfdab, 674275a):** o cartão do quadro mostra o primeiro slide; o painel da peça abre "A arte": onde a arte
+  está, o que não coube e por quê, o que o OneJur conferiu, os slides um a um ou todos, desenhados no navegador com o
+  mesmo código e a mesma letra do arquivo, e os downloads (cada slide, o ZIP e o PDF para o LinkedIn) por
+  `/api/arquivos/<id>`, que responde com o endereço assinado de um minuto e o nome tirado do título, cortado em até 40
+  caracteres. Enquanto o OneJur desenha, o navegador prevê qual slide não vai caber. Quem gerencia a conta do escritório
+  escolhe o tema (Automático, Claro, Escuro, e Cor da marca só onde as palavras leem sobre ela) na peça em validação,
+  valendo para ela e as próximas. "Levar ao advogado agora" virou "Pedir a arte agora", e a aprovação diz a versão da
+  arte que aprova. As ilhas carregam ao abrir, nunca com o quadro.
+- **Os testes:** `mkt/artes.sql` (83 asserções, dois escritórios: o pedido e a mesma versão, a reserva e a medida dos
+  arquivos, a arte pronta, velha, que não coube com as rodadas, que falhou e a largada em 48 horas, o tema e quem o
+  escolhe, os slides que não mudaram mantendo o arquivo, a aprovação com a versão, os reconciliadores, nada entre
+  escritórios) e `mkt/conteudo.sql` refeito para a arte (107); `post-image.test.ts` (4), `views/art.test.ts` (9),
+  `views/content-panel.test.ts` (9), `work/art-draw.test.ts` (10, com o desenhista de teste e o HTTP),
+  `views/content.test.ts` (18) e `work/content-fit.test.ts`; `work/conteudo.costura.test.ts` agora desenha a arte de
+  ponta a ponta contra o banco embutido (três JPEGs, o PDF e o ZIP guardados e medidos). No todo, `test:db` com 4.745
+  asserções em 164 arquivos, o Vitest inteiro, as costuras de viagens e do Conteúdo, o typecheck e o lint limpos;
+  `RENDER_CHECK=1` desenhou o carrossel inventado com o `render.mjs`.
+- **A entrega:** a 0144 e a 0145 no projeto de desenvolvimento, a Vercel em dev.onejur.com.br e o VPS pelo passo
+  `onejur,entrega`, que criou a rede `artes` e subiu o contêiner `render` (a mesma imagem do `navegador`, já presente),
+  respondendo `{"ok":true}` ao trabalhador, sem reinício.
+- **A caminhada** (dev.onejur.com.br, de b38108b a 674275a): um escritório inventado com a cor da marca, a sócia sem
+  OAB, uma advogada com OAB e um atendente; três peças escritas pelo SQL: um carrossel que cabe, um carrossel com um
+  título longo demais e as rodadas já gastas, e um post de dois slides. O desenho real no VPS levou 6 segundos. O que
+  ela achou:
+  - (674275a) Na peça cujo segundo slide não coube, o painel abria na capa, que cabe, e as linhas que dizem qual slide
+    não coube e por quê ficavam abaixo da prévia, fora da vista. Agora onde a arte está, o que não coube e o que o
+    OneJur conferiu vêm primeiro, e a prévia abre no primeiro slide que não coube até a pessoa navegar.
+  - A última caminhada passou nos passos: antes da arte, o quadro diz quando a peça vai para a arte; a sócia pede a
+    arte agora e o OneJur desenha; a prévia, as conferências e os downloads (303 para o endereço assinado, o ZIP, o PDF
+    e o JPEG com o nome `horas-extras-sem-registro-de-ponto`); o cartão com o primeiro slide; o tema Escuro redesenhando
+    a peça; o atendente pede a arte da peça que não cabe, sem poder escolher o tema, e o painel diz o slide e o motivo;
+    o post de dois slides vai sem arte, dizendo por quê; a advogada aprova e a peça guarda "Versão 2"; o escuro e o
+    celular. Os dados inventados saíram no fim.
