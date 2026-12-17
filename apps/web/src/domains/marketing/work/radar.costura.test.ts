@@ -5,7 +5,7 @@
 import { FakeBarSource, FakePopulationSource } from "@onejur/radar/fake";
 import { UF_OF_CODE, UFS } from "@onejur/radar/types";
 import postgres, { type Sql } from "postgres";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { replaceRadarSources } from "../../../infra/radar.ts";
 import { startWorker, type RunningWorker } from "../../../infra/worker/runtime.ts";
 import { handlers } from "./handlers.ts";
@@ -41,6 +41,12 @@ describe.skipIf(!url)("the Radar's public counts", () => {
     admin = postgres(url ?? "", { max: 1, prepare: false, onnotice: () => {} });
     work = postgres(url ?? "", { max: 3, prepare: false, onnotice: () => {}, ...asWorker });
     session = postgres(url ?? "", { max: 2, prepare: false, onnotice: () => {}, ...asWorker });
+  });
+
+  // Each case waits for its own reading: what another worker left (a job, an outcome) is cleared first.
+  beforeEach(async () => {
+    await admin`delete from ops.jobs where kind = 'ref.radar_read'`;
+    await admin`update ref.radar_sources set outcome = null`;
   });
 
   afterEach(async () => {

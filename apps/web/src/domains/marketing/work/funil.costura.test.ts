@@ -10,7 +10,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { setAiProviders } from "../../../infra/ai.ts";
 import { startWorker, type RunningWorker } from "../../../infra/worker/runtime.ts";
 import { handlers } from "./handlers.ts";
-import { kinds } from "./kinds.ts";
+import { kinds as allKinds } from "./kinds.ts";
+
+// The firm's marketing work, never the platform's reading of public sources (ref.radar_read), which would reach the
+// real bar and IBGE from a test and write over the Radar's own test.
+const kinds = allKinds.filter((k) => !k.kind.startsWith("ref."));
 
 const url = process.env.EMBEDDED_DB_URL;
 const asWorker = { connection: { options: "-c role=app_worker" } } as const;
