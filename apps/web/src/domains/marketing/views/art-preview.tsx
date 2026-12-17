@@ -1,11 +1,12 @@
 "use client";
 
 // A piece's art as the firm checks it (parity MK-050 to MK-054; the canvas of the Artes agreed on 2026-12-07; ONE's
-// art-preview): the slides drawn in the browser with the code OneJur's server draws the files with, one at a time or
-// all of them; where the drawing stands; what did not fit, slide by slide, as the server found it or, while it draws,
-// as the same layout foresees here; what OneJur checked; the files to download (each slide's JPEG, a carousel's ZIP and
-// its PDF for LinkedIn, each by an address of one minute); and, for who manages the firm, the theme of its arts. A text
-// that does not fit is OneJur's to shorten: the line says so, and asks the person only once OneJur's rounds are spent.
+// art-preview): first where the drawing stands, what did not fit, slide by slide, as the server found it or, while it
+// draws, as the same layout foresees here, and what OneJur checked; then the slides drawn in the browser with the code
+// OneJur's server draws the files with, one at a time (opened on the first that does not fit) or all of them; the
+// files to download (each slide's JPEG, a carousel's ZIP and its PDF for LinkedIn, each by an address of one minute);
+// and, for who manages the firm, the theme of its arts. A text that does not fit is OneJur's to shorten: the line says
+// so, and asks the person only once OneJur's rounds are spent.
 // Loaded when the panel opens on a piece with an art (the default export, for a lazy import).
 import { CaretLeftIcon, CaretRightIcon, DownloadSimpleIcon } from "@phosphor-icons/react/ssr";
 import { useState, useTransition } from "react";
@@ -52,12 +53,12 @@ export default function ArtPreview({
     values ? fillTemplate(words[key] ?? "", values) : (words[key] ?? "");
   const { art, logoUrl, foresee } = view.draw;
   const total = art.slides.length;
-  const [index, setIndex] = useState(0);
+  // The slide shown: the one the person chose, else the first that does not fit, else the cover.
+  const [index, setIndex] = useState<number | null>(null);
   const [all, setAll] = useState(false);
   const [said, setSaid] = useState<{ tone: ArtTone; line: string } | null>(null);
   const [choosing, setChoosing] = useState<ArtThemeKey | null | undefined>(undefined);
   const [pending, start] = useTransition();
-  const shown = Math.min(index, Math.max(0, total - 1));
   const carousel = art.format === "carrossel" && total > 1;
   const { ready, lettered } = useArtAssets(logoUrl);
   const foreseen = useArtForesight(art, logoUrl, foresee);
@@ -78,6 +79,8 @@ export default function ArtPreview({
           )
         : [];
   const overAt = (at: number) => over.some((item) => item.index === at + 1);
+  const firstOver = over.length > 0 ? Math.min(...over.map((item) => item.index)) - 1 : 0;
+  const shown = Math.min(index ?? firstOver, Math.max(0, total - 1));
   const slideFile = view.files?.slides.find((file) => file.index === shown) ?? null;
 
   const choose = (key: ArtThemeKey | null) => {
@@ -95,6 +98,25 @@ export default function ArtPreview({
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2" role="status">
+        <Line tone={view.state.tone}>{view.state.line}</Line>
+        {foresee && view.over.length === 0 && over.length > 0 ? (
+          <Line tone="info">{w("arte.over_foreseen")}</Line>
+        ) : null}
+        {over.map((item) => (
+          <Line key={`${item.index}-${item.reason}`} tone="info">
+            {w("arte.over_line", { where: where(item.index - 1), why: w(`arte.over_${item.reason}`) })}
+          </Line>
+        ))}
+        {view.checks.map((check) => (
+          <Line key={check} tone="done">
+            {check}
+          </Line>
+        ))}
+        {ready && !lettered ? <Line tone="info">{w("arte.letter_missing")}</Line> : null}
+        {said ? <Line tone={said.tone}>{said.line}</Line> : null}
+      </div>
+
       {total > 1 ? (
         <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
           <legend className="sr-only">{w("arte.view")}</legend>
@@ -165,25 +187,6 @@ export default function ArtPreview({
           ) : null}
         </div>
       )}
-
-      <div className="flex flex-col gap-2" role="status">
-        <Line tone={view.state.tone}>{view.state.line}</Line>
-        {foresee && view.over.length === 0 && over.length > 0 ? (
-          <Line tone="info">{w("arte.over_foreseen")}</Line>
-        ) : null}
-        {over.map((item) => (
-          <Line key={`${item.index}-${item.reason}`} tone="info">
-            {w("arte.over_line", { where: where(item.index - 1), why: w(`arte.over_${item.reason}`) })}
-          </Line>
-        ))}
-        {view.checks.map((check) => (
-          <Line key={check} tone="done">
-            {check}
-          </Line>
-        ))}
-        {ready && !lettered ? <Line tone="info">{w("arte.letter_missing")}</Line> : null}
-        {said ? <Line tone={said.tone}>{said.line}</Line> : null}
-      </div>
 
       {view.files ? (
         <div className="flex flex-wrap gap-2">
