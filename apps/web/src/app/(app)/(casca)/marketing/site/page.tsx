@@ -1226,7 +1226,7 @@ export default async function SitePage({
       ) : null}
       {openedArticle ? (
         <SiteArticlePanel
-          key={`${openedArticle.id}-${openedArticle.hash ?? ""}`}
+          key={`${openedArticle.id}-${openedArticle.written_at ?? ""}`}
           article={openedArticle}
           mine={openedArticle.author_id === board.me && board.may.sign && !readOnly}
           authorName={openedArticle.author_name ?? t("site.article_author_unknown")}
