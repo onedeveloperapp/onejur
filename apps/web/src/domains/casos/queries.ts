@@ -32,6 +32,8 @@ export const CASE_VIEWS = [
   "novos_mes",
   "ajuizados_mes",
   "encerrados_mes",
+  // Every case, open or ended: what a number of the marketing opens with its cut (marketing-6), never a tab of its own.
+  "todos",
 ] as const;
 export type CaseView = (typeof CASE_VIEWS)[number];
 /** The views the list's tabs show. */
@@ -173,8 +175,11 @@ export interface CaseListQuery {
   query: string | null;
   page: number;
   size: number;
-  /** A cut of the control of the cases (/controladoria, TR-054): the list keeps only its cases, as its number counts. */
-  cut?: Record<string, string | boolean> | null;
+  /**
+   * A cut of the control of the cases (/controladoria, TR-054), or of the marketing's numbers (marketing-6): the list
+   * keeps only its cases, as its number counts.
+   */
+  cut?: Readonly<Record<string, string | boolean | { from: string; to: string } | readonly string[]>> | null;
 }
 
 export async function readCases(

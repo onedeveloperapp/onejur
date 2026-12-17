@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { billChannelLine, billCost, costChoice, costDone, costWhy, dayOf } from "./cost-choice.ts";
 import {
+  channelCaseKeys,
   channelCost,
   channelNameKey,
   channelReach,
@@ -14,6 +15,7 @@ import {
   isHoped,
   proposalWhy,
   resultsAddressOf,
+  resultsDays,
   resultsEmpty,
   resultsHref,
   resultsOf,
@@ -141,6 +143,15 @@ describe("the results' address", () => {
     expect(resultsHref(address, { span: 3, area: AREA, costs: true })).toBe(
       `/marketing/resultados?periodo=3&area=${AREA}&custos=1`,
     );
+  });
+  it("gives /casos the days it counts and the channels a line holds (marketing-6)", () => {
+    expect(resultsDays({ first: "2026-11-01", last: "2026-11-01" })).toEqual({ from: "2026-11-01", to: "2026-11-30" });
+    expect(resultsDays({ first: "2025-12-01", last: "2026-11-01" })).toEqual({ from: "2025-12-01", to: "2026-11-30" });
+    expect(resultsDays({ first: "2028-02-01", last: "2028-02-01" })).toEqual({ from: "2028-02-01", to: "2028-02-29" });
+    expect(channelCaseKeys("referral", false)).toEqual(["referral", "agency"]);
+    expect(channelCaseKeys("referral", true)).toEqual(["referral"]);
+    expect(channelCaseKeys("agency", true)).toEqual(["agency"]);
+    expect(channelCaseKeys("none", false)).toEqual(["none"]);
   });
 });
 

@@ -36,6 +36,30 @@ describe("a cut of the control", () => {
       expect(cutOf(text)).toBeNull();
   });
 
+  it("carries the marketing's cuts: the cases closed or won in a span, and their channel (marketing-6)", () => {
+    const cuts: CaseCut[] = [
+      { real: true, closed: { from: "2026-11-01", to: "2026-11-30" }, channels: ["referral", "agency"] },
+      { won: { from: "2026-12-01", to: "2026-12-31" } },
+      { closed: { from: "2026-09-01", to: "2026-11-30" }, channels: ["returning_client"] },
+      { channels: ["none"] },
+    ];
+    for (const cut of cuts) expect(cutOf(cutParam(cut))).toEqual(cut);
+    expect(cutParam(cuts[0]!)).toBe("reais.fechados-20261101-20261130.canal-referral-agency");
+    expect(casesHref("todos", "a1", cuts[1]!)).toBe("/casos?ver=todos&area=a1&corte=funil-20261201-20261231");
+    for (const text of [
+      "fechados-20261130-20261101",
+      "fechados-20261101",
+      "fechados-20261101-20261131",
+      "fechados-20261101-20261130-20261201",
+      "funil-x-20261130",
+      "canal-",
+      "canal-ads-ads",
+      "canal-meta",
+      "canal-ads-",
+    ])
+      expect(cutOf(text)).toBeNull();
+  });
+
   it("gives /casos the view, the area and the cut a number counts", () => {
     expect(casesHref(null, null, null)).toBe("/casos");
     expect(casesHref("tribunal", "a1", { real: true })).toBe("/casos?ver=tribunal&area=a1&corte=reais");
@@ -122,5 +146,9 @@ describe("the words of a cut", () => {
       "ctl.cut.step_before(ctl.col.documents,05/12/2026) · ctl.cut.real",
     );
     expect(cutLabel({ holder: "platform", never_read: true }, say)).toBe("ctl.holder.platform · ctl.cut.never");
+    expect(
+      cutLabel({ real: true, closed: { from: "2026-11-01", to: "2026-11-30" }, channels: ["referral", "agency"] }, say),
+    ).toBe("ctl.cut.closed(01/11/2026,30/11/2026) · ctl.cut.channel(ctl.channel.referral) · ctl.cut.real");
+    expect(cutLabel({ won: { from: "2026-12-01", to: "2026-12-31" } }, say)).toBe("ctl.cut.won(01/12/2026,31/12/2026)");
   });
 });

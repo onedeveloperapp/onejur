@@ -319,6 +319,19 @@ function periodEnd(last: string): string {
   return new Date(Date.UTC(year ?? 1970, month ?? 1, 0)).toISOString().slice(0, 10);
 }
 
+/** The days of Brasília the page counts, the first and the last (both counted): what its links give /casos. */
+export function resultsDays(period: Pick<ChannelResults["period"], "first" | "last">): { from: string; to: string } {
+  return { from: period.first, to: periodEnd(period.last) };
+}
+
+/**
+ * The channels a line of "Por canal" counts, as a case stores them: Indicação takes the agency in unless the module's
+ * area is chosen (api.marketing_results), so its link to /casos asks for both (marketing-6).
+ */
+export function channelCaseKeys(key: ResultChannel, moduleArea: boolean): ResultChannel[] {
+  return key === "referral" && !moduleArea ? ["referral", "agency"] : [key];
+}
+
 /**
  * The bills of marketing of the period still to pay: a cost counts when it is paid ("o que saiu"), so a bill open in
  * the period is said beside the cost, never left as if no cost had been given.

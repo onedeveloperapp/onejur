@@ -28,6 +28,8 @@ export {
   stockColumns,
   type CaseCut,
   type CourtNumber,
+  type CutChannel,
+  type CutSpan,
   type StockColumn,
 } from "./views/controle.ts";
 export { dayOf as gestaoDay, moneyOf as gestaoMoney, percentOf as gestaoPercent } from "./views/format.ts";

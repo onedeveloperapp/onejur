@@ -3,7 +3,8 @@
  * the very cut its link gives /casos (so a number opens a list of the size it says: both count by
  * private.gestao_cut_match), the cut read back from the list's address, the days each cut compares against (from
  * today in Brasília and the rule estoque-v1), and the stock of the board, each column's age and its stagnant cases by
- * the same rule.
+ * the same rule. The numbers of the marketing open /casos with a cut too (marketing-6): the cases closed in a span by
+ * the rule of Resultados, by their channel, or those a card of the Funil became in a span (private.gestao_case_cut_ok).
  */
 import {
   daysSince,
@@ -33,7 +34,29 @@ export type CaseCut = {
   quiet_before?: string;
   /** A lawsuit of it in court was never read by any source. */
   never_read?: true;
+  /** Opened in these days of Brasília (both counted), never brought in nor refused: a case closed of Resultados. */
+  closed?: CutSpan;
+  /** A card of the Funil became it in these days of Brasília (both counted). */
+  won?: CutSpan;
+  /** The channel it stores, "none" for none: one of these. */
+  channels?: readonly CutChannel[];
 };
+
+/** Days of Brasília, the first and the last, both counted. */
+export type CutSpan = { from: string; to: string };
+
+/** The channels a case stores (MK-036, MK-A13), and "none" for a case with none. */
+export const CUT_CHANNELS = [
+  "ads",
+  "referral",
+  "organic",
+  "site",
+  "returning_client",
+  "agency",
+  "other",
+  "none",
+] as const;
+export type CutChannel = (typeof CUT_CHANNELS)[number];
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/u;
 const COMPACT = /^(\d{4})(\d{2})(\d{2})$/u;
@@ -65,8 +88,26 @@ export function cutParam(cut: CaseCut | null): string | null {
   if (cut.moved_since) parts.push(`movido-${compact(cut.moved_since)}`);
   if (cut.quiet_before) parts.push(`parado-${compact(cut.quiet_before)}`);
   if (cut.never_read) parts.push("nunca-lido");
+  if (cut.closed) parts.push(`fechados-${compact(cut.closed.from)}-${compact(cut.closed.to)}`);
+  if (cut.won) parts.push(`funil-${compact(cut.won.from)}-${compact(cut.won.to)}`);
+  if (cut.channels && cut.channels.length > 0) parts.push(`canal-${cut.channels.join("-")}`);
   return parts.length > 0 ? parts.join(".") : null;
 }
+
+/** Two days of an address ("20261101-20261130"), the first not after the last; null for anything else. */
+const spanOf = (text: string): CutSpan | null => {
+  const [from, to, extra] = text.split("-");
+  const first = from ? expand(from) : null;
+  const last = to ? expand(to) : null;
+  return first && last && extra === undefined && first <= last ? { from: first, to: last } : null;
+};
+
+/** Channels of an address ("referral-agency"), each once; null for anything else. */
+const channelsOf = (text: string): CutChannel[] | null => {
+  const keys = text.split("-");
+  const known = keys.every((key) => (CUT_CHANNELS as readonly string[]).includes(key));
+  return known && new Set(keys).size === keys.length ? (keys as CutChannel[]) : null;
+};
 
 /** The cut an address carries, or null when it carries none or one that is not a cut (never a part of one). */
 export function cutOf(text: string | null | undefined): CaseCut | null {
@@ -83,6 +124,9 @@ export function cutOf(text: string | null | undefined): CaseCut | null {
     else if (word === "antes" && expand(value)) cut.before = expand(value)!;
     else if (word === "movido" && expand(value)) cut.moved_since = expand(value)!;
     else if (word === "parado" && expand(value)) cut.quiet_before = expand(value)!;
+    else if (word === "fechados" && spanOf(value)) cut.closed = spanOf(value)!;
+    else if (word === "funil" && spanOf(value)) cut.won = spanOf(value)!;
+    else if (word === "canal" && channelsOf(value)) cut.channels = channelsOf(value)!;
     else return null;
   }
   return Object.keys(cut).length > 0 ? cut : null;
@@ -255,6 +299,10 @@ export function cutLabel(cut: CaseCut, say: CutSay): string {
   if (cut.moved_since) parts.push(say("ctl.cut.moved", { day: said(cut.moved_since) }));
   if (cut.quiet_before) parts.push(say("ctl.cut.quiet", { day: said(cut.quiet_before) }));
   if (cut.never_read) parts.push(say("ctl.cut.never"));
+  if (cut.closed) parts.push(say("ctl.cut.closed", { from: said(cut.closed.from), to: said(cut.closed.to) }));
+  if (cut.won) parts.push(say("ctl.cut.won", { from: said(cut.won.from), to: said(cut.won.to) }));
+  // A channel and the agency it takes in say the first's name: Resultados names the line by it.
+  if (cut.channels?.[0]) parts.push(say("ctl.cut.channel", { name: say(`ctl.channel.${cut.channels[0]}`) }));
   if (cut.real) parts.push(say("ctl.cut.real"));
   return parts.join(" · ");
 }

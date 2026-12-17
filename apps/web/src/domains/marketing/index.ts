@@ -121,6 +121,7 @@ export {
   type RemarketingAddress,
 } from "./views/remarketing.ts";
 export {
+  channelCaseKeys,
   channelCost,
   channelNameKey,
   channelReach,
@@ -133,6 +134,7 @@ export {
   isHoped,
   RESULT_SPANS,
   resultsAddressOf,
+  resultsDays,
   resultsHref,
   takesCost,
   type BillChannel,

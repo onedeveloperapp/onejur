@@ -78,7 +78,7 @@ export function lineText(line: CardLine, words: Record<string, string>): string 
 
 export function FunnelBoard({
   label,
-  areaId,
+  wonHref,
   address,
   stages,
   columns,
@@ -92,8 +92,11 @@ export function FunnelBoard({
   now,
 }: {
   label: string;
-  /** The area the board is of: "Ver em Casos" opens that area's cases, never the whole firm's. */
-  areaId: string;
+  /**
+   * The cases "Caso aberto" holds, as /casos lists them (marketing-6): of the board's area, those a card became in the
+   * board's month, open or ended, never the whole firm's.
+   */
+  wonHref: string;
   address: FunnelAddress;
   stages: readonly FunnelStage[];
   /** How many each column holds: a stage's id, "won" or "lost". */
@@ -176,7 +179,7 @@ export function FunnelBoard({
     const more = total - COLUMN_SHOWN;
     const wonLink =
       column === WON_COLUMN && total > 0 ? (
-        <Link href={`/casos?area=${areaId}`} className="text-primary text-sm font-semibold">
+        <Link href={wonHref} className="text-primary text-sm font-semibold">
           {w("column.won_cases")}
         </Link>
       ) : null;

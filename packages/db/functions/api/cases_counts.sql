@@ -1,13 +1,16 @@
 -- How many of the firm's cases each view of the list holds, by the same rule the list applies (parity CA-081, CA-082:
 -- a count opens a list of the size it says), for a person of the firm at aal2; and the month's numbers against the same
 -- days of the month before (in Brasília): the open ones then, the new ones, the filed ones and the ended ones. A cut of
--- the control (/controladoria, TR-054) narrows every count as it narrows the list (private.gestao_case_cut_ok).
+-- the control (/controladoria, TR-054) narrows every count as it narrows the list (private.gestao_case_cut_ok), and so
+-- does a cut of the marketing, which opens the view of every case (marketing-6).
 drop function if exists api.cases_counts(uuid);
 drop function if exists api.cases_counts(uuid, text);
-create or replace function api.cases_counts(p_area uuid, p_type text, p_cut jsonb default null)
+-- The view of every case came in with its count: the row changed its shape.
+drop function if exists api.cases_counts(uuid, text, jsonb);
+create function api.cases_counts(p_area uuid, p_type text, p_cut jsonb default null)
 returns table (
   abertos bigint, escritorio bigint, cliente bigint, tribunal bigint, parados bigint, encerrados bigint,
-  novos_mes bigint, ajuizados_mes bigint, encerrados_mes bigint,
+  novos_mes bigint, ajuizados_mes bigint, encerrados_mes bigint, todos bigint,
   abertos_antes bigint, novos_antes bigint, ajuizados_antes bigint, encerrados_antes bigint
 )
 language sql stable security definer set search_path = ''
@@ -36,6 +39,7 @@ as $$
     count(*) filter (where private.case_view_ok('novos_mes', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),
     count(*) filter (where private.case_view_ok('ajuizados_mes', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),
     count(*) filter (where private.case_view_ok('encerrados_mes', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),
+    count(*) filter (where private.case_view_ok('todos', c.stage, c.origin, c.opened_at, c.stage_since, c.holder, c.stagnant_after, c.filed_at)),
     -- The same days of the month before: open then (opened by then and not ended by then), and what came in them.
     count(*) filter (where c.opened_at <= b.prev_now
                        and not (c.stage in ('closed', 'refused') and c.stage_since <= b.prev_now)),

@@ -3458,6 +3458,7 @@ const CALLS: Record<string, Call> = {
     false,
     String,
   ),
+  "marketing.channelCaseKeys": none("marketing.channelCaseKeys", "referral", false),
   "marketing.channelNameKey": none("marketing.channelNameKey", "ads"),
   "marketing.channelReach": none("marketing.channelReach", {
     key: "ads",
@@ -3497,6 +3498,7 @@ const CALLS: Record<string, Call> = {
   "marketing.feeBar": none("marketing.feeBar", { key: "ads", receivedCents: 100, openCents: 0 }, []),
   "marketing.isHoped": none("marketing.isHoped", { move: "up", difference: 1, percent: null }, "up"),
   "marketing.resultsAddressOf": none("marketing.resultsAddressOf", { periodo: "3" }),
+  "marketing.resultsDays": none("marketing.resultsDays", { first: "2099-01-01", last: "2099-03-01" }),
   "marketing.resultsHref": none("marketing.resultsHref", { span: 1, area: null, costs: false }, { costs: true }),
   "marketing.takesCost": none("marketing.takesCost", "ads"),
   "marketing.billChannelLine": none("marketing.billChannelLine", {

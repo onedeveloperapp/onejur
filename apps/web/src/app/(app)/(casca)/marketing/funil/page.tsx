@@ -25,10 +25,12 @@ import {
   readFunnelCard,
   reais,
   recentMonths,
+  resultsDays,
   type FunnelAddress,
   type FunnelBoardRead,
   type FunnelReachRead,
 } from "../../../../../domains/marketing/index.ts";
+import { casesHref } from "../../../../../domains/gestao/index.ts";
 import { readConversationTasks } from "../../../../../domains/tarefas/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
@@ -410,7 +412,7 @@ export default async function FunnelPage({
       ) : (
         <FunnelBoard
           label={t("board.label", { area: area.name })}
-          areaId={area.id}
+          wonHref={casesHref("todos", area.id, { won: resultsDays({ first: board.month, last: board.month }) })}
           address={address}
           stages={board.stages}
           columns={board.columns}

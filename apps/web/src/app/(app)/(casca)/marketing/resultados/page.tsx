@@ -4,12 +4,16 @@
 // closed, its fees paid and still to receive, its cost and its cost per case; then the costs of marketing of the books,
 // by the channel a person confirmed. OneJur proposes the channel of each cost and a person confirms it in the panel
 // (`?custos=1`): what waits for a person comes first. A referral or a client who came back never takes a cost (Estatuto
-// da Advocacia, art. 34, IV). A read that failed is said, never drawn as empty.
+// da Advocacia, art. 34, IV). The cases closed, of the page and of each channel, open the list of /casos with the page's
+// cut (every case, the area, the period by the rule of a case closed, the channel, never a test case), said in its chip,
+// so the list has the size the number said (marketing-6). A read that failed is said, never drawn as empty.
 import { ArrowDownIcon, ArrowUpIcon, ChartBarIcon, LockSimpleIcon, ReceiptIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import { casesHref } from "../../../../../domains/gestao/index.ts";
 import { CostChannelsPanel } from "../../../../../domains/marketing/client.ts";
 import {
+  channelCaseKeys,
   channelCost,
   channelNameKey,
   channelReach,
@@ -29,10 +33,12 @@ import {
   reais,
   RESULT_SPANS,
   resultsAddressOf,
+  resultsDays,
   resultsEmpty,
   resultsHref,
   type ChannelResults,
   type ChannelRow,
+  type ResultChannel,
   type ResultsAddress,
   type Said,
 } from "../../../../../domains/marketing/index.ts";
@@ -103,6 +109,18 @@ function Before({
   );
 }
 
+/**
+ * The list of /casos a count of cases closed opens: every case (one closed may have ended since), of the area chosen,
+ * closed in the period by the rule Resultados counts with, never a test case, and of a line's channels when a line asks.
+ */
+function closedHref(results: ChannelResults, channel: ResultChannel | null): string {
+  return casesHref("todos", results.area?.id ?? null, {
+    real: true,
+    closed: resultsDays(results.period),
+    ...(channel ? { channels: channelCaseKeys(channel, results.area?.module === true) } : {}),
+  });
+}
+
 function Numbers({ results, address }: { results: ChannelResults; address: ResultsAddress }) {
   const { totals, costs } = results;
   const areaChosen = results.area !== null;
@@ -131,6 +149,7 @@ function Numbers({ results, address }: { results: ChannelResults; address: Resul
       <NumberCard
         title={t("res.number.cases")}
         value={count(totals.cases)}
+        href={totals.cases > 0 ? closedHref(results, null) : undefined}
         line={
           <span className="flex flex-col gap-1">
             {totals.leads > 0 ? (
@@ -191,7 +210,21 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function ChannelLine({ row, rows, areaChosen }: { row: ChannelRow; rows: ChannelRow[]; areaChosen: boolean }) {
+/** A line's count of cases closed, the one part of its reach that opens a list. */
+const CLOSED_KEYS = new Set(["res.reach.cases", "res.reach.case_one"]);
+
+function ChannelLine({
+  row,
+  rows,
+  areaChosen,
+  cases,
+}: {
+  row: ChannelRow;
+  rows: ChannelRow[];
+  areaChosen: boolean;
+  /** The list of /casos its cases closed open. */
+  cases: string;
+}) {
   const bar = feeBar(row, rows);
   const money = channelCost(row, areaChosen, reais);
   const fees = row.receivedCents + row.openCents;
@@ -203,7 +236,20 @@ function ChannelLine({ row, rows, areaChosen }: { row: ChannelRow; rows: Channel
           {t("res.fees", { value: reais(fees) })}
         </span>
       </span>
-      <span className="text-text-muted -mt-1.5 text-sm">{channelReach(row).map(said).join(" · ")}</span>
+      <span className="text-text-muted -mt-1.5 text-sm">
+        {channelReach(row).map((part, index) => (
+          <Fragment key={part.key}>
+            {index > 0 ? " · " : null}
+            {CLOSED_KEYS.has(part.key) ? (
+              <Link href={cases} className="text-primary font-semibold">
+                {said(part)}
+              </Link>
+            ) : (
+              said(part)
+            )}
+          </Fragment>
+        ))}
+      </span>
       <span
         role="img"
         aria-label={t("res.bar_label", { received: reais(row.receivedCents), open: reais(row.openCents) })}
@@ -263,7 +309,13 @@ function Channels({ results }: { results: ChannelResults }) {
         <>
           <ul className="m-0 flex list-none flex-col p-0">
             {rows.map((row) => (
-              <ChannelLine key={row.key} row={row} rows={rows} areaChosen={results.area !== null} />
+              <ChannelLine
+                key={row.key}
+                row={row}
+                rows={rows}
+                areaChosen={results.area !== null}
+                cases={closedHref(results, row.key)}
+              />
             ))}
           </ul>
           <p className="text-text-muted border-grey-100 m-0 border-t pt-3 text-xs">{t("res.counted")}</p>

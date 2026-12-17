@@ -8,8 +8,8 @@
 --   - Fees are by cash: what entered in the period in the categories of fees of the chart (contratuais, êxito,
 --     sucumbência) on a case of the firm, and what is still to receive of those categories now. A fee with no case
 --     counts nowhere; a case brought in (an import, the DJEN) counts here.
---   - A case closed is one opened in the period, never refused nor brought in, nor a test case (counted apart, to be
---     said). The leads are the cards of the Funil opened in the period (private.funnel_leads, the Hoje's and the
+--   - A case closed is one opened in the period, never refused nor brought in (private.results_case_closed, the rule
+--     the cut of /casos this number opens shares), nor a test case (counted apart, to be said). The leads are the cards of the Funil opened in the period (private.funnel_leads, the Hoje's and the
 --     Funil's rule), those that became a case said apart.
 --   - The costs are what left in the category Marketing (a bill counts when paid), whole firm whatever the area, in the
 --     channel a person confirmed; a cost still with none waits. Only Anúncio and Procura direta have a cost of their
@@ -63,7 +63,7 @@ begin
   end if;
   return (
     with kases as (
-      select c.id, c.opened_at, c.stage, c.origin in ('import', 'djen') as brought,
+      select c.id, c.opened_at, c.stage, c.origin,
              case when c.channel = 'agency' and v_module is null then 'referral' else coalesce(c.channel, 'none') end
                as channel
       from cases.cases c
@@ -93,7 +93,7 @@ begin
              count(*) filter (where k.opened_at >= from_at) as now_n,
              count(*) filter (where k.opened_at < from_at) as before_n
       from kases k
-      where not k.brought and k.stage <> 'refused' and k.opened_at >= prev_at and k.opened_at < to_at
+      where private.results_case_closed(k.origin, k.stage) and k.opened_at >= prev_at and k.opened_at < to_at
       group by k.channel
     ),
     leads as (
@@ -179,7 +179,7 @@ begin
         -- The test cases the count leaves out, said once on the page so a firm in test knows why it reads none.
         'test_cases', (select count(*) from cases.cases c
                        where c.org_id = firm and c.is_test and (v_area is null or c.area_id = v_area)
-                         and not (c.origin in ('import', 'djen')) and c.stage <> 'refused'
+                         and private.results_case_closed(c.origin, c.stage)
                          and c.opened_at >= from_at and c.opened_at < to_at)),
       'costs', (
         select jsonb_build_object(
