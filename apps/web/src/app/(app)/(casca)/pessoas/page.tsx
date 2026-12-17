@@ -273,7 +273,8 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
         })}
       </nav>
       <div className="flex flex-wrap items-end gap-3">
-        <form action={searchPeopleAction} className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
+        {/* At least 14rem, so on a phone the field keeps the row and "Visões" goes under it. */}
+        <form action={searchPeopleAction} className="flex min-w-56 flex-1 flex-wrap items-end gap-3">
           {view === "todos" ? null : <input type="hidden" name="ver" value={view} />}
           <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-semibold">
             {t("people.search")}
