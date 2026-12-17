@@ -5358,3 +5358,44 @@ de F13, e o Radar ampliado (MK-083) espera o dono.
   escuro, com a sócia e com uma atendente. Achado e corrigido (327317b): o clique num estado deixava a moldura do foco
   em volta dele; os links do mapa ficam fora do teclado e sem moldura. A lição foi para `product-screen` e o exemplo
   para `app-ux.md`.
+
+## F12, a origem do lead e o pedido de indicação (0150), 2026-12-17
+
+A nona fatia de F12, na worktree `onejur-f12`: de onde veio cada lead, com o nome de quem indicou quando a pessoa diz,
+e o agradecimento ao cliente depois do dinheiro com o pedido de indicação (MK-032, MK-033, MK-034; AT-016, AT-035 e
+CA-014 junto).
+
+- **O que já estava feito:** o anúncio (MK-032) chegou em F4 (0081: `msg.conversations.ad_referral`, a linha "Chegou por
+  um anúncio" na ficha, o chip na caixa e a origem `ads` do caso em `worker.turn_apply`) e chegou ao Funil e aos
+  Resultados em F12 (0136, 0142). O lead é o cartão do Funil, e o canal da pessoa se lê dos cartões dela: nenhuma pessoa
+  é cadastrada na primeira palavra, como o ONE fazia.
+- **A indicação pelo nome (1044d5f, 0150):** `msg.conversation_flow` ganhou `referred_by` e `referred_at`, com a regra
+  do nome numa linha aparada, de 2 a 120 letras. A versão 4 de `atendimento.assunto` (o mesmo texto da 3, mais
+  `indicado_por`, opcional) lê o nome quando a pessoa diz quem indicou, só o nome, nunca o dela nem o do escritório, e
+  nada quando ela só diz onde viu o escritório; `referredName` e `worker.turn_apply` guardam o primeiro nome dito e
+  deixam de fora marcas do mascaramento e palavras sem letra. `worker.funnel_facts` dá o nome dito nos 7 dias antes do
+  assunto, o cartão abre com a origem `referral` e o nome, e o caso vem por esse canal; a ficha do contato diz "Disse em
+  {dia} que veio por indicação de {nome}." O esquecimento (`private.person_forget`) apaga o nome da conversa e o do
+  cartão, e fica o instante e a origem. O simulador nunca indica ninguém (`ai-stand-in.ts`), senão cada conversa de
+  teste seria uma indicação.
+- **A versão em vigor:** `seeds/ai/versoes_atendimento.sql` traz a 4 em vigor e só desliga a 3 quando a 4 ainda não
+  existe, e a 3 ficou escrita fora de vigor em `versoes.sql`: as ferramentas que leem o texto das sementes (as
+  avaliações, `avaliar --version active`, o teste do simulador) veem a 4, e um operador que voltou à 3 não é desfeito
+  quando a semente roda de novo (conferido no banco embutido). O conjunto de avaliação ganhou o nome no caso da demissão
+  e a checagem do vazio no da geladeira, ainda com 8 casos.
+- **O agradecimento depois do dinheiro (MK-034):** quando o cliente confirma no link que recebeu a parte dele
+  (`api.link_money_confirm`), o OneJur lhe agradece em nome do escritório e pede que passe o contato a quem precisar,
+  dizendo que o escritório não oferece nada em troca de uma indicação. É um aviso do processo (`notice.referral_ask` em
+  `msg.client_notice`, uma vez por caso, nas 24 horas seguintes, também num caso já encerrado) e não um tipo de trabalho
+  à parte como no ONE: passa pelas mesmas travas dos avisos (SAIR, horário, teto do dia, janela, modelo), e não vai a
+  quem parou o marketing nem enquanto uma pessoa da equipe segura a conversa.
+- **Os testes:** `mkt/indicacao.sql` (30, duas firmas: o nome guardado, o primeiro que fica, o que não é nome, os 7
+  dias, o cartão e o caso, a ficha, o agradecimento e as suas travas, o esquecimento, a versão em vigor),
+  `referred.test.ts`, o caso do agradecimento em `notice.test.ts`, o simulador em `ai-stand-in.test.ts` e o cartão por
+  indicação em `funil.costura.test.ts`; a suíte inteira do banco passou (4.986 em 170 arquivos).
+- **No dev:** a CI migrou o projeto Free (0150) e entregou o trabalhador.
+- **A caminhada** (dev.onejur.com.br, invenções apagadas no fim): uma conversa em que a pessoa disse quem a indicou,
+  aplicada por `worker.turn_apply` como o turno faria; o trabalhador do dev abriu o cartão com a origem e o nome, e a
+  ficha do contato, o cartão do Funil e as Origens do mês disseram a indicação, no computador e no celular, no claro e
+  no escuro, com a sócia e com uma atendente: 6 passos, nada achado. O agradecimento depois do dinheiro pede um processo
+  com dinheiro pago e ficou coberto pelo teste do banco, não pela caminhada.
