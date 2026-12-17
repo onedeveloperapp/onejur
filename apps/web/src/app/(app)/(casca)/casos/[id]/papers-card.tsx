@@ -104,19 +104,42 @@ async function signedUrl(envelope: CaseEnvelope | null): Promise<string | null> 
   return signed?.ok ? signed.url : null;
 }
 
+/**
+ * The platform as a sentence takes it, each with its own article: "pela ZapSign", "na D4Sign", "do simulador de
+ * assinatura", and "A ZapSign" to open a sentence.
+ */
+interface Platform {
+  via: string;
+  at: string;
+  of: string;
+  who: string;
+}
+
+function platformOf(method: string): Platform {
+  return {
+    via: t(`case.sign.via.${method}` as CasosKey),
+    at: t(`case.sign.at.${method}` as CasosKey),
+    of: t(`case.sign.of.${method}` as CasosKey),
+    who: t(`case.sign.who.${method}` as CasosKey),
+  };
+}
+
 /** What failed, in the words of who acts on it. */
-function failedLine(envelope: CaseEnvelope, provider: string, person: string): string {
+function failedLine(envelope: CaseEnvelope, platform: Platform, person: string): string {
+  const { who, at } = platform;
   switch (envelope.problem) {
     case "account_refused":
     case "account_unavailable":
     case "account_missing":
-      return t("case.sign.failed_account", { provider });
+      return t("case.sign.failed_account", { who });
     case "signer_email_missing":
-      return t("case.sign.failed_email", { provider, name: person });
+      return t("case.sign.failed_email", { who, name: person });
     case "signer_email_shared":
-      return t("case.sign.failed_email_shared", { provider });
+      return t("case.sign.failed_email_shared", { who });
+    case "provider_plan_missing":
+      return t("case.sign.failed_plan", { who, at });
     default:
-      return t("case.sign.failed", { provider });
+      return t("case.sign.failed", { who });
   }
 }
 
@@ -134,7 +157,8 @@ async function Signature({
 }) {
   const envelope = paper.envelope;
   const stand = standOf(paper, setup);
-  const provider = t(`case.sign.provider.${envelope?.method ?? setup?.method ?? "simulador"}` as CasosKey);
+  const platform = platformOf(envelope?.method ?? setup?.method ?? "simulador");
+  const { via } = platform;
   const url = await signedUrl(envelope);
   const signer = envelope?.signers[0];
   let lines: string[] = [];
@@ -143,19 +167,19 @@ async function Signature({
       lines = [t("case.sign.no_account"), setup?.can_connect ? "" : t("case.sign.no_account_ask")];
       break;
     case "to_send":
-      lines = [t("case.sign.to_send", { provider })];
+      lines = [t("case.sign.to_send", { via })];
       break;
     case "will_send":
-      lines = [t("case.sign.will_send", { provider })];
+      lines = [t("case.sign.will_send", { via })];
       break;
     case "reserved":
-      lines = [t("case.sign.sending", { provider })];
+      lines = [t("case.sign.sending", { via })];
       break;
     case "open":
       lines = [
         envelope!.asked_by
-          ? t("case.sign.open_by", { provider, day: day(envelope!.created_at), name: envelope!.asked_by })
-          : t("case.sign.open_alone", { provider, day: day(envelope!.created_at) }),
+          ? t("case.sign.open_by", { via, day: day(envelope!.created_at), name: envelope!.asked_by })
+          : t("case.sign.open_alone", { via, day: day(envelope!.created_at) }),
         t("case.sign.waiting", { name: signer?.name ?? paper.person }),
       ];
       break;
@@ -168,7 +192,7 @@ async function Signature({
       ];
       break;
     case "refused":
-      lines = [t("case.sign.refused", { name: signer?.name ?? paper.person, provider })];
+      lines = [t("case.sign.refused", { name: signer?.name ?? paper.person, at: platform.at })];
       break;
     case "expired":
       lines = [t("case.sign.expired")];
@@ -177,10 +201,10 @@ async function Signature({
       lines = [t("case.sign.cancelled", { name: envelope!.cancelled_by ?? "", reason: envelope!.cancel_reason ?? "" })];
       break;
     case "uncertain":
-      lines = [t("case.sign.uncertain", { provider })];
+      lines = [t("case.sign.uncertain", { of: platform.of })];
       break;
     case "failed":
-      lines = [failedLine(envelope!, provider, paper.person)];
+      lines = [failedLine(envelope!, platform, paper.person)];
       break;
   }
   const stopped = envelope ? STOPPED.has(envelope.state) : false;
@@ -220,7 +244,10 @@ async function Signature({
             {t("case.sign.open_signed")}
           </a>
         ) : null}
+        {/* A request sent again is a new envelope: the island starts over, so what it said of the last act never
+            stands beside the new request's own state (a "sent" over a refusal that came after it). */}
         <SignatureActions
+          key={envelope?.id ?? paper.id}
           caseId={caseId}
           paper={paper.id}
           envelope={envelope?.id ?? null}

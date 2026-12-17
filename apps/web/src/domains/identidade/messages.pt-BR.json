@@ -48,6 +48,7 @@
   "error.signature_token_refused": "A plataforma recusou este token. Confira se ele é da conta do escritório e se a conta é de teste ou não.",
   "error.signature_provider_unavailable": "A plataforma de assinatura não respondeu agora. Tente de novo em alguns minutos.",
   "error.signature_rate_limited": "A D4Sign limita as chamadas desta conta por hora. Tente de novo daqui a uma hora.",
+  "error.signature_api_plan": "A ZapSign só cria documentos pela API com o Plano de API, e esta conta não tem o plano. Contrate o Plano de API na ZapSign e conecte de novo, ou conecte uma conta de teste (sandbox), em que nada assinado tem valor.",
   "error.signature_no_safe": "A conta D4Sign não tem nenhum cofre. Crie um cofre na D4Sign e conecte de novo.",
   "error.signature_safe_unknown": "Este cofre não está mais na conta D4Sign. Escolha outro.",
   "error.origin_missing": "O endereço do {brand} não está configurado neste ambiente. Avise o suporte.",

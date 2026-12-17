@@ -15,6 +15,7 @@ import { type CreateEnvelopeInput, EnvelopeNotSignedError, type SignatureProvide
 import {
   readZapSignWebhook,
   webhookSecretHash,
+  ZAPSIGN_PLAN_MISSING,
   ZAPSIGN_WEBHOOK_HEADER,
   ZapSignAuthError,
   zapSignExternalId,
@@ -195,9 +196,12 @@ type StandInDocument = {
 /**
  * ZapSign as its reference describes it (read on 2026-10-09): a document from
  * a base64 PDF, its detail with `signed_file` once every signer signed, the
- * webhook and its headers. It checks the token on every call.
+ * webhook and its headers. It checks the token on every call; an account with
+ * no "Plano de API" answers 402 to any document, before its body is read, as
+ * production answered on 2026-12-17, and one with it refuses a document with no
+ * PDF or no signer.
  */
-function zapSignStandIn() {
+function zapSignStandIn(options: { noPlan?: boolean } = {}) {
   const documents = new Map<string, StandInDocument>();
   const webhooks: { url: string; type: string; headers: { name: string; value: string }[] }[] = [];
   let sequence = 0;
@@ -231,6 +235,12 @@ function zapSignStandIn() {
     const path = url.slice(SANDBOX.length);
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
     if (init?.method === "POST" && path === "/api/v1/docs/") {
+      if (options.noPlan) {
+        return json(402, "É obrigatório contratar um Plano de API para utilizá-la em modo produção.");
+      }
+      if (!body.base64_pdf || !Array.isArray(body.signers) || body.signers.length === 0) {
+        return json(400, { message: "Envie o PDF e ao menos um signatário." });
+      }
       sequence += 1;
       const token = `doc-${String(sequence).padStart(4, "0")}-aaaa-bbbb`;
       const signers = (body.signers as Record<string, string>[]).map((signer, index) => ({
@@ -307,8 +317,8 @@ function zapSignStandIn() {
   };
 }
 
-function zapSignHarness() {
-  const standIn = zapSignStandIn();
+function zapSignHarness(options: { noPlan?: boolean } = {}) {
+  const standIn = zapSignStandIn(options);
   const provider = new ZapSignProvider({
     apiToken: API_TOKEN,
     environment: "sandbox",
@@ -335,6 +345,25 @@ describe("the ZapSign provider", () => {
       ],
     );
     assert.ok(envelope.signers[0]?.signUrl.startsWith("https://sandbox.app.zapsign.com.br/verificar/"));
+  });
+
+  it("says an account with no API plan, on a document and on the check, and the check makes no document", async () => {
+    const without = zapSignHarness({ noPlan: true });
+    assert.equal(await without.provider.apiPlanMissing(), true);
+    await assert.rejects(
+      without.provider.createEnvelope(INPUT),
+      (error: unknown) =>
+        error instanceof ZapSignUnavailableError && error.status === 402 && error.code === ZAPSIGN_PLAN_MISSING,
+    );
+    const withPlan = zapSignHarness();
+    assert.equal(await withPlan.provider.apiPlanMissing(), false);
+    assert.equal(withPlan.standIn.documents.size, 0);
+    const refused = new ZapSignProvider({
+      apiToken: "outro-token",
+      environment: "sandbox",
+      fetch: withPlan.standIn.fetch,
+    });
+    await assert.rejects(refused.apiPlanMissing(), ZapSignAuthError);
   });
 
   it("gives Brazil's code to a phone typed with its area code and no 55, as a client's often is", async () => {

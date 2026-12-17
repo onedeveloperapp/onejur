@@ -148,7 +148,8 @@ export type SignatureAccountChecked =
 
 /**
  * Checks a firm's signature account at its platform before anything is sealed (parity CA-050), and prepares what the
- * vault keeps: ZapSign takes the account's webhook (OneJur's address, with a header carrying a new secret), which only
+ * vault keeps: ZapSign is asked first whether the account may create documents through the API (its "Plano de API" in
+ * production), then takes the account's webhook (OneJur's address, with a header carrying a new secret), which only
  * a token that opens the account can do; D4Sign lists the account's safes, which only keys that open it can read, and
  * the papers go into the one safe it has or the one chosen. The secret's hash stays beside the connection, for the
  * webhook routes; the secret itself, only in the seal (D4Sign writes it in each document's address) or at ZapSign.
@@ -177,6 +178,9 @@ export async function checkSignatureAccount(
     });
     let webhookId: string;
     try {
+      // An account with no "Plano de API" takes the webhook but refuses every document in production: said now,
+      // before anything is kept, by a body that can never become a document.
+      if (await provider.apiPlanMissing()) return { kind: "refused", code: "signature_api_plan" };
       webhookId = await provider.registerWebhook({ url: `${origin}${ZAPSIGN_WEBHOOK_PATH}`, secret });
     } catch (error) {
       return refusal(error);

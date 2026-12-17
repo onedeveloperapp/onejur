@@ -5299,3 +5299,20 @@ atendimento-22) e no convite inválido (a parte das palavras de biblioteca-aprov
   feito; o endereço vazio abre no CEP; uma lista de opções ganha "Todos" que trava o resto; um arquivo já enviado
   aparece como ele mesmo) e os exemplos para `.claude/rules/app-ux.md`; a da conferência do canvas (esperar o sinal de
   que desenhou e contar pixels opacos) foi para a skill `product-verify`. A linha TB-087 da paridade ficou marcada.
+
+## A conta ZapSign sem o Plano de API, dita ao conectar e no caso (CA-050), 2026-12-17
+
+Conectada a conta do piloto, a procuração foi recusada duas vezes (`provider_402`): em produção, a ZapSign responde
+402 a qualquer documento de uma conta sem o "Plano de API" ("É obrigatório contratar um Plano de API para utilizá-la em
+modo produção"), antes de ler o corpo. A conta aceita o token e o webhook, então a conexão passava e só o envio falhava.
+
+- **Ao conectar:** `ZapSignProvider.apiPlanMissing` pergunta com um corpo vazio, que nunca vira documento, e
+  `checkSignatureAccount` recusa a conta sem o plano (`signature_api_plan`) antes do webhook e do cofre, com o que fazer:
+  contratar o plano ou conectar uma conta de teste.
+- **No caso:** um 402 vira `provider_plan_missing`, e o cartão diz que falta o plano em vez de "tente mandar de novo". As
+  frases da assinatura dizem a plataforma com o seu artigo ("pela ZapSign", "na D4Sign", "do simulador de assinatura"),
+  em vez de "o ZapSign". O "Mandado" de um envio de novo saía ao lado da recusa que veio depois: a ilha das ações agora
+  recomeça a cada envelope.
+- **Os testes:** o de contrato das assinaturas (40: o plano que falta, num documento e na pergunta, que não cria
+  documento) e `infra/signatures.test.ts` (3: a conta sem plano recusada antes do webhook, a com plano e o token
+  recusado).

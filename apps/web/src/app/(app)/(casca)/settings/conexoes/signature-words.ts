@@ -13,6 +13,7 @@ export const SIGNATURE_REFUSALS = [
   "signature_token_refused",
   "signature_provider_unavailable",
   "signature_rate_limited",
+  "signature_api_plan",
   "signature_no_safe",
   "signature_safe_unknown",
 ] as const;

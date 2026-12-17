@@ -77,11 +77,18 @@ export class ZapSignAuthError extends SignatureAuthError {
 
 /** ZapSign answered something OneJur cannot use. Carries the status, never the body. */
 export class ZapSignUnavailableError extends SignatureUnavailableError {
-  constructor(status: number | null) {
-    super(status, status === null ? "zapsign did not answer" : `zapsign answered ${status}`);
+  constructor(status: number | null, code?: string) {
+    super(status, status === null ? "zapsign did not answer" : `zapsign answered ${status}`, code);
     this.name = "ZapSignUnavailableError";
   }
 }
+
+/**
+ * The code of a 402: the account has no "Plano de API", which ZapSign asks of an account that creates documents
+ * through the API in production ("É obrigatório contratar um Plano de API para utilizá-la em modo produção", seen on
+ * 2026-12-17). Sending again changes nothing until the firm takes the plan.
+ */
+export const ZAPSIGN_PLAN_MISSING = "provider_plan_missing";
 
 type ZapSignSigner = {
   token?: string;
@@ -213,6 +220,22 @@ export class ZapSignProvider implements AccountSignatureProvider {
     throw new ZapSignUnavailableError(response.status);
   }
 
+  /**
+   * Whether the account lacks the "Plano de API" ZapSign asks of an account that creates documents in production. It
+   * answers 402 to any document while the account has none, before it reads the body (seen on 2026-12-17); the body
+   * asked here has no PDF and no signer, so it never becomes a document, and an account with the plan refuses it as
+   * incomplete. A refused token throws `ZapSignAuthError`; any other answer says nothing of the plan.
+   */
+  async apiPlanMissing(): Promise<boolean> {
+    try {
+      await this.call("POST", "/api/v1/docs/", {});
+      return false;
+    } catch (error) {
+      if (error instanceof ZapSignAuthError) throw error;
+      return error instanceof ZapSignUnavailableError && error.code === ZAPSIGN_PLAN_MISSING;
+    }
+  }
+
   /** Removes a webhook OneJur registered (when the firm disconnects or reconnects the account). */
   async deleteWebhook(webhookId: string): Promise<void> {
     await this.call("DELETE", "/api/v1/user/company/webhook/delete/", { id: webhookId });
@@ -281,6 +304,7 @@ export class ZapSignProvider implements AccountSignatureProvider {
     }
     if (response.status === 404) return null;
     if (response.status === 401 || response.status === 403) throw new ZapSignAuthError();
+    if (response.status === 402) throw new ZapSignUnavailableError(402, ZAPSIGN_PLAN_MISSING);
     if (!response.ok) throw new ZapSignUnavailableError(response.status);
     const text = await response.text().catch(() => null);
     if (text === null) throw new ZapSignUnavailableError(null);
