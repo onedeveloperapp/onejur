@@ -5026,3 +5026,84 @@ CPF, o dia, a nacionalidade e o endereço não.
 - **O que fica com o operador:** um escritório real que vai testar a leitura de verdade tem os simuladores desligados
   no dossiê ("Desligar os simuladores", [2026-12-16](decisoes/2026-12-16-simuladores-pelo-operador.md)); só então a
   leitura vai à IA de verdade.
+
+## F12, o site do escritório (0146), 2026-12-17
+
+A sétima fatia de F12, na mesma worktree (`onejur-f12`): o site de cada escritório, montado e publicado pelo OneJur
+(MK-055 a MK-064 e MK-066; MK-065 já vinha dos Resultados por canal; o item 3 do "Pronto quando" de F12 até onde ele não
+depende do dono). O OneJur desenha o mapa do que sabe do escritório, escreve cada página e cada artigo, confere tudo
+pela regra da OAB, monta a versão e a guarda; o escritório pede o que o site deve dizer, muda um título, pede uma
+reescrita e publica; cada advogado diz se aparece. Pôr o site no ar de fato espera o dono (D11, o domínio dos sites e
+o DNS curinga) e a borda com o Orkestree (MK-A04): até lá a publicação monta e guarda a versão, e a tela diz o que segura.
+
+- **Os pacotes (c7a56fb):** `@onejur/site` (o mapa, o cabeçalho de cada página, as páginas estáticas na cor do
+  escritório, o sitemap, o robots.txt, a página de privacidade e a conferência de cada texto pela regra da OAB) e
+  `@onejur/presence` (o diagnóstico como o Google e as buscas com IA leem, o leitor protegido contra SSRF), levados do
+  ONE com o NOTICE, o agente de usuário com o nome novo; 166 e 28 testes no `test:adapters`.
+- **O banco (0146, 04ba397):** o esquema `site`: `sites` (o estágio guardado: first, writing, assembled, published),
+  `site_pages` (as palavras e o que a regra achou), `site_members` (o sim de cada advogado, com o texto que autorizou),
+  `site_articles` (assinados por um advogado, aprovados pela impressão digital), `topic_dismissals`, `site_domains`,
+  `site_builds` (um ZIP por versão, arquivo do escritório de propósito `site_build`, a chave em cascata) e
+  `site_diagnoses`, todos sob a marca `site`. Quem publica (quem gerencia a conta ou um sócio) monta, muda o
+  cabeçalho, esconde a página de uma área, pede reescrita, publica (nunca sem o domínio dos sites de D11, com uma
+  página por escrever ou com achado da regra) e tira do ar. Tipos de trabalho: `site.map_sync` e `site.build` (core),
+  `site.page_write` e `site.article_write` (ai-background), `site.diagnose` e `site.domain_check` (external),
+  `site.sync_disk` (maintenance) e `site.weekly` (core), cada um com a sua rede. A leitura semanal das perguntas passa
+  a servir o Site, e as ideias do Conteúdo saem só das áreas de um escritório com o Conteúdo configurado.
+- **O trabalho (45edbf9):** os oito tipos com os seus handlers: o mapa tirado dos fatos do escritório; cada página e
+  artigo escrito pela IA e lido pela regra da OAB (até duas reescritas); a versão publicada montada num ZIP do
+  escritório, aberta na pasta da borda onde existe `SITES_ROOT`; o site lido como o Google lê; o domínio próprio lido
+  nos resolvedores públicos; a semana do site. Os leitores de fora ficam em `infra/presence.ts`.
+- **A tela (63e8823, b90578a):** `/marketing/site`, a sétima aba do Marketing, por estágio. Antes de montar: o que
+  espera a pessoa, "O site que o OneJur monta" (o que o OneJur já sabe do escritório e o pedido) e o diagnóstico do
+  site atual. Depois: onde o site está, a publicação com o que a segura, o domínio do escritório (o CNAME do `www`, o
+  aviso de não trocar os servidores DNS), o que o site traz (as conversas do mês vindas do site e as vagas), as
+  páginas, os artigos e as pautas do atendimento, o diagnóstico com as três medidas do Google pelos limites dele, a
+  acessibilidade, os robôs de IA como escolha do escritório e o que não foi conferido. A página abre num painel (o
+  título e a descrição para o Google, esconder a página de uma área, reescrever uma seção ou a página inteira, os
+  achados da regra), o artigo noutro (aprovar pela impressão digital, pedir mudança com uma nota). A prévia
+  (`/marketing/site/previa/...`) responde sob CSP com sandbox, nunca guardada nem indexada, as imagens por endereço
+  assinado. Cada sócio e advogado diz sim no cartão "Você no site do escritório" de `/settings/atuacao`, perguntado
+  uma vez pelo sino. `/api/public/site/ask` responde à borda se um nome é de um site no ar.
+- **O registro da tela** (não há `apps/web/ARCHITECTURE.md` no repositório; as fatias de F12 registram aqui):
+  `/marketing/site` lê tudo numa leitura (`readSiteBoard`, `api.site_board()`), segue a marca `site` (`LiveTopics`),
+  e as ilhas carregam pela porta `client.ts` do marketing: `SiteBuildForm`, `SiteDiagnosisForm`, `SiteDomainForm`,
+  `SiteTopicAsk`, `SitePagePanel` e `SiteArticlePanel`; o painel abre por `?pagina=` e `?artigo=`, o formulário do
+  domínio por `?dominio=1`. `/settings/atuacao#site` lê `readSiteMember` e desenha `SiteMemberForm`. A prévia é uma
+  rota que devolve o HTML do pacote `@onejur/site` com os links reescritos para dentro dela (`insidePreview`).
+- **Os testes:** `site/site.sql` (107 asserções, dois escritórios), `views/site.test.ts` (25), `site-facts` (10),
+  `site-domain` (5), `site-disk` (4), `site-work` (8), `site-writing` (10) e `work/site.costura.test.ts`; a costura de
+  viagens com cada função nova da porta: 953 de 953 (a de `setMyProfile` estourou o tempo com a máquina carregada e
+  passou sozinha), e a entrada de `siteEarly` rodada à parte; os testes do marketing, do catálogo e das regras de
+  texto, o typecheck e o lint limpos depois do último conserto.
+- **A entrega:** a 0146 no projeto de desenvolvimento pelo job `dev` da CI, que voltou a rodar: o `db:migrate:dev`
+  local, rodado ao mesmo tempo, colidiu com ele num `create or replace` (23505) e parou sem estrago, o job terminou
+  sozinho. Com as Actions de volta, a migração do projeto gratuito é do job; o envio do trabalhador ao VPS pela CI
+  esbarrou uma vez no tempo do SSH, e o passo `onejur,entrega` daqui entregou cada commit. A Vercel em
+  dev.onejur.com.br por cada commit enviado.
+- **A caminhada** (dev.onejur.com.br, de 63e8823 a d0d638b): um escritório inventado com duas áreas, a sócia, uma
+  advogada com OAB e um atendente. "Montar o site" foi apertado na página e o trabalhador do VPS desenhou o mapa; as
+  palavras das páginas e um artigo foram escritos pelo SQL (a IA de teste não escreve páginas), uma página com
+  promessa de resultado; o domínio dos sites posto só para a caminhada e devolvido no fim; a borda simulada marcando a
+  versão como servida. O que ela achou:
+  - (b90578a) O diagnóstico guardava as medidas do Google, a acessibilidade, os robôs e o que não rodou, e o cartão
+    desenhava só os achados: agora diz cada um, nunca uma nota de 0 a 100 nem um zero do que o Google não mediu. A data
+    de uma fonte do artigo saía como 2014-12-22: agora 22/12/2014.
+  - (d2d0386) Tirado do ar enquanto o OneJur escrevia uma página (a página Artigos, que o primeiro artigo aprovado
+    acrescenta), o site voltava à tela dos primeiros passos, "Montando", sem dizer que estava fora do ar nem deixar
+    publicar de novo. Agora só um site nunca publicado está nos primeiros passos (`siteEarly`).
+  - (d2d0386, 52ce4f3) O painel do artigo tinha a chave pelo estado e depois pela impressão digital, que só existe
+    enquanto ele espera: aprovar montava o painel de novo e o diálogo "Artigo aprovado" fechava ao abrir; o painel da
+    página, com o título na chave, perdia o "Salvo". As chaves passaram a ser o momento em que o OneJur escreveu.
+  - (d0d638b) A primeira visita perguntava o site que o escritório já tem duas vezes, em "Montar o site" e na leitura,
+    cada uma guardando: agora só a leitura pergunta, dizendo onde o OneJur achou o endereço que propõe. Sem pauta
+    ainda, Artigos e Pautas eram dois cartões vazios seguidos: o de Artigos diz como as pautas vêm. O painel da página
+    abria numa linha divisória.
+  - A última caminhada passou nos 18 passos, sem achado de acessibilidade, de texto nem de largura: a primeira visita;
+    a aba; montar com um pedido; o sino e o sim da advogada no próprio cartão; o que segura a publicação, o domínio dos
+    sites primeiro; a regra da OAB levando à página marcada; o título para o Google; a reescrita da página; a prévia sob
+    sandbox; publicar e a versão montada (6 arquivos ou mais); o CNAME do domínio; o que o site traz; o diagnóstico; a
+    advogada aprovando o artigo; o atendente só lendo; o escuro; o celular; tirar do ar. Os dados inventados saíram.
+  - As lições foram para a skill `product-screen` (o desfecho sobrevive à leitura que vem depois; o que um registro
+    alcançou não se desfaz por um estágio depois; uma tela pergunta cada fato num lugar só) e os exemplos para
+    `.claude/rules/app-ux.md`.
