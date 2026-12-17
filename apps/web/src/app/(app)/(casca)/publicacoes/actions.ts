@@ -3,6 +3,8 @@
 // The acts on the firm's publications (parity TB-023, TB-024, TB-043): a triage, an acknowledgement, a deadline
 // publication said to open none, and the DJEN read now. Through the courts' commands, which the database checks again.
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import {
   ackPublication,
   readDjenNow,
@@ -11,6 +13,7 @@ import {
   triagePublication,
   type PublicationCategory,
 } from "../../../../domains/tribunais/index.ts";
+import { SEARCH_COOKIE, SEARCH_LEAST, SEARCH_MARK, SEARCH_MAX, SEARCH_SECONDS } from "./search.ts";
 
 export type Outcome = { code: string | null; count?: number };
 
@@ -51,4 +54,33 @@ export async function judgmentAction(
 ): Promise<Outcome> {
   const r = await sayJudgment({ publication, is, result });
   return done(r.ok, r.ok ? null : r.code);
+}
+
+const VIEW = /^(?:ciencia|sem_prazo|lendo|triadas|canceladas)$/u;
+
+/**
+ * The search by the lawsuit's number: the view goes in the address, the digits in a cookie of /publicacoes (the
+ * request's body, never the address). Fewer than seven digits, or none, ends the search.
+ */
+export async function searchPublicationsAction(form: FormData): Promise<void> {
+  const store = await cookies();
+  const asked = form.get("numero");
+  const digits = (typeof asked === "string" ? asked : "").replace(/\D/gu, "").slice(0, SEARCH_MAX);
+  const view = form.get("ver");
+  const next = new URLSearchParams();
+  if (typeof view === "string" && VIEW.test(view)) next.set("ver", view);
+  if (digits.length >= SEARCH_LEAST && form.get("limpar") === null) {
+    store.set(SEARCH_COOKIE, digits, {
+      path: "/publicacoes",
+      maxAge: SEARCH_SECONDS,
+      sameSite: "strict",
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+    });
+    next.set("busca", SEARCH_MARK);
+  } else {
+    store.delete({ name: SEARCH_COOKIE, path: "/publicacoes" });
+  }
+  const address = next.toString();
+  redirect(address ? `/publicacoes?${address}` : "/publicacoes");
 }

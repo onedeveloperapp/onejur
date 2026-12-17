@@ -3,11 +3,13 @@
 // Adding a candidate to an open vacancy (parity TR-070, TR-071), for who manages the selection: a résumé the firm
 // received or somebody sent (the file first: OneJur reads it without the picture right after; the name and the
 // contact are typed, since OneJur never reads them for the selection), or a person of the talent bank, who comes with
-// the résumé and the agreement they gave. What was typed stays when the act is refused.
+// the résumé and the agreement they gave. What was typed stays when the act is refused. Where the candidate comes from
+// is a choice of three, never three primary buttons beside the one that adds; the résumé is chosen by the kit's own
+// button, in Portuguese, with the chosen file's name said beside it.
 import { putSigned } from "@onejur/storage/put";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { Button } from "../../../ui/button.tsx";
+import { Button, buttonClass } from "../../../ui/button.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { Notice } from "../../../ui/notice.tsx";
 import { PhoneField } from "../../../ui/phone-field.tsx";
@@ -20,6 +22,8 @@ export interface AddCandidateWords {
   how: string;
   hows: Record<How, string>;
   resume: string;
+  resumeChoose: string;
+  resumeNone: string;
   resumeHint: string;
   name: string;
   email: string;
@@ -62,6 +66,7 @@ export function AddCandidateForm({
   const input = useRef<HTMLInputElement>(null);
   const [how, setHow] = useState<How>("manual");
   const [person, setPerson] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
   const [step, setStep] = useState<"idle" | "sending" | "saving">("idle");
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
@@ -116,19 +121,27 @@ export function AddCandidateForm({
         void send(new FormData(event.currentTarget));
       }}
     >
-      <div role="group" aria-label={words.how} className="flex flex-wrap gap-2">
-        {(["manual", "indicacao", "banco"] as const).map((h) => (
-          <Button
-            key={h}
-            variant={how === h ? "primary" : "outline"}
-            size="sm"
-            aria-pressed={how === h}
-            onClick={() => setHow(h)}
-          >
-            {words.hows[h]}
-          </Button>
-        ))}
-      </div>
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend className="text-text-primary mb-2 p-0 text-sm font-semibold">{words.how}</legend>
+        <div className="flex flex-wrap gap-2">
+          {(["manual", "indicacao", "banco"] as const).map((h) => (
+            <label
+              key={h}
+              className="border-grey-200 text-text-primary has-[:checked]:border-primary has-[:checked]:bg-primary-tint has-[:focus-visible]:outline-primary inline-flex h-9 cursor-pointer items-center rounded-full border px-3.5 text-sm font-semibold has-[:focus-visible]:outline-2"
+            >
+              <input
+                type="radio"
+                name="source"
+                value={h}
+                className="sr-only"
+                checked={how === h}
+                onChange={() => setHow(h)}
+              />
+              {words.hows[h]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       {how === "banco" ? (
         bank.length > 0 ? (
           <SelectField
@@ -145,17 +158,31 @@ export function AddCandidateForm({
       ) : (
         <>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="curriculo-arquivo" className="text-text-primary text-sm font-semibold">
+            <span id="curriculo-rotulo" className="text-text-primary text-sm font-semibold">
               {words.resume}
-            </label>
-            <input
-              ref={input}
-              id="curriculo-arquivo"
-              type="file"
-              accept={RESUME_ACCEPT}
-              className="text-text-primary text-sm"
-              aria-describedby="curriculo-arquivo-dica"
-            />
+            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <label
+                htmlFor="curriculo-arquivo"
+                className={buttonClass("outline", "md", busy ? "pointer-events-none opacity-60" : "cursor-pointer")}
+              >
+                {words.resumeChoose}
+              </label>
+              <input
+                ref={input}
+                id="curriculo-arquivo"
+                type="file"
+                accept={RESUME_ACCEPT}
+                className="sr-only"
+                disabled={busy}
+                aria-labelledby="curriculo-rotulo"
+                aria-describedby="curriculo-arquivo-nome curriculo-arquivo-dica"
+                onChange={(event) => setPicked(event.target.files?.[0]?.name ?? null)}
+              />
+              <span id="curriculo-arquivo-nome" className="text-text-secondary-dark min-w-0 truncate text-sm">
+                {picked ?? words.resumeNone}
+              </span>
+            </div>
             <p id="curriculo-arquivo-dica" className="text-text-muted m-0 text-xs">
               {words.resumeHint}
             </p>

@@ -1,23 +1,35 @@
 "use client";
 
-// While the firm's check of what the client sent runs, the page reads itself again now and then, for a limited time
+// While something the client is waiting for moves on its own (the firm's check of what they sent, a signature at the
+// provider, the account being put in order), the page reads itself again every ten seconds for five minutes, only
+// while the tab is in view, and at once when the client comes back to it, as after signing at the provider's page
 // (docs/PLANO.md 4.4: a page by token asks by time, never with a session's live marks). Draws nothing.
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-const EVERY_MS = 5_000;
-const AT_MOST = 24;
+const EVERY_MS = 10_000;
+const FOR_MS = 5 * 60_000;
 
 export function Follow() {
   const router = useRouter();
   useEffect(() => {
-    let left = AT_MOST;
+    const until = Date.now() + FOR_MS;
+    const read = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
     const timer = window.setInterval(() => {
-      left -= 1;
-      if (left <= 0) window.clearInterval(timer);
-      router.refresh();
+      if (Date.now() > until) window.clearInterval(timer);
+      else read();
     }, EVERY_MS);
-    return () => window.clearInterval(timer);
+    // Coming back to the tab reads at once, past the five minutes too: the client may have gone to sign.
+    const back = () => read();
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("focus", back);
+    };
   }, [router]);
   return null;
 }

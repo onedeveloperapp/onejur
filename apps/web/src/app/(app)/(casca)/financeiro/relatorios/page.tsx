@@ -10,9 +10,7 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   ChartBarIcon,
-  CurrencyCircleDollarIcon,
   EnvelopeSimpleIcon,
-  LockSimpleIcon,
   ReceiptIcon,
   TrendUpIcon,
   UsersThreeIcon,
@@ -44,7 +42,6 @@ import {
   packageWords,
   personMayClose,
   readReportsPage,
-  readsBooks,
   result,
   type Accountant,
   type BudgetCategory,
@@ -56,7 +53,6 @@ import {
 } from "../../../../../domains/financeiro/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
-import { ButtonLink } from "../../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
@@ -67,6 +63,7 @@ import { liveWords } from "../../../../../ui/live-words.ts";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { NumberCard } from "../../../../../ui/number-card.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { BooksGate, booksGate } from "../books-gate.tsx";
 import {
   closeMonthAction,
   finishInvoiceReadingAction,
@@ -112,32 +109,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     );
   }
   const level = read.viewer.books;
-  if (!readsBooks(level)) {
+  const gate = booksGate(read.viewer);
+  if (gate) {
     return (
       <>
         <PageHeader title={t("rel.title")} />
-        <Card>
-          <EmptyState icon={<LockSimpleIcon size={32} />} title={t("gate.costs_title")} line={t("gate.costs_line")} />
-        </Card>
-      </>
-    );
-  }
-  if (!read.viewer.books_open) {
-    return (
-      <>
-        <PageHeader title={t("rel.title")} />
-        <Card>
-          <EmptyState
-            icon={<CurrencyCircleDollarIcon size={32} />}
-            title={t("gate.closed_title")}
-            line={t("gate.other_line")}
-            action={
-              <ButtonLink href="/financeiro" variant="outline" size="sm">
-                {t("home.title")}
-              </ButtonLink>
-            }
-          />
-        </Card>
+        <BooksGate state={gate} viewer={read.viewer} />
         <LiveTopics topics={["financeiro"]} />
       </>
     );
@@ -158,13 +135,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <Notice tone="info">{t("rel.managerial_line")}</Notice>
       <Closing report={report} configures={configuresBooks(level)} />
       {/* The result has three columns of amounts: it shares the row only where its table fits whole. */}
-      <div className="grid gap-4 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {/* Every grid of cards gives its columns minmax(0, 1fr): a wide table never widens the page on a phone. */}
+      <div className="grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Statement report={report} />
         <Flow lines={report.current} />
       </div>
       <Weeks forecast={read.forecast} />
       <BudgetCard report={report} categories={read.categories} configures={configuresBooks(level)} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Centers lines={report.current} />
         <Partners lines={report.current} />
       </div>
@@ -359,23 +337,42 @@ function Closing({ report, configures }: { report: Report; configures: boolean }
 
 // ---------- The income statement (FI-067) ----------
 
-function Amount({ cents, strong }: { cents: number; strong?: boolean }) {
+function Amount({ cents, strong, className }: { cents: number; strong?: boolean; className?: string }) {
   return (
-    <td className={cn("px-3 py-2 text-right whitespace-nowrap tabular-nums", strong ? "font-bold" : "")}>
+    <td className={cn("px-3 py-2 text-right whitespace-nowrap tabular-nums", strong ? "font-bold" : "", className)}>
       {money(cents)}
     </td>
   );
 }
 
+/** The months compared, only where the month compared starts on or after the books' first day. */
+function comparedMonths(report: Report): { key: "month_before" | "year_before"; lines: MonthLines }[] {
+  const before = [
+    { key: "month_before" as const, first: monthStep(report.month, -1), lines: report.previous },
+    { key: "year_before" as const, first: monthStep(report.month, -12), lines: report.lastYear },
+  ];
+  return before
+    .filter((month) => month.first >= report.openedOn.slice(0, 10))
+    .map(({ key, lines }) => ({ key, lines }));
+}
+
 function Statement({ report }: { report: Report }) {
-  const months = [report.current, report.previous, report.lastYear] as const;
+  // A month before the books existed is never a column of zeros: it is left out, and the card says when the books
+  // began. On a phone the month alone is a column, its comparisons written under each line's name.
+  const compared = comparedMonths(report);
   const row = (label: string, of: (lines: MonthLines) => number, strong = false) => (
     <tr key={label} className="border-grey-100 border-t">
       <th scope="row" className={cn("text-text-primary px-3 py-2 text-left", strong ? "font-bold" : "font-semibold")}>
-        {label}
+        <span className="block">{label}</span>
+        {compared.length > 0 ? (
+          <span className="text-text-muted block text-xs font-normal sm:hidden">
+            {compared.map(({ key, lines }) => `${t(`rel.col.${key}`)}: ${money(of(lines))}`).join(" · ")}
+          </span>
+        ) : null}
       </th>
-      {months.map((lines, index) => (
-        <Amount key={index} cents={of(lines)} strong={strong} />
+      <Amount cents={of(report.current)} strong={strong} />
+      {compared.map(({ key, lines }) => (
+        <Amount key={key} cents={of(lines)} strong={strong} className="hidden sm:table-cell" />
       ))}
     </tr>
   );
@@ -387,8 +384,11 @@ function Statement({ report }: { report: Report }) {
       {!report.current.taxes ? (
         <p className="bg-warning-tint text-text-primary rounded-md px-3 py-2 text-sm">{t("rel.dre.no_taxes")}</p>
       ) : null}
+      {compared.length < 2 ? (
+        <p className="text-text-muted text-xs">{t("rel.dre.since", { day: brDay(report.openedOn.slice(0, 10)) })}</p>
+      ) : null}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[30rem] text-sm">
+        <table className="w-full text-sm sm:min-w-[30rem]">
           <thead className="text-text-muted text-xs">
             <tr>
               <th scope="col" className="px-3 py-2 text-left font-semibold">
@@ -397,12 +397,11 @@ function Statement({ report }: { report: Report }) {
               <th scope="col" className="px-3 py-2 text-right font-semibold">
                 {t("rel.col.this_month")}
               </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
-                {t("rel.col.month_before")}
-              </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
-                {t("rel.col.year_before")}
-              </th>
+              {compared.map(({ key }) => (
+                <th key={key} scope="col" className="hidden px-3 py-2 text-right font-semibold sm:table-cell">
+                  {t(`rel.col.${key}`)}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -416,7 +415,7 @@ function Statement({ report }: { report: Report }) {
                     <td className="text-text-secondary-dark px-3 py-1 text-right text-xs tabular-nums">
                       {money(item.cents)}
                     </td>
-                    <td colSpan={2} />
+                    {compared.length > 0 ? <td colSpan={compared.length} className="hidden sm:table-cell" /> : null}
                   </tr>
                 )),
             ])}
@@ -488,17 +487,18 @@ function Weeks({ forecast }: { forecast: Forecast | null }) {
           }
         />
       </div>
+      {/* On a phone a week is its day and what is left; what comes in and goes out is written under the day. */}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[28rem] text-sm">
+        <table className="w-full text-sm sm:min-w-[28rem]">
           <thead className="text-text-muted text-xs">
             <tr>
               <th scope="col" className="px-3 py-2 text-left font-semibold">
                 {t("rel.weeks.week")}
               </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
+              <th scope="col" className="hidden px-3 py-2 text-right font-semibold sm:table-cell">
                 {t("rel.weeks.in")}
               </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
+              <th scope="col" className="hidden px-3 py-2 text-right font-semibold sm:table-cell">
                 {t("rel.weeks.out")}
               </th>
               <th scope="col" className="px-3 py-2 text-right font-semibold">
@@ -509,9 +509,14 @@ function Weeks({ forecast }: { forecast: Forecast | null }) {
           <tbody>
             {forecast.weeks.map((week) => (
               <tr key={week.startsOn} className="border-grey-100 border-t">
-                <td className="text-text-primary px-3 py-2">{t("rel.weeks.from", { day: brDay(week.startsOn) })}</td>
-                <Amount cents={week.inCents} />
-                <Amount cents={-week.outCents} />
+                <td className="text-text-primary px-3 py-2">
+                  <span className="block">{t("rel.weeks.from", { day: brDay(week.startsOn) })}</span>
+                  <span className="text-text-muted block text-xs sm:hidden">
+                    {`${t("rel.weeks.in")}: ${money(week.inCents)} · ${t("rel.weeks.out")}: ${money(-week.outCents)}`}
+                  </span>
+                </td>
+                <Amount cents={week.inCents} className="hidden sm:table-cell" />
+                <Amount cents={-week.outCents} className="hidden sm:table-cell" />
                 <td
                   className={cn(
                     "px-3 py-2 text-right whitespace-nowrap tabular-nums",
@@ -589,8 +594,8 @@ function BudgetCard({
               const standing = budgetStanding(row);
               return (
                 <li key={row.categoryId} className="flex flex-col gap-1 text-sm">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="text-text-primary flex items-center gap-2 font-semibold">
+                  <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span className="text-text-primary flex min-w-0 items-center gap-2 font-semibold">
                       {standing.attention ? (
                         <span aria-hidden className="bg-warning size-2.5 shrink-0 rounded-full" />
                       ) : null}
@@ -853,6 +858,8 @@ function AccountantPackage({
               ],
               confirm: t("rel.package.send_confirm"),
               back: t("open.back"),
+              doneTitle: t("rel.package.sent_title", { month: said, name: accountant.name }),
+              understood: t("rel.package.understood"),
             }}
           />
         ) : null}

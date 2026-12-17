@@ -1,5 +1,5 @@
 // One bill in the side panel (FI-026 to FI-028, FI-036): its row or one of its acts, intercepted, opens it over the
-// bills' page, on the act the address names.
+// bills' page, on the act the address names. The body draws the panel itself, titled by the bill's name and value.
 import { XIcon } from "@phosphor-icons/react/ssr";
 import { financeiroWords as t } from "../../../../../../../domains/financeiro/index.ts";
 import { Drawer } from "../../../../../../../ui/drawer.tsx";
@@ -13,22 +13,14 @@ export default async function BillDrawer({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ acao?: string; pessoa?: string }>;
+  searchParams: Promise<{ acao?: string }>;
 }) {
   const { id } = await params;
-  const { acao, pessoa } = await searchParams;
+  const { acao } = await searchParams;
+  if (UUID.test(id)) return <BillBody id={id} act={acao ?? ""} frame="panel" />;
   return (
-    <Drawer
-      title={t("contas.bill.title")}
-      closeLabel={say("drawer.close")}
-      closeIcon={<XIcon size={20} aria-hidden />}
-      wide
-    >
-      {UUID.test(id) ? (
-        <BillBody id={id} act={acao ?? ""} search={(pessoa ?? "").trim().slice(0, 80)} />
-      ) : (
-        <p className="text-text-muted text-sm">{t("error.not_found")}</p>
-      )}
+    <Drawer title={t("contas.bill.title")} closeLabel={say("drawer.close")} closeIcon={<XIcon size={20} aria-hidden />}>
+      <p className="text-text-muted text-sm">{t("error.not_found")}</p>
     </Drawer>
   );
 }

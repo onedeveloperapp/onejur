@@ -1,10 +1,12 @@
 "use client";
 
 // The company that runs OneJur and the site's main action (SP-012, SP-013, SP-031): saved together; what was typed stays
-// when refused; the outcome said in place.
+// when refused; the outcome said in place. The CNPJ in the kit's document field (masked, its check digits checked at
+// the field), read from the form when it is sent; the server keeps the digits.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
+import { DocumentField } from "../../../../ui/document-field.tsx";
 import { Field } from "../../../../ui/field.tsx";
 import { SelectField } from "../../../../ui/select-field.tsx";
 import { saveSiteAction } from "./actions.ts";
@@ -30,7 +32,7 @@ export function SiteForm({
   words: SiteFormWords;
 }) {
   const router = useRouter();
-  const [form, setForm] = useState(value);
+  const [form, setForm] = useState({ name: value.name, city: value.city, stage: value.stage });
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [, start] = useTransition();
@@ -41,7 +43,9 @@ export function SiteForm({
         event.preventDefault();
         setBusy(true);
         setSaid(null);
-        const result = await saveSiteAction(form).catch(() => ({ code: "failed" }));
+        const typed = new FormData(event.currentTarget).get("cnpj");
+        const cnpj = typeof typed === "string" ? typed : "";
+        const result = await saveSiteAction({ ...form, cnpj }).catch(() => ({ code: "failed" }));
         setBusy(false);
         setSaid(result.code ? (words.errors[result.code] ?? words.failed) : words.saved);
         if (!result.code) start(() => router.refresh());
@@ -54,13 +58,11 @@ export function SiteForm({
         maxLength={160}
         onChange={(e) => setForm({ ...form, name: e.target.value })}
       />
-      <Field
+      <DocumentField
         name="cnpj"
         label={words.cnpj}
-        inputMode="numeric"
-        value={form.cnpj}
-        maxLength={20}
-        onChange={(e) => setForm({ ...form, cnpj: e.target.value })}
+        defaultValue={value.cnpj}
+        invalidMessage={words.errors.cnpj_invalid ?? words.failed}
       />
       <Field
         name="city"

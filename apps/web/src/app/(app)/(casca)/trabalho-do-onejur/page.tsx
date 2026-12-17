@@ -1,8 +1,9 @@
 // What OneJur did for the firm (parity TR-049, TR-050; the plan of the controladoria, phase 2, 2026-11-09): the month's
-// total, the 12 months of Brasília by family and kind with the hours a person would take, what a person approved and
-// the test firm's acts apart, the pieces OneJur approved beside the OAB's recommendation, how it is counted, the
-// spreadsheet, and, for who decides, the value of the hours and the firm's estimates. Never a person's measure.
-import { BriefcaseIcon, CalculatorIcon, FileTextIcon, RobotIcon, TableIcon } from "@phosphor-icons/react/ssr";
+// total, the months of Brasília by family and kind, newest first, with the hours a person would take (only the months
+// since the firm came in, said once), what a person approved and the test firm's acts apart, the pieces OneJur
+// approved beside the OAB's recommendation, how it is counted behind the table's "i", the spreadsheet, and, for who
+// decides, the value of the hours and the firm's estimates in a panel at the side. Never a person's measure.
+import { BriefcaseIcon, FileTextIcon, RobotIcon, TableIcon } from "@phosphor-icons/react/ssr";
 import {
   familyRows,
   hoursSaid,
@@ -22,15 +23,24 @@ import { LiveLine } from "../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../ui/live-words.ts";
 import { NumberCard } from "../../../../ui/number-card.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
+import { say } from "../../../../ui/words.ts";
 import { EstimatesPanel, type EstimatesWords } from "./estimates-panel.tsx";
 
 export const metadata = { title: t("work.title") };
 
 const MONTH = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "2-digit", timeZone: "UTC" });
+const MONTH_LONG = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
 const MONEY = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const k = (key: string) => (trabalhoHas(key) ? t(key as TrabalhoKey) : key);
 const kindWord = (kind: string) => k(`work.kind.${kind}`);
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
+
+/** The hours a person would take for the month's acts, never repeating the number the card shows. */
+function hoursLine(minutes: number): string | null {
+  if (minutes <= 0) return null;
+  const hours = hoursSaid(minutes);
+  return hours === "1" ? t("work.acts_line_one") : t("work.acts_line", { hours });
+}
 
 function estimateWords(): EstimatesWords {
   return {
@@ -43,7 +53,7 @@ function estimateWords(): EstimatesWords {
     save: t("work.estimates_save"),
     saved: t("work.estimates_saved"),
     working: t("work.working"),
-    back: t("work.back"),
+    close: say("drawer.close"),
     failed: t("error.failed"),
     errors: Object.fromEntries(
       ["not_allowed", "not_in_visit", "no_firm", "minutes_invalid", "cost_invalid", "kind_unknown", "invalid"].map(
@@ -53,12 +63,32 @@ function estimateWords(): EstimatesWords {
   };
 }
 
+/** The positions of the months to draw: those since the firm came in, newest first. */
+function shownMonths(page: WorkPage): number[] {
+  const since = page.since ?? null;
+  return page.months
+    .map((month, index) => ({ month, index }))
+    .filter(({ month }) => since === null || month >= since)
+    .map(({ index }) => index)
+    .reverse();
+}
+
 function MonthTable({ page }: { page: WorkPage }) {
   const rows = familyRows(page);
   const totals = workTotals(page);
+  const order = shownMonths(page);
+  const pick = <T,>(values: readonly T[]) => order.map((index) => ({ index, value: values[index] }));
+  const first = page.since && page.months[0] && page.since > page.months[0] ? page.since : null;
   return (
     <Card>
-      <CardTitle icon={<TableIcon size={22} aria-hidden />}>{t("work.table_title")}</CardTitle>
+      <CardTitle icon={<TableIcon size={22} aria-hidden />} hint={t("work.how")}>
+        {t("work.table_title")}
+      </CardTitle>
+      {first ? (
+        <p className="text-text-muted m-0 text-sm">
+          {t("work.since", { month: MONTH_LONG.format(new Date(`${first}T12:00:00Z`)) })}
+        </p>
+      ) : null}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] border-collapse text-sm">
           <thead>
@@ -66,9 +96,9 @@ function MonthTable({ page }: { page: WorkPage }) {
               <th scope="col" className="py-2 pr-3 text-left font-semibold">
                 {t("work.col_kind")}
               </th>
-              {page.months.map((month) => (
-                <th key={month} scope="col" className="px-1 py-2 text-right font-semibold tabular-nums">
-                  {MONTH.format(new Date(`${month}T12:00:00Z`))}
+              {pick(page.months).map(({ index, value: month }) => (
+                <th key={index} scope="col" className="px-1 py-2 text-right font-semibold tabular-nums">
+                  {month ? MONTH.format(new Date(`${month}T12:00:00Z`)) : ""}
                 </th>
               ))}
             </tr>
@@ -79,11 +109,8 @@ function MonthTable({ page }: { page: WorkPage }) {
                 <th scope="row" className="text-text-primary py-2 pr-3 text-left font-semibold">
                   {k(`work.family.${row.family}`)}
                 </th>
-                {row.acts.map((acts, index) => (
-                  <td
-                    key={page.months[index]}
-                    className="text-text-primary px-1 py-2 text-right font-semibold tabular-nums"
-                  >
+                {pick(row.acts).map(({ index, value: acts }) => (
+                  <td key={index} className="text-text-primary px-1 py-2 text-right font-semibold tabular-nums">
                     {acts || ""}
                   </td>
                 ))}
@@ -93,8 +120,8 @@ function MonthTable({ page }: { page: WorkPage }) {
                   <th scope="row" className="text-text-secondary-dark py-1 pr-3 pl-3 text-left font-normal">
                     {kindWord(item.kind.kind)}
                   </th>
-                  {item.acts.map((acts, index) => (
-                    <td key={page.months[index]} className="text-text-secondary-dark px-1 py-1 text-right tabular-nums">
+                  {pick(item.acts).map(({ index, value: acts }) => (
+                    <td key={index} className="text-text-secondary-dark px-1 py-1 text-right tabular-nums">
                       {acts || ""}
                     </td>
                   ))}
@@ -107,9 +134,9 @@ function MonthTable({ page }: { page: WorkPage }) {
               <th scope="row" className="text-text-primary py-2 pr-3 text-left font-bold">
                 {t("work.total")}
               </th>
-              {totals.acts.map((acts, index) => (
-                <td key={page.months[index]} className="text-text-primary px-1 py-2 text-right font-bold tabular-nums">
-                  {acts}
+              {pick(totals.acts).map(({ index, value: acts }) => (
+                <td key={index} className="text-text-primary px-1 py-2 text-right font-bold tabular-nums">
+                  {acts ?? 0}
                 </td>
               ))}
             </tr>
@@ -117,8 +144,8 @@ function MonthTable({ page }: { page: WorkPage }) {
               <th scope="row" className="text-text-muted py-1 pr-3 text-left font-normal">
                 {t("work.hours_row")}
               </th>
-              {totals.minutes.map((minutes, index) => (
-                <td key={page.months[index]} className="text-text-muted px-1 py-1 text-right tabular-nums">
+              {pick(totals.minutes).map(({ index, value: minutes }) => (
+                <td key={index} className="text-text-muted px-1 py-1 text-right tabular-nums">
                   {minutes ? hoursSaid(minutes) : ""}
                 </td>
               ))}
@@ -162,7 +189,7 @@ export default async function WorkPageView() {
             title={t("work.month_total")}
             value={totals.acts[last] ?? 0}
             line={[
-              t("work.acts_line", { acts: totals.acts[last] ?? 0, hours: hoursSaid(totals.minutes[last] ?? 0) }),
+              hoursLine(totals.minutes[last] ?? 0),
               totals.cents ? t("work.value_line", { value: MONEY.format((totals.cents[last] ?? 0) / 100) }) : null,
             ]
               .filter(Boolean)
@@ -195,10 +222,6 @@ export default async function WorkPageView() {
           />
         </Card>
       )}
-      <Card>
-        <CardTitle icon={<CalculatorIcon size={22} aria-hidden />}>{t("work.how_title")}</CardTitle>
-        <p className="text-text-secondary-dark text-sm">{t("work.how")}</p>
-      </Card>
       {page.decides ? (
         <EstimatesPanel
           kinds={page.kinds

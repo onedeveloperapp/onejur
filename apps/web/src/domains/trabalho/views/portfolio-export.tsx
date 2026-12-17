@@ -320,9 +320,11 @@ export function PortfolioExport({
               </ul>
             </div>
           ) : (
-            <div className="flex flex-col gap-2">
-              <p className="text-text-muted text-xs font-bold tracking-wide uppercase">{words.goesTitle}</p>
-              <ul className="flex flex-col gap-2">
+            // What each sheet holds is a definition, folded until asked for (the review of 2026-12-17,
+            // settings-setup-20): the card opens on what it does and its care.
+            <details>
+              <summary className="text-text-primary cursor-pointer text-sm font-semibold">{words.goesTitle}</summary>
+              <ul className="mt-2 flex flex-col gap-2">
                 {PORTFOLIO_SHEETS.map((sheet) => (
                   <li key={sheet} className="flex flex-col">
                     <span className="text-text-primary text-sm font-semibold">{words.sheets[sheet].name}</span>
@@ -330,7 +332,7 @@ export function PortfolioExport({
                   </li>
                 ))}
               </ul>
-            </div>
+            </details>
           )}
           <Notice tone="warning" icon={<WarningCircleIcon size={20} />}>
             {words.care}

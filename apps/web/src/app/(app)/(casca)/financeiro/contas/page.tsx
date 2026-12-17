@@ -18,12 +18,13 @@ import {
   billDay,
   billMoney,
   billStanding,
+  byCount,
   configuresBooks,
   financeiroRefusals,
   financeiroWords as t,
+  importCounts,
   operatesBooks,
   readBills,
-  readsBooks,
   receiptWords,
   reminderLineWords,
   type BillNumbers,
@@ -50,6 +51,7 @@ import { LiveLine } from "../../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../../ui/live-words.ts";
 import { NumberCard } from "../../../../../ui/number-card.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { BooksGate, booksGate } from "../books-gate.tsx";
 import { closeBillAction, searchBillsAction, stopSeriesAction, undoImportAction } from "./actions.ts";
 import { BILLS_SEARCH_COOKIE, BILLS_SEARCH_MARK, BILLS_SEARCH_MAX } from "./search.ts";
 
@@ -80,6 +82,20 @@ function hrefOf(current: Current, change: Record<string, string | null>) {
   return text ? `/financeiro/contas?${text}` : "/financeiro/contas";
 }
 
+/** What an import of old bills came to, each count with its singular (financeiro-14). */
+function importLine(batch: { created: number; exists: number; refused: number }): string {
+  const counts = importCounts();
+  return (
+    [
+      [counts.created, batch.created],
+      [counts.exists, batch.exists],
+      [counts.refused, batch.refused],
+    ] as const
+  )
+    .map(([words, count]) => byCount(words, count).replace("{count}", String(count)))
+    .join(" · ");
+}
+
 function actsWords(): ActsWords {
   return {
     back: t("contas.act.back"),
@@ -95,17 +111,19 @@ function what(row: Pick<BillRow, "counterparty" | "description" | "category_name
   return row.counterparty ?? row.description ?? row.category_name ?? t("contas.no_name");
 }
 
-function billActs(row: BillRow, configures: boolean, marketing: boolean): (MenuAct | MenuLink)[] {
+function billActs(row: BillRow, configures: boolean, marketing: boolean, owing: boolean): (MenuAct | MenuLink)[] {
   const base = `/financeiro/contas/${row.id}`;
   const acts: (MenuAct | MenuLink)[] = [];
   const open = row.status === "open";
   if (marketing) acts.push({ key: "channel", label: marketingWords("bill.channel_act"), href: `${base}?acao=canal` });
-  if (open) {
+  if (open && !owing) {
     acts.push({
       key: "pay",
       label: t(row.direction === "pay" ? "contas.act.pay" : "contas.act.receive"),
       href: `${base}?acao=pagar`,
     });
+  }
+  if (open) {
     if (row.direction === "receive")
       acts.push({ key: "reminder", label: t("contas.act.reminder"), href: `${base}?acao=lembrete` });
     acts.push({ key: "renegotiate", label: t("contas.act.renegotiate"), href: `${base}?acao=renegociar` });
@@ -303,7 +321,7 @@ function Imports({ numbers, operates }: { numbers: BillNumbers; operates: boolea
               <span className="text-text-muted text-xs">
                 {batch.state === "reverted"
                   ? t("contas.imports.reverted", { reverted: batch.reverted, kept: batch.kept })
-                  : t("contas.imports.line", { created: batch.created, exists: batch.exists, refused: batch.refused })}
+                  : importLine(batch)}
               </span>
             </span>
             {operates && batch.state === "done" && batch.created > 0 ? (
@@ -382,7 +400,25 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
       }
     />
   );
-  if (!read || !read.viewer.ok || !readsBooks(read.viewer.books) || !read.numbers) {
+  if (!read || !read.viewer.ok) {
+    return (
+      <>
+        {header}
+        <CardFailed what={t("contas.what")} />
+      </>
+    );
+  }
+  const gate = booksGate(read.viewer);
+  if (gate) {
+    return (
+      <>
+        <PageHeader title={t("contas.title")} />
+        <BooksGate state={gate} viewer={read.viewer} />
+        <LiveTopics topics={["financeiro"]} />
+      </>
+    );
+  }
+  if (!read.numbers) {
     return (
       <>
         {header}
@@ -404,8 +440,16 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
         </p>
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <NumberCard title={t("contas.number.receive")} value={billMoney(numbers.month.receive)} />
-        <NumberCard title={t("contas.number.pay")} value={billMoney(numbers.month.pay)} />
+        <NumberCard
+          title={t("contas.number.receive")}
+          value={billMoney(numbers.month.receive)}
+          href={hrefOf(current, { ver: "receber", pagina: null })}
+        />
+        <NumberCard
+          title={t("contas.number.pay")}
+          value={billMoney(numbers.month.pay)}
+          href={hrefOf(current, { ver: null, pagina: null })}
+        />
         <NumberCard
           title={t("contas.number.late")}
           value={billMoney(numbers.month.late)}
@@ -415,9 +459,14 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
               : t("contas.number.late_count", { count: numbers.month.late_count })
           }
         />
-        <NumberCard title={t("contas.number.received")} value={billMoney(numbers.month.received)} />
+        <NumberCard
+          title={t("contas.number.received")}
+          value={billMoney(numbers.month.received)}
+          href={hrefOf(current, { ver: "pagas", pagina: null })}
+        />
       </div>
-      <nav aria-label={t("contas.views")} className="flex flex-wrap gap-2">
+      {/* On a phone the views go in one line that scrolls sideways, never several lines before the list. */}
+      <nav aria-label={t("contas.views")} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
         {BILL_VIEWS.map((v) => {
           const chosen = view === v;
           return (
@@ -426,7 +475,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
               href={hrefOf(current, { ver: v === "pagar" ? null : v, pagina: null })}
               aria-current={chosen ? "page" : undefined}
               className={cn(
-                "bg-background-paper text-text-primary hover:text-text-primary inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-semibold no-underline",
+                "bg-background-paper text-text-primary hover:text-text-primary inline-flex h-10 shrink-0 items-center gap-2 rounded-md border px-3 text-sm font-semibold whitespace-nowrap no-underline",
                 chosen ? "border-primary" : "border-grey-200 hover:border-grey-300",
               )}
             >
@@ -438,8 +487,9 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
       </nav>
       {receiving ? <RemindersLine numbers={numbers} manages={manages} /> : null}
       {view === "cobrar" && numbers.aging.count > 0 ? <Aging numbers={numbers} /> : null}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <form action={searchBillsAction} className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
+      {/* The search takes the whole line on a phone, the order under it; side by side from sm on. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <form action={searchBillsAction} className="flex min-w-0 flex-1 items-end gap-3">
           {view === "pagar" ? null : <input type="hidden" name="ver" value={view} />}
           <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-semibold">
             {t("contas.search_label")}
@@ -478,7 +528,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
             <EmptyState
               icon={view === "cobrar" ? <CalendarCheckIcon size={28} /> : <ReceiptIcon size={28} />}
               title={query ? t("contas.empty_search") : t(`contas.empty.${view}`)}
-              line={query ? undefined : t("contas.empty_line")}
+              line={query ? undefined : operates ? t("contas.empty_line") : t("contas.empty_line_other")}
               action={
                 query ? (
                   <ButtonLink href={hrefOf(current, { busca: null })} variant="text" size="sm">
@@ -519,115 +569,136 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
               const unsplit = Number(row.unsplit_cents);
               const channel = channels.get(row.id);
               const channelLine = channel ? billChannelLine(channel) : null;
+              // A bill past its day that is still open owes its payment: the act is its own button, the menu keeps the rest.
+              const owing = operates && row.status === "open" && standing.late && rest > 0;
               return (
-                <li
-                  key={row.id}
-                  className="border-grey-100 flex flex-wrap items-start gap-x-4 gap-y-2 border-t px-5 py-4 first:border-t-0"
-                >
-                  <div className="flex w-28 shrink-0 flex-col gap-0.5">
-                    <span className="text-text-primary text-sm font-semibold tabular-nums">{billDay(row.due_on)}</span>
-                    <span className="text-text-muted flex items-center gap-1.5 text-xs">
-                      {standing.late ? <span aria-hidden className="bg-error size-2 rounded-full" /> : null}
-                      {standing.text}
-                    </span>
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <Link href={`/financeiro/contas/${row.id}`} className="text-text-primary font-semibold">
-                      {what(row)}
-                    </Link>
-                    <span className="text-text-muted text-xs">
-                      {[
-                        row.counterparty && row.description ? row.description : null,
-                        row.category_name,
-                        row.client_name ? t("contas.client", { name: row.client_name }) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                    <span className="flex flex-wrap gap-1.5">
-                      {row.series_id ? <Chip tone="primary">{t("contas.by_one")}</Chip> : null}
-                      {row.source === "import" ? <Chip>{t("contas.imported")}</Chip> : null}
-                      {row.series_total && row.series_total > 1 ? (
-                        <Chip>
-                          {t("contas.installment", { index: row.series_index ?? 1, total: row.series_total })}
-                        </Chip>
-                      ) : null}
-                      {row.case_number ? (
-                        <Link href={`/casos/${row.case_id}`} className="text-xs font-semibold">
-                          {t("contas.case", { number: row.case_number })}
-                        </Link>
-                      ) : null}
-                      {receipt ? <Chip tone={row.receipt === "failed" ? "warning" : "success"}>{receipt}</Chip> : null}
-                      {row.closed_reason ? <Chip>{row.closed_reason}</Chip> : null}
-                    </span>
-                    {fine + interest > 0 ? (
-                      <span className="text-text-muted text-xs">
-                        {t(row.split_contract ? "contas.late_by_contract" : "contas.late_charges", {
-                          fine: billMoney(fine),
-                          interest: billMoney(interest),
-                        })}
+                <li key={row.id} className="border-grey-100 flex flex-col gap-1.5 border-t px-5 py-4 first:border-t-0">
+                  {/* One line per bill: what and whose on the left, its value and where it stands on the right, its menu
+                      in the corner; on a phone the name is cut before the value is ever laid over it. */}
+                  <div className="flex items-start gap-3">
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <Link
+                        href={`/financeiro/contas/${row.id}`}
+                        className="text-text-primary truncate font-semibold"
+                        title={what(row)}
+                      >
+                        {what(row)}
+                      </Link>
+                      <span className="text-text-muted text-xs break-words">
+                        {[
+                          billDay(row.due_on),
+                          row.counterparty && row.description ? row.description : null,
+                          row.category_name,
+                          row.client_name ? t("contas.client", { name: row.client_name }) : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
-                    ) : null}
-                    {unsplit > 0 ? (
-                      <span className="text-text-muted text-xs">
-                        {t("contas.late_unsplit", { amount: billMoney(unsplit) })}
-                      </span>
-                    ) : null}
-                    {channelLine ? (
-                      <span className="text-text-secondary-dark flex items-center gap-1.5 text-xs">
-                        <span
-                          aria-hidden
-                          className={cn(
-                            "size-2 shrink-0 rounded-full",
-                            channelLine.waiting ? "bg-warning" : channel?.channel ? "bg-success" : "bg-primary",
-                          )}
-                        />
-                        {channelLine.text}
-                      </span>
-                    ) : null}
-                    {line ? (
-                      <span className="text-text-secondary-dark flex items-center gap-1.5 text-xs">
-                        <span
-                          aria-hidden
-                          className={cn(
-                            "size-2 shrink-0 rounded-full",
-                            line.tone === "warning"
-                              ? "bg-warning"
-                              : line.tone === "success"
-                                ? "bg-success"
-                                : line.tone === "primary"
-                                  ? "bg-primary"
-                                  : "bg-grey-500",
-                          )}
-                        />
-                        {line.text}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-0.5">
-                    <span
-                      className={cn(
-                        "text-text-primary-dark font-bold whitespace-nowrap tabular-nums",
-                        row.status === "cancelled" || row.status === "renegotiated" ? "line-through opacity-60" : null,
-                      )}
-                    >
-                      {billMoney(row.status === "open" ? rest : row.cents)}
-                    </span>
-                    {row.status === "open" && Number(row.paid_cents) > 0 ? (
-                      <span className="text-text-muted text-xs">
-                        {t("contas.rest", { total: billMoney(row.cents) })}
-                      </span>
-                    ) : null}
-                  </div>
-                  {operates ? (
-                    <div className="shrink-0">
-                      <ActsMenu
-                        label={what(row)}
-                        icon={MENU}
-                        acts={billActs(row, configures, channels.has(row.id))}
-                        words={words}
-                      />
                     </div>
+                    <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
+                      <span
+                        className={cn(
+                          "text-text-primary-dark font-bold whitespace-nowrap tabular-nums",
+                          row.status === "cancelled" || row.status === "renegotiated"
+                            ? "line-through opacity-60"
+                            : null,
+                        )}
+                      >
+                        {billMoney(row.status === "open" ? rest : row.cents)}
+                      </span>
+                      {row.status === "open" && Number(row.paid_cents) > 0 ? (
+                        <span className="text-text-muted text-xs whitespace-nowrap">
+                          {t("contas.rest", { total: billMoney(row.cents) })}
+                        </span>
+                      ) : null}
+                      <span className="text-text-secondary-dark flex items-center gap-1.5 text-xs">
+                        {standing.late ? <span aria-hidden className="bg-error size-2 shrink-0 rounded-full" /> : null}
+                        {standing.text}
+                      </span>
+                    </div>
+                    {operates ? (
+                      <div className="-mr-2 shrink-0">
+                        <ActsMenu
+                          label={what(row)}
+                          icon={MENU}
+                          acts={billActs(row, configures, channels.has(row.id), owing)}
+                          words={words}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                  <span className="flex flex-wrap items-center gap-1.5 empty:hidden">
+                    {row.series_id ? <Chip tone="primary">{t("contas.by_one")}</Chip> : null}
+                    {row.source === "import" ? <Chip>{t("contas.imported")}</Chip> : null}
+                    {row.series_total && row.series_total > 1 ? (
+                      <Chip>{t("contas.installment", { index: row.series_index ?? 1, total: row.series_total })}</Chip>
+                    ) : null}
+                    {row.case_number ? (
+                      <Link href={`/casos/${row.case_id}`} className="text-xs font-semibold">
+                        {t("contas.case", { number: row.case_number })}
+                      </Link>
+                    ) : null}
+                    {receipt ? (
+                      <Link href={`/financeiro/contas/${row.id}`} className="no-underline">
+                        <Chip tone={row.receipt === "failed" || row.receipt === "owed" ? "warning" : "success"}>
+                          {receipt}
+                        </Chip>
+                      </Link>
+                    ) : null}
+                    {row.closed_reason ? <Chip>{row.closed_reason}</Chip> : null}
+                  </span>
+                  {fine + interest > 0 ? (
+                    <span className="text-text-muted text-xs">
+                      {t(row.split_contract ? "contas.late_by_contract" : "contas.late_charges", {
+                        fine: billMoney(fine),
+                        interest: billMoney(interest),
+                      })}
+                    </span>
+                  ) : null}
+                  {unsplit > 0 ? (
+                    <span className="text-text-muted text-xs">
+                      {t("contas.late_unsplit", { amount: billMoney(unsplit) })}
+                    </span>
+                  ) : null}
+                  {channelLine ? (
+                    <span className="text-text-secondary-dark flex items-center gap-1.5 text-xs">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "size-2 shrink-0 rounded-full",
+                          channelLine.waiting ? "bg-warning" : channel?.channel ? "bg-success" : "bg-primary",
+                        )}
+                      />
+                      {channelLine.text}
+                    </span>
+                  ) : null}
+                  {line ? (
+                    <span className="text-text-secondary-dark flex items-center gap-1.5 text-xs">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "size-2 shrink-0 rounded-full",
+                          line.tone === "warning"
+                            ? "bg-warning"
+                            : line.tone === "success"
+                              ? "bg-success"
+                              : line.tone === "primary"
+                                ? "bg-primary"
+                                : "bg-grey-500",
+                        )}
+                      />
+                      {line.text}
+                    </span>
+                  ) : null}
+                  {owing ? (
+                    <ButtonLink
+                      href={`/financeiro/contas/${row.id}?acao=pagar`}
+                      variant="outline"
+                      size="sm"
+                      className="self-start"
+                    >
+                      {t(row.direction === "pay" ? "contas.act.pay" : "contas.act.receive")}
+                    </ButtonLink>
                   ) : null}
                 </li>
               );

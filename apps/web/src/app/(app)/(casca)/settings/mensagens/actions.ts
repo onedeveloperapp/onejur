@@ -5,13 +5,16 @@
 import { revalidatePath } from "next/cache";
 import { removeQuickReply, saveQuickReply } from "../../../../../domains/atendimento/index.ts";
 
-export type Outcome = { ok: true } | { ok: false; code: string };
-
-export async function saveQuickReplyAction(id: string | null, shortcut: string, body: string): Promise<Outcome> {
+/** A ready answer kept: its id, for the page to say so above the list. */
+export async function saveQuickReplyAction(
+  id: string | null,
+  shortcut: string,
+  body: string,
+): Promise<{ ok: true; id: string } | { ok: false; code: string }> {
   const done = await saveQuickReply({ id, shortcut, body });
   if (!done.ok) return { ok: false, code: done.code };
   revalidatePath("/settings/mensagens");
-  return { ok: true };
+  return { ok: true, id: done.data.id };
 }
 
 export async function removeQuickReplyAction(id: string): Promise<{ code: string | null }> {

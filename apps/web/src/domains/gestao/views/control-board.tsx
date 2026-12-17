@@ -13,7 +13,9 @@ export interface ControlCard extends BoardCard {
   /** "Caso 12". */
   title: string;
   people: string | null;
-  /** "Há 20 dias nesta etapa". */
+  /** "Com o cliente": who has the case now. */
+  holder: string | null;
+  /** "Há 20 dias nesta etapa", "Chegou hoje". */
   age: string | null;
   stagnant: boolean;
   test: boolean;
@@ -52,7 +54,9 @@ export function ControlBoard({
             {card.stagnant ? <Chip tone="warning">{words.stagnant}</Chip> : null}
           </span>
           {card.people ? <span className="text-text-secondary-dark text-sm">{card.people}</span> : null}
-          {card.age ? <span className="text-text-muted text-xs">{card.age}</span> : null}
+          {card.holder || card.age ? (
+            <span className="text-text-muted text-xs">{[card.holder, card.age].filter(Boolean).join(" · ")}</span>
+          ) : null}
         </Link>
       )}
       footer={(key) => {

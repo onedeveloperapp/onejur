@@ -4,7 +4,8 @@
 // kit's Board with the firm's columns, each card its title, whose it is, its day, where it came from, its checklist and
 // its comments, opening its panel by the address (?tarefa=). A person moves a card by dragging it, by its grip on a
 // phone or with "Mover para" in its menu; OneJur's own work is drawn in the primary's tint and never moves by hand; a
-// task that waits for another still open never goes to a done column.
+// task that waits for another still open never goes to a done column. A done column holds the tasks done in the last
+// days the board was given, said under its title, with the way to every done task at its foot.
 import { ChatCircleIcon, CheckSquareIcon, RobotIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { Board, type BoardCard, type BoardWords } from "../../../ui/board.tsx";
@@ -37,6 +38,7 @@ export function TaskBoard({
   move,
   words,
   cardWords,
+  done,
 }: {
   label: string;
   columns: TaskColumn[];
@@ -48,6 +50,8 @@ export function TaskBoard({
   move?: (task: string, column: string) => Promise<boolean>;
   words: BoardWords;
   cardWords: BoardCardWords;
+  /** A done column's line ("Feitas nos últimos 7 dias") and the link to every done task. */
+  done?: { hint: string; all: { label: string; href: string } | null };
 }) {
   const stageOf = new Map(columns.map((column) => [column.id, column.stage]));
   const boardCards: Card[] = cards.map((task) => ({
@@ -63,12 +67,20 @@ export function TaskBoard({
       columns={columns.map((column) => ({
         key: column.id,
         title: column.name,
+        hint: column.stage === "done" ? done?.hint : undefined,
         count: cards.filter((card) => card.column_id === column.id).length,
       }))}
       cards={boardCards}
       move={move}
       accepts={(card, to) => !(card.task.waits_open && stageOf.get(to) === "done")}
       words={words}
+      footer={(key) =>
+        stageOf.get(key) === "done" && done?.all ? (
+          <Link href={done.all.href} scroll={false} className="text-primary text-sm font-semibold">
+            {done.all.label}
+          </Link>
+        ) : null
+      }
       renderCard={(card) => <TaskTile task={card.task} today={today} href={hrefOf[card.id] ?? "#"} words={cardWords} />}
     />
   );

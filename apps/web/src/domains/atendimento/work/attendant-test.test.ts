@@ -53,4 +53,11 @@ describe("the test phone's outcome", () => {
       held: true,
     });
   });
+
+  it("says when the firm has a person check OneJur's answers before they go", () => {
+    expect(testOutcome({ ...base, reply_mode: "draft", draft_why: "approval" }, target)).toEqual({
+      acts: "answer",
+      approval: true,
+    });
+  });
 });

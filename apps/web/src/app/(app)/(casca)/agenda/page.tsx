@@ -5,7 +5,7 @@
 // `?desligar=` and `?sem=` kept in the address. With no mode it is the list of the hearings, where every count of
 // hearings leads (`?ver=`, `?pagina=`), with the publications that still owe one above it. One read of the page: who
 // looks and the month on screen, or a page of the list. Everyone of the firm sees everyone's (D45). The person's e-mail
-// of the morning and calendar link are in a panel of the header.
+// of the morning and calendar link are in a panel of the header, open from the start at `?assinar=1`.
 import Link from "next/link";
 import {
   agendaDayWords,
@@ -37,9 +37,10 @@ export const metadata = { title: t("page.title") };
 /** The topics the Agenda follows: what each of its calendars and its list reads. */
 const TOPICS = ["prazos", "audiencias", "publicacoes", "reunioes", "tarefas", "conteudo"] as const;
 
-function Morning({ me, now }: { me: AgendaMe; now: Date }) {
+function Morning({ me, now, open }: { me: AgendaMe; now: Date; open: boolean }) {
   return (
     <MorningPanel
+      startOpen={open}
       on={me.me.morning_email}
       linkSince={me.me.link_at ? agendaDayWords(todayInBrasilia(new Date(me.me.link_at))) : null}
       wholeFirm={me.me.whole_firm}
@@ -63,6 +64,8 @@ export default async function AgendaPage({
   const now = new Date(renderedNow());
   const today = todayInBrasilia(now);
   const mode = agendaModeOf(one("modo"));
+  // The morning e-mail's link to the calendar's address opens its panel.
+  const signing = one("assinar") === "1";
 
   if (mode === "lista") {
     const view = HEARING_VIEWS.find((v) => v === one("ver")) ?? "proximas";
@@ -72,13 +75,30 @@ export default async function AgendaPage({
     const me = read?.viewer.ok ? read.me : null;
     return (
       <>
-        <PageHeader title={t("page.title")} hint={t("page.hint")} aside={me ? <Morning me={me} now={now} /> : null} />
-        <nav aria-label={t("page.ways")} className="flex flex-wrap gap-2 text-sm font-semibold">
+        <PageHeader
+          title={t("page.title")}
+          hint={t("page.hint")}
+          aside={me ? <Morning me={me} now={now} open={signing} /> : null}
+        />
+        <nav
+          aria-label={t("cal.modes")}
+          className="border-grey-100 flex w-full rounded-md border p-0.5 sm:w-auto sm:self-end"
+        >
           {(["mes", "semana", "dia"] as const).map((way) => (
-            <Link key={way} href={`/agenda?modo=${way}`} className="text-primary">
-              {t(`page.way.${way}`)}
+            <Link
+              key={way}
+              href={`/agenda?modo=${way}`}
+              className="text-text-secondary-dark hover:bg-grey-25 inline-flex h-8 flex-1 items-center justify-center rounded px-3 text-sm font-semibold no-underline sm:flex-none"
+            >
+              {t(`cal.mode_${way}`)}
             </Link>
           ))}
+          <span
+            aria-current="page"
+            className="bg-primary-tint text-text-primary inline-flex h-8 flex-1 items-center justify-center rounded px-3 text-sm font-semibold sm:flex-none"
+          >
+            {t("cal.mode_lista")}
+          </span>
         </nav>
         {me && read?.list ? (
           <HearingListView list={read.list} today={me.today} />
@@ -96,7 +116,11 @@ export default async function AgendaPage({
   const me = read?.viewer.ok ? read.me : null;
   return (
     <>
-      <PageHeader title={t("page.title")} hint={t("page.hint")} aside={me ? <Morning me={me} now={now} /> : null} />
+      <PageHeader
+        title={t("page.title")}
+        hint={t("page.hint")}
+        aside={me ? <Morning me={me} now={now} open={signing} /> : null}
+      />
       {me ? (
         <AgendaCalendar
           place={{

@@ -26,6 +26,7 @@ import { Card, CardTitle, SectionTitle } from "../../../../ui/card.tsx";
 import { XrayCard } from "./xray-card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
+import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
@@ -432,13 +433,15 @@ function ChannelCard({ channel }: { channel: ConsoleChannel }) {
   );
 }
 
+/** A group's title with what it is for behind the "i" beside it, never a paragraph under it. */
 function Channels({ channels }: Pick<CourtsConsole, "channels">) {
   return (
     <section className="flex flex-col gap-4">
-      <SectionTitle>{t("console.channels")}</SectionTitle>
-      <p className="text-text-muted -mt-2 text-sm">{t("console.channels_hint")}</p>
+      <SectionTitle hint={t("console.channels_hint")}>{t("console.channels")}</SectionTitle>
       {channels.length === 0 ? (
-        <p className="text-text-muted text-sm">{t("console.channels_none")}</p>
+        <Card>
+          <EmptyState icon={<PlugIcon size={32} aria-hidden />} title={t("console.channels_none")} />
+        </Card>
       ) : (
         channels.map((channel) => <ChannelCard key={`${channel.court}-${channel.system}`} channel={channel} />)
       )}
@@ -449,10 +452,11 @@ function Channels({ channels }: Pick<CourtsConsole, "channels">) {
 function Screens({ screens }: Pick<CourtsConsole, "screens">) {
   return (
     <section className="flex flex-col gap-4">
-      <SectionTitle>{t("console.screens")}</SectionTitle>
-      <p className="text-text-muted -mt-2 text-sm">{t("console.screens_hint")}</p>
+      <SectionTitle hint={t("console.screens_hint")}>{t("console.screens")}</SectionTitle>
       {screens.length === 0 ? (
-        <p className="text-text-muted text-sm">{t("console.screens_none")}</p>
+        <Card>
+          <EmptyState icon={<MonitorIcon size={32} aria-hidden />} title={t("console.screens_none")} />
+        </Card>
       ) : (
         screens.map((screen) => <ScreenCard key={screen.key} screen={screen} />)
       )}

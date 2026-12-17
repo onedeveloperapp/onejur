@@ -270,8 +270,9 @@ export async function savePieceAction(
   caseId: string,
   piece: string,
   body: string,
+  base: number,
 ): Promise<{ code: string | null; blockers: string[] }> {
-  const done = await savePiece({ piece, body });
+  const done = await savePiece({ piece, body, base });
   if (!done.ok) return { code: done.code, blockers: [] };
   revalidatePath(`/casos/${caseId}`);
   return { code: null, blockers: done.data.blockers };

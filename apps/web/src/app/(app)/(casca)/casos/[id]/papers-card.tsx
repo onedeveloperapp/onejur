@@ -233,7 +233,11 @@ async function Signature({
         </p>
       ) : null}
       {envelope?.signed ? (
-        <p className="text-text-muted m-0 text-xs break-all">{t("case.sign.hash", { hash: envelope.signed.sha256 })}</p>
+        // The hash folded under its name (the review of 2026-12-17, caso-30): whole, it ran over several lines of a phone.
+        <details className="text-xs">
+          <summary className="text-text-muted cursor-pointer">{t("case.sign.hash_title")}</summary>
+          <p className="text-text-primary m-0 mt-1 font-mono break-all">{envelope.signed.sha256}</p>
+        </details>
       ) : null}
       <div className="flex flex-wrap items-start gap-3">
         {url ? (
@@ -364,7 +368,6 @@ async function Paper({
             <p className="text-text-primary m-0 text-sm font-semibold">
               {t("case.papers.issued", { day: day(document.issued_at) })}
             </p>
-            {signed ? null : <p className="text-text-secondary-dark m-0 text-sm">{t("case.papers.check_it")}</p>}
             <p className="text-text-muted m-0 flex flex-wrap gap-x-3 gap-y-1 text-xs">
               <span>{t("case.papers.code", { code: formatVerifyCode(document.code) })}</span>
               {document.version > 1 ? <span>{t("case.papers.version", { version: document.version })}</span> : null}

@@ -30,7 +30,8 @@ export type TestPhoneWords = Record<
   | "call_team_why"
   | "triage"
   | "meeting"
-  | "held",
+  | "held"
+  | "approval",
   string
 >;
 type Words = TestPhoneWords;
@@ -41,6 +42,7 @@ interface Outcome {
   colleague?: string;
   why?: string;
   held?: boolean;
+  approval?: boolean;
 }
 
 interface Message {
@@ -70,6 +72,7 @@ function outcomeWords(outcome: Outcome, words: Words): string[] {
     lines.push(words.meeting);
   }
   if (outcome.held) lines.push(words.held);
+  if (outcome.approval) lines.push(words.approval);
   return lines;
 }
 

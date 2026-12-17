@@ -3,7 +3,7 @@
 // changes it); the fee terms in force, for every case or by the firm's area and kind of case, and by a module only where
 // the firm has it (who decides for the firm confirms them, the ones they replace archived). The screen of the terms by
 // area and kind of case waits for the owner's canvas (FI-A01): this is its simple first cut.
-import { DotsThreeVerticalIcon, HandshakeIcon } from "@phosphor-icons/react/ssr";
+import { DotsThreeVerticalIcon, HandshakeIcon, PlusIcon, XIcon } from "@phosphor-icons/react/ssr";
 import {
   financeiroRefusals,
   financeiroWords as t,
@@ -11,11 +11,13 @@ import {
   readMoneySettings,
   type FeeTerms,
 } from "../../../../../domains/financeiro/index.ts";
+import { RegisterPanel } from "../../../../../domains/financeiro/client.ts";
 import { MoneyForm, type MoneyField } from "../../../../../domains/financeiro/client.dinheiro.ts";
 import type { Claims } from "../../../../../infra/db.ts";
-import { ActsMenu, type ActsWords } from "../../../../../ui/acts-menu.tsx";
+import { ActsMenu, ConfirmButton, type ActsWords } from "../../../../../ui/acts-menu.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
+import { say } from "../../../../../ui/words.ts";
 import { archiveTermsAction, feeTermsAction, moneyPathAction } from "./dinheiro-actions.ts";
 
 const MENU = <DotsThreeVerticalIcon size={20} aria-hidden />;
@@ -34,7 +36,11 @@ function actsWords(): ActsWords {
 const pct = (value: number | string | null) => String(value ?? 0).replace(".", ",");
 
 function cutOf(terms: FeeTerms): string {
-  const parts = [terms.area, terms.case_type, terms.module_key ? t("dinheiro.terms.module") : null].filter(Boolean);
+  const parts = [
+    terms.area,
+    terms.case_type,
+    terms.module_key ? (terms.module ?? t("dinheiro.terms.module")) : null,
+  ].filter(Boolean);
   return parts.length > 0 ? parts.join(" · ") : t("dinheiro.terms.every_case");
 }
 
@@ -58,7 +64,7 @@ function termsLine(terms: FeeTerms): string {
   return parts.join(" · ");
 }
 
-function termFields(areas: { id: string; name: string }[], modules: string[]): MoneyField[] {
+function termFields(areas: { id: string; name: string }[], modules: { key: string; name: string }[]): MoneyField[] {
   return [
     {
       name: "area_id",
@@ -86,7 +92,7 @@ function termFields(areas: { id: string; name: string }[], modules: string[]): M
             value: "",
             options: [
               { value: "", label: t("dinheiro.terms.no_module") },
-              ...modules.map((m) => ({ value: m, label: m })),
+              ...modules.map((m) => ({ value: m.key, label: m.name })),
             ],
           },
         ]
@@ -124,27 +130,24 @@ export async function MoneySettingsCard({ claims }: { claims: Claims }) {
         <div className="text-text-secondary-dark flex flex-wrap items-center gap-2 text-sm">
           {t(`dinheiro.path.${s.path}`)}
           {s.configures ? (
-            <ActsMenu
-              label={t("dinheiro.settings.path")}
-              icon={MENU}
+            <ConfirmButton
+              variant="text"
               words={actsWords()}
-              acts={[
-                {
-                  key: "path",
-                  label: t("dinheiro.settings.change_path"),
-                  title: t("dinheiro.settings.change_path"),
-                  line: t("dinheiro.settings.path_line"),
-                  choose: {
-                    label: t("dinheiro.settings.path"),
-                    value: s.path,
-                    options: [
-                      { value: "firm", label: t("dinheiro.path.firm") },
-                      { value: "direct", label: t("dinheiro.path.direct") },
-                    ],
-                  },
-                  run: moneyPathAction,
+              act={{
+                key: "path",
+                label: t("dinheiro.settings.change_path"),
+                title: t("dinheiro.settings.change_path"),
+                line: t("dinheiro.settings.path_line"),
+                choose: {
+                  label: t("dinheiro.settings.path"),
+                  value: s.path,
+                  options: [
+                    { value: "firm", label: t("dinheiro.path.firm") },
+                    { value: "direct", label: t("dinheiro.path.direct") },
+                  ],
                 },
-              ]}
+                run: moneyPathAction,
+              }}
             />
           ) : null}
         </div>
@@ -193,9 +196,16 @@ export async function MoneySettingsCard({ claims }: { claims: Claims }) {
           </ul>
         )}
         {s.decides ? (
-          <details>
-            <summary className="text-primary cursor-pointer text-sm font-semibold">{t("dinheiro.terms.add")}</summary>
-            <div className="pt-2">
+          <div>
+            <RegisterPanel
+              label={t("dinheiro.terms.add")}
+              title={t("dinheiro.terms.add")}
+              closeLabel={say("drawer.close")}
+              closeIcon={<XIcon size={20} aria-hidden />}
+              icon={<PlusIcon size={16} aria-hidden />}
+              variant="outline"
+              wide
+            >
               <MoneyForm
                 clearOnDone
                 fields={termFields(s.areas, s.modules)}
@@ -208,8 +218,8 @@ export async function MoneySettingsCard({ claims }: { claims: Claims }) {
                 }}
                 act={feeTermsAction}
               />
-            </div>
-          </details>
+            </RegisterPanel>
+          </div>
         ) : (
           <p className="text-text-muted text-xs">{t("dinheiro.terms.who")}</p>
         )}

@@ -13,14 +13,13 @@ import {
   money,
   operatesBooks,
   readShares,
-  readsBooks,
   SHARE_VIEWS,
   type ShareRow,
   type ShareView,
 } from "../../../../../domains/financeiro/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
-import { ActsMenu, type ActsWords, type MenuAct } from "../../../../../ui/acts-menu.tsx";
+import { ActsMenu, ConfirmButton, type ActsWords, type MenuAct } from "../../../../../ui/acts-menu.tsx";
 import { ButtonLink } from "../../../../../ui/button.tsx";
 import { Card } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
@@ -30,6 +29,7 @@ import { EmptyState } from "../../../../../ui/empty-state.tsx";
 import { LiveLine } from "../../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../../ui/live-words.ts";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { BooksGate, booksGate } from "../books-gate.tsx";
 import { paperIssueAction, shareHoldAction, shareMinorAction, sharePaidAction } from "./actions.ts";
 
 export const metadata = { title: t("dinheiro.shares.title") };
@@ -62,18 +62,22 @@ function actsWords(): ActsWords {
   };
 }
 
+/** What a part still owed asks, as its own button on its row: recording that the firm passed it on. */
+function paidAct(row: ShareRow, can: { operates: boolean }): MenuAct | null {
+  if (row.status !== "owed" || !can.operates) return null;
+  return {
+    key: "paid",
+    label: t("dinheiro.act.paid"),
+    title: t("dinheiro.act.paid_title"),
+    line: t("dinheiro.act.paid_line"),
+    note: { label: t("dinheiro.act.paid_day"), hint: t("dinheiro.act.paid_day_hint"), minLength: 0, maxLength: 10 },
+    run: sharePaidAction.bind(null, row.id),
+  };
+}
+
+/** The rest of a part's acts, in its menu. */
 function shareActs(row: ShareRow, can: { operates: boolean; decides: boolean; lawyer: boolean }): MenuAct[] {
   const acts: MenuAct[] = [];
-  if (row.status === "owed" && can.operates) {
-    acts.push({
-      key: "paid",
-      label: t("dinheiro.act.paid"),
-      title: t("dinheiro.act.paid_title"),
-      line: t("dinheiro.act.paid_line"),
-      note: { label: t("dinheiro.act.paid_day"), hint: t("dinheiro.act.paid_day_hint"), minLength: 0, maxLength: 10 },
-      run: sharePaidAction.bind(null, row.id),
-    });
-  }
   if (row.status === "held" && can.decides) {
     acts.push({
       key: "hold",
@@ -178,11 +182,21 @@ export default async function SharesPage({ searchParams }: { searchParams: Promi
       aside={<LiveLine words={liveWords()} />}
     />
   );
-  if (!read || !read.viewer.ok || !readsBooks(read.viewer.books)) {
+  if (!read || !read.viewer.ok) {
     return (
       <>
         {header}
         <CardFailed what={t("dinheiro.shares.what")} />
+      </>
+    );
+  }
+  const gate = booksGate(read.viewer);
+  if (gate) {
+    return (
+      <>
+        <PageHeader title={t("dinheiro.shares.title")} />
+        <BooksGate state={gate} viewer={read.viewer} />
+        <LiveTopics topics={["financeiro"]} />
       </>
     );
   }
@@ -198,14 +212,14 @@ export default async function SharesPage({ searchParams }: { searchParams: Promi
   return (
     <>
       {header}
-      <nav aria-label={t("dinheiro.shares.views")} className="flex flex-wrap gap-2">
+      <nav aria-label={t("dinheiro.shares.views")} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
         {SHARE_VIEWS.map((v) => (
           <Link
             key={v}
             href={hrefOf(v, null)}
             aria-current={view === v ? "page" : undefined}
             className={cn(
-              "bg-background-paper text-text-primary hover:text-text-primary inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-semibold no-underline",
+              "bg-background-paper text-text-primary hover:text-text-primary inline-flex h-10 shrink-0 items-center gap-2 rounded-md border px-3 text-sm font-semibold whitespace-nowrap no-underline",
               view === v ? "border-primary" : "border-grey-200 hover:border-grey-300",
             )}
           >
@@ -226,87 +240,144 @@ export default async function SharesPage({ searchParams }: { searchParams: Promi
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[48rem] text-left text-sm">
-              <thead className="text-text-muted border-grey-100 border-b text-xs">
-                <tr>
-                  <th scope="col" className="px-5 py-3 font-semibold">
-                    {t("dinheiro.shares.col_client")}
-                  </th>
-                  <th scope="col" className="px-3 py-3 font-semibold">
-                    {t("dinheiro.shares.col_release")}
-                  </th>
-                  <th scope="col" className="px-3 py-3 text-right font-semibold">
-                    {t("dinheiro.shares.col_kept")}
-                  </th>
-                  <th scope="col" className="px-3 py-3 text-right font-semibold">
-                    {t("dinheiro.shares.col_payable")}
-                  </th>
-                  <th scope="col" className="px-3 py-3 font-semibold">
-                    {t("dinheiro.shares.col_statement")}
-                  </th>
-                  <th scope="col" className="w-12 px-3 py-3">
-                    <span className="sr-only">{t("dinheiro.shares.col_acts")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => {
-                  const acts = shareActs(row, can);
-                  return (
-                    <tr key={row.id} className="border-grey-100 border-t align-top first:border-t-0">
-                      <td className="px-5 py-3">
-                        <div className="flex flex-col gap-1">
-                          <span className="text-text-primary font-semibold">
-                            {row.person_name ?? t("dinheiro.share.no_person")}
-                            {row.minor ? ` · ${t("dinheiro.share.minor")}` : ""}
-                          </span>
-                          <Link href={`/casos/${row.case_id}`} className="text-xs font-semibold">
-                            {t("entries.case", { number: row.case_number })}
-                          </Link>
-                          <StatusLine row={row} />
-                        </div>
-                      </td>
-                      <td className="text-text-secondary-dark px-3 py-3">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="tabular-nums">{money(row.received_cents)}</span>
-                          <span className="text-text-muted text-xs">
-                            {t(`dinheiro.path.${row.path}`)} · {dayOf(row.received_on)}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="text-text-secondary-dark px-3 py-3 text-right tabular-nums">
-                        <div className="flex flex-col gap-0.5">
-                          <span>{money(Number(row.fees_cents) + Number(row.costs_cents))}</span>
-                          {Number(row.held_cents) > 0 ? (
-                            <span className="text-text-muted text-xs">
-                              {t("dinheiro.share.held", { value: money(row.held_cents) })}
+          <>
+            {/* On a phone each part is a block: the client and what the firm passes on at the top, where it stands, what
+                the court released and what the firm kept under it, its one act as a button and the rest in the "⋯". */}
+            <ul className="flex flex-col sm:hidden">
+              {rows.map((row) => {
+                const acts = shareActs(row, can);
+                const paid = paidAct(row, can);
+                const name = row.person_name ?? t("dinheiro.share.no_person");
+                return (
+                  <li
+                    key={row.id}
+                    className="border-grey-100 flex flex-col gap-1.5 border-t px-5 py-3 first:border-t-0"
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="text-text-primary min-w-0 flex-1 font-semibold break-words">
+                        {name}
+                        {row.minor ? ` · ${t("dinheiro.share.minor")}` : ""}
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end">
+                        <span className="text-text-muted text-xs">{t("dinheiro.shares.col_payable")}</span>
+                        <span className="text-text-primary-dark font-bold whitespace-nowrap tabular-nums">
+                          {money(row.payable_cents)}
+                        </span>
+                      </span>
+                      {acts.length > 0 ? (
+                        <span className="-mr-2 shrink-0">
+                          <ActsMenu label={name} icon={MENU} acts={acts} words={actsWords()} />
+                        </span>
+                      ) : null}
+                    </div>
+                    <Link href={`/casos/${row.case_id}`} className="self-start text-xs font-semibold">
+                      {t("entries.case", { number: row.case_number })}
+                    </Link>
+                    <StatusLine row={row} />
+                    <span className="text-text-muted text-xs">
+                      {[
+                        `${t("dinheiro.shares.col_release")}: ${money(row.received_cents)}`,
+                        t(`dinheiro.path.${row.path}`),
+                        dayOf(row.received_on),
+                        `${t("dinheiro.shares.col_kept")}: ${money(Number(row.fees_cents) + Number(row.costs_cents))}`,
+                        Number(row.held_cents) > 0 ? t("dinheiro.share.held", { value: money(row.held_cents) }) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    <span className="flex items-center gap-2 text-xs">
+                      <span className="text-text-muted">{t("dinheiro.shares.col_statement")}:</span>
+                      <Paper row={row} />
+                    </span>
+                    {paid ? <ConfirmButton act={paid} words={actsWords()} className="self-start" /> : null}
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full min-w-[48rem] text-left text-sm">
+                <thead className="text-text-muted border-grey-100 border-b text-xs">
+                  <tr>
+                    <th scope="col" className="px-5 py-3 font-semibold">
+                      {t("dinheiro.shares.col_client")}
+                    </th>
+                    <th scope="col" className="px-3 py-3 font-semibold">
+                      {t("dinheiro.shares.col_release")}
+                    </th>
+                    <th scope="col" className="px-3 py-3 text-right font-semibold">
+                      {t("dinheiro.shares.col_kept")}
+                    </th>
+                    <th scope="col" className="px-3 py-3 text-right font-semibold">
+                      {t("dinheiro.shares.col_payable")}
+                    </th>
+                    <th scope="col" className="px-3 py-3 font-semibold">
+                      {t("dinheiro.shares.col_statement")}
+                    </th>
+                    <th scope="col" className="w-12 px-3 py-3">
+                      <span className="sr-only">{t("dinheiro.shares.col_acts")}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => {
+                    const acts = shareActs(row, can);
+                    const paid = paidAct(row, can);
+                    return (
+                      <tr key={row.id} className="border-grey-100 border-t align-top first:border-t-0">
+                        <td className="px-5 py-3">
+                          <div className="flex flex-col gap-1">
+                            <span className="text-text-primary font-semibold">
+                              {row.person_name ?? t("dinheiro.share.no_person")}
+                              {row.minor ? ` · ${t("dinheiro.share.minor")}` : ""}
                             </span>
+                            <Link href={`/casos/${row.case_id}`} className="text-xs font-semibold">
+                              {t("entries.case", { number: row.case_number })}
+                            </Link>
+                            <StatusLine row={row} />
+                            {paid ? <ConfirmButton act={paid} words={actsWords()} className="self-start" /> : null}
+                          </div>
+                        </td>
+                        <td className="text-text-secondary-dark px-3 py-3">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="tabular-nums">{money(row.received_cents)}</span>
+                            <span className="text-text-muted text-xs">
+                              {t(`dinheiro.path.${row.path}`)} · {dayOf(row.received_on)}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="text-text-secondary-dark px-3 py-3 text-right tabular-nums">
+                          <div className="flex flex-col gap-0.5">
+                            <span>{money(Number(row.fees_cents) + Number(row.costs_cents))}</span>
+                            {Number(row.held_cents) > 0 ? (
+                              <span className="text-text-muted text-xs">
+                                {t("dinheiro.share.held", { value: money(row.held_cents) })}
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="text-text-primary-dark px-3 py-3 text-right font-bold tabular-nums">
+                          {money(row.payable_cents)}
+                        </td>
+                        <td className="px-3 py-3">
+                          <Paper row={row} />
+                        </td>
+                        <td className="px-3 py-2">
+                          {acts.length > 0 ? (
+                            <ActsMenu
+                              label={row.person_name ?? t("dinheiro.share.no_person")}
+                              icon={MENU}
+                              acts={acts}
+                              words={actsWords()}
+                            />
                           ) : null}
-                        </div>
-                      </td>
-                      <td className="text-text-primary-dark px-3 py-3 text-right font-bold tabular-nums">
-                        {money(row.payable_cents)}
-                      </td>
-                      <td className="px-3 py-3">
-                        <Paper row={row} />
-                      </td>
-                      <td className="px-3 py-2">
-                        {acts.length > 0 ? (
-                          <ActsMenu
-                            label={row.person_name ?? t("dinheiro.share.no_person")}
-                            icon={MENU}
-                            acts={acts}
-                            words={actsWords()}
-                          />
-                        ) : null}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
       {pages > 1 ? (

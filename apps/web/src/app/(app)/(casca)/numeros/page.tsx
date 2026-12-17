@@ -16,6 +16,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { formatCnj } from "@onejur/rules/cnj";
 import {
   claimStats,
@@ -95,155 +96,241 @@ function hrefOf(
 
 const days = (n: number) => (n === 1 ? t("num.days_one") : t("num.days", { count: n }));
 
-/** A median or a rate, or the sample it lacks: never a number of fewer than five. */
-function sampled(value: string | null, sample: number): { value: string; line: string | null } {
-  return value === null
-    ? { value: t("num.small"), line: t("num.small_line", { count: sample, min: MIN_SAMPLE }) }
-    : { value, line: null };
-}
-
+/**
+ * The numbers on top: the lawsuits always, and each rate or median only once its sample reaches five, never "Amostra
+ * pequena" drawn as a value. What waits for its sample is said once, above them, with how many there are today.
+ */
 function Summary({ stats }: { stats: Stats }) {
-  const success = sampled(stats.successRate === null ? null : gestaoPercent(stats.successRate), stats.judged);
-  const judgment = sampled(stats.daysToJudgment === null ? null : days(stats.daysToJudgment), stats.judged);
-  const settlement = sampled(
-    stats.settlementRange === null ? null : gestaoMoney(stats.settlementRange.median),
-    stats.settlements,
-  );
-  return (
-    <section aria-label={t("num.summary")} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+  const cards: ReactNode[] = [
+    <NumberCard
+      key="lawsuits"
+      title={t("num.card.lawsuits")}
+      value={stats.lawsuits}
+      line={t("num.card.lawsuits_line", { judged: stats.judged, settled: stats.settled })}
+    />,
+  ];
+  if (stats.successRate !== null) {
+    cards.push(
       <NumberCard
-        title={t("num.card.lawsuits")}
-        value={stats.lawsuits}
-        line={t("num.card.lawsuits_line", { judged: stats.judged, settled: stats.settled })}
-      />
-      <NumberCard
+        key="success"
         title={t("num.card.success")}
-        value={success.value}
-        line={success.line ?? t("num.card.success_line", { count: stats.judged })}
-      />
+        value={gestaoPercent(stats.successRate)}
+        line={t("num.card.success_line", { count: stats.judged })}
+      />,
+    );
+  }
+  if (stats.daysToJudgment !== null) {
+    cards.push(
       <NumberCard
+        key="judgment"
         title={t("num.card.judgment")}
-        value={judgment.value}
+        value={days(stats.daysToJudgment)}
         line={
-          judgment.line ??
-          (stats.judgmentRange
+          stats.judgmentRange
             ? t("num.card.judgment_range", { low: stats.judgmentRange.low, high: stats.judgmentRange.high })
-            : t("num.card.judgment_line", { count: stats.judged }))
+            : t("num.card.judgment_line", { count: stats.judged })
         }
-      />
+      />,
+    );
+  }
+  if (stats.settlementRange !== null) {
+    cards.push(
       <NumberCard
+        key="settlement"
         title={t("num.card.settlement")}
-        value={settlement.value}
-        line={
-          settlement.line ??
-          (stats.settlementRange
-            ? t("num.card.settlement_line", {
-                low: gestaoMoney(stats.settlementRange.low),
-                high: gestaoMoney(stats.settlementRange.high),
-                count: stats.settlements,
-              })
-            : null)
-        }
-      />
-    </section>
+        value={gestaoMoney(stats.settlementRange.median)}
+        line={t("num.card.settlement_line", {
+          low: gestaoMoney(stats.settlementRange.low),
+          high: gestaoMoney(stats.settlementRange.high),
+          count: stats.settlements,
+        })}
+      />,
+    );
+  }
+  const waiting = cards.length < 4;
+  return (
+    <>
+      {waiting ? (
+        <Notice tone="info">
+          {t("num.small_notice", { min: MIN_SAMPLE, judged: stats.judged, settlements: stats.settlements })}
+        </Notice>
+      ) : null}
+      <section aria-label={t("num.summary")} className={cn("grid grid-cols-1 gap-3", SUMMARY_COLUMNS[cards.length])}>
+        {cards}
+      </section>
+    </>
   );
 }
 
-function cell(value: string | null, sample: number) {
+const SUMMARY_COLUMNS: Record<number, string> = {
+  1: "",
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-3",
+  4: "sm:grid-cols-2 xl:grid-cols-4",
+};
+
+/** A value of a table, or a dot where its sample is under five: the reason is read aloud and said once under the page. */
+function cell(value: string | null, sample: number): ReactNode {
   return value === null ? (
-    <span className="text-text-muted" title={t("num.small_line", { count: sample, min: MIN_SAMPLE })}>
-      {t("num.small_cell", { count: sample })}
-    </span>
+    <>
+      <span aria-hidden className="text-text-muted">
+        ·
+      </span>
+      <span className="sr-only">{t("num.small_cell", { count: sample, min: MIN_SAMPLE })}</span>
+    </>
   ) : (
     value
   );
 }
 
-function GroupTable({ groups, label, current }: { groups: Stats[]; label: (key: string) => string; current: Current }) {
+/** A column of a table that is a block per row on a phone: its name and its value of a row. */
+interface Column<T> {
+  key: string;
+  label: string;
+  value: (row: T) => ReactNode;
+}
+
+/**
+ * The rows of a table: from md a table, the first column the row's name; below md each row a block, its name and its
+ * values under their names, so a phone never cuts a column off (the payroll does the same).
+ */
+function RowsTable<T>({
+  rows,
+  rowKey,
+  name,
+  columns,
+  minWidth,
+  rowClass,
+  bleed = false,
+}: {
+  rows: readonly T[];
+  rowKey: (row: T) => string;
+  name: { label: string; value: (row: T) => ReactNode };
+  columns: Column<T>[];
+  minWidth: string;
+  rowClass?: (row: T) => string | false;
+  /** The table reaches the card's edges, its first and last cells at the card's own inset. */
+  bleed?: boolean;
+}) {
   return (
-    <Card className="p-0">
-      <div className="px-6 pt-6">
-        <CardTitle icon={<ChartBarIcon size={22} aria-hidden />} hint={t("num.groups_hint")}>
-          {say(`num.groups.${current.dimension}`)}
-        </CardTitle>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[52rem] text-left text-sm">
+    <>
+      <ul className="divide-grey-100 m-0 flex list-none flex-col divide-y p-0 md:hidden">
+        {rows.map((row) => (
+          <li key={rowKey(row)} className={cn("flex flex-col gap-2 py-3 first:pt-0", rowClass?.(row))}>
+            <span className="text-text-primary text-sm font-semibold">{name.value(row)}</span>
+            <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              {columns.map((column) => (
+                <div key={column.key} className="flex flex-col">
+                  <dt className="text-text-muted text-xs">{column.label}</dt>
+                  <dd className="m-0 tabular-nums">{column.value(row)}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <div className={cn("hidden overflow-x-auto md:block", bleed && "-mx-6")}>
+        <table className={cn("w-full text-left text-sm", minWidth)}>
           <thead className="text-text-muted border-grey-100 border-b text-xs">
             <tr>
-              <th scope="col" className="px-6 py-3 font-semibold">
-                {say(`num.dim.${current.dimension}`)}
+              <th scope="col" className={cn("py-3 pr-3 font-semibold", bleed && "pl-6")}>
+                {name.label}
               </th>
-              <th scope="col" className="px-3 py-3 text-right font-semibold">
-                {t("num.col.lawsuits")}
-              </th>
-              <th scope="col" className="px-3 py-3 text-right font-semibold">
-                {t("num.col.judged")}
-              </th>
-              <th scope="col" className="px-3 py-3 text-right font-semibold">
-                {t("num.col.success")}
-              </th>
-              <th scope="col" className="px-3 py-3 text-right font-semibold">
-                {t("num.col.value")}
-              </th>
-              <th scope="col" className="px-3 py-3 text-right font-semibold">
-                {t("num.col.to_judgment")}
-              </th>
-              <th scope="col" className="px-3 py-3 text-right font-semibold">
-                {t("num.col.settlement")}
-              </th>
-              <th scope="col" className="px-6 py-3 text-right font-semibold">
-                {t("num.col.own_time")}
-              </th>
+              {columns.map((column, index) => (
+                <th
+                  key={column.key}
+                  scope="col"
+                  className={cn(
+                    "py-3 text-right font-semibold",
+                    index === columns.length - 1 ? (bleed ? "pr-6 pl-3" : "pl-3") : "px-3",
+                  )}
+                >
+                  {column.label}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {groups.map((group) => {
-              const name = label(group.key);
-              const open = current.group === group.key;
-              return (
-                <tr
-                  key={group.key}
-                  className={cn(
-                    "border-grey-100 hover:bg-grey-25 border-t first:border-t-0",
-                    open && "bg-primary-tint",
-                  )}
-                >
-                  <th scope="row" className="px-6 py-3 text-left font-semibold">
-                    <Link
-                      href={hrefOf(current, { grupo: `k:${group.key}` })}
-                      aria-label={t("num.group_open", { group: name })}
-                      className="text-text-primary"
-                    >
-                      {name}
-                    </Link>
-                  </th>
-                  <td className="px-3 py-3 text-right tabular-nums">{group.lawsuits}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">{group.judged}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">
-                    {cell(group.successRate === null ? null : gestaoPercent(group.successRate), group.judged)}
-                  </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
-                    {cell(group.valuePerClaimant === null ? null : gestaoMoney(group.valuePerClaimant), group.judged)}
-                  </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
-                    {cell(group.daysToJudgment === null ? null : days(group.daysToJudgment), group.judged)}
-                  </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
-                    {cell(
-                      group.settlementRange === null ? null : gestaoMoney(group.settlementRange.median),
-                      group.settlements,
+            {rows.map((row) => (
+              <tr key={rowKey(row)} className={cn("border-grey-100 border-t first:border-t-0", rowClass?.(row))}>
+                <th scope="row" className={cn("py-3 pr-3 text-left font-semibold", bleed && "pl-6")}>
+                  {name.value(row)}
+                </th>
+                {columns.map((column, index) => (
+                  <td
+                    key={column.key}
+                    className={cn(
+                      "py-3 text-right tabular-nums",
+                      index === columns.length - 1 ? (bleed ? "pr-6 pl-3" : "pl-3") : "px-3",
                     )}
+                  >
+                    {column.value(row)}
                   </td>
-                  <td className="px-6 py-3 text-right tabular-nums">
-                    {cell(group.daysToFiling === null ? null : days(group.daysToFiling), group.lawsuits)}
-                  </td>
-                </tr>
-              );
-            })}
+                ))}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
+    </>
+  );
+}
+
+function GroupTable({ groups, label, current }: { groups: Stats[]; label: (key: string) => string; current: Current }) {
+  const columns: Column<Stats>[] = [
+    { key: "lawsuits", label: t("num.col.lawsuits"), value: (g) => g.lawsuits },
+    { key: "judged", label: t("num.col.judged"), value: (g) => g.judged },
+    {
+      key: "success",
+      label: t("num.col.success"),
+      value: (g) => cell(g.successRate === null ? null : gestaoPercent(g.successRate), g.judged),
+    },
+    {
+      key: "value",
+      label: t("num.col.value"),
+      value: (g) => cell(g.valuePerClaimant === null ? null : gestaoMoney(g.valuePerClaimant), g.judged),
+    },
+    {
+      key: "to_judgment",
+      label: t("num.col.to_judgment"),
+      value: (g) => cell(g.daysToJudgment === null ? null : days(g.daysToJudgment), g.judged),
+    },
+    {
+      key: "settlement",
+      label: t("num.col.settlement"),
+      value: (g) => cell(g.settlementRange === null ? null : gestaoMoney(g.settlementRange.median), g.settlements),
+    },
+    {
+      key: "own_time",
+      label: t("num.col.own_time"),
+      value: (g) => cell(g.daysToFiling === null ? null : days(g.daysToFiling), g.lawsuits),
+    },
+  ];
+  return (
+    <Card>
+      <CardTitle icon={<ChartBarIcon size={22} aria-hidden />} hint={t("num.groups_hint")}>
+        {say(`num.groups.${current.dimension}`)}
+      </CardTitle>
+      <RowsTable
+        rows={groups}
+        rowKey={(group) => group.key}
+        bleed
+        minWidth="min-w-[52rem]"
+        rowClass={(group) => current.group === group.key && "bg-primary-tint"}
+        name={{
+          label: say(`num.dim.${current.dimension}`),
+          value: (group) => (
+            <Link
+              href={hrefOf(current, { grupo: `k:${group.key}` })}
+              aria-label={t("num.group_open", { group: label(group.key) })}
+              className="text-text-primary"
+            >
+              {label(group.key)}
+            </Link>
+          ),
+        }}
+        columns={columns}
+      />
     </Card>
   );
 }
@@ -301,46 +388,27 @@ function Claims({ rows, checked }: { rows: LawsuitRow[]; checked: boolean }) {
       <CardTitle icon={<ScalesIcon size={22} aria-hidden />} hint={t("num.claims_hint")}>
         {t("num.claims_title")}
       </CardTitle>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[36rem] text-left text-sm">
-          <thead className="text-text-muted text-xs">
-            <tr>
-              <th scope="col" className="py-2 pr-3 font-semibold">
-                {t("num.col.claim")}
-              </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
-                {t("num.col.decided")}
-              </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
-                {t("num.col.granted")}
-              </th>
-              <th scope="col" className="px-3 py-2 text-right font-semibold">
-                {t("num.col.grant_rate")}
-              </th>
-              <th scope="col" className="py-2 pl-3 text-right font-semibold">
-                {t("num.col.claim_value")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {stats.map((item) => (
-              <tr key={item.claim} className="border-grey-100 border-t">
-                <th scope="row" className="py-2 pr-3 text-left font-semibold">
-                  {say(`num.claim.${item.claim}`)}
-                </th>
-                <td className="px-3 py-2 text-right tabular-nums">{item.decided}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{item.granted}</td>
-                <td className="px-3 py-2 text-right tabular-nums">
-                  {cell(item.grantRate === null ? null : gestaoPercent(item.grantRate), item.decided)}
-                </td>
-                <td className="py-2 pl-3 text-right tabular-nums">
-                  {cell(item.valuePerClaimant === null ? null : gestaoMoney(item.valuePerClaimant), item.granted)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <RowsTable
+        rows={stats}
+        rowKey={(item) => item.claim}
+        minWidth="min-w-[36rem]"
+        name={{ label: t("num.col.claim"), value: (item) => say(`num.claim.${item.claim}`) }}
+        columns={[
+          { key: "decided", label: t("num.col.decided"), value: (item) => item.decided },
+          { key: "granted", label: t("num.col.granted"), value: (item) => item.granted },
+          {
+            key: "grant_rate",
+            label: t("num.col.grant_rate"),
+            value: (item) => cell(item.grantRate === null ? null : gestaoPercent(item.grantRate), item.decided),
+          },
+          {
+            key: "claim_value",
+            label: t("num.col.claim_value"),
+            value: (item) =>
+              cell(item.valuePerClaimant === null ? null : gestaoMoney(item.valuePerClaimant), item.granted),
+          },
+        ]}
+      />
       <p className="text-text-muted text-xs">{t("num.read_by")}</p>
     </Card>
   );
@@ -357,38 +425,26 @@ function Cohorts({ rows, checked }: { rows: LawsuitRow[]; checked: boolean }) {
       <CardTitle icon={<TrendUpIcon size={22} aria-hidden />} hint={t("num.cohorts_hint")}>
         {t("num.cohorts_title")}
       </CardTitle>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[40rem] text-left text-sm">
-          <thead className="text-text-muted text-xs">
-            <tr>
-              <th scope="col" className="py-2 pr-3 font-semibold">
-                {t("num.col.month")}
-              </th>
-              {columns.map((column) => (
-                <th key={column} scope="col" className="px-2 py-2 text-right font-semibold">
-                  {say(`num.cohort.${column}`)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((cohort) => (
-              <tr key={cohort.month} className="border-grey-100 border-t">
-                <th scope="row" className="py-2 pr-3 text-left font-semibold whitespace-nowrap">
-                  {monthWord(cohort.month)}
-                </th>
-                {columns.map((column) => (
-                  <td key={column} className="px-2 py-2 text-right tabular-nums">
-                    {cohort[column]}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <RowsTable
+        rows={list}
+        rowKey={(cohort) => cohort.month}
+        minWidth="min-w-[40rem]"
+        name={{ label: t("num.col.month"), value: (cohort) => monthWord(cohort.month) }}
+        columns={columns.map((column) => ({
+          key: column,
+          label: say(`num.cohort.${column}`),
+          value: (cohort: (typeof list)[number]) => cohort[column],
+        }))}
+      />
     </Card>
   );
+}
+
+/** Whether the claims and the projection both have something to show, so they may share a row. */
+function sideBySide(rows: LawsuitRow[], checked: boolean, today: string): boolean {
+  const projection = winsProjection(rows, checked, today);
+  const projected = projection.months.some((month) => month.judgments > 0) || projection.unprojected > 0;
+  return claimStats(rows, checked).length > 0 && projected;
 }
 
 function Projection({ rows, checked, today }: { rows: LawsuitRow[]; checked: boolean; today: string }) {
@@ -727,7 +783,8 @@ export default async function NumbersPage({ searchParams }: { searchParams: Prom
           {openGroup !== null ? (
             <GroupLawsuits rows={rowsOfGroup(rows, dimension, openGroup)} name={label(openGroup)} current={current} />
           ) : null}
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {/* Two cards side by side only when both have something; one alone takes the width. */}
+          <div className={cn("grid grid-cols-1 gap-4", sideBySide(rows, current.checked, today) && "xl:grid-cols-2")}>
             <Claims rows={rows} checked={current.checked} />
             <Projection rows={rows} checked={current.checked} today={today} />
           </div>

@@ -1,7 +1,9 @@
 // What the screens of the publications and the deadlines read (parity TB-031, TB-032, TB-046), each in one read: the
 // rows api shapes, never a table (a publication's whole text and OneJur's reading reach a screen only as api cuts them).
+import { courtExcerpt } from "@onejur/rules/publicacao";
 import { asServer, operatorRead, read, type Claims, type Viewer } from "../../infra/db.ts";
 import { filingSheetOf, type FilingSheetData } from "./views/filing-sheet.ts";
+import { t as words } from "./views/words.ts";
 
 export type PublicationCategory = "prazo" | "audiencia" | "decisao" | "pagamento" | "ciencia" | "outro";
 
@@ -42,6 +44,11 @@ export interface PublicationRow {
   } | null;
   deadline_settled: boolean;
   has_hearing: boolean;
+  /** What OneJur read of the hearing a hearing publication sets, and why it did not take it when it did not. */
+  hearing_read: {
+    accepted: { day?: string; time?: string; kind?: string; mode?: string; place?: string; link?: string } | null;
+    code: string | null;
+  } | null;
   deadlines: { id: string; title: string; status: DeadlineStatus; day: string | null }[];
 }
 
@@ -62,7 +69,7 @@ export type PublicationView = "triar" | "lendo" | "ciencia" | "sem_prazo" | "tri
 
 export interface FirmPublications {
   view: PublicationView;
-  counts: Record<"triar" | "lendo" | "ciencia" | "ciencia_minha" | "sem_prazo" | "canceladas", number>;
+  counts: Record<"triar" | "lendo" | "ciencia" | "ciencia_minha" | "sem_prazo" | "triadas" | "canceladas", number>;
   items: PublicationRow[];
   reading: DjenReading[];
   can_triage: boolean;
@@ -158,6 +165,8 @@ export interface HearingRow {
   settlement_cents: number | null;
   settlement_due_on: string | null;
   cancel_reason: string | null;
+  /** Why a notice of it owed to the client cannot reach them now (`private.notice_blocker`), or null. */
+  unnotified?: string | null;
 }
 
 export interface SessionRow {
@@ -229,6 +238,25 @@ export interface FilingRow {
     at: string;
   }[];
   receipt: { number: string; filed_on: string; file_id: string | null; before: boolean } | null;
+  /** The newest filing of its package, with the batch it went in: whose turn it is as the batch goes. */
+  sending?: {
+    id: string;
+    state: "reserved" | "sending" | "unknown" | "filed" | "refused" | "failed" | "unavailable" | "released";
+    channel: string;
+    at: string;
+    /** OneJur stopped on the court's summary, before sending, and waits for the lawyer to confirm. */
+    held: boolean;
+    summary_file: string | null;
+    batch: string | null;
+    batch_status: "approved" | "running" | "waiting" | "done" | "stopped" | null;
+    turn: "lawyer" | "court" | "platform" | null;
+    waiting_for: "code" | "confirmation" | null;
+    code_kind: "app" | "email" | null;
+    stopped_reason: string | null;
+    lawyer: string | null;
+    /** Whether the batch (or the filing) is the reader's. */
+    mine: boolean;
+  } | null;
   history: { state: "asked" | "read" | "failed" | null; read_at: string | null; count: number | null };
   mine: boolean;
   system_key: "projudi" | "eproc" | "pje" | "esaj" | "outro" | null;
@@ -293,25 +321,51 @@ export interface CaseCourt {
   can_confirm: boolean;
 }
 
+/**
+ * The court's words of a publication as a person reads them (ONE's /publicacoes: plain text, never markup): api gives
+ * them as the gazette wrote them, marks and entities included, and the list shows their start and end read as words,
+ * where a link leads beside its words and struck words said struck. Every screen that lists publications reads them
+ * through here, the case's card too.
+ */
+export function shownPublication(row: PublicationRow): PublicationRow {
+  const excerpt = courtExcerpt(row.head, row.tail, {
+    struck: (struck) => words("publication.struck", { words: struck }),
+  });
+  return { ...row, head: excerpt.head, tail: excerpt.tail };
+}
+
+/** How many publications a page reads at most (api.firm_publications caps it at 200). */
+export const PUBLICATIONS_MOST = 200;
+
 export async function readFirmPublications(
   claims: Claims,
   view: PublicationView,
   search: string | null,
+  limit = 50,
 ): Promise<{ viewer: Viewer; publications: FirmPublications | null }> {
   const { viewer, results } = await read(
     claims,
-    (tx) => [tx<{ v: FirmPublications | null }[]>`select api.firm_publications(${view}, ${search}, 50) as v`] as const,
+    (tx) =>
+      [tx<{ v: FirmPublications | null }[]>`select api.firm_publications(${view}, ${search}, ${limit}) as v`] as const,
   );
-  return { viewer, publications: results[0][0]?.v ?? null };
+  const publications = results[0][0]?.v ?? null;
+  return {
+    viewer,
+    publications: publications ? { ...publications, items: publications.items.map(shownPublication) } : null,
+  };
 }
+
+/** How many deadlines a page reads at most (api.firm_deadlines caps it at 300). */
+export const DEADLINES_MOST = 300;
 
 export async function readFirmDeadlines(
   claims: Claims,
   view: DeadlineView,
+  limit = 100,
 ): Promise<{ viewer: Viewer; deadlines: FirmDeadlines | null }> {
   const { viewer, results } = await read(
     claims,
-    (tx) => [tx<{ v: FirmDeadlines | null }[]>`select api.firm_deadlines(${view}, 100) as v`] as const,
+    (tx) => [tx<{ v: FirmDeadlines | null }[]>`select api.firm_deadlines(${view}, ${limit}) as v`] as const,
   );
   return { viewer, deadlines: results[0][0]?.v ?? null };
 }
@@ -321,7 +375,8 @@ export async function readCaseCourt(claims: Claims, caseId: string): Promise<Cas
     claims,
     (tx) => [tx<{ v: CaseCourt | null }[]>`select api.case_court(${caseId}::uuid) as v`] as const,
   );
-  return results[0][0]?.v ?? null;
+  const court = results[0][0]?.v ?? null;
+  return court ? { ...court, publications: court.publications.map(shownPublication) } : null;
 }
 
 export interface QueueSystem {
@@ -332,6 +387,8 @@ export interface QueueSystem {
   screen_ways: ("browser" | "extension")[];
   my_way: "browser" | "extension" | "hand" | "test_court" | "mni";
   chosen: boolean;
+  /** OneJur still learns this screen by the reader's way: the first filing stops at the court's summary. */
+  learning: boolean;
   login: {
     connection: string;
     status: "pending" | "connected" | "error" | "expired";
@@ -344,6 +401,8 @@ export interface QueueSystem {
   held: number;
   none: number;
   sending: number;
+  /** Filed by the court's answer, the receipt still to come. */
+  receipt: number;
   mine: {
     package: string;
     lawsuit: string;
@@ -399,6 +458,8 @@ export interface FilingQueue {
   can_decide: boolean;
   /** The filing terms in force, folded beside the risk where an automated way is turned on. */
   terms: { firm: FilingTerm | null; lawyer: FilingTerm | null };
+  /** Planned lawsuits whose court's system no table knows yet: they wait for the platform. */
+  unplaced: number;
   systems: QueueSystem[];
   batches: QueueBatch[];
   unknown: QueueUnknown[];

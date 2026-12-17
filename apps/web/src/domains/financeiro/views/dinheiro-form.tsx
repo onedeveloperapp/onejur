@@ -3,11 +3,14 @@
 // The one form island of the books' part "dinheiro" (docs/PLANO.md 4.6; FI-041, FI-044, FI-048, FI-049, FI-053,
 // FI-064, FI-090): the server declares its fields and its words, the act is a server action bound on the server. What
 // was typed stays when the act is refused (useKeptForm), the refusal is said beside its field or under the form, and
-// what came of a saved act is said where the person acted.
+// what came of a saved act is said where the person acted: inside a side panel, the panel closes and says it beside
+// the button that opened it.
+import { useEffect, useRef } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { useKeptForm } from "../../../ui/kept-form.ts";
 import { SelectField } from "../../../ui/select-field.tsx";
+import { usePanelSaved } from "./register-panel.tsx";
 
 export interface MoneyFormState {
   code: string | null;
@@ -56,6 +59,13 @@ export function MoneyForm({
   clearOnDone?: boolean;
 }) {
   const { state, pending, form } = useKeptForm(act, INITIAL, (s) => clearOnDone && s.done);
+  const panelSaved = usePanelSaved();
+  const seen = useRef(state);
+  useEffect(() => {
+    if (seen.current === state) return;
+    seen.current = state;
+    if (state.done) panelSaved?.(words.saved);
+  }, [state, panelSaved, words.saved]);
   const said = state.code ? (words.errors[state.code] ?? words.failed) : null;
   return (
     <form {...form} className="flex flex-col gap-3">

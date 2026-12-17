@@ -4,7 +4,8 @@
 // whole rest, a part, or a part with the rest let go as a discount; what came above it split into fine and interest,
 // now or later, or by the case's fee contract when nobody says, as OneJur's), "Separar multa e juros", the
 // renegotiation in parts that add up to what is owed, and whom a bill to receive reminds (OneJur's proposal confirmed
-// by a person, a person of the case, one found in Pessoas), its own link of payment, or that it is not to be reminded.
+// by a person, a person of the case, one found in Pessoas by a search sent in the request, never in the address), its
+// own link of payment, or that it is not to be reminded.
 // What came of each act is said in place; a refusal beside its field. Every write goes through the page's actions.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -377,6 +378,9 @@ export interface ReminderWords extends CommonWords {
   offSave: string;
   on: string;
   saved: string;
+  search: string;
+  searchAct: string;
+  noneFound: string;
 }
 
 export function ReminderForm({
@@ -384,6 +388,7 @@ export function ReminderForm({
   choices,
   words,
   run,
+  find,
 }: {
   reminder: {
     personId: string | null;
@@ -391,14 +396,19 @@ export function ReminderForm({
     payLink: string | null;
     off: boolean;
   };
-  /** The people of the case and those found in Pessoas, to choose among. */
+  /** The people of the case, to choose among with those found in Pessoas. */
   choices: { person_id: string; name: string }[];
   words: ReminderWords;
   run: Run;
+  /** Pessoas searched by name, the name sent in the request. */
+  find: (query: string) => Promise<{ person_id: string; name: string }[]>;
 }) {
   const router = useRouter();
   const [said, setSaid] = useState<{ text: string; error: boolean } | null>(null);
+  const [found, setFound] = useState<{ person_id: string; name: string }[] | null>(null);
   const [pending, start] = useTransition();
+  const [searching, startSearch] = useTransition();
+  const all = [...choices, ...(found ?? []).filter((f) => !choices.some((c) => c.person_id === f.person_id))];
   const act = (fields: Record<string, unknown>) =>
     start(async () => {
       const result = await run(fields);
@@ -419,7 +429,26 @@ export function ReminderForm({
           </Button>
         </div>
       ) : null}
-      {choices.length > 0 ? (
+      <form
+        role="search"
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const query = String(new FormData(event.currentTarget).get("pessoa") ?? "").trim();
+          startSearch(async () => setFound(query ? await find(query) : null));
+        }}
+      >
+        <Field name="pessoa" type="search" label={words.search} maxLength={80} className="min-w-56 flex-1" />
+        <Button type="submit" variant="outline" size="sm" disabled={searching}>
+          {words.searchAct}
+        </Button>
+        {found !== null && found.length === 0 ? (
+          <p role="status" className="text-text-muted w-full text-sm">
+            {words.noneFound}
+          </p>
+        ) : null}
+      </form>
+      {all.length > 0 ? (
         <form
           className="flex flex-wrap items-end gap-3"
           onSubmit={(event) => {
@@ -433,7 +462,7 @@ export function ReminderForm({
             label={words.choose}
             placeholder={words.caseClient}
             defaultValue={reminder.personId ?? ""}
-            options={choices.map((c) => ({ value: c.person_id, label: c.name }))}
+            options={all.map((c) => ({ value: c.person_id, label: c.name }))}
             className="min-w-56 flex-1"
           />
           <Button type="submit" variant="outline" size="sm" disabled={pending}>

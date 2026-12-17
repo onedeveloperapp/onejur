@@ -245,6 +245,8 @@ export function SegmentPanel({
 
   return (
     <Drawer
+      // Its own question before closing on what changed: the kit's is off here until the panel takes it.
+      unsaved={false}
       title={segment.id ? w("segp.change_title") : w("segp.new_title")}
       closeLabel={w("segp.close")}
       closeIcon={<XIcon size={22} aria-hidden />}

@@ -88,7 +88,9 @@ export default async function SupportPage() {
     <>
       {header}
       <Card>
-        <CardTitle icon={<LifebuoyIcon size={22} aria-hidden />}>{t("support.card")}</CardTitle>
+        <CardTitle icon={<LifebuoyIcon size={22} aria-hidden />} hint={t("support.how")}>
+          {t("support.card")}
+        </CardTitle>
         {live && until ? (
           <>
             <Notice tone="success" icon={<CheckCircleIcon size={20} weight="fill" />}>
@@ -114,10 +116,7 @@ export default async function SupportPage() {
             {access.manages ? <p className="text-text-secondary-dark text-sm">{t("support.request_how")}</p> : null}
           </>
         ) : (
-          <>
-            <p className="text-text-primary font-semibold">{t("support.closed")}</p>
-            <p className="text-text-secondary-dark text-sm">{t("support.how")}</p>
-          </>
+          <p className="text-text-primary font-semibold">{t("support.closed")}</p>
         )}
         {access.manages ? (
           <>

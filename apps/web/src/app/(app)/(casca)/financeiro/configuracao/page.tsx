@@ -2,10 +2,9 @@
 // firm's accounts (the last digits of a number, never more), the chart of accounts (provisional until an accountant
 // reviews it, D21) and the cost centers, each archived with its reason and brought back. The parts of the books add
 // their own cards below (how the client pays, the fee terms, the money's path, the accountant).
-import { DotsThreeVerticalIcon, LockSimpleIcon } from "@phosphor-icons/react/ssr";
+import { DotsThreeVerticalIcon, PlusIcon, XIcon } from "@phosphor-icons/react/ssr";
 import {
   BOOK_LEVELS,
-  configuresBooks,
   financeiroRefusals,
   financeiroWords as t,
   money,
@@ -15,6 +14,7 @@ import {
   type BooksCenter,
   type BooksPerson,
 } from "../../../../../domains/financeiro/index.ts";
+import { RegisterPanel } from "../../../../../domains/financeiro/client.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { ActsMenu, type ActsWords, type MenuAct } from "../../../../../ui/acts-menu.tsx";
@@ -22,8 +22,9 @@ import { ButtonLink } from "../../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
-import { EmptyState } from "../../../../../ui/empty-state.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { say } from "../../../../../ui/words.ts";
+import { BooksGate, booksGate } from "../books-gate.tsx";
 import { archiveAction, restoreAction } from "../actions.ts";
 import { NEW_ACCOUNT, type AccountValue, type AccountWords } from "../account-fields.tsx";
 import { ContasCard } from "./contas-card.tsx";
@@ -34,6 +35,8 @@ import { AccessSelect, AccountEditor, CategoryForm, CenterForm } from "./setting
 export const metadata = { title: t("settings.title") };
 
 const MENU = <DotsThreeVerticalIcon size={20} aria-hidden />;
+const CLOSE = <XIcon size={20} aria-hidden />;
+const PLUS = <PlusIcon size={16} aria-hidden />;
 const KINDS = ["income", "expense", "client_money", "partner_in", "partner_out"] as const;
 const DRES = ["receita", "deducao", "custo", "despesa", "financeiro", "fora"] as const;
 const DFCS = ["operacional", "investimento", "financiamento", "fora"] as const;
@@ -117,17 +120,20 @@ export default async function BooksSettingsPage() {
       </>
     );
   }
-  if (!configuresBooks(read.viewer.books) || !read.registers) {
+  const gate = booksGate(read.viewer, "configures");
+  if (gate) {
     return (
       <>
         {header}
-        <Card>
-          <EmptyState
-            icon={<LockSimpleIcon size={32} />}
-            title={read.registers ? t("gate.costs_title") : t("gate.closed_title")}
-            line={read.registers ? t("error.not_allowed") : t("gate.other_line")}
-          />
-        </Card>
+        <BooksGate state={gate} viewer={read.viewer} />
+      </>
+    );
+  }
+  if (!read.registers) {
+    return (
+      <>
+        {header}
+        <CardFailed what={t("settings.what")} />
       </>
     );
   }
@@ -145,6 +151,27 @@ export default async function BooksSettingsPage() {
       <LiveTopics topics={["financeiro"]} />
     </>
   );
+}
+
+function accessWords(name: string) {
+  return {
+    save: t("settings.access_save"),
+    saved: t("settings.access_saved"),
+    raise: {
+      operate: {
+        title: t("settings.access_raise_title", { name, level: t("level.operate") }),
+        line: t("settings.access_raise_operate", { name }),
+      },
+      configure: {
+        title: t("settings.access_raise_title", { name, level: t("level.configure") }),
+        line: t("settings.access_raise_configure", { name }),
+      },
+    },
+    raiseConfirm: t("settings.access_raise_confirm"),
+    acts: { ...actsWords(), confirm: t("settings.access_raise_confirm"), save: t("settings.access_save") },
+    errors: financeiroRefusals(),
+    failed: t("error.failed"),
+  };
 }
 
 function AccessCard({ people, me }: { people: BooksPerson[]; me: string | null }) {
@@ -177,7 +204,7 @@ function AccessCard({ people, me }: { people: BooksPerson[]; me: string | null }
                   level={person.level}
                   label={t("settings.access_of", { name: person.name || t("settings.access_unnamed") })}
                   options={options}
-                  words={{ saved: t("settings.access_saved"), errors: financeiroRefusals(), failed: t("error.failed") }}
+                  words={accessWords(person.name || t("settings.access_unnamed"))}
                 />
               </div>
             )}
@@ -238,22 +265,33 @@ function AccountsCard({ accounts }: { accounts: BooksAccount[] }) {
               />
             </div>
             {account.archived ? null : (
-              <details>
-                <summary className="text-primary cursor-pointer text-sm font-semibold">{t("account.edit")}</summary>
-                <div className="pt-3">
+              <div>
+                <RegisterPanel
+                  label={t("account.edit")}
+                  title={account.name}
+                  closeLabel={say("drawer.close")}
+                  closeIcon={CLOSE}
+                >
                   <AccountEditor id={account.id} value={valueOf(account)} {...editor} />
-                </div>
-              </details>
+                </RegisterPanel>
+              </div>
             )}
           </li>
         ))}
       </ul>
-      <details open={accounts.length === 0}>
-        <summary className="text-primary cursor-pointer text-sm font-semibold">{t("home.account_new")}</summary>
-        <div className="pt-3">
+      {accounts.length === 0 ? <p className="text-text-muted text-sm">{t("home.accounts_empty_line")}</p> : null}
+      <div className="pt-3">
+        <RegisterPanel
+          label={t("home.account_new")}
+          title={t("home.account_new")}
+          closeLabel={say("drawer.close")}
+          closeIcon={CLOSE}
+          icon={PLUS}
+          variant="outline"
+        >
           <AccountEditor id={null} value={NEW_ACCOUNT} {...editor} />
-        </div>
-      </details>
+        </RegisterPanel>
+      </div>
     </Card>
   );
 }
@@ -267,7 +305,7 @@ function categoryWords() {
     dres: DRES.map((d) => ({ value: d, label: t(`dre.${d}`) })),
     dfc: t("category.dfc_label"),
     dfcs: DFCS.map((d) => ({ value: d, label: t(`dfc.${d}`) })),
-    save: t("settings.chart_new"),
+    save: t("settings.chart_save"),
     saved: t("settings.saved"),
     errors: financeiroRefusals(),
     failed: t("error.failed"),
@@ -318,16 +356,22 @@ function ChartCard({ categories }: { categories: BooksCategory[] }) {
             </section>
           ))}
       </div>
-      <details>
-        <summary className="text-primary cursor-pointer text-sm font-semibold">{t("settings.chart_new")}</summary>
-        <div className="pt-3">
+      <div className="pt-3">
+        <RegisterPanel
+          label={t("settings.chart_new")}
+          title={t("settings.chart_new")}
+          closeLabel={say("drawer.close")}
+          closeIcon={CLOSE}
+          icon={PLUS}
+          variant="outline"
+        >
           <CategoryForm
             id={null}
             value={{ kind: "expense", name: "", dre: "despesa", dfc: "operacional" }}
             words={categoryWords()}
           />
-        </div>
-      </details>
+        </RegisterPanel>
+      </div>
     </Card>
   );
 }
@@ -335,7 +379,7 @@ function ChartCard({ categories }: { categories: BooksCategory[] }) {
 function CentersCard({ centers }: { centers: BooksCenter[] }) {
   const words = {
     name: t("center.name_label"),
-    save: t("settings.center_new"),
+    save: t("settings.center_save"),
     saved: t("settings.saved"),
     errors: financeiroRefusals(),
     failed: t("error.failed"),
@@ -357,7 +401,18 @@ function CentersCard({ centers }: { centers: BooksCenter[] }) {
           </li>
         ))}
       </ul>
-      <CenterForm id={null} name="" words={words} />
+      <div className="pt-3">
+        <RegisterPanel
+          label={t("settings.center_new")}
+          title={t("settings.center_new")}
+          closeLabel={say("drawer.close")}
+          closeIcon={CLOSE}
+          icon={PLUS}
+          variant="outline"
+        >
+          <CenterForm id={null} name="" words={words} />
+        </RegisterPanel>
+      </div>
     </Card>
   );
 }

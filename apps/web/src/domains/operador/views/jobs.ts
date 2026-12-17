@@ -62,7 +62,8 @@ export function cadence(seconds: number): string {
   if (seconds % DAY === 0) return t("jobs.every_days", { count: seconds / DAY });
   if (seconds === 3600) return t("jobs.every_hour");
   if (seconds % 3600 === 0) return t("jobs.every_hours", { count: seconds / 3600 });
-  return t("jobs.every_minutes", { count: Math.round(seconds / 60) });
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return minutes === 1 ? t("jobs.every_minute") : t("jobs.every_minutes", { count: minutes });
 }
 
 /** How long a run took; nothing when its start is not known. */
@@ -81,7 +82,7 @@ export function firmsLine(firms: readonly string[]): string | null {
 
 /** How long a class of data is kept. */
 export function keptFor(one: Pick<RetentionClass, "months" | "days">): string {
-  if (one.months) return t("keep.months", { count: one.months });
-  if (one.days) return t("keep.days", { count: one.days });
+  if (one.months) return one.months === 1 ? t("keep.months_one") : t("keep.months", { count: one.months });
+  if (one.days) return one.days === 1 ? t("keep.days_one") : t("keep.days", { count: one.days });
   return t("keep.none");
 }

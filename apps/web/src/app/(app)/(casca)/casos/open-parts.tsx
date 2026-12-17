@@ -5,9 +5,9 @@ import { casesRefusals, casesWords as t, readCaseChoices } from "../../../../dom
 import { readingWords } from "../../../../domains/ia/index.ts";
 import { currentClaims } from "../../../../infra/session.ts";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
-import { Notice } from "../../../../ui/notice.tsx";
 import { Skeleton } from "../../../../ui/skeleton.tsx";
 import { savePersonAction } from "../pessoas/actions.ts";
+import { managesFirm, NoAreaLine } from "./no-area.tsx";
 import { OpenForm } from "./open-form.tsx";
 
 const CODES = [
@@ -47,6 +47,7 @@ function openWords(kind: "case" | "person") {
     noteHint: t("open.note_hint"),
     send: kind === "person" ? t("newperson.send") : t("open.send"),
     sending: kind === "person" ? t("newperson.sending") : t("open.sending"),
+    held: t("open.held"),
     readMark: t("open.read_mark"),
     byHand: t("open.by_hand"),
     identity: { ...reading, choose: t("open.read_identity"), lead: t("open.read_identity_lead") },
@@ -76,7 +77,7 @@ export async function OpenBody() {
   const readable = read?.viewer.ok === true;
   const choices = (read?.choices ?? []).map((c) => ({ value: c.area_id, label: c.name }));
   if (!readable) return <CardFailed what={t("case.what")} className="border-0 p-0" />;
-  if (choices.length === 0) return <Notice tone="warning">{t("open.no_area")}</Notice>;
+  if (choices.length === 0) return <NoAreaLine manages={managesFirm(read?.viewer.role)} />;
   return (
     <div className="flex flex-col gap-4">
       <p className="text-text-secondary-dark text-sm">{t("open.lead")}</p>

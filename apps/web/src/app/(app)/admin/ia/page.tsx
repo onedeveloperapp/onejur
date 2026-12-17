@@ -4,7 +4,9 @@
 // task with its ceiling, the act to change it, its texts in force and the measure of what a person decided of its
 // answers over 90 days; the decisions with their hold and the act to hold or release one in every firm; the prices of
 // each model and the exchange rate, each with its form; and the executor's check in a firm the operator chooses, run
-// by the queue, with the last ones (IA-011). Each task opens its page, with its texts and the form of a new one.
+// by the queue, with the last ones (IA-011). Each task opens its page, with its texts and the form of a new one. A
+// provider out of the air is said first, above every card: the firms' AI work waits on it (parity IA-A, v1's lesson of
+// a revoked key nobody saw for two weeks).
 import {
   CheckCircleIcon,
   CpuIcon,
@@ -16,6 +18,7 @@ import {
   PlugsIcon,
   StackIcon,
   TagIcon,
+  WarningCircleIcon,
 } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -42,6 +45,7 @@ import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
 import { DayBars } from "../../../../ui/day-bars.tsx";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
+import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
 import { RetryButton } from "../../../../ui/retry-button.tsx";
@@ -231,7 +235,7 @@ function ChecksCard({ console: read }: { console: AiConsole }) {
           })}
         </ul>
       ) : (
-        <p className="text-text-muted text-sm">{t("console.checks_empty")}</p>
+        <EmptyState icon={<CheckCircleIcon size={32} aria-hidden />} title={t("console.checks_empty")} />
       )}
       <div className="flex flex-wrap gap-2">
         {first ? (
@@ -264,7 +268,7 @@ function ChecksCard({ console: read }: { console: AiConsole }) {
 
 function ProvidersCard({ console: read }: { console: AiConsole }) {
   return (
-    <Card>
+    <Card id="provedores" className="scroll-mt-6">
       <CardTitle icon={<PlugsIcon size={22} aria-hidden />}>{t("console.providers")}</CardTitle>
       <ul className="flex flex-col">
         {read.providers.map((p) => (
@@ -309,7 +313,7 @@ function Totals({
   rows: { key: string; name: ReactNode; cost: number; line: string }[];
   rate: number | null;
 }) {
-  if (!rows.length) return <p className="text-text-muted text-sm">{t("console.by_empty")}</p>;
+  if (!rows.length) return <EmptyState icon={<StackIcon size={32} aria-hidden />} title={t("console.by_empty")} />;
   const max = Math.max(...rows.map((r) => r.cost), 0);
   return (
     <ul className="flex flex-col">
@@ -354,7 +358,7 @@ function SpendCards({ spend }: { spend: AiSpend }) {
             }))}
           />
         ) : (
-          <p className="text-text-muted text-sm">{t("console.by_firm_empty")}</p>
+          <EmptyState icon={<StackIcon size={32} aria-hidden />} title={t("console.by_firm_empty")} />
         )}
       </Card>
       <div className="flex flex-col gap-6">
@@ -390,6 +394,30 @@ function SpendCards({ spend }: { spend: AiSpend }) {
   );
 }
 
+/** The platform's AI account out of the air, first on the page: every firm's AI work waits on it. */
+function DownNotice({ console: read }: { console: AiConsole }) {
+  const down = read.providers.filter((p) => p.downSince);
+  if (down.length === 0) return null;
+  return (
+    <Notice tone="error" icon={<WarningCircleIcon size={20} aria-hidden />}>
+      <span className="flex flex-col gap-1">
+        {down.map((p) => {
+          const at = new Date(p.downSince!);
+          return (
+            <span key={p.provider}>
+              {t("console.down_notice", { provider: p.provider, day: day(p.downSince!), time: TIME.format(at) })}
+              {p.hasKey === false ? ` ${t("console.down_no_key")}` : null}
+            </span>
+          );
+        })}
+        <a href="#provedores" className="text-primary hover:text-primary-strong w-fit text-sm font-semibold">
+          {t("console.down_go")}
+        </a>
+      </span>
+    </Notice>
+  );
+}
+
 function ceilingWord(task: Pick<ConsoleTask, "ceiling" | "ceilingPercent">): string {
   if (task.ceiling === "sampled") return t("console.ceiling_sampled", { percent: task.ceilingPercent ?? 0 });
   return task.ceiling === "approval" ? t("console.ceiling_approval") : t("console.ceiling_autonomous");
@@ -421,7 +449,7 @@ function TaskRow({ task, measure }: { task: ConsoleTask; measure: Accuracy | und
           {task.shadow ? <Chip>{t("console.shadow")}</Chip> : null}
           {task.active ? null : <Chip>{t("console.inactive")}</Chip>}
         </div>
-        <span className="text-text-muted font-mono text-xs break-all">{task.key}</span>
+        <span className="text-text-muted font-mono text-xs break-words">{task.key}</span>
         <span className="text-text-secondary-dark text-sm">
           {[
             task.general
@@ -667,6 +695,7 @@ export default async function AiConsolePage() {
   return (
     <>
       {header}
+      <DownNotice console={read.console} />
       <div className="grid gap-6 lg:grid-cols-3">
         <CostCard spend={read.spend} />
         <div className="flex flex-col gap-6">

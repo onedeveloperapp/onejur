@@ -13,6 +13,7 @@ import { ButtonLink, buttonClass } from "../../../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../../ui/chip.tsx";
+import { InfoHint } from "../../../../../../ui/info-hint.tsx";
 import { PageHeader } from "../../../../../../ui/page-header.tsx";
 import { shownDay } from "../../../../../../ui/time.ts";
 import { removeModelAction } from "../../actions.ts";
@@ -91,9 +92,24 @@ export default async function ModelPage({
     <span className="flex flex-wrap items-center gap-2">
       {documentWords(model.document) ? <Chip>{documentWords(model.document)}</Chip> : null}
       {use ? <span className="text-text-secondary-dark text-sm">{use}</span> : null}
-      {model.is_default ? <Chip tone="success">{t("models.default")}</Chip> : null}
-      {model.provisional ? <Chip tone="warning">{t("models.provisional")}</Chip> : null}
-      {model.prepared ? <Chip tone="info">{t("models.prepared")}</Chip> : null}
+      {model.is_default ? (
+        <Chip tone="success">{t("models.default")}</Chip>
+      ) : model.provisional ? (
+        <Chip tone="warning">{t("models.provisional")}</Chip>
+      ) : null}
+      {model.prepared || model.from_platform ? (
+        <InfoHint
+          text={
+            model.prepared && model.from_platform
+              ? t("models.prepared_copied_hint")
+              : model.prepared
+                ? t("models.prepared_hint")
+                : t("models.copied_hint")
+          }
+          openLabel={t("models.about")}
+          closeLabel={t("models.about_close")}
+        />
+      ) : null}
     </span>
   );
 
@@ -144,7 +160,9 @@ export default async function ModelPage({
         <span className="text-text-muted text-xs">{changed}</span>
         {models.can_write ? (
           <ModelForm
-            key={model.updated_at}
+            key={model.id}
+            base={model.updated_at}
+            defaults={models.firm.filter((m) => m.is_default)}
             initial={{
               id: model.id,
               name: model.name,

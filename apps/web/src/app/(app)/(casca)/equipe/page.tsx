@@ -7,6 +7,7 @@
 // register the exit (/equipe/pessoa/[id]), and changes the account through each row's "⋯"; who looks after the
 // hearings also sees who goes to them with no account (TB-111).
 import { DotsThreeIcon, EnvelopeSimpleIcon, GavelIcon, SignOutIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import {
   bondWord,
@@ -39,6 +40,7 @@ import { Button, ButtonLink } from "../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
+import { Chip } from "../../../../ui/chip.tsx";
 import { Field } from "../../../../ui/field.tsx";
 import { LiveLine } from "../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../ui/live-words.ts";
@@ -50,6 +52,7 @@ import { ActsMenu, type ActsWords, type MenuAct } from "../../../../ui/acts-menu
 import {
   removeAction,
   revokeAction,
+  searchTeamAction,
   setFunctionAction,
   setRoleAction,
   setSignerAction,
@@ -57,6 +60,7 @@ import {
 } from "./actions.ts";
 import { ContactsList, type ContactRow, type ContactWords } from "./contacts-card.tsx";
 import { EquipeTabs } from "./equipe-tabs.tsx";
+import { TEAM_SEARCH_COOKIE, TEAM_SEARCH_MARK, TEAM_SEARCH_MAX, TEAM_VIEWS } from "./search.ts";
 import { DAY, functionOptions, refusals, roleWord } from "./team-parts.tsx";
 
 export const metadata = { title: say("frame.menu.equipe") };
@@ -171,12 +175,15 @@ const LAWYER = new Set(["socio", "advogado"]);
 
 const MENU_ICON = <DotsThreeIcon size={22} weight="bold" aria-hidden />;
 
-/** What the Time says of a person under their name: the bond and where the pay goes, the title, the centre, the days. */
+/**
+ * What the Time says of a person under their name: the bond and where the pay goes, the title, the centre, the days.
+ * A bond not said yet is no text for who only reads; who manages the team sees it as owed, in its own mark.
+ */
 function bondLine(person: TimePerson | null, today: string, manages: boolean): string {
-  if (!person) return w("time.bond_none");
+  if (!person) return "";
   const way = payWayWord(person.bond);
   return [
-    person.bond ? (way ? `${bondWord(person.bond)}, ${way}` : bondWord(person.bond)) : w("time.bond_none"),
+    person.bond ? (way ? `${bondWord(person.bond)}, ${way}` : bondWord(person.bond)) : null,
     person.job_title,
     person.cost_center,
     person.admitted_on
@@ -231,7 +238,16 @@ function PersonRow({
           {member?.is_me ? <span className="text-text-muted font-normal"> · {t("team.you")}</span> : null}
         </span>
         <span className="text-text-secondary-dark text-sm">{account}</span>
-        <span className="text-text-muted text-sm">{bondLine(person, today, manages)}</span>
+        {bondLine(person, today, manages) || (manages && !person.bond) ? (
+          <span className="text-text-muted flex flex-wrap items-center gap-2 text-sm">
+            {manages && !person.bond ? (
+              <Link href={personHref(person)} className="no-underline">
+                <Chip tone="warning">{w("time.bond_none")}</Chip>
+              </Link>
+            ) : null}
+            {bondLine(person, today, manages)}
+          </span>
+        ) : null}
       </div>
       {member ? (
         <ActsMenu
@@ -394,7 +410,7 @@ function ContactsCard({ contacts }: { contacts: HearingContact[] }) {
   );
 }
 
-const VIEWS = ["admissoes", "saidas", "convites"] as const;
+const VIEWS = TEAM_VIEWS;
 type View = (typeof VIEWS)[number] | null;
 
 export default async function TeamPage({
@@ -407,7 +423,11 @@ export default async function TeamPage({
   const params = await searchParams;
   const asked = typeof params.ver === "string" ? params.ver : null;
   const view: View = (VIEWS as readonly string[]).includes(asked ?? "") ? (asked as View) : null;
-  const query = (typeof params.busca === "string" ? params.busca : "").trim().slice(0, 80);
+  // The search travels in the request: the address holds only its mark, the words a short cookie of /equipe.
+  const query =
+    params.busca === TEAM_SEARCH_MARK
+      ? ((await cookies()).get(TEAM_SEARCH_COOKIE)?.value ?? "").trim().slice(0, TEAM_SEARCH_MAX)
+      : "";
   const [read, time, contacts] = await Promise.all([
     readTeam(claims).catch(() => null),
     readTime(claims).catch(() => null),
@@ -446,21 +466,11 @@ export default async function TeamPage({
       {header}
       <EquipeTabs current="time" frame={frame} vagas={frame.hiring} />
       <section className="grid gap-4 sm:grid-cols-3">
-        <NumberCard title={t("team.people")} value={frame.people} line={w("time.numbers.people_line")} href="/equipe" />
+        <NumberCard title={t("team.people")} value={frame.people} href="/equipe" />
         {manages ? (
-          <NumberCard
-            title={w("time.numbers.invitations")}
-            value={frame.invitations}
-            line={w("time.numbers.invitations_line")}
-            href="/equipe?ver=convites"
-          />
+          <NumberCard title={w("time.numbers.invitations")} value={frame.invitations} href="/equipe?ver=convites" />
         ) : null}
-        <NumberCard
-          title={w("time.numbers.admissions")}
-          value={frame.admissions}
-          line={w("time.numbers.admissions_line")}
-          href="/equipe?ver=admissoes"
-        />
+        <NumberCard title={w("time.numbers.admissions")} value={frame.admissions} href="/equipe?ver=admissoes" />
       </section>
       {manages ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -485,7 +495,7 @@ export default async function TeamPage({
       ) : null}
       {manages && full ? <Notice tone="warning">{t("team.seats_full")}</Notice> : null}
       {view !== "convites" ? (
-        <form action="/equipe" className="flex flex-wrap items-end gap-3">
+        <form action={searchTeamAction} className="flex flex-wrap items-end gap-3">
           {view ? <input type="hidden" name="ver" value={view} /> : null}
           <Field name="busca" type="search" label={w("time.search_label")} defaultValue={query} maxLength={80} />
           <Button type="submit" variant="outline">
@@ -523,10 +533,31 @@ export default async function TeamPage({
           ) : (
             <EmptyState
               icon={<UsersThreeIcon size={32} aria-hidden />}
-              title={w("time.empty_title")}
-              line={w("time.empty_line")}
+              title={
+                query
+                  ? w("time.empty_title")
+                  : view === "admissoes"
+                    ? w("time.empty_admissions")
+                    : w("time.empty_people")
+              }
+              line={query ? w("time.empty_line") : undefined}
             />
           )}
+        </Card>
+      ) : null}
+      {view === "convites" && manages && invitations.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<EnvelopeSimpleIcon size={32} aria-hidden />}
+            title={w("time.empty_invitations")}
+            action={
+              full ? undefined : (
+                <ButtonLink href="/equipe/convidar" variant="outline" className="self-start">
+                  {t("team.invite")}
+                </ButtonLink>
+              )
+            }
+          />
         </Card>
       ) : null}
       {(view === null || view === "convites") && manages && invitations.length > 0 ? (
@@ -539,6 +570,15 @@ export default async function TeamPage({
               <InvitationRow key={invitation.invitation_id} invitation={invitation} />
             ))}
           </ul>
+        </Card>
+      ) : null}
+      {view === "saidas" && goneListed.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<SignOutIcon size={32} aria-hidden />}
+            title={query ? w("time.empty_title") : w("time.empty_gone")}
+            line={query ? w("time.empty_line") : undefined}
+          />
         </Card>
       ) : null}
       {showGone && goneListed.length > 0 ? (

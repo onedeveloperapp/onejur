@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { Field } from "../../../../ui/field.tsx";
+import { PhoneField } from "../../../../ui/phone-field.tsx";
 import { removeContactAction, saveContactAction } from "./actions.ts";
 
 export interface ContactRow {
@@ -89,14 +90,7 @@ function Row({ row, words }: { row: ContactRow; words: ContactWords }) {
             maxLength={120}
             onChange={(e) => setName(e.target.value)}
           />
-          <Field
-            name={`whatsapp-${row.id}`}
-            label={words.phone}
-            inputMode="tel"
-            value={phone}
-            maxLength={30}
-            onChange={(e) => setPhone(e.target.value)}
-          />
+          <PhoneField name={`whatsapp-${row.id}`} label={words.phone} value={phone} onChange={setPhone} />
           <Button
             size="sm"
             disabled={busy}

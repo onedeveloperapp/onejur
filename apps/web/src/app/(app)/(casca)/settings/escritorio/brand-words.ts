@@ -57,6 +57,7 @@ export function brandWords(): BrandWords {
     colorChosen: identityTemplate("brand.color_chosen"),
     colorNoneLogo: identityTemplate("brand.color_none_logo"),
     colorNone: identityTemplate("brand.color_none"),
+    chooseFirst: identityTemplate("brand.choose_first"),
     choose: identityTemplate("brand.choose"),
     giveBack: identityTemplate("brand.give_back"),
     colorSaved: identityTemplate("brand.color_saved"),

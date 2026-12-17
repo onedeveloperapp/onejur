@@ -4,13 +4,18 @@
 // Pix key the firm already uses, of its kind, the name the bank shows and a link the firm already uses, at least one of
 // the key and the link (both cleared take the way to pay away); and, for who manages the firm account, the switch of
 // the reminders, which says what the reminder writes or that with no way to pay nothing goes. OneJur never makes a Pix,
-// a boleto or a link. Saved, it says so in place; a refusal beside its field.
+// a boleto or a link. Saved, it says so in place; a refusal beside its field. The form is written in the side panel of
+// its card, which closes once it saved and says so beside its button; turning the reminders on is asked first, saying
+// who gets them, when and in whose name, and the outcome stays in the card (the review of 2026-12-17, financeiro-13
+// and -15).
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { ConfirmButton } from "../../../ui/acts-menu.tsx";
 import { Button } from "../../../ui/button.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { SelectField } from "../../../ui/select-field.tsx";
 import { PIX_KINDS, type PixKind } from "./contas-pagamento.ts";
+import { usePanelSaved } from "./register-panel.tsx";
 
 export interface PaymentInfoWords {
   kind: string;
@@ -38,6 +43,7 @@ export function PaymentInfoForm({
   save: (fields: Record<string, string | null>) => Promise<{ code: string | null }>;
 }) {
   const router = useRouter();
+  const panelSaved = usePanelSaved();
   const [error, setError] = useState<{ field: string; text: string } | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
@@ -65,8 +71,9 @@ export function PaymentInfoForm({
             return;
           }
           setError(null);
-          setSaved(true);
           router.refresh();
+          if (panelSaved) panelSaved(words.saved);
+          else setSaved(true);
         });
       }}
     >
@@ -127,6 +134,12 @@ export function PaymentInfoForm({
 export interface RemindersSwitchWords {
   turnOn: string;
   turnOff: string;
+  /** The question before turning them on: who gets them, when and in whose name. */
+  confirmTitle: string;
+  confirmLine: string;
+  back: string;
+  saidOn: string;
+  saidOff: string;
   saving: string;
   errors: Record<string, string>;
   failed: string;
@@ -143,23 +156,57 @@ export function RemindersSwitch({
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const turn = async (next: boolean) => {
+    const result = await set(next);
+    if (!result.code) {
+      setSaid(next ? words.saidOn : words.saidOff);
+      router.refresh();
+    }
+    return result;
+  };
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button
-        variant={on ? "outline" : "primary"}
-        size="sm"
-        disabled={pending}
-        onClick={() =>
-          start(async () => {
-            const result = await set(!on);
-            setError(result.code ? (words.errors[result.code] ?? words.failed) : null);
-            if (!result.code) router.refresh();
-          })
-        }
-      >
-        {pending ? words.saving : on ? words.turnOff : words.turnOn}
-      </Button>
+      {on ? (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              const result = await turn(false);
+              setError(result.code ? (words.errors[result.code] ?? words.failed) : null);
+            })
+          }
+        >
+          {pending ? words.saving : words.turnOff}
+        </Button>
+      ) : (
+        <ConfirmButton
+          act={{
+            key: "lembretes",
+            label: words.turnOn,
+            title: words.confirmTitle,
+            line: words.confirmLine,
+            confirm: words.turnOn,
+            run: () => turn(true),
+          }}
+          words={{
+            back: words.back,
+            confirm: words.turnOn,
+            save: words.turnOn,
+            working: words.saving,
+            failed: words.failed,
+            errors: words.errors,
+          }}
+        />
+      )}
+      {said ? (
+        <span role="status" className="text-text-muted text-sm">
+          {said}
+        </span>
+      ) : null}
       {error ? (
         <p role="alert" className="text-text-primary text-sm">
           {error}

@@ -1,10 +1,13 @@
 "use client";
 
 // A lawyer's way of meeting clients on the Horários tab (parity AT-032, AT-057): how long a meeting takes, the gap after
-// it, the way (a call on WhatsApp, a video room by its link, the office) and the weekly hours, saved at once. What is
-// typed stays when the database refuses; the outcome is said where the person acted.
+// it, the way (a call on WhatsApp, a video room by its link, the office) and the weekly hours, saved at once. A new span
+// starts where the day's last one ends, one meeting long, and a span shorter than a meeting is said in its line while it
+// is typed; each line keeps "Tirar" at its head, on a phone too. What is typed stays when the database refuses; the
+// outcome is said where the person acted.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { nextSpan, shortSpan } from "../../../../../domains/atendimento/client.ts";
 import type { LawyerHours, MeetingSpan } from "../../../../../domains/atendimento/index.ts";
 import { Button } from "../../../../../ui/button.tsx";
 import { Field } from "../../../../../ui/field.tsx";
@@ -50,6 +53,7 @@ export function HoursEditor({
     start(() => router.refresh());
   };
   const id = lawyer.user_id.slice(0, 8);
+  const next = nextSpan(spans, minutes);
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -94,40 +98,62 @@ export function HoursEditor({
         <legend className="text-text-primary mb-2 text-sm font-semibold">{words.spans}</legend>
         {spans.length === 0 ? <p className="text-text-muted m-0 text-sm">{words.no_spans}</p> : null}
         {spans.map((span, index) => (
-          <div key={index} className="flex flex-wrap items-end gap-2">
-            <SelectField
-              name={`dia-${id}-${index}`}
-              label={words.day!}
-              value={String(span.dia)}
-              options={days.map((day, value) => ({ value: String(value), label: day }))}
-              onChange={(e) => change(index, { dia: Number(e.target.value) })}
-            />
-            <Field
-              name={`de-${id}-${index}`}
-              type="time"
-              label={words.from!}
-              value={span.de}
-              onChange={(e) => change(index, { de: e.target.value })}
-            />
-            <Field
-              name={`ate-${id}-${index}`}
-              type="time"
-              label={words.until!}
-              value={span.ate}
-              onChange={(e) => change(index, { ate: e.target.value })}
-            />
-            <Button variant="text" onClick={() => setSpans((was) => was.filter((_, at) => at !== index))}>
-              {words.remove}
-            </Button>
+          <div key={index} className="border-grey-100 flex flex-col gap-2 rounded-lg border p-3">
+            <span className="flex items-center justify-between gap-2">
+              <span className="text-text-primary text-sm font-semibold">
+                {words.span!.replace("{n}", String(index + 1))}
+              </span>
+              <Button size="sm" variant="text" onClick={() => setSpans((was) => was.filter((_, at) => at !== index))}>
+                {words.remove}
+              </Button>
+            </span>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-3">
+              <SelectField
+                name={`dia-${id}-${index}`}
+                label={words.day!}
+                value={String(span.dia)}
+                options={days.map((day, value) => ({ value: String(value), label: day }))}
+                onChange={(e) => change(index, { dia: Number(e.target.value) })}
+              />
+              <Field
+                name={`de-${id}-${index}`}
+                type="time"
+                label={words.from!}
+                value={span.de}
+                onChange={(e) => change(index, { de: e.target.value })}
+              />
+              <Field
+                name={`ate-${id}-${index}`}
+                type="time"
+                label={words.until!}
+                value={span.ate}
+                onChange={(e) => change(index, { ate: e.target.value })}
+              />
+            </div>
+            {span.de && span.ate && shortSpan(span, minutes) ? (
+              <p role="status" className="text-text-primary m-0 text-sm">
+                {words.short!.replace("{minutes}", String(minutes))}
+              </p>
+            ) : null}
           </div>
         ))}
-        <Button
-          variant="outline"
-          className="self-start"
-          onClick={() => setSpans((was) => [...was, { dia: 1, de: "09:00", ate: "12:00" }])}
-        >
-          {words.add}
-        </Button>
+        <span className="flex flex-wrap items-center gap-3">
+          <Button
+            variant="outline"
+            disabled={next === null}
+            aria-describedby={next === null ? `sem-espaco-${id}` : undefined}
+            onClick={() => {
+              if (next) setSpans((was) => [...was, next]);
+            }}
+          >
+            {words.add}
+          </Button>
+          {next === null ? (
+            <span id={`sem-espaco-${id}`} className="text-text-secondary-dark text-sm">
+              {words.add_none}
+            </span>
+          ) : null}
+        </span>
       </fieldset>
       <Button className="self-start" onClick={() => void save()} disabled={busy}>
         {busy ? words.saving : words.save}

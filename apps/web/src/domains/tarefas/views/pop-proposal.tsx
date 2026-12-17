@@ -7,6 +7,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../ui/button.tsx";
+import { Dialog } from "../../../ui/dialog.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { SelectField } from "../../../ui/select-field.tsx";
 import { shortDay, type ProposedStep } from "./tasks.ts";
@@ -120,7 +121,11 @@ export function ApplyPopToCase({
               }));
               if (result.code) setSaid({ text: words[`error.${result.code}`] ?? w("error.failed"), error: true });
               else {
-                setSaid({ text: w("case.pop_applied", { count: result.tasks ?? 0 }), error: false });
+                const tasks = result.tasks ?? 0;
+                setSaid({
+                  text: tasks === 1 ? w("case.pop_applied_one") : w("case.pop_applied", { count: tasks }),
+                  error: false,
+                });
                 setChosen("");
                 router.refresh();
               }
@@ -139,51 +144,95 @@ export function ApplyPopToCase({
   );
 }
 
-/** Who cares for the case, chosen on its Tasks card (TR-037). */
+/**
+ * Who answers for the case, said once at the case's head with "Trocar" (the review of 2026-12-17, caso-24): the change
+ * opens a dialog with the people of the firm and is kept only by its button, never by a select that saves as it moves.
+ */
 export function ResponsibleSelect({
   caseId,
   value,
+  name,
   people,
   choose,
   words,
 }: {
   caseId: string;
   value: string | null;
+  /** The name said on the line: who answers now, or null for nobody. */
+  name: string | null;
   people: { id: string; name: string | null }[];
   choose: (caseId: string, person: string | null) => Promise<Settled>;
   words: Record<string, string>;
 }) {
   const router = useRouter();
-  const [said, setSaid] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [chosen, setChosen] = useState(value ?? "");
+  const [said, setSaid] = useState<{ text: string; error: boolean } | null>(null);
   const [pending, start] = useTransition();
+  const save = (close: () => void) =>
+    start(async () => {
+      const result = await choose(caseId, chosen || null).catch(() => ({ code: "failed" }));
+      if (result.code) {
+        setSaid({ text: words[`error.${result.code}`] ?? words["error.failed"] ?? "", error: true });
+        return;
+      }
+      setSaid({ text: words["case.responsible_saved"] ?? "", error: false });
+      close();
+      router.refresh();
+    });
   return (
-    <div className="flex flex-col gap-1">
-      <SelectField
-        name="quem-cuida"
-        label={words["case.responsible"] ?? ""}
-        value={value ?? ""}
-        disabled={pending}
-        options={[
-          { value: "", label: words["field.nobody"] ?? "" },
-          ...people.map((person) => ({ value: person.id, label: person.name ?? words["field.no_name"] ?? "" })),
-        ]}
-        onChange={(event) =>
-          start(async () => {
-            const result = await choose(caseId, event.target.value || null).catch(() => ({ code: "failed" }));
-            setSaid(
-              result.code
-                ? (words[`error.${result.code}`] ?? words["error.failed"] ?? "")
-                : (words["panel.saved"] ?? ""),
-            );
-            if (!result.code) router.refresh();
-          })
-        }
-      />
-      {said ? (
-        <p role="status" className="text-text-muted text-sm">
-          {said}
-        </p>
+    <span className="inline-flex flex-wrap items-baseline gap-x-2">
+      <span>
+        {name ? fillTemplate(words["case.responsible_is"] ?? "", { name }) : (words["case.nobody_cares"] ?? "")}
+      </span>
+      <button
+        type="button"
+        className="text-primary-dark cursor-pointer font-semibold underline underline-offset-4"
+        onClick={() => {
+          setChosen(value ?? "");
+          setSaid(null);
+          setOpen(true);
+        }}
+      >
+        {words["case.responsible_change"]}
+      </button>
+      {said && !open ? (
+        <span role="status" className={said.error ? "text-text-primary" : "text-text-muted"}>
+          {said.text}
+        </span>
       ) : null}
-    </div>
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={words["case.responsible_title"] ?? ""}
+        footer={(close) => (
+          <span className="flex flex-wrap gap-3">
+            <Button disabled={pending || chosen === (value ?? "")} onClick={() => save(close)}>
+              {pending ? (words["case.responsible_saving"] ?? "") : (words["case.responsible_save"] ?? "")}
+            </Button>
+            <Button variant="text" disabled={pending} onClick={close}>
+              {words["case.responsible_cancel"] ?? ""}
+            </Button>
+          </span>
+        )}
+      >
+        <SelectField
+          name="quem-responde"
+          label={words["case.responsible"] ?? ""}
+          value={chosen}
+          disabled={pending}
+          options={[
+            { value: "", label: words["field.nobody"] ?? "" },
+            ...people.map((person) => ({ value: person.id, label: person.name ?? words["field.no_name"] ?? "" })),
+          ]}
+          onChange={(event) => setChosen(event.target.value)}
+        />
+        {said?.error ? (
+          <p role="alert" className="text-text-primary m-0 text-sm">
+            {said.text}
+          </p>
+        ) : null}
+      </Dialog>
+    </span>
   );
 }

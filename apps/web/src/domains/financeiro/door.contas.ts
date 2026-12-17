@@ -32,11 +32,13 @@ export {
   type PaymentInfo,
 } from "./views/contas-tipos.ts";
 export { pixKeyWords, isPixKind } from "./views/contas-pagamento.ts";
+export { byCount, type CountWords } from "./views/contagem.ts";
 export {
   amount as billMoney,
   booksDocumentWords,
   dayOf as billDay,
   importBillsWords,
+  importCounts,
   newBillWords,
   payWords,
   paymentInfoWords,

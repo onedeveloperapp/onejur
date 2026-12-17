@@ -5,7 +5,6 @@
 // way to undo it) and all of them, by account, a page at a time. "Decidir" opens the panel at the side.
 import { DotsThreeVerticalIcon, FileArrowUpIcon, ListChecksIcon, ReceiptIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { StatementImport, type ImportWords } from "../../../../../domains/financeiro/client.extrato.ts";
 import {
   financeiroRefusals,
@@ -16,7 +15,6 @@ import {
   money,
   operatesBooks,
   readConciliation,
-  readsBooks,
   statementState,
   type LineRow,
   type LineView,
@@ -34,6 +32,7 @@ import { EmptyState } from "../../../../../ui/empty-state.tsx";
 import { LiveLine } from "../../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../../ui/live-words.ts";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { BooksGate, booksGate } from "../books-gate.tsx";
 import {
   addLinesAction,
   beginStatementAction,
@@ -86,7 +85,8 @@ function importWords(): ImportWords {
     account: t("extrato.import.account"),
     file: t("extrato.import.file"),
     fileHint: t("extrato.import.file_hint"),
-    read: island("extrato.import.read"),
+    fileChoice: { choose: t("import.file_choose"), none: t("import.file_none") },
+    read: { one: island("extrato.import.read_one"), other: island("extrato.import.read") },
     readPdf: island("extrato.import.read_pdf"),
     period: island("extrato.import.period"),
     balance: island("extrato.import.balance"),
@@ -96,8 +96,12 @@ function importWords(): ImportWords {
     done: t("extrato.import.done"),
     doneAlready: t("extrato.import.done_already"),
     donePdf: t("extrato.import.done_pdf"),
-    counts: island("extrato.import.counts"),
-    outside: island("extrato.import.outside"),
+    counts: {
+      added: { one: island("extrato.import.added_one"), other: island("extrato.import.added") },
+      known: { one: island("extrato.import.known_one"), other: island("extrato.import.known") },
+      repeated: { one: island("extrato.import.repeated_one"), other: island("extrato.import.repeated") },
+    },
+    outside: { one: island("extrato.import.outside_one"), other: island("extrato.import.outside") },
     deciding: t("extrato.import.deciding"),
     readingPdf: t("extrato.statement.reading"),
     another: t("extrato.import.another"),
@@ -152,11 +156,21 @@ export default async function ConciliationPage({ searchParams }: { searchParams:
   const current = { view, account };
   const claims = await currentClaims();
   if (!claims) return null;
-  const read = await readConciliation(claims, { view, account, page, size: SIZE }).catch(() => null);
+  let read = await readConciliation(claims, { view, account, page, size: SIZE }).catch(() => null);
+  // A page past the end of its list (its last lines just decided) shows the list's last page, read here in place:
+  // never the first page, which loses the place, and never a redirect from under the frame's loading boundary.
+  let shown = page;
+  if (read && read.lines.length === 0 && page > 1) {
+    const last = Math.max(1, Math.ceil(read.counts[view] / SIZE));
+    if (last < page) {
+      shown = last;
+      read = await readConciliation(claims, { view, account, page: last, size: SIZE }).catch(() => null);
+    }
+  }
   const header = (
     <PageHeader title={t("extrato.title")} hint={t("extrato.hint")} aside={<LiveLine words={liveWords()} />} />
   );
-  if (!read || !read.viewer.ok || !readsBooks(read.viewer.books)) {
+  if (!read || !read.viewer.ok) {
     return (
       <>
         {header}
@@ -164,30 +178,27 @@ export default async function ConciliationPage({ searchParams }: { searchParams:
       </>
     );
   }
-  if (read.viewer.books_open !== true || !read.registers) {
+  const gate = booksGate(read.viewer);
+  if (gate) {
+    return (
+      <>
+        <PageHeader title={t("extrato.title")} />
+        <BooksGate state={gate} viewer={read.viewer} />
+        <LiveTopics topics={["financeiro"]} />
+      </>
+    );
+  }
+  if (!read.registers) {
     return (
       <>
         {header}
-        <Card>
-          <EmptyState
-            icon={<ReceiptIcon size={28} />}
-            title={t("extrato.closed_title")}
-            line={t("extrato.closed_line")}
-            action={
-              <ButtonLink href="/financeiro" variant="outline" size="sm">
-                {t("extrato.closed_action")}
-              </ButtonLink>
-            }
-          />
-        </Card>
+        <CardFailed what={t("extrato.what")} />
       </>
     );
   }
   const operates = operatesBooks(read.viewer.books);
   const accounts = read.registers.accounts.filter((a) => !a.archived && a.kind !== "cash");
   const { statements, lines, counts } = read;
-  // A page past the end of the list shows its first page, never an empty page that reads as nothing here.
-  if (lines.length === 0 && page > 1) redirect(hrefOf(current, { pagina: null }));
   const total = Number(lines[0]?.total ?? 0);
   const pages = Math.max(1, Math.ceil(total / SIZE));
   const accountName = account ? read.registers.accounts.find((a) => a.id === account)?.name : null;
@@ -229,174 +240,202 @@ export default async function ConciliationPage({ searchParams }: { searchParams:
         </Card>
       ) : null}
 
-      <Card className="flex flex-col gap-4">
-        <CardTitle icon={<ReceiptIcon size={22} aria-hidden />} hint={t("extrato.statements.hint")}>
-          {t("extrato.statements.title")}
-        </CardTitle>
-        {statements.length === 0 ? (
-          <EmptyState
-            icon={<ReceiptIcon size={28} />}
-            title={t("extrato.statements.empty_title")}
-            line={t("extrato.statements.empty_line")}
-          />
-        ) : (
-          <ul className="flex flex-col">
-            {statements.map((row) => {
-              const state = statementState(row);
-              return (
-                <li key={row.id} className="border-grey-100 flex items-start gap-3 border-t py-3 first:border-t-0">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="text-text-primary truncate font-semibold">{row.file_name}</span>
-                    <span className="text-text-muted text-xs">
-                      {[
-                        row.account_name,
-                        row.starts_on
-                          ? t("extrato.statement.period", { from: dayOf(row.starts_on), to: dayOf(row.ends_on) })
-                          : null,
-                        t(`extrato.format.${row.format}`),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                    {state.detail ? <span className="text-text-secondary-dark text-sm">{state.detail}</span> : null}
-                  </div>
-                  <Chip tone={state.tone} className="shrink-0">
-                    {state.state}
-                  </Chip>
-                  {operates && row.status !== "removed" ? (
-                    <ActsMenu
-                      label={row.file_name}
-                      icon={MENU}
-                      acts={statementActs(row)}
-                      words={{
-                        ...actsWords(),
-                        confirm: t("extrato.statement.remove"),
-                        save: t("extrato.statement.remove"),
-                      }}
-                    />
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+      {statements.length === 0 && counts.todas === 0 ? (
+        operates ? null : (
+          <Card>
+            <EmptyState
+              icon={<ReceiptIcon size={28} />}
+              title={t("extrato.statements.empty_title")}
+              line={t("extrato.statements.empty_other")}
+            />
+          </Card>
+        )
+      ) : (
+        <>
+          <Card className="flex flex-col gap-4">
+            <CardTitle icon={<ReceiptIcon size={22} aria-hidden />} hint={t("extrato.statements.hint")}>
+              {t("extrato.statements.title")}
+            </CardTitle>
+            {statements.length === 0 ? (
+              <EmptyState
+                icon={<ReceiptIcon size={28} />}
+                title={t("extrato.statements.empty_title")}
+                line={t("extrato.statements.empty_line")}
+              />
+            ) : (
+              <ul className="flex flex-col">
+                {statements.map((row) => {
+                  const state = statementState(row);
+                  return (
+                    <li key={row.id} className="border-grey-100 flex items-start gap-3 border-t py-3 first:border-t-0">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="text-text-primary truncate font-semibold">{row.file_name}</span>
+                        <span className="text-text-muted text-xs">
+                          {[
+                            row.account_name,
+                            row.starts_on
+                              ? t("extrato.statement.period", { from: dayOf(row.starts_on), to: dayOf(row.ends_on) })
+                              : null,
+                            t(`extrato.format.${row.format}`),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                        {state.detail ? <span className="text-text-secondary-dark text-sm">{state.detail}</span> : null}
+                      </div>
+                      <Chip tone={state.tone} className="shrink-0">
+                        {state.state}
+                      </Chip>
+                      {operates && row.status !== "removed" ? (
+                        <ActsMenu
+                          label={row.file_name}
+                          icon={MENU}
+                          acts={statementActs(row)}
+                          words={{
+                            ...actsWords(),
+                            confirm: t("extrato.statement.remove"),
+                            save: t("extrato.statement.remove"),
+                          }}
+                        />
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
 
-      <Card className="flex flex-col gap-4 p-0">
-        <div className="flex flex-col gap-4 px-5 pt-5">
-          <CardTitle icon={<ListChecksIcon size={22} aria-hidden />} hint={t("extrato.lines.hint")}>
-            {accountName ? t("extrato.lines.title_account", { account: accountName }) : t("extrato.lines.title")}
-          </CardTitle>
-          {accounts.length > 1 || account ? (
-            <nav aria-label={t("extrato.lines.accounts")} className="flex flex-wrap gap-2 text-sm">
-              <Link
-                href={hrefOf(current, { conta: null, pagina: null })}
-                aria-current={account === null ? "page" : undefined}
-                className={cn("font-semibold no-underline", account === null ? "text-text-primary" : "text-text-muted")}
-              >
-                {t("extrato.lines.all_accounts")}
-              </Link>
-              {read.registers.accounts
-                .filter((a) => !a.archived && (a.kind !== "cash" || a.id === account))
-                .map((a) => (
+          <Card className="flex flex-col gap-4 p-0">
+            <div className="flex flex-col gap-4 px-5 pt-5">
+              <CardTitle icon={<ListChecksIcon size={22} aria-hidden />} hint={t("extrato.lines.hint")}>
+                {accountName ? t("extrato.lines.title_account", { account: accountName }) : t("extrato.lines.title")}
+              </CardTitle>
+              {accounts.length > 1 || account ? (
+                <nav aria-label={t("extrato.lines.accounts")} className="flex flex-wrap gap-2 text-sm">
                   <Link
-                    key={a.id}
-                    href={hrefOf(current, { conta: a.id, pagina: null })}
-                    aria-current={account === a.id ? "page" : undefined}
+                    href={hrefOf(current, { conta: null, pagina: null })}
+                    aria-current={account === null ? "page" : undefined}
                     className={cn(
                       "font-semibold no-underline",
-                      account === a.id ? "text-text-primary" : "text-text-muted",
+                      account === null ? "text-text-primary" : "text-text-muted",
                     )}
                   >
-                    {a.name}
+                    {t("extrato.lines.all_accounts")}
                   </Link>
-                ))}
-            </nav>
-          ) : null}
-          <nav aria-label={t("extrato.lines.views")} className="flex flex-wrap gap-2">
-            {LINE_VIEWS.map((v) => {
-              const chosen = view === v;
-              return (
-                <Link
-                  key={v}
-                  href={hrefOf(current, { ver: v === "esperam" ? null : v, pagina: null })}
-                  aria-current={chosen ? "page" : undefined}
-                  className={cn(
-                    "bg-background-paper text-text-primary hover:text-text-primary inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-semibold no-underline",
-                    chosen ? "border-primary" : "border-grey-200 hover:border-grey-300",
-                  )}
-                >
-                  {t(`extrato.view.${v}`)}
-                  <span className="text-text-muted tabular-nums">{counts[v]}</span>
-                </Link>
-              );
-            })}
-          </nav>
-          {counts.working > 0 ? (
-            <p className="text-text-secondary-dark text-sm">{t("extrato.lines.working", { count: counts.working })}</p>
-          ) : null}
-        </div>
-        {lines.length === 0 ? (
-          <div className="px-5 pb-5">
-            <EmptyState
-              icon={<ListChecksIcon size={28} />}
-              title={t(`extrato.lines.empty_${view}`)}
-              line={view === "esperam" && counts.todas > 0 ? t("extrato.lines.empty_esperam_line") : undefined}
-            />
-          </div>
-        ) : (
-          <ul className="flex flex-col pb-2">
-            {lines.map((row) => {
-              const state = lineState(row);
-              return (
-                <li
-                  key={row.id}
-                  className="border-grey-100 flex flex-wrap items-start gap-x-4 gap-y-2 border-t px-5 py-3"
-                >
-                  <span className="text-text-secondary-dark w-24 shrink-0 text-sm tabular-nums">
-                    {dayOf(row.posted_on)}
-                  </span>
-                  <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-                    <span className="text-text-primary font-semibold break-words">{row.memo || "-"}</span>
-                    <span className="text-text-muted text-xs">{row.account_name}</span>
-                    {state.detail ? <span className="text-text-secondary-dark text-sm">{state.detail}</span> : null}
-                  </div>
-                  <span className="text-text-primary-dark shrink-0 text-right font-bold whitespace-nowrap tabular-nums">
-                    {money(row.cents)}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-2">
-                    <Chip tone={state.tone}>{state.state}</Chip>
-                    {operates && row.state === "pending" && row.waits ? (
-                      <ButtonLink href={`/financeiro/conciliacao/linha/${row.id}`} variant="outline" size="sm">
-                        {t("extrato.decide")}
-                      </ButtonLink>
-                    ) : null}
-                    {operates && row.state !== "pending" ? (
-                      <ActsMenu
-                        label={row.memo || t("extrato.line.label")}
-                        icon={MENU}
-                        acts={lineActs(row)}
-                        words={actsWords()}
-                      />
-                    ) : null}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+                  {read.registers.accounts
+                    .filter((a) => !a.archived && (a.kind !== "cash" || a.id === account))
+                    .map((a) => (
+                      <Link
+                        key={a.id}
+                        href={hrefOf(current, { conta: a.id, pagina: null })}
+                        aria-current={account === a.id ? "page" : undefined}
+                        className={cn(
+                          "font-semibold no-underline",
+                          account === a.id ? "text-text-primary" : "text-text-muted",
+                        )}
+                      >
+                        {a.name}
+                      </Link>
+                    ))}
+                </nav>
+              ) : null}
+              <nav aria-label={t("extrato.lines.views")} className="flex flex-wrap gap-2">
+                {LINE_VIEWS.map((v) => {
+                  const chosen = view === v;
+                  return (
+                    <Link
+                      key={v}
+                      href={hrefOf(current, { ver: v === "esperam" ? null : v, pagina: null })}
+                      aria-current={chosen ? "page" : undefined}
+                      className={cn(
+                        "bg-background-paper text-text-primary hover:text-text-primary inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-semibold no-underline",
+                        chosen ? "border-primary" : "border-grey-200 hover:border-grey-300",
+                      )}
+                    >
+                      {t(`extrato.view.${v}`)}
+                      <span className="text-text-muted tabular-nums">{counts[v]}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+              {counts.working > 0 ? (
+                <p className="text-text-secondary-dark text-sm">
+                  {counts.working === 1
+                    ? t("extrato.lines.working_one")
+                    : t("extrato.lines.working", { count: counts.working })}
+                </p>
+              ) : null}
+            </div>
+            {lines.length === 0 ? (
+              <div className="px-5 pb-5">
+                <EmptyState
+                  icon={<ListChecksIcon size={28} />}
+                  title={t(`extrato.lines.empty_${view}`)}
+                  line={view === "esperam" && counts.todas > 0 ? t("extrato.lines.empty_esperam_line") : undefined}
+                />
+              </div>
+            ) : (
+              <ul className="flex flex-col pb-2">
+                {lines.map((row) => {
+                  const state = lineState(row);
+                  return (
+                    <li
+                      key={row.id}
+                      className="border-grey-100 flex flex-wrap items-start gap-x-4 gap-y-2 border-t px-5 py-3"
+                    >
+                      <span className="text-text-secondary-dark w-24 shrink-0 text-sm tabular-nums">
+                        {dayOf(row.posted_on)}
+                      </span>
+                      <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
+                        {row.memo ? (
+                          <span className="text-text-primary font-semibold break-words">{row.memo}</span>
+                        ) : null}
+                        <span className={row.memo ? "text-text-muted text-xs" : "text-text-primary font-semibold"}>
+                          {row.account_name}
+                        </span>
+                        {state.detail ? <span className="text-text-secondary-dark text-sm">{state.detail}</span> : null}
+                      </div>
+                      <span className="text-text-primary-dark shrink-0 text-right font-bold whitespace-nowrap tabular-nums">
+                        {money(row.cents)}
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <Chip tone={state.tone}>{state.state}</Chip>
+                        {operates && row.state === "pending" && row.waits ? (
+                          <ButtonLink href={`/financeiro/conciliacao/linha/${row.id}`} variant="outline" size="sm">
+                            {t("extrato.decide")}
+                          </ButtonLink>
+                        ) : null}
+                        {operates && row.state !== "pending" ? (
+                          <ActsMenu
+                            label={row.memo || t("extrato.line.label")}
+                            icon={MENU}
+                            acts={lineActs(row)}
+                            words={actsWords()}
+                          />
+                        ) : null}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+        </>
+      )}
       {pages > 1 ? (
-        <nav aria-label={t("extrato.lines.page", { page, pages })} className="flex items-center justify-between gap-3">
-          <span className="text-text-muted text-sm">{t("extrato.lines.page", { page, pages })}</span>
+        <nav
+          aria-label={t("extrato.lines.page", { page: shown, pages })}
+          className="flex items-center justify-between gap-3"
+        >
+          <span className="text-text-muted text-sm">{t("extrato.lines.page", { page: shown, pages })}</span>
           <span className="flex gap-2">
-            {page > 1 ? (
-              <ButtonLink href={hrefOf(current, { pagina: String(page - 1) })} variant="outline" size="sm">
+            {shown > 1 ? (
+              <ButtonLink href={hrefOf(current, { pagina: String(shown - 1) })} variant="outline" size="sm">
                 {t("extrato.lines.previous")}
               </ButtonLink>
             ) : null}
-            {page < pages ? (
-              <ButtonLink href={hrefOf(current, { pagina: String(page + 1) })} variant="outline" size="sm">
+            {shown < pages ? (
+              <ButtonLink href={hrefOf(current, { pagina: String(shown + 1) })} variant="outline" size="sm">
                 {t("extrato.lines.next")}
               </ButtonLink>
             ) : null}

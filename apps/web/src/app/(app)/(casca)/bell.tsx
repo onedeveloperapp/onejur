@@ -2,11 +2,13 @@
 
 // The header's bell (docs/PLANO.md 4.6; parity OP-036): how many things wait for the person plus the notices that rang
 // since they last looked. Opening what waits drops the notices from the count at once, before the frame is read again;
-// the frame keys it by the new notices, so one that rings later counts.
+// the frame keys it by the new notices, so one that rings later counts. Left out on the setup's own route, where every
+// way out leaves a setup half done.
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { fill } from "../../../infra/catalog.ts";
 import { Badge } from "../../../ui/badge.tsx";
+import { useSetupShown } from "../../../ui/setup-shown.tsx";
 
 export const BELL_SEEN = "onejur:bell-seen";
 const BELL_LATE = "onejur:bell-late";
@@ -44,6 +46,8 @@ export function Bell({ waiting, late = 0, unseen, icon, words }: BellProps) {
       window.clearTimeout(hide);
     };
   }, [late]);
+  const { onRoute } = useSetupShown();
+  if (onRoute) return null;
   const rang = seen ? 0 : unseen;
   const label =
     rang > 0

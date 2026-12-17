@@ -23,6 +23,7 @@ import { Chip } from "../../ui/chip.tsx";
 import { Notice } from "../../ui/notice.tsx";
 import { removeDeviceAction } from "../actions/account.ts";
 import { DeviceChange, type DeviceWords } from "./device-change.tsx";
+import { factorKeyWords } from "./factor-key-words.ts";
 import { LOCALE } from "@onejur/content";
 
 const ZONE = "America/Sao_Paulo";
@@ -71,8 +72,9 @@ function Activity({ trail, base }: { trail: AccessTrail; base: string }) {
   const address = (page: number) => (page > 1 ? `${base}?pagina=${page}` : base);
   return (
     <Card>
-      <CardTitle icon={<ClockCounterClockwiseIcon size={22} aria-hidden />}>{t("security.activity")}</CardTitle>
-      <p className="text-text-secondary-dark text-sm">{t("security.activity_lead")}</p>
+      <CardTitle icon={<ClockCounterClockwiseIcon size={22} aria-hidden />} hint={t("security.activity_lead")}>
+        {t("security.activity")}
+      </CardTitle>
       {trail.rows.length === 0 ? (
         <p className="text-text-muted text-sm">{t("security.activity_none")}</p>
       ) : (
@@ -114,10 +116,8 @@ function deviceWords(mode: "swap" | "add"): DeviceWords {
   return {
     change: t(add ? "security.device_add" : "security.change_device"),
     lead: t(add ? "security.device_add_lead" : "security.change_lead"),
-    scan: t("factor.scan"),
-    key: t("factor.key"),
+    factorKey: factorKeyWords(),
     type: t("factor.type"),
-    qrAlt: t("factor.qr_alt"),
     code: t("field.code"),
     confirm: t("factor.confirm"),
     confirming: t("factor.confirming"),
@@ -168,7 +168,7 @@ function DeviceRow({ device, removable }: { device: Device; removable: boolean }
   );
 }
 
-function Devices({ code, devices }: { code: string | null; devices: Device[] }) {
+function Devices({ code, devices, account }: { code: string | null; devices: Device[]; account: string }) {
   if (code === "in_visit") return <Notice tone="info">{t("security.in_visit")}</Notice>;
   if (code) return <Notice tone="error">{t("security.factor_unread")}</Notice>;
   const two = devices.length > 1;
@@ -182,8 +182,8 @@ function Devices({ code, devices }: { code: string | null; devices: Device[] }) 
       <p className="text-text-secondary-dark text-sm">{t(two ? "security.device_two" : "security.device_one")}</p>
       {two ? null : (
         <>
-          <DeviceChange mode="add" words={deviceWords("add")} />
-          <DeviceChange mode="swap" words={deviceWords("swap")} />
+          <DeviceChange mode="add" account={account} words={deviceWords("add")} />
+          <DeviceChange mode="swap" account={account} words={deviceWords("swap")} />
         </>
       )}
     </>
@@ -202,7 +202,7 @@ export async function SecurityCards({ page, base }: { page: number; base: string
     <>
       <Card>
         <CardTitle icon={<ShieldCheckIcon size={22} aria-hidden />}>{t("security.factor")}</CardTitle>
-        <Devices code={code} devices={devices} />
+        <Devices code={code} devices={devices} account={typeof claims?.email === "string" ? claims.email : ""} />
       </Card>
       {trail ? (
         <Activity trail={trail} base={base} />

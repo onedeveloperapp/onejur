@@ -6,7 +6,8 @@
 // a lawyer, the publications on the day the DJEN made them available, and the days with no deadline of the courts of
 // the firm's lawsuits. Each calendar and each person is switched on and off at the side; the address keeps the way,
 // the day and what is off (replaceState, so the history is not filled). A day opens whole at the side, each item with
-// its lawsuit and the way to its case; a deadline and a hearing are written for a case through "Adicionar".
+// its lawsuit and the way to its case; a deadline and a hearing are written for a case through "Adicionar". On a phone
+// the bar and the days come first and the side after them, with no month in small (the month is the page itself).
 //
 // A month's grid of days (six weeks) is read at once: the week, the day and the month in small move within it without
 // asking again. The page reads the month on screen with the rest (`initial`), so the calendar arrives drawn; the
@@ -374,7 +375,7 @@ export function AgendaCalendar({
     >
       <aside
         aria-label={w("cal.side")}
-        className="border-grey-100 bg-background-paper flex flex-col gap-5 rounded-xl border p-4 lg:row-span-2"
+        className="border-grey-100 bg-background-paper order-2 flex flex-col gap-5 rounded-xl border p-4 lg:order-1 lg:row-span-2"
       >
         {writes ? (
           <div className="relative">
@@ -477,7 +478,7 @@ export function AgendaCalendar({
           </section>
         ) : null}
 
-        <section aria-labelledby="agenda-mini" className="flex flex-col gap-1">
+        <section aria-labelledby="agenda-mini" className="hidden flex-col gap-1 lg:flex">
           <h2 id="agenda-mini" className="text-text-muted mb-1 text-xs font-bold tracking-wider first-letter:uppercase">
             {monthOf(day)}
           </h2>
@@ -529,7 +530,7 @@ export function AgendaCalendar({
         </section>
       </aside>
 
-      <div className="flex min-w-0 flex-col gap-3">
+      <div className="order-1 flex min-w-0 flex-col gap-3 lg:order-2">
         {toolbar}
         {said ? (
           <p role="status" className="bg-success-tint text-text-primary rounded-md px-3.5 py-2.5 text-sm">

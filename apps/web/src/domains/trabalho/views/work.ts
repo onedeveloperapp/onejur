@@ -32,6 +32,8 @@ export interface WorkKind {
 
 export interface WorkPage {
   months: string[];
+  /** The first day of the month of Brasília the firm came in: nothing before it is counted, nor drawn. */
+  since?: string | null;
   decides: boolean;
   cost_cents: number | null;
   kinds: WorkKind[];

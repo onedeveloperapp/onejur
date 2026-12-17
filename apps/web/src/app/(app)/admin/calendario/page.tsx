@@ -22,6 +22,7 @@ import { ButtonLink, buttonClass } from "../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
+import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { SelectField } from "../../../../ui/select-field.tsx";
@@ -191,7 +192,7 @@ export default async function CalendarConsolePage({ searchParams }: { searchPara
           {t("console.days_title", { court, year })}
         </CardTitle>
         {calendar.days.length === 0 ? (
-          <p className="text-text-muted text-sm">{t("console.days_none")}</p>
+          <EmptyState icon={<CalendarBlankIcon size={32} aria-hidden />} title={t("console.days_none")} />
         ) : (
           <ul className="flex flex-col">
             {calendar.days.map((day) => (

@@ -2,10 +2,37 @@
 // TR-034): the view and the panel kept in the address, what is no view read as all, and each proposed step dated by
 // the rule over the deadline's term, never before today.
 import { describe, expect, it } from "vitest";
-import { boardAddressOf, boardHref, dueState, proposedSteps } from "./tasks.ts";
+import { boardAddressOf, boardHref, dueState, offsetSaid, offsetWordsOf, proposedSteps } from "./tasks.ts";
 import type { PopProposal } from "./types.ts";
 
 const TASK = "4f1c2b8e-0c1d-4a7e-9f3b-2d5c6e7f8a9b";
+
+describe("a step's day in words", () => {
+  const words = offsetWordsOf({
+    "panel.offset.same": "No dia do evento",
+    "panel.offset.end": "No fim",
+    "panel.offset.day": "1 dia",
+    "panel.offset.days": "{count} dias",
+    "panel.offset.business_day": "1 dia útil",
+    "panel.offset.business_days": "{count} dias úteis",
+    "panel.offset.after": "{span} depois do evento",
+    "panel.offset.before": "{span} antes do fim",
+  });
+
+  it("says the days, their kind and their side, never the code", () => {
+    expect(offsetSaid("D+2u", words)).toBe("2 dias úteis depois do evento");
+    expect(offsetSaid("D-1", words)).toBe("1 dia antes do fim");
+    expect(offsetSaid("D+1u", words)).toBe("1 dia útil depois do evento");
+    expect(offsetSaid("D-10", words)).toBe("10 dias antes do fim");
+    expect(offsetSaid("D+0", words)).toBe("No dia do evento");
+    expect(offsetSaid("D-0u", words)).toBe("No fim");
+  });
+
+  it("says nothing of a code it cannot read", () => {
+    expect(offsetSaid(null, words)).toBe("");
+    expect(offsetSaid("D*2", words)).toBe("");
+  });
+});
 
 describe("the board's address", () => {
   it("reads the view, the person, the load, the done ones and the open task", () => {

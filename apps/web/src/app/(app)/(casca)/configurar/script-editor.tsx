@@ -675,6 +675,8 @@ export default function ScriptEditor({
   return createPortal(
     <Drawer
       wide
+      // The editor asks its own question before closing on what was changed (its changes are not all typed).
+      unsaved={false}
       title={w("setup.edit_title", { area: areaName })}
       closeLabel={w("setup.edit_close")}
       closeIcon={<XIcon size={20} aria-hidden />}

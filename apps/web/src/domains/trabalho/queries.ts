@@ -85,10 +85,31 @@ export async function readHomeWeek(claims: Claims): Promise<{ ok: boolean; week:
 /** The firm's cases for the Hoje (TR-008, TR-009). */
 export interface HomeCases {
   any: boolean;
-  stock: Record<string, number>;
-  latest: { id: string; number: number; stage: string; opened_at: string; client: string | null }[];
-  modules: { key: string; name: string }[];
+  /** The firm has an area a case can be of: with none, the areas come first. */
+  has_area: boolean;
+  /**
+   * The open cases by where each is, as the control's board reads them (a step of its way, "court", "updating"), in
+   * the order of the way.
+   */
+  stock: { col: string; count: number }[];
+  /** The five most recent open cases. */
+  latest: {
+    id: string;
+    number: number;
+    col: string;
+    opened_at: string;
+    area: string | null;
+    case_type: string | null;
+    is_test: boolean;
+    client: string | null;
+  }[];
+  /** The firm's own modules, each with the area its cases are of (null while it has none). */
+  modules: { key: string; name: string; area_id: string | null }[];
   portfolio_brought: boolean;
+  /** The person may bring the firm's portfolio (the import's own rule). */
+  can_import: boolean;
+  /** The home offers the portfolio: the person may, the firm used another system, and brought none yet. */
+  portfolio_offer: boolean;
   /** The firm's WhatsApp is linked, as the setup's Canais step reads it. */
   whatsapp: boolean;
 }

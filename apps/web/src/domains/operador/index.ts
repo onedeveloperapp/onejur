@@ -70,6 +70,7 @@ export {
   type FirmAccount,
   type FirmFilter,
   type FirmModule,
+  type FirmOperation,
   type FirmPerson,
   type FirmRow,
   type FirmsPage,
@@ -97,6 +98,7 @@ export {
   type NumberSettingKey,
   type SettingGroup,
 } from "./views/settings.ts";
+export { entityWord, keptFacts } from "./views/trail.ts";
 export { usageTotals, type UsageDay, type UsageTotal } from "./views/usage.ts";
 export {
   refusal as operatorRefusal,

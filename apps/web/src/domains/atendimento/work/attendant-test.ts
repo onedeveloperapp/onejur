@@ -13,10 +13,13 @@ export interface TestOutcome {
   why?: string;
   /** The rules on advertising flagged the answer: a person would press "Enviar". */
   held?: boolean;
+  /** The firm has a person check OneJur's answers (reply_client): in a real conversation this one would wait for "Enviar". */
+  approval?: boolean;
 }
 
 export function testOutcome(result: TurnResult, target: Pick<TurnTarget, "areas" | "referable">): TestOutcome {
-  const held = result.reply_mode === "draft" && result.draft_why === "publicity" ? { held: true } : {};
+  const held =
+    result.reply_mode !== "draft" ? {} : result.draft_why === "publicity" ? { held: true } : { approval: true };
   if (result.open_case) {
     const area = target.areas.find((a) => a.id === result.open_case?.area_id)?.nome;
     return { acts: "open_case", ...(area ? { area } : {}), ...held };

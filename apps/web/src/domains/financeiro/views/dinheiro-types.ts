@@ -59,6 +59,8 @@ export interface FeeTerms extends FeeValues {
   area: string | null;
   case_type: string | null;
   module_key: string | null;
+  /** The module's name, where the terms are of one. */
+  module: string | null;
   confirmed_at: string;
 }
 
@@ -69,7 +71,8 @@ export interface MoneySettings {
   decides: boolean;
   terms: FeeTerms[];
   areas: { id: string; name: string }[];
-  modules: string[];
+  /** The firm's modules, by name. */
+  modules: { key: string; name: string }[];
 }
 
 /** A case's money tab (api.case_tab_dinheiro): what each reader may read, the rest null. */

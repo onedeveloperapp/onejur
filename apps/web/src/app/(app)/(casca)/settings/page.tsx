@@ -1,16 +1,20 @@
 // Perfil (parity ID-039): the person's photo, name and time zone, their e-mail and the way to a new password
 // (app/_conta/profile-card.tsx), their own WhatsApp (required: by it a hearing is linked to them, the owner,
 // 2026-11-14) with whether the urgent lines of their bell reach it too (2026-12-15), whether the platform's news reach them by e-mail, and leaving the firm. Each card saves its own part.
-// Their own data (export and erasure) has its page beside this one.
+// Their own data (export and erasure) has its page beside this one. The titular leaves only after handing the firm on:
+// with other people in it, the card leads to the Equipe, where the titularity passes; alone, the firm closes with
+// their account, and the card leads to the request of its deletion on "Seus dados".
 import { BellRingingIcon, BellSimpleIcon, SignOutIcon, WhatsappLogoIcon } from "@phosphor-icons/react/ssr";
 import {
   identityRefusal,
   identityRefusals,
   identityWords as t,
+  readMyDataRequest,
   readProfile,
 } from "../../../../domains/identidade/index.ts";
 import { currentClaims } from "../../../../infra/session.ts";
 import { ConfirmButton, type ActsWords } from "../../../../ui/acts-menu.tsx";
+import { ButtonLink } from "../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
@@ -46,6 +50,13 @@ export default async function ProfilePage({
   if (!claims) return null;
   const pushKey = pushPublicKey();
   const read = await readProfile(claims).catch(() => null);
+  // Only the titular needs to know whether anybody else is in the firm, to be told the way out that is theirs.
+  const others =
+    read?.viewer.ok && read.viewer.role === "owner"
+      ? await readMyDataRequest(claims)
+          .then(({ data }) => (data ? data.owns_others : null))
+          .catch(() => null)
+      : null;
   const header = <PageHeader title={t("settings.profile")} hint={t("profile.hint")} />;
   if (!read || !read.viewer.ok || !read.profile) {
     return (
@@ -115,8 +126,20 @@ export default async function ProfilePage({
       <WeeklyDigestCard />
       <Card>
         <CardTitle icon={<SignOutIcon size={22} aria-hidden />}>{t("profile.leave")}</CardTitle>
-        {owner ? (
-          <p className="text-text-secondary-dark text-sm">{t("team.owner_leaves")}</p>
+        {owner && others === false ? (
+          <>
+            <p className="text-text-secondary-dark text-sm">{t("team.owner_alone")}</p>
+            <ButtonLink href="/settings/seus-dados" variant="outline" className="self-start">
+              {t("data.ask")}
+            </ButtonLink>
+          </>
+        ) : owner ? (
+          <>
+            <p className="text-text-secondary-dark text-sm">{t("team.owner_leaves")}</p>
+            <ButtonLink href="/equipe" variant="outline" className="self-start">
+              {t("team.transfer")}
+            </ButtonLink>
+          </>
         ) : (
           <>
             <p className="text-text-secondary-dark text-sm">{t("team.leave_line")}</p>

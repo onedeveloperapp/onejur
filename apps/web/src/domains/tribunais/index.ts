@@ -72,6 +72,8 @@ export {
   readTestCourt,
   readFirmDeadlines,
   readFirmPublications,
+  DEADLINES_MOST,
+  PUBLICATIONS_MOST,
   type CalendarDayKind,
   type CalendarOwed,
   type CalendarDayRow,

@@ -19,9 +19,18 @@ export const metadata: Metadata = {
 };
 
 export default async function VerifiedPage({ params }: { params: Promise<{ code: string }> }) {
-  const code = normalizeVerifyCode((await params).code);
+  const asked = (await params).code;
+  const code = normalizeVerifyCode(asked);
   const found = code ? await readVerification(code).catch(() => undefined) : null;
-  const form = <CodeForm label={t("verify.code")} hint={t("verify.code_hint")} submit={t("verify.submit")} />;
+  // The code that found nothing stays in the field, to be checked against the paper.
+  const form = (
+    <CodeForm
+      label={t("verify.code")}
+      hint={t("verify.code_hint")}
+      submit={t("verify.submit")}
+      value={code ? formatVerifyCode(code) : asked.slice(0, 20)}
+    />
+  );
   if (found === undefined || !found) {
     return (
       <div className="flex flex-col gap-6 py-10">

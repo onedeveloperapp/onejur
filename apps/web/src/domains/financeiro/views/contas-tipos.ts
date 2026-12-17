@@ -118,6 +118,8 @@ export interface BillPayment {
   by_one: boolean;
   undone: boolean;
   account: string | null;
+  /** The statement's line it was read from, when it was. */
+  line: string | null;
 }
 
 export interface BillDetail {
@@ -151,6 +153,13 @@ export interface BillDetail {
   remind_off_reason: string | null;
   editable: boolean;
   payments: BillPayment[];
+  /** The client's receipt of the latest payment: where it stands, whether "Emitir" was asked, its code once issued. */
+  receipt: {
+    id: string;
+    status: "owed" | "issued" | "failed" | "void";
+    requested: boolean;
+    code: string | null;
+  } | null;
   terms: { fine_percent: number; interest_percent: number } | null;
   reminder: {
     on: boolean;

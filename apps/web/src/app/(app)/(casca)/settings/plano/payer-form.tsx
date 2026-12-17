@@ -2,8 +2,8 @@
 
 // Who pays, in the side panel of "Plano e pagamentos" (parity ID-055): the name, the CPF or CNPJ, the e-mail and, if
 // the firm wants them on the charge, the CEP, the number and a mobile. Each refusal is said at its field and what was
-// typed stays. Once saved the panel closes onto the page, which shows the new data; opened by its own address, the
-// page goes there instead.
+// typed stays. Once saved the panel closes onto the page, which shows the new data and says on the card of who pays
+// that it was saved; opened by its own address, the page goes there instead.
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Button } from "../../../../../ui/button.tsx";
@@ -14,6 +14,8 @@ import { useKeptForm } from "../../../../../ui/kept-form.ts";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { PhoneField } from "../../../../../ui/phone-field.tsx";
 import { savePayerAction } from "../../assinatura/actions.ts";
+import { SAVED } from "../saved-ids.ts";
+import { announceSaved } from "../saved-note.tsx";
 import type { PayerValues } from "../../assinatura/checkout-form.tsx";
 
 export interface PayerWords {
@@ -39,6 +41,7 @@ export function PayerForm({ values, inPanel, words }: { values: PayerValues; inP
   const { state, pending, form } = useKeptForm(savePayerAction, { code: null, done: false });
   useEffect(() => {
     if (!state.done) return;
+    announceSaved(SAVED.payer);
     if (inPanel) router.back();
     else router.push("/settings/plano");
   }, [state.done, inPanel, router]);

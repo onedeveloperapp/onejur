@@ -1,4 +1,5 @@
-// One bill opened by its own address (FI-026 to FI-028, FI-036): the same body the panel over the bills shows.
+// One bill opened by its own address (FI-026 to FI-028, FI-036): the same body the panel over the bills shows, titled
+// by the bill's name and value.
 import { financeiroWords as t } from "../../../../../../domains/financeiro/index.ts";
 import { Card } from "../../../../../../ui/card.tsx";
 import { PageHeader } from "../../../../../../ui/page-header.tsx";
@@ -13,19 +14,16 @@ export default async function BillPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ acao?: string; pessoa?: string }>;
+  searchParams: Promise<{ acao?: string }>;
 }) {
   const { id } = await params;
-  const { acao, pessoa } = await searchParams;
+  const { acao } = await searchParams;
+  if (UUID.test(id)) return <BillBody id={id} act={acao ?? ""} frame="page" />;
   return (
     <>
       <PageHeader title={t("contas.bill.title")} />
       <Card>
-        {UUID.test(id) ? (
-          <BillBody id={id} act={acao ?? ""} search={(pessoa ?? "").trim().slice(0, 80)} />
-        ) : (
-          <p className="text-text-muted text-sm">{t("error.not_found")}</p>
-        )}
+        <p className="text-text-muted text-sm">{t("error.not_found")}</p>
       </Card>
     </>
   );

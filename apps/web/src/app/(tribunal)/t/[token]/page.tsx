@@ -1,7 +1,9 @@
 // The test court (parity TB-105; docs/PLANO.md F6, pronto 3): by the link the operator made for a test firm, a person
 // plays the court for that firm's test cases: receives the filings a lawyer's batch sent, giving each a number of 2099
 // and the receipt; and takes the steps a small-claims court takes, each written as a publication OneJur reads. It never
-// touches a real court nor a case that is not a test.
+// touches a real court nor a case that is not a test. A link that opens nothing answers a real 404, with the way back.
+import { GavelIcon, TrayIcon } from "@phosphor-icons/react/ssr";
+import { notFound } from "next/navigation";
 import {
   readTestCourt,
   tribunaisRefusal as refusal,
@@ -10,8 +12,10 @@ import {
 } from "../../../../domains/tribunais/index.ts";
 import { financeiroWords } from "../../../../domains/financeiro/index.ts";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
+import { CardFailed } from "../../../../ui/card-failed.tsx";
+import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
-import { CourtButton, CourtOutcome, type CourtWords } from "./court-acts.tsx";
+import { CourtButton, CourtOutcomeProvider, type CourtWords } from "./court-acts.tsx";
 
 export const metadata = { title: t("testcourt.title") };
 
@@ -71,20 +75,23 @@ const when = (iso: string) =>
 
 export default async function TestCourtPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const view = await readTestCourt(token).catch(() => ({ found: false }) as const);
-  if (!view.found) {
+  const view = await readTestCourt(token).catch(() => null);
+  if (!view) {
     return (
       <>
         <PageHeader title={k("testcourt.title")} />
-        <p className="text-text-primary m-0 text-base">{k("testcourt.not_found")}</p>
+        <CardFailed what={k("testcourt.title")} />
       </>
     );
   }
+  if (!view.found) notFound();
   const words: CourtWords = {
     receive: k("testcourt.receive"),
     received: k("testcourt.received", { number: "{number}" }),
     stepDone: k("testcourt.step_done"),
-    working: k("acts.working"),
+    receiving: k("acts.receiving"),
+    stepping: k("acts.stepping"),
+    saidAt: k("queue.said_at", { hour: "{hour}" }),
     failed: k("error.failed"),
     errors: Object.fromEntries(ERRORS.map((code) => [code, refusal(code)])),
   };
@@ -96,70 +103,79 @@ export default async function TestCourtPage({ params }: { params: Promise<{ toke
       <a href={`/t/${token}/extrato`} className="text-sm font-semibold" download>
         {financeiroWords("dinheiro.test_statement")}
       </a>
-      <CourtOutcome />
-      <Card>
-        <CardTitle>{k("testcourt.waiting")}</CardTitle>
-        {(view.waiting ?? []).length === 0 ? (
-          <p className="text-text-secondary-dark m-0 text-sm">{k("testcourt.waiting_none")}</p>
-        ) : (
-          <ul className="flex flex-col">
-            {(view.waiting ?? []).map((w) => (
-              <li key={w.submission} className="border-grey-100 flex flex-col gap-2 border-b py-3 last:border-b-0">
-                <span className="text-text-primary text-sm font-semibold">
-                  {[
-                    w.court,
-                    w.comarca,
-                    k("queue.case", { number: w.case_number ?? "" }),
-                    k("testcourt.files", { count: w.files }),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-                <CourtButton token={token} act="receive" target={w.submission} label={words.receive} words={words} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-      <Card>
-        <CardTitle>{k("testcourt.lawsuits")}</CardTitle>
-        {(view.lawsuits ?? []).length === 0 ? (
-          <p className="text-text-secondary-dark m-0 text-sm">{k("testcourt.lawsuits_none")}</p>
-        ) : (
-          <ul className="flex flex-col">
-            {(view.lawsuits ?? []).map((l) => (
-              <li key={l.lawsuit} className="border-grey-100 flex flex-col gap-2 border-b py-3 last:border-b-0">
-                <span className="text-text-primary text-sm font-semibold">
-                  {[l.court, cnjOf(l.cnj), k("queue.case", { number: l.case_number ?? "" })].join(" · ")}
-                </span>
-                {l.done.length > 0 ? (
-                  <span className="text-text-secondary-dark text-sm">
-                    {k("testcourt.done", { steps: l.done.map((s) => k(`testcourt.step.${s}`)).join(", ") })}
+      <CourtOutcomeProvider words={words}>
+        <Card>
+          <CardTitle>{k("testcourt.waiting")}</CardTitle>
+          {(view.waiting ?? []).length === 0 ? (
+            <EmptyState
+              icon={<TrayIcon size={32} />}
+              title={k("testcourt.waiting_none_title")}
+              line={k("testcourt.waiting_none")}
+            />
+          ) : (
+            <ul className="flex flex-col">
+              {(view.waiting ?? []).map((w) => (
+                <li key={w.submission} className="border-grey-100 flex flex-col gap-2 border-b py-3 last:border-b-0">
+                  <span className="text-text-primary text-sm font-semibold">
+                    {[
+                      w.court,
+                      w.comarca,
+                      k("queue.case", { number: w.case_number ?? "" }),
+                      k("testcourt.files", { count: w.files }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
-                ) : null}
-                {l.hearing_at ? (
-                  <span className="text-text-secondary-dark text-sm">
-                    {k("testcourt.hearing_at", { when: when(l.hearing_at) })}
+                  <CourtButton token={token} act="receive" target={w.submission} label={words.receive} words={words} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card>
+          <CardTitle>{k("testcourt.lawsuits")}</CardTitle>
+          {(view.lawsuits ?? []).length === 0 ? (
+            <EmptyState
+              icon={<GavelIcon size={32} />}
+              title={k("testcourt.lawsuits_none")}
+              line={k("testcourt.lawsuits_none_line")}
+            />
+          ) : (
+            <ul className="flex flex-col">
+              {(view.lawsuits ?? []).map((l) => (
+                <li key={l.lawsuit} className="border-grey-100 flex flex-col gap-2 border-b py-3 last:border-b-0">
+                  <span className="text-text-primary text-sm font-semibold">
+                    {[l.court, cnjOf(l.cnj), k("queue.case", { number: l.case_number ?? "" })].join(" · ")}
                   </span>
-                ) : null}
-                <span className="flex flex-wrap gap-2">
-                  {STEPS.filter((s) => stepOpen(s, l.done, l.hearing_at)).map((s) => (
-                    <CourtButton
-                      key={s}
-                      token={token}
-                      act="step"
-                      target={l.lawsuit}
-                      step={s}
-                      label={k(`testcourt.step.${s}`)}
-                      words={words}
-                    />
-                  ))}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+                  {l.done.length > 0 ? (
+                    <span className="text-text-secondary-dark text-sm">
+                      {k("testcourt.done", { steps: l.done.map((s) => k(`testcourt.step.${s}`)).join(", ") })}
+                    </span>
+                  ) : null}
+                  {l.hearing_at ? (
+                    <span className="text-text-secondary-dark text-sm">
+                      {k("testcourt.hearing_at", { when: when(l.hearing_at) })}
+                    </span>
+                  ) : null}
+                  <span className="flex flex-wrap gap-2">
+                    {STEPS.filter((s) => stepOpen(s, l.done, l.hearing_at)).map((s) => (
+                      <CourtButton
+                        key={s}
+                        token={token}
+                        act="step"
+                        target={l.lawsuit}
+                        step={s}
+                        label={k(`testcourt.step.${s}`)}
+                        words={words}
+                      />
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </CourtOutcomeProvider>
     </>
   );
 }

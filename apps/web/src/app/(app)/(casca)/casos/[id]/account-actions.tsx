@@ -7,6 +7,7 @@
 import { putSigned } from "@onejur/storage/put";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
+import { ConfirmButton } from "../../../../../ui/acts-menu.tsx";
 import { AUDIO_ACCEPT, audioType } from "../../../../../ui/audio-type.ts";
 import { Button } from "../../../../../ui/button.tsx";
 import { TextAreaField } from "../../../../../ui/text-area-field.tsx";
@@ -280,33 +281,53 @@ export function AnswerFor({ caseId, question, words }: { caseId: string; questio
   );
 }
 
-/** A sócio or an advogado goes on without the answers (CA-032). */
+/**
+ * A sócio or an advogado goes on without the answers (CA-032), confirmed with what it costs (the review of
+ * 2026-12-17, caso-19); the card shows it only to them, and then says who went on and when.
+ */
 export function GoOn({
   caseId,
   words,
 }: {
   caseId: string;
-  words: { label: string; saving: string; failed: string; errors: Record<string, string> };
+  words: {
+    label: string;
+    title: string;
+    line: string;
+    back: string;
+    saving: string;
+    failed: string;
+    errors: Record<string, string>;
+  };
 }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<{ text: string; error: boolean } | null>(null);
-  const [, start] = useTransition();
-  const go = async () => {
-    setBusy(true);
-    setSaid(null);
-    const done = await goOnWithoutAnswersAction(caseId).catch(() => null);
-    setBusy(false);
-    if (!done) return setSaid({ text: words.failed, error: true });
-    if (!done.ok) return setSaid({ text: words.errors[done.code] ?? words.failed, error: true });
-    start(() => router.refresh());
-  };
   return (
-    <div className="flex flex-col gap-2">
-      <Button size="sm" variant="outline" className="self-start" onClick={() => void go()} disabled={busy}>
-        {busy ? words.saving : words.label}
-      </Button>
-      <Said said={said} />
-    </div>
+    <span className="self-start">
+      <ConfirmButton
+        variant="outline"
+        act={{
+          key: `seguir-${caseId}`,
+          label: words.label,
+          title: words.title,
+          line: words.line,
+          confirm: words.label,
+          run: async () => {
+            const done = await goOnWithoutAnswersAction(caseId).catch(() => null);
+            if (!done) return { code: "failed" };
+            if (!done.ok) return { code: done.code };
+            router.refresh();
+            return { code: null };
+          },
+        }}
+        words={{
+          back: words.back,
+          confirm: words.label,
+          save: words.label,
+          working: words.saving,
+          failed: words.failed,
+          errors: words.errors,
+        }}
+      />
+    </span>
   );
 }

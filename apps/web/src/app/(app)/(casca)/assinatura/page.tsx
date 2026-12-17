@@ -14,7 +14,6 @@ import {
   type BillingView,
   type SubscriptionNow,
 } from "../../../../domains/escritorio/index.ts";
-import { readFirmProfile } from "../../../../domains/identidade/index.ts";
 import { LiveTopics } from "../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../infra/session.ts";
 import { ConfirmButton } from "../../../../ui/acts-menu.tsx";
@@ -25,8 +24,9 @@ import { Chip } from "../../../../ui/chip.tsx";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { abandonAction } from "./actions.ts";
-import { CheckoutForm, type CheckoutPlan, type CheckoutWords, type PayerValues } from "./checkout-form.tsx";
+import { CheckoutForm, type CheckoutPlan, type CheckoutWords } from "./checkout-form.tsx";
 import { PayPanel } from "./pay-parts.tsx";
+import { payerOf } from "./payer-of.ts";
 import { couponSpan, limitsOf, pricePer } from "./plan-words.ts";
 
 export const metadata = { title: t("checkout.title") };
@@ -108,32 +108,6 @@ function plansOf(billing: BillingView): CheckoutPlan[] {
       current: billing.plan?.key === plan.key,
     };
   });
-}
-
-/** Who pays, from the last billing profile, else from what the firm already gave OneJur. */
-async function payerOf(billing: BillingView, claims: NonNullable<Awaited<ReturnType<typeof currentClaims>>>) {
-  const profile = billing.profile;
-  if (profile) {
-    return {
-      name: profile.name,
-      document: profile.document,
-      email: profile.email,
-      postalCode: profile.postal_code ?? "",
-      addressNumber: profile.address_number ?? "",
-      phone: profile.phone ?? "",
-    } satisfies PayerValues;
-  }
-  const firm = await readFirmProfile(claims)
-    .then((read) => read.firm)
-    .catch(() => null);
-  return {
-    name: firm?.name ?? "",
-    document: firm?.cnpj ?? "",
-    email: firm?.email ?? (typeof claims.email === "string" ? claims.email : ""),
-    postalCode: firm?.postal_code ?? "",
-    addressNumber: firm?.number ?? "",
-    phone: firm?.phone ?? "",
-  } satisfies PayerValues;
 }
 
 function Waiting({ sub, billing }: { sub: SubscriptionNow; billing: BillingView }) {
@@ -274,7 +248,12 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
     <>
       {header}
       <Card>
-        <CheckoutForm plans={plans} chosen={chosen} payer={await payerOf(billing, claims)} words={checkoutWords()} />
+        <CheckoutForm
+          plans={plans}
+          chosen={chosen}
+          payer={(await payerOf(billing, claims)).values}
+          words={checkoutWords()}
+        />
       </Card>
       {live}
     </>

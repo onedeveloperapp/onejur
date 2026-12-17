@@ -43,4 +43,4 @@ export {
 export { AgendaCalendar, type AgendaFirstRead } from "./views/agenda-calendar.tsx";
 export { type AddOutcome, type DeadlineAsk, type HearingAsk } from "./views/agenda-add.tsx";
 export { MorningPanel, type LinkOutcome } from "./views/agenda-morning.tsx";
-export { OwingActs } from "./views/hearing-owing.tsx";
+export { OwingActs, OwingOutcomeProvider } from "./views/hearing-owing.tsx";

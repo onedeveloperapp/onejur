@@ -16,6 +16,7 @@ import { fillTemplate } from "../../../ui/fill-template.ts";
 import { SelectField } from "../../../ui/select-field.tsx";
 import { StateLine } from "../../../ui/state-line.tsx";
 import { TextAreaField } from "../../../ui/text-area-field.tsx";
+import { UnsavedQuestion, useKitWords } from "../../../ui/unsaved.tsx";
 import type { FirmPerson, TaskProposalView } from "./types.ts";
 
 export type NewTaskOrigin =
@@ -64,6 +65,7 @@ export function NewTaskPanel({
   const [said, setSaid] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [pending, start] = useTransition();
+  const kit = useKitWords();
   const typed = useRef(false);
   const alive = useRef(true);
 
@@ -115,9 +117,11 @@ export function NewTaskPanel({
     typed.current = true;
     set(value);
   };
+  // The panel asks its own question, not the kit's: what OneJur proposed from the conversation is set in code, which
+  // the kit's guard cannot see, and it counts as typed (the product rule "what the product filled counts as typed").
   const dirty = title.trim() !== "" || notes.trim() !== "" || steps.trim() !== "";
   const close = () => {
-    if (dirty && !leaving) {
+    if (dirty && kit && !leaving) {
       setLeaving(true);
       return;
     }
@@ -168,17 +172,10 @@ export function NewTaskPanel({
       closeLabel={w("panel.close")}
       closeIcon={<XIcon size={20} aria-hidden />}
       onClose={close}
+      unsaved={false}
       footer={
-        leaving ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3">
-            <span className="text-text-primary text-sm font-semibold">{w("panel.unsaved")}</span>
-            <Button variant="outline" size="sm" onClick={() => setLeaving(false)}>
-              {w("panel.keep_editing")}
-            </Button>
-            <Button variant="text" size="sm" onClick={onClose}>
-              {w("panel.leave")}
-            </Button>
-          </div>
+        leaving && kit ? (
+          <UnsavedQuestion words={kit.unsaved} onKeep={() => setLeaving(false)} onLeave={onClose} />
         ) : (
           <Button disabled={pending || proposal === "waiting"} onClick={create}>
             {pending ? w("new.creating") : w("new.create")}

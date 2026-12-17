@@ -244,6 +244,44 @@ const CALLS: Record<string, Call> = {
   "financeiro.booksDocumentWords": none("financeiro.booksDocumentWords"),
   "financeiro.newBillWords": none("financeiro.newBillWords"),
   "financeiro.payWords": none("financeiro.payWords"),
+  "financeiro.byCount": none("financeiro.byCount", { one: "1 conta", other: "2 contas" }, 2),
+  "financeiro.importCounts": none("financeiro.importCounts"),
+  "atendimento.inboxByDay": none(
+    "atendimento.inboxByDay",
+    [{ at: "2099-01-10T12:00:00Z" }],
+    new Date("2099-01-10T15:00:00Z"),
+  ),
+  "atendimento.inboxFailedWords": none("atendimento.inboxFailedWords", "rejected_template"),
+  "atendimento.inboxHolderWords": none("atendimento.inboxHolderWords", "onejur", null),
+  "atendimento.inboxKindWords": none("atendimento.inboxKindWords", { kind: "text" }),
+  "atendimento.inboxOwesWords": none("atendimento.inboxOwesWords", "draft"),
+  "atendimento.inboxPreviewWords": none("atendimento.inboxPreviewWords", {
+    last_preview: "Bom dia.",
+    last_author: "client",
+    last_by: null,
+    last_by_me: null,
+  }),
+  "atendimento.inboxReplyHold": none("atendimento.inboxReplyHold", { number_active: true, window_until: null }),
+  "atendimento.inboxRowState": none(
+    "atendimento.inboxRowState",
+    { owes: null, holder: "onejur", held_by: null, waits_since: null, wait_owner: null },
+    new Date("2099-01-10T15:00:00Z"),
+  ),
+  "atendimento.inboxRowTime": none(
+    "atendimento.inboxRowTime",
+    "2099-01-10T12:00:00Z",
+    new Date("2099-01-10T15:00:00Z"),
+  ),
+  "biblioteca.usesInForce": none("biblioteca.usesInForce", {
+    firm: [],
+    platform: [],
+    areas: [],
+    module: null,
+    area: null,
+  }),
+  "biblioteca.usesWithout": none("biblioteca.usesWithout", []),
+  "operador.entityWord": none("operador.entityWord", "case"),
+  "operador.keptFacts": none("operador.keptFacts", { reason: "Pedido do escritório." }),
   "financeiro.splitWords": none("financeiro.splitWords"),
   "financeiro.renegotiateWords": none("financeiro.renegotiateWords"),
   "financeiro.reminderWords": none("financeiro.reminderWords"),
@@ -2138,6 +2176,13 @@ const CALLS: Record<string, Call> = {
     kind: "loader",
     run: async (d) => {
       const done = (await fn(d, "casos.stopLinkNotices")(TOKEN, { stop: true })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "link_closed" });
+    },
+  },
+  "casos.chooseLinkMarketing": {
+    kind: "loader",
+    run: async (d) => {
+      const done = (await fn(d, "casos.chooseLinkMarketing")(TOKEN, { off: true })) as { ok: boolean; code?: string };
       expect(done).toMatchObject({ ok: false, code: "link_closed" });
     },
   },

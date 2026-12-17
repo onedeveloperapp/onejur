@@ -46,15 +46,16 @@ export interface BooksRegisters {
   accounts: BooksAccount[];
 }
 
+/** Each "before" is null where the days it compares with come before the books first day: not counted, never a zero. */
 export interface BooksNumbers {
   balance: number;
-  balance_before: number;
+  balance_before: number | null;
   income: number;
-  income_before: number;
+  income_before: number | null;
   expense: number;
-  expense_before: number;
+  expense_before: number | null;
   client_money: number;
-  client_money_before: number;
+  client_money_before: number | null;
 }
 
 export interface BooksLatest {
@@ -122,6 +123,8 @@ export interface EntryRow {
   in_custody: boolean;
   cancelled_reason: string | null;
   created_by_name: string | null;
+  /** The statement's line it was written from: what OneJur wrote is undone from the entry by it. */
+  line_id: string | null;
   total: string;
 }
 

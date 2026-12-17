@@ -1,10 +1,14 @@
-// One deadline as the list and the case's card show it (parity TB-037, TB-038, TB-045, TB-046): the day it is kept to
-// (the rule's before a confirmation), the distance and the internal day, who confirmed (OneJur, on the rule's day, or a
-// person, with why another day), why it is to be seen again, how the rule counted (from when, what it skipped, where
-// the last day moved) and what it could not know, and the acts. One brought from the previous system (TB-044) says
-// that system's day beside OneJur's count and how far apart they are, the deadline it may repeat, and is confirmed on
-// the old day with one click.
+// One deadline as the list and the case's card show it (parity TB-037, TB-038, TB-045, TB-046): its head (the day it is
+// kept to, the distance, its name), then its facts under their names: the fatal day (the rule's before a
+// confirmation), with how the rule counted behind its "i"; the internal day, in the attention colour when it is today
+// or past; the lawsuit, the case and the court; the count; who confirmed (OneJur, on the rule's day, or a person, with
+// why another day); and where the deadline came from. Then why it is to be seen again, what the rule could not know,
+// and the acts, the rare one (cancel) in its "⋯". One brought from the previous system (TB-044) says that system's day
+// beside OneJur's count and how far apart they are, the deadline it may repeat, and is confirmed on the old day with
+// one click.
+import { DotsThreeIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
+import { formatCnj } from "@onejur/rules/cnj";
 import { casesDay, casesRefusals, casesWords, previousDayDifference } from "../../../../domains/casos/index.ts";
 import {
   courtDay,
@@ -17,9 +21,12 @@ import {
   type TribunaisKey,
 } from "../../../../domains/tribunais/index.ts";
 import { Chip } from "../../../../ui/chip.tsx";
+import { InfoHint } from "../../../../ui/info-hint.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
+import { say } from "../../../../ui/words.ts";
 import { BroughtKeep } from "./brought-keep.tsx";
 import { DeadlineActs, type DeadlineActsWords } from "./deadline-acts.tsx";
+import { Facts } from "./facts.tsx";
 import type { ReactNode } from "react";
 
 /** What a deadline brought from the previous system adds to its row (private.deadline_row, TB-044). */
@@ -126,7 +133,25 @@ export function deadlineActsWords(): DeadlineActsWords {
     recounting: t("deadline.recounting"),
     portal: t("deadline.portal"),
     portalHint: t("deadline.portal_hint"),
-    working: t("acts.working"),
+    doneAsk: t("deadline.done_ask"),
+    doneLine: t("deadline.done_line", { title: "{title}", number: "{number}", day: "{day}" }),
+    cancelAsk: t("deadline.cancel_ask"),
+    cancelLine: t("deadline.cancel_line", { title: "{title}", number: "{number}" }),
+    said: {
+      done: t("deadline.said.done", { title: "{title}", number: "{number}", time: "{time}" }),
+      confirmed: t("deadline.said.confirmed", { title: "{title}", number: "{number}", time: "{time}", day: "{day}" }),
+      recount: t("deadline.said.recount", { title: "{title}", number: "{number}" }),
+      cancelled: t("deadline.said.cancelled", { title: "{title}", number: "{number}", time: "{time}" }),
+      reopened: t("deadline.said.reopened", { title: "{title}", number: "{number}", time: "{time}" }),
+    },
+    busy: {
+      confirm: t("acts.confirming"),
+      done: t("acts.marking"),
+      reopen: t("acts.reopening"),
+      recount: t("acts.counting"),
+      cancel: t("acts.cancelling"),
+    },
+    more: t("deadline.more"),
     back: t("acts.back"),
     failed: t("error.failed"),
     errors: Object.fromEntries(ERRORS.map((code) => [code, refusal(code)])),
@@ -187,6 +212,32 @@ export function DeadlineItem({
       : t("deadline.skipped", { from: courtDay(s.from), to: courtDay(s.to), label });
   });
   const review = d.review_reason ? word(`review.${d.review_reason}`) : null;
+  // How the rule counted, said behind the "i" of the fatal day (its start, what it skipped, where the last day moved).
+  const how = d.rule
+    ? [
+        d.published_on ? t("deadline.published_on", { day: courtDay(d.published_on) }) : null,
+        t("deadline.started", { day: courtDay(d.start_on) }),
+        ...skipped,
+        d.moved
+          ? t("deadline.moved", { from: courtDay(d.moved.from), to: courtDay(d.moved.to), label: d.moved.label })
+          : null,
+      ]
+        .filter((line): line is string => Boolean(line))
+        .join(" ")
+    : null;
+  // A fatal day the rule counted is said as the rule's until somebody confirms it.
+  const fatal = d.status === "to_confirm" && d.due_on && d.rule ? d.due_on : d.day;
+  const internalNear =
+    d.status === "open" && d.internal_on !== null && daysBetween(today, d.internal_on) <= 0 ? d.internal_on : null;
+  const confirmedWho =
+    d.status !== "open"
+      ? null
+      : d.confirmed_alone
+        ? t("deadline.confirmed_alone")
+        : d.confirmed_by
+          ? t("deadline.confirmed_by", { name: d.confirmed_by })
+          : null;
+  const origin = word(`deadline.origin.${d.origin}`);
   return (
     <li className="border-grey-100 flex flex-col gap-3 border-b py-4 last:border-b-0">
       <span className="flex flex-wrap items-center gap-2">
@@ -195,59 +246,71 @@ export function DeadlineItem({
           <span className="text-text-primary text-sm font-semibold">{distance(today, d.day)}</span>
         ) : null}
         <span className="text-text-primary text-sm font-bold">{d.title}</span>
-        {showCase ? (
-          <Link className="text-primary text-sm font-semibold" href={`/casos/${d.case_id}`}>
-            {t("deadline.case", { number: d.case_number ?? "" })}
-          </Link>
-        ) : null}
-        {d.court ? <span className="text-text-secondary-dark text-sm">{d.court}</span> : null}
       </span>
-      <span className="text-text-secondary-dark flex flex-wrap gap-x-3 gap-y-1 text-sm">
-        {d.days === null ? null : (
-          <span>{t("publication.deadline_days", { days: d.days, counting: t(`counting.${d.counting}`) })}</span>
-        )}
-        {d.internal_on && d.status === "open" ? (
-          <span>{t("deadline.internal", { day: courtDay(d.internal_on) })}</span>
-        ) : null}
-        {d.status === "to_confirm" && d.due_on && d.rule ? (
-          <span>{t("deadline.rule_day", { day: courtDay(d.due_on) })}</span>
-        ) : null}
-        {d.status === "open" && d.confirmed_alone ? <span>{t("deadline.confirmed_alone")}</span> : null}
-        {d.status === "open" && !d.confirmed_alone && d.confirmed_by ? (
-          <span>{t("deadline.confirmed_by", { name: d.confirmed_by })}</span>
-        ) : null}
-        {d.confirm_reason ? <span>{t("deadline.confirmed_other", { reason: d.confirm_reason })}</span> : null}
-        {d.status === "done" && d.done_at ? <span>{t("deadline.done_on", { day: courtDay(d.done_at) })}</span> : null}
-      </span>
+      <Facts
+        facts={[
+          [
+            d.status === "to_confirm" && d.rule ? t("deadline.fact.rule_day") : t("deadline.fact.fatal"),
+            fatal ? (
+              <span className="inline-flex items-center gap-2">
+                {courtDay(fatal)}
+                {how ? (
+                  <InfoHint
+                    text={assumptions.length > 0 ? how : `${how} ${t("deadline.may_err")}`}
+                    openLabel={t("deadline.how")}
+                    closeLabel={say("info.close")}
+                  />
+                ) : null}
+              </span>
+            ) : null,
+          ],
+          [
+            t("deadline.fact.internal"),
+            d.internal_on && d.status === "open" ? (
+              internalNear ? (
+                <span className="inline-flex items-center gap-2 font-semibold">
+                  <span aria-hidden className="bg-warning size-2 shrink-0 rounded-full" />
+                  {courtDay(d.internal_on)}, {distance(today, d.internal_on)}
+                </span>
+              ) : (
+                courtDay(d.internal_on)
+              )
+            ) : null,
+          ],
+          [t("deadline.fact.lawsuit"), d.cnj ? (formatCnj(d.cnj) ?? d.cnj) : null],
+          [
+            t("deadline.fact.case"),
+            showCase ? (
+              <Link className="text-primary font-semibold" href={`/casos/${d.case_id}`}>
+                {t("deadline.case", { number: d.case_number ?? "" })}
+              </Link>
+            ) : null,
+          ],
+          [t("deadline.fact.court"), d.court],
+          [
+            t("deadline.fact.count"),
+            d.days === null
+              ? null
+              : t("publication.deadline_days", { days: d.days, counting: t(`counting.${d.counting}`) }),
+          ],
+          [t("deadline.fact.confirmed"), confirmedWho],
+          [t("deadline.fact.other_day"), d.confirm_reason],
+          [t("deadline.fact.done"), d.status === "done" && d.done_at ? courtDay(d.done_at) : null],
+          [t("deadline.fact.origin"), origin],
+        ]}
+      />
       {review ? <p className="text-text-primary m-0 text-sm font-semibold">{review}</p> : null}
       <Brought d={d} canConfirm={canConfirm && canWrite} />
       <MayRepeat d={d} />
-      {d.rule ? (
-        <details className="text-sm">
-          <summary className="text-primary cursor-pointer font-semibold">{t("deadline.how")}</summary>
-          <div className="text-text-secondary-dark mt-2 flex flex-col gap-1">
-            {d.published_on ? (
-              <p className="m-0">{t("deadline.published_on", { day: courtDay(d.published_on) })}</p>
-            ) : null}
-            <p className="m-0">{t("deadline.started", { day: courtDay(d.start_on) })}</p>
-            {skipped.map((line) => (
-              <p key={line} className="m-0">
-                {line}
-              </p>
-            ))}
-            {d.moved ? (
-              <p className="m-0">
-                {t("deadline.moved", { from: courtDay(d.moved.from), to: courtDay(d.moved.to), label: d.moved.label })}
-              </p>
-            ) : null}
-            {assumptions.map((line) => (
-              <p key={line} className="text-text-primary m-0">
-                {line}
-              </p>
-            ))}
-            <p className="text-text-muted m-0 text-xs">{t("deadline.may_err")}</p>
-          </div>
-        </details>
+      {assumptions.length > 0 ? (
+        <div className="flex flex-col gap-1 text-sm">
+          {assumptions.map((line) => (
+            <p key={line} className="text-text-primary m-0">
+              {line}
+            </p>
+          ))}
+          <p className="text-text-muted m-0 text-xs">{t("deadline.may_err")}</p>
+        </div>
       ) : null}
       {proposal ?? null}
       {canWrite && d.status !== "cancelled" && d.status !== "counting" ? (
@@ -258,6 +321,11 @@ export function DeadlineItem({
           publication={d.trigger === "publication"}
           countable={d.days !== null}
           canConfirm={canConfirm}
+          title={d.title}
+          caseNumber={d.case_number}
+          fatalDay={d.day ? courtDay(d.day) : null}
+          past={d.day !== null && daysBetween(today, d.day) < 0}
+          menuIcon={<DotsThreeIcon size={20} weight="bold" aria-hidden />}
           words={words}
         />
       ) : null}

@@ -13,7 +13,9 @@ import {
   t as w,
   type TimePerson,
 } from "../../../../domains/equipe/index.ts";
+import { cache } from "react";
 import { AdmitForm, BondForm, ExitForm } from "../../../../domains/equipe/client.pessoas.ts";
+import { readTeam } from "../../../../domains/identidade/index.ts";
 import { currentClaims } from "../../../../infra/session.ts";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
@@ -86,14 +88,37 @@ function personOf(people: TimePerson[], id: string): TimePerson | null {
   return people.find((p) => p.id === id) ?? people.find((p) => p.id === null && p.user_id === id) ?? null;
 }
 
-/** A person of the Time: what the Time says of them, the bond and, while none is registered, the exit. */
-export async function PersonBody({ id }: { id: string }) {
+/**
+ * The name of a person of the Time, for the title of their own page and its tab (read once a request); null when the
+ * Time cannot be read.
+ */
+export const personName = cache(async (id: string): Promise<string | null> => {
   const claims = await currentClaims();
   if (!claims) return null;
   const read = await readTime(claims).catch(() => null);
+  return read?.viewer.ok ? (personOf(read.people, id)?.name ?? null) : null;
+});
+
+/**
+ * A person of the Time: what the Time says of them, the bond and, while none is registered, the exit. `named`: the
+ * page's title already says the name, so the body does not say it again.
+ */
+export async function PersonBody({ id, named = false }: { id: string; named?: boolean }) {
+  const claims = await currentClaims();
+  if (!claims) return null;
+  const [read, team] = await Promise.all([readTime(claims).catch(() => null), readTeam(claims).catch(() => null)]);
   const frame = read?.viewer.ok ? read.frame : null;
   // Everything is decided before the first element: the copy rules read the text between two tags as copy.
   const person = read && frame ? personOf(read.people, id) : null;
+  // The exit is offered only where the database would take it (TR-063): never the titular, and the exit of who
+  // manages only by the titular; the role is the account's, read from the firm's members.
+  const role = person?.user_id ? (team?.people.find((p) => p.user_id === person.user_id)?.role ?? null) : null;
+  const held =
+    role === "owner"
+      ? "owner_cannot_leave"
+      : role === "admin" && read?.viewer.role !== "owner"
+        ? "only_owner_changes_managers"
+        : null;
   const self = typeof person?.user_id === "string" && person.user_id === read?.viewer.user_id;
   if (read === null || frame === null) return <CardFailed what={w("time.bond_title")} className="border-0 p-0" />;
   if (person === null) return <Notice tone="warning">{w("time.person_not_found")}</Notice>;
@@ -103,7 +128,7 @@ export async function PersonBody({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <p className="text-text-primary text-lg font-bold">{person.name}</p>
+        {named ? null : <p className="text-text-primary text-lg font-bold">{person.name}</p>}
         <p className="text-text-secondary-dark text-sm">
           {[
             person.bond ? bondWord(person.bond) : w("time.bond_none"),
@@ -175,17 +200,29 @@ export async function PersonBody({ id }: { id: string }) {
             </p>
           ) : self ? (
             <p className="text-text-secondary-dark text-sm">{w("pessoas.error.use_leave")}</p>
+          ) : held ? (
+            <p className="text-text-secondary-dark text-sm">{w(`pessoas.error.${held}`)}</p>
           ) : (
             <ExitForm
               person={key}
+              name={person.name}
+              hasAccount={person.user_id !== null}
               today={frame.today}
               words={{
                 lead: w("time.exit_lead"),
+                open: w("time.exit_save"),
                 day: w("time.exit_day"),
+                dayMissing: w("time.exit_day_missing"),
                 reason: w("time.exit_reason"),
                 reasonHint: w("time.exit_reason_hint"),
                 save: w("time.exit_save"),
                 saving: w("time.exit_saving"),
+                confirmTitle: w("time.exit_confirm_title", { name: "{name}" }),
+                accessNow: w("time.exit_access_now", { name: "{name}" }),
+                accessOn: w("time.exit_access_on", { name: "{name}", day: "{day}" }),
+                pops: w("time.exit_pops"),
+                final: w("time.exit_final"),
+                back: w("time.exit_back"),
                 done: w("time.exit_done"),
                 access: w("time.exit_done_access", { day: "{day}" }),
                 failed: w("error.failed"),

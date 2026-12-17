@@ -4,7 +4,7 @@
 // way, their court login as a state only, never the login, and their extension's link) and their cloud signature,
 // with the acts of /protocolo, the home of the firm's own ways; and, once the firm asked OneJur for its site, whether
 // they appear on it (MK-058), their own word alone.
-import { DotsThreeIcon, GlobeIcon, IdentificationCardIcon, StackIcon } from "@phosphor-icons/react/ssr";
+import { DotsThreeIcon, GlobeIcon, IdentificationCardIcon, SignatureIcon, StackIcon } from "@phosphor-icons/react/ssr";
 import { formatOab } from "@onejur/fields";
 import {
   identityRefusal,
@@ -35,11 +35,11 @@ import { Chip } from "../../../../../ui/chip.tsx";
 import { EmptyState } from "../../../../../ui/empty-state.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
-import { CloudSignature, CourtLogin, ExtensionLink, MyWay } from "../../protocolo/queue-acts.tsx";
+import { CloudSignature, CourtLogin, ExtensionLink, FirmWays, MyWay } from "../../protocolo/queue-acts.tsx";
 import { cloudLineOf, extensionLineOf, loginLineOf, queueWords } from "../../protocolo/queue-words.ts";
 import { offeredWays } from "../../protocolo/ways.ts";
 import { removeRegistrationAction, saveSiteMemberAction } from "./actions.ts";
-import { kindWord, refusals } from "./practice-parts.tsx";
+import { kindWord, RegistrationSaved, refusals } from "./practice-parts.tsx";
 import { CertificateForm, type CertificateWords } from "./certificates-card.tsx";
 import { certificateExpiry, stationChecks } from "@onejur/rules/protocolo";
 
@@ -101,7 +101,18 @@ function FilingCard({ profile }: { profile: FilingProfile }) {
         {t("practice.filing_title")}
       </CardTitle>
       {profile.test_firm ? <Notice tone="info">{tribunaisWords("queue.test_firm")}</Notice> : null}
-      <Line>{profile.firm_decided ? t("setup.filing_firm_chosen", { ways }) : t("setup.filing_not_decider")}</Line>
+      {profile.firm_decided ? (
+        <Line>{t("setup.filing_firm_chosen", { ways })}</Line>
+      ) : profile.can_decide ? (
+        // Who decides for the firm chooses here, where the card says the firm has not (the review of 2026-12-17,
+        // settings-setup-5): never told, as if it were somebody else, that "who decides" will.
+        <section className="flex flex-col gap-2">
+          <Line>{t("setup.filing_firm_unchosen")}</Line>
+          <FirmWays chosen={profile.firm_ways} term={profile.terms.firm} words={words} />
+        </section>
+      ) : (
+        <Line>{t("setup.filing_not_decider")}</Line>
+      )}
       <ul className="flex flex-col">
         {profile.systems.map((system) => {
           const offered = offeredWays({ screenWays: system.screen_ways }, profile.firm_ways);
@@ -187,7 +198,9 @@ function SiteCard({ card }: { card: SiteMemberCard }) {
 function CloudCard({ profile }: { profile: FilingProfile }) {
   return (
     <Card id="assinatura">
-      <CardTitle hint={tribunaisWords("cloud.hint")}>{tribunaisWords("cloud.title")}</CardTitle>
+      <CardTitle icon={<SignatureIcon size={22} aria-hidden />} hint={tribunaisWords("cloud.hint")}>
+        {tribunaisWords("cloud.title")}
+      </CardTitle>
       <Line>{cloudLineOf(profile.cloud, profile.my_cpf)}</Line>
       {profile.cloud?.status === "connected" ? null : (
         <CloudSignature hasCpf={profile.my_cpf !== null} pscs={profile.pscs} words={queueWords()} />
@@ -295,6 +308,7 @@ export default async function PracticePage() {
       {header}
       <Card>
         <CardTitle icon={<IdentificationCardIcon size={22} aria-hidden />}>{t("practice.oab")}</CardTitle>
+        <RegistrationSaved />
         {!some ? (
           <EmptyState
             icon={<IdentificationCardIcon size={32} aria-hidden />}

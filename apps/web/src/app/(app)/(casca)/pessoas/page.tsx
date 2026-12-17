@@ -1,7 +1,9 @@
 // The firm's people (parity CA-092; docs/PLANO.md 4.6: a table on the server): four cards of the funnel, each with its
 // share of the total and opening the list it counts, over the list they filter; a search by name, CPF or phone that
-// never goes in the address; a page at a time. Each person shows their initials in the colour of their stage, the
-// CPF by its middle, and whether a client is active or a former one. People come in as OneJur opens their cases.
+// never goes in the address; a page at a time (a page past the last one shows the last one). Each person shows their
+// initials in the colour of their stage, the CPF by its middle, and one chip that says where they stand (a client says
+// whether active, former or in default); on a phone each person is a block, nothing cut off. People come in as OneJur
+// opens their cases: "Nova pessoa" is the exception, offered in the empty state while there is nobody.
 import { AddressBookIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -28,7 +30,7 @@ import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { LiveLine } from "../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../ui/live-words.ts";
 import { PageHeader } from "../../../../ui/page-header.tsx";
-import { DOT, TINT } from "../../../../ui/tone.ts";
+import { DOT, TINT, type Tone } from "../../../../ui/tone.ts";
 import { say } from "../../../../ui/words.ts";
 import { searchPeopleAction } from "./actions.ts";
 import { PEOPLE_SEARCH_COOKIE, PEOPLE_SEARCH_MARK, PEOPLE_SEARCH_MAX } from "./search.ts";
@@ -58,11 +60,58 @@ function share(part: number, total: number): string {
   return `${Math.round((part / total) * 100)}%`;
 }
 
-function standing(row: PersonRow): string | null {
+/** Where the person stands, in one chip: a client says whether active or former, the others their stage. */
+function standing(row: PersonRow): { word: string; tone: Tone } {
+  if (row.funnel_stage !== "client")
+    return { word: t(`people.stage.${row.funnel_stage}`), tone: STAGE_TONE[row.funnel_stage] };
   // A client the books say owes a bill past its day is in default (FI-082), whatever their cases say; never the value.
-  if (row.overdue) return clientOverdueWords(null).chip;
-  if (row.funnel_stage !== "client") return null;
-  return row.open_cases > 0 ? t("people.state.active") : t("people.state.former");
+  if (row.overdue) return { word: clientOverdueWords(null).chip, tone: "warning" };
+  return row.open_cases > 0
+    ? { word: t("people.state.active"), tone: STAGE_TONE.client }
+    : { word: t("people.state.former"), tone: "neutral" };
+}
+
+function Standing({ row }: { row: PersonRow }) {
+  const state = standing(row);
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <Chip tone={state.tone}>{state.word}</Chip>
+      {row.overdue && row.funnel_stage !== "client" ? (
+        <Chip tone="warning">{clientOverdueWords(null).chip}</Chip>
+      ) : null}
+    </span>
+  );
+}
+
+/** The person's cases: those in course, and the ended ones only when there are. */
+function casesOf(row: PersonRow): string {
+  const parts = [
+    row.open_cases === 1
+      ? t("people.cases_open_one")
+      : row.open_cases > 1
+        ? t("people.cases_open", { count: row.open_cases })
+        : null,
+    row.closed_cases === 1
+      ? t("people.cases_closed_one")
+      : row.closed_cases > 1
+        ? t("people.cases_closed", { count: row.closed_cases })
+        : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : t("people.cases_none");
+}
+
+function Initials({ row }: { row: PersonRow }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "text-text-primary inline-flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+        TINT[STAGE_TONE[row.funnel_stage]],
+      )}
+    >
+      {initials(row.full_name)}
+    </span>
+  );
 }
 
 export default async function PeoplePage({ searchParams }: { searchParams: Promise<Params> }) {
@@ -82,18 +131,19 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
       {t("people.new")}
     </ButtonLink>
   );
-  const header = (
+  const headerWith = (withNew: boolean) => (
     <PageHeader
       title={t("people.title")}
       hint={t("people.hint")}
       aside={
         <>
           <LiveLine words={liveWords()} />
-          {newPerson}
+          {withNew ? newPerson : null}
         </>
       }
     />
   );
+  const header = headerWith(true);
   const claims = await currentClaims();
   if (!claims) return null;
   const read = await readPeople(claims, { view, query, page, size: SIZE }).catch(() => null);
@@ -108,17 +158,20 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const { rows, counts } = read;
   const total = Number(rows[0]?.total ?? 0);
   const pages = Math.max(1, Math.ceil(total / SIZE));
+  // The database gives the last page for one past it; the page says the page it shows.
+  const shown = Math.min(page, pages);
   const narrowed = view !== "todos";
 
   if (counts.todos === 0) {
     return (
       <>
-        {header}
+        {headerWith(false)}
         <Card>
           <EmptyState
             icon={<AddressBookIcon size={32} />}
             title={t("people.empty_title")}
             line={t("people.empty_line")}
+            action={newPerson}
           />
         </Card>
         <LiveTopics topics={["pessoas"]} />
@@ -197,90 +250,87 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[44rem] text-left text-sm">
-              <thead className="text-text-muted border-grey-100 border-b text-xs">
-                <tr>
-                  <th scope="col" className="px-5 py-3 font-semibold">
-                    {t("people.col.person")}
-                  </th>
-                  <th scope="col" className="px-3 py-3 font-semibold">
-                    {t("people.col.cpf")}
-                  </th>
-                  <th scope="col" className="px-3 py-3 font-semibold">
-                    {t("people.col.phone")}
-                  </th>
-                  <th scope="col" className="px-3 py-3 font-semibold">
-                    {t("people.col.stage")}
-                  </th>
-                  <th scope="col" className="px-5 py-3 font-semibold">
-                    {t("people.col.cases")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => {
-                  const state = standing(row);
-                  return (
-                    <tr key={row.id} className="border-grey-100 hover:bg-grey-25 border-t first:border-t-0">
-                      <td className="px-5 py-3">
-                        <Link
-                          href={`/pessoas/${row.id}`}
-                          className="text-text-primary flex items-center gap-3 font-semibold"
-                        >
-                          <span
-                            aria-hidden
-                            className={cn(
-                              "text-text-primary inline-flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                              TINT[STAGE_TONE[row.funnel_stage]],
-                            )}
+          <>
+            {/* On a phone each person is a block: the name, then where they stand, the WhatsApp and the cases. */}
+            <ul className="flex flex-col md:hidden">
+              {rows.map((row) => (
+                <li key={row.id} className="border-grey-100 flex flex-col gap-2 border-t px-5 py-4 first:border-t-0">
+                  <Link href={`/pessoas/${row.id}`} className="text-text-primary flex items-center gap-3 font-semibold">
+                    <Initials row={row} />
+                    {row.full_name}
+                  </Link>
+                  <Standing row={row} />
+                  <span className="text-text-secondary-dark text-xs">
+                    {[row.phone ? phone(row.phone) : null, casesOf(row)].filter(Boolean).join(" · ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[44rem] text-left text-sm">
+                <thead className="text-text-muted border-grey-100 border-b text-xs">
+                  <tr>
+                    <th scope="col" className="px-5 py-3 font-semibold">
+                      {t("people.col.person")}
+                    </th>
+                    <th scope="col" className="px-3 py-3 font-semibold">
+                      {t("people.col.cpf")}
+                    </th>
+                    <th scope="col" className="px-3 py-3 font-semibold">
+                      {t("people.col.phone")}
+                    </th>
+                    <th scope="col" className="px-3 py-3 font-semibold">
+                      {t("people.col.stage")}
+                    </th>
+                    <th scope="col" className="px-5 py-3 font-semibold">
+                      {t("people.col.cases")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => {
+                    return (
+                      <tr key={row.id} className="border-grey-100 hover:bg-grey-25 border-t first:border-t-0">
+                        <td className="px-5 py-3">
+                          <Link
+                            href={`/pessoas/${row.id}`}
+                            className="text-text-primary flex items-center gap-3 font-semibold"
                           >
-                            {initials(row.full_name)}
-                          </span>
-                          {row.full_name}
-                        </Link>
-                      </td>
-                      <td className="text-text-secondary-dark px-3 py-3 whitespace-nowrap tabular-nums">
-                        {row.cpf ? cpfMiddle(row.cpf) : ""}
-                      </td>
-                      <td className="text-text-secondary-dark px-3 py-3 whitespace-nowrap tabular-nums">
-                        {row.phone ? phone(row.phone) : ""}
-                      </td>
-                      <td className="px-3 py-3">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <Chip tone={STAGE_TONE[row.funnel_stage]}>{t(`people.stage.${row.funnel_stage}`)}</Chip>
-                          {state && row.overdue ? (
-                            <Chip tone="warning">{state}</Chip>
-                          ) : state ? (
-                            <span className="text-text-muted text-xs">{state}</span>
-                          ) : null}
-                        </span>
-                      </td>
-                      <td className="text-text-secondary-dark px-5 py-3">
-                        {row.open_cases + row.closed_cases === 0
-                          ? t("people.cases_none")
-                          : t("people.cases", { open: row.open_cases, closed: row.closed_cases })}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                            <Initials row={row} />
+                            {row.full_name}
+                          </Link>
+                        </td>
+                        <td className="text-text-secondary-dark px-3 py-3 whitespace-nowrap tabular-nums">
+                          {row.cpf ? cpfMiddle(row.cpf) : ""}
+                        </td>
+                        <td className="text-text-secondary-dark px-3 py-3 whitespace-nowrap tabular-nums">
+                          {row.phone ? phone(row.phone) : ""}
+                        </td>
+                        <td className="px-3 py-3">
+                          <Standing row={row} />
+                        </td>
+                        <td className="text-text-secondary-dark px-5 py-3">{casesOf(row)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
       {pages > 1 ? (
         <nav className="flex items-center justify-between gap-3 text-sm">
-          {page > 1 ? (
-            <ButtonLink href={hrefOf(current, { pagina: String(page - 1) })} variant="text" size="sm">
+          {shown > 1 ? (
+            <ButtonLink href={hrefOf(current, { pagina: String(shown - 1) })} variant="text" size="sm">
               {t("cases.previous")}
             </ButtonLink>
           ) : (
             <span />
           )}
-          <span className="text-text-muted">{t("cases.page", { page, pages })}</span>
-          {page < pages ? (
-            <ButtonLink href={hrefOf(current, { pagina: String(page + 1) })} variant="text" size="sm">
+          <span className="text-text-muted">{t("cases.page", { page: shown, pages })}</span>
+          {shown < pages ? (
+            <ButtonLink href={hrefOf(current, { pagina: String(shown + 1) })} variant="text" size="sm">
               {t("cases.next")}
             </ButtonLink>
           ) : (

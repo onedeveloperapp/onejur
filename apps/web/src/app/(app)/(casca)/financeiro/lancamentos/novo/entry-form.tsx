@@ -5,8 +5,10 @@
 // account, the value, the day of the cash and the month of the competence, the category of the kind's sort, the cost
 // center, who and what. Saved, it says so in place and is ready for the next one; a refusal is said beside its field.
 // An income or an expense opens on its receipt (FI-010): OneJur reads the value, the day, who and the category, each
-// field marked "Lido do documento" until somebody writes over it, and the receipt stays with the entry.
-import { useState, useTransition, type FormEvent } from "react";
+// field marked "Lido do documento" until somebody writes over it, and the receipt stays with the entry. A reading
+// writes only the fields it read: the account and the center chosen before it stay (the review of 2026-12-17,
+// financeiro-3); only a saved entry clears the whole form for the next one.
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { centsOf } from "../../../../../../domains/financeiro/client.ts";
 import {
   BooksDocument,
@@ -100,6 +102,26 @@ export function EntryForm({
     fileId: string | null;
     round: number;
   }>({ values: {}, marks: [], fileId: null, round: 0 });
+  // A saved entry clears the form; a reading writes its values into the fields it read, and nothing else.
+  const [cleared, setCleared] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  const applied = useRef(0);
+  useEffect(() => {
+    if (filled.round === applied.current) return;
+    applied.current = filled.round;
+    const form = formRef.current;
+    if (!form) return;
+    for (const [name, value] of Object.entries(filled.values)) {
+      const field = form.elements.namedItem(name);
+      if (
+        field instanceof HTMLInputElement ||
+        field instanceof HTMLSelectElement ||
+        field instanceof HTMLTextAreaElement
+      ) {
+        field.value = value;
+      }
+    }
+  }, [filled]);
   const mark = (name: string) => (filled.marks.includes(name) ? words.readMark : undefined);
   const unmark = (event: FormEvent<HTMLFormElement>) => {
     const name = (event.target as HTMLInputElement).name;
@@ -113,6 +135,7 @@ export function EntryForm({
   const said = (field: string) => (error?.field === field ? error.text : null);
   return (
     <form
+      ref={formRef}
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
@@ -150,7 +173,8 @@ export function EntryForm({
           setError(null);
           setSaved(true);
           form.reset();
-          setFilled((f) => ({ values: {}, marks: [], fileId: null, round: f.round + 1 }));
+          setFilled((f) => ({ values: {}, marks: [], fileId: null, round: f.round }));
+          setCleared((c) => c + 1);
         });
       }}
       onInput={unmark}
@@ -176,7 +200,7 @@ export function EntryForm({
           }}
         />
       ) : null}
-      <div key={filled.round} className="grid gap-4 sm:grid-cols-2">
+      <div key={cleared} className="grid gap-4 sm:grid-cols-2">
         <SelectField
           name="kind"
           label={words.kind}

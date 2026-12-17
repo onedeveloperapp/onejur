@@ -2,7 +2,8 @@
 
 // The lawyer's certificate in each court system they file in by hand or through their extension (TB-077): its kind,
 // who issued it, until when it is valid, and the checks of their own computer, said here; never the certificate itself.
-// What came of saving is said where the person acted.
+// "Não uso certificado aqui" leaves only the kind: the issuer, the validity and the checks belong to a certificate, and
+// saving it so clears them. What came of saving is said where the person acted.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../../../ui/button.tsx";
@@ -55,9 +56,9 @@ export function CertificateForm({
     const result = await saveCertificateAction({
       system,
       kind: kind || null,
-      issuer,
-      validUntil: until,
-      checks: done,
+      issuer: kind ? issuer : "",
+      validUntil: kind ? until : "",
+      checks: kind ? done : [],
     }).catch(() => ({ code: "failed" }));
     setBusy(false);
     if (result.code) return setSaid(words.errors[result.code] ?? words.failed);
@@ -77,36 +78,42 @@ export function CertificateForm({
           ]}
           onChange={(e) => setKind(e.target.value as Kind | "")}
         />
-        <Field
-          name={`emissor-${system}`}
-          label={words.issuer}
-          value={issuer}
-          maxLength={80}
-          onChange={(e) => setIssuer(e.target.value)}
-        />
-        <Field
-          name={`validade-${system}`}
-          label={words.validUntil}
-          type="date"
-          value={until}
-          onChange={(e) => setUntil(e.target.value)}
-        />
+        {kind ? (
+          <>
+            <Field
+              name={`emissor-${system}`}
+              label={words.issuer}
+              value={issuer}
+              maxLength={80}
+              onChange={(e) => setIssuer(e.target.value)}
+            />
+            <Field
+              name={`validade-${system}`}
+              label={words.validUntil}
+              type="date"
+              value={until}
+              onChange={(e) => setUntil(e.target.value)}
+            />
+          </>
+        ) : null}
       </div>
-      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="text-text-secondary-dark mb-1 text-sm">{words.checksTitle}</legend>
-        <span className="flex flex-wrap gap-2">
-          {checks.map((check) => (
-            <ToggleChip
-              key={check}
-              name={`posto-${system}-${check}`}
-              checked={done.includes(check)}
-              onChange={(e) => setDone(e.target.checked ? [...done, check] : done.filter((c) => c !== check))}
-            >
-              {words.checks[check]}
-            </ToggleChip>
-          ))}
-        </span>
-      </fieldset>
+      {kind ? (
+        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+          <legend className="text-text-secondary-dark mb-1 text-sm">{words.checksTitle}</legend>
+          <span className="flex flex-wrap gap-2">
+            {checks.map((check) => (
+              <ToggleChip
+                key={check}
+                name={`posto-${system}-${check}`}
+                checked={done.includes(check)}
+                onChange={(e) => setDone(e.target.checked ? [...done, check] : done.filter((c) => c !== check))}
+              >
+                {words.checks[check]}
+              </ToggleChip>
+            ))}
+          </span>
+        </fieldset>
+      ) : null}
       <span>
         <Button size="sm" variant="outline" disabled={busy} onClick={() => void save()}>
           {busy ? words.working : words.save}

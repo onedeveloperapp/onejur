@@ -30,6 +30,8 @@ export interface Frame {
   /** The plan the firm has now and where it comes from (parity ID-057). */
   planName: string | null;
   planSource: "founding" | "courtesy" | "subscription" | null;
+  /** Whether OneJur sells any plan now: the indicator offers "Ver os planos" only then. */
+  plansOnSale: boolean;
   announcements: Announcement[];
   /** Where OneJur's own support answers (parity ID-069): digits with the country's code, and an e-mail. */
   support: { whatsapp?: string; email?: string };
@@ -61,6 +63,7 @@ export async function readFrame(claims: Claims): Promise<{ viewer: Viewer; frame
             bell_new: number | null;
             plan_name: string | null;
             plan_source: "founding" | "courtesy" | "subscription" | null;
+            plans_on_sale: boolean | null;
             announcements: Announcement[] | null;
             support: { whatsapp?: string; email?: string } | null;
           }[]
@@ -78,6 +81,7 @@ export async function readFrame(claims: Claims): Promise<{ viewer: Viewer; frame
       bellNew: names?.bell_new ?? 0,
       planName: names?.plan_name ?? null,
       planSource: names?.plan_source ?? null,
+      plansOnSale: names?.plans_on_sale ?? false,
       announcements: names?.announcements ?? [],
       support: names?.support ?? {},
     },

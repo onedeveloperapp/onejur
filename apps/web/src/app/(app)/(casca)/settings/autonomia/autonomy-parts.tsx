@@ -1,6 +1,8 @@
 // What the page of "O que o OneJur decide" and its side panel share (parity IA-018, IA-019, IA-023): the words of a
 // decision and of the form, and the body of the panel, read when it opens: the decision's name, what OneJur does in
-// it, and the choice, for a partner or who manages the firm account; anyone else reads how it is taken now.
+// it, and the choice, for a partner or who manages the firm account; anyone else reads how it is taken now. On the
+// page, what each decision does stays in sight under its name (what the person releases when they choose), and how
+// OneJur does it, the rule and its cases, sits behind "Como o OneJur faz".
 import {
   iaHas,
   iaRefusal,
@@ -19,13 +21,23 @@ import { Notice } from "../../../../../ui/notice.tsx";
 import { Skeleton } from "../../../../../ui/skeleton.tsx";
 import { shownDay } from "../../../../../ui/time.ts";
 import type { Tone } from "../../../../../ui/tone.ts";
+import { SAVED } from "../saved-ids.ts";
+import { SavedNote } from "../saved-note.tsx";
 import { ChoiceForm, type ChoiceWords } from "./choice-form.tsx";
 
-/** A decision's name and what OneJur does in it; a decision the catalog has no words for is named by its key. */
-export function decisionWords(key: string): { title: string; body: string | null } {
+/**
+ * A decision's name, what OneJur does in it in one line, and how it does it; a decision the catalog has no words for
+ * is named by its key.
+ */
+export function decisionWords(key: string): { title: string; what: string | null; body: string | null } {
   const title = `decision.${key}.title`;
+  const what = `decision.${key}.what`;
   const body = `decision.${key}.body`;
-  return { title: iaHas(title) ? t(title) : key, body: iaHas(body) ? t(body) : null };
+  return {
+    title: iaHas(title) ? t(title) : key,
+    what: iaHas(what) ? t(what) : null,
+    body: iaHas(body) ? t(body) : null,
+  };
 }
 
 /** How a decision is taken now, in the screen's words. */
@@ -121,6 +133,7 @@ export function Decision({ decision }: { decision: AutonomyRow }) {
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-col gap-1.5">
           <h3 className="text-text-primary text-base font-bold">{words.title}</h3>
+          {words.what ? <p className="text-text-secondary-dark text-sm">{words.what}</p> : null}
           <div className="flex flex-wrap items-center gap-2">
             <Chip tone={TONE[decision.mode]}>{nowLine(decision)}</Chip>
             {decision.lawyer_act ? (
@@ -142,12 +155,16 @@ export function Decision({ decision }: { decision: AutonomyRow }) {
           </ButtonLink>
         ) : null}
       </div>
+      <SavedNote id={SAVED.decision(decision.key)} text={t("autonomy.saved")} />
       {decision.held ? <Notice tone="warning">{t("autonomy.held")}</Notice> : null}
-      {words.body ? (
+      {/* With no line of what it does, the whole of it stays in sight: it is what the person releases. */}
+      {words.body && words.what ? (
         <details className="group text-sm">
           <summary className="text-primary-strong w-fit cursor-pointer font-semibold">{t("autonomy.how")}</summary>
           <p className="text-text-secondary-dark mt-1.5">{words.body}</p>
         </details>
+      ) : words.body ? (
+        <p className="text-text-secondary-dark text-sm">{words.body}</p>
       ) : null}
     </li>
   );

@@ -3,8 +3,11 @@
 // paper), and what waits for a lawyer first: a version to read, with what the AI asked to check, the sources the
 // library does not answer for, what is left to complete and the marks the AI left, the text, and the acts (approve
 // the version on screen, ask a new one, write one by hand); a piece that could not be written, with why; an issue that
-// lacked a fact of the lawsuit. Its own read: when it fails, only this card says so.
-import { NotePencilIcon } from "@phosphor-icons/react/ssr";
+// lacked a fact of the lawsuit. Its own read: when it fails, only this card says so. While OneJur waits for the
+// client's answers to what the version left to complete, the card says so and offers no review, approval or turn of
+// the text it is about to replace; the exception, completing it without the answers, says what that costs first
+// (the review of 2026-12-17, caso-9, biblioteca-21).
+import { DotsThreeVerticalIcon, NotePencilIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   casesDay as day,
@@ -17,7 +20,7 @@ import {
 } from "../../../../../domains/casos/index.ts";
 import type { Claims } from "../../../../../infra/db.ts";
 import { objectStore } from "../../../../../infra/storage.ts";
-import { ConfirmButton } from "../../../../../ui/acts-menu.tsx";
+import { ActsMenu, type ActsWords, type MenuAct } from "../../../../../ui/acts-menu.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
@@ -57,8 +60,16 @@ function words(): PieceWords {
     reviseSend: t("piece.revise_send"),
     revised: t("piece.revised"),
     approve: t("piece.approve"),
+    approveTitle: t("piece.approve_title", { version: "{version}" }),
+    approveLine: t("piece.approve_line"),
+    approving: t("piece.approving"),
     approved: t("piece.approved_now"),
     blocked: t("piece.blocked"),
+    editTitle: t("piece.edit_title"),
+    close: t("piece.close"),
+    draftKept: t("piece.draft_kept"),
+    versionMoved: t("piece.version_moved", { version: "{version}" }),
+    useNew: t("piece.use_new", { version: "{version}" }),
     request: t("piece.request"),
     requested: t("piece.requested"),
     again: t("piece.again"),
@@ -141,8 +152,11 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
       .catch(() => null);
     open = signed?.ok ? signed.url : null;
   }
-  const state =
-    piece.status === "writing"
+  // OneJur asked the client what the version left to complete, and waits for the answers to write it again.
+  const waitingClient = piece.asked_client && piece.status === "review";
+  const state = waitingClient
+    ? t("piece.asked_client")
+    : piece.status === "writing"
       ? piece.revise_note
         ? t("piece.state.rewriting")
         : t("piece.state.writing")
@@ -157,19 +171,85 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
             : piece.status === "discarded"
               ? t("piece.state.discarded", { name: piece.discarded_by ?? "", reason: piece.discarded_reason ?? "" })
               : (word(`piece.failure.${piece.failure}`) ?? t("piece.failure.gave_up"));
+  // What sets the piece aside or back is in its "⋯", each with its confirmation; the work of the day stays in sight.
+  const acts: MenuAct[] = [];
+  if (
+    canWrite &&
+    (piece.status === "review" || piece.status === "approved") &&
+    piece.facts?.status !== "waived" &&
+    piece.facts?.status !== "confirmed"
+  ) {
+    acts.push({
+      key: `dispensar-${piece.id}`,
+      label: t("piece.waive"),
+      title: t("piece.waive"),
+      line: t("piece.waive_hint"),
+      confirm: t("piece.waive_confirm"),
+      note: { label: t("piece.waive_reason"), minLength: 4, maxLength: 500 },
+      run: waiveFactsAction.bind(null, caseId, piece.id),
+    });
+  }
+  if (canWrite && piece.status === "approved" && !piece.file_id) {
+    acts.push({
+      key: `reabrir-${piece.id}`,
+      label: t("piece.reopen"),
+      title: t("piece.reopen"),
+      line: t("piece.reopen_hint"),
+      confirm: t("piece.reopen_confirm"),
+      run: reopenPieceAction.bind(null, caseId, piece.id),
+    });
+  }
+  if (canWrite && piece.status !== "issued" && piece.status !== "discarded") {
+    acts.push({
+      key: `desistir-${piece.id}`,
+      label: t("piece.discard"),
+      title: t("piece.discard"),
+      line: t("piece.discard_hint"),
+      confirm: t("piece.discard_confirm"),
+      note: { label: t("piece.discard_reason"), minLength: 4, maxLength: 500 },
+      run: discardPieceAction.bind(null, caseId, piece.id),
+    });
+  }
+  const actsWords: ActsWords = {
+    back: t("piece.cancel"),
+    confirm: t("piece.discard_confirm"),
+    save: t("piece.discard_confirm"),
+    working: t("piece.working"),
+    failed: t("error.failed"),
+    errors: casesRefusals([
+      "not_allowed",
+      "not_in_visit",
+      "piece_not_found",
+      "piece_not_reopenable",
+      "piece_not_discardable",
+      "discard_reason",
+      "waive_reason",
+    ]),
+  };
   return (
     <li className="border-grey-100 flex flex-col gap-3 border-t pt-4 first:border-t-0 first:pt-0">
       <span className="flex flex-wrap items-center gap-2">
         <span className="text-text-primary font-semibold">{t("piece.kind.peticao")}</span>
-        <Chip tone={STATUS_TONE[piece.status]}>{t(`piece.status.${piece.status}`)}</Chip>
+        {waitingClient ? (
+          <Chip tone="info">{t("piece.status.asked_client")}</Chip>
+        ) : (
+          <Chip tone={STATUS_TONE[piece.status]}>{t(`piece.status.${piece.status}`)}</Chip>
+        )}
         {current ? <Chip>{t("piece.version", { version: current.number })}</Chip> : null}
+        {acts.length > 0 ? (
+          <span className="ml-auto">
+            <ActsMenu
+              label={t("piece.menu")}
+              icon={<DotsThreeVerticalIcon size={20} aria-hidden />}
+              acts={acts}
+              words={actsWords}
+            />
+          </span>
+        ) : null}
       </span>
       <p role="status" className="text-text-primary m-0 text-sm">
         {state}
       </p>
-      {piece.asked_client && piece.status === "review" ? (
-        <p className="text-text-secondary-dark m-0 text-sm">{t("piece.asked_client")}</p>
-      ) : null}
       {piece.status === "failed" && piece.failure === "no_model" ? (
         <Link href="/biblioteca#do-documento" className="text-primary text-sm font-semibold">
           {t("piece.go_library")}
@@ -222,20 +302,56 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
           {uncovered.length > 0 ? (
             <div className="flex flex-col gap-1 text-sm">
               <span className="text-text-muted text-xs">{t("piece.uncovered")}</span>
+              {/* Each source is registered from where it is missing, its form opened with the citation (the review of
+                  2026-12-17, biblioteca-aprovacoes-links-9). */}
               {uncovered.map((source) => (
-                <span key={source.key} className="text-text-primary">
-                  {source.label}
-                  {source.gap ? ` · ${word(`piece.gap.${source.gap}`) ?? ""}` : ""}
+                <span key={source.key} className="text-text-primary flex flex-wrap items-baseline gap-x-3">
+                  <span>
+                    {source.label}
+                    {source.gap ? ` · ${word(`piece.gap.${source.gap}`) ?? ""}` : ""}
+                  </span>
+                  {canWrite ? (
+                    <Link
+                      href={`/biblioteca?fonte=${encodeURIComponent(source.label)}`}
+                      className="text-primary-dark text-sm font-semibold underline underline-offset-4"
+                    >
+                      {t("piece.register_source")}
+                    </Link>
+                  ) : null}
                 </span>
               ))}
-              <Link href="/biblioteca" className="text-primary text-sm font-semibold">
-                {t("piece.go_sources")}
-              </Link>
+              {canWrite ? null : (
+                <Link href="/biblioteca" className="text-primary-dark text-sm font-semibold">
+                  {t("piece.go_sources")}
+                </Link>
+              )}
             </div>
           ) : null}
           {reading && reading.gaps.length > 0 ? (
-            canWrite ? (
-              <PieceFill caseId={caseId} piece={piece.id} body={current.body} gaps={reading.gaps} words={fillWords()} />
+            canWrite && waitingClient ? (
+              <details className="text-sm">
+                <summary className="text-primary cursor-pointer font-semibold">{t("piece.go_on_title")}</summary>
+                <div className="mt-2 flex flex-col gap-3">
+                  <p className="text-text-secondary-dark m-0">{t("piece.go_on_line")}</p>
+                  <PieceFill
+                    caseId={caseId}
+                    piece={piece.id}
+                    version={current.number}
+                    body={current.body}
+                    gaps={reading.gaps}
+                    words={fillWords()}
+                  />
+                </div>
+              </details>
+            ) : canWrite ? (
+              <PieceFill
+                caseId={caseId}
+                piece={piece.id}
+                version={current.number}
+                body={current.body}
+                gaps={reading.gaps}
+                words={fillWords()}
+              />
             ) : (
               <div className="flex flex-col gap-1 text-sm">
                 <span className="text-text-muted text-xs">{t("piece.gaps")}</span>
@@ -325,33 +441,6 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
           ) : null}
         </div>
       ) : null}
-      {canWrite &&
-      (piece.status === "review" || piece.status === "approved") &&
-      piece.facts?.status !== "waived" &&
-      piece.facts?.status !== "confirmed" ? (
-        <span>
-          <ConfirmButton
-            variant="text"
-            act={{
-              key: `dispensar-${piece.id}`,
-              label: t("piece.waive"),
-              title: t("piece.waive"),
-              line: t("piece.waive_hint"),
-              confirm: t("piece.waive_confirm"),
-              note: { label: t("piece.waive_reason"), minLength: 4, maxLength: 500 },
-              run: waiveFactsAction.bind(null, caseId, piece.id),
-            }}
-            words={{
-              back: t("piece.cancel"),
-              confirm: t("piece.waive_confirm"),
-              save: t("piece.waive_confirm"),
-              working: t("piece.working"),
-              failed: t("error.failed"),
-              errors: casesRefusals(["not_allowed", "not_in_visit", "piece_not_found", "waive_reason"]),
-            }}
-          />
-        </span>
-      ) : null}
       {current && piece.status !== "writing" ? (
         <details className="text-sm">
           <summary className="text-text-primary cursor-pointer font-semibold">{t("piece.read_text")}</summary>
@@ -360,7 +449,11 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
           </div>
         </details>
       ) : null}
-      {canWrite && current && (piece.status === "review" || piece.status === "approved") && !piece.file_id ? (
+      {canWrite &&
+      current &&
+      !waitingClient &&
+      (piece.status === "review" || piece.status === "approved") &&
+      !piece.file_id ? (
         <PieceActions
           caseId={caseId}
           piece={piece.id}
@@ -375,57 +468,6 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
       ) : null}
       {canWrite && (piece.status === "failed" || piece.status === "discarded") ? (
         <PieceStart caseId={caseId} lawsuit={null} piece={piece.id} words={words()} />
-      ) : null}
-      {canWrite && piece.status !== "issued" && piece.status !== "discarded" ? (
-        <span className="flex flex-wrap items-center gap-3">
-          {piece.status === "approved" && !piece.file_id ? (
-            <ConfirmButton
-              variant="text"
-              act={{
-                key: `reabrir-${piece.id}`,
-                label: t("piece.reopen"),
-                title: t("piece.reopen"),
-                line: t("piece.reopen_hint"),
-                confirm: t("piece.reopen_confirm"),
-                run: reopenPieceAction.bind(null, caseId, piece.id),
-              }}
-              words={{
-                back: t("piece.cancel"),
-                confirm: t("piece.reopen_confirm"),
-                save: t("piece.reopen_confirm"),
-                working: t("piece.working"),
-                failed: t("error.failed"),
-                errors: casesRefusals(["not_allowed", "not_in_visit", "piece_not_found", "piece_not_reopenable"]),
-              }}
-            />
-          ) : null}
-          <ConfirmButton
-            variant="text"
-            act={{
-              key: `desistir-${piece.id}`,
-              label: t("piece.discard"),
-              title: t("piece.discard"),
-              line: t("piece.discard_hint"),
-              confirm: t("piece.discard_confirm"),
-              note: { label: t("piece.discard_reason"), minLength: 4, maxLength: 500 },
-              run: discardPieceAction.bind(null, caseId, piece.id),
-            }}
-            words={{
-              back: t("piece.cancel"),
-              confirm: t("piece.discard_confirm"),
-              save: t("piece.discard_confirm"),
-              working: t("piece.working"),
-              failed: t("error.failed"),
-              errors: casesRefusals([
-                "not_allowed",
-                "not_in_visit",
-                "piece_not_found",
-                "piece_not_discardable",
-                "discard_reason",
-              ]),
-            }}
-          />
-        </span>
       ) : null}
     </li>
   );

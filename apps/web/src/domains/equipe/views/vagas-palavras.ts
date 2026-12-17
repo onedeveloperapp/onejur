@@ -183,6 +183,8 @@ export function addCandidateWords(): AddCandidateWords {
       banco: t("vagas.add.how.banco"),
     },
     resume: t("vagas.add.resume"),
+    resumeChoose: t("vagas.add.resume_choose"),
+    resumeNone: t("vagas.add.resume_none"),
     resumeHint: t("vagas.add.resume_hint"),
     name: t("vagas.add.name"),
     email: t("vagas.add.email"),

@@ -132,6 +132,8 @@ export interface CaseTop {
   state: StoredState | null;
   /** No state yet, or a fact moved after it: the worker is computing it. */
   updating: boolean;
+  /** Since when the worker was asked the case's state again; null when nothing is queued. */
+  updating_since: string | null;
   /** The newest client's link of the case, never its token. */
   link: CaseLink | null;
   /** Whether the firm's WhatsApp is connected: OneJur then sends the client's link itself (AT-047). */
@@ -239,6 +241,8 @@ export type LinkView =
       files_left: number;
       /** The process notices on the client's WhatsApp: whether they have one, and whether they stopped them. */
       notices: { phone: boolean; stopped: boolean } | null;
+      /** The client's word about the firm's news (api.link_marketing): off once they said no. */
+      marketing: { off: boolean } | null;
     } & LinkFacts);
 
 /** What a client's link shows of their case (`private.link_facts`), which OneJur's turn tells the client too (AT-031). */
@@ -840,6 +844,8 @@ export interface AccountOrder {
 
 export interface CaseAccounts {
   accounts: CaseAccount[];
+  /** Whether the reader may go on without the client's account (a partner or a lawyer, never in a visit). */
+  can_go_on: boolean;
   order: AccountOrder | null;
   answers: {
     id: string;

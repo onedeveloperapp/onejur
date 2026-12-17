@@ -1,6 +1,7 @@
 // The operator's accounts with no firm (parity OP-006): those that neither founded nor joined one, with the tiles
-// counting what each filter lists, from the same flags the rows carry, and the filter, the search and the page in the
-// address. Each account's menu gives or takes the operator role (OP-001), zeroes the second factor (OP-015) or blocks
+// counting what each filter lists, from the same flags the rows carry, and the filter and the page in the address;
+// what is searched (a name, an e-mail) travels in the request and a short cookie of this console, never in the address
+// (search.ts). Each account's menu gives or takes the operator role (OP-001), zeroes the second factor (OP-015) or blocks
 // it (OP-014); never on the operator who reads, and never a block or a factor of another operator. The account, never
 // content.
 import { DotsThreeIcon, MagnifyingGlassIcon, UserCircleIcon } from "@phosphor-icons/react/ssr";
@@ -22,6 +23,8 @@ import { cn } from "../../../../ui/cn.ts";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { NumberCard } from "../../../../ui/number-card.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
+import { searchConsoleAction } from "../search-action.ts";
+import { CONSOLE_SEARCH_MARK, CONSOLE_SEARCH_MAX, consoleSearch } from "../search.ts";
 import { resetAccountFactorsAction, setBlockedAccountAction, setOperatorAction } from "./actions.ts";
 import { LOCALE } from "@onejur/content";
 
@@ -43,7 +46,7 @@ type Search = { filtro?: string; busca?: string; pagina?: string };
 function address(filter: AccountFilter, search: string, page = 1): string {
   const query = new URLSearchParams();
   if (filter !== "all") query.set("filtro", filter);
-  if (search) query.set("busca", search);
+  if (search) query.set("busca", CONSOLE_SEARCH_MARK);
   if (page > 1) query.set("pagina", String(page));
   const text = query.toString();
   return text ? `/admin/contas?${text}` : "/admin/contas";
@@ -150,7 +153,7 @@ function Row({ account }: { account: AccountRow }) {
           {account.me ? <Chip tone="primary">{t("accounts.you")}</Chip> : null}
           {account.operator ? <Chip tone="info">{t("dossier.operator")}</Chip> : null}
         </span>
-        {account.email ? <span className="text-text-secondary-dark text-sm break-all">{account.email}</span> : null}
+        {account.email ? <span className="text-text-secondary-dark text-sm break-words">{account.email}</span> : null}
         <span className="text-text-muted text-sm">{facts(account).join(" · ")}</span>
       </span>
       <ActsMenu
@@ -168,7 +171,7 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
   const filter = (ACCOUNT_FILTERS as readonly string[]).includes(query.filtro ?? "")
     ? (query.filtro as AccountFilter)
     : "all";
-  const search = (query.busca ?? "").trim().slice(0, 120);
+  const search = await consoleSearch("contas", query.busca);
   const page = Math.max(1, Number.parseInt(query.pagina ?? "1", 10) || 1);
   const claims = await currentClaims();
   const read = claims ? await readAccounts(claims, { filter, search, page }).catch(() => null) : null;
@@ -198,7 +201,8 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
         ))}
       </div>
       <Card>
-        <form action="/admin/contas" method="get" className="flex flex-wrap items-end gap-2">
+        <form action={searchConsoleAction} className="flex flex-wrap items-end gap-2">
+          <input type="hidden" name="console" value="contas" />
           {filter !== "all" ? <input type="hidden" name="filtro" value={filter} /> : null}
           <label className="flex min-w-60 flex-1 flex-col gap-1.5">
             <span className="text-text-primary text-sm font-semibold">{t("firms.search")}</span>
@@ -206,7 +210,8 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
               name="busca"
               type="search"
               defaultValue={search}
-              maxLength={120}
+              maxLength={CONSOLE_SEARCH_MAX}
+              autoComplete="off"
               className="bg-background-paper text-text-primary border-grey-200 h-11 rounded-md border px-3 text-base"
             />
           </label>
@@ -227,7 +232,21 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
             line={t("accounts.empty_line")}
           />
         ) : accounts.rows.length === 0 ? (
-          <p className="text-text-muted">{t("accounts.none_matching")}</p>
+          <EmptyState
+            icon={<MagnifyingGlassIcon size={32} aria-hidden />}
+            title={search ? t("accounts.none_matching") : t("accounts.none_in_view")}
+            action={
+              search ? (
+                <ButtonLink href={address(filter, "")} variant="outline" size="sm">
+                  {t("firms.clear")}
+                </ButtonLink>
+              ) : (
+                <ButtonLink href={address("all", "")} variant="outline" size="sm">
+                  {t("accounts.show_all")}
+                </ButtonLink>
+              )
+            }
+          />
         ) : (
           <>
             <p className="text-text-muted text-sm">

@@ -479,7 +479,6 @@ export async function MoneyCard({ caseId, claims }: { caseId: string; claims: Cl
       {reads ? <Splits caseId={caseId} m={m} /> : null}
       <Costs caseId={caseId} m={m} operates={operates && m.books_open} />
       {reads ? <ClientMoney caseId={caseId} m={m} shares={read.shares} operates={operates} /> : null}
-      <p className="text-text-muted text-xs">{t("dinheiro.money_line")}</p>
     </Card>
   );
 }

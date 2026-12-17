@@ -1,22 +1,25 @@
 "use client";
 
-// A ready answer kept or changed (parity AT-056): its shortcut and its text; what is typed stays when the database
-// refuses (a shortcut the firm already has).
+// A ready answer kept or changed (parity AT-056): its shortcut and its text, in the kit's side panel, which asks before
+// closing on what was typed (atendimento-24); what is typed stays when the database refuses (a shortcut the firm
+// already has). Kept, the page says so above the list (atendimento-25).
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { Button } from "../../../../../ui/button.tsx";
+import { useState, useTransition, type ReactNode } from "react";
+import { Button, type ButtonVariant } from "../../../../../ui/button.tsx";
+import { Drawer } from "../../../../../ui/drawer.tsx";
 import { Field } from "../../../../../ui/field.tsx";
 import { TextAreaField } from "../../../../../ui/text-area-field.tsx";
 import { saveQuickReplyAction } from "./actions.ts";
 
 export interface ReplyWords {
   open: string;
+  title: string;
+  close: string;
   shortcut: string;
   shortcutHint: string;
   body: string;
   save: string;
   saving: string;
-  cancel: string;
   failed: string;
   errors: Record<string, string>;
 }
@@ -24,9 +27,14 @@ export interface ReplyWords {
 export function ReplyForm({
   reply,
   words,
+  closeIcon,
+  variant,
 }: {
   reply: { id: string; shortcut: string; body: string } | null;
   words: ReplyWords;
+  /** The panel's "x", drawn on the server. */
+  closeIcon: ReactNode;
+  variant?: ButtonVariant;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -48,47 +56,51 @@ export function ReplyForm({
       setShortcut("");
       setBody("");
     }
-    start(() => router.refresh());
+    start(() => router.push(`/settings/mensagens?feito=${done.id}`, { scroll: false }));
   };
 
-  if (open === false) {
-    return (
-      <Button size="sm" variant={reply ? "text" : "outline"} onClick={() => setOpen(true)}>
+  return (
+    <>
+      <Button size="sm" variant={variant ?? (reply ? "text" : "outline")} onClick={() => setOpen(true)}>
         {words.open}
       </Button>
-    );
-  }
-  return (
-    <div className="flex w-full flex-col gap-3">
-      <Field
-        name={`atalho-${reply?.id ?? "novo"}`}
-        label={words.shortcut}
-        hint={words.shortcutHint}
-        value={shortcut}
-        maxLength={30}
-        onChange={(event) => setShortcut(event.target.value)}
-      />
-      <TextAreaField
-        name={`texto-${reply?.id ?? "novo"}`}
-        label={words.body}
-        value={body}
-        rows={3}
-        maxLength={4096}
-        onChange={(event) => setBody(event.target.value)}
-      />
-      <div className="flex flex-wrap gap-3">
-        <Button onClick={() => void save()} disabled={busy || shortcut.trim() === "" || body.trim() === ""}>
-          {busy ? words.saving : words.save}
-        </Button>
-        <Button variant="text" onClick={() => setOpen(false)} disabled={busy}>
-          {words.cancel}
-        </Button>
-      </div>
-      {said ? (
-        <p role="status" className="text-text-primary m-0 text-sm">
-          {said}
-        </p>
+      {open ? (
+        <Drawer
+          title={words.title}
+          closeLabel={words.close}
+          closeIcon={closeIcon}
+          onClose={() => setOpen(false)}
+          footer={
+            <span className="flex flex-wrap items-center gap-3">
+              <Button onClick={() => void save()} disabled={busy || shortcut.trim() === "" || body.trim() === ""}>
+                {busy ? words.saving : words.save}
+              </Button>
+              {said ? (
+                <span role="alert" className="text-text-primary text-sm">
+                  {said}
+                </span>
+              ) : null}
+            </span>
+          }
+        >
+          <Field
+            name={`atalho-${reply?.id ?? "novo"}`}
+            label={words.shortcut}
+            hint={words.shortcutHint}
+            value={shortcut}
+            maxLength={30}
+            onChange={(event) => setShortcut(event.target.value)}
+          />
+          <TextAreaField
+            name={`texto-${reply?.id ?? "novo"}`}
+            label={words.body}
+            value={body}
+            rows={6}
+            maxLength={4096}
+            onChange={(event) => setBody(event.target.value)}
+          />
+        </Drawer>
       ) : null}
-    </div>
+    </>
   );
 }

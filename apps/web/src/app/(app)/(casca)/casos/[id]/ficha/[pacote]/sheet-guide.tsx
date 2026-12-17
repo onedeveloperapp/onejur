@@ -4,7 +4,7 @@
 // beside, the current one open with what to do there and each value it asks, ready to copy; "Próximo" and "Voltar"
 // walk them as the lawyer walks the court's screen. A value the case lacks is said missing in its place, never filled.
 // The last step sends the lawyer back to the case, where the receipt is kept. Its words come said from the server.
-import { ArrowLeftIcon, ArrowRightIcon, ReceiptIcon } from "@phosphor-icons/react/ssr";
+import { ArrowLeftIcon, ArrowRightIcon, InfoIcon, ReceiptIcon } from "@phosphor-icons/react/ssr";
 import { useEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "../../../../../../../ui/button.tsx";
 import { Card } from "../../../../../../../ui/card.tsx";
@@ -43,6 +43,8 @@ export type SheetGuideWords = {
   copied: string;
   missing: string;
   keepReceipt: string;
+  /** Said beside the values OneJur read, where the lawyer checks them. */
+  mayErr: string;
 };
 
 export function SheetGuide({
@@ -120,6 +122,12 @@ export function SheetGuide({
           </div>
         </div>
         <p className="text-text-secondary-dark text-sm">{step.hint}</p>
+        {step.groups.some((group) => group.rows.some((row) => !row.missing)) ? (
+          <p className="text-text-muted flex items-start gap-1.5 text-xs">
+            <InfoIcon size={14} aria-hidden className="mt-0.5 shrink-0" />
+            {words.mayErr}
+          </p>
+        ) : null}
         {step.groups.map((group) => (
           <section key={group.id} className="flex flex-col gap-1.5">
             {group.title ? <h3 className="text-text-primary text-sm font-bold">{group.title}</h3> : null}

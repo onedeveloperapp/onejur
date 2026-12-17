@@ -57,10 +57,21 @@ async function target(ctx: JobContext): Promise<ImportTarget | null> {
   return row?.t ?? null;
 }
 
-/** A run that could not answer: tried again while it has tries, else the request fails with why. */
+/** How long a request waits before asking again for the platform's AI that is not set up. */
+const PLATFORM_WAIT_MS = 15 * 60_000;
+
+/**
+ * A run that could not answer: tried again while it has tries, else the request fails with why. The platform's AI not
+ * set up (no provider, no key) is the platform's wait, never the firm's failure: the request keeps its phase and the
+ * job waits without spending its tries (the rule "a platform's failure costs the work nothing"); the provider refusing
+ * the platform's account is deferred the same way by runForJob, which also marks it down for the operator.
+ */
 function failedRun(ctx: JobContext, code: string): string {
+  if (code === "provider_not_configured" || code === "provider_missing") {
+    throw new DeferError("provider_missing", new Date(Date.now() + PLATFORM_WAIT_MS));
+  }
   if (ctx.job.attempts < tries(ctx.job.kind)) throw new Error(`model_import_${code}`);
-  return code === "provider_not_configured" || code === "provider_missing" ? "no_provider" : "gave_up";
+  return "gave_up";
 }
 
 export const handlers: Record<string, Handler> = {

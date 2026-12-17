@@ -46,6 +46,8 @@ import type { Tone } from "../../../../../ui/tone.ts";
 import { cancelAction, changePlanAction, undoCancelAction } from "../../assinatura/actions.ts";
 import { PayPanel } from "../../assinatura/pay-parts.tsx";
 import { limitsOf, pricePer } from "../../assinatura/plan-words.ts";
+import { SAVED } from "../saved-ids.ts";
+import { SavedNote } from "../saved-note.tsx";
 
 export const metadata = { title: t("plan.title") };
 
@@ -493,6 +495,7 @@ function PayerCard({ profile }: { profile: BillingProfile }) {
       >
         {t("payer.card")}
       </CardTitle>
+      <SavedNote id={SAVED.payer} text={t("payer.saved")} />
       <dl className="grid gap-4 sm:grid-cols-2">
         <Fact label={t("payer.name")}>{profile.name}</Fact>
         <Fact label={t("payer.document")}>{formatCpfCnpj(profile.document)}</Fact>

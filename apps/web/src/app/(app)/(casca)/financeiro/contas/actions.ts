@@ -7,11 +7,13 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { readPeople } from "../../../../../domains/casos/index.ts";
 import { finishUpload, startUpload } from "../../../../../domains/documentos/index.ts";
 import {
   BILL_VIEWS,
   closeBill,
   importBills,
+  issueClientPaper,
   payBill,
   renegotiateBill,
   requestBooksReading,
@@ -24,6 +26,7 @@ import {
   undoBillsImport,
 } from "../../../../../domains/financeiro/index.ts";
 import { setCostChannel } from "../../../../../domains/marketing/index.ts";
+import { currentClaims } from "../../../../../infra/session.ts";
 import type { Outcome } from "../../../../../ui/read-document.tsx";
 import { BILLS_SEARCH_COOKIE, BILLS_SEARCH_MARK, BILLS_SEARCH_MAX, BILLS_SEARCH_SECONDS } from "./search.ts";
 
@@ -145,6 +148,24 @@ export async function closeBillAction(
   note?: string,
 ): Promise<Settled> {
   return settled(await closeBill({ bill, how, reason: note ?? "" }));
+}
+
+/**
+ * Whom a bill may remind, found in Pessoas by name (the review of 2026-12-17, financeiro-12): the name travels in the
+ * request, never in the address, so it stays out of the browser's history, the access logs and a copied link.
+ */
+export async function findReminderPeopleAction(query: string): Promise<{ person_id: string; name: string }[]> {
+  const claims = await currentClaims();
+  const typed = typeof query === "string" ? query.trim().slice(0, 80) : "";
+  if (!claims || typed.length === 0) return [];
+  return readPeople(claims, { view: "todos", query: typed, page: 1, size: 10 })
+    .then((people) => people.rows.map((p) => ({ person_id: p.id, name: p.full_name })))
+    .catch(() => []);
+}
+
+/** "Emitir o recibo" of a bill received (financeiro-17): OneJur issues it with what it already has. */
+export async function issueReceiptAction(paper: string): Promise<Settled> {
+  return settled(await issueClientPaper({ paper }));
 }
 
 export async function billReminderAction(bill: string, fields: Record<string, unknown>): Promise<Settled> {

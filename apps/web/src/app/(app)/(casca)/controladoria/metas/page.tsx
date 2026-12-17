@@ -92,13 +92,15 @@ function panelWords(): GoalsPanelWords {
     targetHint: t("goals.field_target_hint"),
     save: t("goals.save"),
     saving: t("goals.saving"),
-    edit: t("goals.edit"),
     archive: t("goals.archive"),
     restore: t("goals.restore"),
-    restoring: t("goals.restoring"),
     archiveTitle: t("goals.archive_title"),
     archiveLine: raw("goals.archive_line"),
     archiveStays: t("goals.archive_stays"),
+    acts: raw("goals.acts"),
+    restoreTitle: raw("goals.restore_title"),
+    restoreLine: t("goals.restore_line"),
+    back: t("goals.cancel"),
     reason: t("goals.reason"),
     reasonHint: t("goals.reason_hint"),
     archiving: t("goals.archiving"),
@@ -180,14 +182,10 @@ export default async function GoalsPage({ searchParams }: { searchParams: Promis
           {t("goals.back")}
         </Link>
       </nav>
-      {shown.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={<TargetIcon size={28} />}
-            title={say(`goals.empty.${view}`)}
-            line={view === "em-vigor" && !mayManage ? t("goals.who_manages") : undefined}
-          />
-        </Card>
+      {one(params.salva) === "1" ? (
+        <p role="status" className="text-text-secondary-dark text-sm">
+          {t("goals.saved")}
+        </p>
       ) : null}
       <GoalsPanel
         goals={shown}
@@ -195,6 +193,15 @@ export default async function GoalsPage({ searchParams }: { searchParams: Promis
         today={today}
         mayManage={mayManage && !read.viewer.visit}
         startOpen={one(params.nova) === "1"}
+        empty={
+          shown.length === 0
+            ? {
+                title: say(`goals.empty.${view}`),
+                line: view === "em-vigor" ? (mayManage ? t("goals.empty_line") : t("goals.who_manages")) : null,
+                offerNew: view === "em-vigor",
+              }
+            : null
+        }
         words={panelWords()}
         save={saveGoalAction}
         archive={archiveGoalAction}

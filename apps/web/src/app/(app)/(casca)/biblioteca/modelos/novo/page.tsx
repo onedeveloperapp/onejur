@@ -68,6 +68,8 @@ export default async function NewModelPage({
       <Card>
         <CardTitle icon={<FileTextIcon size={22} aria-hidden />}>{t("models.title_of")}</CardTitle>
         <ModelForm
+          base={source?.id ?? ""}
+          defaults={models.firm.filter((m) => m.is_default)}
           initial={{
             id: null,
             name: source?.name ?? "",

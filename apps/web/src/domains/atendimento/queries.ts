@@ -76,12 +76,24 @@ export interface ConversationRow {
   stopped: boolean;
   /** Since when the client waits for an answer, or null. */
   waits_since: string | null;
+  /** Whose turn that wait is: OneJur's, or the team's (AT-052). */
+  wait_owner: "onejur" | "team" | null;
   /** The area of the person's latest case. */
   area: string | null;
   /** Whether the conversation came from an ad (AT-016). */
   from_ad: boolean;
+  /** What of it waits for the reader, and why (private.team_owes_why): the rule of "Esperando você". */
+  owes: ConversationOwes | null;
+  /** Who wrote the last message: the client, a person of the firm (by name, or the reader), OneJur or the phone. */
+  last_author: "client" | "person" | "onejur" | "phone" | null;
+  last_by: string | null;
+  last_by_me: boolean | null;
   total: string;
 }
+
+/** What a conversation waits for from the reader (AT-053): OneJur called a person, its answer waits for "Enviar", or a
+ * meeting held waits for how the case goes on. */
+export type ConversationOwes = "called" | "draft" | "meeting";
 
 /** The filters of the list (AT-048), one at a time. */
 export const INBOX_FILTERS = ["janela", "espera", "nao_lidas", "rascunho", "minhas", "falhas", "pararam"] as const;
@@ -114,6 +126,20 @@ export interface ThreadMessage {
   state: "received" | "queued" | "sending" | "sent" | "delivered" | "read" | "failed" | "unconfirmed";
   error_code: string | null;
   by: string | null;
+  /** OneJur's answer a person sent as it was written: who approved it. */
+  approved_by?: string | null;
+  /** A media the client sent (AT-012): the firm's file it was kept in, or where its fetching stands. */
+  media?: {
+    state: "fetching" | "stored" | "gone" | "refused" | null;
+    file_id: string | null;
+    name: string | null;
+    mime: string | null;
+    bytes: number | null;
+    transcript: string | null;
+    hearing: boolean | null;
+  } | null;
+  /** A retomada of the Funil (MK-019): its step and how many the rule has. */
+  followup?: { step: number; total: number } | null;
   at: string;
   /** When OneJur received or wrote it: the thread's order (the vendor's time comes in whole seconds). */
   received_at: string;
@@ -140,6 +166,12 @@ export interface Thread {
   held_by: string | null;
   held_by_me: boolean;
   unread: number;
+  /** What of it waits for the reader, and why: the rule of the list's rows. */
+  owes?: ConversationOwes | null;
+  /** Whether the reader says how the case goes on after a meeting (a sócio, an advogado or who manages the firm). */
+  decides?: boolean;
+  /** Messages older than the ones read exist. */
+  older?: boolean;
   window_until: string | null;
   stopped: boolean;
   number_active: boolean;
@@ -149,7 +181,7 @@ export interface Thread {
   draft: { text: string; at: string; why: "approval" | "publicity" | null } | null;
   /** The cases of the person, once the conversation knows them. */
   cases: { id: string; number: number }[];
-  /** The meeting with a lawyer that waits or comes next (AT-032). */
+  /** The meeting with a lawyer that waits or comes next (AT-032), and whether it began. */
   meeting: CaseMeeting | null;
   /** The contact's card (AT-051): the person, where they live, their cases. */
   contact: {
@@ -208,13 +240,22 @@ export async function readWhatsapp(claims: Claims): Promise<{ viewer: Viewer; vi
   return { viewer, view: results[0][0]?.v ?? null };
 }
 
-/** The attendance in one read: the number, the conversations of a view and, when one is open, its thread. */
+/** The most pages of fifty the list draws at once ("Mostrar mais"), and the most messages of a thread. */
+export const INBOX_PAGES_MAX = 10;
+export const THREAD_MESSAGES_MAX = 500;
+
+/**
+ * The attendance in one read: the number, the conversations of a view (its first `pages` pages of fifty, "Mostrar mais"
+ * asking the next), the counts of every view under the same filters and search and, when one is open, its thread with
+ * its latest `messages`.
+ */
 export async function readInbox(
   claims: Claims,
   view: InboxView,
-  page: number,
+  pages: number,
   open: string | null,
   ask: InboxAsk = { filter: null, query: null, order: "recentes" },
+  messages = 50,
 ): Promise<{
   viewer: Viewer;
   whatsapp: WhatsAppView | null;
@@ -223,26 +264,33 @@ export async function readInbox(
   thread: Thread | null;
   quick: QuickReplies | null;
 }> {
+  const count = Math.min(Math.max(1, Math.trunc(pages) || 1), INBOX_PAGES_MAX);
+  const size = Math.min(Math.max(50, Math.trunc(messages) || 50), THREAD_MESSAGES_MAX);
   const { viewer, results } = await read(
     claims,
     (tx) =>
       [
         tx<{ v: WhatsAppView | null }[]>`select api.whatsapp_view() as v`,
-        tx<ConversationRow[]>`
-          select * from api.conversations_list(${view}, ${page}, ${ask.filter}, ${ask.query}, ${ask.order},
-                                               ${ask.area ?? null}::uuid, ${ask.holder ?? null})`,
-        tx<{ t: Thread | null }[]>`select api.conversation_thread(${open}::uuid) as t`,
+        tx<{ t: Thread | null }[]>`select api.conversation_thread(${open}::uuid, ${size}::int) as t`,
         tx<{ q: QuickReplies | null }[]>`select api.quick_replies() as q`,
-        tx<{ c: InboxCounts | null }[]>`select api.conversations_counts() as c`,
+        tx<{ c: InboxCounts | null }[]>`
+          select api.conversations_counts(${ask.filter}, ${ask.query}, ${ask.area ?? null}::uuid,
+                                          ${ask.holder ?? null}) as c`,
+        ...Array.from(
+          { length: count },
+          (_, at) => tx<ConversationRow[]>`
+            select * from api.conversations_list(${view}, ${at + 1}::int, ${ask.filter}, ${ask.query}, ${ask.order},
+                                                 ${ask.area ?? null}::uuid, ${ask.holder ?? null})`,
+        ),
       ] as const,
   );
   return {
     viewer,
     whatsapp: results[0][0]?.v ?? null,
-    rows: [...results[1]],
-    thread: results[2][0]?.t ?? null,
-    quick: results[3][0]?.q ?? null,
-    counts: results[4][0]?.c ?? null,
+    thread: results[1][0]?.t ?? null,
+    quick: results[2][0]?.q ?? null,
+    counts: results[3][0]?.c ?? null,
+    rows: results.slice(4).flatMap((page) => [...(page as readonly ConversationRow[])]),
   };
 }
 

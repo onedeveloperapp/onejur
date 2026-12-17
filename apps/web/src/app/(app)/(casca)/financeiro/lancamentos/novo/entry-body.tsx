@@ -4,12 +4,12 @@ import {
   booksDocumentWords,
   financeiroRefusals,
   financeiroWords as t,
-  operatesBooks,
   readBooksRegisters,
 } from "../../../../../../domains/financeiro/index.ts";
 import { currentClaims } from "../../../../../../infra/session.ts";
 import { ButtonLink } from "../../../../../../ui/button.tsx";
 import { CardFailed } from "../../../../../../ui/card-failed.tsx";
+import { BooksGate, booksGate } from "../../books-gate.tsx";
 import { finishBooksFileAction, readEntryDocumentAction, startBooksFileAction } from "../../contas/actions.ts";
 import { EntryForm, type EntryFormWords } from "./entry-form.tsx";
 
@@ -60,11 +60,9 @@ export async function EntryBody({ kind }: { kind: string }) {
   if (!claims) return null;
   const read = await readBooksRegisters(claims).catch(() => null);
   if (!read || !read.viewer.ok) return <CardFailed what={t("entries.what")} className="border-0 p-0" />;
-  if (!operatesBooks(read.viewer.books) || !read.registers) {
-    return (
-      <p className="text-text-muted text-sm">{read.registers ? t("error.not_allowed") : t("error.books_closed")}</p>
-    );
-  }
+  const gate = booksGate(read.viewer, "operates");
+  if (gate) return <BooksGate state={gate} viewer={read.viewer} panel />;
+  if (!read.registers) return <CardFailed what={t("entries.what")} className="border-0 p-0" />;
   const { registers } = read;
   const accounts = registers.accounts.filter((a) => !a.archived).map((a) => ({ id: a.id, name: a.name }));
   if (accounts.length === 0) {

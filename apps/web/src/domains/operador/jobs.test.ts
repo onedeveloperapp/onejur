@@ -12,6 +12,7 @@ test("every kind of work the worker knows has a name in the console", () => {
 
 test("a cadence in words", () => {
   expect(cadence(600)).toBe("a cada 10 minutos");
+  expect(cadence(60)).toBe("a cada minuto");
   expect(cadence(3600)).toBe("a cada hora");
   expect(cadence(7200)).toBe("a cada 2 horas");
   expect(cadence(86_400)).toBe("todo dia");
@@ -33,5 +34,7 @@ test("the firms a failure touched", () => {
 test("how long a class is kept", () => {
   expect(keptFor({ months: 12, days: null })).toBe("12 meses");
   expect(keptFor({ months: null, days: 30 })).toBe("30 dias");
+  expect(keptFor({ months: 1, days: null })).toBe("1 mês");
+  expect(keptFor({ months: null, days: 1 })).toBe("1 dia");
   expect(keptFor({ months: null, days: null })).toBe("Sem prazo");
 });

@@ -164,30 +164,34 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     failed: t("error.failed"),
     errors,
   };
-  const send = writes ? (
-    <PayrollSend
-      actions={{
-        start: startPayrollFileAction,
-        finish: finishPayrollFileAction,
-        request: readPayrollAction.bind(null, month),
-      }}
-      words={{
-        reading: payrollReadingWords(lines.length > 0),
-        read: t("folha.read_done"),
-        notPayroll: t("folha.read_not_payroll"),
-      }}
-    />
-  ) : null;
+  // While the books are not opened nobody sends a report: the notice above says why (TR-065).
+  const send =
+    writes && state.books_open ? (
+      <PayrollSend
+        actions={{
+          start: startPayrollFileAction,
+          finish: finishPayrollFileAction,
+          request: readPayrollAction.bind(null, month),
+        }}
+        words={{
+          reading: payrollReadingWords(lines.length > 0),
+          read: t("folha.read_done"),
+          notPayroll: t("folha.read_not_payroll"),
+        }}
+      />
+    ) : null;
+  // What holds the closing, each line from the same standing the button reads, the books first.
   const owes = [
+    state.books_open ? null : t("folha.close_owes_books"),
     standing.unmatched > 0
       ? standing.unmatched === 1
         ? t("folha.close_owes_unmatched_one")
-        : t("folha.close_owes_unmatched", { count: state.unmatched })
+        : t("folha.close_owes_unmatched", { count: standing.unmatched })
       : null,
     standing.missingValues > 0
       ? standing.missingValues === 1
         ? t("folha.close_owes_values_one")
-        : t("folha.close_owes_values", { count: state.missing_values })
+        : t("folha.close_owes_values", { count: standing.missingValues })
       : null,
     standing.kept === 0 ? t("folha.close_owes_empty") : null,
   ].filter((line): line is string => line !== null);
@@ -259,7 +263,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
           <EmptyState
             icon={<FileTextIcon size={32} aria-hidden />}
             title={t("folha.empty_title", { month: label })}
-            line={writes ? t("folha.empty_line") : t("folha.empty_reader")}
+            line={writes ? undefined : t("folha.empty_reader")}
             action={send}
           />
         </Card>
@@ -354,6 +358,16 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                 close: t("folha.close"),
                 closing: t("folha.closing"),
                 done: t("folha.closed_done", { count: "{count}" }),
+                confirmTitle: t("folha.close_title", { month: label }),
+                confirmLine:
+                  standing.kept === 1
+                    ? t("folha.close_confirm_one", { day: "{day}" })
+                    : t("folha.close_confirm", { count: standing.kept, day: "{day}" }),
+                confirmSums: PAYROLL_VALUES.filter((value) => value !== "gross")
+                  .map((value) => `${lineWords.values[value]} ${payrollMoney(totals[value])}`)
+                  .join(" · "),
+                confirmFinal: t("folha.close_confirm_final"),
+                back: t("folha.back"),
                 failed: t("error.failed"),
                 errors,
               }}

@@ -3,21 +3,17 @@
 // Writing in a conversation (parity AT-013, AT-020, AT-050, AT-056): an answer to the client, or a note for the team
 // alone, which may tell people of the firm; "/" calls the firm's ready answers by their shortcut. What is typed stays
 // when the database refuses (the window that closed, a number disconnected); an answer takes the conversation from
-// OneJur, unless it is OneJur's own answer that waited for "Enviar". "Assumir" and "Devolver" say who answers.
-// "Sugerir" (AT-037) asks the firm's AI for the next message: it fills an empty field, or waits beside what the person
-// typed until they use it or set it aside, so nothing typed is lost; one the rules on advertising flagged says so.
+// OneJur, unless it is OneJur's own answer that waited for "Enviar", sent as it was written. What holds "Responder" is
+// said beside it. "Sugerir" (AT-037) asks the firm's AI for the next message: it fills an empty field, or waits beside
+// what the person typed until they use it or set it aside, so nothing typed is lost; one the rules on advertising
+// flagged says so. OneJur's answer that comes while the person types waits beside the field the same way: the composer
+// is mounted once per conversation, and nothing the page reads again empties it. "Assumir", "Devolver" and "Passar
+// para" act on the whole conversation, at its head (head-acts.tsx).
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { cn } from "../../../../ui/cn.ts";
-import {
-  askSuggestionAction,
-  holdAction,
-  noteAction,
-  passAction,
-  scheduleAction,
-  sendMessageAction,
-} from "./actions.ts";
+import { askSuggestionAction, holdAction, noteAction, scheduleAction, sendMessageAction } from "./actions.ts";
 
 const ZONE = "America/Sao_Paulo";
 
@@ -39,8 +35,6 @@ export interface ComposerWords {
   write: string;
   send: string;
   sending: string;
-  take: string;
-  giveBack: string;
   reply: string;
   note: string;
   noteHint: string;
@@ -50,6 +44,8 @@ export interface ComposerWords {
   suggest: string;
   suggesting: string;
   suggestOffer: string;
+  /** "A resposta do OneJur, ao lado do que você escreveu:" */
+  draftOffer: string;
   suggestUse: string;
   suggestDrop: string;
   suggestFlagged: string;
@@ -61,12 +57,6 @@ export interface ComposerWords {
   laterKeep: string;
   laterHint: string;
   laterKept: string;
-  pass: string;
-  passTo: string;
-  passChoose: string;
-  passNote: string;
-  passSend: string;
-  passed: string;
   failed: string;
   errors: Record<string, string>;
 }
@@ -74,9 +64,9 @@ export interface ComposerWords {
 export function Composer({
   conversation,
   canWrite,
-  holder,
-  heldByMe,
+  hold,
   draft,
+  draftAt,
   unread = 0,
   replies,
   people,
@@ -84,10 +74,12 @@ export function Composer({
 }: {
   conversation: string;
   canWrite: boolean;
-  holder: "onejur" | "person" | "phone";
-  heldByMe: boolean;
+  /** What holds "Responder", said beside it, or null. */
+  hold?: string | null;
   /** OneJur's answer that waits for "Enviar": the field opens with it, for the person to send or change. */
   draft?: string | null;
+  /** When OneJur wrote that answer: a new one fills an empty field, or waits beside what the person typed. */
+  draftAt?: string | null;
   /** What the person had not read: opening the conversation reads it. */
   unread?: number;
   replies: { id: string; shortcut: string; body: string }[];
@@ -95,19 +87,20 @@ export function Composer({
   words: ComposerWords;
 }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"reply" | "note">(canWrite ? "reply" : "note");
+  const [chosenMode, setMode] = useState<"reply" | "note">(canWrite ? "reply" : "note");
+  // The mode follows what holds "Responder": a conversation that closes while open turns to the note.
+  const mode = canWrite ? chosenMode : "note";
   const [text, setText] = useState(draft ?? "");
   const [cited, setCited] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [suggesting, setSuggesting] = useState(false);
   const [offer, setOffer] = useState<string | null>(null);
+  /** Whose words wait beside the field: the suggestion asked, or OneJur's answer that came meanwhile. */
+  const [offerOf, setOfferOf] = useState<"suggestion" | "draft">("suggestion");
   const [flagged, setFlagged] = useState(false);
   const [later, setLater] = useState(false);
   const [laterAt, setLaterAt] = useState("");
-  const [passing, setPassing] = useState(false);
-  const [passTo, setPassTo] = useState("");
-  const [passNote, setPassNote] = useState("");
   const [, start] = useTransition();
   const alive = useRef(true);
   const typed = useRef(text);
@@ -120,6 +113,19 @@ export function Composer({
       alive.current = false;
     };
   }, []);
+  // OneJur's answer that comes while the conversation is open: an empty field (or one still holding OneJur's earlier
+  // answer, untouched) takes it; what the person typed stays, the answer waiting beside it.
+  const shownDraft = useRef(draft ?? null);
+  useEffect(() => {
+    if (!draft || draft === shownDraft.current) return;
+    const untouched = typed.current.trim() === "" || typed.current === shownDraft.current;
+    shownDraft.current = draft;
+    if (untouched) setText(draft);
+    else {
+      setOfferOf("draft");
+      setOffer(draft);
+    }
+  }, [draft, draftAt]);
 
   const suggest = async () => {
     setSuggesting(true);
@@ -148,7 +154,10 @@ export function Composer({
         setFlagged(answer.flagged === true);
         // An empty field takes it; what the person typed stays, the suggestion waiting beside it.
         if (typed.current.trim().length === 0) setText(answer.body);
-        else setOffer(answer.body);
+        else {
+          setOfferOf("suggestion");
+          setOffer(answer.body);
+        }
         return;
       }
       if (answer?.status !== "waiting") break;
@@ -199,49 +208,33 @@ export function Composer({
     start(() => router.refresh());
   };
 
-  const pass = async () => {
-    if (!passTo) return setSaid(words.passChoose);
-    setBusy(true);
-    setSaid(null);
-    const done = await passAction(conversation, passTo, passNote.trim()).catch(() => null);
-    setBusy(false);
-    if (!done || !done.ok) return setSaid(done && !done.ok ? (words.errors[done.code] ?? words.failed) : words.failed);
-    const name = people.find((p) => p.id === passTo)?.name ?? "";
-    setPassing(false);
-    setPassNote("");
-    setPassTo("");
-    setSaid(words.passed.replace("{name}", name));
-    start(() => router.refresh());
-  };
-
-  const hold = async (how: "take" | "give_back") => {
-    setBusy(true);
-    setSaid(null);
-    const done = await holdAction(conversation, how).catch(() => null);
-    setBusy(false);
-    if (!done || !done.ok) return setSaid(done && !done.ok ? (words.errors[done.code] ?? words.failed) : words.failed);
-    start(() => router.refresh());
-  };
-
   return (
     <div className="border-grey-100 flex flex-col gap-2 border-t pt-3">
-      <div role="tablist" className="flex gap-1">
-        {(["reply", "note"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="tab"
-            aria-selected={mode === m}
-            disabled={m === "reply" && canWrite === false}
-            onClick={() => setMode(m)}
-            className={cn(
-              "rounded-md px-3 py-1.5 text-sm font-semibold disabled:opacity-50",
-              mode === m ? "bg-primary-tint text-text-primary" : "text-text-secondary-dark hover:bg-grey-25",
-            )}
-          >
-            {m === "reply" ? words.reply : words.note}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div role="tablist" className="flex gap-1">
+          {(["reply", "note"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              aria-describedby={m === "reply" && !canWrite && hold ? `${conversation}-segura` : undefined}
+              disabled={m === "reply" && canWrite === false}
+              onClick={() => setMode(m)}
+              className={cn(
+                "rounded-md px-3 py-1.5 text-sm font-semibold disabled:opacity-50",
+                mode === m ? "bg-primary-tint text-text-primary" : "text-text-secondary-dark hover:bg-grey-25",
+              )}
+            >
+              {m === "reply" ? words.reply : words.note}
+            </button>
+          ))}
+        </div>
+        {!canWrite && hold ? (
+          <p id={`${conversation}-segura`} className="text-text-secondary-dark m-0 min-w-0 flex-1 text-xs">
+            {hold}
+          </p>
+        ) : null}
       </div>
       {mode === "note" ? <p className="text-text-muted m-0 text-xs">{words.noteHint}</p> : null}
       <div className="flex items-end gap-2">
@@ -266,7 +259,7 @@ export function Composer({
       </div>
       {offer ? (
         <div className="border-grey-100 bg-grey-25 flex flex-col gap-2 rounded-md border p-3">
-          <span className="text-text-muted text-xs">{words.suggestOffer}</span>
+          <span className="text-text-muted text-xs">{offerOf === "draft" ? words.draftOffer : words.suggestOffer}</span>
           <p className="text-text-primary m-0 text-sm whitespace-pre-line">{offer}</p>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -384,60 +377,12 @@ export function Composer({
             {words.later}
           </Button>
         ) : null}
-        {holder === "onejur" ? (
-          <Button size="sm" variant="outline" onClick={() => void hold("take")} disabled={busy}>
-            {words.take}
-          </Button>
-        ) : heldByMe || holder === "phone" ? (
-          <Button size="sm" variant="text" onClick={() => void hold("give_back")} disabled={busy}>
-            {words.giveBack}
-          </Button>
-        ) : null}
-        {(holder === "onejur" || heldByMe || holder === "phone") && people.length > 0 ? (
-          <Button size="sm" variant="text" aria-expanded={passing} onClick={() => setPassing(!passing)} disabled={busy}>
-            {words.pass}
-          </Button>
-        ) : null}
         {said ? (
           <p role="status" className="text-text-primary m-0 text-sm">
             {said}
           </p>
         ) : null}
       </div>
-      {passing ? (
-        <div className="border-grey-100 flex flex-col gap-2 rounded-lg border p-3">
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {words.passTo}
-            <select
-              value={passTo}
-              onChange={(e) => setPassTo(e.target.value)}
-              className="border-grey-200 bg-background-paper h-11 rounded-md border px-3 text-base font-normal"
-            >
-              <option value="">{words.passChoose}</option>
-              {people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            {words.passNote}
-            <textarea
-              value={passNote}
-              onChange={(e) => setPassNote(e.target.value)}
-              maxLength={1000}
-              rows={2}
-              className="border-grey-200 bg-background-paper rounded-md border px-3 py-2 text-base font-normal"
-            />
-          </label>
-          <span>
-            <Button size="sm" onClick={() => void pass()} disabled={busy}>
-              {words.passSend}
-            </Button>
-          </span>
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -35,7 +35,7 @@ export function ProvisionalCard() {
       </CardTitle>
       <details>
         <summary className="text-primary-strong w-fit cursor-pointer text-sm font-semibold">
-          {t("provisional.show", { count: entries.length })}
+          {entries.length === 1 ? t("provisional.show_one") : t("provisional.show", { count: entries.length })}
         </summary>
         <ul className="mt-3 flex flex-col">
           {entries.map((entry) => (

@@ -307,12 +307,16 @@ export default async function ControlPage({ searchParams }: { searchParams: Prom
       href: `/casos/${card.id}`,
       title: t("ctl.case", { number: card.number }),
       people: card.people,
+      // In the court's column the column says where it is; elsewhere the card says who has it now.
+      holder: card.holder && card.holder !== "closed" && card.col !== "court" ? say(`ctl.holder.${card.holder}`) : null,
       age:
         days === null
           ? null
-          : card.col === "court"
-            ? t("ctl.age_court", { days: daysWord(days) })
-            : t("ctl.age", { days: daysWord(days) }),
+          : days === 0
+            ? t("ctl.age_today")
+            : card.col === "court"
+              ? t("ctl.age_court", { days: daysWord(days) })
+              : t("ctl.age", { days: daysWord(days) }),
       stagnant,
       test: card.is_test,
     };
@@ -375,8 +379,9 @@ export default async function ControlPage({ searchParams }: { searchParams: Prom
       {header}
       {areaFilter}
       {testsLine}
-      <section aria-label={t("ctl.month_title")} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <section aria-label={t("ctl.month_title")} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <NumberCard
+          className="col-span-2 sm:col-span-1"
           title={t("ctl.n.stock")}
           value={list?.abertos ?? 0}
           href={casesHref(null, area, base)}
@@ -394,20 +399,7 @@ export default async function ControlPage({ searchParams }: { searchParams: Prom
           href={casesHref("encerrados_mes", area, base)}
           line={t("ctl.n.before", { count: list?.encerrados_antes ?? 0, month: before })}
         />
-        <NumberCard
-          title={t("ctl.n.quiet")}
-          value={counts?.parado_30 ?? 0}
-          href={casesHref(null, area, cuts.parado_30)}
-          line={t("ctl.n.quiet_line")}
-        />
-        <NumberCard
-          title={t("ctl.n.never")}
-          value={counts?.nunca_lido ?? 0}
-          href={casesHref(null, area, cuts.nunca_lido)}
-          line={onStandIns(board.standIns) ? t("ctl.court_env") : t("ctl.n.never_line")}
-        />
       </section>
-      {goals ? <GoalsCard goals={goals.goals} today={goals.today} mayManage={goals.mayManage} /> : null}
       <Card id="quadro">
         <CardTitle icon={<KanbanIcon size={22} aria-hidden />} hint={t("ctl.board_hint")}>
           {t("ctl.board_title")}
@@ -456,6 +448,8 @@ export default async function ControlPage({ searchParams }: { searchParams: Prom
           </ul>
         </Card>
       </div>
+      {/* The owner's order: the month's numbers, the board by step, who has the cases beside the court, then the goals. */}
+      {goals ? <GoalsCard goals={goals.goals} today={goals.today} mayManage={goals.mayManage} /> : null}
       {area === null && board.areas.length > 1 ? (
         <Card>
           <CardTitle icon={<BuildingsIcon size={22} aria-hidden />}>{t("ctl.areas_title")}</CardTitle>

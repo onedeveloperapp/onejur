@@ -3,12 +3,18 @@
 // The acts on a piece (parity IA-034, IA-037, IA-038, IA-050): its text read and, when the lawyer wants, changed by hand
 // (the rule reads it again when it is kept); a new version asked of OneJur, saying what to change; and the approval,
 // once, of the version and hash on the screen, which the gate allows only with nothing left to look at. What came of
-// each act is said where the person acted; what was typed is kept when the server refuses.
+// each act is said where the person acted; what was typed is kept when the server refuses. Since the review of
+// 2026-12-17: the approval is confirmed with what follows from it (caso-22); the lawyer's version is written in a side
+// panel, kept in this browser until it is saved, and never saved over a version written meanwhile (caso-8, biblioteca-20).
 import { fillGaps } from "@onejur/rules/modelos";
+import { XIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { ConfirmButton } from "../../../../../ui/acts-menu.tsx";
 import { Button } from "../../../../../ui/button.tsx";
+import { Drawer } from "../../../../../ui/drawer.tsx";
 import { Field } from "../../../../../ui/field.tsx";
+import { Notice } from "../../../../../ui/notice.tsx";
 import { Switch } from "../../../../../ui/switch.tsx";
 import { TextAreaField } from "../../../../../ui/text-area-field.tsx";
 import {
@@ -30,8 +36,18 @@ export interface PieceWords {
   reviseSend: string;
   revised: string;
   approve: string;
+  approveTitle: string;
+  approveLine: string;
+  approving: string;
   approved: string;
   blocked: string;
+  editTitle: string;
+  close: string;
+  draftKept: string;
+  /** "{version}" left to fill. */
+  versionMoved: string;
+  /** "{version}" left to fill. */
+  useNew: string;
   request: string;
   requested: string;
   again: string;
@@ -42,6 +58,37 @@ export interface PieceWords {
 }
 
 type Open = "none" | "edit" | "revise";
+
+/** Where the lawyer's version waits in this browser until it is saved: one per piece. */
+const draftKey = (piece: string) => `onejur:peca:${piece}`;
+
+function readDraft(piece: string): { version: number; text: string } | null {
+  try {
+    const raw = window.sessionStorage.getItem(draftKey(piece));
+    const kept = raw ? (JSON.parse(raw) as { version?: unknown; text?: unknown }) : null;
+    return kept && typeof kept.version === "number" && typeof kept.text === "string"
+      ? { version: kept.version, text: kept.text }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function keepDraft(piece: string, version: number, text: string) {
+  try {
+    window.sessionStorage.setItem(draftKey(piece), JSON.stringify({ version, text }));
+  } catch {
+    // A browser that keeps nothing still has the text on the screen.
+  }
+}
+
+function dropDraft(piece: string) {
+  try {
+    window.sessionStorage.removeItem(draftKey(piece));
+  } catch {
+    // Nothing kept, nothing to drop.
+  }
+}
 
 export function PieceActions({
   caseId,
@@ -67,10 +114,34 @@ export function PieceActions({
   const router = useRouter();
   const [open, setOpen] = useState<Open>("none");
   const [text, setText] = useState(body);
+  // The version the lawyer's text began from: a newer one written meanwhile is never saved over.
+  const [base, setBase] = useState(version);
+  const [restored, setRestored] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [, start] = useTransition();
+  const moved = open === "edit" && version !== base;
+  useEffect(() => {
+    if (open === "edit") keepDraft(piece, base, text);
+  }, [open, piece, base, text]);
+  const startEdit = () => {
+    const kept = readDraft(piece);
+    if (kept && kept.text !== body) {
+      setText(kept.text);
+      setBase(kept.version);
+      setRestored(true);
+    } else {
+      setText(body);
+      setBase(version);
+      setRestored(false);
+    }
+    setOpen("edit");
+  };
+  const leaveEdit = () => {
+    dropDraft(piece);
+    setOpen("none");
+  };
   const run = async (act: () => Promise<{ code: string | null }>, done: string, after?: () => void) => {
     setBusy(true);
     setSaid(null);
@@ -84,33 +155,61 @@ export function PieceActions({
   return (
     <div className="flex flex-col gap-3">
       {open === "edit" ? (
-        <div className="flex flex-col gap-3">
+        <Drawer
+          title={words.editTitle}
+          closeLabel={words.close}
+          closeIcon={<XIcon size={22} aria-hidden />}
+          onClose={leaveEdit}
+          wide
+          footer={
+            <span className="flex flex-wrap gap-3">
+              <Button
+                disabled={busy || moved || text.trim().length < 50}
+                onClick={() =>
+                  void run(
+                    () => savePieceAction(caseId, piece, text, base),
+                    words.savedText,
+                    () => {
+                      dropDraft(piece);
+                      setOpen("none");
+                    },
+                  )
+                }
+              >
+                {busy ? words.working : words.saveText}
+              </Button>
+              {moved ? (
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setText(body);
+                    setBase(version);
+                    setRestored(false);
+                  }}
+                >
+                  {words.useNew.split("{version}").join(String(version))}
+                </Button>
+              ) : null}
+            </span>
+          }
+        >
+          {restored && !moved ? <Notice tone="info">{words.draftKept}</Notice> : null}
+          {moved ? <Notice tone="warning">{words.versionMoved.split("{version}").join(String(version))}</Notice> : null}
           <TextAreaField
             name={`peca-${piece}`}
             label={words.editLabel}
             value={text}
-            rows={20}
+            rows={24}
             maxLength={300000}
             onChange={(event) => setText(event.target.value)}
           />
-          <span className="flex flex-wrap gap-3">
-            <Button
-              disabled={busy || text.trim().length < 50}
-              onClick={() =>
-                void run(
-                  () => savePieceAction(caseId, piece, text),
-                  words.savedText,
-                  () => setOpen("none"),
-                )
-              }
-            >
-              {busy ? words.working : words.saveText}
-            </Button>
-            <Button variant="text" onClick={() => setOpen("none")} disabled={busy}>
-              {words.cancel}
-            </Button>
-          </span>
-        </div>
+          {said ? (
+            <p role="status" className="text-text-primary m-0 text-sm">
+              {said}
+            </p>
+          ) : null}
+        </Drawer>
       ) : null}
       {open === "revise" ? (
         <div className="flex flex-col gap-3">
@@ -145,15 +244,30 @@ export function PieceActions({
           </span>
         </div>
       ) : null}
-      {open === "none" ? (
+      {open !== "revise" ? (
         <span className="flex flex-wrap items-center gap-3">
-          {canApprove ? (
-            <Button
-              disabled={busy || blocked}
-              onClick={() => void run(() => approvePieceAction(caseId, piece, version, hash), words.approved)}
-            >
-              {busy ? words.working : words.approve}
-            </Button>
+          {canApprove && blocked ? <Button disabled>{words.approve}</Button> : null}
+          {canApprove && !blocked ? (
+            <ConfirmButton
+              variant="primary"
+              act={{
+                key: `aprovar-${piece}-${version}`,
+                label: words.approve,
+                title: words.approveTitle.split("{version}").join(String(version)),
+                line: words.approveLine,
+                confirm: words.approve,
+                run: () => approvePieceAction(caseId, piece, version, hash).catch(() => ({ code: "failed" })),
+                outcome: { title: words.approved },
+              }}
+              words={{
+                back: words.cancel,
+                confirm: words.approve,
+                save: words.approve,
+                working: words.approving,
+                failed: words.failed,
+                errors: words.errors,
+              }}
+            />
           ) : null}
           {canRevise ? (
             <Button variant="outline" disabled={busy} onClick={() => setOpen("revise")}>
@@ -161,7 +275,7 @@ export function PieceActions({
             </Button>
           ) : null}
           {canApprove ? (
-            <Button variant="text" disabled={busy} onClick={() => setOpen("edit")}>
+            <Button variant="text" disabled={busy} onClick={startEdit}>
               {words.edit}
             </Button>
           ) : null}
@@ -239,12 +353,15 @@ export interface FillWords {
 export function PieceFill({
   caseId,
   piece,
+  version,
   body,
   gaps,
   words,
 }: {
   caseId: string;
   piece: string;
+  /** The version whose marks are filled: a version written meanwhile is never saved over. */
+  version: number;
   body: string;
   gaps: { mark: string; label: string; times: number }[];
   words: FillWords;
@@ -281,7 +398,7 @@ export function PieceFill({
       <span className="flex flex-wrap items-center gap-3">
         <Button
           disabled={busy || !filledAny}
-          onClick={() => void run(() => savePieceAction(caseId, piece, fillGaps(body, answers)), words.filled)}
+          onClick={() => void run(() => savePieceAction(caseId, piece, fillGaps(body, answers), version), words.filled)}
         >
           {busy ? words.working : words.fill}
         </Button>

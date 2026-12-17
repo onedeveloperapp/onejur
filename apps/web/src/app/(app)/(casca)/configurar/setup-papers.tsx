@@ -61,6 +61,7 @@ export async function SetupPapers({ claims }: { claims: Claims }) {
         requests={importsShown(imports, models, "").map((request) => ({ ...request, modelHref: null }))}
         documents={SIGNED.map((value) => ({ value, label: documentWords(value) ?? value }))}
         module={null}
+        initialExpected=""
         canWrite={models.can_write && models.firm.length < models.max}
         words={{ ...importWords(), lead: t("setup.papers_lead") }}
       />

@@ -2,6 +2,7 @@
 import { t } from "../../../../../../../domains/equipe/index.ts";
 import { Card } from "../../../../../../../ui/card.tsx";
 import { PageHeader } from "../../../../../../../ui/page-header.tsx";
+import { BackLink } from "../../../back-link.tsx";
 import { AddCandidateBody } from "../../parts.tsx";
 
 export const metadata = { title: t("vagas.add.title") };
@@ -10,6 +11,7 @@ export default async function AddCandidatePage({ params }: { params: Promise<{ i
   const { id } = await params;
   return (
     <>
+      <BackLink href={`/equipe/vagas?vaga=${id}`} label={t("vagas.back_list")} />
       <PageHeader title={t("vagas.add.title")} />
       <Card>
         <AddCandidateBody id={id} />

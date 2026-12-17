@@ -13,6 +13,8 @@ import { Button } from "../../../ui/button.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { SelectField } from "../../../ui/select-field.tsx";
 import { StateLine } from "../../../ui/state-line.tsx";
+import { byCount, type CountWords } from "./contagem.ts";
+import { FileChoice, type FileChoiceWords } from "./file-choice.tsx";
 import { money } from "./money.ts";
 import { linePages, readStatementFile, type StatementFile } from "./extrato-arquivo.ts";
 
@@ -46,7 +48,8 @@ export interface ImportWords {
   account: string;
   file: string;
   fileHint: string;
-  read: string;
+  read: CountWords;
+  fileChoice: FileChoiceWords;
   readPdf: string;
   period: string;
   balance: string;
@@ -56,8 +59,9 @@ export interface ImportWords {
   done: string;
   doneAlready: string;
   donePdf: string;
-  counts: string;
-  outside: string;
+  /** What the import came to, each count with its singular. */
+  counts: { added: CountWords; known: CountWords; repeated: CountWords };
+  outside: CountWords;
   deciding: string;
   readingPdf: string;
   another: string;
@@ -170,26 +174,22 @@ export function StatementImport({
           onChange={(event) => setChosen(event.target.value)}
           options={accounts.map((a) => ({ value: a.id, label: a.name }))}
         />
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">
-          {words.file}
-          <input
-            type="file"
-            accept=".ofx,.csv,.txt,.xlsx,.pdf,application/pdf,text/csv"
-            disabled={pending}
-            className="border-grey-200 bg-background-paper file:text-text-primary rounded-md border px-3 py-2 text-sm font-normal file:mr-3 file:rounded file:border-0 file:bg-transparent file:font-semibold"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              setError(null);
-              if (!file) return setStage({ kind: "idle" });
-              start(async () => {
-                const read = await readStatementFile(file);
-                if (!read.ok) return refuse(read.code);
-                setStage({ kind: "read", file, read });
-              });
-            }}
-          />
-          <span className="text-text-muted text-xs font-normal">{words.fileHint}</span>
-        </label>
+        <FileChoice
+          label={words.file}
+          hint={words.fileHint}
+          accept=".ofx,.csv,.txt,.xlsx,.pdf,application/pdf,text/csv"
+          disabled={pending}
+          words={words.fileChoice}
+          onPick={(file) => {
+            setError(null);
+            if (!file) return setStage({ kind: "idle" });
+            start(async () => {
+              const read = await readStatementFile(file);
+              if (!read.ok) return refuse(read.code);
+              setStage({ kind: "read", file, read });
+            });
+          }}
+        />
       </div>
 
       {stage.kind === "read" ? (
@@ -199,7 +199,10 @@ export function StatementImport({
           ) : (
             <>
               <p className="text-text-primary text-sm font-semibold">
-                {fillTemplate(words.read, { count: stage.read.statement.lines.length, name: stage.read.fileName })}
+                {fillTemplate(byCount(words.read, stage.read.statement.lines.length), {
+                  count: stage.read.statement.lines.length,
+                  name: stage.read.fileName,
+                })}
               </p>
               {stage.read.statement.startsOn ? (
                 <p className="text-text-secondary-dark text-sm">
@@ -252,11 +255,19 @@ export function StatementImport({
             <>
               <p className="text-text-primary text-sm font-semibold">{words.done}</p>
               <p className="text-text-secondary-dark text-sm">
-                {fillTemplate(words.counts, { added: stage.added, known: stage.known, repeated: stage.repeated })}
+                {(
+                  [
+                    [words.counts.added, stage.added],
+                    [words.counts.known, stage.known],
+                    [words.counts.repeated, stage.repeated],
+                  ] as const
+                )
+                  .map(([said, count]) => fillTemplate(byCount(said, count), { count }))
+                  .join(" · ")}
               </p>
               {stage.outside > 0 ? (
                 <p className="text-text-secondary-dark text-sm">
-                  {fillTemplate(words.outside, { count: stage.outside })}
+                  {fillTemplate(byCount(words.outside, stage.outside), { count: stage.outside })}
                 </p>
               ) : null}
               {stage.added > 0 ? <StateLine doing={words.deciding} /> : null}

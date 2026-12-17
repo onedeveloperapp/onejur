@@ -11,6 +11,7 @@ export {
   answerLinkPieceFacts,
   answerLinkQuestion,
   stopLinkNotices,
+  chooseLinkMarketing,
   erasePerson,
   exportPerson,
   cancelPaper,

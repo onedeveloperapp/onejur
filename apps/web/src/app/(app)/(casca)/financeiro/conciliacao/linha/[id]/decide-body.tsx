@@ -6,12 +6,12 @@ import {
   financeiroRefusals,
   financeiroTemplate,
   financeiroWords as t,
-  operatesBooks,
   readLineCandidates,
 } from "../../../../../../../domains/financeiro/index.ts";
 import { currentClaims } from "../../../../../../../infra/session.ts";
 import { ButtonLink } from "../../../../../../../ui/button.tsx";
 import { CardFailed } from "../../../../../../../ui/card-failed.tsx";
+import { BooksGate, booksGate } from "../../../books-gate.tsx";
 import { decideLineAction } from "../../actions.ts";
 
 /** A line an island fills itself: the product's name in place, its other values left for the island. */
@@ -64,9 +64,9 @@ export async function DecideBody({ id }: { id: string }) {
   if (!claims || !UUID.test(id)) return null;
   const read = await readLineCandidates(claims, id).catch(() => null);
   if (!read || !read.viewer.ok) return <CardFailed what={t("extrato.what")} className="border-0 p-0" />;
-  if (!operatesBooks(read.viewer.books) || !read.candidates || !read.registers) {
-    return <p className="text-text-secondary-dark text-sm">{t("error.not_allowed")}</p>;
-  }
+  const gate = booksGate(read.viewer, "operates");
+  if (gate) return <BooksGate state={gate} viewer={read.viewer} panel />;
+  if (!read.candidates || !read.registers) return <p className="text-text-muted text-sm">{t("error.not_found")}</p>;
   if (read.candidates.line.state !== "pending") {
     return (
       <div className="flex flex-col gap-3">

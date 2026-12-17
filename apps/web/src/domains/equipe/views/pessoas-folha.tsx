@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { Chip } from "../../../ui/chip.tsx";
+import { Dialog } from "../../../ui/dialog.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { ReadDocument, type ReadDocumentActions, type ReadDocumentWords } from "../../../ui/read-document.tsx";
 import { SelectField } from "../../../ui/select-field.tsx";
@@ -248,8 +249,21 @@ export interface PayrollCloseWords {
   closing: string;
   /** "Folha fechada. {count} contas a pagar escritas nos livros." */
   done: string;
+  /** The question before closing: a closed month never changes and its bills are in the books. */
+  confirmTitle: string;
+  /** "O {brand} escreve nos livros as contas de {count} pessoas, com o líquido e os benefícios em {day}...", {day} left. */
+  confirmLine: string;
+  /** The month's sums, already in reais: "Líquido R$ ... · Encargos R$ ... · Benefícios R$ ...". */
+  confirmSums: string;
+  confirmFinal: string;
+  back: string;
   failed: string;
   errors: Record<string, string>;
+}
+
+/** A day "2026-12-15" as a person reads it, "15/12/2026". */
+function shownDay(day: string): string {
+  return `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
 }
 
 export function PayrollClose({
@@ -268,41 +282,77 @@ export function PayrollClose({
 }) {
   const router = useRouter();
   const [payOn, setPayOn] = useState(proposed);
+  const [asking, setAsking] = useState(false);
   const [said, setSaid] = useState<{ text: string; error: boolean } | null>(null);
   const [pending, start] = useTransition();
+  const send = () =>
+    start(async () => {
+      const outcome = await close({ month, payOn }).catch(() => ({ code: "failed", bills: 0 }));
+      setAsking(false);
+      if (outcome.code) {
+        setSaid({ text: words.errors[outcome.code] ?? words.failed, error: true });
+        return;
+      }
+      setSaid({ text: words.done.replace("{count}", String(outcome.bills)), error: false });
+      router.refresh();
+    });
   return (
-    <form
-      className="flex flex-wrap items-end gap-3"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        start(async () => {
-          const outcome = await close({ month, payOn }).catch(() => ({ code: "failed", bills: 0 }));
-          if (outcome.code) {
-            setSaid({ text: words.errors[outcome.code] ?? words.failed, error: true });
+    <>
+      <form
+        className="flex flex-wrap items-end gap-3"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          // Closing writes the month's bills and the month never changes after it: asked in front of the person first.
+          if (!payOn) {
+            setSaid({ text: words.errors.pay_on ?? words.failed, error: true });
             return;
           }
-          setSaid({ text: words.done.replace("{count}", String(outcome.bills)), error: false });
-          router.refresh();
-        });
-      }}
-    >
-      <Field
-        name="pay_on"
-        type="date"
-        label={words.payOn}
-        hint={words.payOnHint}
-        value={payOn}
-        onChange={(event) => setPayOn(event.target.value)}
-      />
-      <Button type="submit" disabled={pending || !ready}>
-        {pending ? words.closing : words.close}
-      </Button>
-      {said ? (
-        <span role={said.error ? "alert" : "status"} className="text-text-secondary-dark w-full text-sm">
-          {said.text}
-        </span>
-      ) : null}
-    </form>
+          setSaid(null);
+          setAsking(true);
+        }}
+      >
+        <Field
+          name="pay_on"
+          type="date"
+          label={words.payOn}
+          hint={words.payOnHint}
+          value={payOn}
+          onChange={(event) => setPayOn(event.target.value)}
+        />
+        <Button type="submit" disabled={pending || !ready}>
+          {pending ? words.closing : words.close}
+        </Button>
+        {said ? (
+          <span role={said.error ? "alert" : "status"} className="text-text-secondary-dark w-full text-sm">
+            {said.text}
+          </span>
+        ) : null}
+      </form>
+      <Dialog
+        open={asking}
+        onClose={() => {
+          if (!pending) setAsking(false);
+        }}
+        title={words.confirmTitle}
+        unsaved={false}
+        footer={(back) => (
+          <>
+            <Button variant="outline" onClick={back} disabled={pending}>
+              {words.back}
+            </Button>
+            <Button variant="primary" onClick={send} disabled={pending}>
+              {pending ? words.closing : words.close}
+            </Button>
+          </>
+        )}
+      >
+        <div className="flex flex-col gap-2 text-sm">
+          <p className="text-text-primary">{words.confirmLine.replace("{day}", payOn ? shownDay(payOn) : "")}</p>
+          <p className="text-text-secondary-dark tabular-nums">{words.confirmSums}</p>
+          <p className="text-text-secondary-dark">{words.confirmFinal}</p>
+        </div>
+      </Dialog>
+    </>
   );
 }

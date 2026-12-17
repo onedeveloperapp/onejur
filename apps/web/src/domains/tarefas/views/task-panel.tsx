@@ -6,9 +6,10 @@
 // itself. Nothing typed is lost: closing with something unsaved asks first (TR-030), and every limit is the rule's
 // (TR-A08), held at the field, never cut.
 import { TASK_LIMITS, TASK_MINIMUMS } from "@onejur/rules/tarefa";
-import { RobotIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { DotsThreeIcon, RobotIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { ActsMenu } from "../../../ui/acts-menu.tsx";
 import { Button } from "../../../ui/button.tsx";
 import { Chip } from "../../../ui/chip.tsx";
 import { Drawer } from "../../../ui/drawer.tsx";
@@ -16,6 +17,8 @@ import { Field } from "../../../ui/field.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { SelectField } from "../../../ui/select-field.tsx";
 import { TextAreaField } from "../../../ui/text-area-field.tsx";
+import { UnsavedQuestion, useKitWords } from "../../../ui/unsaved.tsx";
+import { offsetSaid, offsetWordsOf } from "./tasks.ts";
 import type { FirmPerson, TaskColumn, TaskDetail } from "./types.ts";
 
 export type Settled = { code: string | null };
@@ -37,6 +40,11 @@ export interface TaskPanelActions {
 
 /** The panel's words, from the tarefas catalog on the server, with their {names} left for the island. */
 export type TaskPanelWords = Record<string, string>;
+
+/** Where the panel goes once its task is deleted: the board, told so above it ("Tarefa excluída."). */
+function deletedHref(closeHref: string): string {
+  return `${closeHref}${closeHref.includes("?") ? "&" : "?"}excluida=1`;
+}
 
 const WHEN = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -76,6 +84,7 @@ export function TaskPanel({
   const [pending, start] = useTransition();
   const [saved, setSaved] = useState({ title: task.title, notes: task.notes ?? "" });
   const [seen, setSeen] = useState(task.updated_at);
+  const kit = useKitWords();
 
   // A new read of the task (after an act, or the firm's change) brings the fields up to it, unless the person is
   // writing in them.
@@ -101,8 +110,10 @@ export function TaskPanel({
       router.refresh();
     });
 
+  // The panel asks its own question, not the kit's: its title, notes, person, day and column save themselves as they
+  // change, so the kit's guard would call them unsaved; only what is typed and not kept yet asks.
   const close = () => {
-    if (dirty && !leaving) {
+    if (dirty && kit && !leaving) {
       setLeaving(true);
       return;
     }
@@ -141,38 +152,20 @@ export function TaskPanel({
       closeLabel={w("panel.close")}
       closeIcon={<XIcon size={20} aria-hidden />}
       onClose={close}
+      unsaved={false}
       wide
       footer={
-        leaving ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3">
-            <span className="text-text-primary text-sm font-semibold">{w("panel.unsaved")}</span>
-            <Button variant="outline" size="sm" onClick={() => setLeaving(false)}>
-              {w("panel.keep_editing")}
-            </Button>
-            <Button variant="text" size="sm" onClick={() => router.push(closeHref, { scroll: false })}>
-              {w("panel.leave")}
-            </Button>
-          </div>
+        leaving && kit ? (
+          <UnsavedQuestion
+            words={kit.unsaved}
+            onKeep={() => setLeaving(false)}
+            onLeave={() => router.push(closeHref, { scroll: false })}
+          />
         ) : readOnly || task.by_one ? undefined : (
           <div className="flex flex-wrap items-center gap-3">
             <Button disabled={pending} onClick={() => run(() => actions.done(task.id, !task.done_at))}>
               {task.done_at ? w("panel.reopen") : w("panel.done")}
             </Button>
-            {task.can_delete ? (
-              <Button
-                variant="text"
-                disabled={pending}
-                onClick={() =>
-                  start(async () => {
-                    const result = await actions.remove(task.id).catch(() => ({ code: "failed" }));
-                    if (result.code) setSaid({ text: refusal(result.code), error: true });
-                    else router.push(closeHref, { scroll: false });
-                  })
-                }
-              >
-                {w("panel.delete")}
-              </Button>
-            ) : null}
           </div>
         )
       }
@@ -193,18 +186,57 @@ export function TaskPanel({
         </p>
       ) : null}
 
-      <Field
-        name="titulo"
-        label={w("field.title")}
-        value={title}
-        maxLength={TASK_LIMITS.title}
-        minLength={TASK_MINIMUMS.title}
-        required
-        disabled={readOnly || task.by_one}
-        onChange={(event) => setTitle(event.target.value)}
-        onBlur={saveTitle}
-        hint={w("field.count", { count: title.length, most: TASK_LIMITS.title })}
-      />
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <Field
+            name="titulo"
+            label={w("field.title")}
+            value={title}
+            maxLength={TASK_LIMITS.title}
+            minLength={TASK_MINIMUMS.title}
+            required
+            disabled={readOnly || task.by_one}
+            onChange={(event) => setTitle(event.target.value)}
+            onBlur={saveTitle}
+            hint={w("field.count", { count: title.length, most: TASK_LIMITS.title })}
+          />
+        </div>
+        {/* Deleting ends the task with its checklist and comments, so it sits in the "⋯" and asks first (TR-030). */}
+        {!readOnly && !task.by_one && task.can_delete ? (
+          <div className="pt-6">
+            <ActsMenu
+              label={w("panel.acts")}
+              icon={<DotsThreeIcon size={22} weight="bold" aria-hidden />}
+              words={{
+                back: w("panel.back"),
+                confirm: w("panel.delete_confirm"),
+                save: w("panel.delete_confirm"),
+                working: w("panel.deleting"),
+                failed: refusal("failed"),
+                errors: Object.fromEntries(
+                  Object.keys(words)
+                    .filter((key) => key.startsWith("error."))
+                    .map((key) => [key.slice(6), w(key)]),
+                ),
+              }}
+              acts={[
+                {
+                  key: "excluir",
+                  label: w("panel.delete"),
+                  title: w("panel.delete_title"),
+                  line: w("panel.delete_line"),
+                  confirm: w("panel.delete_confirm"),
+                  run: async () => {
+                    const result = await actions.remove(task.id).catch(() => ({ code: "failed" }));
+                    if (!result.code) router.push(deletedHref(closeHref), { scroll: false });
+                    return result;
+                  },
+                },
+              ]}
+            />
+          </div>
+        ) : null}
+      </div>
       {task.one_message ? (
         <div className="flex flex-col gap-1">
           <span className="text-text-muted text-xs">{w("panel.one_message")}</span>
@@ -248,7 +280,13 @@ export function TaskPanel({
         ) : null}
         {task.case_number ? <span>{w("card.case", { number: task.case_number })}</span> : null}
         {task.conversation ? <span>{w("panel.conversation", { name: task.conversation })}</span> : null}
-        {task.pop ? <span>{w("panel.pop", { name: task.pop, offset: task.offset_code ?? "" })}</span> : null}
+        {task.pop ? (
+          <span>
+            {[w("panel.pop", { name: task.pop }), offsetSaid(task.offset_code, offsetWordsOf(words))]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        ) : null}
         {task.deadline ? <span>{w("panel.deadline", { title: task.deadline.title })}</span> : null}
         {task.waits_for ? (
           <span>

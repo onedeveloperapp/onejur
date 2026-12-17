@@ -1,5 +1,6 @@
 // The operator's list of firms (parity OP-005): the tiles count what each filter lists, from the same flags the rows
-// carry, and the filter, the search and the page live in the address, so a tile opens the list it counts. Each row
+// carry, and the filter and the page live in the address, so a tile opens the list it counts; what is searched (a name,
+// an e-mail) travels in the request and a short cookie of this console, never in the address (search.ts). Each row
 // opens the firm's dossier. The account of a firm, never its content (D43).
 import { BuildingsIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
@@ -19,6 +20,8 @@ import { cn } from "../../../../ui/cn.ts";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { NumberCard } from "../../../../ui/number-card.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
+import { searchConsoleAction } from "../search-action.ts";
+import { CONSOLE_SEARCH_MARK, CONSOLE_SEARCH_MAX, consoleSearch } from "../search.ts";
 import { LOCALE } from "@onejur/content";
 
 export const metadata = { title: t("console.firms") };
@@ -35,7 +38,7 @@ type Search = { filtro?: string; busca?: string; pagina?: string };
 function address(filter: FirmFilter, search: string, page = 1): string {
   const query = new URLSearchParams();
   if (filter !== "all") query.set("filtro", filter);
-  if (search) query.set("busca", search);
+  if (search) query.set("busca", CONSOLE_SEARCH_MARK);
   if (page > 1) query.set("pagina", String(page));
   const text = query.toString();
   return text ? `/admin/escritorios?${text}` : "/admin/escritorios";
@@ -110,7 +113,7 @@ export default async function AdminFirms({ searchParams }: { searchParams: Promi
   const filter = (FIRM_FILTERS as readonly string[]).includes(query.filtro ?? "")
     ? (query.filtro as FirmFilter)
     : "all";
-  const search = (query.busca ?? "").trim().slice(0, 120);
+  const search = await consoleSearch("escritorios", query.busca);
   const page = Math.max(1, Number.parseInt(query.pagina ?? "1", 10) || 1);
   const claims = await currentClaims();
   const read = claims ? await readFirms(claims, { filter, search, page }).catch(() => null) : null;
@@ -140,7 +143,8 @@ export default async function AdminFirms({ searchParams }: { searchParams: Promi
         ))}
       </div>
       <Card>
-        <form action="/admin/escritorios" method="get" className="flex flex-wrap items-end gap-2">
+        <form action={searchConsoleAction} className="flex flex-wrap items-end gap-2">
+          <input type="hidden" name="console" value="escritorios" />
           {filter !== "all" ? <input type="hidden" name="filtro" value={filter} /> : null}
           <label className="flex min-w-60 flex-1 flex-col gap-1.5">
             <span className="text-text-primary text-sm font-semibold">{t("firms.search")}</span>
@@ -148,7 +152,8 @@ export default async function AdminFirms({ searchParams }: { searchParams: Promi
               name="busca"
               type="search"
               defaultValue={search}
-              maxLength={120}
+              maxLength={CONSOLE_SEARCH_MAX}
+              autoComplete="off"
               className="bg-background-paper text-text-primary border-grey-200 h-11 rounded-md border px-3 text-base"
             />
           </label>
@@ -170,7 +175,21 @@ export default async function AdminFirms({ searchParams }: { searchParams: Promi
             action={<ButtonLink href="/admin/convites">{t("console.invitations")}</ButtonLink>}
           />
         ) : firms.rows.length === 0 ? (
-          <p className="text-text-muted">{t("firms.none_matching")}</p>
+          <EmptyState
+            icon={<MagnifyingGlassIcon size={32} aria-hidden />}
+            title={search ? t("firms.none_matching") : t("firms.none_in_view")}
+            action={
+              search ? (
+                <ButtonLink href={address(filter, "")} variant="outline" size="sm">
+                  {t("firms.clear")}
+                </ButtonLink>
+              ) : (
+                <ButtonLink href={address("all", "")} variant="outline" size="sm">
+                  {t("firms.show_all")}
+                </ButtonLink>
+              )
+            }
+          />
         ) : (
           <>
             <p className="text-text-muted text-sm">

@@ -1,7 +1,12 @@
-// One publication as the list and the case's card show it (parity TB-031, TB-032): the day, the court, the number
-// and the case; the court's words, their start and end; what OneJur read, said as OneJur's, which may err; the deadlines
-// it opened; and the acts a click away for who triages.
+// One publication as the list and the case's card show it (parity TB-031, TB-032), read top to bottom as it is worked:
+// the day it was made available and where it stands; its facts under their names (the court, the lawsuit, the kind,
+// the case); the court's words, their start and end, read as words (never the marks of the gazette's page); what
+// OneJur read, with "may err" behind its "i"; the deadline it opened, done, with the way to it; and the acts a click
+// away for who triages: the six answers, OneJur's own triage confirmed or corrected, the acknowledgement, and the
+// hearing it asks registered in place.
 import Link from "next/link";
+import { formatCnj } from "@onejur/rules/cnj";
+import { agendaIslandWords, OwingActs, todayInBrasilia } from "../../../../domains/agenda/index.ts";
 import {
   courtDay,
   tribunaisHas as has,
@@ -12,6 +17,11 @@ import {
   type TribunaisKey,
 } from "../../../../domains/tribunais/index.ts";
 import { Chip } from "../../../../ui/chip.tsx";
+import { InfoHint } from "../../../../ui/info-hint.tsx";
+import { renderedNow } from "../../../../ui/time.ts";
+import { say } from "../../../../ui/words.ts";
+import { saveHearingAction, settleAction } from "../agenda/actions.ts";
+import { Facts } from "../prazos/facts.tsx";
 import { JudgmentQuestion, PublicationActs, type ActsWords } from "./publication-acts.tsx";
 
 const CATEGORIES: readonly PublicationCategory[] = ["prazo", "audiencia", "decisao", "pagamento", "ciencia", "outro"];
@@ -27,8 +37,14 @@ export function publicationActsWords(): ActsWords {
       CATEGORIES.map((c) => [c, t(`category_hint.${c}` as TribunaisKey)]),
     ) as ActsWords["hints"],
     answered: t("publication.answered", { category: "{category}" }),
+    triagedAlone: t("publication.triaged_alone", { category: "{category}" }),
+    right: t("publication.right"),
+    rightSaved: t("publication.right_saved", { category: "{category}" }),
+    correct: t("publication.correct"),
+    triaging: t("acts.triaging"),
     ack: t("publication.ack"),
     acked: t("publication.acked"),
+    acking: t("acts.acking"),
     noDeadline: t("publication.no_deadline"),
     noDeadlineReason: t("publication.no_deadline_reason"),
     noDeadlineSaved: t("publication.no_deadline_saved"),
@@ -43,11 +59,6 @@ export function publicationActsWords(): ActsWords {
 }
 
 const word = (key: string): string | null => (has(key) ? t(key as TribunaisKey) : null);
-
-function formatCnj(cnj: string | null): string | null {
-  if (!cnj || cnj.length !== 20) return cnj;
-  return `${cnj.slice(0, 7)}-${cnj.slice(7, 9)}.${cnj.slice(9, 13)}.${cnj.slice(13, 14)}.${cnj.slice(14, 16)}.${cnj.slice(16)}`;
-}
 
 export function PublicationItem({
   p,
@@ -69,24 +80,20 @@ export function PublicationItem({
   const open = canTriage && p.lawsuit_id !== null && p.active && !p.deadline_settled && read;
   const noDeadline = open && p.category === "prazo" && p.deadlines.length === 0;
   const noHearing = open && p.category === "audiencia" && !p.has_hearing;
+  const hearingWhy = noHearing && p.hearing_read?.code ? word(`hearing_refused.${p.hearing_read.code}`) : null;
+  // OneJur's own triage, confirmed or corrected in place by who triages; said in the chip to who does not.
+  const alone = p.triaged_by === "platform" && p.category !== null && p.active && read;
+  const kind = p.document_type ?? p.kind;
   return (
     <li className="border-grey-100 flex flex-col gap-3 border-b py-4 last:border-b-0">
       <span className="flex flex-wrap items-center gap-2">
-        <span className="text-text-primary text-sm font-bold">{courtDay(p.available_on)}</span>
-        <span className="text-text-secondary-dark text-sm">
-          {[p.court, formatCnj(p.cnj), p.document_type ?? p.kind].filter(Boolean).join(" · ")}
+        <span className="text-text-primary text-sm font-bold">
+          {t("publication.available_on", { day: courtDay(p.available_on) })}
         </span>
-        {!showCase ? null : p.case_id ? (
-          <Link className="text-primary text-sm font-semibold" href={`/casos/${p.case_id}`}>
-            {t("publication.case", { number: p.case_number ?? "" })}
-          </Link>
-        ) : (
-          <span className="text-text-muted text-xs">{t("publication.no_case")}</span>
-        )}
         {category ? (
           <Chip tone={p.triaged_by === "platform" ? "info" : "success"}>
             {category}
-            {p.triaged_by === "platform" ? ` · ${t("publication.triaged_platform")}` : ""}
+            {p.triaged_by === "platform" && !canTriage ? ` · ${t("publication.triaged_platform")}` : ""}
           </Chip>
         ) : null}
         {p.urgent ? <Chip tone="warning">{t("publication.urgent")}</Chip> : null}
@@ -94,13 +101,30 @@ export function PublicationItem({
         {!p.active ? <Chip tone="error">{t("publication.cancelled")}</Chip> : null}
         {p.ack_mine ? <Chip tone="warning">{t("publication.ack_mine")}</Chip> : null}
       </span>
-      <div className="flex flex-col gap-1">
+      <Facts
+        facts={[
+          [t("publication.fact.court"), [p.court, p.unit].filter(Boolean).join(", ")],
+          [t("publication.fact.lawsuit"), p.cnj ? (formatCnj(p.cnj) ?? p.cnj) : null],
+          [t("publication.fact.kind"), kind],
+          [
+            t("publication.fact.case"),
+            !showCase ? null : p.case_id ? (
+              <Link className="text-primary font-semibold" href={`/casos/${p.case_id}`}>
+                {t("publication.case", { number: p.case_number ?? "" })}
+              </Link>
+            ) : (
+              t("publication.no_case")
+            ),
+          ],
+        ]}
+      />
+      <div className="bg-grey-50 flex flex-col gap-1 rounded-lg p-3">
         <span className="text-text-muted text-xs font-semibold uppercase">{t("publication.court_words")}</span>
-        <p className="text-text-primary m-0 text-sm whitespace-pre-line">{p.head}</p>
+        <p className="text-text-primary m-0 text-sm break-words whitespace-pre-line">{p.head}</p>
         {p.tail ? (
           <>
-            <p className="text-text-muted m-0 text-xs">{t("publication.read_more", { count: p.length })}</p>
-            <p className="text-text-primary m-0 text-sm whitespace-pre-line">{p.tail}</p>
+            <p className="text-text-muted m-0 text-xs">{t("publication.read_more")}</p>
+            <p className="text-text-primary m-0 text-sm break-words whitespace-pre-line">{p.tail}</p>
           </>
         ) : null}
         {!p.active && p.cancel_reason ? (
@@ -114,8 +138,15 @@ export function PublicationItem({
         <p className="text-text-secondary-dark m-0 text-sm">{t("publication.reading_failed")}</p>
       ) : null}
       {p.summary || p.suggested || accepted || notTaken || action ? (
-        <div className="bg-grey-50 flex flex-col gap-1 rounded-lg p-3">
-          <span className="text-text-primary text-sm font-semibold">{t("publication.what_read")}</span>
+        <div className="flex flex-col gap-1">
+          <span className="flex items-center gap-2">
+            <span className="text-text-primary text-sm font-semibold">{t("publication.what_read")}</span>
+            <InfoHint
+              text={t("publication.may_err")}
+              openLabel={say("info.open_section")}
+              closeLabel={say("info.close")}
+            />
+          </span>
           {p.summary ? <p className="text-text-primary m-0 text-sm">{p.summary}</p> : null}
           {p.suggested ? (
             <p className="text-text-secondary-dark m-0 text-sm">
@@ -139,17 +170,23 @@ export function PublicationItem({
               {t("publication.deadline_not_taken", { why: notTaken })}
             </p>
           ) : null}
-          <p className="text-text-muted m-0 text-xs">{t("publication.may_err")}</p>
         </div>
       ) : null}
       {p.deadlines.length > 0 ? (
         <ul className="flex flex-col gap-1">
           {p.deadlines.map((d) => (
-            <li key={d.id} className="text-text-primary text-sm">
-              <Link className="text-primary font-semibold" href="/prazos">
-                {d.title}
-              </Link>
-              {d.day ? ` · ${t("deadline.day", { day: courtDay(d.day) })}` : ` · ${t("deadline.counting")}`}
+            <li key={d.id} className="text-text-primary flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <span className="flex items-center gap-2">
+                <span aria-hidden className="bg-success size-2 shrink-0 rounded-full" />
+                {d.day
+                  ? t("publication.deadline_opened", { title: d.title, day: courtDay(d.day) })
+                  : t("publication.deadline_counting", { title: d.title })}
+              </span>
+              {p.case_id ? (
+                <Link className="text-primary font-semibold" href={`/casos/${p.case_id}#prazos`}>
+                  {t("publication.see_deadline")}
+                </Link>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -171,7 +208,7 @@ export function PublicationItem({
             },
             no: t("judgment.no"),
             said: t("judgment.said"),
-            working: t("acts.working"),
+            working: t("acts.saying"),
             failed: t("error.failed"),
             errors: {
               judgment_result: t("error.judgment_result"),
@@ -184,21 +221,33 @@ export function PublicationItem({
         <PublicationActs
           publication={p.id}
           suggested={p.suggested}
-          triage={p.category === null && p.read_status !== "waiting" && p.read_status !== "reading"}
+          triage={p.category === null && read}
+          triaged={alone ? p.category : null}
           ack={p.ack_owed}
           noDeadline={noDeadline}
-          noHearing={noHearing}
           words={words}
         />
       ) : null}
-      {(noDeadline || noHearing) && p.case_id ? (
-        // The hearing is registered where the publication that owes it is listed (the Agenda's list), which links the two
-        // and closes the line; a deadline on the case's card (TR-043).
-        <Link
-          className="text-primary text-sm font-semibold"
-          href={noHearing ? "/agenda" : `/casos/${p.case_id}#prazos`}
-        >
-          {noHearing ? t("publication.register_hearing") : t("publication.count_deadline")}
+      {noHearing && p.lawsuit_id ? (
+        // The hearing a publication asks is registered on the publication itself, from what OneJur read of it, or the
+        // publication said to ask none (TR-043): the same form as the Agenda's list.
+        <div className="flex flex-col gap-2">
+          {hearingWhy ? <p className="text-text-primary m-0 text-sm">{hearingWhy}</p> : null}
+          <OwingActs
+            publication={p.id}
+            lawsuit={p.lawsuit_id}
+            read={p.hearing_read?.accepted ?? null}
+            today={todayInBrasilia(new Date(renderedNow()))}
+            writes={canTriage}
+            words={agendaIslandWords()}
+            actions={{ saveHearing: saveHearingAction, settle: settleAction }}
+          />
+        </div>
+      ) : null}
+      {noDeadline && p.case_id ? (
+        // A deadline is counted on the case's card, where its lawsuit is (TR-043).
+        <Link className="text-primary text-sm font-semibold" href={`/casos/${p.case_id}#prazos`}>
+          {t("publication.count_deadline")}
         </Link>
       ) : null}
     </li>

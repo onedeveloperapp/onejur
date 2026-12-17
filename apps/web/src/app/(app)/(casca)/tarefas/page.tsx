@@ -10,7 +10,6 @@ import { ColumnsButton, NewTaskButton, TaskBoard, TaskPanel } from "../../../../
 import {
   boardAddressOf,
   boardHref,
-  dueState,
   readTaskBoard,
   readTaskDetail,
   readTaskLoad,
@@ -240,7 +239,10 @@ export default async function TasksPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const address = boardAddressOf(await searchParams);
+  const params = await searchParams;
+  const address = boardAddressOf(params);
+  // A task deleted from its panel comes back here said, above the board where it was (the mark leaves with any move).
+  const removed = params.excluida === "1";
   const claims = await currentClaims();
   if (!claims) return null;
   const pops = (
@@ -324,13 +326,18 @@ export default async function TasksPage({
   }
 
   const shownHref = Object.fromEntries(board.cards.map((card) => [card.id, boardHref(address, { task: card.id })]));
-  const late = board.cards.filter((card) => dueState(card, board.today) === "late").length;
+  const open = board.cards.filter((card) => card.done_at === null).length;
   const person =
     address.person && address.person !== "ninguem" ? board.people.find((p) => p.id === address.person) : null;
   return (
     <>
       {header}
       <Views address={address} board={board} />
+      {removed ? (
+        <p role="status" className="text-text-secondary-dark text-sm">
+          {t("board.removed")}
+        </p>
+      ) : null}
       {person ? (
         <p className="text-text-secondary-dark text-sm">
           {t("views.of_person", { name: person.name ?? t("field.no_name"), count: board.counts.person })}{" "}
@@ -344,7 +351,14 @@ export default async function TasksPage({
           <EmptyState
             icon={<KanbanIcon size={32} />}
             title={t("empty.view_title")}
-            line={t(`empty.view.${address.view}`)}
+            line={
+              // The person's chip narrows the view: its empty state says so, never "no open task" of the whole board.
+              address.person === "ninguem"
+                ? t("empty.view.nobody")
+                : person
+                  ? t("empty.view.person", { name: person.name ?? t("field.no_name") })
+                  : t(`empty.view.${address.view}`)
+            }
           />
         </Card>
       ) : (
@@ -356,6 +370,13 @@ export default async function TasksPage({
           hrefOf={shownHref}
           move={readOnly ? undefined : boardMoveAction}
           words={boardWords()}
+          done={{
+            hint: t("done.column_hint", { days: board.done_days }),
+            all:
+              board.done > 0 && address.done === null
+                ? { label: t("done.show", { count: board.done }), href: boardHref(address, { done: 0 }) }
+                : null,
+          }}
           cardWords={{
             case: tarefasTemplate("card.case") ?? "",
             nobody: t("field.nobody"),
@@ -367,28 +388,10 @@ export default async function TasksPage({
           }}
         />
       )}
-      {board.cards.length >= board.shown_most ? (
+      {open >= board.shown_most ? (
         <p className="text-text-muted text-sm">{t("board.most", { count: board.shown_most })}</p>
       ) : null}
-      {late > 0 && address.view !== "late" ? (
-        <p className="text-text-secondary-dark text-sm">
-          {t("board.late", { count: late })}{" "}
-          <Link className="text-primary font-semibold" href={boardHref(address, { view: "late", person: null })}>
-            {t("board.see_late")}
-          </Link>
-        </p>
-      ) : null}
-      {address.done === null ? (
-        board.done > 0 ? (
-          <p className="text-sm">
-            <Link className="text-primary font-semibold" href={boardHref(address, { done: 0 })} scroll={false}>
-              {t("done.show", { count: board.done })}
-            </Link>
-          </p>
-        ) : null
-      ) : (
-        <Done address={address} />
-      )}
+      {address.done === null ? null : <Done address={address} />}
       <Panel address={address} readOnly={readOnly} />
       <LiveTopics topics={["tarefas"]} />
     </>

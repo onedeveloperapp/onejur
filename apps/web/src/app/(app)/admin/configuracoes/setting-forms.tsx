@@ -1,10 +1,12 @@
 "use client";
 
 // The forms of the platform's configuration (parity OP-025): one number with its range, saved on its own, and the
-// channels of OneJur's support. What came of it is said beside the button.
+// channels of OneJur's support, the WhatsApp in the kit's phone field (its mask and the phone's keypad; the server
+// keeps the digits). What came of it is said beside the button.
 import { Button } from "../../../../ui/button.tsx";
 import { Field } from "../../../../ui/field.tsx";
 import { useKeptForm } from "../../../../ui/kept-form.ts";
+import { PhoneField } from "../../../../ui/phone-field.tsx";
 import { saveSettingAction, saveSupportAction, type SettingState } from "./actions.ts";
 
 export interface SettingWords {
@@ -88,13 +90,7 @@ export function SupportForm({
   return (
     <form {...form} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          name="whatsapp"
-          inputMode="tel"
-          label={labels.whatsapp}
-          defaultValue={whatsapp}
-          error={atEmail ? null : error}
-        />
+        <PhoneField name="whatsapp" label={labels.whatsapp} defaultValue={whatsapp} error={atEmail ? null : error} />
         <Field name="email" type="email" label={labels.email} defaultValue={email} error={atEmail ? error : null} />
       </div>
       <div className="flex items-center gap-3">

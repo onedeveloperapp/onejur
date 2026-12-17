@@ -56,6 +56,8 @@ export interface TaskBoard {
   counts: Record<TaskView | "nobody" | "person", number>;
   done: number;
   shown_most: number;
+  /** How many days a done task stays in its done column. */
+  done_days: number;
   cards: TaskCard[];
 }
 

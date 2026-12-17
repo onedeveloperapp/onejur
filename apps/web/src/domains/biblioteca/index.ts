@@ -26,6 +26,7 @@ export {
   type PlatformContent,
   type PlatformModel,
 } from "./queries.ts";
+export { usesInForce, usesWithout, type UseInForce, type UseLine } from "./views/uses.ts";
 export {
   has as bibliotecaHas,
   refusal as bibliotecaRefusal,

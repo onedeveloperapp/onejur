@@ -93,15 +93,29 @@ export function statementState(row: StatementRow): StateWords {
   if (row.lines_working > 0) {
     return {
       tone: "primary",
-      state: t("extrato.statement.deciding", { count: row.lines_working }),
+      state:
+        row.lines_working === 1
+          ? t("extrato.statement.deciding_one")
+          : t("extrato.statement.deciding", { count: row.lines_working }),
       detail: gap,
     };
   }
-  const counts = t("extrato.statement.counts", { byOne: row.lines_by_one, waiting: row.lines_waiting });
+  const counts = [
+    row.lines_by_one === 1
+      ? t("extrato.statement.by_one_one")
+      : t("extrato.statement.by_one", { count: row.lines_by_one }),
+    row.lines_waiting === 1
+      ? t("extrato.statement.waits_one")
+      : t("extrato.statement.waits", { count: row.lines_waiting }),
+  ].join(" · ");
   return {
     tone: row.lines_waiting > 0 ? "warning" : "success",
     state:
-      row.lines_waiting > 0 ? t("extrato.statement.waits", { count: row.lines_waiting }) : t("extrato.statement.done"),
+      row.lines_waiting === 1
+        ? t("extrato.statement.waits_one")
+        : row.lines_waiting > 0
+          ? t("extrato.statement.waits", { count: row.lines_waiting })
+          : t("extrato.statement.done"),
     detail: [counts, gap].filter(Boolean).join(" · "),
   };
 }

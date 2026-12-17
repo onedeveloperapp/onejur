@@ -77,6 +77,8 @@ export interface ModelImport {
   model_id: string | null;
   model_name: string | null;
   saved_alone: boolean | null;
+  /** Since when the platform's AI has been out while the request waits on it; null while it works. */
+  platform_wait_since: string | null;
 }
 
 /** A model of the firm's, as the library lists it (without its text). */
@@ -119,6 +121,8 @@ export interface ModelsView {
   /** The module the person chose, when the firm has it; null in the general view. */
   module: string | null;
   module_name: string | null;
+  /** The modules the firm has, which the "Área" filter offers; none for a firm with no module. */
+  modules: { key: string; name: string }[];
   firm: FirmModel[];
   platform: PlatformModel[];
   piece_kinds: { key: string; name: string }[];

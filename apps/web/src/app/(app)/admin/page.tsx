@@ -1,9 +1,10 @@
 // The console opens on the platform's numbers (parity OP-004): the money of the subscriptions at the provider (what a
 // month brings, what came in 30 days), the subscriptions, the firms and who of them entered, the people, the accounts
 // with no firm and the open invitations, all counted at this read; the firms past due as a warning that opens their
-// list; what happened in the platform in the last days (parity OP-035); and a way to each console. A number that opens
-// a list counts what that list counts.
-import { ArrowRightIcon, HeartbeatIcon, WarningIcon } from "@phosphor-icons/react/ssr";
+// list; what happened in the platform in the last days (parity OP-035). The way to each console is the menu above, said
+// once. A number that opens a list counts what that list counts, so only the firms and the accounts with no firm open
+// theirs: the console has no list of the others' size.
+import { HeartbeatIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   operatorWords as t,
@@ -26,28 +27,6 @@ export const metadata = { title: t("overview.title") };
 
 const MONEY = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "BRL" });
 const reais = (cents: number) => MONEY.format(cents / 100);
-
-const CONSOLES = [
-  { href: "/admin/escritorios", name: "console.firms", line: "overview.go.firms" },
-  { href: "/admin/contas", name: "console.accounts", line: "overview.go.accounts" },
-  { href: "/admin/pedidos", name: "console.requests", line: "overview.go.requests" },
-  { href: "/admin/convites", name: "console.invitations", line: "overview.go.invitations" },
-  { href: "/admin/cobranca", name: "console.billing", line: "overview.go.billing" },
-  { href: "/admin/modulos", name: "console.modules", line: "overview.go.modules" },
-  { href: "/admin/ia", name: "console.ai", line: "overview.go.ai" },
-  { href: "/admin/tribunais", name: "console.courts", line: "overview.go.courts" },
-  { href: "/admin/calendario", name: "console.calendar", line: "overview.go.calendar" },
-  { href: "/admin/avisos", name: "console.announcements", line: "overview.go.announcements" },
-  { href: "/admin/conteudo", name: "console.content", line: "overview.go.content" },
-  { href: "/admin/termos", name: "console.terms", line: "overview.go.terms" },
-  { href: "/admin/site", name: "console.site", line: "overview.go.site" },
-  { href: "/admin/leads", name: "console.leads", line: "overview.go.leads" },
-  { href: "/admin/artigos", name: "console.articles", line: "overview.go.articles" },
-  { href: "/admin/trabalhos", name: "console.jobs", line: "overview.go.jobs" },
-  { href: "/admin/auditoria", name: "console.trails", line: "overview.go.trails" },
-  { href: "/admin/whatsapp", name: "console.whatsapp", line: "overview.go.whatsapp" },
-  { href: "/admin/configuracoes", name: "console.settings", line: "overview.go.settings" },
-] as const;
 
 function Late({ count, what }: { count: number; what: "past_due" | "suspended" }) {
   if (count === 0) return null;
@@ -114,6 +93,27 @@ const ALERT_KINDS = [
 const known = <T extends string>(list: readonly T[], value: string): value is T =>
   (list as readonly string[]).includes(value);
 
+const COUNT = new Intl.NumberFormat(LOCALE);
+
+/** The queue's three counts as numbers under their names, never a sentence of numbers to add up. */
+function QueueFacts({ health: h }: { health: PlatformHealth }) {
+  const facts = [
+    { key: "due", label: t("health.queue_due"), value: h.due },
+    { key: "waiting", label: t("health.queue_waiting"), value: h.waiting },
+    { key: "dead", label: t("health.queue_dead"), value: h.dead },
+  ];
+  return (
+    <dl className="grid grid-cols-3 gap-3">
+      {facts.map((fact) => (
+        <div key={fact.key} className="flex min-w-0 flex-col gap-0.5">
+          <dt className="text-text-muted text-sm">{fact.label}</dt>
+          <dd className="text-text-primary-dark text-2xl font-extrabold tabular-nums">{COUNT.format(fact.value)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** The platform's health (F9; parity OP-052): each process's beat, the queue and the alerts of a day, read now. */
 function HealthCard({ health: h }: { health: PlatformHealth }) {
   const link = "text-primary hover:text-primary-strong text-sm font-semibold";
@@ -147,12 +147,15 @@ function HealthCard({ health: h }: { health: PlatformHealth }) {
           })}
         </ul>
       )}
-      <p className="text-text-secondary flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <span>{t("health.queue", { due: h.due, waiting: h.waiting, dead: h.dead })}</span>
-        <Link href="/admin/trabalhos" className={link}>
-          {t("health.to_jobs")}
-        </Link>
-      </p>
+      <div className="border-grey-100 flex flex-col gap-2 border-t pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h3 className="text-text-primary text-sm font-semibold">{t("health.queue_title")}</h3>
+          <Link href="/admin/trabalhos" className={link}>
+            {t("health.to_jobs")}
+          </Link>
+        </div>
+        <QueueFacts health={h} />
+      </div>
       {h.djen_late > 0 ? (
         <p className="text-text-secondary flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span>
@@ -168,10 +171,16 @@ function HealthCard({ health: h }: { health: PlatformHealth }) {
       ) : (
         <div className="flex flex-col gap-1">
           <h3 className="text-text-primary text-sm font-semibold">{t("health.alerts")}</h3>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <ul className="flex flex-col">
             {h.alerts.map((a) => (
-              <li key={a.kind} className="text-text-secondary">
-                {known(ALERT_KINDS, a.kind) ? t(`health.alert.${a.kind}` as OperadorKey) : a.kind} · {a.count}
+              <li
+                key={a.kind}
+                className="border-grey-100 flex items-center justify-between gap-3 border-t py-1.5 text-sm first:border-t-0"
+              >
+                <span className="text-text-secondary min-w-0">
+                  {known(ALERT_KINDS, a.kind) ? t(`health.alert.${a.kind}` as OperadorKey) : a.kind}
+                </span>
+                <span className="text-text-primary shrink-0 font-semibold tabular-nums">{COUNT.format(a.count)}</span>
               </li>
             ))}
           </ul>
@@ -244,25 +253,6 @@ export default async function Overview() {
       ) : (
         <CardFailed title={t("overview.title")} what={t("overview.what")} />
       )}
-      <Card>
-        <CardTitle>{t("overview.consoles")}</CardTitle>
-        <ul className="divide-grey-100 flex flex-col divide-y">
-          {CONSOLES.map((item) => (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                className="hover:bg-grey-25 text-text-primary hover:text-text-primary -mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-3 no-underline"
-              >
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-semibold">{t(item.name)}</span>
-                  <span className="text-text-muted text-sm">{t(item.line)}</span>
-                </span>
-                <ArrowRightIcon size={18} aria-hidden className="text-text-muted shrink-0" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
       <ProvisionalCard />
     </>
   );

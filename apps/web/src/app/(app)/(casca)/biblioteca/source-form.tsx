@@ -3,8 +3,10 @@
 // A verified source added to the library (parity IA-051): typed as a piece cites it, with its title, the passage that
 // may be transcribed, the official https address where it was checked and a note; the outcome is said where the person
 // acted, with the words the source was kept as, and nothing typed is lost when the reader or the database refuses.
+// Who came from a piece to register what it cites (?fonte=) finds the form open with the citation typed, in view, and
+// the title to fill next.
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { Field } from "../../../../ui/field.tsx";
 import { TextAreaField } from "../../../../ui/text-area-field.tsx";
@@ -38,10 +40,14 @@ const EMPTY: SourceInput = {
   inForceFrom: "",
 };
 
-export function SourceForm({ words }: { words: SourceWords }) {
+export function SourceForm({ words, initial = "" }: { words: SourceWords; initial?: string }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [input, setInput] = useState<SourceInput>(EMPTY);
+  const [open, setOpen] = useState(initial !== "");
+  const [input, setInput] = useState<SourceInput>({ ...EMPTY, citation: initial });
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (initial) box.current?.scrollIntoView({ block: "start" });
+  }, [initial]);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [, start] = useTransition();
@@ -78,7 +84,7 @@ export function SourceForm({ words }: { words: SourceWords }) {
     );
   }
   return (
-    <div className="border-grey-100 flex flex-col gap-3 rounded-lg border p-4">
+    <div ref={box} className="border-grey-100 flex scroll-mt-24 flex-col gap-3 rounded-lg border p-4">
       <Field
         name="fonte-citacao"
         label={words.citation}
@@ -87,7 +93,14 @@ export function SourceForm({ words }: { words: SourceWords }) {
         maxLength={300}
         onChange={set("citation")}
       />
-      <Field name="fonte-titulo" label={words.title} value={input.title} maxLength={300} onChange={set("title")} />
+      <Field
+        name="fonte-titulo"
+        label={words.title}
+        value={input.title}
+        maxLength={300}
+        autoFocus={initial !== ""}
+        onChange={set("title")}
+      />
       <Field
         name="fonte-endereco"
         label={words.url}

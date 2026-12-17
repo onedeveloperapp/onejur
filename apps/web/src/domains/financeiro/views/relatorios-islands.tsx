@@ -7,7 +7,7 @@
 // accountant's card of the settings. Each act says its outcome in its own line and keeps what was typed when refused;
 // every word comes from the server.
 import { writeWorkbook, XLSX_TYPE } from "@onejur/documents/xlsx-write";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Field } from "../../../ui/field.tsx";
@@ -16,6 +16,7 @@ import { SelectField } from "../../../ui/select-field.tsx";
 import { ReadDocument, type ReadDocumentActions, type ReadDocumentWords } from "../../../ui/read-document.tsx";
 import { TextAreaField } from "../../../ui/text-area-field.tsx";
 import { centsOf, money } from "./money.ts";
+import { usePanelSaved } from "./register-panel.tsx";
 import { accountantPackage, packageFileName, readPackage, type PackageWords } from "./relatorios.ts";
 
 /** What a server action of the reports answers: the refusal's code, or that it was done. */
@@ -557,6 +558,11 @@ export function PackageDownload({
   );
 }
 
+/**
+ * The package sent to the accountant after saying where it goes; what came of it is said in the same dialog and stays
+ * until the person closes it, never in a line the next read of the page takes away (the review of 2026-12-17,
+ * financeiro-28).
+ */
 export function PackageSend({
   month,
   send,
@@ -564,11 +570,24 @@ export function PackageSend({
 }: {
   month: string;
   send: (month: string) => Promise<ReportsActState>;
-  words: ActWords & { open: string; title: string; lines: string[]; confirm: string; back: string };
+  words: ActWords & {
+    open: string;
+    title: string;
+    lines: string[];
+    confirm: string;
+    back: string;
+    doneTitle: string;
+    understood: string;
+  };
 }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState(IDLE);
   const [pending, start] = useTransition();
+  const close = () => {
+    if (pending) return;
+    setOpen(false);
+    setState(IDLE);
+  };
   return (
     <div className="flex flex-col gap-1.5">
       <Button className="self-start" onClick={() => setOpen(true)} disabled={pending}>
@@ -576,61 +595,72 @@ export function PackageSend({
       </Button>
       <Dialog
         open={open}
-        onClose={() => setOpen(false)}
-        title={words.title}
+        onClose={close}
+        title={state.done ? words.doneTitle : words.title}
+        unsaved={false}
         footer={
-          <>
-            <Button variant="text" onClick={() => setOpen(false)}>
-              {words.back}
+          state.done ? (
+            <Button onClick={close} autoFocus>
+              {words.understood}
             </Button>
-            <Button
-              disabled={pending}
-              onClick={() =>
-                start(async () => {
-                  setState(await send(month));
-                  setOpen(false);
-                })
-              }
-            >
-              {pending ? words.working : words.confirm}
-            </Button>
-          </>
+          ) : (
+            <>
+              <Button variant="text" onClick={close}>
+                {words.back}
+              </Button>
+              <Button
+                disabled={pending}
+                onClick={() =>
+                  start(async () => {
+                    setState(await send(month));
+                  })
+                }
+              >
+                {pending ? words.working : words.confirm}
+              </Button>
+            </>
+          )
         }
       >
-        <ul className="text-text-primary flex list-disc flex-col gap-1.5 pl-5 text-sm">
-          {words.lines.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
+        {state.done ? (
+          <p className="text-text-secondary-dark text-sm">{words.done}</p>
+        ) : (
+          <>
+            <ul className="text-text-primary flex list-disc flex-col gap-1.5 pl-5 text-sm">
+              {words.lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <Outcome text={state.code ? said(state, words) : null} error />
+          </>
+        )}
       </Dialog>
-      <Outcome text={said(state, words)} error={state.code !== null} />
     </div>
   );
 }
 
 // ---------- The accountant, in the books' settings (FI-075) ----------
 
+/**
+ * The accountant written or changed, in the side panel of its card, which closes once it saved and says so beside its
+ * button (the review of 2026-12-17, financeiro-15). Taking the accountant away is the card's own act, confirmed first.
+ */
 export function AccountantForm({
   current,
   save,
-  remove,
   words,
 }: {
   current: { name: string; email: string; office: string | null; crc: string | null } | null;
   save: (fields: { name: string; email: string; office: string; crc: string }) => Promise<ReportsActState>;
-  remove: () => Promise<ReportsActState>;
   words: ActWords & {
     name: string;
     email: string;
     office: string;
     crc: string;
     save: string;
-    remove: string;
-    removed: string;
   };
 }) {
-  const [removing, startRemove] = useTransition();
-  const [removed, setRemoved] = useState<ReportsActState>(IDLE);
+  const panelSaved = usePanelSaved();
   const { state, pending, form } = useKeptForm(
     async (_previous: ReportsActState, data: FormData) =>
       save({
@@ -641,6 +671,12 @@ export function AccountantForm({
       }),
     IDLE,
   );
+  const seen = useRef(state);
+  useEffect(() => {
+    if (seen.current === state) return;
+    seen.current = state;
+    if (state.done) panelSaved?.(words.done);
+  }, [state, panelSaved, words.done]);
   const error = (code: string) => (state.code === code ? (words.errors[code] ?? words.failed) : null);
   return (
     <form {...form} className="flex flex-col gap-3">
@@ -681,29 +717,16 @@ export function AccountantForm({
         <Button type="submit" disabled={pending}>
           {pending ? words.working : words.save}
         </Button>
-        {current ? (
-          <Button
-            variant="text"
-            disabled={removing}
-            onClick={() => startRemove(async () => setRemoved(await remove()))}
-          >
-            {words.remove}
-          </Button>
-        ) : null}
       </div>
       <Outcome
         text={
           state.code && !state.code.startsWith("accountant_")
             ? (words.errors[state.code] ?? words.failed)
-            : state.done
+            : state.done && !panelSaved
               ? words.done
-              : removed.done
-                ? words.removed
-                : removed.code
-                  ? (words.errors[removed.code] ?? words.failed)
-                  : null
+              : null
         }
-        error={(state.code !== null && !state.code.startsWith("accountant_")) || removed.code !== null}
+        error={state.code !== null && !state.code.startsWith("accountant_")}
       />
     </form>
   );

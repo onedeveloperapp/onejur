@@ -44,6 +44,8 @@ export interface OpenWords {
   noteHint: string;
   send: string;
   sending: string;
+  /** Beside the button while there is nothing to send yet: what it waits for. */
+  held: string;
   readMark: string;
   byHand: string;
   identity: ReadDocumentWords;
@@ -228,9 +230,13 @@ export function OpenForm({
       )}
       <input type="hidden" name="read" value={JSON.stringify(marks)} />
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <Button type="submit" className="self-start" disabled={pending || !showFields}>
-        {pending ? words.sending : words.send}
-      </Button>
+      {/* The button stays in sight at the foot while the fields scroll, and says what it waits for while it waits. */}
+      <div className="bg-background-paper sticky bottom-0 z-10 flex flex-wrap items-center gap-3 py-3">
+        <Button type="submit" disabled={pending || !showFields}>
+          {pending ? words.sending : words.send}
+        </Button>
+        {showFields ? null : <span className="text-text-muted text-sm">{words.held}</span>}
+      </div>
     </form>
   );
 }

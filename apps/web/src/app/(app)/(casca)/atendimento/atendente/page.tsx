@@ -1,19 +1,23 @@
 // The Atendente page (docs/PLANO.md F4; parity AT-057, AT-025, AT-028): who answers the firm's WhatsApp, on which
-// number, how many areas it serves and how many colleagues it refers to; in tabs in the address (?aba=), its profile
-// (the name it presents itself by, with how it will say it) and the areas with the colleagues outside the firm, each
-// with the areas OneJur refers them in and how many referrals they had, and the latest referrals. Who manages the firm
-// or a sócio changes it; the others read it. The page follows the database (the mark conversas).
+// number, how many areas it serves and how many colleagues it refers to, and what still holds OneJur from new contacts
+// (how the firm works not said, its profile not approved), each with its step; in tabs in the address (?aba=), its
+// profile (the name it presents itself by, with how it will say it) and the areas with the colleagues outside the firm,
+// each with the areas OneJur refers them in and how many referrals they had, and the latest referrals. Who manages the
+// firm or a sócio changes it; the others read it. The page follows the database (the mark conversas).
 import {
   CalendarCheckIcon,
   ChatTextIcon,
   DeviceMobileIcon,
+  DotsThreeIcon,
   HandshakeIcon,
   IdentificationCardIcon,
   RobotIcon,
   UserSoundIcon,
+  XIcon,
 } from "@phosphor-icons/react/ssr";
 import { formatOab, formatPhoneBr } from "@onejur/fields";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   assistantWho,
   atendimentoPhone as phone,
@@ -29,15 +33,18 @@ import {
   type MeetingHoursView,
 } from "../../../../../domains/atendimento/index.ts";
 import { readFirmAutonomy } from "../../../../../domains/ia/index.ts";
+import { readSetupFacts, type SetupFacts } from "../../../../../domains/identidade/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { Decision } from "../../settings/autonomia/autonomy-parts.tsx";
 import { currentClaims } from "../../../../../infra/session.ts";
-import { ConfirmButton } from "../../../../../ui/acts-menu.tsx";
+import { ActsMenu } from "../../../../../ui/acts-menu.tsx";
+import { ButtonLink } from "../../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import { cn } from "../../../../../ui/cn.ts";
 import { EmptyState } from "../../../../../ui/empty-state.tsx";
+import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { removeColleagueAction } from "./actions.ts";
 import { AttendantName, ColleagueForm } from "./attendant-island.tsx";
@@ -88,7 +95,7 @@ function Messages({
   ]);
   const words = {
     write: t("words.write"),
-    cancel: t("rooms.cancel"),
+    cancel: t("words.cancel"),
     label: t("words.label"),
     save: t("words.save"),
     back: t("words.back"),
@@ -194,6 +201,9 @@ async function Hours({ view }: { view: MeetingHoursView | null }) {
     until: t("hours.until"),
     remove: t("hours.remove"),
     add: t("hours.add"),
+    add_none: t("hours.add_none"),
+    span: t("hours.span", { n: "{n}" }),
+    short: t("hours.short", { minutes: "{minutes}" }),
     save: t("attendant.save"),
     saving: t("attendant.saving"),
     saved: t("hours.saved"),
@@ -207,6 +217,13 @@ async function Hours({ view }: { view: MeetingHoursView | null }) {
           icon={<CalendarCheckIcon size={40} />}
           title={t("hours.empty_title")}
           line={t("hours.empty_line")}
+          action={
+            view.manages ? (
+              <ButtonLink href="/equipe/convidar" variant="outline" size="sm">
+                {t("hours.invite")}
+              </ButtonLink>
+            ) : null
+          }
         />
       </Card>
     );
@@ -242,13 +259,65 @@ export const metadata = { title: t("attendant.title") };
 
 const TABS = ["perfil", "areas", "mensagens", "sozinho", "horarios", "teste"] as const;
 type Tab = (typeof TABS)[number];
+const CLOSE_ICON = <XIcon size={22} aria-hidden />;
+
+/**
+ * What holds OneJur from answering new contacts (atendimento-7), each with whose it is and its step: how the firm works
+ * and the areas it serves not said, the firm's profile not approved (OneJur writing it is OneJur's work, said as such).
+ */
+function Holds({ facts, served }: { facts: SetupFacts; served: number }) {
+  const go = (href: string, words: string) =>
+    facts.manages ? (
+      <ButtonLink href={href} variant="outline" size="sm">
+        {words}
+      </ButtonLink>
+    ) : (
+      <span className="text-text-secondary-dark">{t("attendant.hold.manager_says")}</span>
+    );
+  const line = (tone: "warning" | "info", text: string, act: ReactNode) => (
+    <Notice tone={tone}>
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span>{text}</span>
+        {act}
+      </span>
+    </Notice>
+  );
+  if (!facts.operation?.answered_at) {
+    return line(
+      "warning",
+      t("attendant.hold.operation"),
+      go("/configurar?passo=operacao", t("attendant.hold.operation_go")),
+    );
+  }
+  const profile =
+    facts.profile_state === "approved"
+      ? null
+      : facts.profile_state === "writing"
+        ? line("info", t("attendant.hold.profile_writing"), null)
+        : line(
+            "warning",
+            t(facts.profile_state === "failed" ? "attendant.hold.profile_failed" : "attendant.hold.profile_draft"),
+            go("/configurar?passo=perfil", t("attendant.hold.profile_go")),
+          );
+  const areas =
+    served === 0
+      ? line("warning", t("attendant.hold.areas"), go("/configurar?passo=operacao", t("attendant.served_go")))
+      : null;
+  return (
+    <>
+      {profile}
+      {areas}
+    </>
+  );
+}
 
 export default async function AttendantPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const asked = (await searchParams).aba;
+  const params = await searchParams;
+  const asked = params.aba;
   const tab: Tab = TABS.find((name) => name === asked) ?? "perfil";
   const header = (
     <PageHeader
@@ -277,7 +346,13 @@ export default async function AttendantPage({
   const autonomy = tab === "sozinho" ? await readFirmAutonomy(claims).catch(() => null) : null;
   const messages = tab === "mensagens" ? await readFirmMessages(claims).catch(() => null) : null;
   const testCases = tab === "teste" && view.manages ? await readTestCases(claims).catch(() => null) : null;
+  const setup = await readSetupFacts(claims).catch(() => null);
+  const facts = setup?.viewer.ok ? setup.facts : null;
+  const done = (["colega_novo", "colega_salvo"] as const).find((said) => said === params.feito) ?? null;
   const areaName = new Map(view.unserved.map((area) => [area.key, area.name]));
+  const servedName = new Map(
+    view.served.flatMap((area) => (area.law_area ? [[area.law_area, area.name] as const] : [])),
+  );
   const errors = atendimentoRefusals([
     "attendant_name_invalid",
     "colleague_not_aware",
@@ -301,7 +376,9 @@ export default async function AttendantPage({
     aware: t("attendant.colleague_aware"),
     save: t("attendant.save"),
     saving: t("attendant.saving"),
-    cancel: t("rooms.cancel"),
+    close: t("attendant.colleague_close"),
+    edit_title: t("attendant.colleague_edit_title"),
+    oab_uf_choose: t("attendant.colleague_oab_uf_choose"),
     failed: t("error.failed"),
   };
   const acts = {
@@ -316,37 +393,35 @@ export default async function AttendantPage({
     <>
       {header}
       <Card>
-        <div className="flex flex-col gap-1">
-          <span className="text-text-primary font-semibold">
-            {view.name
-              ? assistantWho(view.firm, view.name)
-              : t("attendant.unnamed", { who: assistantWho(view.firm, null) })}
-          </span>
-          <span className="text-text-secondary-dark text-sm">
+        <span className="text-text-primary font-semibold">
+          {view.name
+            ? assistantWho(view.firm, view.name)
+            : t("attendant.unnamed", { who: assistantWho(view.firm, null) })}
+        </span>
+        <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+          <dt className="text-text-muted">{t("attendant.fact.number")}</dt>
+          <dd className="text-text-primary m-0">
             {view.number ? (
-              t("attendant.number", { phone: phone(view.number.display_phone) })
+              phone(view.number.display_phone)
             ) : (
-              <>
-                {t("attendant.no_number")}{" "}
-                <Link href="/settings/conexoes" className="text-primary font-semibold">
-                  {t("notices.blocker_go")}
-                </Link>
-              </>
+              <span className="flex flex-wrap gap-x-2">
+                {t("attendant.no_number")}
+                {view.manages ? (
+                  <Link href="/settings/conexoes" className="text-primary font-semibold">
+                    {t("notices.blocker_go")}
+                  </Link>
+                ) : null}
+              </span>
             )}
-          </span>
-          <span className="text-text-muted text-sm">
-            {[
-              view.served.length === 1
-                ? t("attendant.areas_one")
-                : t("attendant.areas_many", { count: view.served.length }),
-              view.colleagues.length === 1
-                ? t("attendant.colleagues_one")
-                : t("attendant.colleagues_many", { count: view.colleagues.length }),
-            ].join(" · ")}
-          </span>
-        </div>
+          </dd>
+          <dt className="text-text-muted">{t("attendant.fact.areas")}</dt>
+          <dd className="text-text-primary m-0">{view.served.length}</dd>
+          <dt className="text-text-muted">{t("attendant.fact.colleagues")}</dt>
+          <dd className="text-text-primary m-0">{view.colleagues.length}</dd>
+        </dl>
+        {facts ? <Holds facts={facts} served={view.served.length} /> : null}
       </Card>
-      <nav aria-label={t("attendant.tabs")} className="border-grey-100 flex gap-1 overflow-x-auto border-b">
+      <nav aria-label={t("attendant.tabs")} className="border-grey-100 flex flex-wrap gap-x-1 border-b">
         {TABS.filter((name) => name !== "teste" || view.manages).map((name) => (
           <Link
             key={name}
@@ -366,6 +441,7 @@ export default async function AttendantPage({
           <CardTitle icon={<DeviceMobileIcon size={22} aria-hidden />} hint={t("test.hint")}>
             {t("test.title")}
           </CardTitle>
+          <Notice tone="info">{t("test.simulation")}</Notice>
           {view.manages === false ? (
             <p className="text-text-muted m-0 text-sm">{t("attendant.manager_only")}</p>
           ) : testCases?.viewer.ok && testCases.cases ? (
@@ -399,6 +475,7 @@ export default async function AttendantPage({
                 triage: t("test.triage"),
                 meeting: t("test.meeting"),
                 held: t("test.held"),
+                approval: t("test.approval"),
               }}
               errors={atendimentoRefusals([
                 "test_limit",
@@ -475,19 +552,42 @@ export default async function AttendantPage({
             ) : (
               <p className="text-text-muted m-0 text-sm">{t("attendant.served_none")}</p>
             )}
-            <Link href="/settings/atuacao" className="text-primary text-sm font-semibold">
-              {t("attendant.served_go")}
-            </Link>
+            {view.manages ? (
+              <Link href="/configurar?passo=operacao" className="text-primary text-sm font-semibold">
+                {t("attendant.served_go")}
+              </Link>
+            ) : null}
           </Card>
           <Card>
             <CardTitle icon={<HandshakeIcon size={22} aria-hidden />} hint={t("attendant.colleagues_hint")}>
               {t("attendant.colleagues_title")}
             </CardTitle>
+            {done ? (
+              <Notice tone="success">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span>{t(done === "colega_novo" ? "attendant.colleague_added" : "attendant.colleague_saved")}</span>
+                  <Link href="/atendimento/atendente?aba=areas" scroll={false} className="text-primary font-semibold">
+                    {t("attendant.colleague_close")}
+                  </Link>
+                </span>
+              </Notice>
+            ) : null}
             {view.colleagues.length === 0 ? (
               <EmptyState
                 icon={<HandshakeIcon size={40} />}
                 title={t("attendant.colleagues_empty_title")}
                 line={t("attendant.colleagues_empty_line")}
+                action={
+                  view.manages ? (
+                    <ColleagueForm
+                      colleague={null}
+                      areas={view.unserved}
+                      words={formWords}
+                      errors={errors}
+                      closeIcon={CLOSE_ICON}
+                    />
+                  ) : null
+                }
               />
             ) : (
               <ul className="m-0 flex list-none flex-col p-0">
@@ -496,65 +596,100 @@ export default async function AttendantPage({
                     key={colleague.id}
                     className="border-grey-100 flex flex-col gap-2 border-t py-3 first:border-t-0 first:pt-0"
                   >
-                    <span className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="text-text-primary font-semibold">{colleague.name}</span>
-                      <span className="text-text-muted text-xs">
-                        {colleague.referrals === 1
-                          ? t("attendant.colleague_referrals_one")
-                          : t("attendant.colleague_referrals", { count: colleague.referrals })}
+                    <span className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-text-primary min-w-0 font-semibold [overflow-wrap:anywhere]">
+                        {colleague.name}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <span className="text-text-muted text-xs">
+                          {colleague.referrals === 1
+                            ? t("attendant.colleague_referrals_one")
+                            : t("attendant.colleague_referrals", { count: colleague.referrals })}
+                        </span>
+                        {view.manages ? (
+                          <>
+                            <ColleagueForm
+                              colleague={{
+                                id: colleague.id,
+                                name: colleague.name,
+                                oabUf: colleague.oab_uf,
+                                oabNumber: colleague.oab_number,
+                                city: colleague.city,
+                                phone: colleague.phone ?? "",
+                                email: colleague.email ?? "",
+                                areas: colleague.areas,
+                              }}
+                              areas={view.unserved}
+                              words={formWords}
+                              errors={errors}
+                              closeIcon={CLOSE_ICON}
+                            />
+                            <ActsMenu
+                              label={t("attendant.colleague_acts", { name: colleague.name })}
+                              icon={<DotsThreeIcon size={22} weight="bold" aria-hidden />}
+                              acts={[
+                                {
+                                  key: `remove-${colleague.id}`,
+                                  label: t("attendant.colleague_remove"),
+                                  title: t("attendant.colleague_remove_title", { name: colleague.name }),
+                                  line: t("attendant.colleague_remove_line"),
+                                  run: removeColleagueAction.bind(null, colleague.id),
+                                },
+                              ]}
+                              words={acts}
+                            />
+                          </>
+                        ) : null}
                       </span>
                     </span>
-                    <span className="text-text-secondary-dark text-sm">
-                      {[
-                        formatOab({ uf: colleague.oab_uf, number: colleague.oab_number }),
-                        colleague.city,
-                        colleague.phone ? formatPhoneBr(colleague.phone) : null,
-                        colleague.email,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
+                    <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-sm">
+                      <dt className="text-text-muted">{t("attendant.fact.oab")}</dt>
+                      <dd className="text-text-primary m-0">
+                        {formatOab({ uf: colleague.oab_uf, number: colleague.oab_number })}
+                      </dd>
+                      {colleague.city ? (
+                        <>
+                          <dt className="text-text-muted">{t("attendant.colleague_city")}</dt>
+                          <dd className="text-text-primary m-0">{colleague.city}</dd>
+                        </>
+                      ) : null}
+                      {colleague.phone ? (
+                        <>
+                          <dt className="text-text-muted">{t("attendant.colleague_phone")}</dt>
+                          <dd className="text-text-primary m-0">{formatPhoneBr(colleague.phone)}</dd>
+                        </>
+                      ) : null}
+                      {colleague.email ? (
+                        <>
+                          <dt className="text-text-muted">{t("attendant.colleague_email")}</dt>
+                          <dd className="text-text-primary m-0 [overflow-wrap:anywhere]">{colleague.email}</dd>
+                        </>
+                      ) : null}
+                    </dl>
                     <span className="flex flex-wrap gap-2">
                       {colleague.areas.map((key) => (
-                        <Chip key={key}>{areaName.get(key) ?? t("attendant.area_served_now")}</Chip>
+                        <Chip key={key}>
+                          {areaName.get(key) ??
+                            (servedName.has(key)
+                              ? t("attendant.area_served_now", { name: servedName.get(key) ?? "" })
+                              : t("attendant.area_gone"))}
+                        </Chip>
                       ))}
                     </span>
-                    {view.manages ? (
-                      <span className="flex flex-wrap items-center gap-2">
-                        <ColleagueForm
-                          colleague={{
-                            id: colleague.id,
-                            name: colleague.name,
-                            oabUf: colleague.oab_uf,
-                            oabNumber: colleague.oab_number,
-                            city: colleague.city,
-                            phone: colleague.phone ?? "",
-                            email: colleague.email ?? "",
-                            areas: colleague.areas,
-                          }}
-                          areas={view.unserved}
-                          words={formWords}
-                          errors={errors}
-                        />
-                        <ConfirmButton
-                          variant="text"
-                          act={{
-                            key: `remove-${colleague.id}`,
-                            label: t("attendant.colleague_remove"),
-                            title: t("attendant.colleague_remove_title", { name: colleague.name }),
-                            line: t("attendant.colleague_remove_line"),
-                            run: removeColleagueAction.bind(null, colleague.id),
-                          }}
-                          words={acts}
-                        />
-                      </span>
-                    ) : null}
                   </li>
                 ))}
               </ul>
             )}
             {view.manages ? (
-              <ColleagueForm colleague={null} areas={view.unserved} words={formWords} errors={errors} />
+              view.colleagues.length > 0 ? (
+                <ColleagueForm
+                  colleague={null}
+                  areas={view.unserved}
+                  words={formWords}
+                  errors={errors}
+                  closeIcon={CLOSE_ICON}
+                />
+              ) : null
             ) : (
               <p className="text-text-muted m-0 text-sm">{t("attendant.manager_only")}</p>
             )}

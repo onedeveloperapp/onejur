@@ -13,6 +13,7 @@ import {
   startLinkAccountAudio,
   startLinkUpload,
   stopLinkNotices,
+  chooseLinkMarketing,
   writeLinkAccount,
 } from "../../../../domains/casos/index.ts";
 
@@ -77,6 +78,16 @@ export async function answerQuestionAction(
 /** The client stops the process notices on WhatsApp, or takes them back (parity AT-058). */
 export async function noticesAction(token: string, stop: boolean): Promise<ClientOutcome<{ stopped: boolean }>> {
   const done = await stopLinkNotices(token, { stop });
+  if (done.ok) revalidatePath(`/c/${token}`);
+  return done;
+}
+
+/** The client says no to the firm's news, or wants it again (parity CA-099): the notices of the case stay as they are. */
+export async function marketingAction(
+  token: string,
+  off: boolean,
+): Promise<ClientOutcome<{ said: "off" | "on" | "unchanged" }>> {
+  const done = await chooseLinkMarketing(token, { off });
   if (done.ok) revalidatePath(`/c/${token}`);
   return done;
 }

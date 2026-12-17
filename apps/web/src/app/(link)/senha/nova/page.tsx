@@ -23,8 +23,17 @@ export default async function NewPasswordPage({ searchParams }: { searchParams: 
         <NewPasswordForm
           from={from}
           words={{
-            password: t("field.password_new"),
-            hint: t("field.password_hint"),
+            password: {
+              label: t("field.password_new"),
+              rules: {
+                length: t("password.rule.length"),
+                upper: t("password.rule.upper"),
+                lower: t("password.rule.lower"),
+                symbol: t("password.rule.symbol"),
+              },
+              met: t("password.rule.met"),
+              missing: t("password.rule.missing"),
+            },
             save: t("password.save"),
             saving: t("password.saving"),
             errors: {

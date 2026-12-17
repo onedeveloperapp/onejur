@@ -10,7 +10,7 @@ import {
   type ModelImport,
   type ModelsView,
 } from "../../../../domains/biblioteca/index.ts";
-import { shownDay } from "../../../../ui/time.ts";
+import { clock, daysFromToday, shortDay, shownDay } from "../../../../ui/time.ts";
 import type { ImportShown, ImportWords } from "./import-panel.tsx";
 import { documentWords } from "./modelos/words.ts";
 
@@ -49,6 +49,7 @@ export function importWords(): ImportWords {
     wrongType: t("imports.wrong_type"),
     answer: t("imports.answer"),
     answering: t("imports.answering"),
+    answerLabel: t("imports.answer_label"),
     answerHint: t("imports.answer_hint"),
     changes: t("imports.changes"),
     before: t("imports.before"),
@@ -59,11 +60,21 @@ export function importWords(): ImportWords {
     name: t("models.name"),
     useDefault: t("models.use_default"),
     useDefaultHint: t("models.use_default_hint"),
+    useDefaultReplaces: t("models.use_default_replaces", { name: "{name}" }),
     save: t("models.save"),
     saving: t("models.saving"),
     dismiss: t("imports.dismiss"),
+    giveUp: t("imports.give_up"),
+    checked: t("imports.checked"),
     seeModel: t("imports.see_model"),
     seeText: t("imports.see_text"),
+    steps: {
+      sent: t("imports.step_sent"),
+      reading: t("imports.step_reading"),
+      marking: t("imports.step_marking"),
+      ready: t("imports.step_ready"),
+    },
+    closeLine: t("imports.close_line"),
     failed: t("error.failed"),
     errors: Object.fromEntries(ERRORS.map((code) => [code, refusal(code)])),
   };
@@ -123,6 +134,14 @@ function stateWords(request: ModelImport): string {
   }
 }
 
+/** Since when the platform's AI has been out, in a sentence: the day said only when it is not today. */
+function platformWait(since: string | null): string | null {
+  if (!since) return null;
+  return daysFromToday(since) === 0
+    ? t("imports.platform_wait", { time: clock(since) })
+    : t("imports.platform_wait_day", { day: shortDay(since), time: clock(since) });
+}
+
 /** Each request as the panel shows it, with whether its model would be the first default of its use. */
 export function importsShown(requests: readonly ModelImport[], models: ModelsView, suffix: string): ImportShown[] {
   return requests.map((request) => {
@@ -132,7 +151,9 @@ export function importsShown(requests: readonly ModelImport[], models: ModelsVie
       ? t("imports.head", { document, name: request.requested_by ?? "", day: shownDay(request.created_at) })
       : t("imports.head_any", { name: request.requested_by ?? "", day: shownDay(request.created_at) });
     const changes =
-      request.status === "ready" && proposal && request.paragraphs
+      (request.status === "ready" || (request.status === "saved" && request.saved_alone)) &&
+      proposal &&
+      request.paragraphs
         ? changesShown(request.paragraphs, proposal.changes).map((change) => ({
             where:
               change.from === change.to
@@ -143,28 +164,38 @@ export function importsShown(requests: readonly ModelImport[], models: ModelsVie
             after: change.after,
           }))
         : [];
-    const firstOfUse =
-      !!proposal &&
-      !models.firm.some(
-        (m) =>
-          m.is_default &&
-          m.document === proposal.document &&
-          (m.proceeding_kind ?? null) === proposal.proceedingKind &&
-          (m.piece_kind ?? null) === proposal.pieceKind &&
-          (m.module_key ?? null) === request.module_key &&
-          !m.area_id,
-      );
+    // The firm's default of the same use, which a ticked model takes the place of.
+    const current = proposal
+      ? models.firm.find(
+          (m) =>
+            m.is_default &&
+            m.id !== request.model_id &&
+            m.document === proposal.document &&
+            (m.proceeding_kind ?? null) === proposal.proceedingKind &&
+            (m.piece_kind ?? null) === proposal.pieceKind &&
+            (m.module_key ?? null) === request.module_key &&
+            !m.area_id,
+        )
+      : undefined;
+    const firstOfUse = !!proposal && !current;
     return {
       id: request.id,
       status: request.status,
       head,
       state: stateWords(request),
+      sentAt:
+        daysFromToday(request.created_at) === 0
+          ? t("imports.sent_at", { time: clock(request.created_at) })
+          : t("imports.sent_on", { day: shortDay(request.created_at), time: clock(request.created_at) }),
+      platformWait: platformWait(request.platform_wait_since),
       questions: request.status === "asking" ? (request.questions ?? []) : [],
       changes,
       checks: (request.checks ?? []).map(checkWords),
       notes: request.status === "ready" ? (proposal?.notes ?? []) : [],
       name: proposal?.name ?? "",
       firstOfUse,
+      replaces: current?.name ?? null,
+      savedAlone: request.status === "saved" && !!request.saved_alone,
       body: request.body,
       modelHref: request.model_id ? `/biblioteca/modelos/${request.model_id}${suffix}` : null,
     };

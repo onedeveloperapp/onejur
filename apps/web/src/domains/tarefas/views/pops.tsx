@@ -8,6 +8,7 @@
 // decides for the firm and the controladoria write; everyone reads. A POP used leaves by archiving with its reason.
 import {
   FIRM_FUNCTIONS,
+  popCountsBefore,
   popOffsetCode,
   popStepsProblem,
   POP_TRIGGERS,
@@ -18,19 +19,22 @@ import {
   type PopTrigger,
   type PopWho,
 } from "@onejur/rules/tarefa";
-import { ArrowDownIcon, ArrowUpIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { ArrowDownIcon, ArrowUpIcon, ListChecksIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ConfirmButton, type ActsWords } from "../../../ui/acts-menu.tsx";
 import { Button } from "../../../ui/button.tsx";
-import { Card } from "../../../ui/card.tsx";
+import { Card, CardTitle } from "../../../ui/card.tsx";
 import { Chip } from "../../../ui/chip.tsx";
 import { Drawer } from "../../../ui/drawer.tsx";
+import { EmptyState } from "../../../ui/empty-state.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { ReadDocument, type ReadDocumentActions, type ReadDocumentWords } from "../../../ui/read-document.tsx";
 import { SelectField } from "../../../ui/select-field.tsx";
 import { TextAreaField } from "../../../ui/text-area-field.tsx";
+import { UnsavedQuestion, useKitWords } from "../../../ui/unsaved.tsx";
+import { offsetSaid, offsetWordsOf } from "./tasks.ts";
 import type { PopRow, PopsPage } from "./types.ts";
 
 export interface PopsActions {
@@ -63,6 +67,8 @@ interface Draft {
   message: string;
   checklist: string;
   after: string;
+  /** Filled by OneJur's reading of the firm's procedure and not changed since: marked "Lido" until somebody does. */
+  read?: boolean;
 }
 
 const draftOf = (step: PopStep): Draft => {
@@ -139,6 +145,9 @@ export function Pops({
   const w = (key: string, values?: Record<string, string | number>) =>
     values ? fillTemplate(words[key] ?? key, values) : (words[key] ?? key);
   const [editing, setEditing] = useState<PopRow | "new" | null>(null);
+  // What came of a save, said over the list it landed in (the panel closed): its name and its event's card.
+  const [saved, setSaved] = useState<string | null>(null);
+  const offsets = offsetWordsOf(words);
   const live = page.pops.filter((pop) => !pop.archived_at);
   const archived = page.pops.filter((pop) => pop.archived_at);
   const actName = new Map(page.acts.map((act) => [act.slug, act.name]));
@@ -174,7 +183,7 @@ export function Pops({
             <span className="font-semibold">{step.title}</span>
             <span className="text-text-muted">
               {" "}
-              · {step.offset} · {whoSaid(step)}
+              · {offsetSaid(step.offset, offsets)} · {whoSaid(step)}
             </span>
           </li>
         ))}
@@ -214,25 +223,53 @@ export function Pops({
 
   return (
     <div className="flex flex-col gap-6">
-      {page.can_edit ? (
-        <div>
-          <Button onClick={() => setEditing("new")}>{w("pops.new")}</Button>
-        </div>
+      {saved ? (
+        <p role="status" className="text-text-secondary-dark text-sm">
+          {saved}
+        </p>
       ) : null}
-      {POP_TRIGGERS.map((trigger) => {
-        const of = live.filter((pop) => pop.trigger === trigger);
-        return (
-          <Card key={trigger}>
-            <h2 className="text-text-primary-dark text-lg font-extrabold">{w(`pops.trigger.${trigger}`)}</h2>
-            <p className="text-text-muted text-sm">{w(`pops.trigger_line.${trigger}`)}</p>
-            {of.length === 0 ? (
-              <p className="text-text-secondary-dark text-sm">{w(`pops.none.${trigger}`)}</p>
-            ) : (
-              <ul className="m-0 flex list-none flex-col gap-3 p-0">{of.map(popCard)}</ul>
-            )}
-          </Card>
-        );
-      })}
+      {live.length === 0 ? (
+        // One empty state for the five events, where the definition teaches, never five cards saying "nothing here".
+        <Card>
+          <EmptyState
+            icon={<ListChecksIcon size={32} />}
+            title={w("pops.empty_title")}
+            line={w("pops.empty_line")}
+            action={
+              page.can_edit ? (
+                <Button variant="outline" size="sm" className="self-start" onClick={() => setEditing("new")}>
+                  {w("pops.new")}
+                </Button>
+              ) : undefined
+            }
+          />
+        </Card>
+      ) : (
+        <>
+          {page.can_edit ? (
+            <div>
+              <Button onClick={() => setEditing("new")}>{w("pops.new")}</Button>
+            </div>
+          ) : null}
+          {POP_TRIGGERS.filter((trigger) => live.some((pop) => pop.trigger === trigger)).map((trigger) => (
+            <Card key={trigger}>
+              <CardTitle hint={w(`pops.trigger_line.${trigger}`)}>{w(`pops.trigger.${trigger}`)}</CardTitle>
+              <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                {live.filter((pop) => pop.trigger === trigger).map(popCard)}
+              </ul>
+            </Card>
+          ))}
+          {POP_TRIGGERS.some((trigger) => !live.some((pop) => pop.trigger === trigger)) ? (
+            <p className="text-text-muted text-sm">
+              {w("pops.without", {
+                events: POP_TRIGGERS.filter((trigger) => !live.some((pop) => pop.trigger === trigger))
+                  .map((trigger) => w(`pops.trigger.${trigger}`))
+                  .join(", "),
+              })}
+            </p>
+          ) : null}
+        </>
+      )}
       {archived.length > 0 ? (
         <Card>
           <h2 className="text-text-primary-dark text-lg font-extrabold">{w("pops.archived")}</h2>
@@ -248,6 +285,7 @@ export function Pops({
           words={words}
           readWords={readWords}
           onClose={() => setEditing(null)}
+          onSaved={(name, trigger) => setSaved(w("pops.saved", { name, event: w(`pops.trigger.${trigger}`) }))}
         />
       ) : null}
     </div>
@@ -262,6 +300,7 @@ function PopEditor({
   words,
   readWords,
   onClose,
+  onSaved,
 }: {
   pop: PopRow | null;
   page: PopsPage;
@@ -270,6 +309,7 @@ function PopEditor({
   words: PopsWords;
   readWords: ReadDocumentWords;
   onClose: () => void;
+  onSaved: (name: string, trigger: PopTrigger) => void;
 }) {
   const router = useRouter();
   const [name, setName] = useState(pop?.name ?? "");
@@ -281,11 +321,17 @@ function PopEditor({
   const [leaving, setLeaving] = useState(false);
   const [pending, start] = useTransition();
   const [touched, setTouched] = useState(false);
+  // The name and the event OneJur read from the procedure, marked "Lido" until somebody changes them.
+  const [readName, setReadName] = useState(false);
+  const [readTrigger, setReadTrigger] = useState(false);
+  const countsBefore = popCountsBefore(trigger);
+  const readMark = (shown: boolean) => (shown ? <Chip tone="primary">{w("pops.read_mark")}</Chip> : undefined);
+  const kit = useKitWords();
 
   const touch = () => setTouched(true);
   const setStep = (index: number, change: Partial<Draft>) => {
     touch();
-    setSteps((list) => list.map((step, at) => (at === index ? { ...step, ...change } : step)));
+    setSteps((list) => list.map((step, at) => (at === index ? { ...step, ...change, read: false } : step)));
   };
   const moveStep = (index: number, by: number) => {
     touch();
@@ -298,8 +344,10 @@ function PopEditor({
     });
   };
 
+  // The editor asks its own question, not the kit's: what OneJur read from the procedure and the steps moved by their
+  // arrows are set in code, which the kit's guard cannot see, and they count as typed.
   const close = () => {
-    if (touched && !leaving) {
+    if (touched && kit && !leaving) {
       setLeaving(true);
       return;
     }
@@ -307,7 +355,8 @@ function PopEditor({
   };
 
   const save = () => {
-    const built = steps.map(stepOf);
+    // A case opened or a POP by hand has nothing ahead: each step falls after the event (the rule refuses "before").
+    const built = steps.map((step) => stepOf(countsBefore ? step : { ...step, direction: "after" }));
     const problem = popStepsProblem(built, trigger);
     if (problem) {
       setSaid(
@@ -333,6 +382,7 @@ function PopEditor({
         setSaid(words[`error.${result.code}`] ?? words["error.failed"] ?? null);
         return;
       }
+      onSaved(name.replace(/\s+/gu, " ").trim(), trigger);
       router.refresh();
       onClose();
     });
@@ -345,18 +395,11 @@ function PopEditor({
       closeLabel={w("panel.close")}
       closeIcon={<XIcon size={20} aria-hidden />}
       onClose={close}
+      unsaved={false}
       wide
       footer={
-        leaving ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3">
-            <span className="text-text-primary text-sm font-semibold">{w("panel.unsaved")}</span>
-            <Button variant="outline" size="sm" onClick={() => setLeaving(false)}>
-              {w("panel.keep_editing")}
-            </Button>
-            <Button variant="text" size="sm" onClick={onClose}>
-              {w("panel.leave")}
-            </Button>
-          </div>
+        leaving && kit ? (
+          <UnsavedQuestion words={kit.unsaved} onKeep={() => setLeaving(false)} onLeave={onClose} />
         ) : (
           <Button disabled={pending} onClick={save}>
             {pending ? w("pops.saving") : w("pops.save")}
@@ -389,7 +432,9 @@ function PopEditor({
             touch();
             if (read.name) setName(read.name);
             if (read.trigger) setTrigger(read.trigger);
-            setSteps(read.steps.map(draftOf));
+            setReadName(Boolean(read.name));
+            setReadTrigger(Boolean(read.trigger));
+            setSteps(read.steps.map((step) => ({ ...draftOf(step), read: true })));
             return [w("pops.read_done", { count: read.steps.length }), read.note].filter(Boolean).join(" ");
           }}
         />
@@ -407,9 +452,11 @@ function PopEditor({
         required
         minLength={TASK_MINIMUMS.popName}
         maxLength={TASK_LIMITS.popName}
+        hint={readMark(readName)}
         onChange={(event) => {
           touch();
           setName(event.target.value);
+          setReadName(false);
         }}
       />
       <SelectField
@@ -417,9 +464,11 @@ function PopEditor({
         label={w("pops.trigger_label")}
         value={trigger}
         options={POP_TRIGGERS.map((value) => ({ value, label: w(`pops.trigger.${value}`) }))}
+        hint={readMark(readTrigger)}
         onChange={(event) => {
           touch();
           setTrigger(event.target.value as PopTrigger);
+          setReadTrigger(false);
         }}
       />
       {trigger === "deadline" ? (
@@ -451,7 +500,10 @@ function PopEditor({
         {steps.map((step, index) => (
           <li key={index} className="border-grey-100 flex flex-col gap-3 rounded-lg border p-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-text-muted text-sm font-semibold">{w("pops.step", { step: index + 1 })}</span>
+              <span className="flex items-center gap-2">
+                <span className="text-text-muted text-sm font-semibold">{w("pops.step", { step: index + 1 })}</span>
+                {readMark(Boolean(step.read))}
+              </span>
               <span className="flex gap-1">
                 <Button
                   variant="text"
@@ -492,19 +544,22 @@ function PopEditor({
               onChange={(event) => setStep(index, { title: event.target.value })}
             />
             <div className="flex flex-wrap items-end gap-3">
-              <SelectField
-                name={`passo-${index}-quando`}
-                label={w("pops.when")}
-                value={step.direction}
-                options={[
-                  { value: "after", label: w("pops.after") },
-                  { value: "before", label: w("pops.before") },
-                ]}
-                onChange={(event) => setStep(index, { direction: event.target.value as Draft["direction"] })}
-              />
+              {/* Counting back is offered only where the event has an end ahead (a deadline, an admission, an exit). */}
+              {countsBefore ? (
+                <SelectField
+                  name={`passo-${index}-quando`}
+                  label={w("pops.when")}
+                  value={step.direction}
+                  options={[
+                    { value: "after", label: w("pops.after") },
+                    { value: "before", label: w("pops.before") },
+                  ]}
+                  onChange={(event) => setStep(index, { direction: event.target.value as Draft["direction"] })}
+                />
+              ) : null}
               <Field
                 name={`passo-${index}-dias`}
-                label={w("pops.days")}
+                label={countsBefore ? w("pops.days") : w("pops.days_after")}
                 type="number"
                 min={0}
                 max={365}

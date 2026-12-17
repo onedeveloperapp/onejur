@@ -13,6 +13,7 @@ import { Chip } from "../../../ui/chip.tsx";
 import { DocumentField } from "../../../ui/document-field.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { ReadDocument, type ReadDocumentActions, type ReadDocumentWords } from "../../../ui/read-document.tsx";
+import { usePanel } from "../../../ui/unsaved.tsx";
 import { SelectField } from "../../../ui/select-field.tsx";
 import { Switch } from "../../../ui/switch.tsx";
 import { TEAM_LIMITS } from "./pessoas-limites.ts";
@@ -108,6 +109,7 @@ export function AdmitForm({
   actions: AdmitActions;
 }) {
   const router = useRouter();
+  const panel = usePanel();
   const [way, setWay] = useState<"document" | "hand">("document");
   const [values, setValues] = useState<Record<Text | Choice, string>>({
     name: "",
@@ -118,7 +120,7 @@ export function AdmitForm({
     cost_center_id: "",
     firm_function: "",
   });
-  const [cpf, setCpf] = useState({ value: "", version: 0 });
+  const [cpf, setCpf] = useState("");
   const [uses, setUses] = useState(false);
   const [read, setRead] = useState<Set<Marked>>(new Set());
   const [fileId, setFileId] = useState<string | null>(null);
@@ -142,13 +144,15 @@ export function AdmitForm({
 
   const fromReading = (result: Record<string, unknown>, file: string): string => {
     const reading = readingOf(result);
+    // What OneJur filled is the person's to lose: closing the panel now asks first, as after typing.
+    panel?.markUnsaved();
     setFileId(file);
     if (reading.name) put("name", reading.name, true);
     if (reading.jobTitle) put("job_title", reading.jobTitle, true);
     if (reading.admittedOn) put("admitted_on", reading.admittedOn, true);
     if (reading.bond) put("bond", reading.bond, true);
     if (reading.cpf) {
-      setCpf((current) => ({ value: reading.cpf, version: current.version + 1 }));
+      setCpf(reading.cpf);
       setRead((current) => new Set(current).add("cpf"));
     }
     setNote(reading.note ? words.note.replace("{note}", reading.note) : null);
@@ -188,7 +192,7 @@ export function AdmitForm({
             setFileId(null);
             setNote(null);
             setRead(new Set());
-            setCpf((current) => ({ value: "", version: current.version + 1 }));
+            setCpf("");
             setValues({
               name: "",
               job_title: "",
@@ -266,11 +270,19 @@ export function AdmitForm({
             error={said("name")}
             onChange={(event) => put("name", event.target.value)}
           />
+          {/* Held by the form, so the "Lido" mark leaves at the first digit typed over what OneJur read. */}
           <DocumentField
-            key={`cpf-${cpf.version}`}
             name="cpf"
             label={words.cpf}
-            defaultValue={cpf.value}
+            value={cpf}
+            onChange={(digits) => {
+              setCpf(digits);
+              setRead((current) => {
+                const next = new Set(current);
+                next.delete("cpf");
+                return next;
+              });
+            }}
             invalidMessage={words.cpfInvalid}
             hint={mark("cpf")}
             error={said("cpf")}

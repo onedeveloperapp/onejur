@@ -5,7 +5,8 @@
 // column, a negative value, or what the person says for the whole file. What the file brings is said before anything
 // is written (to pay, to receive, with a lawsuit, late, left out and why); then the lines go in calls of 500, and what
 // came of them is said: opened, already opened by an earlier import (the same file twice opens nothing twice), left
-// out.
+// out. Each count says its singular, and the lines left out are listed with their line in the file and why, so the
+// person can mend the spreadsheet (the review of 2026-12-17, financeiro-14 and -19).
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../ui/button.tsx";
@@ -17,12 +18,15 @@ import {
   type LegacyFile,
   type LegacyLine,
 } from "./contas-arquivo.ts";
-import { legacyNumbers, type LegacyDirection, type LegacyRead } from "./contas-legado.ts";
+import { byCount, type CountWords } from "./contagem.ts";
+import { legacyNumbers, type LegacyDirection, type LegacyProblem, type LegacyRead } from "./contas-legado.ts";
+import { FileChoice, type FileChoiceWords } from "./file-choice.tsx";
 import { money } from "./money.ts";
 
 export interface ImportBillsWords {
   file: string;
   fileHint: string;
+  fileChoice: FileChoiceWords;
   way: string;
   ways: { pay: string; receive: string };
   wayHint: string;
@@ -31,11 +35,14 @@ export interface ImportBillsWords {
   pay: string;
   receive: string;
   withCase: string;
-  late: string;
-  refused: string;
+  late: CountWords;
+  refused: CountWords;
+  /** One line left out: "Linha {line}: {why}". */
+  refusedLine: string;
+  lineProblems: Record<LegacyProblem, string>;
   send: string;
   sending: string;
-  done: string;
+  done: { created: CountWords; exists: CountWords; refused: CountWords };
   problems: Record<string, string>;
   errors: Record<string, string>;
   failed: string;
@@ -88,19 +95,17 @@ export function ImportBills({
 
   return (
     <div className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1.5 text-sm font-semibold">
-        {words.file}
-        <input
-          type="file"
-          accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          className="text-sm font-normal"
-          onChange={(event) => {
-            const picked = event.target.files?.[0];
-            if (picked) void choose(picked);
-          }}
-        />
-        <span className="text-text-muted text-xs font-normal">{words.fileHint}</span>
-      </label>
+      <FileChoice
+        label={words.file}
+        hint={words.fileHint}
+        accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        disabled={pending}
+        chosen={file?.fileName ?? null}
+        words={words.fileChoice}
+        onPick={(picked) => {
+          if (picked) void choose(picked);
+        }}
+      />
       {needsWay && file ? (
         <SelectField
           name="way"
@@ -132,10 +137,23 @@ export function ImportBills({
             <p className="text-text-secondary-dark">{fill(words.withCase, { count: numbers.withCase })}</p>
           ) : null}
           {numbers.late > 0 ? (
-            <p className="text-text-secondary-dark">{fill(words.late, { count: numbers.late })}</p>
+            <p className="text-text-secondary-dark">
+              {fill(byCount(words.late, numbers.late), { count: numbers.late })}
+            </p>
           ) : null}
-          {numbers.refused > 0 ? (
-            <p className="text-text-secondary-dark">{fill(words.refused, { count: numbers.refused })}</p>
+          {numbers.refused > 0 && read ? (
+            <details>
+              <summary className="text-text-secondary-dark cursor-pointer">
+                {fill(byCount(words.refused, numbers.refused), { count: numbers.refused })}
+              </summary>
+              <ul className="text-text-secondary-dark mt-1 flex flex-col gap-0.5 pl-4 text-xs">
+                {read.read.refused.slice(0, 200).map((r) => (
+                  <li key={r.line}>
+                    {fill(words.refusedLine, { line: r.line + 1, why: words.lineProblems[r.problem] ?? r.problem })}
+                  </li>
+                ))}
+              </ul>
+            </details>
           ) : null}
         </div>
       ) : null}
@@ -167,7 +185,12 @@ export function ImportBills({
                   total.exists += result.exists;
                   total.refused += result.refused;
                 }
-                setSaid({ text: fill(words.done, total), error: false });
+                const done = [
+                  fill(byCount(words.done.created, total.created), { count: total.created }),
+                  fill(byCount(words.done.exists, total.exists), { count: total.exists }),
+                  fill(byCount(words.done.refused, total.refused), { count: total.refused }),
+                ].join(", ");
+                setSaid({ text: `${done}.`, error: false });
                 setRead(null);
                 setFile(null);
                 router.refresh();

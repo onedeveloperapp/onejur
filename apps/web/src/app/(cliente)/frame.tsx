@@ -1,5 +1,7 @@
 // The frame of the client's pages by token (parity CA-063, CA-072): the firm's brand alone, never OneJur's name; the
-// head with the firm's logo and name, the sections, the page of a link that opens nothing, and what the client signs.
+// head with the firm's logo and name (no head at all when no firm is known, never an empty band), the sections, the
+// button to talk to the firm on its WhatsApp, the page of a link that opens nothing or no more, and what the client
+// signs.
 import type { ReactNode } from "react";
 import { casesDay as day, casesWords as t, type LinkFirm, type LinkSignature } from "../../domains/casos/index.ts";
 import { objectStore } from "../../infra/storage.ts";
@@ -19,11 +21,38 @@ export async function logoOf(firm: LinkFirm): Promise<string | null> {
   return signed?.ok ? signed.url : null;
 }
 
+/** The firm as the link reads it, with its one WhatsApp number when it has one connected. */
+type TalkFirm = LinkFirm & { whatsapp?: string | null };
+
+/** The address that opens a conversation with the firm's WhatsApp, with a text ready when there is one. */
+export function talkHref(firm: LinkFirm | null, text?: string): string | null {
+  const phone = (firm as TalkFirm | null)?.whatsapp;
+  if (!phone || !/^[0-9]{8,15}$/u.test(phone)) return null;
+  return `https://wa.me/${phone}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}
+
+/** The button to talk to the firm on its WhatsApp; nothing when the firm has no number connected. */
+export function Talk({ firm, label, text }: { firm: LinkFirm | null; label: string; text?: string }) {
+  const href = talkHref(firm, text);
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="border-grey-200 text-text-primary inline-flex h-12 w-full items-center justify-center rounded-lg border px-5 text-base font-bold no-underline"
+    >
+      {label}
+    </a>
+  );
+}
+
 function Head({ firm, logo }: { firm: LinkFirm | null; logo: string | null }) {
+  if (!firm) return null;
   return (
     <header className="bg-background-paper border-grey-100 border-b px-5 py-4">
       <div className="mx-auto flex max-w-md flex-col items-start gap-2">
-        {logo && firm ? (
+        {logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- a signed address of a few minutes, never optimized
           <img
             src={logo}
@@ -31,7 +60,7 @@ function Head({ firm, logo }: { firm: LinkFirm | null; logo: string | null }) {
             className="max-h-12 max-w-48 object-contain"
           />
         ) : null}
-        {firm ? <span className="text-text-primary text-base font-bold">{firm.name}</span> : null}
+        <span className="text-text-primary text-base font-bold">{firm.name}</span>
       </div>
     </header>
   );
@@ -63,16 +92,20 @@ export function Closed({
   logo,
   title,
   line,
+  children,
 }: {
   firm: LinkFirm | null;
   logo: string | null;
   title: string;
   line: string;
+  /** What the person can do next, under the line. */
+  children?: ReactNode;
 }) {
   return (
     <Frame firm={firm} logo={logo}>
       <h1 className="text-text-primary m-0 text-xl font-extrabold">{title}</h1>
-      <p className="text-text-secondary-dark m-0 text-base">{line}</p>
+      {line ? <p className="text-text-secondary-dark m-0 text-base">{line}</p> : null}
+      {children}
     </Frame>
   );
 }

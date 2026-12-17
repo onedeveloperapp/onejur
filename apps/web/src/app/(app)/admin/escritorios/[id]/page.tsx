@@ -7,7 +7,9 @@
 // the firm pays, with the courtesy given or ended (ID-056). Its AI in the month, by day, with the share of the quota
 // its plan includes (IA-071, D7). What it paid, who of it signs in and how its OneJur runs (OP-008, OP-009), with the
 // suspension of its subscription (OP-032). The account, never what the firm keeps (D43). Each part that is not the
-// account is a read of its own, failing alone.
+// account is a read of its own, failing alone. What is owed comes first: what stopped in the firm's OneJur across the
+// top, and, for a firm with no module yet (every firm starts with none), the modules with "Dar o módulo" in sight, the
+// operator's next step; taking a module away stays in its "⋯".
 import {
   CpuIcon,
   MoneyIcon,
@@ -27,6 +29,8 @@ import { Suspense, type ReactNode } from "react";
 import {
   operatorRefusals,
   operatorWords as t,
+  type FirmModule,
+  type FirmOperation,
   readBillingPlans,
   readFirmAccess,
   readFirmAccount,
@@ -44,6 +48,7 @@ import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import { DayBars } from "../../../../../ui/day-bars.tsx";
+import { EmptyState } from "../../../../../ui/empty-state.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { Skeleton } from "../../../../../ui/skeleton.tsx";
@@ -394,7 +399,7 @@ async function MoneyCard({ firm }: { firm: string }) {
     <Card>
       <CardTitle icon={<MoneyIcon size={22} aria-hidden />}>{t("dossier.money")}</CardTitle>
       {money.invoices.length === 0 ? (
-        <p className="text-text-muted text-sm">{t("dossier.money_none")}</p>
+        <EmptyState icon={<ReceiptIcon size={32} aria-hidden />} title={t("dossier.money_none")} />
       ) : (
         <>
           <dl className="grid gap-4 sm:grid-cols-2">
@@ -523,12 +528,9 @@ async function AccessCard({ firm }: { firm: string }) {
   );
 }
 
-/** How the firm's OneJur runs (parity OP-009): what stopped first, then what it uses of its plan and its connections. */
-async function OperationCard({ firm }: { firm: string }) {
-  const claims = await currentClaims();
-  const o = claims ? await readFirmOperation(claims, firm).catch(() => null) : null;
-  if (!o) return <CardFailed title={t("dossier.operation")} what={t("dossier.operation_what")} />;
-  const wrong = [
+/** What stopped in the firm's OneJur and the operator can put right (dead work, notices that failed), one line each. */
+function operationWrong(o: FirmOperation): string[] {
+  return [
     o.dead > 0 ? (o.dead === 1 ? t("dossier.dead_one") : t("dossier.dead", { count: o.dead })) : null,
     o.notices_failed > 0
       ? o.notices_failed === 1
@@ -536,6 +538,11 @@ async function OperationCard({ firm }: { firm: string }) {
         : t("dossier.failed", { count: o.notices_failed })
       : null,
   ].filter((line): line is string => line !== null);
+}
+
+/** How the firm's OneJur runs (parity OP-009): what stopped first, then what it uses of its plan and its connections. */
+function OperationCard({ o }: { o: FirmOperation }) {
+  const wrong = operationWrong(o);
   const states = (["error", "expired", "pending", "connected"] as const).filter((state) => o.connections[state]);
   return (
     <Card>
@@ -564,7 +571,13 @@ async function OperationCard({ firm }: { firm: string }) {
         <Fact label={t("dossier.connections")}>
           {states.length === 0
             ? t("dossier.connections_none")
-            : states.map((state) => t(`dossier.connection.${state}`, { count: o.connections[state]! })).join(" · ")}
+            : states
+                .map((state) =>
+                  o.connections[state] === 1
+                    ? t(`dossier.connection.${state}_one`)
+                    : t(`dossier.connection.${state}`, { count: o.connections[state]! }),
+                )
+                .join(" · ")}
         </Fact>
       </dl>
     </Card>
@@ -618,6 +631,7 @@ function personActs(account: FirmAccount, person: FirmPerson): (MenuAct | MenuLi
       line: t("dossier.reset_line"),
       note: NOTE,
       run: resetFactorsAction.bind(null, account.id, person.user_id),
+      outcome: { title: t("dossier.reset_done", { name }), line: t("dossier.reset_done_line") },
     });
   }
   const blocked = Boolean(person.banned_until);
@@ -628,6 +642,9 @@ function personActs(account: FirmAccount, person: FirmPerson): (MenuAct | MenuLi
     line: blocked ? t("dossier.unblock_line") : t("dossier.block_line"),
     note: NOTE,
     run: setBlockedAction.bind(null, account.id, person.user_id, !blocked),
+    outcome: blocked
+      ? { title: t("dossier.unblock_done", { name }), line: t("dossier.unblock_done_line") }
+      : { title: t("dossier.block_done", { name }), line: t("dossier.block_done_line") },
   });
   acts.push({
     key: `delete-${person.user_id}`,
@@ -680,7 +697,7 @@ function InvitationsCard({ account }: { account: FirmAccount }) {
         {t("dossier.invitations")}
       </CardTitle>
       {account.invitations.length === 0 ? (
-        <p className="text-text-muted text-sm">{t("dossier.no_invitations")}</p>
+        <EmptyState icon={<EnvelopeSimpleIcon size={32} aria-hidden />} title={t("dossier.no_invitations")} />
       ) : (
         <ul className="flex flex-col">
           {account.invitations.map((invitation) => (
@@ -704,18 +721,26 @@ function InvitationsCard({ account }: { account: FirmAccount }) {
   );
 }
 
-async function ModulesCard({ firm, name }: { firm: string; name: string }) {
-  const claims = await currentClaims();
-  const read = claims ? await readFirmModules(claims, firm).catch(() => null) : null;
-  if (!read) return <CardFailed title={t("dossier.modules")} what={t("dossier.modules_what")} />;
+/** A firm with no module yet, while one can be given: giving the one it contracted is the operator's next step. */
+function owesModule(modules: readonly FirmModule[]): boolean {
+  return !modules.some((module) => module.has) && modules.some((module) => module.state === "available");
+}
+
+/**
+ * The firm's modules: "Dar o módulo" on the row of each one that can be given, in sight (the only way to do the card's
+ * job is never hidden in a menu), and "Tirar o módulo" in the "⋯" of one the firm has.
+ */
+function ModulesCard({ firm, name, modules }: { firm: string; name: string; modules: readonly FirmModule[] | null }) {
+  if (!modules) return <CardFailed title={t("dossier.modules")} what={t("dossier.modules_what")} />;
+  const first = owesModule(modules);
   return (
     <Card>
       <CardTitle icon={<PuzzlePieceIcon size={22} aria-hidden />}>{t("dossier.modules")}</CardTitle>
       <ul className="flex flex-col">
-        {read.modules.map((module) => (
+        {modules.map((module) => (
           <li
             key={module.key}
-            className="border-grey-100 flex items-center gap-3 border-t py-3 first:border-t-0 first:pt-0"
+            className="border-grey-100 flex flex-wrap items-center gap-3 border-t py-3 first:border-t-0 first:pt-0"
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-text-primary font-semibold">{module.name}</span>
@@ -726,36 +751,41 @@ async function ModulesCard({ firm, name }: { firm: string; name: string }) {
               </span>
             </span>
             {module.state === "coming_soon" && !module.has ? <Chip>{t("dossier.coming_soon")}</Chip> : null}
-            <ActsMenu
-              label={module.name}
-              icon={MENU_ICON}
-              acts={
-                module.has
-                  ? [
-                      {
-                        key: `take-${module.key}`,
-                        label: t("dossier.take"),
-                        title: t("dossier.take_title", { module: module.name, name }),
-                        line: t("dossier.take_line"),
-                        note: NOTE,
-                        run: setModuleAction.bind(null, firm, module.key, false),
-                      },
-                    ]
-                  : module.state === "available"
-                    ? [
-                        {
-                          key: `give-${module.key}`,
-                          label: t("dossier.give"),
-                          title: t("dossier.give_title", { module: module.name, name }),
-                          line: t("dossier.give_line"),
-                          note: NOTE,
-                          run: setModuleAction.bind(null, firm, module.key, true),
-                        },
-                      ]
-                    : []
-              }
-              words={actsWords()}
-            />
+            {!module.has && module.state === "available" ? (
+              <ConfirmButton
+                variant={first ? "primary" : "outline"}
+                act={{
+                  key: `give-${module.key}`,
+                  label: t("dossier.give"),
+                  title: t("dossier.give_title", { module: module.name, name }),
+                  line: t("dossier.give_line"),
+                  note: NOTE,
+                  run: setModuleAction.bind(null, firm, module.key, true),
+                }}
+                words={actsWords()}
+              />
+            ) : null}
+            {module.has ? (
+              <ActsMenu
+                label={module.name}
+                icon={MENU_ICON}
+                acts={[
+                  {
+                    key: `take-${module.key}`,
+                    label: t("dossier.take"),
+                    title: t("dossier.take_title", { module: module.name, name }),
+                    line: t("dossier.take_line"),
+                    note: NOTE,
+                    run: setModuleAction.bind(null, firm, module.key, false),
+                    outcome: {
+                      title: t("dossier.take_done", { module: module.name, name }),
+                      line: t("dossier.take_done_line"),
+                    },
+                  },
+                ]}
+                words={actsWords()}
+              />
+            ) : null}
           </li>
         ))}
       </ul>
@@ -778,7 +808,7 @@ async function AiMonthCard({ firm }: { firm: string }) {
     <Card>
       <CardTitle icon={<CpuIcon size={22} aria-hidden />}>{iaWords("console.month")}</CardTitle>
       {month.calls === 0 ? (
-        <p className="text-text-muted text-sm">{iaWords("console.month_empty")}</p>
+        <EmptyState icon={<CpuIcon size={32} aria-hidden />} title={iaWords("console.month_empty")} />
       ) : (
         <>
           <div className="flex flex-col gap-0.5">
@@ -834,9 +864,18 @@ export default async function FirmDossier({ params }: { params: Promise<{ id: st
   if (!UUID.test(id)) notFound();
   const claims = await currentClaims();
   if (!claims) return null;
-  const read = await readFirmAccount(claims, id).catch(() => undefined);
+  // The account, how the firm's OneJur runs and its modules are read together: they decide what comes first.
+  const [read, operation, modules] = await Promise.all([
+    readFirmAccount(claims, id).catch(() => undefined),
+    readFirmOperation(claims, id).catch(() => null),
+    readFirmModules(claims, id)
+      .then((answer) => answer.modules)
+      .catch(() => null),
+  ]);
   if (read && !read.account) notFound();
   const account = read?.account;
+  const wrong = operation ? operationWrong(operation).length > 0 : false;
+  const modulesFirst = modules ? owesModule(modules) : false;
   return (
     <>
       <Link href="/admin/escritorios" className="text-text-secondary-dark text-sm font-semibold">
@@ -860,8 +899,10 @@ export default async function FirmDossier({ params }: { params: Promise<{ id: st
               </span>
             }
           />
+          {operation && wrong ? <OperationCard o={operation} /> : null}
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="flex flex-col gap-6">
+              {modulesFirst ? <ModulesCard firm={account.id} name={account.name} modules={modules} /> : null}
               <AccountCard account={account} />
               <Suspense fallback={<ModulesSkeleton />}>
                 <BillingCard account={account} />
@@ -869,9 +910,7 @@ export default async function FirmDossier({ params }: { params: Promise<{ id: st
               <Suspense fallback={<ModulesSkeleton />}>
                 <MoneyCard firm={account.id} />
               </Suspense>
-              <Suspense fallback={<ModulesSkeleton />}>
-                <ModulesCard firm={account.id} name={account.name} />
-              </Suspense>
+              {modulesFirst ? null : <ModulesCard firm={account.id} name={account.name} modules={modules} />}
               <Suspense fallback={<ModulesSkeleton />}>
                 <AiMonthCard firm={account.id} />
               </Suspense>
@@ -880,11 +919,13 @@ export default async function FirmDossier({ params }: { params: Promise<{ id: st
               <TeamCard account={account} />
               <InvitationsCard account={account} />
               <Suspense fallback={<ModulesSkeleton />}>
-                <OperationCard firm={account.id} />
-              </Suspense>
-              <Suspense fallback={<ModulesSkeleton />}>
                 <AccessCard firm={account.id} />
               </Suspense>
+              {wrong ? null : operation ? (
+                <OperationCard o={operation} />
+              ) : (
+                <CardFailed title={t("dossier.operation")} what={t("dossier.operation_what")} />
+              )}
             </div>
           </div>
         </>

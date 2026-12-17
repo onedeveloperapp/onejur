@@ -84,6 +84,7 @@ export function formWords(view: ModelsView): ModelFormWords {
     problemAny: t("models.problem_any"),
     useDefault: t("models.use_default"),
     useDefaultHint: t("models.use_default_hint"),
+    useDefaultReplaces: t("models.use_default_replaces", { name: "{name}" }),
     body: t("models.body"),
     bodyHint: t("models.body_hint"),
     marks: t("models.marks"),
@@ -93,8 +94,12 @@ export function formWords(view: ModelsView): ModelFormWords {
     laterMarks: t("models.later_marks"),
     save: t("models.save"),
     saving: t("models.saving"),
-    saved: t("models.saved"),
+    savedAt: t("models.saved_at", { time: "{time}" }),
     failed: t("error.failed"),
+    leave: { said: t("models.leave_said"), keep: t("models.leave_keep"), leave: t("models.leave_leave") },
+    draftFound: t("models.draft_found", { time: "{time}" }),
+    draftRestore: t("models.draft_restore"),
+    draftDrop: t("models.draft_drop"),
     errors: errorWords(),
   };
 }

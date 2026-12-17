@@ -2,8 +2,9 @@
 
 // How OneJur takes one decision, chosen in the side panel (parity IA-019): each mode the decision allows as a card
 // with what it means, the share a person checks when OneJur decides and a part is checked, and the button that saves.
-// What was saved is said where the person acted; once changed, the panel closes onto the page, which shows the new
-// choice; opened by its own address, the page goes there instead.
+// What was saved is said where the person acted; once changed, the panel closes onto the page it was opened from (the
+// settings, or the Atendente page), whose line of the decision shows the new choice and says it was saved; opened by
+// its own address, the page goes to the settings instead.
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "../../../../../ui/button.tsx";
@@ -11,6 +12,8 @@ import { ChoiceCard } from "../../../../../ui/choice-card.tsx";
 import { Field } from "../../../../../ui/field.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { useKeptForm } from "../../../../../ui/kept-form.ts";
+import { SAVED } from "../saved-ids.ts";
+import { announceSaved } from "../saved-note.tsx";
 import { saveChoiceAction } from "./actions.ts";
 
 type Mode = "auto" | "sampled" | "approval";
@@ -47,9 +50,10 @@ export function ChoiceForm({
   const [chosen, setChosen] = useState<Mode>(mode);
   useEffect(() => {
     if (state.done !== "changed") return;
+    announceSaved(SAVED.decision(decision));
     if (inPanel) router.back();
     else router.push("/settings/autonomia");
-  }, [state.done, inPanel, router]);
+  }, [state.done, inPanel, router, decision]);
 
   const error = state.code ? (words.errors[state.code] ?? words.failed) : null;
   return (

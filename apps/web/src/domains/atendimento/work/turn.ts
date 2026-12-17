@@ -352,6 +352,23 @@ function sayOf(words: Record<string, string>) {
 }
 type Say = ReturnType<typeof sayOf>;
 
+/**
+ * Whoever OneJur never spoke to in a conversation reads first who speaks for the firm (the review of 2026-12-17,
+ * atendimento-31): "Olá. Aqui é {who}." opens the first answer on every path, the call of a person, a referral and a
+ * refusal included, unless the answer already says who speaks (the greeting, the start of a triage).
+ */
+export function withOpening(
+  reply: string | null,
+  target: Pick<TurnTarget, "firm" | "attendant" | "messages" | "onejur_spoke">,
+): string | null {
+  if (!reply) return reply;
+  const spoke = target.onejur_spoke ?? target.messages.some((message) => message.de === "onejur");
+  if (spoke) return reply;
+  const who = assistantWho(target.firm, target.attendant);
+  if (reply.includes(who)) return reply;
+  return `${t("triage.opening", { who })} ${reply}`;
+}
+
 const decided = (output: Record<string, unknown>, key: string) =>
   typeof output[key] === "string" ? (output[key] as string).trim() : "";
 
@@ -602,7 +619,7 @@ export async function decideTurn(
       if (referred && subject !== "vaga" && subject !== "nao_juridico") result = { ...result, referred_by: referred };
     }
   }
-  return result;
+  return { ...result, reply: withOpening(result.reply, target) };
 }
 
 export const turn: Handler = async (ctx) => {

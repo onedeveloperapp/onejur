@@ -171,6 +171,8 @@ export function RemarketingRulePanel({
 
   return (
     <Drawer
+      // Its own question before closing on what changed: the kit's is off here until the panel takes it.
+      unsaved={false}
       title={w("rule.title", { stage: stage.name })}
       closeLabel={w("panel.close")}
       closeIcon={<XIcon size={22} aria-hidden />}

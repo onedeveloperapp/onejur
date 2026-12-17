@@ -121,7 +121,6 @@ export default async function FilingSheetPage({ params }: { params: Promise<{ id
       {back}
       {header}
       <p className="text-text-secondary-dark text-sm">{t("sheet.lawsuit", { court: sheet.court, system })}</p>
-      <Notice tone="info">{t("sheet.may_err")}</Notice>
       {lacks.length > 0 ? (
         <Notice tone="warning">
           {t(lacks.length === 1 ? "sheet.missing_one" : "sheet.missing_many", { items, system })}
@@ -129,7 +128,7 @@ export default async function FilingSheetPage({ params }: { params: Promise<{ id
       ) : null}
       <SheetGuide
         steps={steps.map(shownStep)}
-        receiptHref={`/casos/${id}#protocolo`}
+        receiptHref={`/casos/${id}?aba=acao#protocolo`}
         words={{
           steps: t("sheet.steps"),
           stepOf: t("sheet.step_of", { number: "{number}", count: "{count}" }),
@@ -140,6 +139,7 @@ export default async function FilingSheetPage({ params }: { params: Promise<{ id
           copied: t("sheet.copied"),
           missing: t("sheet.missing"),
           keepReceipt: t("sheet.keep_receipt"),
+          mayErr: t("sheet.may_err"),
         }}
       />
     </>

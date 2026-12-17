@@ -45,7 +45,7 @@ export function InviteFounderForm({ origin, words }: { origin: string; words: In
         <div className="flex flex-col gap-2">
           <Notice tone="success">{words.done}</Notice>
           <div className="flex flex-wrap items-center gap-2">
-            <code className="bg-grey-50 text-text-primary min-w-0 flex-1 rounded-md px-3 py-2 font-mono text-xs break-all">
+            <code className="bg-grey-50 text-text-primary min-w-0 flex-1 rounded-md px-3 py-2 font-mono text-xs break-words">
               {state.link}
             </code>
             <Button

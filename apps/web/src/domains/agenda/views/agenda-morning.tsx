@@ -3,7 +3,9 @@
 // The person's own e-mail of the morning and calendar link (parity TR-044, TR-045), in a panel of the Agenda: the e-mail
 // on or off, with what it would say this morning, the same items, words and rule the worker writes it from, even where
 // this environment sends no e-mail; and the address the iPhone, Outlook and Google subscribe to, shown this once when
-// it is made (OneJur keeps only its hash), made again (the one before stops answering) or ended.
+// it is made (OneJur keeps only its hash), made again (the one before stops answering) or ended, each of these two
+// asked once more first, since the calendar outside stops showing the agenda. Google and Outlook take hours to show a
+// change, and the panel says so: what counts is OneJur and the e-mail. The e-mail's link (`?assinar=1`) opens it.
 import { CalendarCheckIcon, CheckIcon, CopyIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useState } from "react";
 import { Button, buttonClass } from "../../../ui/button.tsx";
@@ -36,6 +38,7 @@ export function MorningPanel({
   preview,
   words,
   actions,
+  startOpen = false,
 }: {
   on: boolean;
   /** When the person's calendar link was made, in words; null when there is none. */
@@ -45,9 +48,13 @@ export function MorningPanel({
   preview: MorningPreview;
   words: IslandWords;
   actions: MorningActions;
+  /** Open from the start, where a link of the e-mail led (`?assinar=1`). */
+  startOpen?: boolean;
 }) {
   const w = wordOf(words);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
+  const [asking, setAsking] = useState<"again" | "end" | null>(null);
+  const [acting, setActing] = useState<"make" | "end" | null>(null);
   const [on, setOn] = useState(firstOn);
   const [hasLink, setHasLink] = useState(linkSince !== null);
   const [made, setMade] = useState<{ url: string; webcal: string } | null>(null);
@@ -66,6 +73,8 @@ export function MorningPanel({
   };
 
   const make = async () => {
+    setAsking(null);
+    setActing("make");
     setBusy(true);
     setSaid(null);
     setCopied(false);
@@ -77,6 +86,8 @@ export function MorningPanel({
   };
 
   const end = async () => {
+    setAsking(null);
+    setActing("end");
     setBusy(true);
     setSaid(null);
     const outcome = await actions.endLink().catch((): AddOutcome => ({ ok: false, said: w("cal.add.failed") }));
@@ -163,6 +174,7 @@ export function MorningPanel({
               {w("cal.link.heading")}
             </h3>
             <p className="text-text-secondary-dark text-sm">{w("cal.link.line")}</p>
+            <p className="text-text-secondary-dark text-sm">{w("cal.link.delay")}</p>
             {made ? (
               <div className="bg-success-tint flex flex-col gap-2 rounded-lg p-3">
                 <p className="text-text-primary text-sm font-semibold">{w("cal.link.once")}</p>
@@ -191,16 +203,37 @@ export function MorningPanel({
                 {linkSince ? w("cal.link.since", { day: linkSince }) : w("cal.link.active")}
               </p>
             ) : null}
-            <span className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" disabled={busy || inVisit} onClick={() => void make()}>
-                {w(hasLink ? "cal.link.again" : "cal.link.make")}
-              </Button>
-              {hasLink ? (
-                <Button variant="text" size="sm" disabled={busy || inVisit} onClick={() => void end()}>
-                  {w("cal.link.end")}
+            {asking ? (
+              <div className="border-grey-100 flex flex-col gap-2 rounded-lg border p-3">
+                <p className="text-text-primary text-sm">
+                  {w(asking === "end" ? "cal.link.end_ask" : "cal.link.again_ask")}
+                </p>
+                <span className="flex flex-wrap gap-2">
+                  <Button size="sm" disabled={busy || inVisit} onClick={() => void (asking === "end" ? end() : make())}>
+                    {w(asking === "end" ? "cal.link.end_yes" : "cal.link.again_yes")}
+                  </Button>
+                  <Button variant="text" size="sm" disabled={busy} onClick={() => setAsking(null)}>
+                    {w("cal.link.keep")}
+                  </Button>
+                </span>
+              </div>
+            ) : (
+              <span className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy || inVisit}
+                  onClick={() => (hasLink ? setAsking("again") : void make())}
+                >
+                  {busy && acting === "make" ? w("cal.link.making") : w(hasLink ? "cal.link.again" : "cal.link.make")}
                 </Button>
-              ) : null}
-            </span>
+                {hasLink ? (
+                  <Button variant="text" size="sm" disabled={busy || inVisit} onClick={() => setAsking("end")}>
+                    {busy && acting === "end" ? w("cal.link.ending") : w("cal.link.end")}
+                  </Button>
+                ) : null}
+              </span>
+            )}
             {hasLink && !made ? <p className="text-text-muted text-xs">{w("cal.link.again_note")}</p> : null}
             {said?.where === "link" ? (
               <p role="status" className="text-text-primary text-sm">

@@ -17,6 +17,7 @@ import type { ImportBillsWords } from "./contas-importar.tsx";
 import type { NewBillWords } from "./contas-nova.tsx";
 import type { PaymentInfoWords, RemindersSwitchWords } from "./contas-pagamento-form.tsx";
 import { PIX_KINDS } from "./contas-pagamento.ts";
+import type { CountWords } from "./contagem.ts";
 import { money } from "./money.ts";
 import { has, refusals, t, template, type FinanceiroKey } from "./words.ts";
 
@@ -26,6 +27,15 @@ export const dayOf = (iso: string | null | undefined): string =>
   iso ? DAY.format(new Date(`${String(iso).slice(0, 10)}T00:00:00Z`)) : "";
 
 const raw = (key: string): string => template(key) ?? key;
+
+/** What an import of old bills came to, each count with its singular: opened, already there, left out. */
+export function importCounts(): { created: CountWords; exists: CountWords; refused: CountWords } {
+  return {
+    created: { one: raw("contas.import.done_created_one"), other: raw("contas.import.done_created") },
+    exists: { one: raw("contas.import.done_exists_one"), other: raw("contas.import.done_exists") },
+    refused: { one: raw("contas.import.done_refused_one"), other: raw("contas.import.done_refused") },
+  };
+}
 
 const DAY_MS = 86_400_000;
 const daysBetween = (from: string, to: string) =>
@@ -55,8 +65,8 @@ export function standingOf(
   }
   if (ahead === 0) return { text: t("contas.standing.today"), late: false };
   if (ahead === 1) return { text: t("contas.standing.tomorrow"), late: false };
-  if (ahead <= 7) return { text: t("contas.standing.soon", { days: ahead }), late: false };
-  return { text: t("contas.standing.open", { day: dayOf(bill.due_on) }), late: false };
+  // The day itself is written beside the bill: its standing says how far it is, never the same day again.
+  return { text: t("contas.standing.soon", { days: ahead }), late: false };
 }
 
 /** Why a step did not go, in words. */
@@ -285,12 +295,16 @@ export function reminderWords(): ReminderWords {
     offSave: t("contas.reminder_form.off_save"),
     on: t("contas.reminder_form.on"),
     saved: t("contas.reminder_form.saved"),
+    search: t("contas.reminder_form.search"),
+    searchAct: t("contas.search"),
+    noneFound: t("contas.reminder_form.none_found"),
   };
 }
 
 export function importBillsWords(): ImportBillsWords {
   return {
     file: t("contas.import.file"),
+    fileChoice: { choose: t("import.file_choose"), none: t("import.file_none") },
     fileHint: t("contas.import.file_hint"),
     way: t("contas.import.way"),
     ways: { pay: t("contas.new.directions.pay"), receive: t("contas.new.directions.receive") },
@@ -300,11 +314,20 @@ export function importBillsWords(): ImportBillsWords {
     pay: raw("contas.import.pay"),
     receive: raw("contas.import.receive"),
     withCase: raw("contas.import.with_case"),
-    late: raw("contas.import.late"),
-    refused: raw("contas.import.refused"),
+    late: { one: raw("contas.import.late_one"), other: raw("contas.import.late") },
+    refused: { one: raw("contas.import.refused_one"), other: raw("contas.import.refused") },
+    refusedLine: raw("contas.import.refused_line"),
+    lineProblems: {
+      no_value: t("contas.import.line_problem.no_value"),
+      value_not_positive: t("contas.import.line_problem.value_not_positive"),
+      no_due: t("contas.import.line_problem.no_due"),
+      due_not_understood: t("contas.import.line_problem.due_not_understood"),
+      no_direction: t("contas.import.line_problem.no_direction"),
+      no_counterparty: t("contas.import.line_problem.no_counterparty"),
+    },
     send: t("contas.import.send"),
     sending: t("contas.import.sending"),
-    done: raw("contas.import.done"),
+    done: importCounts(),
     problems: Object.fromEntries(
       ["too_large", "unreadable", "pdf", "spreadsheet", "no_lines", "columns_unknown"].map((code) => [
         code,
@@ -340,6 +363,11 @@ export function remindersSwitchWords(): RemindersSwitchWords {
   return {
     turnOn: t("contas.reminders.turn_on"),
     turnOff: t("contas.reminders.turn_off"),
+    confirmTitle: t("contas.reminders.confirm_title"),
+    confirmLine: t("contas.reminders.confirm_line"),
+    back: t("open.back"),
+    saidOn: t("contas.reminders.said_on"),
+    saidOff: t("contas.reminders.said_off"),
     saving: t("contas.new.saving"),
     errors: refusals(),
     failed: t("error.failed"),

@@ -1,15 +1,16 @@
 "use client";
 
-// The acts of the team's rooms (parity AT-055): a room created or changed with who is in, archived with why or brought
-// back, a message written citing people of the room, and a room opened read. What is typed stays when the database
-// refuses.
+// The acts of the team's rooms (parity AT-055): a room created or changed with who is in, in the kit's side panel, a
+// message written citing people of the room, and a room opened read. What is typed stays when the database refuses.
+// Archiving with why and bringing back are the room's "⋯" (the page's ActsMenu).
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { Button } from "../../../../../ui/button.tsx";
 import { cn } from "../../../../../ui/cn.ts";
+import { Drawer } from "../../../../../ui/drawer.tsx";
 import { Field } from "../../../../../ui/field.tsx";
 import { TextAreaField } from "../../../../../ui/text-area-field.tsx";
-import { archiveRoomAction, postAction, readRoomAction, saveRoomAction } from "./actions.ts";
+import { postAction, readRoomAction, saveRoomAction } from "./actions.ts";
 
 type Words = Record<string, string> & { errors?: never };
 type Errors = Record<string, string>;
@@ -46,16 +47,23 @@ function People({
   );
 }
 
+/**
+ * "Nova sala" and "Mudar a sala" (atendimento-24): the room's name and who is in, in the kit's side panel, which asks
+ * before closing on what was typed. Saved, the page opens the room and says so above the list (atendimento-25).
+ */
 export function RoomEditor({
   room,
   people,
   words,
   errors,
+  closeIcon,
 }: {
   room: { id: string; name: string; members: string[] } | null;
   people: { id: string; name: string }[];
   words: Words;
   errors: Errors;
+  /** The panel's "x", drawn on the server. */
+  closeIcon: ReactNode;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -71,93 +79,44 @@ export function RoomEditor({
     setBusy(false);
     if (!done || !done.ok) return setSaid(done && !done.ok ? (errors[done.code] ?? words.failed!) : words.failed!);
     setOpen(false);
-    start(() => router.refresh());
+    start(() => router.push(`/atendimento/salas?sala=${done.id}&feito=${room ? "salva" : "criada"}`));
   };
-  if (open === false) {
-    return (
+  return (
+    <>
       <Button size="sm" variant={room ? "text" : "outline"} onClick={() => setOpen(true)}>
         {room ? words.edit : words.new}
       </Button>
-    );
-  }
-  return (
-    <div className="flex w-full flex-col gap-3">
-      <Field name="sala" label={words.name!} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
-      <span className="text-text-primary text-sm font-semibold">{words.members}</span>
-      <People people={people} chosen={members} setChosen={setMembers} />
-      <div className="flex flex-wrap gap-3">
-        <Button onClick={() => void save()} disabled={busy || name.trim().length < 2}>
-          {busy ? words.saving : words.save}
-        </Button>
-        <Button variant="text" onClick={() => setOpen(false)} disabled={busy}>
-          {words.cancel}
-        </Button>
-      </div>
-      {said ? <p className="text-text-primary m-0 text-sm">{said}</p> : null}
-    </div>
-  );
-}
-
-export function RoomArchive({
-  room,
-  archived,
-  words,
-  errors,
-}: {
-  room: string;
-  archived: boolean;
-  words: Words;
-  errors: Errors;
-}) {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
-  const [, start] = useTransition();
-  const act = async (archive: boolean) => {
-    setBusy(true);
-    setSaid(null);
-    const done = await archiveRoomAction(room, archive, reason).catch(() => null);
-    setBusy(false);
-    if (!done || !done.ok) return setSaid(done && !done.ok ? (errors[done.code] ?? words.failed!) : words.failed!);
-    setOpen(false);
-    start(() => router.refresh());
-  };
-  if (archived) {
-    return (
-      <Button size="sm" variant="text" onClick={() => void act(false)} disabled={busy}>
-        {words.restore}
-      </Button>
-    );
-  }
-  if (open === false) {
-    return (
-      <Button size="sm" variant="text" onClick={() => setOpen(true)}>
-        {words.archive}
-      </Button>
-    );
-  }
-  return (
-    <div className="flex w-full flex-col gap-2">
-      <p className="text-text-secondary-dark m-0 text-sm">{words.archiveLine}</p>
-      <Field
-        name="motivo"
-        label={words.reason!}
-        value={reason}
-        maxLength={300}
-        onChange={(e) => setReason(e.target.value)}
-      />
-      <div className="flex flex-wrap gap-3">
-        <Button size="sm" onClick={() => void act(true)} disabled={busy || reason.trim().length < 3}>
-          {words.archive}
-        </Button>
-        <Button size="sm" variant="text" onClick={() => setOpen(false)} disabled={busy}>
-          {words.cancel}
-        </Button>
-      </div>
-      {said ? <p className="text-text-primary m-0 text-sm">{said}</p> : null}
-    </div>
+      {open ? (
+        <Drawer
+          title={room ? words.edit! : words.new!}
+          closeLabel={words.close!}
+          closeIcon={closeIcon}
+          onClose={() => setOpen(false)}
+          footer={
+            <span className="flex flex-wrap items-center gap-3">
+              <Button onClick={() => void save()} disabled={busy || name.trim().length < 2}>
+                {busy ? words.saving : words.save}
+              </Button>
+              {said ? (
+                <span role="alert" className="text-text-primary text-sm">
+                  {said}
+                </span>
+              ) : null}
+            </span>
+          }
+        >
+          <Field
+            name="sala"
+            label={words.name!}
+            value={name}
+            maxLength={60}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <span className="text-text-primary text-sm font-semibold">{words.members}</span>
+          <People people={people} chosen={members} setChosen={setMembers} />
+        </Drawer>
+      ) : null}
+    </>
   );
 }
 

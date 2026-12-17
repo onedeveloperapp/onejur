@@ -85,6 +85,7 @@ function recordWords(): RecordWords {
     approved: t("lawsuit.system_approved_said"),
     refuse: t("lawsuit.system_refuse"),
     refuseReason: t("lawsuit.system_refuse_reason"),
+    reasonHint: t("lawsuit.system_reason_hint"),
     refused: t("lawsuit.system_refused_said"),
     systemPick: t("lawsuit.system_pick"),
     systemPickNone: t("lawsuit.system_pick_none"),
@@ -197,7 +198,10 @@ function Lawsuit({
               t("lawsuit.system_chosen", { system: lawsuit.system_name ?? lawsuit.system })
             ) : (
               <>
-                {t("lawsuit.system_named", { system: lawsuit.system_name ?? lawsuit.system })}
+                {t("lawsuit.system_named", {
+                  system: lawsuit.system_name ?? lawsuit.system,
+                  court: lawsuit.court ?? "",
+                })}
                 {lawsuit.system_approved_at
                   ? ` ${lawsuit.system_alone ? t("lawsuit.system_alone") : t("lawsuit.system_is_approved")}`
                   : ""}
@@ -237,22 +241,28 @@ function Lawsuit({
           ) : null}
         </div>
       ) : null}
-      <div className="flex flex-col gap-1 text-sm">
-        <span className="text-text-muted text-xs">{t("lawsuit.claimants")}</span>
-        {lawsuit.claimants.map((claimant) => (
-          <span key={claimant.party_id} className="text-text-primary">
-            {[
-              claimant.name,
-              word(`lawsuit.reason.${claimant.reason}`),
-              claimant.priority ? t("lawsuit.priority") : null,
-              claimant.claim_cents ? money(claimant.claim_cents) : t("lawsuit.no_claim"),
-              claimant.free_justice ? t("lawsuit.free_justice") : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        ))}
-      </div>
+      {lawsuit.claimants.length > 0 ? (
+        <div className="flex flex-col gap-1 text-sm">
+          <span className="text-text-muted text-xs">{t("lawsuit.claimants")}</span>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {lawsuit.claimants.map((claimant) => (
+              <li key={claimant.party_id} className="flex flex-col">
+                <span className="text-text-primary font-medium">{claimant.name}</span>
+                <span className="text-text-secondary-dark">
+                  {[
+                    word(`lawsuit.reason.${claimant.reason}`),
+                    claimant.priority ? t("lawsuit.priority") : null,
+                    claimant.claim_cents ? money(claimant.claim_cents) : t("lawsuit.no_claim"),
+                    claimant.free_justice ? t("lawsuit.free_justice") : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <div className="flex flex-col gap-1 text-sm">
         <span className="text-text-muted text-xs">{t("lawsuit.lawyers")}</span>
         {lawsuit.lawyers.length > 0 ? (

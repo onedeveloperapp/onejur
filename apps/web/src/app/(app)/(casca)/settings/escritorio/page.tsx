@@ -21,8 +21,9 @@ import { currentClaims } from "../../../../../infra/session.ts";
 import { ButtonLink } from "../../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
-import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { SAVED } from "../saved-ids.ts";
+import { SavedNote } from "../saved-note.tsx";
 import { BrandCard } from "./brand-card.tsx";
 import { brandData, brandWords } from "./brand-words.ts";
 import { LetterheadCard } from "./letterhead-card.tsx";
@@ -114,9 +115,21 @@ export default async function FirmPage() {
   return (
     <>
       {header}
-      {address ? null : <Notice tone="warning">{t("firm.no_address")}</Notice>}
       <Card>
         <CardTitle icon={<BuildingOfficeIcon size={22} aria-hidden />}>{t("firm.card")}</CardTitle>
+        <SavedNote id={SAVED.office} text={t("firm.saved")} />
+        {address ? null : (
+          // What the missing address costs, with the way to give it right where it is said (the "Mudar" of the page's
+          // head is far from here on a phone).
+          <div className="bg-warning-tint flex flex-wrap items-center justify-between gap-3 rounded-md px-3.5 py-3">
+            <p className="text-text-primary text-sm">{t("firm.no_address")}</p>
+            {firm.can_edit ? (
+              <ButtonLink href="/settings/escritorio/mudar" variant="outline" size="sm">
+                {t("firm.give_address")}
+              </ButtonLink>
+            ) : null}
+          </div>
+        )}
         {readData.length > 0 && firm.can_edit ? (
           <OfficeRead
             words={{

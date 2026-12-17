@@ -1,9 +1,11 @@
 // The invitations to found a firm (parity OP-001; D5): the operator invites an address to found a firm and
 // follows the invitations; once one is used, its firm is in the list of firms. The account, never its content (D43).
+import { EnvelopeSimpleIcon } from "@phosphor-icons/react/ssr";
 import { readFoundingInvitations, operatorRefusals, operatorWords as t } from "../../../../domains/operador/index.ts";
 import { currentClaims, requestOrigin } from "../../../../infra/session.ts";
 import { Chip } from "../../../../ui/chip.tsx";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
+import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { revokeFoundingAction } from "./actions.ts";
 import { InviteFounderForm } from "./invite-form.tsx";
@@ -50,7 +52,7 @@ export default async function AdminInvitations() {
         {!read ? (
           <Notice tone="error">{t("list.unreadable")}</Notice>
         ) : read.invitations.length === 0 ? (
-          <p className="text-text-muted">{t("list.empty")}</p>
+          <EmptyState icon={<EnvelopeSimpleIcon size={32} aria-hidden />} title={t("list.empty")} />
         ) : (
           <ul className="divide-grey-100 flex flex-col divide-y">
             {read.invitations.map((invitation) => (

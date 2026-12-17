@@ -1,6 +1,7 @@
 // The second factor, registered before anything else (parity ID-007; D3): every person of a firm signs in with the
 // password and a code of an authenticator app, the issuer OneJur. A person who already has one goes to its challenge;
-// one who already used it, onward.
+// one who already used it, onward. On a phone, the key opens in the authenticator of the same phone or is copied, the
+// code to read one press away (app/_conta/factor-key.tsx).
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { identityWords as t, readViewer, startFactor } from "../../../domains/identidade/index.ts";
@@ -8,6 +9,8 @@ import { currentClaims } from "../../../infra/session.ts";
 import { ButtonLink } from "../../../ui/button.tsx";
 import { Logo } from "../../../ui/logo.tsx";
 import { Notice } from "../../../ui/notice.tsx";
+import { FactorKey } from "../../_conta/factor-key.tsx";
+import { factorKeyWords } from "../../_conta/factor-key-words.ts";
 import { FactorForm } from "./factor-form.tsx";
 
 export const dynamic = "force-dynamic";
@@ -38,20 +41,12 @@ export default async function FactorPage() {
         <>
           <ol className="text-text-primary flex list-decimal flex-col gap-4 pl-5">
             <li>
-              <p>{t("factor.scan")}</p>
-              {/* The service draws the code as an SVG in a data address: an image of the page, never a request. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={start.qr}
-                alt={t("factor.qr_alt")}
-                width={176}
-                height={176}
-                className="mt-3 rounded-md bg-white p-2"
+              <FactorKey
+                qr={start.qr}
+                secret={start.secret}
+                account={typeof claims.email === "string" ? claims.email : ""}
+                words={factorKeyWords()}
               />
-              <p className="text-text-muted mt-3 text-sm">{t("factor.key")}</p>
-              <code className="bg-grey-50 text-text-primary mt-1 block rounded-md px-3 py-2 font-mono text-sm break-all">
-                {start.secret}
-              </code>
             </li>
             <li>
               <p>{t("factor.type")}</p>

@@ -25,7 +25,7 @@ import {
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import type { ImportBatch, ImportCounts, ImportView } from "../../../../../domains/casos/index.ts";
 import { Button, ButtonLink } from "../../../../../ui/button.tsx";
 import { Dialog } from "../../../../../ui/dialog.tsx";
@@ -62,7 +62,11 @@ function inPieces<T>(items: readonly T[], size: number): T[][] {
   return pieces;
 }
 
-export function ImportFlow({ view, words }: { view: ImportView; words: Words }) {
+/**
+ * `noArea` is what a firm with no area reads in place of the choice of a file: the step where the areas are said, and
+ * the way there to who manages the firm account (one text for every place a case would come in).
+ */
+export function ImportFlow({ view, words, noArea }: { view: ImportView; words: Words; noArea: ReactNode }) {
   const router = useRouter();
   const w = (key: string, values?: Readonly<Record<string, string | number>>) =>
     values ? fillTemplate(words[key] ?? key, values) : (words[key] ?? key);
@@ -308,12 +312,7 @@ export function ImportFlow({ view, words }: { view: ImportView; words: Words }) 
             <p className="text-text-muted text-sm">{w("import.choose_line")}</p>
           </div>
           {view.areas.length === 0 ? (
-            <Notice tone="warning">
-              <span className="flex flex-col gap-1">
-                <strong>{w("import.no_areas_title")}</strong>
-                {w("import.no_areas_line")}
-              </span>
-            </Notice>
+            noArea
           ) : (
             <>
               <Field

@@ -2,7 +2,9 @@
 // at the vendor, with its words; and what it still owes, when it goes or what holds it, said where it is solved (the
 // person's WhatsApp, SAIR, the firm's number, the window); and who of the case is told, with the way to stop the notices
 // or take them back when the client asks the firm, so the card stands whenever the case has somebody to tell. Its own
-// read: when it fails, only this card says so.
+// read: when it fails, only this card says so. What holds the notices is said once, at the top of the card, with
+// where it is solved, and the head says the notices are held; a person is said to be told only when nothing holds
+// their notices (the review of 2026-12-17, caso-15).
 import { BellRingingIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
@@ -17,6 +19,7 @@ import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import { ConfirmButton } from "../../../../../ui/acts-menu.tsx";
+import { StateLine } from "../../../../../ui/state-line.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
 import { stopNoticesAction } from "./actions.ts";
 
@@ -46,6 +49,14 @@ const BLOCKER_PLACE: Record<string, string> = {
   risk_not_accepted: "/settings/conexoes",
 };
 
+/** What holds every notice of the firm, not one person's: the firm's number, its templates, its risk. */
+const FIRM_BLOCKERS = new Set(["no_number", "template_missing", "risk_not_accepted"]);
+
+const blockerWords = (blocker: string) => {
+  const key = `notices.blocker.${blocker}`;
+  return has(key) ? t(key) : t("notices.blocker.other");
+};
+
 export async function NoticesCard({ caseId, claims }: { caseId: string; claims: Claims }) {
   const read = await readCaseNotices(claims, caseId).catch(() => undefined);
   if (read === undefined) return <CardFailed title={t("notices.title")} what={t("notices.what")} />;
@@ -58,42 +69,45 @@ export async function NoticesCard({ caseId, claims }: { caseId: string; claims: 
     failed: t("error.failed"),
     errors: atendimentoRefusals(["no_phone", "person_not_found"]),
   };
+  // Each thing that holds notices, said once, with where it is solved.
+  const blockers = [...new Set(read.due.map((due) => due.blocker).filter((b): b is string => Boolean(b)))];
+  const firmHeld = blockers.some((b) => FIRM_BLOCKERS.has(b));
   return (
     <Card id="avisos">
-      <CardTitle icon={<BellRingingIcon size={22} aria-hidden />} hint={t("notices.hint")}>
+      <CardTitle
+        icon={<BellRingingIcon size={22} aria-hidden />}
+        hint={t("notices.hint")}
+        state={blockers.length > 0 ? { tone: "attention", label: t("notices.state_held") } : undefined}
+      >
         {t("notices.title")}
       </CardTitle>
+      {blockers.map((blocker) => {
+        const place = BLOCKER_PLACE[blocker];
+        return (
+          <div key={blocker} className="flex flex-col gap-1">
+            <StateLine tone="attention" doing={blockerWords(blocker)} />
+            {place ? (
+              <Link href={place} className="text-primary text-sm font-semibold">
+                {t("notices.blocker_go")}
+              </Link>
+            ) : null}
+          </div>
+        );
+      })}
       {read.due.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {read.due.map((due, index) => {
-            const place = due.blocker ? BLOCKER_PLACE[due.blocker] : undefined;
-            const blockerKey = `notices.blocker.${due.blocker ?? ""}`;
-            const holds = due.blocker
-              ? has(blockerKey)
-                ? t(blockerKey)
-                : t("notices.blocker.other")
-              : due.later
-                ? t("notices.goes_at", { when: when(due.due_at) })
-                : t("notices.goes_soon");
-            return (
-              <li key={`${due.kind}-${index}`} className="flex flex-col gap-0.5 text-sm">
-                <span className="text-text-primary">
-                  {t("notices.due", { kind: kindWords(due.kind), name: due.person })}
+          {read.due.map((due, index) => (
+            <li key={`${due.kind}-${index}`} className="flex flex-col gap-0.5 text-sm">
+              <span className="text-text-primary">
+                {t("notices.due", { kind: kindWords(due.kind), name: due.person })}
+              </span>
+              {due.blocker ? null : (
+                <span className="text-text-muted">
+                  {due.later ? t("notices.goes_at", { when: when(due.due_at) }) : t("notices.goes_soon")}
                 </span>
-                <span className={due.blocker ? "text-text-secondary-dark" : "text-text-muted"}>
-                  {holds}
-                  {place ? (
-                    <>
-                      {" "}
-                      <Link href={place} className="text-primary font-semibold">
-                        {t("notices.blocker_go")}
-                      </Link>
-                    </>
-                  ) : null}
-                </span>
-              </li>
-            );
-          })}
+              )}
+            </li>
+          ))}
         </ul>
       ) : null}
       {read.people.length > 0 ? (
@@ -109,7 +123,9 @@ export async function NoticesCard({ caseId, claims }: { caseId: string; claims: 
                     ? t("notices.person.no_phone")
                     : person.stopped
                       ? t(`notices.person.stopped_${person.stopped}`)
-                      : t("notices.person.told")}
+                      : firmHeld
+                        ? t("notices.person.held")
+                        : t("notices.person.told")}
                 </span>
               </span>
               {person.phone ? (

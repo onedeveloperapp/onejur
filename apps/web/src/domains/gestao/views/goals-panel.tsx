@@ -2,15 +2,18 @@
 
 // The closing goals of a view and the side panel that creates or changes one (parity TR-056), for who manages them: the
 // area first (an area of the firm brings its kinds of case), the period by "Este mês", "Próximo mês", "Este trimestre"
-// or two days, and how many closings it asks. A goal is archived with its reason, said in the dialog before it goes,
-// and brought back from "Arquivadas". What was typed stays when the save is refused (useKeptForm), and the panel
+// or two days, and how many closings it asks. A goal's period opens it; archiving it (with its reason, said in the
+// dialog before it goes) and bringing it back from "Arquivadas" sit in its "⋯". A view with no goal is one empty state,
+// "Nova meta" in it where a goal may start. What was typed stays when the save is refused (useKeptForm), and the panel
 // says the refusal beside what it is about. Every word comes from the server.
-import { ArchiveIcon, ArrowCounterClockwiseIcon, PencilSimpleIcon, PlusIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { DotsThreeIcon, PlusIcon, TargetIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { ActsMenu, type MenuAct } from "../../../ui/acts-menu.tsx";
 import { Button } from "../../../ui/button.tsx";
-import { Dialog } from "../../../ui/dialog.tsx";
-import { Drawer } from "../../../ui/drawer.tsx";
+import { Card } from "../../../ui/card.tsx";
+import { Drawer, PanelCancel } from "../../../ui/drawer.tsx";
+import { EmptyState } from "../../../ui/empty-state.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { useKeptForm } from "../../../ui/kept-form.ts";
 import { Notice } from "../../../ui/notice.tsx";
@@ -40,14 +43,18 @@ export interface GoalsPanelWords {
   targetHint: string;
   save: string;
   saving: string;
-  edit: string;
   archive: string;
   restore: string;
-  restoring: string;
   archiveTitle: string;
   /** "A meta de {period} sai das listas e da controladoria." */
   archiveLine: string;
   archiveStays: string;
+  /** "Mais ações da meta de {period}" */
+  acts: string;
+  /** "Trazer de volta a meta de {period}" */
+  restoreTitle: string;
+  restoreLine: string;
+  back: string;
   reason: string;
   reasonHint: string;
   archiving: string;
@@ -74,6 +81,7 @@ export function GoalsPanel({
   today,
   mayManage,
   startOpen,
+  empty,
   words,
   save,
   archive,
@@ -83,30 +91,86 @@ export function GoalsPanel({
   today: string;
   mayManage: boolean;
   startOpen: boolean;
+  /** The view's empty state when it holds no goal; `offerNew` where a goal may start from it (Em vigor). */
+  empty: { title: string; line: string | null; offerNew: boolean } | null;
   words: GoalsPanelWords;
   save: (previous: SaveState, form: FormData) => Promise<SaveState>;
   archive: (input: { id: string; archive: boolean; reason: string | null }) => Promise<{ code: string | null }>;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState<GoalShown | "new" | null>(startOpen && mayManage ? "new" : null);
-  const [archiving, setArchiving] = useState<GoalShown | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-  const restore = (goal: GoalShown) =>
-    start(async () => {
-      const result = await archive({ id: goal.id, archive: false, reason: null }).catch(() => ({ code: "failed" }));
-      setMessage(result.code ? (words.errors[result.code] ?? words.failed) : null);
-      if (!result.code) router.refresh();
-    });
+  const actsWords = {
+    back: words.back,
+    confirm: words.restore,
+    save: words.archive,
+    working: words.archiving,
+    failed: words.failed,
+    errors: words.errors,
+  };
+  const actsOf = (goal: GoalShown): MenuAct[] =>
+    goal.archivedAt
+      ? [
+          {
+            key: "restore",
+            label: words.restore,
+            title: fillTemplate(words.restoreTitle, { period: goal.period }),
+            line: words.restoreLine,
+            confirm: words.restore,
+            run: async () => {
+              const result = await archive({ id: goal.id, archive: false, reason: null }).catch(() => ({
+                code: "failed",
+              }));
+              if (!result.code) router.refresh();
+              return result;
+            },
+          },
+        ]
+      : [
+          {
+            key: "archive",
+            label: words.archive,
+            title: words.archiveTitle,
+            line: `${fillTemplate(words.archiveLine, { period: goal.period })} ${words.archiveStays}`,
+            confirm: words.archive,
+            note: {
+              label: words.reason,
+              hint: words.reasonHint,
+              minLength: GOAL_LIMITS.reasonMin,
+              maxLength: GOAL_LIMITS.reasonMax,
+            },
+            run: async (_value, note) => {
+              const result = await archive({ id: goal.id, archive: true, reason: note ?? "" }).catch(() => ({
+                code: "failed",
+              }));
+              if (!result.code) router.refresh();
+              return result;
+            },
+          },
+        ];
   return (
     <div className="flex flex-col gap-4">
-      {mayManage ? (
+      {mayManage && goals.length > 0 ? (
         <Button className="self-start" onClick={() => setEditing("new")}>
           <PlusIcon size={18} aria-hidden />
           {words.new}
         </Button>
       ) : null}
-      {message ? <Notice tone="warning">{message}</Notice> : null}
+      {empty ? (
+        <Card>
+          <EmptyState
+            icon={<TargetIcon size={28} />}
+            title={empty.title}
+            line={empty.line ?? undefined}
+            action={
+              mayManage && empty.offerNew ? (
+                <Button variant="outline" size="sm" className="self-start" onClick={() => setEditing("new")}>
+                  {words.new}
+                </Button>
+              ) : undefined
+            }
+          />
+        </Card>
+      ) : null}
       <ul className="flex flex-col gap-3">
         {goals.map((goal) => {
           const progress = goalProgress(goal);
@@ -114,29 +178,28 @@ export function GoalsPanel({
             <li key={goal.id} className="border-grey-100 bg-background-paper flex flex-col gap-2 rounded-xl border p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                  <h3 className="text-text-primary text-base font-bold">{goal.period}</h3>
+                  <h3 className="text-text-primary text-base font-bold">
+                    {mayManage && !goal.archivedAt ? (
+                      <button
+                        type="button"
+                        className="hover:text-primary cursor-pointer text-left"
+                        onClick={() => setEditing(goal)}
+                      >
+                        {goal.period}
+                      </button>
+                    ) : (
+                      goal.period
+                    )}
+                  </h3>
                   <span className="text-text-muted text-sm">{goal.scope}</span>
                 </div>
                 {mayManage ? (
-                  <span className="flex flex-wrap gap-2">
-                    {goal.archivedAt ? (
-                      <Button variant="outline" size="sm" disabled={pending} onClick={() => restore(goal)}>
-                        <ArrowCounterClockwiseIcon size={16} aria-hidden />
-                        {pending ? words.restoring : words.restore}
-                      </Button>
-                    ) : (
-                      <>
-                        <Button variant="outline" size="sm" onClick={() => setEditing(goal)}>
-                          <PencilSimpleIcon size={16} aria-hidden />
-                          {words.edit}
-                        </Button>
-                        <Button variant="text" size="sm" onClick={() => setArchiving(goal)}>
-                          <ArchiveIcon size={16} aria-hidden />
-                          {words.archive}
-                        </Button>
-                      </>
-                    )}
-                  </span>
+                  <ActsMenu
+                    label={fillTemplate(words.acts, { period: goal.period })}
+                    icon={<DotsThreeIcon size={22} weight="bold" aria-hidden />}
+                    acts={actsOf(goal)}
+                    words={actsWords}
+                  />
                 ) : null}
               </div>
               <span
@@ -171,19 +234,8 @@ export function GoalsPanel({
           onClose={() => setEditing(null)}
           onSaved={(view) => {
             setEditing(null);
-            router.replace(view ? `/controladoria/metas?ver=${view}` : "/controladoria/metas");
-            router.refresh();
-          }}
-        />
-      ) : null}
-      {archiving ? (
-        <ArchiveDialog
-          goal={archiving}
-          words={words}
-          archive={archive}
-          onClose={() => setArchiving(null)}
-          onDone={() => {
-            setArchiving(null);
+            // The list goes to the view the goal landed in and says it was saved there.
+            router.replace(view ? `/controladoria/metas?ver=${view}&salva=1` : "/controladoria/metas?salva=1");
             router.refresh();
           }}
         />
@@ -332,73 +384,9 @@ function GoalForm({
           <Button type="submit" disabled={pending}>
             {pending ? words.saving : words.save}
           </Button>
-          <Button variant="text" disabled={pending} onClick={onClose}>
-            {words.cancel}
-          </Button>
+          <PanelCancel disabled={pending}>{words.cancel}</PanelCancel>
         </span>
       </form>
     </Drawer>
-  );
-}
-
-function ArchiveDialog({
-  goal,
-  words,
-  archive,
-  onClose,
-  onDone,
-}: {
-  goal: GoalShown;
-  words: GoalsPanelWords;
-  archive: (input: { id: string; archive: boolean; reason: string | null }) => Promise<{ code: string | null }>;
-  onClose: () => void;
-  onDone: () => void;
-}) {
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-  return (
-    <Dialog
-      open
-      title={words.archiveTitle}
-      onClose={onClose}
-      footer={
-        <>
-          <Button
-            disabled={pending}
-            onClick={() =>
-              start(async () => {
-                const result = await archive({ id: goal.id, archive: true, reason }).catch(() => ({ code: "failed" }));
-                if (result.code) setError(words.errors[result.code] ?? words.failed);
-                else onDone();
-              })
-            }
-          >
-            {pending ? words.archiving : words.archive}
-          </Button>
-          <Button variant="text" disabled={pending} onClick={onClose}>
-            {words.cancel}
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-3">
-        <p className="text-text-secondary-dark text-sm">{fillTemplate(words.archiveLine, { period: goal.period })}</p>
-        <p className="text-text-secondary-dark text-sm">{words.archiveStays}</p>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">
-          {words.reason}
-          <input
-            name="reason"
-            value={reason}
-            minLength={GOAL_LIMITS.reasonMin}
-            maxLength={GOAL_LIMITS.reasonMax}
-            onChange={(event) => setReason(event.target.value)}
-            className="border-grey-200 bg-background-paper h-11 rounded-md border px-3 text-base font-normal"
-          />
-          <span className="text-text-muted text-sm font-normal">{words.reasonHint}</span>
-        </label>
-        {error ? <Notice tone="warning">{error}</Notice> : null}
-      </div>
-    </Dialog>
   );
 }

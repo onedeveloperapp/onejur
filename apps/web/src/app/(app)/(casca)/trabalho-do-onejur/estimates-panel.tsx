@@ -1,11 +1,15 @@
 "use client";
 
 // The firm's estimates of OneJur's work (TR-050), for who decides for it: the minutes a person would take for each kind
-// done (blank keeps OneJur's) and the average cost of an hour. Saved together; what was typed stays when refused.
+// done (blank keeps OneJur's) and the average cost of an hour, in a panel at the side whose button saves and closes.
+// Saved together; what was typed stays when refused, and the panel's guard asks before closing on it.
+import { XIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
+import { Drawer } from "../../../../ui/drawer.tsx";
 import { Field } from "../../../../ui/field.tsx";
 import { fillTemplate } from "../../../../ui/fill-template.ts";
 import { saveEstimatesAction } from "./actions.ts";
@@ -21,7 +25,7 @@ export interface EstimatesWords {
   save: string;
   saved: string;
   working: string;
-  back: string;
+  close: string;
   failed: string;
   errors: Record<string, string>;
 }
@@ -77,54 +81,80 @@ export function EstimatesPanel({
     setOpen(false);
     start(() => router.refresh());
   };
+  const fields = (
+    <>
+      <p className="text-text-secondary-dark m-0 text-sm">{words.hint}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {kinds.map((row) => (
+          <Field
+            key={row.kind}
+            name={`minutos-${row.kind}`}
+            label={row.label}
+            hint={fillTemplate(words.defaultLine, { minutes: said(row.defaultMinutes) })}
+            inputMode="decimal"
+            value={minutes[row.kind] ?? ""}
+            maxLength={5}
+            onChange={(event) => setMinutes({ ...minutes, [row.kind]: event.target.value })}
+          />
+        ))}
+      </div>
+      <Field
+        name="custo-hora"
+        label={words.cost}
+        hint={words.costHint}
+        inputMode="decimal"
+        value={cost}
+        maxLength={12}
+        onChange={(event) => setCost(event.target.value)}
+      />
+    </>
+  );
   return (
     <Card>
-      <CardTitle>{words.title}</CardTitle>
-      <p className="text-text-secondary-dark text-sm">{words.hint}</p>
-      {open ? (
-        <div className="flex flex-col gap-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {kinds.map((row) => (
-              <Field
-                key={row.kind}
-                name={`minutos-${row.kind}`}
-                label={row.label}
-                hint={fillTemplate(words.defaultLine, { minutes: said(row.defaultMinutes) })}
-                inputMode="decimal"
-                value={minutes[row.kind] ?? ""}
-                maxLength={5}
-                onChange={(event) => setMinutes({ ...minutes, [row.kind]: event.target.value })}
-              />
-            ))}
-          </div>
-          <Field
-            name="custo-hora"
-            label={words.cost}
-            hint={words.costHint}
-            inputMode="decimal"
-            value={cost}
-            maxLength={12}
-            onChange={(event) => setCost(event.target.value)}
-          />
-          <span className="flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={() => void save()}>
-              {busy ? words.working : words.save}
-            </Button>
-            <Button variant="text" disabled={busy} onClick={() => setOpen(false)}>
-              {words.back}
-            </Button>
-          </span>
-        </div>
-      ) : (
-        <Button variant="outline" className="self-start" onClick={() => setOpen(true)}>
-          {words.open}
-        </Button>
-      )}
-      {message ? (
+      <CardTitle hint={words.hint}>{words.title}</CardTitle>
+      <Button
+        variant="outline"
+        className="self-start"
+        onClick={() => {
+          setMessage(null);
+          setOpen(true);
+        }}
+      >
+        {words.open}
+      </Button>
+      {message && !open ? (
         <span role="status" className="text-text-secondary-dark text-sm">
           {message}
         </span>
       ) : null}
+      {open
+        ? createPortal(
+            <Drawer
+              wide
+              title={words.title}
+              closeLabel={words.close}
+              closeIcon={<XIcon size={20} aria-hidden />}
+              onClose={busy ? () => {} : () => setOpen(false)}
+              footer={
+                <>
+                  {message ? (
+                    <span role="status" className="text-text-secondary-dark text-sm">
+                      {message}
+                    </span>
+                  ) : null}
+                  <span className="flex flex-wrap gap-2">
+                    <Button disabled={busy} onClick={() => void save()}>
+                      {busy ? words.working : words.save}
+                    </Button>
+                  </span>
+                </>
+              }
+            >
+              {fields}
+            </Drawer>,
+            document.body,
+          )
+        : null}
     </Card>
   );
 }

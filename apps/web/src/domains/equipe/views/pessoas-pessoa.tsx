@@ -9,6 +9,7 @@ import { onlyDigits } from "@onejur/fields";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../ui/button.tsx";
+import { Dialog } from "../../../ui/dialog.tsx";
 import { DocumentField } from "../../../ui/document-field.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { SelectField } from "../../../ui/select-field.tsx";
@@ -156,11 +157,23 @@ export function BondForm({
 
 export interface ExitWords {
   lead: string;
+  /** The button that opens the form: the exit is rare and ends an access, so it is never open at all times. */
+  open: string;
   day: string;
+  dayMissing: string;
   reason: string;
   reasonHint: string;
   save: string;
   saving: string;
+  /** "Registrar a saída de {name}". */
+  confirmTitle: string;
+  /** "O acesso de {name} ao {brand} termina agora.", for an exit today or past. */
+  accessNow: string;
+  /** "O acesso de {name} ao {brand} termina em {day}.". */
+  accessOn: string;
+  pops: string;
+  final: string;
+  back: string;
   done: string;
   /** "O {brand} tira o acesso em {day}.", with {day} left for the island. */
   access: string;
@@ -168,63 +181,132 @@ export interface ExitWords {
   errors: Record<string, string>;
 }
 
+/** A day "2026-12-15" as a person reads it, "15/12/2026" (the catalog's words never reach an island). */
+function shownDay(day: string): string {
+  return `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+}
+
 export function ExitForm({
   person,
+  name,
+  hasAccount,
   today,
   words,
   exit,
 }: {
   person: string;
+  name: string;
+  hasAccount: boolean;
   today: string;
   words: ExitWords;
   exit: (input: { person: string; on: string; reason: string }) => Promise<Outcome & { ends: string | null }>;
 }) {
   const router = useRouter();
-  const [on, setOn] = useState(today);
+  const [shown, setShown] = useState(false);
+  // The day starts blank: a day filled with today ended the access at once on one press (TR-063).
+  const [on, setOn] = useState("");
   const [reason, setReason] = useState("");
+  const [asking, setAsking] = useState(false);
   const [said, setSaid] = useState<{ text: string; error: boolean } | null>(null);
   const [pending, start] = useTransition();
+  if (!shown) {
+    return (
+      <Button variant="outline" className="self-start" onClick={() => setShown(true)}>
+        {words.open}
+      </Button>
+    );
+  }
+  const send = () =>
+    start(async () => {
+      const outcome = await exit({ person, on, reason }).catch(() => ({ code: "failed", ends: null }));
+      setAsking(false);
+      if (outcome.code) {
+        setSaid({ text: words.errors[outcome.code] ?? words.failed, error: true });
+        return;
+      }
+      setSaid({
+        text: outcome.ends ? `${words.done} ${words.access.replace("{day}", outcome.ends)}` : words.done,
+        error: false,
+      });
+      router.refresh();
+    });
+  const access = !hasAccount
+    ? null
+    : on <= today
+      ? words.accessNow.replace("{name}", name)
+      : words.accessOn.replace("{name}", name).replace("{day}", shownDay(on));
   return (
-    <form
-      className="flex flex-col gap-4"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        start(async () => {
-          const outcome = await exit({ person, on, reason }).catch(() => ({ code: "failed", ends: null }));
-          if (outcome.code) {
-            setSaid({ text: words.errors[outcome.code] ?? words.failed, error: true });
+    <>
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!on) {
+            setSaid({ text: words.dayMissing, error: true });
             return;
           }
-          setSaid({
-            text: outcome.ends ? `${words.done} ${words.access.replace("{day}", outcome.ends)}` : words.done,
-            error: false,
-          });
-          router.refresh();
-        });
-      }}
-    >
-      <p className="text-text-secondary-dark text-sm">{words.lead}</p>
-      <Field name="left_on" type="date" label={words.day} value={on} onChange={(event) => setOn(event.target.value)} />
-      <TextAreaField
-        name="reason"
-        label={words.reason}
-        hint={words.reasonHint}
-        value={reason}
-        maxLength={TEAM_LIMITS.reason}
-        rows={3}
-        onChange={(event) => setReason(event.target.value)}
-      />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant="outline" disabled={pending || said?.error === false}>
-          {pending ? words.saving : words.save}
-        </Button>
-        {said ? (
-          <span role={said.error ? "alert" : "status"} className="text-text-secondary-dark text-sm">
-            {said.text}
-          </span>
-        ) : null}
-      </div>
-    </form>
+          if (reason.trim().length < 3) {
+            setSaid({ text: words.errors.reason ?? words.failed, error: true });
+            return;
+          }
+          setSaid(null);
+          setAsking(true);
+        }}
+      >
+        <p className="text-text-secondary-dark text-sm">{words.lead}</p>
+        <Field
+          name="left_on"
+          type="date"
+          label={words.day}
+          value={on}
+          required
+          onChange={(event) => setOn(event.target.value)}
+        />
+        <TextAreaField
+          name="reason"
+          label={words.reason}
+          hint={words.reasonHint}
+          value={reason}
+          maxLength={TEAM_LIMITS.reason}
+          rows={3}
+          onChange={(event) => setReason(event.target.value)}
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" variant="outline" disabled={pending || said?.error === false}>
+            {pending ? words.saving : words.save}
+          </Button>
+          {said ? (
+            <span role={said.error ? "alert" : "status"} className="text-text-secondary-dark text-sm">
+              {said.text}
+            </span>
+          ) : null}
+        </div>
+      </form>
+      <Dialog
+        open={asking}
+        onClose={() => {
+          if (!pending) setAsking(false);
+        }}
+        title={words.confirmTitle.replace("{name}", name)}
+        unsaved={false}
+        footer={(back) => (
+          <>
+            <Button variant="outline" onClick={back} disabled={pending}>
+              {words.back}
+            </Button>
+            <Button variant="primary" onClick={send} disabled={pending}>
+              {pending ? words.saving : words.save}
+            </Button>
+          </>
+        )}
+      >
+        <div className="flex flex-col gap-2 text-sm">
+          {access ? <p className="text-text-primary">{access}</p> : null}
+          <p className="text-text-secondary-dark">{words.pops}</p>
+          <p className="text-text-secondary-dark">{words.final}</p>
+        </div>
+      </Dialog>
+    </>
   );
 }

@@ -61,6 +61,8 @@ export interface BoardCardRow {
   since: string | null;
   is_test: boolean;
   people: string | null;
+  /** Who has the case now, by the rule of the case's top: client, firm, platform, court (null while it is written). */
+  holder: "client" | "firm" | "platform" | "court" | "closed" | null;
 }
 
 export interface BoardRead {

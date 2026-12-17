@@ -1,7 +1,10 @@
 // The list of the firm's hearings (parity TR-043), where every count of hearings leads: its views with the count of
 // each, one line per hearing (its kind and state, the day and hour in the court's zone, how and where, who goes, the
-// firm's Google calendar when there is one, the case and the lawsuit), paged in the database; and, above it, the
-// publications triaged as a hearing that still owe one, each one click from its hearing or from "Já está resolvida".
+// client who will not be told, the firm's Google calendar when there is one, the case and the lawsuit) with the act
+// it owes beside it (the result of a hearing past, the room of one by video, who goes when nobody was chosen, each on
+// the case's hearing card where the form lives), paged in the database; and, above it, the publications triaged as a
+// hearing that still owe one, with why OneJur left them to a person, each one click from its hearing or from "Já está
+// resolvida", the outcome kept above the list after the row leaves.
 import { CalendarCheckIcon, NewspaperIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { formatCnj } from "@onejur/rules/cnj";
@@ -10,10 +13,13 @@ import {
   agendaWords as t,
   HEARING_VIEWS,
   OwingActs,
+  OwingOutcomeProvider,
   type AgendaKey,
   type HearingList,
   type HearingListRow,
 } from "../../../../domains/agenda/index.ts";
+import { tribunaisHas, tribunaisWords, type TribunaisKey } from "../../../../domains/tribunais/index.ts";
+import { buttonClass, ButtonLink } from "../../../../ui/button.tsx";
 import { cn } from "../../../../ui/cn.ts";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
@@ -34,13 +40,18 @@ function stateOf(row: HearingListRow, now: number): { key: AgendaKey; tone: Tone
     : { key: "list.state.scheduled", tone: "primary" };
 }
 
+/** A room's address a person may open: an http(s) address only. */
+const roomOf = (link: string | null): string | null => (link && /^https?:\/\/\S+$/iu.test(link) ? link : null);
+
 function HearingLine({ row, now }: { row: HearingListRow; now: number }) {
   const state = stateOf(row, now);
+  const ahead = row.status === "scheduled" && Date.parse(row.starts_at) >= now;
+  const room = ahead && row.mode !== "presencial" ? roomOf(row.link) : null;
+  const card = `/casos/${row.case_id}#audiencias`;
   const zone = row.zone === "America/Sao_Paulo" ? null : (row.zone.split("/").pop() ?? "").replace(/_/gu, " ");
   const facts = [
     t(`list.mode.${row.mode}`),
     row.place,
-    row.link && row.mode !== "presencial" ? t("list.link") : null,
     row.attendee
       ? t(row.attendee_alone ? "list.attendee_alone" : "list.attendee", { name: row.attendee })
       : t("list.attendee_none"),
@@ -49,7 +60,10 @@ function HearingLine({ row, now }: { row: HearingListRow; now: number }) {
     <li className="border-grey-100 flex flex-col gap-1.5 border-t py-3.5 first:border-t-0">
       <span className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-text-primary font-semibold">{t(`list.kind.${row.kind}`)}</span>
-        <Chip tone={state.tone}>{t(state.key)}</Chip>
+        <span className="flex flex-wrap items-center gap-2">
+          {ahead && row.unnotified ? <Chip tone="error">{tribunaisWords("hearing.unnotified")}</Chip> : null}
+          <Chip tone={state.tone}>{t(state.key)}</Chip>
+        </span>
       </span>
       <span className="text-text-primary text-sm">
         {zone
@@ -62,6 +76,9 @@ function HearingLine({ row, now }: { row: HearingListRow; now: number }) {
       ) : null}
       {row.status === "cancelled" && row.cancel_reason ? (
         <span className="text-text-secondary-dark text-sm">{t("list.cancelled", { reason: row.cancel_reason })}</span>
+      ) : null}
+      {ahead && row.unnotified ? (
+        <span className="text-text-primary text-sm">{tribunaisWords("hearing.unnotified_line")}</span>
       ) : null}
       {row.calendar ? (
         <span className="text-text-muted flex items-center gap-1.5 text-xs">
@@ -78,9 +95,39 @@ function HearingLine({ row, now }: { row: HearingListRow; now: number }) {
         ) : null}
         {row.is_test ? <Chip>{t("list.test")}</Chip> : null}
       </span>
+      {state.key === "list.state.no_result" || room || (ahead && !row.attendee) ? (
+        <span className="flex flex-wrap items-center gap-2 pt-1">
+          {state.key === "list.state.no_result" ? (
+            <ButtonLink href={card} size="sm">
+              {t("list.result_go")}
+            </ButtonLink>
+          ) : null}
+          {room ? (
+            <a
+              href={room}
+              target="_blank"
+              rel="noreferrer noopener"
+              className={buttonClass("primary", "sm", "no-underline")}
+            >
+              {t("list.room")}
+            </a>
+          ) : null}
+          {ahead && !row.attendee ? (
+            <ButtonLink href={card} size="sm" variant="outline">
+              {t("list.who_go")}
+            </ButtonLink>
+          ) : null}
+        </span>
+      ) : null}
     </li>
   );
 }
+
+/** Why OneJur left an owing publication's hearing to a person, from the code of its reading. */
+const refusedOf = (code: string): string | null =>
+  tribunaisHas(`publication.hearing_refused.${code}`)
+    ? tribunaisWords(`publication.hearing_refused.${code}` as TribunaisKey)
+    : null;
 
 export function HearingListView({ list, today }: { list: HearingList; today: string }) {
   const now = renderedNow();
@@ -91,7 +138,7 @@ export function HearingListView({ list, today }: { list: HearingList; today: str
   const pageHref = (page: number) =>
     `/agenda?${new URLSearchParams({ ver: list.view, ...(page > 0 ? { pagina: String(page + 1) } : {}) }).toString()}`;
   return (
-    <>
+    <OwingOutcomeProvider>
       {list.owing.length > 0 ? (
         <Card>
           <CardTitle icon={<NewspaperIcon size={22} aria-hidden />} hint={t("owing.hint")}>
@@ -117,6 +164,9 @@ export function HearingListView({ list, today }: { list: HearingList; today: str
                   ) : null}
                   {row.is_test ? <Chip>{t("list.test")}</Chip> : null}
                 </span>
+                {refusedOf(row.code) ? (
+                  <span className="text-text-secondary-dark text-sm">{refusedOf(row.code)}</span>
+                ) : null}
                 <OwingActs
                   publication={row.id}
                   lawsuit={row.lawsuit_id}
@@ -125,6 +175,7 @@ export function HearingListView({ list, today }: { list: HearingList; today: str
                   writes={list.writes}
                   words={words}
                   actions={{ saveHearing: saveHearingAction, settle: settleAction }}
+                  caseNumber={row.case_number}
                 />
               </li>
             ))}
@@ -183,6 +234,6 @@ export function HearingListView({ list, today }: { list: HearingList; today: str
           </>
         )}
       </Card>
-    </>
+    </OwingOutcomeProvider>
   );
 }

@@ -1,8 +1,12 @@
 // The client's page by token (parity CA-063, CA-066, CA-067; docs/PLANO.md 4.3: one read, the token resolved once):
-// in the firm's brand alone, never OneJur's name. The client sees their case, with whom it is now, and what comes; a
-// link that ended or expired says so and asks for a new one; one that opens nothing says to check the address. A
+// in the firm's brand alone, never OneJur's name, read on a phone first. The client sees their case, named by its area
+// and never by the firm's number for it, with whom it is now, and what comes; once a lawsuit is in court, its next
+// hearing with how to attend it, then the lawsuit with its latest movements in the court's words and, under them, the
+// warning against the scam of the false lawyer, since that is when the number is public. A link that ended or expired
+// says so and opens the firm's WhatsApp to ask for a new one; one that opens nothing says to check the address. A
 // messenger's preview robot gets a page with nothing of the case and its visit is not counted.
 import type { Metadata } from "next";
+import { LOCALE } from "@onejur/content";
 import { drawsOnLight } from "@onejur/documents/brand";
 import { clientNow, OWED_STATES as OWED } from "@onejur/rules/cliente-agora";
 import { formatCnj } from "@onejur/rules/cnj";
@@ -14,10 +18,11 @@ import {
   type CasosKey,
   type LinkNeed,
 } from "../../../../domains/casos/index.ts";
-import { Closed, Frame, INK, logoOf, PREVIEW_ROBOT, Section, Signatures } from "../../frame.tsx";
+import { Closed, Frame, INK, logoOf, PREVIEW_ROBOT, Section, Signatures, Talk } from "../../frame.tsx";
 import { Follow } from "./follow.tsx";
 import type { LinkMoney } from "../../../../domains/financeiro/index.ts";
 import { MoneySections } from "./money-sections.tsx";
+import { MarketingChoice } from "./marketing-choice.tsx";
 import { NoticesChoice } from "./notices-choice.tsx";
 import { SendDocument, type SendWords } from "./send-document.tsx";
 import {
@@ -115,6 +120,63 @@ function factsWords(): OrderWords {
   };
 }
 
+/** The next hearing of the case and the latest movements, as the link reads them (api.link_view). */
+interface LinkCourt {
+  hearing?: {
+    kind: "conciliacao" | "instrucao" | "una" | "outra";
+    starts_at: string;
+    zone: string;
+    mode: "presencial" | "videoconferencia" | "hibrida";
+    place: string | null;
+    link: string | null;
+  } | null;
+  movements?: { at: string; title: string }[];
+}
+
+/** "segunda-feira, 22/12" and "14:00", in the hearing's own zone, with the zone said when it is not Brasília's. */
+function hearingWhen(at: string, zone: string): string {
+  const shown = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(LOCALE, { timeZone: zone, ...options }).format(new Date(at));
+  const day = shown({ weekday: "long", day: "2-digit", month: "2-digit" });
+  const time = shown({ hour: "2-digit", minute: "2-digit" });
+  return zone === "America/Sao_Paulo"
+    ? t("client.hearing.when_brasilia", { day, time })
+    : t("client.hearing.when_zone", { day, time, city: (zone.split("/")[1] ?? zone).replace(/_/gu, " ") });
+}
+
+function Hearing({ hearing, accent }: { hearing: NonNullable<LinkCourt["hearing"]>; accent: string }) {
+  const how =
+    hearing.mode === "presencial"
+      ? hearing.place
+        ? t("client.hearing.presencial", { place: hearing.place })
+        : t("client.hearing.presencial_no_place")
+      : hearing.mode === "videoconferencia"
+        ? hearing.link
+          ? t("client.hearing.video")
+          : t("client.hearing.video_no_link")
+        : hearing.place
+          ? t("client.hearing.hibrida_place", { place: hearing.place })
+          : t("client.hearing.hibrida");
+  return (
+    <Section title={t("client.hearing.title")} accent={accent}>
+      <span className="text-text-primary text-lg font-bold">{t(`client.hearing.kind.${hearing.kind}`)}</span>
+      <p className="text-text-primary m-0 text-base">{hearingWhen(hearing.starts_at, hearing.zone)}</p>
+      <p className="text-text-secondary-dark m-0 text-base">{how}</p>
+      {hearing.mode !== "presencial" && hearing.link ? (
+        <a
+          href={hearing.link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-12 w-full items-center justify-center rounded-lg text-base font-bold text-white no-underline"
+          style={{ backgroundColor: accent }}
+        >
+          {t("client.hearing.video_go")}
+        </a>
+      ) : null}
+    </Section>
+  );
+}
+
 function Done({ need }: { need: LinkNeed }) {
   const line =
     need.state === "accepted"
@@ -157,7 +219,9 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
         logo={logo}
         title={ended ? t("client.ended_title") : t("client.expired_title")}
         line={ended ? t("client.ended") : t("client.expired")}
-      />
+      >
+        <Talk firm={view.firm} label={t("client.talk_new_link")} text={t("client.talk_new_link_text")} />
+      </Closed>
     );
   }
 
@@ -184,6 +248,10 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
   const organizing =
     accountAsked && ((account?.transcribing ?? 0) > 0 || order?.state === "ordering" || order?.state === "to_approve");
   const now = t(`client.now.${clientNow(view)}`);
+  const court = view as typeof view & LinkCourt;
+  const hearing = closed ? null : (court.hearing ?? null);
+  const movements = court.movements ?? [];
+  const inCourt = view.lawsuits.length > 0;
   const words = sendWords();
   return (
     <Frame firm={view.firm} logo={logo}>
@@ -191,18 +259,17 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
         {view.person?.first_name ? t("client.hello", { name: view.person.first_name }) : t("client.title")}
       </h1>
       <Section title={t("client.now_title")}>
-        {kase ? (
-          <span className="text-text-primary text-lg font-bold">
-            {kase.area
-              ? t("client.case_area", { number: kase.number, area: kase.area })
-              : t("client.case", { number: kase.number })}
-          </span>
+        {kase?.area ? (
+          <span className="text-text-primary text-lg font-bold">{t("client.case_of_area", { area: kase.area })}</span>
         ) : null}
         <p className="text-text-primary-dark m-0 text-base leading-relaxed">{now}</p>
         {view.lawyer ? (
           <p className="text-text-secondary-dark m-0 text-sm">{t("client.lawyer", { name: view.lawyer })}</p>
         ) : null}
-        {view.lawsuits.length > 0 ? (
+      </Section>
+      {hearing ? <Hearing hearing={hearing} accent={accent} /> : null}
+      {inCourt ? (
+        <Section title={t("client.lawsuit.title")}>
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {view.lawsuits.map((lawsuit) => (
               <li key={lawsuit.cnj} className="flex flex-col gap-0.5 text-sm">
@@ -226,8 +293,24 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
               </li>
             ))}
           </ul>
-        ) : null}
-      </Section>
+          {movements.length > 0 ? (
+            <div className="flex flex-col gap-1.5">
+              <h3 className="text-text-secondary-dark m-0 text-sm font-bold">{t("client.movements.title")}</h3>
+              <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                {movements.map((movement, index) => (
+                  <li key={index} className="text-text-primary text-sm">
+                    {t("client.movements.line", { day: day(movement.at), title: movement.title })}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <p className="text-text-primary m-0 flex items-start gap-2 text-sm">
+            <span aria-hidden className="bg-warning mt-1.5 size-2 shrink-0 rounded-full" />
+            {t("client.scam")}
+          </p>
+        </Section>
+      ) : null}
       <Signatures signatures={signatures} accent={accent} />
       {questions[0] ? (
         <Section title={t("client.question.title")} accent={accent}>
@@ -328,6 +411,11 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
           <p className="text-text-muted m-0 text-sm">
             {t("client.need.hint")} {t("client.need.kept")}
           </p>
+          {view.files_left <= 5 ? (
+            <p className="text-text-primary m-0 text-sm">
+              {view.files_left === 1 ? t("client.files_left_one") : t("client.files_left", { count: view.files_left })}
+            </p>
+          ) : null}
         </Section>
       ) : null}
       {done.length > 0 ? (
@@ -339,26 +427,55 @@ export default async function ClientPage({ params }: { params: Promise<{ token: 
           </ul>
         </Section>
       ) : null}
-      {view.notices?.phone ? (
-        <Section title={t("client.notices.title")}>
-          <p className="text-text-primary-dark m-0 text-base">
-            {view.notices.stopped ? t("client.notices.stopped") : t("client.notices.on")}
-          </p>
-          <NoticesChoice
-            token={token}
-            stopped={view.notices.stopped}
-            words={{
-              stop: t("client.notices.stop"),
-              resume: t("client.notices.resume"),
-              working: t("client.notices.working"),
-              failed: t("client.notices.failed"),
-            }}
-          />
+      {view.notices?.phone || view.marketing ? (
+        // The notices of the case and the firm's news in one card, each with its own choice (the review of
+        // 2026-12-17, biblioteca-aprovacoes-links-26): saying no to the news never stops the notices.
+        <Section title={t("client.messages.title")}>
+          {view.notices?.phone ? (
+            <div className="flex flex-col gap-2">
+              <h3 className="text-text-primary m-0 text-sm font-bold">{t("client.notices.title")}</h3>
+              <p className="text-text-primary-dark m-0 text-base">
+                {view.notices.stopped ? t("client.notices.stopped") : t("client.notices.on")}
+              </p>
+              <NoticesChoice
+                token={token}
+                stopped={view.notices.stopped}
+                words={{
+                  stop: t("client.notices.stop"),
+                  resume: t("client.notices.resume"),
+                  working: t("client.notices.working"),
+                  failed: t("client.notices.failed"),
+                  stopSaid: t("client.notices.stop_said"),
+                  stopConfirm: t("client.notices.stop_confirm"),
+                  keep: t("client.notices.keep"),
+                }}
+              />
+            </div>
+          ) : null}
+          {view.marketing ? (
+            <div className={`flex flex-col gap-2 ${view.notices?.phone ? "border-grey-100 border-t pt-3" : ""}`}>
+              <h3 className="text-text-primary m-0 text-sm font-bold">{t("client.marketing.title")}</h3>
+              <p className="text-text-primary-dark m-0 text-base">
+                {view.marketing.off ? t("client.marketing.off") : t("client.marketing.on")}
+              </p>
+              <MarketingChoice
+                token={token}
+                off={view.marketing.off}
+                words={{
+                  stop: t("client.marketing.stop"),
+                  resume: t("client.marketing.resume"),
+                  working: t("client.notices.working"),
+                  failed: t("client.notices.failed"),
+                }}
+              />
+            </div>
+          ) : null}
         </Section>
       ) : null}
       <MoneySections token={token} money={(view as { money?: LinkMoney | null }).money} accent={accent} />
       <Section title={t("client.doubts_title")}>
         <p className="text-text-primary-dark m-0 text-base">{t("client.doubts")}</p>
+        <Talk firm={view.firm} label={t("client.talk")} />
       </Section>
       <p className="text-text-muted m-0 text-sm">{t("client.until", { day: day(view.expires_at) })}</p>
       {checking || signing || organizing ? <Follow /> : null}

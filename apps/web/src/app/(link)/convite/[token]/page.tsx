@@ -41,8 +41,17 @@ const ERROR_CODES = [
 function createWords(email: string): CreateWords {
   return {
     name: t("field.name"),
-    password: t("field.password_new"),
-    passwordHint: t("field.password_hint"),
+    password: {
+      label: t("field.password_new"),
+      rules: {
+        length: t("password.rule.length"),
+        upper: t("password.rule.upper"),
+        lower: t("password.rule.lower"),
+        symbol: t("password.rule.symbol"),
+      },
+      met: t("password.rule.met"),
+      missing: t("password.rule.missing"),
+    },
     create: t("invitation.create"),
     creating: t("invitation.creating"),
     terms: t("invitation.terms"),

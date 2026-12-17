@@ -18,6 +18,7 @@ import { objectStore } from "../../../../../infra/storage.ts";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
+import { StateLine } from "../../../../../ui/state-line.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
 import {
   AccountActions,
@@ -99,6 +100,9 @@ function answerForWords(): AnswerForWords {
 function goOnWords() {
   return {
     label: t("case.order.go_on"),
+    title: t("case.order.go_on_title"),
+    line: t("case.order.go_on_line"),
+    back: t("case.account.cancel"),
     saving: t("case.account.saving"),
     failed: t("error.failed"),
     errors: casesRefusals(["not_your_decision", "nothing_missing", "case_not_found"]),
@@ -137,6 +141,8 @@ async function Account({ account }: { account: CaseAccount }) {
 
 function Order({ caseId, data }: { caseId: string; data: CaseAccounts }) {
   const order = data.order;
+  // Whether the reader may go on without the answers: a sócio or an advogado (`api.case_accounts`).
+  const canGoOn = data.can_go_on === true;
   if (!order) return null;
   if (order.state === "ordering") {
     return <p className="text-text-secondary-dark text-sm">{t("case.order.ordering")}</p>;
@@ -148,24 +154,87 @@ function Order({ caseId, data }: { caseId: string; data: CaseAccounts }) {
     .map((line) => line.trim())
     .filter(Boolean);
   const questions = order.questions.filter((q): q is string => typeof q === "string");
+  const open = data.answers.filter((answer) => !answer.answer);
+  const answered = data.answers.filter((answer) => answer.answer);
+  const clientConfirms =
+    order.client_answer !== "contested" && order.state === "ready" && order.unanswered === false && open.length === 0;
+  // What waits on someone comes first, with whose turn it is; the facts already set follow, in time.
+  const waits: { tone: "attention" | "waiting"; line: string }[] = [];
+  if (order.client_answer === "contested") waits.push({ tone: "attention", line: t("case.order.wait_contested") });
+  if (order.state === "to_approve") waits.push({ tone: "attention", line: t("case.order.wait_approve") });
+  if (open.length > 0 && !order.go_on_at) {
+    waits.push({
+      tone: "waiting",
+      line:
+        open.length === 1 ? t("case.order.wait_open_one") : t("case.order.wait_open", { count: String(open.length) }),
+    });
+  }
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-text-primary-dark text-base font-bold">{t("case.order.title")}</h3>
-      <p className="text-text-muted text-xs">
-        {order.state === "to_approve"
-          ? t("case.order.to_approve")
-          : order.decided_how === "person"
-            ? t("case.order.by_person")
-            : t("case.order.by_one")}
-      </p>
-      <ol className="flex flex-col gap-1.5">
-        {lines.map((line, index) => (
-          <li key={index} className="text-text-primary flex items-start gap-2.5 text-sm">
-            <span aria-hidden className="bg-primary-fill mt-1.5 size-2 shrink-0 rounded-full" />
-            {line}
-          </li>
-        ))}
-      </ol>
+      {waits.length > 0 ? (
+        <div className="flex flex-col gap-1.5">
+          {waits.map((wait) => (
+            <StateLine key={wait.line} tone={wait.tone} doing={wait.line} />
+          ))}
+        </div>
+      ) : null}
+      {order.client_answer === "contested" ? (
+        <div className="flex flex-col gap-1">
+          <span className="text-text-primary text-sm font-semibold">{t("case.order.contested")}</span>
+          <p className="text-text-secondary-dark text-sm whitespace-pre-line">{order.client_note}</p>
+        </div>
+      ) : null}
+      {open.length > 0 && !order.go_on_at ? (
+        <ul className="flex flex-col gap-3">
+          {open.map((answer) => (
+            <li key={answer.id} className="flex flex-col gap-0.5 text-sm">
+              <span className="text-text-primary">{answer.question}</span>
+              <span className="text-text-muted text-xs">{t("case.order.open")}</span>
+              <AnswerFor caseId={caseId} question={answer.id} words={answerForWords()} />
+            </li>
+          ))}
+        </ul>
+      ) : data.answers.length === 0 && questions.length > 0 ? (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-text-primary text-sm font-semibold">{t("case.order.missing")}</span>
+          <ul className="flex flex-col gap-1">
+            {questions.map((question) => (
+              <li key={question} className="text-text-secondary-dark text-sm">
+                {question}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {order.go_on_at ? (
+        <p className="text-text-secondary-dark text-sm">
+          {t("case.order.went_on", { name: order.go_on_by ?? "", day: day(order.go_on_at) })}
+        </p>
+      ) : order.unanswered ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-text-secondary-dark text-sm">{t("case.order.unanswered")}</p>
+          {canGoOn ? <GoOn caseId={caseId} words={goOnWords()} /> : null}
+        </div>
+      ) : null}
+      <div className="flex flex-col gap-2">
+        <span className="text-text-primary text-sm font-semibold">{t("case.order.facts")}</span>
+        <p className="text-text-muted text-xs">
+          {order.state === "to_approve"
+            ? t("case.order.to_approve")
+            : order.decided_how === "person"
+              ? t("case.order.by_person")
+              : t("case.order.by_one")}
+        </p>
+        <ol className="border-grey-200 ml-1 flex flex-col gap-2 border-l pl-4">
+          {lines.map((line, index) => (
+            <li key={index} className="text-text-primary relative text-sm">
+              <span aria-hidden className="bg-primary-fill absolute top-1.5 -left-[21px] size-2 rounded-full" />
+              {line}
+            </li>
+          ))}
+        </ol>
+      </div>
       {order.opponent?.nome || order.place?.cidade ? (
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           {order.opponent?.nome ? (
@@ -185,69 +254,34 @@ function Order({ caseId, data }: { caseId: string; data: CaseAccounts }) {
           ) : null}
         </dl>
       ) : null}
-      {data.answers.length > 0 ? (
+      {order.state === "to_approve" ? <OrderDecision caseId={caseId} words={decisionWords()} /> : null}
+      {answered.length > 0 ? (
         <div className="flex flex-col gap-2">
           <span className="text-text-primary text-sm font-semibold">{t("case.order.answers")}</span>
           <ul className="flex flex-col gap-3">
-            {data.answers.map((answer) => (
+            {answered.map((answer) => (
               <li key={answer.id} className="flex flex-col gap-0.5 text-sm">
                 <span className="text-text-primary">{answer.question}</span>
-                {answer.answer ? (
-                  <>
-                    <span className="text-text-secondary-dark whitespace-pre-line">{answer.answer}</span>
-                    <span className="text-text-muted text-xs">
-                      {answer.answered_by === "firm"
-                        ? t("case.order.by_firm_answer")
-                        : answer.channel === "whatsapp"
-                          ? t("case.order.by_client_chat")
-                          : t("case.order.by_client")}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="text-text-muted text-xs">{t("case.order.open")}</span>
-                    <AnswerFor caseId={caseId} question={answer.id} words={answerForWords()} />
-                  </>
-                )}
+                <span className="text-text-secondary-dark whitespace-pre-line">{answer.answer}</span>
+                <span className="text-text-muted text-xs">
+                  {answer.answered_by === "firm"
+                    ? t("case.order.by_firm_answer")
+                    : answer.channel === "whatsapp"
+                      ? t("case.order.by_client_chat")
+                      : t("case.order.by_client")}
+                </span>
               </li>
             ))}
           </ul>
-        </div>
-      ) : questions.length > 0 ? (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-text-primary text-sm font-semibold">{t("case.order.missing")}</span>
-          <ul className="flex flex-col gap-1">
-            {questions.map((question) => (
-              <li key={question} className="text-text-secondary-dark text-sm">
-                {question}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      {order.go_on_at ? (
-        <p className="text-text-secondary-dark text-sm">
-          {t("case.order.went_on", { name: order.go_on_by ?? "", day: day(order.go_on_at) })}
-        </p>
-      ) : order.unanswered ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-text-secondary-dark text-sm">{t("case.order.unanswered")}</p>
-          <GoOn caseId={caseId} words={goOnWords()} />
         </div>
       ) : null}
       {order.client_answer === "confirmed" ? (
         <p className="text-text-secondary-dark text-sm">
           {t("case.order.confirmed", { day: day(order.client_at ?? order.state_since) })}
         </p>
-      ) : order.client_answer === "contested" ? (
-        <div className="flex flex-col gap-1">
-          <span className="text-text-primary text-sm font-semibold">{t("case.order.contested")}</span>
-          <p className="text-text-secondary-dark text-sm whitespace-pre-line">{order.client_note}</p>
-        </div>
-      ) : order.state === "ready" && order.unanswered === false && data.answers.every((answer) => answer.answer) ? (
+      ) : clientConfirms ? (
         <p className="text-text-muted text-sm">{t("case.order.client_confirms")}</p>
       ) : null}
-      {order.state === "to_approve" ? <OrderDecision caseId={caseId} words={decisionWords()} /> : null}
     </div>
   );
 }

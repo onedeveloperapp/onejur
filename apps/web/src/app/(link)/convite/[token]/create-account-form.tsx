@@ -5,14 +5,14 @@
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { Field } from "../../../../ui/field.tsx";
+import { NewPasswordField, type NewPasswordWords } from "../../../../domains/identidade/client.ts";
 import { Notice } from "../../../../ui/notice.tsx";
 import { createAccount, resendConfirmation, type CreateState } from "./actions.ts";
 import { useKeptForm } from "../../../../ui/kept-form.ts";
 
 export interface CreateWords {
   name: string;
-  password: string;
-  passwordHint: string;
+  password: NewPasswordWords;
   create: string;
   creating: string;
   /** Before the links of the legal texts the account is created under. */
@@ -86,15 +86,7 @@ export function CreateAccountForm({
   return (
     <form {...form} className="flex flex-col gap-4">
       <Field name="name" label={words.name} autoComplete="name" required minLength={3} maxLength={120} />
-      <Field
-        name="password"
-        label={words.password}
-        type="password"
-        autoComplete="new-password"
-        required
-        minLength={8}
-        hint={words.passwordHint}
-      />
+      <NewPasswordField words={words.password} />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {terms.length > 0 ? (
         <p className="text-text-muted text-sm">

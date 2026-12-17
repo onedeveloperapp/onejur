@@ -4,9 +4,17 @@
 import { redirect } from "next/navigation";
 import { sendPasswordLink, setNewPassword } from "../../../domains/identidade/index.ts";
 
-export async function sendLinkAction(_previous: { code: string | null; sent: boolean }, form: FormData) {
-  const { code } = await sendPasswordLink(String(form.get("email") ?? ""));
-  return { code, sent: !code };
+export interface SendLinkState {
+  code: string | null;
+  sent: boolean;
+  /** The address the link went to, said back to the person (never whether it has an account). */
+  email?: string;
+}
+
+export async function sendLinkAction(_previous: SendLinkState, form: FormData): Promise<SendLinkState> {
+  const email = String(form.get("email") ?? "").trim();
+  const { code } = await sendPasswordLink(email);
+  return code ? { code, sent: false } : { code: null, sent: true, email };
 }
 
 export async function newPasswordAction(

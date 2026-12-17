@@ -1,7 +1,9 @@
 // A person's page (parity CA-096; docs/PLANO.md 4.3: one read): who they are to the firm and since when, their record
 // with what OneJur read of a document marked per field, their cases with whom each is with, the documents they sent
-// and the papers issued for them; and "Abrir um caso para esta pessoa", which asks only what is new. The conversations
-// join with the attendance (F4).
+// and the papers issued for them; and "Abrir um caso para esta pessoa", at the foot of the cases, which asks only what
+// is new in a panel at the side. A firm with no area reads where the areas are said. The request for the person's data
+// (LGPD) is a card of its own, whose file is asked in place so a refusal is said on the card. The conversations join
+// with the attendance (F4).
 import {
   AddressBookIcon,
   BriefcaseIcon,
@@ -15,6 +17,7 @@ import { notFound } from "next/navigation";
 import {
   casesCpf as cpf,
   casesDay as day,
+  casesHas,
   casesPhone as phone,
   casesRefusals,
   casesWords as t,
@@ -31,7 +34,6 @@ import { currentClaims } from "../../../../../infra/session.ts";
 import { objectStore } from "../../../../../infra/storage.ts";
 import { initials } from "../../../../../ui/avatar.tsx";
 import { ConfirmButton } from "../../../../../ui/acts-menu.tsx";
-import { buttonClass } from "../../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
@@ -43,8 +45,10 @@ import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { TINT, type Tone } from "../../../../../ui/tone.ts";
 import { say } from "../../../../../ui/words.ts";
+import { managesFirm, NoAreaLine } from "../../casos/no-area.tsx";
 import { erasePersonAction } from "../actions.ts";
 import { STAGE_TONE } from "../stage.ts";
+import { ExportData } from "./export-data.tsx";
 import { MarketingAct } from "./marketing.tsx";
 import { OpenFor } from "./open-for.tsx";
 
@@ -105,6 +109,13 @@ function holderOf(row: PersonCase): { word: string; tone: Tone } {
   if (row.stage === "closed" || row.stage === "refused") return { word: t(`stage.${row.stage}`), tone: "neutral" };
   if (!row.holder) return { word: t("cases.updating"), tone: "primary" };
   return { word: t(`holder.${row.holder}`), tone: HOLDER_TONE[row.holder] ?? "neutral" };
+}
+
+/** Why the case is with whom it is, in the words of the case's top; a code with no words hides its line. */
+function whyOf(row: PersonCase): string | null {
+  if (!row.why || row.stage === "closed" || row.stage === "refused") return null;
+  const key = `line.${row.why.replace(/^wait:/u, "")}`;
+  return casesHas(key) ? t(key as CasosKey) : null;
 }
 
 async function openUrl(doc: PersonDocument): Promise<string | null> {
@@ -243,11 +254,12 @@ export default async function PersonPage({
         <Card>
           <CardTitle icon={<BriefcaseIcon size={22} aria-hidden />}>{t("person.cases")}</CardTitle>
           {cases.length === 0 ? (
-            <p className="text-text-secondary-dark m-0 text-sm">{t("person.cases_none")}</p>
+            <EmptyState icon={<BriefcaseIcon size={28} />} title={t("person.cases_none")} />
           ) : (
             <ul className="m-0 flex list-none flex-col p-0">
               {cases.map((row) => {
                 const holder = holderOf(row);
+                const why = whyOf(row);
                 return (
                   <li
                     key={row.id}
@@ -261,9 +273,12 @@ export default async function PersonPage({
                         {[row.area, day(row.opened_at)].filter(Boolean).join(" · ")}
                       </span>
                     </span>
-                    <span className="flex flex-wrap items-center gap-2">
-                      <Chip tone={holder.tone}>{holder.word}</Chip>
-                      {row.stagnant ? <Chip tone="warning">{t("cases.stagnant")}</Chip> : null}
+                    <span className="flex flex-col items-end gap-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <Chip tone={holder.tone}>{holder.word}</Chip>
+                        {row.stagnant ? <Chip tone="warning">{t("cases.stagnant")}</Chip> : null}
+                      </span>
+                      {why ? <span className="text-text-secondary-dark text-xs">{why}</span> : null}
                     </span>
                   </li>
                 );
@@ -273,22 +288,26 @@ export default async function PersonPage({
           {choices.length > 0 ? (
             <OpenFor
               person={person.id}
+              name={person.full_name}
               choices={choices}
               words={{
-                open: t("person.open_case"),
+                add: t("person.open_add"),
+                title: t("person.open_case"),
                 lead: t("person.open_lead"),
                 area: t("person.open_area"),
                 choose: t("person.open_choose"),
                 note: t("person.open_note"),
                 send: t("person.open_send"),
                 sending: t("person.open_sending"),
-                back: t("person.open_back"),
+                close: say("drawer.close"),
                 errors: casesRefusals(["area_not_found", "module_not_given", "person_not_found", "note_too_long"]),
                 failed: t("error.failed"),
               }}
             />
-          ) : (
-            <p className="text-text-muted m-0 text-sm">{t("person.open_no_area")}</p>
+          ) : person.erased_at ? null : (
+            <div className="border-grey-100 border-t pt-3">
+              <NoAreaLine manages={managesFirm(read.viewer.role)} />
+            </div>
           )}
         </Card>
       </div>
@@ -356,7 +375,7 @@ export default async function PersonPage({
       ) : null}
       {person.data_decides ? (
         <Card>
-          <CardTitle icon={<ShieldCheckIcon size={22} aria-hidden />} hint={t("person.data_hint")}>
+          <CardTitle icon={<ShieldCheckIcon size={22} aria-hidden />} hint={t("person.lgpd_hint")}>
             {t("person.data_title")}
           </CardTitle>
           {person.erased_at ? (
@@ -366,9 +385,14 @@ export default async function PersonPage({
           ) : (
             <span className="flex flex-col gap-2">
               <span className="flex flex-wrap gap-2">
-                <a href={`/pessoas/${person.id}/dados`} download className={buttonClass("outline")}>
-                  {t("person.data_export")}
-                </a>
+                <ExportData
+                  person={person.id}
+                  words={{
+                    export: t("person.data_export"),
+                    exporting: t("person.data_exporting"),
+                    failed: t("person.data_export_failed"),
+                  }}
+                />
                 {openCase ? null : (
                   <ConfirmButton
                     variant="text"

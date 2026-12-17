@@ -1,11 +1,14 @@
 // The weekly summary stopped in one click (parity TR-080), public by the token of the e-mail's own link, in the light
 // layout: opening the address changes nothing (a mail scanner opens every link), and the one button stops that summary
-// and nothing else. The person turns it on again in their settings. No tracker, no referrer, out of the index.
+// and nothing else. The person turns it on again in their settings. What the button does is said only while the link still works, and a read that failed offers to try again. No
+// tracker, no referrer, out of the index.
 import type { Metadata } from "next";
 import { gestaoWords as t, readDigestStopLink } from "../../../../domains/gestao/index.ts";
 import { ButtonLink } from "../../../../ui/button.tsx";
 import { Logo } from "../../../../ui/logo.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
+import { RetryButton } from "../../../../ui/retry-button.tsx";
+import { say } from "../../../../ui/words.ts";
 import { StopDigestButton } from "./stop-button.tsx";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +25,12 @@ export default async function StopDigestPage({ params }: { params: Promise<{ tok
   const link = TOKEN.test(token) ? await readDigestStopLink(token).catch(() => undefined) : null;
   let body;
   if (link === undefined) {
-    body = <Notice tone="warning">{t("stop.unavailable")}</Notice>;
+    body = (
+      <>
+        <Notice tone="warning">{t("stop.unavailable")}</Notice>
+        <RetryButton label={say("retry")} busyLabel={say("retry.busy")} />
+      </>
+    );
   } else if (link === null || link.stopped) {
     body = (
       <>
@@ -51,7 +59,7 @@ export default async function StopDigestPage({ params }: { params: Promise<{ tok
       <Logo />
       <div className="flex flex-col gap-2">
         <h1 className="text-text-primary-dark text-2xl font-extrabold">{t("stop.title")}</h1>
-        <p className="text-text-secondary-dark">{t("stop.lead")}</p>
+        {link && !link.stopped ? <p className="text-text-secondary-dark">{t("stop.lead")}</p> : null}
       </div>
       {body}
     </div>

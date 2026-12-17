@@ -9,6 +9,7 @@ import {
   BriefcaseIcon,
   DotsThreeVerticalIcon,
   LockSimpleIcon,
+  PlusIcon,
   UserPlusIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
@@ -197,7 +198,14 @@ async function VacancyCard({ v, read }: { v: VacancyRow; read: HiringRead }) {
           {t("vagas.criteria")}
         </CardTitle>
         {v.criteria.length === 0 ? (
-          <p className="text-text-muted m-0 text-sm">{t("vagas.criteria_none")}</p>
+          <div className="flex flex-col items-start gap-1">
+            <p className="text-text-secondary-dark m-0 text-sm">{t("vagas.criteria_none")}</p>
+            {manages && v.status === "draft" ? (
+              <ButtonLink href={`/equipe/vagas/${v.id}/editar`} variant="text" size="sm">
+                {t("vagas.criteria_write")}
+              </ButtonLink>
+            ) : null}
+          </div>
         ) : (
           <ol className="m-0 flex flex-col gap-1.5 pl-5">
             {v.criteria.map((c) => (
@@ -237,15 +245,18 @@ async function VacancyCard({ v, read }: { v: VacancyRow; read: HiringRead }) {
 function BoardCard({ v, read }: { v: VacancyRow; read: HiringRead }) {
   const onBoard = read.candidates.filter((c) => !c.not_followed);
   const notFollowed = read.candidates.filter((c) => c.not_followed);
+  // One more candidate is added at the card's foot, by a text button with a plus: the top of the card is for acts on
+  // the whole vacancy.
   const add =
     read.seen.manages && v.status === "open" ? (
-      <ButtonLink href={`/equipe/vagas/${v.id}/adicionar`} size="sm" variant="outline">
+      <ButtonLink href={`/equipe/vagas/${v.id}/adicionar`} size="sm" variant="text" className="self-start">
+        <PlusIcon size={16} aria-hidden />
         {t("vagas.add")}
       </ButtonLink>
     ) : null;
   return (
     <Card>
-      <CardTitle icon={<UsersThreeIcon size={22} aria-hidden />} hint={t("vagas.board_hint")} aside={add}>
+      <CardTitle icon={<UsersThreeIcon size={22} aria-hidden />} hint={t("vagas.board_hint")}>
         {t("vagas.board")}
       </CardTitle>
       {onBoard.length === 0 ? (
@@ -298,6 +309,7 @@ function BoardCard({ v, read }: { v: VacancyRow; read: HiringRead }) {
           </ul>
         </div>
       ) : null}
+      {add}
     </Card>
   );
 }
@@ -338,7 +350,12 @@ function BankCard({ read }: { read: HiringRead }) {
         {t("vagas.bank.title")}
       </CardTitle>
       {read.bank.length === 0 ? (
-        <p className="text-text-muted m-0 text-sm">{t("vagas.bank.empty")}</p>
+        <EmptyState
+          className="py-2"
+          icon={<UserPlusIcon size={32} aria-hidden />}
+          title={t("vagas.bank.empty")}
+          line={t("vagas.bank.empty_line")}
+        />
       ) : (
         <ul className="m-0 flex list-none flex-col p-0">
           {read.bank.map((row) => (
@@ -379,6 +396,19 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
   const header = (
     <PageHeader title={t("vagas.title")} hint={t("vagas.hint")} aside={<LiveLine words={liveWords()} />} />
   );
+  // "Nova vaga" sits in the header beside the page's title, once there is a list it adds to.
+  const headerWithNew = (
+    <PageHeader
+      title={t("vagas.title")}
+      hint={t("vagas.hint")}
+      aside={
+        <>
+          <LiveLine words={liveWords()} />
+          <ButtonLink href="/equipe/vagas/nova">{t("vagas.new")}</ButtonLink>
+        </>
+      }
+    />
+  );
   if (!read || !read.viewer.ok) {
     return (
       <>
@@ -403,20 +433,21 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
   const chosen = read.chosen;
   return (
     <>
-      {header}
+      {manages && read.vacancies.length > 0 ? headerWithNew : header}
       <EquipeTabs current="vagas" frame={read.frame} vagas />
-      {manages && read.vacancies.length > 0 ? (
-        <div className="flex justify-end">
-          <ButtonLink href="/equipe/vagas/nova">{t("vagas.new")}</ButtonLink>
-        </div>
-      ) : null}
       {read.vacancies.length === 0 ? (
-        <EmptyState
-          icon={<BriefcaseIcon size={40} aria-hidden />}
-          title={t("vagas.empty_title")}
-          line={t("vagas.empty_line")}
-          action={<ButtonLink href="/equipe/vagas/nova">{t("vagas.new")}</ButtonLink>}
-        />
+        <Card>
+          <EmptyState
+            icon={<BriefcaseIcon size={40} aria-hidden />}
+            title={t("vagas.empty_title")}
+            line={t("vagas.empty_line")}
+            action={
+              <ButtonLink href="/equipe/vagas/nova" variant="outline" className="self-start">
+                {t("vagas.new")}
+              </ButtonLink>
+            }
+          />
+        </Card>
       ) : (
         <>
           <Chooser vacancies={read.vacancies} chosen={chosen?.id ?? null} />

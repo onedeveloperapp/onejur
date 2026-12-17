@@ -1,14 +1,17 @@
 "use client";
 
 // The registration at the bar in the side panel (parity ID-020): the state, the number as the card of the bar writes
-// it and whether it is the principal; once the database takes it, the panel closes onto the list, which shows it.
-// Opened by its own address, the page goes to the list instead.
+// it and whether it is the principal; once the database takes it, the panel closes onto the list, which shows it and
+// says it was added (RegistrationSaved, on the list's card). Opened by its own address, the page goes to the list
+// instead.
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Button } from "../../../../../ui/button.tsx";
 import { Field } from "../../../../../ui/field.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { SelectField } from "../../../../../ui/select-field.tsx";
+import { SAVED } from "../saved-ids.ts";
+import { announceSaved } from "../saved-note.tsx";
 import { addRegistrationAction } from "./actions.ts";
 import { useKeptForm } from "../../../../../ui/kept-form.ts";
 
@@ -46,6 +49,7 @@ export function AddRegistrationForm({
   const { state, pending, form } = useKeptForm(addRegistrationAction, { code: null, done: false });
   useEffect(() => {
     if (!state.done) return;
+    announceSaved(SAVED.registration);
     if (inPanel) router.back();
     else router.push("/settings/atuacao");
   }, [state.done, inPanel, router]);

@@ -108,3 +108,48 @@ export function offsetParts(code: string): { direction: "after" | "before"; days
     ? { direction: read.direction, days: read.days, business: read.counting === "business" }
     : { direction: "after", days: 0, business: false };
 }
+
+/** The words a step's day is said in, from the catalog ("panel.offset.*"), with {count} and {span} left to fill. */
+export interface OffsetWords {
+  /** "No dia do evento" */
+  same: string;
+  /** "No fim" */
+  end: string;
+  day: string;
+  days: string;
+  businessDay: string;
+  businessDays: string;
+  /** "{span} depois do evento" */
+  after: string;
+  /** "{span} antes do fim" */
+  before: string;
+}
+
+/** The catalog's words of a step's day, picked from an island's words by their keys. */
+export function offsetWordsOf(words: Readonly<Record<string, string>>): OffsetWords {
+  const say = (key: string) => words[`panel.offset.${key}`] ?? "";
+  return {
+    same: say("same"),
+    end: say("end"),
+    day: say("day"),
+    days: say("days"),
+    businessDay: say("business_day"),
+    businessDays: say("business_days"),
+    after: say("after"),
+    before: say("before"),
+  };
+}
+
+/**
+ * A step's day as people read it, the same words the POP's editor uses ("Depois do evento", "Antes do fim", "Dias
+ * úteis"): "2 dias úteis depois do evento", "1 dia antes do fim", "No dia do evento". The code ("D+2u") never shows.
+ */
+export function offsetSaid(code: string | null, words: OffsetWords): string {
+  if (!code || !readPopOffset(code)) return "";
+  const { direction, days, business } = offsetParts(code);
+  if (days === 0) return direction === "before" ? words.end : words.same;
+  const span = (
+    days === 1 ? (business ? words.businessDay : words.day) : business ? words.businessDays : words.days
+  ).replace("{count}", String(days));
+  return (direction === "before" ? words.before : words.after).replace("{span}", span);
+}

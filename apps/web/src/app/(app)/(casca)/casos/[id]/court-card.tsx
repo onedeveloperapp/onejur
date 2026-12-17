@@ -1,9 +1,13 @@
 // What the case has of the court (parity TB-032, TB-046): the deadlines of its lawsuits, open ones by their day, with a
 // new one written for a lawsuit in court; and the publications the DJEN brought of them, newest first, with what
-// OneJur read and the acts. A case with no lawsuit in court yet says what will come. Its own read: when it fails,
-// only this card says so.
-import { ClockIcon, GavelIcon, NewspaperIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
+// OneJur read and the acts. A case with no lawsuit in court yet says what will come. Since the review of 2026-12-17:
+// the filing is a card of its own (the Ação tab) that says whose turn it is as the batch goes and asks the court's
+// code or the first filing's confirmation in place (caso-7); each card fails on its own, by its own title (caso-26);
+// a publication is a closed row with its state, the head counting what owes awareness (caso-14); a hearing whose
+// client a notice cannot reach says so on its head (caso-15); and the room is entered by a link of words (caso-30).
+import { ClockIcon, DotsThreeVerticalIcon, GavelIcon, NewspaperIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
+import { cache, type ReactNode } from "react";
 import {
   courtDay,
   courtWeekday,
@@ -21,13 +25,15 @@ import { Chip } from "../../../../../ui/chip.tsx";
 import type { Claims } from "../../../../../infra/db.ts";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
+import { EmptyState } from "../../../../../ui/empty-state.tsx";
+import { StateLine } from "../../../../../ui/state-line.tsx";
 import { DeadlineItem, deadlineActsWords } from "../../prazos/deadline-item.tsx";
 import { popProposalsFor } from "../../tarefas/proposals.tsx";
 import { PublicationItem, publicationActsWords } from "../../publicacoes/publication-item.tsx";
 import { DeadlineForm, type DeadlineFormWords } from "./deadline-form.tsx";
 import { AskHistory, CourseActs, DecidePath, FactActs, ReopenCase, type FactWords } from "./fact-acts.tsx";
 import { FilingActs, type FilingWords } from "./filing-acts.tsx";
-import { Approve, MyWay } from "../../protocolo/queue-acts.tsx";
+import { Approve, BatchCode, ConfirmHeld, MyWay, NotFiled, StopBatch } from "../../protocolo/queue-acts.tsx";
 import { queueWords } from "../../protocolo/queue-words.ts";
 import { offeredWays } from "../../protocolo/ways.ts";
 import {
@@ -143,6 +149,7 @@ function hearingWords(): HearingWords {
     cancelReason: k("hearing.cancel_reason"),
     cancelSave: k("hearing.cancel_save"),
     cancelSaved: k("hearing.cancel_saved"),
+    menu: k("hearing.menu"),
     working: k("acts.working"),
     back: k("acts.back"),
     failed: k("error.failed"),
@@ -190,6 +197,7 @@ function Hearing({
   lawsuits: { id: string; label: string }[];
 }) {
   const words = hearingWords();
+  const unnotified = h.status === "scheduled" && !h.past && Boolean(h.unnotified);
   const zone =
     h.zone !== "America/Sao_Paulo"
       ? ` ${k("hearing.zone").replace("{zone}", h.zone.split("/")[1]?.replace("_", " ") ?? "")}`
@@ -207,11 +215,20 @@ function Hearing({
         </Chip>
         <span className="text-text-primary text-sm font-bold">{k(`hearing.kind.${h.kind}`)}</span>
         <span className="text-text-secondary-dark text-sm">{k(`hearing.mode.${h.mode}`)}</span>
+        {unnotified ? <Chip tone="error">{k("hearing.unnotified")}</Chip> : null}
       </span>
+      {unnotified ? (
+        <span className="flex flex-col gap-1 text-sm">
+          <span className="text-text-primary">{k("hearing.unnotified_line")}</span>
+          <a href="#avisos" className="text-primary font-semibold">
+            {k("hearing.unnotified_go")}
+          </a>
+        </span>
+      ) : null}
       {h.place ? <span className="text-text-secondary-dark text-sm">{h.place}</span> : null}
       {h.link ? (
-        <a className="text-primary text-sm font-semibold break-all" href={h.link} target="_blank" rel="noreferrer">
-          {h.link}
+        <a className="text-primary text-sm font-semibold" href={h.link} target="_blank" rel="noreferrer">
+          {k("hearing.join")}
         </a>
       ) : null}
       <span className="text-text-secondary-dark text-sm">
@@ -241,7 +258,15 @@ function Hearing({
       {h.status === "scheduled" && h.brief ? <Brief brief={h.brief} /> : null}
       {writes && h.status === "scheduled" ? (
         <>
-          <HearingActs caseId={caseId} hearing={h.id} past={h.past} team={team} contacts={contacts} words={words} />
+          <HearingActs
+            caseId={caseId}
+            hearing={h.id}
+            past={h.past}
+            team={team}
+            contacts={contacts}
+            menuIcon={<DotsThreeVerticalIcon size={20} aria-hidden />}
+            words={words}
+          />
           {!h.past ? (
             <HearingForm
               caseId={caseId}
@@ -385,6 +410,86 @@ function filingWords(): FilingWords {
   };
 }
 
+/** Whose turn it is in the filing of a package, as its newest filing and its batch go (caso-7), with the act asked. */
+function Turn({ f }: { f: FilingRow }) {
+  const s = f.sending;
+  if (!s || f.status !== "planned") return null;
+  const words = queueWords();
+  const lawyer = s.lawyer ?? "";
+  if (s.state === "unknown" && !f.receipt) {
+    return (
+      <div className="flex flex-col gap-2">
+        <StateLine tone="attention" doing={k("filing.turn.unknown")} />
+        {s.mine ? <NotFiled submission={s.id} words={words} /> : null}
+      </div>
+    );
+  }
+  if (s.state === "reserved" || s.state === "sending") {
+    let line: { tone: "doing" | "attention" | "waiting"; words: string };
+    let act: ReactNode = null;
+    if (s.held) {
+      line = s.mine
+        ? { tone: "attention", words: k("filing.turn.held") }
+        : { tone: "waiting", words: t("filing.turn.held_other", { lawyer }) };
+      act = (
+        <>
+          {s.summary_file ? (
+            <a
+              className="text-primary text-sm font-semibold"
+              href={`/api/arquivos/${s.summary_file}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {k("batch.summary")}
+            </a>
+          ) : null}
+          {s.mine ? <ConfirmHeld submission={s.id} words={words} /> : null}
+        </>
+      );
+    } else if (s.waiting_for === "code") {
+      line = s.mine
+        ? { tone: "attention", words: k(`batch.code_asked_${s.code_kind ?? "app"}`) }
+        : { tone: "waiting", words: t("filing.turn.code_other", { lawyer }) };
+      act = s.mine && s.batch ? <BatchCode batch={s.batch} words={words} /> : null;
+    } else if (s.batch_status === "approved") {
+      line = { tone: "doing", words: t("filing.turn.approved", { lawyer }) };
+    } else if (s.turn === "court") {
+      line = { tone: "doing", words: k("filing.turn.court") };
+    } else {
+      line = { tone: "doing", words: k("filing.turn.platform") };
+    }
+    return (
+      <div className="flex flex-col gap-2">
+        <StateLine tone={line.tone} doing={line.words} />
+        {act}
+        {s.mine && s.batch ? <StopBatch batch={s.batch} words={words} /> : null}
+      </div>
+    );
+  }
+  if (s.state === "released" && s.batch_status === "stopped" && s.stopped_reason !== "lawyer_stopped") {
+    const reason = s.stopped_reason ? `batch.reason.${s.stopped_reason}` : null;
+    return <StateLine tone="waiting" doing={reason && has(reason) ? k(reason) : k("filing.turn.stopped")} />;
+  }
+  if (s.state === "refused" || s.state === "failed") {
+    return <StateLine tone="failed" doing={k("filing.turn.refused")} />;
+  }
+  return null;
+}
+
+/** Whether a filing of the package may be at the court or on its way there now. */
+function inCourse(f: FilingRow): boolean {
+  const s = f.sending;
+  return Boolean(s && (s.state === "reserved" || s.state === "sending" || (s.state === "unknown" && !f.receipt)));
+}
+
+/** Whether OneJur cannot read the filing's receipt itself: by hand, or a batch that stopped or was not read. */
+function receiptByHand(f: FilingRow): boolean {
+  const s = f.sending;
+  if (f.my_way === "hand") return true;
+  if (!s) return false;
+  return s.state === "unknown" || (s.state === "released" && s.batch_status === "stopped");
+}
+
 /** The lawyer's way in this lawsuit's system and, the package ready, the filing itself, answered here (TB-085). */
 function WayHere({ f, ready, term }: { f: FilingRow; ready: boolean; term: FilingTerm | null }) {
   if (!f.system_key) return null;
@@ -435,7 +540,9 @@ function Filing({
   const pkg = f.package;
   const system =
     pkg?.system && has(`filing.system.${pkg.system}`) ? k(`filing.system.${pkg.system}`) : k("filing.system.outro");
-  const ready = pkg?.status === "built" && pkg.checked && pkg.holds.length === 0;
+  const going = inCourse(f);
+  const built = pkg?.status === "built" && pkg.checked && !going;
+  const ready = built && pkg?.holds.length === 0;
   return (
     <li className="border-grey-100 flex flex-col gap-2 border-b py-3 last:border-b-0">
       <span className="flex flex-wrap items-center gap-2">
@@ -448,10 +555,14 @@ function Filing({
               ? t("filing.receipt", { day: courtDay(f.receipt.filed_on), number: cnjOf(f.receipt.number) })
               : k("filing.filed")}
           </Chip>
-        ) : pkg?.status === "built" && pkg.checked ? (
+        ) : built ? (
           <Chip tone={ready ? "success" : "warning"}>{ready ? k("filing.ready") : k("filing.held")}</Chip>
         ) : null}
       </span>
+      <Turn f={f} />
+      {ready && f.status === "planned" && !f.mine ? (
+        <span className="text-text-secondary-dark text-sm">{k("filing.turn.lawyer")}</span>
+      ) : null}
       {f.status === "planned" && !f.confirmed ? (
         <span className="text-text-secondary-dark text-sm">{k("filing.waits_check")}</span>
       ) : null}
@@ -514,7 +625,7 @@ function Filing({
           {k("filing.download")}
         </a>
       ) : null}
-      {writes && ready && f.status === "planned" && pkg ? (
+      {writes && ready && f.status === "planned" && pkg && receiptByHand(f) ? (
         <Link className="text-primary text-sm font-semibold" href={`/casos/${caseId}/ficha/${pkg.id}`}>
           {t("sheet.open")}
         </Link>
@@ -559,7 +670,7 @@ function Filing({
           lawsuit={f.lawsuit_id}
           canRequest={f.confirmed && f.piece_issued && !pkg?.holds.includes("may_be_at_court")}
           rebuild={Boolean(pkg)}
-          canReceipt={f.confirmed}
+          canReceipt={f.confirmed && receiptByHand(f)}
           signPackage={pkg && pkg.sign_waits && !pkg.sign_asked && pkg.i_sign ? pkg.id : null}
           words={filingWords()}
         />
@@ -806,11 +917,45 @@ function cnjOf(cnj: string): string {
   return `${cnj.slice(0, 7)}-${cnj.slice(7, 9)}.${cnj.slice(9, 13)}.${cnj.slice(13, 14)}.${cnj.slice(14, 16)}.${cnj.slice(16)}`;
 }
 
+/** The court's read of a case, once per request for the cards that share it. */
+const readCourt = cache((claims: Claims, caseId: string) => readCaseCourt(claims, caseId).catch(() => undefined));
+
+/** The filing of the lawsuits still to file (TB-085), in the Ação tab: the package, whose turn it is, the acts. */
+export async function FilingCard({ claims, caseId }: { claims: Claims; caseId: string }) {
+  // A read that failed is undefined; null is a reader who does not work the firm's publications and deadlines.
+  const court = await readCourt(claims, caseId);
+  if (court === undefined) return <CardFailed title={k("court.filing")} what={k("case.filing_what")} />;
+  if (court === null) return null;
+  const planned = court.filing.filter((f) => f.status === "planned");
+  if (planned.length === 0) return null;
+  return (
+    <Card id="protocolo">
+      <CardTitle icon={<ScalesIcon size={22} aria-hidden />} hint={k("court.filing_hint")}>
+        {k("court.filing")}
+      </CardTitle>
+      <ul className="flex flex-col">
+        {planned.map((f) => (
+          <Filing key={f.lawsuit_id} caseId={caseId} f={f} writes={court.can_triage} term={court.filing_terms} />
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** What the court did and asks (the Processo tab): the lawsuits in court, the deadlines, the hearings, the publications. */
 export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: string }) {
-  // A read that failed is undefined; null is a reader who does not work the firm's publications and deadlines (the
-  // attendance), who reads nothing of them here.
-  const court = await readCaseCourt(claims, caseId).catch(() => undefined);
-  if (court === undefined) return <CardFailed what={t("court.title")} />;
+  const court = await readCourt(claims, caseId);
+  // One read for the four cards: when it fails, each says so under its own title, and the others of the page stay.
+  if (court === undefined) {
+    return (
+      <>
+        <CardFailed title={k("court.in_court")} what={k("case.court_what")} />
+        <CardFailed title={t("court.deadlines")} what={k("case.deadlines_what")} />
+        <CardFailed title={k("court.hearings")} what={k("case.hearings_what")} />
+        <CardFailed title={t("court.publications")} what={k("case.publications_what")} />
+      </>
+    );
+  }
   if (court === null) return null;
   const writes = court.can_triage;
   const nothing = court.publications.length === 0 && court.deadlines.length === 0 && court.hearings.length === 0;
@@ -820,10 +965,9 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
     court.deadlines.filter((d) => d.status === "open").map((d) => d.id),
   );
   const lawsuitOptions = court.lawsuits.map((l) => ({ id: l.id, label: `${l.court} · ${cnjOf(l.cnj)}` }));
-  const planned = court.filing.filter((f) => f.status === "planned");
   const inCourt = court.filing.filter((f) => f.status !== "planned");
   const closed = court.closed_by_platform ? (
-    <div className="flex flex-col gap-2">
+    <div id="encerramento" className="flex flex-col gap-2">
       <p className="text-text-primary m-0 text-sm">
         {t("outcome.closed", { day: courtDay(court.closed_by_platform.slice(0, 10)) })}
       </p>
@@ -841,32 +985,21 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
       ) : null}
     </div>
   ) : null;
-  if (nothing && court.lawsuits.length === 0 && court.filing.length === 0) {
+  if (nothing && court.lawsuits.length === 0 && inCourt.length === 0 && !closed) {
     return (
       <Card id="prazos">
         <CardTitle icon={<ClockIcon size={22} aria-hidden />} hint={t("court.hint")}>
           {t("court.title")}
         </CardTitle>
-        {closed}
-        <p className="text-text-secondary-dark m-0 text-sm">{t("court.none")}</p>
+        <EmptyState icon={<GavelIcon size={28} />} title={k("case.court_empty")} line={t("court.none")} />
       </Card>
     );
   }
+  const openDeadlines = court.deadlines.filter((d) => d.status === "open").length;
+  const acksOwed = court.publications.filter((p) => p.ack_owed).length;
   // One card per part (TB-085): each opens when something of it asks the firm or shows what the court did.
   return (
     <>
-      {planned.length > 0 ? (
-        <Card id="protocolo">
-          <CardTitle icon={<ScalesIcon size={22} aria-hidden />} hint={k("court.filing_hint")}>
-            {k("court.filing")}
-          </CardTitle>
-          <ul className="flex flex-col">
-            {planned.map((f) => (
-              <Filing key={f.lawsuit_id} caseId={caseId} f={f} writes={writes} term={court.filing_terms} />
-            ))}
-          </ul>
-        </Card>
-      ) : null}
       {inCourt.length > 0 || closed ? (
         <Card id="no-tribunal">
           <CardTitle icon={<GavelIcon size={22} aria-hidden />} hint={k("court.in_court_hint")}>
@@ -882,7 +1015,21 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
       ) : null}
       {court.lawsuits.length > 0 || court.deadlines.length > 0 ? (
         <Card id="prazos">
-          <CardTitle icon={<ClockIcon size={22} aria-hidden />} hint={t("court.hint")}>
+          <CardTitle
+            icon={<ClockIcon size={22} aria-hidden />}
+            hint={t("court.hint")}
+            state={
+              openDeadlines > 0
+                ? {
+                    tone: "waiting",
+                    label:
+                      openDeadlines === 1
+                        ? k("case.deadlines_open_one")
+                        : t("case.deadlines_open", { count: openDeadlines }),
+                  }
+                : undefined
+            }
+          >
             {t("court.deadlines")}
           </CardTitle>
           {court.deadlines.length > 0 ? (
@@ -946,10 +1093,36 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
       ) : null}
       {court.publications.length > 0 ? (
         <Card id="publicacoes">
-          <CardTitle icon={<NewspaperIcon size={22} aria-hidden />}>{t("court.publications")}</CardTitle>
+          <CardTitle
+            icon={<NewspaperIcon size={22} aria-hidden />}
+            state={
+              acksOwed > 0
+                ? {
+                    tone: "attention",
+                    label:
+                      acksOwed === 1 ? k("case.publications_ack_one") : t("case.publications_ack", { count: acksOwed }),
+                  }
+                : undefined
+            }
+          >
+            {t("court.publications")}
+          </CardTitle>
           <ul className="flex flex-col">
             {court.publications.map((p) => (
-              <PublicationItem key={p.id} p={p} canTriage={writes} showCase={false} words={publicationActsWords()} />
+              <li key={p.id} className="border-grey-100 border-b last:border-b-0">
+                {/* A closed row with its state; the court's words and OneJur's reading open on a click. */}
+                <details open={p.urgent && p.ack_owed}>
+                  <summary className="flex cursor-pointer flex-wrap items-center gap-2 py-3 text-sm">
+                    <span className="text-text-primary font-semibold">{p.kind}</span>
+                    <span className="text-text-muted">{courtDay(p.available_on)}</span>
+                    {p.ack_owed ? <Chip tone="attention">{k("case.publication_ack_owed")}</Chip> : null}
+                    {p.urgent ? <Chip tone="error">{k("case.publication_urgent")}</Chip> : null}
+                  </summary>
+                  <ul className="flex flex-col pb-3">
+                    <PublicationItem p={p} canTriage={writes} showCase={false} words={publicationActsWords()} />
+                  </ul>
+                </details>
+              </li>
             ))}
           </ul>
         </Card>

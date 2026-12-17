@@ -3,9 +3,11 @@
 // in the books, four numbers against the same days of the month before, each account with what the books keep of it
 // (its balance, the statement's lines that wait, the gap with the bank or that it matches), the latest entries with
 // OneJur's marked, and the line of the money at the foot. Nothing of the books is read below the level that reads them.
-import { BankIcon, CurrencyCircleDollarIcon, LockSimpleIcon, ReceiptIcon } from "@phosphor-icons/react/ssr";
+import { BankIcon, HourglassMediumIcon, ReceiptIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
+  billMoney,
+  billStanding,
   configuresBooks,
   financeiroRefusals,
   financeiroTemplate,
@@ -13,14 +15,15 @@ import {
   money,
   operatesBooks,
   readBooksHome,
-  readsBooks,
   type BooksAccount,
   type BooksHome,
   type BooksLatest,
 } from "../../../../domains/financeiro/index.ts";
-import { Waiting } from "../../../../domains/plataforma/index.ts";
+import type { AttentionRow } from "../../../../domains/plataforma/index.ts";
 import { LiveTopics } from "../../../../infra/live/live-root.tsx";
+import { message } from "../../../../infra/messages.ts";
 import { currentClaims } from "../../../../infra/session.ts";
+import { AttentionList, type AttentionItem } from "../../../../ui/attention-list.tsx";
 import { ButtonLink } from "../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../ui/card.tsx";
 import { CardFailed } from "../../../../ui/card-failed.tsx";
@@ -30,6 +33,8 @@ import { LiveLine } from "../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../ui/live-words.ts";
 import { NumberCard } from "../../../../ui/number-card.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
+import { ago } from "../../../../ui/words.ts";
+import { BooksGate, booksGate } from "./books-gate.tsx";
 import { OpenBooks, type OpenWords } from "./open-books.tsx";
 
 /** A line an island fills itself: the product's name in place, its other values left for the island. */
@@ -109,13 +114,11 @@ export default async function BooksHomePage() {
   }
   const { viewer, home, waiting } = read;
   const level = viewer.books;
-  if (!readsBooks(level)) {
+  if (booksGate(viewer) === "locked") {
     return (
       <>
         <PageHeader title={t("home.title")} />
-        <Card>
-          <EmptyState icon={<LockSimpleIcon size={32} />} title={t("gate.costs_title")} line={t("gate.costs_line")} />
-        </Card>
+        <BooksGate state="locked" viewer={viewer} />
       </>
     );
   }
@@ -133,13 +136,7 @@ export default async function BooksHomePage() {
             words={openWords()}
           />
         ) : (
-          <Card>
-            <EmptyState
-              icon={<CurrencyCircleDollarIcon size={32} />}
-              title={t("gate.closed_title")}
-              line={t("gate.other_line")}
-            />
-          </Card>
+          <BooksGate state="closed" viewer={viewer} />
         )}
         <LiveTopics topics={["financeiro"]} />
       </>
@@ -164,8 +161,8 @@ export default async function BooksHomePage() {
       <BooksPaths configures={configuresBooks(level)} />
       {waiting.length > 0 ? (
         <Card>
-          <CardTitle>{t("home.waiting_title")}</CardTitle>
-          <Waiting attention={waiting} bell={[]} />
+          <CardTitle aside={String(waiting.length)}>{t("home.waiting_title")}</CardTitle>
+          <AttentionList items={waitingItems(waiting)} />
         </Card>
       ) : null}
       <Numbers home={home} />
@@ -177,6 +174,51 @@ export default async function BooksHomePage() {
       <LiveTopics topics={["financeiro"]} />
     </>
   );
+}
+
+const todayInBrasilia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+const dayInBrasilia = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(at);
+
+/**
+ * What waits in the books, each line naming its amount and how far its day is, and opening the bill it is about; a
+ * line of another kind keeps its own words and place. One title over them: the card says "O que espera nos livros".
+ */
+function waitingItems(rows: readonly AttentionRow[]): AttentionItem[] {
+  const today = todayInBrasilia();
+  const now = new Date();
+  return rows.map((row) => {
+    const cents = typeof row.detail.cents === "number" ? row.detail.cents : null;
+    const bill =
+      row.subject_type === "fin_bill" ? row.subject_id : typeof row.detail.bill === "string" ? row.detail.bill : null;
+    const href = bill
+      ? `/financeiro/contas/${bill}`
+      : row.place && /^\/(?!\/)/u.test(row.place)
+        ? row.place
+        : row.case_id
+          ? `/casos/${row.case_id}`
+          : undefined;
+    const standing =
+      row.subject_type === "fin_bill" && row.due_at
+        ? billStanding({ direction: "pay", status: "open", due_on: dayInBrasilia(row.due_at), paid_on: null }, today)
+        : null;
+    const amount = cents === null ? null : billMoney(cents);
+    const title =
+      amount && row.kind === "fin.conta_a_pagar"
+        ? t("home.wait.pay", { amount })
+        : amount && row.kind === "fin.a_cobrar"
+          ? t("home.wait.charge", { amount })
+          : amount && row.kind === "fin.recibo_espera"
+            ? t(row.detail.why === "failed" ? "home.wait.receipt_failed" : "home.wait.receipt", { amount })
+            : (message(row.message_key, row.detail) ?? t("home.wait.other"));
+    return {
+      id: row.id,
+      title,
+      line: standing ? standing.text : ago(row.since, now),
+      href,
+      tone: standing?.late ? "warning" : "primary",
+      icon: <HourglassMediumIcon size={18} />,
+    };
+  });
 }
 
 function BooksPaths({ configures }: { configures: boolean }) {
@@ -205,10 +247,16 @@ function BooksPaths({ configures }: { configures: boolean }) {
 
 function Numbers({ home }: { home: BooksHome }) {
   const n = home.numbers;
-  const against = (value: number) => t("home.against", { value: money(value) });
+  // A comparison with days before the books existed is left out: a month not counted is no zero (fin_home says null).
+  const against = (value: number | null) => (value === null ? undefined : t("home.against", { value: money(value) }));
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <NumberCard title={t("home.number_balance")} value={money(n.balance)} line={against(n.balance_before)} />
+      <NumberCard
+        title={t("home.number_balance")}
+        value={money(n.balance)}
+        line={against(n.balance_before)}
+        href="/financeiro/conciliacao"
+      />
       <NumberCard
         title={t("home.number_income")}
         value={money(n.income)}
@@ -240,11 +288,7 @@ function accountLine(account: BooksAccount): string[] {
         : t("home.account_waiting", { count: account.lines_waiting }),
     );
   }
-  lines.push(
-    account.last_statement_on
-      ? t("home.account_last", { day: dayOf(account.last_statement_on) })
-      : t("home.account_no_statement"),
-  );
+  if (account.last_statement_on) lines.push(t("home.account_last", { day: dayOf(account.last_statement_on) }));
   if (account.bank_balance_on) {
     lines.push(
       account.gap_cents && account.gap_cents !== 0
@@ -296,7 +340,17 @@ function Accounts({ accounts, configures }: { accounts: BooksAccount[]; configur
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
-                <span className="text-text-muted text-sm">{accountLine(account).join(" · ")}</span>
+                {accountLine(account).length > 0 ? (
+                  <span className="text-text-muted text-sm">{accountLine(account).join(" · ")}</span>
+                ) : null}
+                {account.last_statement_on || account.kind === "cash" ? null : (
+                  <Link
+                    href={`/financeiro/conciliacao?conta=${account.id}`}
+                    className="self-start text-sm font-semibold"
+                  >
+                    {t("home.account_import")}
+                  </Link>
+                )}
               </div>
               <span className="text-text-primary-dark font-bold tabular-nums">{money(account.balance_cents)}</span>
             </li>
@@ -329,24 +383,27 @@ function Latest({ latest }: { latest: BooksLatest[] }) {
         />
       ) : (
         <ul className="flex flex-col">
-          {latest.map((entry) => (
-            <li key={entry.id} className="border-grey-50 flex items-start gap-3 border-b py-3 last:border-b-0">
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-text-primary truncate font-semibold">
-                  {entry.counterparty ?? entry.description ?? entry.category ?? t(`entry.kind.${entry.kind}`)}
-                </span>
-                <span className="text-text-muted text-sm">
-                  {[dayOf(entry.occurred_on), entry.account, entry.category].filter(Boolean).join(" · ")}
-                </span>
-                {entry.by_one ? (
-                  <span>
-                    <Chip tone="primary">{t("entries.by_one")}</Chip>
+          {latest.map((entry) => {
+            const title = entry.counterparty ?? entry.description ?? entry.category ?? t(`entry.kind.${entry.kind}`);
+            return (
+              <li key={entry.id} className="border-grey-50 flex items-start gap-3 border-b py-3 last:border-b-0">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-text-primary truncate font-semibold">{title}</span>
+                  <span className="text-text-muted text-sm">
+                    {[dayOf(entry.occurred_on), entry.account, entry.category === title ? null : entry.category]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
-                ) : null}
-              </div>
-              <span className="text-text-primary-dark font-bold tabular-nums">{money(entry.cents)}</span>
-            </li>
-          ))}
+                  {entry.by_one ? (
+                    <span>
+                      <Chip tone="primary">{t("entries.by_one")}</Chip>
+                    </span>
+                  ) : null}
+                </div>
+                <span className="text-text-primary-dark font-bold tabular-nums">{money(entry.cents)}</span>
+              </li>
+            );
+          })}
         </ul>
       )}
     </Card>

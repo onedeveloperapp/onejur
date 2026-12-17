@@ -16,6 +16,8 @@ export interface RecordWords {
   approved: string;
   refuse: string;
   refuseReason: string;
+  /** Said under the reason while it is too short to send. */
+  reasonHint: string;
   refused: string;
   /** The court's other systems, chosen in place of OneJur's (TB-A04). */
   systemPick: string;
@@ -146,6 +148,7 @@ export function SystemDecision({
           <Field
             name={`recusa-${lawsuit}`}
             label={naming ? words.changeReason : words.refuseReason}
+            hint={reason.trim().length < 4 ? words.reasonHint : undefined}
             value={reason}
             maxLength={500}
             onChange={(e) => setReason(e.target.value)}

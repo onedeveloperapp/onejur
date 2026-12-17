@@ -1,13 +1,15 @@
 "use server";
 
-// The acts of the attendance (parity AT-013, AT-020): a person writes to a client, takes a conversation from OneJur or
-// gives it back, through the attendance's commands, which the database checks again.
+// The acts of the attendance (parity AT-013, AT-020, AT-032): a person writes to a client, takes a conversation from
+// OneJur or gives it back, and says how a case goes on after a meeting held, through the attendance's commands, which
+// the database checks again.
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   addNote,
   askSuggestion,
+  decideMeeting,
   endScheduled,
   scheduleMessage,
   holdConversation,
@@ -70,6 +72,9 @@ export async function searchConversationsAction(form: FormData): Promise<void> {
   if (UUID_SHAPE.test(area)) next.set("area", area);
   const holder = field(form, "com");
   if (holder === "onejur" || holder === "me" || holder === "phone" || UUID_SHAPE.test(holder)) next.set("com", holder);
+  // The conversation open beside the list stays open while the list is searched or filtered.
+  const open = field(form, "c");
+  if (UUID_SHAPE.test(open)) next.set("c", open);
   if (query) {
     store.set(INBOX_SEARCH_COOKIE, query, {
       path: "/atendimento",
@@ -108,4 +113,18 @@ export async function endScheduledAction(id: string): Promise<Outcome> {
   if (!done.ok) return { ok: false, code: done.code };
   revalidatePath("/atendimento");
   return { ok: true };
+}
+
+/**
+ * How the case goes on after a meeting held (parity AT-032), said in the conversation that waits for it: the same act as
+ * the case's card, which the database allows a sócio, an advogado or who manages the firm.
+ */
+export async function decideMeetingAction(
+  meeting: string,
+  outcome: "seguir" | "remarcar" | "faltou",
+): Promise<{ code: string | null }> {
+  const done = await decideMeeting({ meeting, outcome });
+  if (!done.ok) return { code: done.code };
+  revalidatePath("/atendimento");
+  return { code: null };
 }

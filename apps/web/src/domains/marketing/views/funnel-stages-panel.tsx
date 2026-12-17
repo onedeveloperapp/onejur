@@ -162,6 +162,8 @@ export function FunnelStagesPanel({
 
   return (
     <Drawer
+      // Its own question before closing on what changed: the kit's is off here until the panel takes it.
+      unsaved={false}
       title={w("stages.title", { area: area.name })}
       closeLabel={w("panel.close")}
       closeIcon={<XIcon size={22} aria-hidden />}

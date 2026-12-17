@@ -4,7 +4,9 @@
 // person picks the logo the firm already uses; the browser draws it into a PNG that fits 800 by 400 and reads its main
 // colour by the rule marca-v1 (OneJur's reading, said beside it as one that may err); the PNG goes to its reserved
 // address and is given as the logo, and the card says so while the worker's measure checks it. The colour is chosen
-// in place, the picker's own swatch, or given back to the logo's; each act says what came of it in its own line. Who
+// in place, the picker's own swatch, or given back to the logo's; each act says what came of it in its own line. With
+// no colour yet, the swatch is an empty dashed square and the button says "Escolher a cor": a filled swatch beside
+// "Nenhuma cor escolhida." said two things at once (the picker's start is only where it opens). Who
 // does not manage the firm account reads the brand and changes nothing. With no logo, the box shows the firm's name,
 // as the client sees it.
 import { drawsOnLight, LOGO_MIMES } from "@onejur/documents/brand";
@@ -35,6 +37,8 @@ export interface BrandWords {
   colorChosen: string;
   colorNoneLogo: string;
   colorNone: string;
+  /** The button with no colour yet ("Escolher a cor"); `choose` is the one with a colour ("Escolher outra cor"). */
+  chooseFirst: string;
   choose: string;
   giveBack: string;
   colorSaved: string;
@@ -153,6 +157,8 @@ export function BrandCard({
           ? words.colorNoneLogo
           : words.colorNone;
   const status = busy === "preparing" ? words.preparing : busy === "sending" ? words.sending : (said?.text ?? null);
+  const chooseWord = data.color ? words.choose : words.chooseFirst;
+  const emptySwatch = "border-grey-200 size-10 shrink-0 rounded-md border-2 border-dashed";
 
   const body = (
     <>
@@ -182,22 +188,33 @@ export function BrandCard({
           <p className="text-text-primary text-sm font-semibold">{words.color}</p>
           <div className="flex items-center gap-3">
             {data.canEdit ? (
-              <input
-                key={data.color ?? "none"}
-                ref={colorInput}
-                id={colorId}
-                type="color"
-                aria-label={words.choose}
-                defaultValue={data.color ?? data.logoColor ?? "#1a1a1f"}
-                disabled={busy !== null}
-                className="border-grey-100 size-10 shrink-0 cursor-pointer rounded-md border bg-transparent p-0.5"
-              />
-            ) : (
+              <span className="relative flex size-10 shrink-0">
+                {/* No colour yet: the empty square shows, and the picker over it, unseen, still opens on a click, on
+                    the browser's own start. */}
+                {data.color ? null : <span aria-hidden className={emptySwatch} />}
+                <input
+                  key={data.color ?? "none"}
+                  ref={colorInput}
+                  id={colorId}
+                  type="color"
+                  aria-label={chooseWord}
+                  defaultValue={data.color ?? data.logoColor ?? undefined}
+                  disabled={busy !== null}
+                  className={
+                    data.color
+                      ? "border-grey-100 size-10 shrink-0 cursor-pointer rounded-md border bg-transparent p-0.5"
+                      : "absolute inset-0 size-10 cursor-pointer opacity-0"
+                  }
+                />
+              </span>
+            ) : data.color ? (
               <span
                 aria-hidden
                 className="border-grey-100 size-10 shrink-0 rounded-md border"
-                style={{ background: data.color ?? "transparent" }}
+                style={{ background: data.color }}
               />
+            ) : (
+              <span aria-hidden className={emptySwatch} />
             )}
             {data.color ? <span className="text-text-primary font-mono text-sm">{data.color}</span> : null}
           </div>
@@ -211,7 +228,7 @@ export function BrandCard({
                 htmlFor={colorId}
                 className={buttonClass("outline", "sm", busy ? "pointer-events-none opacity-60" : "cursor-pointer")}
               >
-                {words.choose}
+                {chooseWord}
               </label>
               {data.colorFrom === "person" && data.logoColor ? (
                 <Button

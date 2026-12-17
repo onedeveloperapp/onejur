@@ -1,5 +1,6 @@
 // What the page of "Atuação profissional" and its side panel share (parity ID-020): the kinds
-// of a registration, the words of the refusals, and the body of the panel, read when it opens.
+// of a registration, the words of the refusals, the body of the panel, read when it opens, and the line the card of
+// the registrations says once the panel added one.
 import { UFS } from "@onejur/fields";
 import {
   identityRefusal,
@@ -10,6 +11,8 @@ import {
 import { currentClaims } from "../../../../../infra/session.ts";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Skeleton } from "../../../../../ui/skeleton.tsx";
+import { SAVED } from "../saved-ids.ts";
+import { SavedNote } from "../saved-note.tsx";
 import { AddRegistrationForm } from "./add-form.tsx";
 
 export const REFUSALS = [
@@ -28,6 +31,11 @@ export function refusals(): Record<string, string> {
 
 export function kindWord(kind: "principal" | "suplementar"): string {
   return kind === "principal" ? t("practice.kind.principal") : t("practice.kind.suplementar");
+}
+
+/** "Inscrição incluída.", said on the card of the registrations once the panel added one. */
+export function RegistrationSaved() {
+  return <SavedNote id={SAVED.registration} text={t("practice.added")} />;
 }
 
 export async function AddRegistrationBody({ inPanel }: { inPanel: boolean }) {

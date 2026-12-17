@@ -577,6 +577,23 @@ export async function stopLinkNotices(token: string, input: unknown): Promise<An
   });
 }
 
+/**
+ * The client's own word about the firm's news, on their link (parity CA-099): no marketing, or wanting it again. It
+ * never touches the notices of their own lawsuit, which stopLinkNotices stops.
+ */
+export async function chooseLinkMarketing(
+  token: string,
+  input: unknown,
+): Promise<Answer<{ said: "off" | "on" | "unchanged" }>> {
+  const parsed = z.object({ off: z.boolean() }).safeParse(input);
+  if (!parsed.success) return { ok: false, code: "invalid" };
+  return byToken(token, async (tx) => {
+    const [row] = await tx<{ said: "off" | "on" | "unchanged" }[]>`
+      select api.link_marketing(${token}, ${parsed.data.off}) as said`;
+    return { said: row?.said ?? "unchanged" };
+  });
+}
+
 /** A person of the firm answers for the client a question about what the account lacks (parity CA-032). */
 export const answerForClient = action(
   z.object({ case: z.uuid(), question: z.uuid(), text: z.string().trim().max(4000) }),
@@ -694,16 +711,21 @@ export const revisePiece = action(
 
 /**
  * A lawyer's own version of a piece: read by the rule @onejur/rules/peca against the library the piece may cite, so
- * the gate is the same whoever wrote the text, and kept with its hash, which the approval names.
+ * the gate is the same whoever wrote the text, and kept with its hash, which the approval names. With the version the
+ * text began from, a version written meanwhile is never saved over (piece_version_changed).
  */
-export const savePiece = action(z.object({ piece: z.uuid(), body: z.string().max(300000) }), async (input, { tx }) => {
-  const [keys] = await tx<{ k: string[] }[]>`select api.piece_library_keys(${input.piece}::uuid) as k`;
-  const reading = readPiece(input.body, new Set(keys?.k ?? []));
-  const hash = createHash("sha256").update(input.body, "utf8").digest("hex");
-  const [row] = await tx<{ n: number }[]>`
-      select api.piece_save(${input.piece}::uuid, ${input.body}, ${tx.json(reading as never)}::jsonb, ${hash}) as n`;
-  return { version: row?.n ?? 0, hash, blockers: reading.blockers };
-});
+export const savePiece = action(
+  z.object({ piece: z.uuid(), body: z.string().max(300000), base: z.number().int().positive().optional() }),
+  async (input, { tx }) => {
+    const [keys] = await tx<{ k: string[] }[]>`select api.piece_library_keys(${input.piece}::uuid) as k`;
+    const reading = readPiece(input.body, new Set(keys?.k ?? []));
+    const hash = createHash("sha256").update(input.body, "utf8").digest("hex");
+    const [row] = await tx<{ n: number }[]>`
+      select api.piece_save(${input.piece}::uuid, ${input.body}, ${tx.json(reading as never)}::jsonb, ${hash},
+                            ${input.base ?? null}::int) as n`;
+    return { version: row?.n ?? 0, hash, blockers: reading.blockers };
+  },
+);
 
 /** A lawyer approves the version and hash they read. */
 export const approvePiece = action(

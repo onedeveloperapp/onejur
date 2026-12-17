@@ -11,12 +11,29 @@ const settle = (done: { ok: true } | { ok: false; code: string }): Outcome => {
   return done.ok ? { ok: true } : { ok: false, code: done.code };
 };
 
-export async function saveRoomAction(room: string | null, name: string, members: string[]): Promise<Outcome> {
-  return settle(await saveRoom({ room, name, members }));
+/** A room created or changed: its id, for the page to open it and say so above the list. */
+export async function saveRoomAction(
+  room: string | null,
+  name: string,
+  members: string[],
+): Promise<{ ok: true; id: string } | { ok: false; code: string }> {
+  const done = await saveRoom({ room, name, members });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath("/atendimento/salas");
+  return { ok: true, id: done.data.id };
 }
 
-export async function archiveRoomAction(room: string, archive: boolean, reason: string): Promise<Outcome> {
-  return settle(await archiveRoom({ room, archive, reason }));
+/** A room archived with why, or brought back, from the "⋯" of the room (its dialog asks the reason). */
+export async function archiveRoomAction(
+  room: string,
+  archive: boolean,
+  _value?: string,
+  reason?: string,
+): Promise<{ code: string | null }> {
+  const done = await archiveRoom({ room, archive, reason: reason ?? "" });
+  if (!done.ok) return { code: done.code };
+  revalidatePath("/atendimento/salas");
+  return { code: null };
 }
 
 export async function postAction(room: string, body: string, mentions: string[]): Promise<Outcome> {

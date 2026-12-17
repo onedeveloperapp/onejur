@@ -145,8 +145,13 @@ export function DecideForm({
       }}
     >
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-        <dt className="text-text-muted">{words.what}</dt>
-        <dd className="text-text-primary font-semibold break-words">{line.memo || "-"}</dd>
+        {/* A line with no memo hides its line, never a dash (financeiro-24). */}
+        {line.memo ? (
+          <>
+            <dt className="text-text-muted">{words.what}</dt>
+            <dd className="text-text-primary font-semibold break-words">{line.memo}</dd>
+          </>
+        ) : null}
         <dt className="text-text-muted">{dayOf(line.posted_on)}</dt>
         <dd className="text-text-primary-dark font-bold tabular-nums">
           {money(cents)} <span className="text-text-muted font-normal">· {line.account_name}</span>

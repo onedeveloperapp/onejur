@@ -41,6 +41,8 @@ export interface HearingListRow {
   origin: "publication" | "person";
   attendee: string | null;
   attendee_alone: boolean;
+  /** Why a notice of this hearing, still ahead, cannot reach the client now; null when it can. */
+  unnotified: string | null;
   calendar: "written" | "waiting" | "failed" | "lost" | null;
   case_id: string;
   case_number: number | null;

@@ -283,6 +283,8 @@ export function ContentSettingsPanel({
 
   return (
     <Drawer
+      // Its own question before closing on what changed: the kit's is off here until the panel takes it.
+      unsaved={false}
       title={w("cnts.title")}
       closeLabel={w("cnts.close")}
       closeIcon={<XIcon size={22} aria-hidden />}

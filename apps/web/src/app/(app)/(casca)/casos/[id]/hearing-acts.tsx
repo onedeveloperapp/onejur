@@ -7,7 +7,8 @@
 // judgment, whether the lawyer registered for oral argument. What came of each act is said where the person acted;
 // what was typed is kept when the server refuses.
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
+import { ActsMenu } from "../../../../../ui/acts-menu.tsx";
 import { Button } from "../../../../../ui/button.tsx";
 import { Field } from "../../../../../ui/field.tsx";
 import { SelectField } from "../../../../../ui/select-field.tsx";
@@ -54,6 +55,8 @@ export interface HearingWords {
   cancelReason: string;
   cancelSave: string;
   cancelSaved: string;
+  /** The "⋯" of a hearing, where its cancellation is. */
+  menu: string;
   working: string;
   back: string;
   failed: string;
@@ -217,7 +220,7 @@ export function HearingForm({
   );
 }
 
-type Open = "none" | "who" | "result" | "cancel";
+type Open = "none" | "who" | "result";
 
 /** Who goes and what a hearing gave. */
 export function HearingActs({
@@ -226,6 +229,7 @@ export function HearingActs({
   past,
   team,
   contacts,
+  menuIcon,
   words,
 }: {
   caseId: string;
@@ -233,6 +237,8 @@ export function HearingActs({
   past: boolean;
   team: { id: string; name: string | null }[];
   contacts: { id: string; name: string }[];
+  /** The "⋯", drawn on the server. */
+  menuIcon: ReactNode;
   words: HearingWords;
 }) {
   const [run, busy, said] = useRun(words.failed, words.errors);
@@ -259,9 +265,38 @@ export function HearingActs({
               {words.result}
             </Button>
           ) : null}
-          <Button size="sm" variant="text" disabled={busy} onClick={() => setOpen("cancel")}>
-            {words.cancel}
-          </Button>
+          <span className="ml-auto">
+            <ActsMenu
+              label={words.menu}
+              icon={menuIcon}
+              acts={[
+                {
+                  key: `cancelada-${hearing}`,
+                  label: words.cancel,
+                  title: words.cancel,
+                  confirm: words.cancelSave,
+                  note: { label: words.cancelReason, minLength: 4, maxLength: 500 },
+                  run: (_value, reason) =>
+                    hearingResultAction(caseId, {
+                      hearing,
+                      result: "cancelada",
+                      note: reason ?? "",
+                      settlementCents: null,
+                      settlementDueOn: null,
+                    }),
+                  outcome: { title: words.cancelSaved },
+                },
+              ]}
+              words={{
+                back: words.back,
+                confirm: words.cancelSave,
+                save: words.cancelSave,
+                working: words.working,
+                failed: words.failed,
+                errors: words.errors,
+              }}
+            />
+          </span>
         </span>
       ) : null}
       {open === "who" ? (
@@ -403,39 +438,6 @@ export function HearingActs({
               {words.back}
             </Button>
           </span>
-        </div>
-      ) : null}
-      {open === "cancel" ? (
-        <div className="flex flex-wrap items-end gap-3">
-          <Field
-            name={`cancelada-${hearing}`}
-            label={words.cancelReason}
-            value={note}
-            maxLength={500}
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <Button
-            disabled={busy || note.trim().length < 4}
-            onClick={() =>
-              void run(
-                () =>
-                  hearingResultAction(caseId, {
-                    hearing,
-                    result: "cancelada",
-                    note,
-                    settlementCents: null,
-                    settlementDueOn: null,
-                  }),
-                words.cancelSaved,
-                () => setOpen("none"),
-              )
-            }
-          >
-            {busy ? words.working : words.cancelSave}
-          </Button>
-          <Button variant="text" disabled={busy} onClick={() => setOpen("none")}>
-            {words.back}
-          </Button>
         </div>
       ) : null}
       <Said said={said} />
