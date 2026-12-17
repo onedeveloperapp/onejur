@@ -72,7 +72,10 @@ export function PdfThumb({
       aria-label={label}
       title={label}
       className={cn(
-        "border-grey-200 bg-background-paper hover:border-primary focus-visible:outline-primary inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md border shadow-sm transition-colors focus-visible:outline-2",
+        "border-grey-200 hover:border-primary focus-visible:outline-primary inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md border shadow-sm transition-colors focus-visible:outline-2",
+        // While pdf.js draws (a PDF made on request takes seconds), the kit's skeleton pulse, so an empty page never
+        // reads as the drawing that failed.
+        drawn !== src && failed !== src ? "bg-grey-50 animate-pulse motion-reduce:animate-none" : "bg-background-paper",
         className,
       )}
       // An A4 page's shape until the page is drawn; then the page's own, narrower than `width` where the column is.
