@@ -10,8 +10,8 @@ grant usage on schema worker to app_worker, app_server;
 -- The helpers the policies call (private.firm(), private.aal_ok()) run as whoever reads.
 grant usage on schema private to anon, authenticated, operator, app_server, app_worker;
 -- The tables, under their policies, read by the invoker functions of api and live.
-grant usage on schema core, billing, ops, ref, docs, msg, cases, lawsuits, work, filing, fin, mkt to authenticated, operator, app_server,
-  app_worker;
+grant usage on schema core, billing, ops, ref, docs, msg, cases, lawsuits, work, filing, fin, mkt, site
+  to authenticated, operator, app_server, app_worker;
 -- ai: the firm reads its own readings of documents (ai.document_reads) under their policies; every other table of ai
 -- has no grant to a person and is reached through definer functions.
 grant usage on schema ai to authenticated;

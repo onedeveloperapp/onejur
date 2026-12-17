@@ -163,4 +163,109 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [60, 300, 900],
   },
+  {
+    // The map of a firm's site (parity MK-056): @onejur/site draws its pages from the firm's facts (one per area in
+    // use, the team once a lawyer agreed to appear, the contact, the vacancies, the articles, the privacy page), each
+    // with a title and a description no other page has; a page new or back is owed its words (site.page_write). After
+    // the build is asked, and whenever a fact the site shows changes (E); the hourly net draws again a map whose facts
+    // changed since. Keyed by the firm.
+    kind: "site.map_sync",
+    lane: "core",
+    trigger: "E",
+    reconciler: "worker.reconcile_site_map",
+    leaseSeconds: 60,
+    maxAttempts: 5,
+    backoffSeconds: [10, 60, 300],
+  },
+  {
+    // A page of the firm's site written (parity MK-056, MK-057; site.pagina, site.secao): its words in blocks, mended
+    // by the copy rules and checked by the OAB's rule, written again while the rule finds something (two passes); a
+    // block or the whole page rewritten as a person asked. In the background lane, where nobody waits. Enqueued when the
+    // map owes a page its words or a person asks again (E); the hourly net asks again a page owed with no job, a failed
+    // one six hours later. Keyed by the page.
+    kind: "site.page_write",
+    lane: "ai-background",
+    trigger: "E",
+    reconciler: "worker.reconcile_site_page_write",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [60, 600],
+  },
+  {
+    // An article of the firm's site written (parity MK-059; site.artigo): the direct answer to a subject people asked
+    // the attendance, the questions that come next and the sources, checked by the OAB's rule, for the lawyer who signs
+    // to approve. Enqueued when who publishes asks it or the lawyer returns it (E); the hourly net asks again one owed
+    // with no job. Keyed by the article.
+    kind: "site.article_write",
+    lane: "ai-background",
+    trigger: "E",
+    reconciler: "worker.reconcile_site_article_write",
+    leaseSeconds: 300,
+    maxAttempts: 3,
+    backoffSeconds: [60, 600],
+  },
+  {
+    // The version of a firm's site a person published built (parity MK-060): an index.html per page, the 404, the
+    // sitemap and the robots.txt, the logo and the photos of who agreed to show one (2 MB each at most), in one ZIP
+    // kept as the firm's file; the last two versions kept. Enqueued by the publication, and by a domain seen live (E);
+    // the hourly net builds one asked with no job. Keyed by the firm.
+    kind: "site.build",
+    lane: "core",
+    trigger: "E",
+    reconciler: "worker.reconcile_site_build",
+    leaseSeconds: 300,
+    maxAttempts: 4,
+    backoffSeconds: [30, 300, 900],
+  },
+  {
+    // The edge's folder follows what is published (parity MK-060): each site's version written under builds/ and its
+    // names swapped by a rename under hosts/, the ones taken down or no longer served removed. Only where the server
+    // has the folder (SITES_ROOT); elsewhere it writes nothing. Enqueued by a build, a take-down and a domain's change
+    // (E); the hourly net asks again a version not on disk. One job for the disk.
+    kind: "site.sync_disk",
+    lane: "maintenance",
+    trigger: "E",
+    reconciler: "worker.reconcile_site_sync",
+    leaseSeconds: 300,
+    maxAttempts: 5,
+    backoffSeconds: [30, 300, 900],
+  },
+  {
+    // A site read as Google and the AI search engines read it (parity MK-055; @onejur/presence): what blocks them,
+    // what to fix, what to improve, accessibility and Google's three measures by Google's limits (PageSpeed, with the
+    // platform's key when it has one), never a score; the address read only after the guard against private networks.
+    // Enqueued by a person's ask and by the site's week (E); the hourly net asks again a reading waiting with no job.
+    // Keyed by the firm.
+    kind: "site.diagnose",
+    lane: "external",
+    trigger: "E",
+    reconciler: "worker.reconcile_site_diagnose",
+    leaseSeconds: 180,
+    maxAttempts: 3,
+    backoffSeconds: [60, 600],
+  },
+  {
+    // A firm's own domain read (parity MK-061): who serves its DNS, its e-mail entries, where its www points, and the
+    // site answering by it once it points. At the instant stored (I: ten minutes for its first three days, then once a
+    // day); the net gives a job to a domain due with none. Keyed by the domain.
+    kind: "site.domain_check",
+    lane: "external",
+    trigger: "I",
+    reconciler: "worker.reconcile_site_domain",
+    leaseSeconds: 60,
+    maxAttempts: 3,
+    backoffSeconds: [60, 300],
+  },
+  {
+    // The week of a firm's site (parity MK-055, MK-059): the questions of every area read (mkt.topics_read, the
+    // subjects of the articles) and the site read (site.diagnose). At the instant stored (I: a week after the last); the
+    // net gives a job to a week due with none. Keyed by the firm.
+    kind: "site.weekly",
+    lane: "core",
+    trigger: "I",
+    reconciler: "worker.reconcile_site_weekly",
+    leaseSeconds: 60,
+    maxAttempts: 5,
+    backoffSeconds: [60, 300, 900],
+  },
 ];

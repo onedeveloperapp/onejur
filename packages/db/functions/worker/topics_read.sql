@@ -3,7 +3,9 @@
 -- or adds to its idea when asked again, a piece already in the week keeping its words; a subject published or taken
 -- out in the last 90 days waits), empty (nothing asked and no doubt in the script: no AI), held (the AI is not
 -- available to the firm now: asked again a day later, no try spent) or failed (the AI never answered: said on the
--- board). A reading read or empty lets OneJur plan the firm's weeks again. Answers what it did.
+-- board). A reading read or empty lets OneJur plan the firm's weeks again. The subjects become ideas only of an area
+-- the firm's Conteúdo writes about (private.content_areas), once it is set up: the Site reads the questions of every
+-- area for its articles (site.weekly), and a firm with the Site alone gets no idea for it. Answers what it did.
 create or replace function worker.topics_read(p_reading uuid, p_output jsonb, p_outcome text) returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -17,6 +19,7 @@ declare
   v_existing uuid;
   v_kept jsonb := '[]'::jsonb;
   v_num text;
+  v_pieces boolean;
 begin
   if p_outcome not in ('read', 'empty', 'held', 'failed') then
     raise exception 'outcome_invalid' using errcode = '22023';
@@ -39,6 +42,8 @@ begin
   if p_outcome = 'read' and (p_output is null or jsonb_typeof(p_output -> 'temas') is distinct from 'array') then
     raise exception 'output_invalid' using errcode = '22023';
   end if;
+  v_pieces := exists (select 1 from mkt.settings s where s.org_id = r.org_id and s.content_since is not null)
+    and exists (select 1 from private.content_areas(r.org_id) a where a.area_id = r.area_id);
   if p_outcome = 'read' then
     for theme in select e.value from jsonb_array_elements(p_output -> 'temas') e limit 15 loop
       continue when jsonb_typeof(theme) <> 'object';
@@ -53,6 +58,11 @@ begin
                            and octet_length((theme -> 'exemplos')::text) <= 1200
                          then theme -> 'exemplos' else '[]'::jsonb end;
       v_existing := null;
+      if not v_pieces then
+        v_kept := v_kept || jsonb_build_array(jsonb_build_object('titulo', v_title, 'chave', v_key,
+          'perguntas', v_count, 'exemplos', v_examples, 'de', coalesce(theme ->> 'de', 'atendimento')));
+        continue;
+      end if;
       if coalesce(theme ->> 'ideia', '') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
         select p.id into v_existing from mkt.content_pieces p
         where p.id = (theme ->> 'ideia')::uuid and p.org_id = r.org_id and p.area_id = r.area_id
