@@ -5673,3 +5673,56 @@ contrária"): um processo pode ser contra mais de uma parte (TB-016).
   mediu em 15,1 kB e parou: ele mede a mesma folha um pouco acima, e a main já estava no limite. O recuo foi para o
   próprio elemento e a folha voltou a ser igual à da main. Antes de usar uma classe que a folha ainda não tem, conte
   com o CI medindo acima desta máquina.
+
+## F12, os números do Marketing que abrem Casos e o Remarketing na conversa, 2026-12-17
+
+Na worktree `onejur-f12`, o que a sessão de Otimização deixou com o Marketing ao fechar as telas vazias: os links de
+Resultados que abrem `/casos` com o período e a origem (marketing-6), e a perda e a volta do Remarketing na conversa
+(atendimento-19).
+
+- **Os números que abrem a lista de Casos (b725a70):** "Casos fechados" de Resultados, o "N casos fechados" de cada
+  canal e o "Ver em Casos" de "Caso aberto" no Funil abrem `/casos` com um corte do mesmo tamanho do número. O corte
+  ganhou três partes. `fechados-AAAAMMDD-AAAAMMDD` pega o caso aberto naqueles dias que não foi recusado nem trazido.
+  `funil-AAAAMMDD-AAAAMMDD` pega o caso que um cartão ganho naqueles dias virou. `canal-k1-k2` vai pelo canal guardado
+  no caso, com `none` para sem origem. O chip diz, por exemplo, "Fechados de 01/11/2026 a 30/11/2026 · Canal Anúncio ·
+  Sem os casos de teste". A lista abre na visão "Todos", aberta ou encerrada, que não é aba e só aparece quando o
+  endereço a pede. Uma regra só diz o que é caso fechado: `private.results_case_closed`, lida por
+  `api.marketing_results` e pelo corte (`private.gestao_case_cut_ok`). `api.cases_counts` conta `todos`. Sem uma área
+  de módulo escolhida, a Indicação abre também os casos de agência (`channelCaseKeys`), como a linha os conta.
+  "Honorários recebidos" fica sem link. A lista de lançamentos não tem corte de período e categoria, e um corte de
+  Casos pelos honorários mostraria um dado dos livros a quem não os lê.
+- **O Remarketing na conversa (1fa0393):** o fio da conversa diz três coisas:
+  - a perda pelo silêncio: "Sem resposta depois da última mensagem de remarketing. O OneJur moveu o cartão para
+    Perdido · Sem resposta". A própria linha traz "Desfazer" enquanto a perda pode ser desfeita, fora de uma visita e
+    sem outro cartão aberto da área. A pergunta antes de desfazer diz o que muda;
+  - a volta, quando a pessoa responde: "A pessoa respondeu. O OneJur voltou o cartão para Novo contato";
+  - quem desfez e para onde o cartão voltou.
+
+  `api.conversation_thread` junta aos eventos da conversa os do cartão dela, e a volta e o desfazer guardam a etapa no
+  evento. A caixa de entrada dizia "Retomada 2 de 3" e passou a dizer "Mensagem 2 de 3 de remarketing" (o dono, em
+  2026-12-16: tudo diz Remarketing).
+- **Os testes:**
+  - `mkt/resultados_casos.sql` (14): o número e a lista do mesmo tamanho, cada canal, a Indicação com a agência, o
+    cartão ganho, o mês anterior vazio e a firma B;
+  - `mkt/remarketing_na_conversa.sql` (8): a perda com Desfazer, a visita sem ele, a firma B, quem desfez e a volta;
+  - `mkt/remarketing.sql`, com a etapa na volta;
+  - o corte e os seus rótulos em `controle.test.ts`, e `resultsDays` e `channelCaseKeys` em `results.test.ts`;
+  - a suíte inteira do banco (5.150 asserções em 176 arquivos), `test:costura` (1.087 em 38) e os testes da web
+    (770).
+- **A caminhada** (dev.onejur.com.br, invenções apagadas no fim): 8 passos, no computador, no escuro e no celular.
+  Resultados com 4 casos fechados abriu a lista com 4. A linha de Anúncio abriu 3, o encerrado entre eles. "Ver todos"
+  tirou o corte. O Funil abriu o caso que o cartão virou. A conversa mostrou a perda com Desfazer, a pergunta e quem
+  desfez. A primeira volta achou quatro defeitos, corrigidos em 3bb22b1, e a segunda passou sem nenhum:
+  - Depois de qualquer ato, a tela de atendimento desenhava a conversa duas vezes. O rolo da conversa e o campo de
+    escrever, irmãos no mesmo cartão, tinham a mesma chave, `thread.id`. A cópia velha seguia oferecendo Desfazer
+    depois de a perda ter sido desfeita.
+  - A linha do que segura "Responder" ficava com uma palavra por linha ao lado das abas. Agora tem ao menos 14rem e
+    desce para baixo delas.
+  - O chip do corte não quebrava e empurrava a página do celular para o lado. O `Chip` do kit ganhou `wrap`.
+  - "Nenhum custo pago" saía do cartão. Um valor em palavras quebra nos espaços, e um valor com número continua sem
+    quebrar.
+
+  Nenhuma das correções acrescenta uma classe à folha de estilo; medido com e sem elas, a folha ficou do mesmo tamanho.
+- **Fica com o usuário:** MK-A11 (U4), como os grupos do menu se abrem. A recomendação é o título do grupo não ser
+  clicável e as visões terem o nome completo. Esperam o dono ou F13: D11, D36, o canvas de D37, o app e o parecer da
+  Meta, D38 e D39, MK-069, MK-070 a 072, MK-084 e MK-021 a 028.
