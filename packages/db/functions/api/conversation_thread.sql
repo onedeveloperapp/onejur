@@ -46,6 +46,9 @@ as $$
     -- The ad the conversation came from (AT-016): its title and kind, and when.
     'ad', case when c.ad_referral is not null then jsonb_build_object(
             'headline', c.ad_referral ->> 'headline', 'source_type', c.ad_referral ->> 'source_type', 'at', c.ad_at) end,
+    -- Who the person said referred the firm (MK-033), and when they said it.
+    'referral', (select jsonb_build_object('name', w.referred_by, 'at', w.referred_at)
+                 from msg.conversation_flow w where w.conversation_id = c.id and w.referred_by is not null),
     -- The messages for later of the conversation that wait or could not go out (AT-050), whose, and whether the
     -- reader wrote them.
     'scheduled', coalesce((select jsonb_agg(jsonb_build_object(

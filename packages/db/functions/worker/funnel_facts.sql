@@ -3,7 +3,7 @@
 -- its triage ended; the triage of that area under way, its step and whether it asked something; whether a person of
 -- the firm or its phone holds the conversation; the case of the area opened for the conversation's person since the
 -- subject began; where the person came from (a case of the firm before the subject, an ad of the last seven days, what
--- they wrote around the subject's start, for the site's greeting); and the card of the conversation in that area, the
+-- they wrote around the subject's start, for the site's greeting, who they said referred the firm); and the card of the conversation in that area, the
 -- open one, else the last that ended. With the instant the conversation was due, which the apply clears; the facts are
 -- null when the conversation has no subject of a live area to follow. Null when the conversation is gone.
 create or replace function worker.funnel_facts(p_conversation uuid) returns jsonb
@@ -61,7 +61,8 @@ begin
                                      and y.created_at between w.subject_at - interval '1 hour'
                                                           and w.subject_at + interval '10 minutes'
                                    order by y.created_at limit 5) m), '[]'::jsonb),
-        'referred_by', null),
+        -- Who the person said referred the firm (MK-033), said within the seven days before the subject or since.
+        'referred_by', case when w.referred_at >= w.subject_at - interval '7 days' then w.referred_by end),
       'card', case when card.id is not null then jsonb_build_object(
           'id', card.id, 'stage_id', card.stage_id, 'rule_stage_id', card.rule_stage_id, 'outcome', card.outcome,
           'closed_at', card.closed_at, 'held_by_person', card.held_by_person) end));

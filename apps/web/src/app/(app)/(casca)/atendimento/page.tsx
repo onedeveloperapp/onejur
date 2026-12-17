@@ -197,6 +197,11 @@ function Conversation({ view, thread, quick }: { view: InboxView; thread: Thread
               : t("contact.ad", { day: day(thread.ad.at) })}
           </p>
         ) : null}
+        {thread.referral ? (
+          <p className="text-text-secondary-dark m-0 mt-2">
+            {t("contact.referral", { name: thread.referral.name, day: day(thread.referral.at) })}
+          </p>
+        ) : null}
         {thread.contact ? (
           <div className="mt-2 flex flex-col gap-2">
             <span className="text-text-secondary-dark">

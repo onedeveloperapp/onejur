@@ -4,8 +4,8 @@
 -- the outbox, or waits for a person to press "Enviar" (the firm wants it checked, or the rules on advertising flag it);
 -- a subject of an area the firm does not serve goes to a colleague the firm registered for it, recorded; who wants to
 -- work at the firm in an open vacancy becomes its candidate, never a lead of the funnel (TR-072); the conversation
--- waits for the team, with why; and the subject of an area read, with how its triage ended, goes to the Funil (F12).
--- Nothing is written when a person of the firm took the conversation in the meantime. Returns what it did.
+-- waits for the team, with why; and the subject of an area read, with how its triage ended and who the person said
+-- referred the firm, goes to the Funil (F12). Nothing is written when a person of the firm took the conversation in the meantime. Returns what it did.
 create or replace function worker.turn_apply(p_conversation uuid, p_result jsonb, p_origin text) returns jsonb
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -86,6 +86,16 @@ begin
     set subject_end = p_result ->> 'subject_end', subject_end_at = now()
     where conversation_id = c.id and subject_area_id is not null;
   end if;
+  -- Who the person said referred the firm, by name (MK-033): the first said stays, with when; the Funil's card of the
+  -- subject opens with it. A name with no letter, or a mark of the masking, names nobody.
+  v_name := btrim(left(btrim(regexp_replace(coalesce(p_result ->> 'referred_by', ''), '[[:space:][:cntrl:]]+', ' ', 'g')),
+                       120));
+  if char_length(v_name) >= 2 and v_name ~ '[[:alpha:]]' and v_name !~ '[][]' then
+    update msg.conversation_flow
+    set referred_by = v_name, referred_at = now()
+    where conversation_id = c.id and referred_by is null;
+  end if;
+  v_name := null;
 
   -- A case opened from the conversation (AT-027), for a new contact only.
   begin

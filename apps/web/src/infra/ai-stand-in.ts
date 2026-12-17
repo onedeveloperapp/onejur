@@ -4,7 +4,9 @@
 // simulated. The schema's sample wrote "Resposta de teste." in every field: the name passed the form's checks and the
 // CPF, the birth date, the nationality and the whole address did not, so "Abrir um caso à mão" on a firm with its
 // simulators on filled only a name that was no name, marked "Lido pelo OneJur" (2026-12-17). Every key the version
-// requires comes from its own schema, so a new version keeps its contract with the stand-in (lesson of 0294).
+// requires comes from its own schema, so a new version keeps its contract with the stand-in (lesson of 0294). The
+// reading of a subject says nobody referred the person: the sample's words would have made every contact of such a firm
+// a referral by "Resposta de teste." (MK-033).
 import { schemaName, sampleOf } from "@onejur/ai";
 import type { FakeAnswer } from "@onejur/ai/fake";
 import { DOCUMENT_READING_TASK, READING_KIND_FOR_MODEL } from "@onejur/rules/reading";
@@ -36,6 +38,7 @@ export const SIMULATED_PERSON = {
 
 const NOTE = "Leitura do simulador: os dados são de uma pessoa inventada.";
 const READING_NAME = schemaName(DOCUMENT_READING_TASK);
+const SUBJECT_NAME = schemaName("atendimento.assunto");
 
 /** The same shape with every text empty and every list without items: what a reading writes for what is not there. */
 function blank(value: unknown): unknown {
@@ -59,6 +62,9 @@ function kindSaid(content: string): "identity" | "address_proof" | null {
 
 export const standInAnswer: FakeAnswer = (output, messages) => {
   const sample = sampleOf(output.schema);
+  if (output.name === SUBJECT_NAME && isObject(sample) && Object.hasOwn(sample, "indicado_por")) {
+    return { ...sample, indicado_por: "" };
+  }
   if (output.name !== READING_NAME || !isObject(sample)) return sample;
   const kind = kindSaid(messages.map((message) => message.content).join("\n"));
   if (!kind) return sample;

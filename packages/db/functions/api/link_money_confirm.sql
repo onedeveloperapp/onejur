@@ -1,5 +1,6 @@
 -- The client says on their link they received a part passed on to them, or paid by the court (FI-064): once, on the
--- case's timeline as the client's. A part of another person, or not passed on, is not found.
+-- case's timeline as the client's, and the case's notices are asked again, for OneJur's thanks in the firm's name with
+-- the referral ask (MK-034). A part of another person, or not passed on, is not found.
 create or replace function api.link_money_confirm(p_token text, p_share uuid) returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -18,5 +19,6 @@ begin
   perform private.record_audit('fin.client_confirmed', s.org_id, 'share', p_share::text, '{}'::jsonb);
   perform private.record_event('case', s.case_id::text, s.org_id, 'case.money_confirmed',
     jsonb_build_object('share', p_share));
+  perform private.enqueue('msg.client_notice', s.case_id::text, s.org_id);
 end
 $$;

@@ -22,7 +22,7 @@ on conflict (task, module_key, version) do nothing;
 insert into ai.prompt_versions (id, task, module_key, version, provider, model, effort, max_tokens, note, is_active,
   system_prompt, output_schema)
 values ('8f3d8f32-56fe-4ac5-a8ee-7ab2f78da50a', 'atendimento.assunto', null, 3, 'anthropic', 'claude-haiku-5-5',
-  'medium', 300, $note$Lê também a cidade que a pessoa diz (0340): entre os colegas de uma área que o escritório não atende, a regra do OneJur indica o daquela cidade.$note$, true,
+  'medium', 300, $note$Lê também a cidade que a pessoa diz (0340): entre os colegas de uma área que o escritório não atende, a regra do OneJur indica o daquela cidade.$note$, false,
   $prompt$Você lê a conversa de uma pessoa que escreveu ao WhatsApp de um escritório de advocacia por conta própria: ela não tem caso no escritório e não respondeu a um aviso dele. Você só diz de que assunto ela fala; o que o escritório faz com isso é regra dele. Você recebe o nome do escritório, as áreas do direito (cada uma com a chave, o nome e o que ela cobre), as vagas de trabalho que o escritório tem abertas (cada uma com a chave e o título; a lista pode vir vazia) e as mensagens. Nomes e documentos podem vir trocados por marcas como [nome 1]: mantenha as marcas como estão.
 
 Responda só com o objeto pedido:

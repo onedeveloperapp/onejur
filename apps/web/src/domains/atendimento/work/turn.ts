@@ -160,6 +160,18 @@ export interface TurnResult {
   subject_area?: string;
   /** How the subject's triage ended: the firm declined it, the person said "Agora não", a person was called. */
   subject_end?: "declined" | "not_now" | "team";
+  /** Who the person said referred the firm to them, by name (MK-033): the conversation keeps the first said. */
+  referred_by?: string;
+}
+
+/**
+ * The name the reading of the subject says referred the person (MK-033), on one line: none when it is shorter than two
+ * characters or longer than 120, has no letter, or is a mark of the masking ("[nome 1]"), which names nobody.
+ */
+export function referredName(said: string): string | null {
+  const name = said.replace(/[\p{Cc}\s]+/gu, " ").trim();
+  if (name.length < 2 || name.length > 120 || /[[\]]/u.test(name) || !/\p{L}/u.test(name)) return null;
+  return name;
 }
 
 /** A message the person sent with no words (a file, a picture): the turn reads it as "[document]" and the like. */
@@ -585,6 +597,9 @@ export async function decideTurn(
           call_team: summary ?? t("turn.reason_other"),
         };
       }
+      // Who referred the firm, when the person said the name (MK-033): never of a candidate nor of what is no client's.
+      const referred = referredName(decided(run.output, "indicado_por"));
+      if (referred && subject !== "vaga" && subject !== "nao_juridico") result = { ...result, referred_by: referred };
     }
   }
   return result;

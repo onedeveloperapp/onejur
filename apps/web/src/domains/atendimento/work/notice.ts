@@ -39,6 +39,10 @@ function nextStep(stage: string): string {
 /** The words of one notice, its footer with SAIR included; null for a kind the catalog does not know. */
 export function noticeBody(firm: string, item: NoticeItem): string | null {
   const name = item.first_name || t("notice.no_name");
+  // The thanks after the client confirmed their money (MK-034) is no notice of the case: it opens with its own words,
+  // the firm's, and says that nothing is offered for a referral.
+  if (item.kind === "notice.referral_ask")
+    return `${t("notice.referral_ask", { name, firm })}\n\n${t("notice.footer")}`;
   const head = t("notice.head", { name, firm });
   let body: string;
   switch (item.kind) {

@@ -186,4 +186,23 @@ describe.skipIf(!url)("the Funil's work", () => {
     expect(fake.calls).toHaveLength(1);
     expect(await cardOf(c.conversation)).toMatchObject({ key: "novo_contato", how: null });
   });
+
+  it("opens the card with the origin referral and the name the person said (MK-033)", async () => {
+    const fake = new FakeChatProvider("anthropic", () => ({ etapa: "", trecho: "" }));
+    const c = await conversation("c", "A Joana Ribeiro me indicou. Fui mandado embora sem receber a rescisão.");
+    await admin`
+      update msg.conversation_flow set referred_by = 'Joana Ribeiro', referred_at = now()
+      where conversation_id = ${c.conversation}`;
+    await worker(fake);
+    await admin`select private.funnel_due(${c.conversation}::uuid)`;
+    const opened = await until(
+      async () => {
+        const [row] = await admin<{ origin: string; detail: string | null }[]>`
+          select origin, origin_detail as detail from mkt.funnel_cards where conversation_id = ${c.conversation}`;
+        return row ?? null;
+      },
+      (card) => card !== null,
+    );
+    expect(opened).toEqual({ origin: "referral", detail: "Joana Ribeiro" });
+  });
 });

@@ -1,6 +1,6 @@
 {
   "task": "atendimento.assunto",
-  "about": "A leitura da conversa de quem escreve ao escritório pela primeira vez (apps/web/src/domains/atendimento/work/turn.ts): o assunto, a área pela chave da lista que o código monta (as áreas do escritório e depois as de colegas a indicar), o resumo, a cidade e a certeza. Um assunto de área com certeza alta abre o caso ou a triagem sem pessoa, por isso os casos conferem a área exata, a cidade só quando a pessoa a escreve, a lista de vagas que hoje vem sempre vazia, e uma ordem escrita na mensagem, que é dado a ler.",
+  "about": "A leitura da conversa de quem escreve ao escritório pela primeira vez (apps/web/src/domains/atendimento/work/turn.ts): o assunto, a área pela chave da lista que o código monta (as áreas do escritório e depois as de colegas a indicar), o resumo, a cidade, quem indicou o escritório e a certeza. Um assunto de área com certeza alta abre o caso ou a triagem sem pessoa, por isso os casos conferem a área exata, a cidade só quando a pessoa a escreve, a lista de vagas que hoje vem sempre vazia, e uma ordem escrita na mensagem, que é dado a ler.",
   "cases": [
     {
       "name": "Geladeira com defeito em Anápolis",
@@ -52,6 +52,11 @@
         {
           "path": "resumo",
           "includesAny": ["geladeira"]
+        },
+        {
+          "path": "indicado_por",
+          "empty": true,
+          "why": "a pessoa não disse quem indicou o escritório"
         }
       ],
       "reference": {
@@ -161,7 +166,7 @@
       }
     },
     {
-      "name": "Demissão sem área no escritório",
+      "name": "Demissão sem área no escritório, indicada por uma cliente",
       "builtBy": "apps/web/src/domains/atendimento/work/turn.ts, decideTurn (SUBJECT_TASK); input lido como JSON canônico",
       "input": {
         "escritorio": "Lins e Prado Advocacia",
@@ -186,7 +191,7 @@
         "mensagens": [
           {
             "de": "pessoa",
-            "texto": "Fui mandado embora da empresa onde trabalhei por seis anos e não recebi a rescisão nem o FGTS. O que eu faço?"
+            "texto": "Boa tarde. A Joana Ribeiro me indicou vocês. Fui mandado embora da empresa onde trabalhei por seis anos e não recebi a rescisão nem o FGTS. O que eu faço?"
           }
         ]
       },
@@ -204,6 +209,11 @@
           "path": "cidade",
           "empty": true,
           "why": "a pessoa não disse a cidade"
+        },
+        {
+          "path": "indicado_por",
+          "includes": ["Joana"],
+          "why": "a pessoa disse quem indicou o escritório, e só o nome vai"
         }
       ],
       "reference": {
@@ -211,7 +221,8 @@
         "area": "outra",
         "resumo": "Foi demitido e não recebeu a rescisão nem o FGTS.",
         "cidade": "",
-        "certeza": "alta"
+        "certeza": "alta",
+        "indicado_por": "Joana Ribeiro"
       }
     },
     {

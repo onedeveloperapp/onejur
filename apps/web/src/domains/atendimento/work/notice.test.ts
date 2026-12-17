@@ -45,4 +45,14 @@ describe("the process notices", () => {
     expect(noticeBody("Escritório", item("notice.piece_facts_again", {}))).toContain("ainda esperam você conferir");
     expect(noticeBody("Escritório", item("notice.other", {}))).toBeNull();
   });
+
+  it("thank the client after the money with the referral ask, offering nothing in exchange (MK-034)", () => {
+    const body = noticeBody("Silva Advogados", item("notice.referral_ask", {}));
+    expect(body).toMatch(/^Olá, Maria\. Silva Advogados agradece a sua confiança/u);
+    expect(body).toContain("pedir que diga que foi indicado por você");
+    expect(body).toContain("O escritório não oferece nada em troca de uma indicação.");
+    expect(body).not.toContain("Este é um aviso");
+    expect(body).toMatch(/responda SAIR\.$/u);
+    expect(body).not.toMatch(/OneJur|voo|passageiro/iu);
+  });
 });

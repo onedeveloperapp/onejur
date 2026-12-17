@@ -2,9 +2,10 @@
 -- again at once and, if still refused, again after the days of the setting; every document received, with what comes
 -- next; the questions of the client's account still unanswered, once per round; and the facts of the petition to
 -- check, once ready and a day later; a hearing marked or changed, the day before it, and what it gave; a POP's step
--- that tells the client, on its day (F11). One per person, kind and occurrence, and one phone once per family (the first by
--- position); what was already reserved is owed no more. due_at says when
--- each is due; a closed or refused case owes nothing.
+-- that tells the client, on its day (F11); and the thanks with the referral ask once a client confirmed on their link
+-- that their money arrived (F12). One per person, kind and occurrence, and one phone once per family (the first by
+-- position); what was already reserved is owed no more. due_at says when each is due; a closed or refused case owes
+-- nothing but the thanks, which a case closed meanwhile still owes.
 create or replace function private.notice_candidates(p_case uuid)
 returns table (kind text, occurrence text, person_id uuid, first_name text, wa_id text, uf text, due_at timestamptz,
                params jsonb)
@@ -92,6 +93,22 @@ as $$
            jsonb_build_object('text', t.own_message)
     from c
     join work.tasks t on t.case_id = c.id and t.by_one and t.own_work = 'notify_client' and t.done_at is null
+    union all
+    -- The thanks and the referral ask (MK-034, AT-035, CA-014): once per case, to whoever answers for the first part a
+    -- client confirmed on their link, within the 24 hours after; nothing is offered in exchange (the OAB's code of
+    -- ethics), which the words say.
+    select 'notice.referral_ask', '',
+           coalesce(s.party_id, (select a.id from cases.parties a where a.case_id = k.id and a.role = 'author'
+                                 order by a.position, a.id limit 1)),
+           s.client_confirmed_at, '{}'::jsonb
+    from cases.cases k
+    cross join lateral (select x.party_id, x.client_confirmed_at from fin.shares x
+                        where x.case_id = k.id and x.client_confirmed_at is not null
+                        order by x.client_confirmed_at, x.id limit 1) s
+    where k.id = p_case and k.stage <> 'refused'
+      and s.client_confirmed_at > now() - interval '24 hours'
+      and not exists (select 1 from ops.outbound_notices o
+                      where o.kind = 'notice.referral_ask' and o.subject_type = 'case' and o.subject_id = p_case::text)
   ),
   owed as (
     select distinct on (f.kind, f.occurrence, coalesce(r.wa_id, r.person_id::text))
@@ -103,8 +120,13 @@ as $$
   select distinct on (o.kind, o.occurrence, o.person_id)
          o.kind, o.occurrence, o.person_id, o.first_name, o.wa_id, o.uf, o.due_at, o.params
   from owed o
+  -- The thanks goes to who never said no to the firm's marketing, while OneJur holds their conversation (MK-034).
+  where not (o.kind = 'notice.referral_ask'
+             and (exists (select 1 from core.people p where p.id = o.person_id and p.marketing_off_at is not null)
+                  or exists (select 1 from msg.conversations v join cases.cases k on k.id = p_case and v.org_id = k.org_id
+                             where v.wa_id = o.wa_id and v.holder <> 'onejur')))
   -- The questions are asked in the conversation itself while the client may be written to there (AT-043).
-  where not (o.kind = 'notice.case_questions' and o.wa_id is not null
+    and not (o.kind = 'notice.case_questions' and o.wa_id is not null
              and exists (select 1 from msg.conversations v join cases.cases k on k.id = p_case and v.org_id = k.org_id
                          where v.wa_id = o.wa_id and v.holder <> 'person'
                            and v.last_inbound_at > now() - interval '24 hours'))

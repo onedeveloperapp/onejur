@@ -167,6 +167,8 @@ export interface Thread {
   events: ThreadEvent[];
   /** The ad the conversation came from (AT-016): its title and kind, and when. */
   ad: { headline: string | null; source_type: string | null; at: string } | null;
+  /** Who the person said referred the firm (MK-033), and when they said it. */
+  referral: { name: string; at: string } | null;
   /** The messages for later that wait or could not go out (AT-050). */
   scheduled: {
     id: string;

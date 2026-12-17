@@ -1,6 +1,7 @@
 // The stand-in's answers against the versions the seed puts in force: a person's identity or proof of address, read by
 // the rule the worker runs over a real answer, fills every field of the form with the invented person; any other task,
-// and any other document said, is the schema's sample as before; and no answer lacks a key its version requires.
+// and any other document said, is the schema's sample as before, but the reading of a subject, which names nobody who
+// referred the person; and no answer lacks a key its version requires.
 import { missingRequired, sampleOf, schemaName, type ChatMessage, type StructuredOutput } from "@onejur/ai";
 import { versionsFromSeedSql } from "@onejur/ai/eval-seeds";
 import { documentReadingOf, DOCUMENT_READING_TASK, readingBriefing, type Reading } from "@onejur/rules/reading";
@@ -17,6 +18,7 @@ const reading = versions.find((version) => version.task === DOCUMENT_READING_TAS
 const config = { model: "fake", systemPrompt: "", maxTokens: 1000, effort: null };
 const said = (content: string): ChatMessage[] => [{ role: "user", content }];
 const TODAY = "2026-12-17";
+const SUBJECT_TASK = "atendimento.assunto";
 
 function answerTo(kind: Reading | string) {
   const schema = reading?.outputSchema ?? {};
@@ -70,12 +72,20 @@ describe("the AI stand-in", () => {
   it("answers another document said, and every other task, with the schema's sample", () => {
     const { schema, answer } = answerTo("Tipo de documento que foi dito: bilhete de avião.");
     expect(answer).toEqual(sampleOf(schema));
-    for (const version of versions.filter((one) => one.task !== DOCUMENT_READING_TASK)) {
+    for (const version of versions.filter((one) => ![DOCUMENT_READING_TASK, SUBJECT_TASK].includes(one.task))) {
       const output = { name: schemaName(version.task), schema: version.outputSchema };
       expect(standInAnswer(output, said(readingBriefing("identity")), config), version.task).toEqual(
         sampleOf(version.outputSchema),
       );
     }
+  });
+
+  it("reads a subject as said by nobody referred, the rest the schema's sample (MK-033)", () => {
+    const subject = versions.find((version) => version.task === SUBJECT_TASK && version.moduleKey === null);
+    expect(subject?.outputSchema).toHaveProperty("properties.indicado_por");
+    const schema = subject?.outputSchema ?? {};
+    const answer = standInAnswer({ name: schemaName(SUBJECT_TASK), schema }, said("Oi"), config);
+    expect(answer).toEqual({ ...(sampleOf(schema) as Record<string, unknown>), indicado_por: "" });
   });
 
   it("lacks no key any version in force requires", () => {

@@ -64,7 +64,7 @@ begin
   update msg.notes n set body = 'Apagado a pedido da pessoa.' where n.conversation_id = any (v_convs);
   update msg.conversation_flow w
   set draft = null, draft_at = null, draft_why = null, area_intake = null, chat_step = null, question_asked = null,
-      question_asked_at = null,
+      question_asked_at = null, referred_by = null,
       waits_reason = case when w.waits_reason is not null then 'Apagado a pedido da pessoa.' end
   where w.conversation_id = any (v_convs);
   -- What the team asked the AI to suggest, the messages left for later (those waiting never go), and the person's
@@ -83,11 +83,14 @@ begin
   update msg.conversations c set profile_name = null, last_preview = null, updated_at = now() where c.id = any (v_convs);
 
   -- The Funil's cards of the person and of their conversations keep no name of theirs (MK-A12): what OneJur read in
-  -- their words goes from the card and from its timeline; the stages, the dates and the counts stay.
+  -- their words goes from the card and from its timeline, and so does the name of who they said referred them
+  -- (MK-033); the stages, the origin, the dates and the counts stay.
   update mkt.funnel_cards f
-  set moved_excerpt = null, suggested_excerpt = null, updated_at = now()
+  set moved_excerpt = null, suggested_excerpt = null,
+      origin_detail = case when f.origin = 'referral' then null else f.origin_detail end, updated_at = now()
   where f.org_id = firm and (f.person_id = p_person or f.conversation_id = any (v_convs))
-    and (f.moved_excerpt is not null or f.suggested_excerpt is not null);
+    and (f.moved_excerpt is not null or f.suggested_excerpt is not null
+         or (f.origin = 'referral' and f.origin_detail is not null));
   update ops.entity_events e set detail = e.detail - 'excerpt'
   where e.org_id = firm and e.entity_type = 'funnel_card' and e.detail ? 'excerpt'
     and e.entity_id in (select f.id::text from mkt.funnel_cards f
