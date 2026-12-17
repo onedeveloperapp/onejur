@@ -12,6 +12,7 @@ import {
   tribunaisRefusal as refusal,
   tribunaisWords as t,
   type FilingRow,
+  type FilingTerm,
   type HearingRow,
   type SessionRow,
   type TribunaisKey,
@@ -385,7 +386,7 @@ function filingWords(): FilingWords {
 }
 
 /** The lawyer's way in this lawsuit's system and, the package ready, the filing itself, answered here (TB-085). */
-function WayHere({ f, ready }: { f: FilingRow; ready: boolean }) {
+function WayHere({ f, ready, term }: { f: FilingRow; ready: boolean; term: FilingTerm | null }) {
   if (!f.system_key) return null;
   const words = queueWords();
   const testCourt = f.my_way === "test_court";
@@ -403,6 +404,7 @@ function WayHere({ f, ready }: { f: FilingRow; ready: boolean }) {
           system={f.system_key}
           current={current}
           offered={offeredWays({ screenWays: f.screen_ways }, f.firm_ways)}
+          term={term}
           words={words}
         />
       )}
@@ -418,7 +420,18 @@ function WayHere({ f, ready }: { f: FilingRow; ready: boolean }) {
   );
 }
 
-function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: boolean }) {
+function Filing({
+  caseId,
+  f,
+  writes,
+  term,
+}: {
+  caseId: string;
+  f: FilingRow;
+  writes: boolean;
+  /** The lawyer's filing term in force, for the way chosen here. */
+  term: FilingTerm | null;
+}) {
   const pkg = f.package;
   const system =
     pkg?.system && has(`filing.system.${pkg.system}`) ? k(`filing.system.${pkg.system}`) : k("filing.system.outro");
@@ -539,7 +552,7 @@ function Filing({ caseId, f, writes }: { caseId: string; f: FilingRow; writes: b
           ) : null}
         </span>
       ) : null}
-      {writes && f.status === "planned" && f.mine && f.system_key ? <WayHere f={f} ready={ready} /> : null}
+      {writes && f.status === "planned" && f.mine && f.system_key ? <WayHere f={f} ready={ready} term={term} /> : null}
       {writes && f.status === "planned" ? (
         <FilingActs
           caseId={caseId}
@@ -849,7 +862,7 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
           </CardTitle>
           <ul className="flex flex-col">
             {planned.map((f) => (
-              <Filing key={f.lawsuit_id} caseId={caseId} f={f} writes={writes} />
+              <Filing key={f.lawsuit_id} caseId={caseId} f={f} writes={writes} term={court.filing_terms} />
             ))}
           </ul>
         </Card>
@@ -862,7 +875,7 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
           {closed}
           <ul className="flex flex-col">
             {inCourt.map((f) => (
-              <Filing key={f.lawsuit_id} caseId={caseId} f={f} writes={writes} />
+              <Filing key={f.lawsuit_id} caseId={caseId} f={f} writes={writes} term={court.filing_terms} />
             ))}
           </ul>
         </Card>

@@ -95,6 +95,7 @@ export {
   type FirmDeadlines,
   type FilingRow,
   type FilingProfile,
+  type FilingTerm,
   type ProfileCertificate,
   type FilingQueue,
   type FirmPublications,

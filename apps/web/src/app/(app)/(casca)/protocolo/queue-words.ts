@@ -33,6 +33,7 @@ const ERRORS = [
   "submission_not_unknown",
   "extension_not_linked",
   "link_not_found",
+  "filing_risk_unaware",
 ];
 
 export function queueWords(): QueueWords {
@@ -43,6 +44,16 @@ export function queueWords(): QueueWords {
     way: k("queue.way"),
     approve: k("queue.approve", { count: "{count}" }),
     approved: k("queue.approved"),
+    risk: {
+      title: k("risk.title"),
+      screen: k("risk.screen"),
+      court: k("risk.court"),
+      firm: k("risk.firm"),
+      lawyer: k("risk.lawyer"),
+      awareFirm: k("risk.aware_firm"),
+      awareLawyer: k("risk.aware_lawyer"),
+      awareBoth: k("risk.aware_both"),
+    },
     firmSave: k("ways.save"),
     firmSaved: k("ways.saved"),
     stop: k("queue.batch_stop"),

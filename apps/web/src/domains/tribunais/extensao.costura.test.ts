@@ -50,6 +50,9 @@ describe.skipIf(!url)("the lawyer's extension", () => {
       values (gen_random_uuid(), ${person!.id}, now(), now(), 'aal2') returning id`;
     const claims: Claims = { sub: person!.id, role: "authenticated", aal: "aal2", session_id: sess!.id };
     await admin`delete from ref.screen_maps where system_key = 'projudi-tjgo'`;
+    // The firm allows the extension (none automated before it says its ways), and the lawyer chose it.
+    await admin`insert into filing.firm_settings (org_id, ways, decided_by, decided_at)
+      values (${firm!.id}, array['extension', 'hand'], ${person!.id}, now())`;
     await admin`insert into filing.lawyer_ways (user_id, org_id, system_key, way)
       values (${person!.id}, ${firm!.id}, 'TJGO:projudi', 'extension')`;
 

@@ -20,7 +20,8 @@ import { SetupWizard, type WizardStep } from "../../../../ui/setup-wizard.tsx";
 import { StateLine } from "../../../../ui/state-line.tsx";
 import { Switch } from "../../../../ui/switch.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
-import { FilingFields, type FilingFieldsData } from "../protocolo/filing-fields.tsx";
+import { FilingFields, riskParts, type FilingFieldsData } from "../protocolo/filing-fields.tsx";
+import { automated } from "../protocolo/filing-risk.tsx";
 import { commonWay, shownWay, type Way } from "../protocolo/ways.ts";
 import { connectSignatureAction, type SignatureState } from "../settings/conexoes/actions.ts";
 import { FRESH_SIGNATURE, SignatureInStep } from "../settings/conexoes/signature-form.tsx";
@@ -475,7 +476,9 @@ export function SetupFlow({
 
   // Step "Protocolo": the firm's ways as chosen on screen (none but by hand before a choice), the person's way for every
   // system and the way in each system they changed alone; one press saves the firm's first, then each way changed or
-  // never said. Choosing the way for every system again drops what was chosen for one system alone.
+  // never said. Choosing the way for every system again drops what was chosen for one system alone. An automated way
+  // turned on goes with the person aware of the risk (parity TB-087): going on without the box ticked is refused beside
+  // it; leaving the step saves the rest, and what needs the box waits on screen.
   const filing = data.filing;
   const [firmDraft, setFirmDraft] = useState<Way[]>(() =>
     filing.firmDecided ? filing.firmWays : (["hand"] satisfies Way[]),
@@ -483,6 +486,7 @@ export function SetupFlow({
   const [firmTouched, setFirmTouched] = useState(false);
   const [wayDrafts, setWayDrafts] = useState<Record<string, Way>>({});
   const [commonDraft, setCommonDraft] = useState<Way | null>(null);
+  const [filingAware, setFilingAware] = useState(false);
   const common = { way: commonDraft ?? commonWay(filing.systems), changed: commonDraft !== null };
   const saveFiling = async (leaving: boolean, form: HTMLFormElement): Promise<boolean> => {
     if (!filing.read) return true;
@@ -493,22 +497,36 @@ export function SetupFlow({
       return auto === act.auto ? [] : [{ decision: act.key, mode: auto ? ("auto" as const) : ("approval" as const) }];
     });
     const firmWays = filing.firmForm ? firmDraft : filing.firmWays;
-    const sendFirm = filing.firmForm && (firmTouched || (!leaving && !filing.firmDecided));
+    const shown = filing.systems.map((system) => shownWay(system, wayDrafts[system.key], firmWays, common));
+    const parts = riskParts(filing, firmDraft, shown);
+    const unaware = parts.length > 0 && !filingAware;
+    if (unaware && !leaving) return refuse("protocolo", "filing_risk_unaware", "aware");
+    const sendFirm =
+      filing.firmForm && (firmTouched || (!leaving && !filing.firmDecided)) && !(unaware && parts.includes("firm"));
     const ways = filing.lawyer
       ? filing.systems
-          .map((system) => ({ system, way: shownWay(system, wayDrafts[system.key], firmWays, common) }))
+          .map((system, at) => ({ system, way: shown[at] ?? "hand" }))
           .filter(({ system, way }) =>
             leaving
               ? (wayDrafts[system.key] !== undefined || common.changed) && way !== system.chosen
               : way !== system.chosen,
           )
+          .filter(({ system, way }) => !(unaware && automated(way) && way !== system.chosen))
           .map(({ system, way }) => ({ key: system.key, court: system.court, system: system.system, way }))
       : [];
     if (!sendFirm && ways.length === 0 && !cpf && acts.length === 0) return true;
-    const state = await saveFilingStepAction({ firmWays: sendFirm ? firmDraft : null, ways, cpf, acts });
+    const state = await saveFilingStepAction({
+      firmWays: sendFirm ? firmDraft : null,
+      ways,
+      cpf,
+      acts,
+      aware: parts.length > 0 && filingAware,
+    });
     if (!settle("protocolo", state)) return false;
-    // What was chosen stays on screen as it is now saved; the page read again brings it as the saved one.
+    // What was chosen stays on screen as it is now saved; the page read again brings it as the saved one. A way turned
+    // on later asks the risk again.
     setFirmTouched(false);
+    setFilingAware(false);
     return true;
   };
   const filingMessage = (code: string) => words.filing.queue.errors[code] ?? words.errors[code] ?? words.failed;
@@ -1076,6 +1094,8 @@ export function SetupFlow({
               setCommonDraft(way);
               setWayDrafts({});
             }}
+            aware={filingAware}
+            onAware={setFilingAware}
             errorAt={filingRefusal}
           />
           {data.lawyerFiling.askCpf ? (

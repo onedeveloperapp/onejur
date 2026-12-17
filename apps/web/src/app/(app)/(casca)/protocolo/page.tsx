@@ -11,6 +11,7 @@ import {
   tribunaisRefusal as refusal,
   tribunaisWords as t,
   type QueueBatch,
+  type FilingTerm,
   type QueueSystem,
   type QueueUnknown,
   type TribunaisKey,
@@ -47,11 +48,14 @@ const words = queueWords;
 function SystemCard({
   s,
   firmWays,
+  term,
   testFirm,
   linked,
 }: {
   s: QueueSystem;
   firmWays: string[];
+  /** The lawyer's filing term in force, for the way chosen here. */
+  term: FilingTerm | null;
   testFirm: boolean;
   linked: boolean;
 }) {
@@ -85,6 +89,7 @@ function SystemCard({
               system={s.system}
               current={s.my_way === "test_court" ? "hand" : s.my_way}
               offered={offered}
+              term={term}
               words={w}
             />
           )}
@@ -242,6 +247,7 @@ export default async function FilingQueuePage({
             key={`${s.court}:${s.system}`}
             s={s}
             firmWays={q.firm_ways}
+            term={q.terms.lawyer}
             testFirm={q.test_firm}
             linked={q.extension !== null}
           />
@@ -302,7 +308,7 @@ export default async function FilingQueuePage({
       {q.can_decide && !q.test_firm ? (
         <Card>
           <CardTitle hint={k("ways.hint")}>{k("ways.title")}</CardTitle>
-          <FirmWays chosen={q.firm_ways} words={words()} />
+          <FirmWays chosen={q.firm_ways} term={q.terms.firm} words={words()} />
         </Card>
       ) : null}
       <LiveTopics topics={["protocolo"]} />

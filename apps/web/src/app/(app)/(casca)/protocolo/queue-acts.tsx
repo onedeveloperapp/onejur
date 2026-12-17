@@ -24,12 +24,16 @@ import {
   stopAction,
 } from "./actions.ts";
 import { Field } from "../../../../ui/field.tsx";
+import type { FilingTerm } from "../../../../domains/tribunais/index.ts";
+import { automated, FilingRisk, type RiskWords } from "./filing-risk.tsx";
 
 type Way = "browser" | "extension" | "hand";
 type System = "projudi" | "eproc" | "pje" | "esaj" | "outro";
 
 export interface QueueWords {
   ways: Record<Way, string>;
+  /** What a person reads before turning on a way that files on a court's screen. */
+  risk: RiskWords;
   waySave: string;
   waySaved: string;
   way: string;
@@ -121,10 +125,13 @@ function Said({ said }: { said: string | null }) {
   ) : null;
 }
 
-export function FirmWays({ chosen, words }: { chosen: Way[]; words: QueueWords }) {
+export function FirmWays({ chosen, term, words }: { chosen: Way[]; term: FilingTerm | null; words: QueueWords }) {
   const { busy, said, run } = useAct(words);
   const [ways, setWays] = useState<Way[]>(chosen);
+  const [aware, setAware] = useState(false);
   const toggle = (way: Way) => setWays((w) => (w.includes(way) ? w.filter((x) => x !== way) : [...w, way]));
+  // A way the firm did not allow before is turned on with who decides aware of the risk (parity TB-087).
+  const turningOn = ways.some((way) => automated(way) && !chosen.includes(way));
   return (
     <div className="flex flex-col gap-3">
       <span className="flex flex-wrap gap-2">
@@ -140,12 +147,22 @@ export function FirmWays({ chosen, words }: { chosen: Way[]; words: QueueWords }
           </ToggleChip>
         ))}
       </span>
+      {turningOn ? (
+        <FilingRisk
+          parts={["firm"]}
+          name="ciencia-escritorio"
+          terms={term ? [term] : []}
+          aware={aware}
+          onAware={setAware}
+          words={words.risk}
+        />
+      ) : null}
       <span>
         <Button
           size="sm"
           variant="outline"
           disabled={busy}
-          onClick={() => void run(() => firmWaysAction(ways), words.firmSaved)}
+          onClick={() => void run(() => firmWaysAction(ways, turningOn && aware), words.firmSaved)}
         >
           {busy ? words.working : words.firmSave}
         </Button>
@@ -160,33 +177,51 @@ export function MyWay({
   system,
   current,
   offered,
+  term,
   words,
 }: {
   court: string;
   system: System;
   current: Way;
   offered: Way[];
+  /** The lawyer's filing term in force, folded beside the risk. */
+  term: FilingTerm | null;
   words: QueueWords;
 }) {
   const { busy, said, run } = useAct(words);
-  const [way, setWay] = useState<Way>(current);
+  const [way, setWay] = useState(current);
+  const [aware, setAware] = useState(false);
+  // An automated way the lawyer did not have here is chosen with them aware of the risk (parity TB-087).
+  const turningOn = automated(way) && way !== current;
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <SelectField
-        name={`forma-${court}-${system}`}
-        label={words.way}
-        value={way}
-        options={offered.map((w) => ({ value: w, label: words.ways[w] }))}
-        onChange={(e) => setWay(e.target.value as Way)}
-      />
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={busy}
-        onClick={() => void run(() => myWayAction(court, system, way), words.waySaved)}
-      >
-        {busy ? words.working : words.waySave}
-      </Button>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <SelectField
+          name={`forma-${court}-${system}`}
+          label={words.way}
+          value={way}
+          options={offered.map((w) => ({ value: w, label: words.ways[w] }))}
+          onChange={(e) => setWay(e.target.value as Way)}
+        />
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={() => void run(() => myWayAction(court, system, way, turningOn && aware), words.waySaved)}
+        >
+          {busy ? words.working : words.waySave}
+        </Button>
+      </div>
+      {turningOn ? (
+        <FilingRisk
+          parts={["lawyer"]}
+          name={`ciencia-${court}-${system}`}
+          terms={term ? [term] : []}
+          aware={aware}
+          onAware={setAware}
+          words={words.risk}
+        />
+      ) : null}
       <Said said={said} />
     </div>
   );

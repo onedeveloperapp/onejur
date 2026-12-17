@@ -268,8 +268,17 @@ export interface FilingRow {
   } | null;
 }
 
+/** A filing term in force (protocolo-escritorio or protocolo-advogado), or null while none is published. */
+export interface FilingTerm {
+  version: number;
+  title: string;
+  body: string;
+}
+
 export interface CaseCourt {
   today: string;
+  /** The lawyer's filing term in force, folded beside the risk where the reader turns an automated way on. */
+  filing_terms: FilingTerm | null;
   closed_by_platform: string | null;
   filing: FilingRow[];
   hearings: HearingRow[];
@@ -388,6 +397,8 @@ export interface FilingQueue {
   } | null;
   firm_ways: ("browser" | "extension" | "hand")[];
   can_decide: boolean;
+  /** The filing terms in force, folded beside the risk where an automated way is turned on. */
+  terms: { firm: FilingTerm | null; lawyer: FilingTerm | null };
   systems: QueueSystem[];
   batches: QueueBatch[];
   unknown: QueueUnknown[];
@@ -431,6 +442,8 @@ export interface FilingProfile {
   /** Who decides for the firm said its ways: the fact of the firm's step. */
   firm_decided: boolean;
   firm_ways: ("browser" | "extension" | "hand")[];
+  /** The filing terms in force, folded beside the risk where an automated way is turned on. */
+  terms: { firm: FilingTerm | null; lawyer: FilingTerm | null };
   /** The person said a way once: the fact of their own step. */
   said: boolean;
   systems: ProfileSystem[];

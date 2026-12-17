@@ -155,6 +155,8 @@ export async function saveFilingStepAction(input: {
   ways: { key: string; court: string; system: "projudi" | "eproc" | "pje" | "esaj" | "outro"; way: string }[];
   cpf?: string | null;
   acts?: { decision: string; mode: "auto" | "approval" }[];
+  /** The person said they are aware of the risk of the automated ways they turn on (parity TB-087). */
+  aware: boolean;
 }): Promise<StepState> {
   if (input.cpf) {
     const cpf = await declareLawyerCpf({ cpf: input.cpf });
@@ -165,12 +167,17 @@ export async function saveFilingStepAction(input: {
     if (!chosen.ok) return refused(chosen.code, "acts");
   }
   if (input.firmWays) {
-    const firm = await setFirmFilingWays({ ways: input.firmWays });
-    if (!firm.ok) return refused(firm.code, "firm");
+    const firm = await setFirmFilingWays({ ways: input.firmWays, aware: input.aware });
+    if (!firm.ok) return refused(firm.code, firm.code === "filing_risk_unaware" ? "aware" : "firm");
   }
   for (const choice of input.ways) {
-    const mine = await setMyFilingWay({ court: choice.court, system: choice.system, way: choice.way });
-    if (!mine.ok) return refused(mine.code, `way:${choice.key}`);
+    const mine = await setMyFilingWay({
+      court: choice.court,
+      system: choice.system,
+      way: choice.way,
+      aware: input.aware,
+    });
+    if (!mine.ok) return refused(mine.code, mine.code === "filing_risk_unaware" ? "aware" : `way:${choice.key}`);
   }
   return settled();
 }

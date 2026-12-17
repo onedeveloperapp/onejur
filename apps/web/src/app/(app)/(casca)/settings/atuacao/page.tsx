@@ -113,7 +113,14 @@ function FilingCard({ profile }: { profile: FilingProfile }) {
             >
               <p className="text-text-primary m-0 font-semibold">{system.name}</p>
               {offered.length > 1 ? (
-                <MyWay court={system.court} system={system.system} current={current} offered={offered} words={words} />
+                <MyWay
+                  court={system.court}
+                  system={system.system}
+                  current={current}
+                  offered={offered}
+                  term={profile.terms.lawyer}
+                  words={words}
+                />
               ) : (
                 <Line>{words.ways.hand}</Line>
               )}

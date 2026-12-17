@@ -12,6 +12,8 @@ begin
   end if;
   return jsonb_build_object(
     'today', private.brasilia_today(),
+    -- The lawyer's filing terms in force, folded beside the risk where the reader turns an automated way on here.
+    'filing_terms', private.filing_terms()->'lawyer',
     'closed_by_platform', (select c.closed_by_platform_at from cases.cases c where c.id = p_case and c.stage = 'closed'),
     'lawsuits', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'cnj', l.cnj, 'court', l.court, 'kind', l.kind)
                                            order by l.created_at)
@@ -54,7 +56,7 @@ begin
                                                           where k.lawsuit_id = l.id and k.status <> 'cancelled'), l.system)),
                                 '[]'::jsonb),
         'firm_ways', coalesce((select to_jsonb(f.ways) from filing.firm_settings f where f.org_id = firm),
-                              '["browser", "extension", "hand"]'::jsonb),
+                              '["hand"]'::jsonb),
         'piece_issued', exists (select 1 from lawsuits.pieces p where p.lawsuit_id = l.id and p.status = 'issued'),
         'package', (select jsonb_build_object('id', k.id, 'status', k.status, 'system', k.system, 'holds', to_jsonb(k.holds),
                                               'checked', k.hold_rule is not null, 'failure', k.failure,

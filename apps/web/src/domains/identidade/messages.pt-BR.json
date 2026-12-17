@@ -694,7 +694,7 @@
   "setup.filing_firm_legend": "Formas que o escritório permite",
   "setup.filing_firm_lead": "À mão, com o pacote e o guia, vale sempre. O navegador do {brand} e a extensão protocolam só os lotes que cada advogado aprovar.",
   "setup.filing_firm_chosen": "O escritório permite: {ways}.",
-  "setup.filing_not_decider": "Quem decide pelo escritório escolhe as formas. Até lá, cada advogado pode usar qualquer uma.",
+  "setup.filing_not_decider": "Quem decide pelo escritório escolhe as formas. Até lá, cada advogado protocola à mão, com o pacote e o guia.",
   "setup.filing_mine_legend": "Sua forma de protocolar",
   "setup.filing_mine_lead": "Vale para todos os sistemas de tribunal em que você trabalha. Onde um sistema não aceita essa forma, você protocola à mão.",
   "setup.filing_advanced": "Configurações avançadas: a forma e o login em cada sistema",

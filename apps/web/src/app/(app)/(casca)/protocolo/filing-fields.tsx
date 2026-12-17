@@ -6,12 +6,16 @@
 // browser files with it sit folded under "Configurações avançadas", open by themselves where a system differs or was
 // refused, and the extension's link once where they chose it. What is chosen lives with the flow that holds these
 // fields, whose own button saves it; the court login and the extension's link act at once, outlined, each saying what
-// came of it in its own line.
+// came of it in its own line. An automated way turned on (by the firm, or by the person in a system where they did not
+// have it) shows the risk on the court's screen to be read and acknowledged, one box for both where one person does
+// both (parity TB-087).
 import type { ReactNode } from "react";
+import type { FilingTerm } from "../../../../domains/tribunais/index.ts";
 import { ChoiceCard } from "../../../../ui/choice-card.tsx";
 import { fillTemplate } from "../../../../ui/fill-template.ts";
 import { SelectField } from "../../../../ui/select-field.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
+import { automated, FilingRisk } from "./filing-risk.tsx";
 import { CourtLogin, ExtensionLink, type QueueWords } from "./queue-acts.tsx";
 import { offeredWays, shownWay, type Way } from "./ways.ts";
 
@@ -40,6 +44,25 @@ export interface FilingFieldsData {
   lawyer: boolean;
   systems: FilingFieldsSystem[];
   extension: { link: string | null; line: string };
+  /** The filing terms in force, folded beside the risk. */
+  terms: { firm: FilingTerm | null; lawyer: FilingTerm | null };
+}
+
+/**
+ * Who must say they are aware of the risk for what is on screen: the firm, where its draft turns on an automated way it
+ * did not allow; the lawyer, where a system shows an automated way they did not have there. The flow asks the same.
+ */
+export function riskParts(
+  data: FilingFieldsData,
+  firmDraft: readonly Way[],
+  ways: readonly Way[],
+): ("firm" | "lawyer")[] {
+  const parts: ("firm" | "lawyer")[] = [];
+  if (data.firmForm && firmDraft.some((way) => automated(way) && !data.firmWays.includes(way))) parts.push("firm");
+  if (data.lawyer && data.systems.some((system, at) => automated(ways[at] ?? "hand") && ways[at] !== system.chosen)) {
+    parts.push("lawyer");
+  }
+  return parts;
 }
 
 export interface FilingFieldsWords {
@@ -84,6 +107,8 @@ export function FilingFields({
   onWay,
   common,
   onCommon,
+  aware,
+  onAware,
   errorAt,
 }: {
   data: FilingFieldsData;
@@ -96,7 +121,10 @@ export function FilingFields({
   /** The person's way for every system, and whether they changed it on screen. */
   common: { way: Way; changed: boolean };
   onCommon: (way: Way) => void;
-  /** A refusal said beside its field: "firm", or "way:<key>". */
+  /** The person said they are aware of the risk of what they turn on. */
+  aware: boolean;
+  onAware: (aware: boolean) => void;
+  /** A refusal said beside its field: "firm", "aware", or "way:<key>". */
   errorAt: (field: string) => string | null;
 }) {
   if (!data.read) return <Line>{words.readFailed}</Line>;
@@ -117,6 +145,22 @@ export function FilingFields({
   const withLogin = byBrowser.filter((system) => system.connection !== null).length;
   // Folded settings only where a system offers a choice: with by hand alone, each line would repeat the one way.
   const choosing = data.systems.some((system) => offeredWays(system, firmWays).length > 1);
+  const parts = riskParts(data, firmDraft, ways);
+  const risk =
+    parts.length > 0 ? (
+      <FilingRisk
+        parts={parts}
+        name="ciencia"
+        terms={[
+          ...(parts.includes("firm") && data.terms.firm ? [data.terms.firm] : []),
+          ...(parts.includes("lawyer") && data.terms.lawyer ? [data.terms.lawyer] : []),
+        ]}
+        aware={aware}
+        onAware={onAware}
+        error={errorAt("aware")}
+        words={words.queue.risk}
+      />
+    ) : null;
   return (
     <>
       {data.testFirm ? <Line>{words.testFirm}</Line> : null}
@@ -249,6 +293,7 @@ export function FilingFields({
           ) : null}
         </>
       ) : null}
+      {risk}
     </>
   );
 }

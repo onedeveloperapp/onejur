@@ -13,6 +13,8 @@ select tests.keep('case_a', (api.open_case(tests.id('area_a'),
   '{"full_name": "Maria da Silva Teste", "cpf": "12345678909"}'::jsonb, null, null) ->> 'case')::uuid);
 select tests.sign_out();
 delete from ref.screen_maps where system_key = 'projudi-tjgo';
+insert into filing.firm_settings (org_id, ways, decided_by, decided_at)
+values (tests.id('firm_a'), array['browser', 'hand'], tests.id('person_a'), now());
 insert into filing.lawyer_ways (user_id, org_id, system_key, way)
 values (tests.id('person_a'), tests.id('firm_a'), 'TJGO:projudi', 'browser');
 

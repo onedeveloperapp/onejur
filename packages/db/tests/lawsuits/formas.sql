@@ -11,8 +11,8 @@ insert into core.firm_areas (org_id, name, source) values (tests.id('firm_a'), '
 select tests.keep('area_a', (select id from core.firm_areas where org_id = tests.id('firm_a')));
 
 select tests.sign_in(tests.id('person_a'));
-select lives_ok($$ select api.set_firm_filing_ways(array['extension', 'browser']) $$, 'who decides says the ways');
-select lives_ok($$ select api.set_my_filing_way('TJGO', 'projudi', 'browser') $$,
+select lives_ok($$ select api.set_firm_filing_ways(array['extension', 'browser'], true) $$, 'who decides says the ways');
+select lives_ok($$ select api.set_my_filing_way('TJGO', 'projudi', 'browser', true) $$,
   'a lawyer chooses OneJur''s browser where the screen offers it');
 select throws_ok($$ select api.set_my_filing_way('TJRJ', 'pje', 'browser') $$, '22023', 'way_not_here',
   'never where the login asks the certificate');

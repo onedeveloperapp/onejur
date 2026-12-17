@@ -107,6 +107,9 @@ describe.skipIf(!url || !chromiumHere())("OneJur's browser files a batch at the 
       insert into auth.sessions (id, user_id, created_at, updated_at, aal)
       values (gen_random_uuid(), ${person!.id}, now(), now(), 'aal2') returning id`;
     const claims: Claims = { sub: person!.id, role: "authenticated", aal: "aal2", session_id: sess!.id };
+    // The firm allows OneJur's browser (none automated before it says its ways), and the lawyer chose it.
+    await admin`insert into filing.firm_settings (org_id, ways, decided_by, decided_at)
+      values (${firm!.id}, array['browser', 'hand'], ${person!.id}, now())`;
     await admin`insert into filing.lawyer_ways (user_id, org_id, system_key, way)
       values (${person!.id}, ${firm!.id}, 'TJGO:projudi', 'browser')`;
     await admin`delete from ref.screen_maps where system_key = 'projudi-tjgo'`;

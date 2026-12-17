@@ -1,6 +1,7 @@
 -- The firm's filing queue (parity TB-084, TB-087, TB-089): for each court's system, the lawsuits planned there in four
 -- numbers (ready, being built, held, with no package), the ready ones the reader signs with the way they file there, and
--- the batches in course, whose turn it is, and those that stopped, with why. The numbers are those of the lists.
+-- the batches in course, whose turn it is, and those that stopped, with why. The numbers are those of the lists. By hand
+-- is the firm's only way before who decides says its ways (none automated before the firm chose).
 create or replace function api.filing_queue() returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -14,8 +15,10 @@ begin
   return jsonb_build_object(
     'test_firm', exists (select 1 from core.firm_entitlements e where e.org_id = firm and e.test_since is not null),
     'firm_ways', coalesce((select to_jsonb(f.ways) from filing.firm_settings f where f.org_id = firm),
-                          '["browser", "extension", "hand"]'::jsonb),
+                          '["hand"]'::jsonb),
     'can_decide', private.decides(),
+    -- The filing terms in force, folded beside the risk where the firm or the reader turns an automated way on.
+    'terms', private.filing_terms(),
     -- The reader's cloud signature (custody 1): the CPF they declared (its last digits) and their authorization's state.
     'my_cpf', (select '***.' || substr(l.cpf, 7, 3) || '-' || substr(l.cpf, 10, 2) from core.lawyer_cpfs l
                where l.user_id = me),

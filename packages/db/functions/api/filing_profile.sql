@@ -4,7 +4,9 @@
 -- only, never the login; their linked extension and their cloud signature as the filing queue reads them. The systems
 -- asked are those of OneJur's screens in the states the firm works in, the states of their registrations at the bar,
 -- the courts of the firm's lawsuits and the systems they already chose in; every one of them while none of that names
--- one. Null for anybody outside a firm or below the second factor.
+-- one. Before who decides for the firm says its ways, by hand is the only one (parity: none automated before the firm
+-- chose). The filing terms in force, the firm's and the lawyer's, go with it for the screen that asks the risk to be
+-- read where an automated way is turned on. Null for anybody outside a firm or below the second factor.
 create or replace function api.filing_profile() returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -59,7 +61,8 @@ begin
     'can_decide', private.decides(),
     'firm_decided', exists (select 1 from filing.firm_settings f where f.org_id = firm),
     'firm_ways', coalesce((select to_jsonb(f.ways) from filing.firm_settings f where f.org_id = firm),
-                          '["browser", "extension", "hand"]'::jsonb),
+                          '["hand"]'::jsonb),
+    'terms', private.filing_terms(),
     -- The fact of the person's step (private.setup_owed, core.my_filing): they said a way once.
     'said', v_lawyer and exists (select 1 from filing.lawyer_ways w where w.user_id = me and w.org_id = firm),
     'systems', coalesce(v_systems, '[]'::jsonb),

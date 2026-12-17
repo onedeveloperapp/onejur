@@ -27,8 +27,8 @@ const done = (ok: boolean, code: string | null): Outcome => {
   return { code: ok ? null : (code ?? "failed") };
 };
 
-export async function firmWaysAction(ways: ("browser" | "extension" | "hand")[]): Promise<Outcome> {
-  const r = await setFirmFilingWays({ ways });
+export async function firmWaysAction(ways: ("browser" | "extension" | "hand")[], aware: boolean): Promise<Outcome> {
+  const r = await setFirmFilingWays({ ways, aware });
   return done(r.ok, r.ok ? null : r.code);
 }
 
@@ -36,8 +36,9 @@ export async function myWayAction(
   court: string,
   system: "projudi" | "eproc" | "pje" | "esaj" | "outro",
   way: "browser" | "extension" | "hand",
+  aware: boolean,
 ): Promise<Outcome> {
-  const r = await setMyFilingWay({ court, system, way });
+  const r = await setMyFilingWay({ court, system, way, aware });
   return done(r.ok, r.ok ? null : r.code);
 }
 

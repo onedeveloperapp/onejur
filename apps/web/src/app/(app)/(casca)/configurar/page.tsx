@@ -113,6 +113,7 @@ function filingOf(profile: FilingProfile | null, firmFlow: boolean): FilingField
       lawyer: false,
       systems: [],
       extension: { link: null, line: "" },
+      terms: { firm: null, lawyer: null },
     };
   }
   return {
@@ -133,6 +134,7 @@ function filingOf(profile: FilingProfile | null, firmFlow: boolean): FilingField
       connection: system.login?.connection ?? null,
     })),
     extension: { link: profile.extension?.link ?? null, line: extensionLineOf(profile.extension) },
+    terms: profile.terms,
   };
 }
 

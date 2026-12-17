@@ -231,10 +231,12 @@ export const saveReceipt = action(
   },
 );
 
+// An automated way turned on, by the firm or by a lawyer, carries `aware`: the person read the risk on the courts'
+// screens where the screen asked it (api.set_firm_filing_ways, api.set_my_filing_way refuse filing_risk_unaware).
 export const setFirmFilingWays = action(
-  z.object({ ways: z.array(z.enum(["browser", "extension", "hand"])).max(3) }),
+  z.object({ ways: z.array(z.enum(["browser", "extension", "hand"])).max(3), aware: z.boolean().optional() }),
   async (input, { tx }) => {
-    await tx`select api.set_firm_filing_ways(${input.ways}::text[])`;
+    await tx`select api.set_firm_filing_ways(${input.ways}::text[], ${input.aware ?? false})`;
     return { ways: input.ways };
   },
 );
@@ -244,9 +246,10 @@ export const setMyFilingWay = action(
     court: z.string().regex(/^[A-Z0-9]{2,8}$/u),
     system: z.enum(["projudi", "eproc", "pje", "esaj", "outro"]),
     way: z.enum(["browser", "extension", "hand"]),
+    aware: z.boolean().optional(),
   }),
   async (input, { tx }) => {
-    await tx`select api.set_my_filing_way(${input.court}, ${input.system}, ${input.way})`;
+    await tx`select api.set_my_filing_way(${input.court}, ${input.system}, ${input.way}, ${input.aware ?? false})`;
     return { way: input.way };
   },
 );
