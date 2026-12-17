@@ -207,6 +207,13 @@ export async function decideMeetingAction(
   return { code: null };
 }
 
+/** The opposing parties as the form lists them, each row a name and its CPF or CNPJ, in order. */
+function opponentsOf(form: FormData): { name: string; doc: string }[] {
+  const names = form.getAll("opponent_name").map(String);
+  const docs = form.getAll("opponent_doc").map(String);
+  return names.map((name, index) => ({ name, doc: docs[index] ?? "" }));
+}
+
 /** A planned lawsuit edited and confirmed by a person (TB-016), from the form's fields. */
 export async function saveLawsuitAction(
   caseId: string,
@@ -240,8 +247,7 @@ export async function saveLawsuitAction(
     forumCity: text("forum_city"),
     forumUf: text("forum_uf").toUpperCase(),
     forumReason: text("forum_reason"),
-    opponentName: text("opponent_name"),
-    opponentDoc: text("opponent_doc"),
+    opponents: opponentsOf(form),
     subject: text("subject"),
     claimants,
     lawyers: form.getAll("lawyer").map(String),

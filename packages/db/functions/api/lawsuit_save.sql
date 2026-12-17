@@ -1,8 +1,10 @@
 -- A person of the firm edits a case's planned lawsuit ("Editar processo"; parity TB-016), at aal2 and never in a
 -- support visit: its state court, comarca and unit, its kind, its forum (the domicile, or another with the reason; the
--- rule @onejur/rules/processo checked it in the command), the opposing party (name and CPF or CNPJ), the subject, each
--- claimant's value and free justice, and the firm's lawyers who sign it. Saving confirms the plan: the line to check it
--- closes. A sócio, an advogado or the controladoria. Only a planned lawsuit is edited here; a filed one is F6's.
+-- rule @onejur/rules/processo checked it in the command), the opposing parties (each with its name and CPF or CNPJ, the
+-- first in opponent_name and the others, at most nine, in other_opponents; with more than one, each needs its name),
+-- the subject, each claimant's value and free justice, and the firm's lawyers who sign it. Saving confirms the plan:
+-- the line to check it closes. A sócio, an advogado or the controladoria. Only a planned lawsuit is edited here; a
+-- filed one is F6's.
 create or replace function api.lawsuit_save(p_id uuid, p_fields jsonb) returns uuid
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -10,7 +12,7 @@ declare
   firm uuid := private.firm();
   l lawsuits.lawsuits;
   f jsonb := coalesce(p_fields, '{}'::jsonb);
-  v_doc text := nullif(regexp_replace(coalesce(f ->> 'opponent_doc', ''), '\D', '', 'g'), '');
+  v_opponents jsonb;
   x jsonb;
 begin
   if auth.uid() is null or firm is null or not private.aal_ok() then
@@ -35,10 +37,26 @@ begin
   if f ->> 'kind' is not null and f ->> 'kind' not in ('juizado', 'comum') then
     raise exception 'lawsuit_kind' using errcode = '22023';
   end if;
-  if v_doc is not null and v_doc !~ '^([0-9]{11}|[0-9]{14})$' then
+  -- The opposing parties as the form sent them (a list), or the one of an older form; those left blank go.
+  select coalesce(jsonb_agg(o order by n), '[]'::jsonb) into v_opponents
+  from (select n, jsonb_build_object(
+                 'name', nullif(btrim(regexp_replace(coalesce(e ->> 'name', ''), '\s+', ' ', 'g')), ''),
+                 'doc', nullif(regexp_replace(coalesce(e ->> 'doc', ''), '\D', '', 'g'), '')) o
+        from jsonb_array_elements(case when jsonb_typeof(f -> 'opponents') = 'array' then f -> 'opponents'
+                                       else jsonb_build_array(jsonb_build_object('name', f ->> 'opponent_name',
+                                                                                 'doc', f ->> 'opponent_doc')) end)
+             with ordinality as y (e, n)) z
+  where o ->> 'name' is not null or o ->> 'doc' is not null;
+  if jsonb_array_length(v_opponents) > 10 then
+    raise exception 'lawsuit_opponents' using errcode = '22023';
+  end if;
+  if exists (select 1 from jsonb_array_elements(v_opponents) o
+             where o ->> 'doc' is not null and o ->> 'doc' !~ '^([0-9]{11}|[0-9]{14})$') then
     raise exception 'lawsuit_opponent_doc' using errcode = '22023';
   end if;
-  if char_length(btrim(coalesce(f ->> 'opponent_name', ''))) not between 0 and 200 then
+  if exists (select 1 from jsonb_array_elements(v_opponents) o
+             where char_length(coalesce(o ->> 'name', '')) > 200
+                or (jsonb_array_length(v_opponents) > 1 and o ->> 'name' is null)) then
     raise exception 'lawsuit_opponent_name' using errcode = '22023';
   end if;
   update lawsuits.lawsuits
@@ -52,8 +70,9 @@ begin
       forum_city = coalesce(nullif(btrim(coalesce(f ->> 'forum_city', '')), ''), forum_city),
       forum_uf = coalesce(nullif(upper(btrim(coalesce(f ->> 'forum_uf', ''))), ''), forum_uf),
       forum_reason = nullif(btrim(coalesce(f ->> 'forum_reason', '')), ''),
-      opponent_name = nullif(btrim(coalesce(f ->> 'opponent_name', '')), ''),
-      opponent_doc = v_doc,
+      opponent_name = v_opponents -> 0 ->> 'name',
+      opponent_doc = v_opponents -> 0 ->> 'doc',
+      other_opponents = case when jsonb_array_length(v_opponents) > 1 then v_opponents - 0 else '[]'::jsonb end,
       subject = nullif(btrim(coalesce(f ->> 'subject', '')), ''),
       confirmed_at = now(), confirmed_by = auth.uid(), updated_at = now()
   where id = l.id;

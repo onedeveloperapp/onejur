@@ -60,12 +60,16 @@ export type FilingSheetData = {
   valueCents: number | null;
   codes: { class: number | null; subject: number | null; moral: number | null };
   claimants: SheetPerson[];
-  defendant: { name: string | null; cnpj: string | null; cpf: string | null; address: string | null } | null;
+  defendant: SheetDefendant | null;
+  /** Every defendant, in order, the first being `defendant` (a lawsuit may have more than one). */
+  defendants: SheetDefendant[];
   /** The class and the subject a lawyer confirmed for the lawsuit; null where none was given. */
   areaFiling: { class: string | null; subject: string | null } | null;
   lawyers: { userId: string; name: string; oab: { uf: string; number: string } | null }[];
   files: SheetFile[];
 };
+
+type SheetDefendant = { name: string | null; cnpj: string | null; cpf: string | null; address: string | null };
 
 const text = (value: unknown): string | null =>
   typeof value === "string" && value.trim() !== "" ? value.trim() : null;
@@ -162,6 +166,14 @@ export function filingSheetOf(raw: unknown): FilingSheetData | null {
             address: text(defendant.address),
           }
         : null,
+    defendants: list(row.defendants)
+      .map((one) => ({
+        name: text(one.name),
+        cnpj: text(one.cnpj),
+        cpf: text(one.cpf),
+        address: text(one.address),
+      }))
+      .filter((one) => one.name || one.cnpj || one.cpf),
     lawyers: list(row.lawyers).flatMap((lawyer) => {
       const userId = text(lawyer.user_id);
       if (!userId) return [];
@@ -373,21 +385,33 @@ function claimantGroup(person: SheetPerson, index: number, sheet: FilingSheetDat
   };
 }
 
-/** Who answers in court: a company by its CNPJ and registered name, a person by the CPF and the name. */
-function defendantGroup(sheet: FilingSheetData): SheetGroup | null {
-  const defendant = sheet.defendant;
-  if (!defendant) return null;
-  const cnpj = onlyDigits(defendant.cnpj ?? "");
-  const cpf = onlyDigits(defendant.cpf ?? "");
-  const rows: (SheetRow | null)[] = [
-    cnpj ? row("reu.1.cnpj", "sheet.cnpj", cnpj.length === 14 ? formatCnpj(cnpj) : cnpj, cnpj) : null,
-    cpf ? cpfRow("reu.1.cpf", "sheet.cpf", cpf) : null,
-    defendant.name ? row("reu.1.nome", cnpj ? "sheet.defendant" : "sheet.name", defendant.name) : null,
-    defendant.address
-      ? row("reu.1.endereco", "sheet.address", defendant.address, defendant.address, { wide: true })
-      : null,
-  ];
-  return { id: "reu.1", title: null, rows: rows.filter((item): item is SheetRow => item !== null) };
+/**
+ * Who answers in court, each defendant its own group in the lawsuit's order: a company by its CNPJ and registered
+ * name, a person by the CPF and the name; with more than one, each group says which defendant it is.
+ */
+function defendantGroups(sheet: FilingSheetData): SheetGroup[] {
+  const all = sheet.defendants.length > 0 ? sheet.defendants : sheet.defendant ? [sheet.defendant] : [];
+  return all.map((defendant, index) => {
+    const key = `reu.${index + 1}`;
+    const cnpj = onlyDigits(defendant.cnpj ?? "");
+    const cpf = onlyDigits(defendant.cpf ?? "");
+    const rows: (SheetRow | null)[] = [
+      cnpj ? row(`${key}.cnpj`, "sheet.cnpj", cnpj.length === 14 ? formatCnpj(cnpj) : cnpj, cnpj) : null,
+      cpf ? cpfRow(`${key}.cpf`, "sheet.cpf", cpf) : null,
+      defendant.name ? row(`${key}.nome`, cnpj ? "sheet.defendant" : "sheet.name", defendant.name) : null,
+      defendant.address
+        ? row(`${key}.endereco`, "sheet.address", defendant.address, defendant.address, { wide: true })
+        : null,
+    ];
+    return {
+      id: key,
+      title:
+        all.length > 1
+          ? { key: "sheet.defendant_n", values: { position: index + 1, name: defendant.name ?? "" } }
+          : null,
+      rows: rows.filter((item): item is SheetRow => item !== null),
+    };
+  });
 }
 
 /** The priority of processing of an elderly claimant (Lei 10.741/2003, art. 71; CPC, art. 1.048, I). */
@@ -460,7 +484,7 @@ const group = (id: string, rows: SheetRow[]): SheetGroup[] => (rows.length > 0 ?
 export function filingGuideOf(sheet: FilingSheetData, input: { files: FilingFiles; today: string }): GuideStep[] {
   const systemName = sheet.screen?.name ?? null;
   const claimants = sheet.claimants.map((person, index) => claimantGroup(person, index, sheet, input.today));
-  const defendant = defendantGroup(sheet);
+  const defendants = defendantGroups(sheet);
   const files = group("arquivos", fileRows(sheet));
   const access: GuideStep = {
     id: "access",
@@ -503,7 +527,7 @@ export function filingGuideOf(sheet: FilingSheetData, input: { files: FilingFile
         id: "defendants",
         title: { key: "sheet.step_eproc_defendants" },
         hint: { key: "sheet.eproc_defendants" },
-        groups: defendant ? [defendant] : [],
+        groups: defendants,
       },
       {
         id: "documents",
@@ -544,7 +568,7 @@ export function filingGuideOf(sheet: FilingSheetData, input: { files: FilingFile
         id: "parties",
         title: { key: "sheet.step_parties" },
         hint: { key: "sheet.pje_parties" },
-        groups: [...claimants, ...(defendant ? [defendant] : [])],
+        groups: [...claimants, ...defendants],
       },
       {
         id: "features",
@@ -583,7 +607,7 @@ export function filingGuideOf(sheet: FilingSheetData, input: { files: FilingFile
       id: "parties",
       title: { key: "sheet.step_parties" },
       hint: { key: "sheet.parties" },
-      groups: [...claimants, ...(defendant ? [defendant] : [])],
+      groups: [...claimants, ...defendants],
     },
     { id: "documents", title: { key: "sheet.step_files" }, hint: filesHint(sheet, input.files), groups: files },
     { id: "finish", title: { key: "sheet.step_finish" }, hint: signHint(sheet, input.files), groups: [] },

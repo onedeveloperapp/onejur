@@ -305,6 +305,8 @@ export type PieceLawsuit = {
   unit: string | null;
   opponentName: string | null;
   opponentDoc: string | null;
+  /** Every opposing party, in order, the first being opponentName; absent where the record predates the list. */
+  opponents?: { name: string | null; doc: string | null }[];
   claimants: PieceClaimant[];
   lawyers: { name: string; registrations: string[] }[];
 };
@@ -339,7 +341,7 @@ export function courtLine(unit: string | null, kind: "juizado" | "comum" | null,
 
 /**
  * The approved text with each mark of the piece written from the lawsuit's facts: the court, the claimants with their
- * qualification, the opposing party, the value of the cause and of each claim (none asked: the judge defines it), the
+ * qualification, the opposing parties (each with its CNPJ or CPF, joined as a list), the value of the cause and of each claim (none asked: the judge defines it), the
  * lawyers, free justice and priority where a claimant asks them; a paragraph a mark leaves empty goes away. A fact the
  * text needs and the record lacks is said, and the text is not written.
  */
@@ -361,7 +363,22 @@ export function fillPiece(
 
   const total = claimants.reduce((sum, c) => sum + (c.claimCents ?? 0), 0);
   const anyValue = claimants.some((c) => c.claimCents !== null);
-  const doc = (lawsuit.opponentDoc ?? "").replace(/\D/gu, "");
+  const opponents = (
+    lawsuit.opponents && lawsuit.opponents.length > 0
+      ? lawsuit.opponents
+      : [{ name: lawsuit.opponentName, doc: lawsuit.opponentDoc }]
+  ).filter((o): o is { name: string; doc: string | null } => !!o.name);
+  /** An opposing party with its CNPJ or CPF, as a petition names it. */
+  const opponentLine = (o: { name: string; doc: string | null }) => {
+    const doc = (o.doc ?? "").replace(/\D/gu, "");
+    return `${o.name}${
+      doc.length === 14
+        ? `, inscrita no CNPJ sob o nº ${cnpjPrinted(doc)}`
+        : doc.length === 11
+          ? `, inscrita no CPF sob o nº ${cpfPrinted(doc)}`
+          : ""
+    }`;
+  };
   const free = claimants.filter((c) => c.freeJustice).map((c) => c.name);
   const elders = claimants.filter((c) => c.priority).map((c) => c.name);
   const fills: Record<string, string> = {
@@ -381,15 +398,7 @@ export function fillPiece(
       ),
     ),
     NOMES_DAS_PARTES: list(claimants.map((c) => c.name)),
-    RE: lawsuit.opponentName
-      ? `${lawsuit.opponentName}${
-          doc.length === 14
-            ? `, inscrita no CNPJ sob o nº ${cnpjPrinted(doc)}`
-            : doc.length === 11
-              ? `, inscrita no CPF sob o nº ${cpfPrinted(doc)}`
-              : ""
-        }`
-      : "",
+    RE: list(opponents.map(opponentLine)),
     VALOR_DA_CAUSA: anyValue ? moneyPrinted(total) : "o valor que este Juízo arbitrar",
     PEDIDO_POR_PARTE: list(
       claimants.map(

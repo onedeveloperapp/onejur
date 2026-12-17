@@ -111,6 +111,7 @@ const SHEET = {
   areaFiling: null,
   claimants: [],
   defendant: null,
+  defendants: [],
   lawyers: [],
   files: [],
 };
@@ -2577,8 +2578,7 @@ const CALLS: Record<string, Call> = {
         forumCity: "Goiânia",
         forumUf: "GO",
         forumReason: "curto",
-        opponentName: "",
-        opponentDoc: "",
+        opponents: [],
         subject: "",
         claimants: [],
         lawyers: [],

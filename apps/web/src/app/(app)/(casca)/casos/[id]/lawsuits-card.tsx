@@ -52,6 +52,9 @@ function formWords(): LawsuitFormWords {
     opponentName: t("lawsuit.opponent_name"),
     opponentDoc: t("lawsuit.opponent_doc"),
     opponentDocInvalid: t("lawsuit.opponent_doc_invalid"),
+    opponentN: t("lawsuit.opponent_n", { position: "{position}" }),
+    opponentAdd: t("lawsuit.opponent_add"),
+    opponentRemove: t("lawsuit.opponent_remove"),
     subject: t("lawsuit.subject"),
     claim: t("lawsuit.claim", { name: "{name}" }),
     claimHint: t("lawsuit.claim_hint"),
@@ -71,6 +74,7 @@ function formWords(): LawsuitFormWords {
       "lawsuit_kind",
       "lawsuit_opponent_doc",
       "lawsuit_opponent_name",
+      "lawsuit_opponents",
       "lawsuit_invalid",
       "forum_place_unknown",
       "forum_reason_required",
@@ -129,6 +133,10 @@ function Lawsuit({
     lawsuit.forum_city && lawsuit.forum_uf
       ? `${lawsuit.forum_city}/${lawsuit.forum_uf} · ${word(`lawsuit.basis.${lawsuit.forum_basis ?? "domicile"}`) ?? ""}`
       : null;
+  // Every opposing party, one a line, each with its CPF or CNPJ (a lawsuit may have more than one).
+  const opponents = (
+    lawsuit.opponents?.length ? lawsuit.opponents : [{ name: lawsuit.opponent_name, doc: lawsuit.opponent_doc }]
+  ).filter((o) => o.name);
   const facts: [string, string | null][] = [
     [t("lawsuit.court"), lawsuit.court_name ?? lawsuit.court],
     [t("lawsuit.comarca"), lawsuit.comarca],
@@ -141,11 +149,9 @@ function Lawsuit({
     [t("lawsuit.forum"), forum],
     [t("lawsuit.forum_reason"), lawsuit.forum_basis !== "domicile" ? lawsuit.forum_reason : null],
     [
-      t("lawsuit.opponent"),
-      lawsuit.opponent_name
-        ? [lawsuit.opponent_name, lawsuit.opponent_doc ? formatCpfCnpj(lawsuit.opponent_doc) : null]
-            .filter(Boolean)
-            .join(" · ")
+      opponents.length > 1 ? t("lawsuit.opponents") : t("lawsuit.opponent"),
+      opponents.length > 0
+        ? opponents.map((o) => [o.name, o.doc ? formatCpfCnpj(o.doc) : null].filter(Boolean).join(" · ")).join("\n")
         : null,
     ],
     [t("lawsuit.subject"), lawsuit.subject],
@@ -187,7 +193,7 @@ function Lawsuit({
           .map(([label, value]) => (
             <div key={label} className="flex flex-col">
               <dt className="text-text-muted text-xs">{label}</dt>
-              <dd className="text-text-primary m-0">{value}</dd>
+              <dd className="text-text-primary m-0 whitespace-pre-line">{value}</dd>
             </div>
           ))}
       </dl>
@@ -292,8 +298,10 @@ function Lawsuit({
             forumCity: lawsuit.forum_basis === "domicile" ? "" : (lawsuit.forum_city ?? ""),
             forumUf: lawsuit.forum_basis === "domicile" ? "" : (lawsuit.forum_uf ?? ""),
             forumReason: lawsuit.forum_reason ?? "",
-            opponentName: lawsuit.opponent_name ?? "",
-            opponentDoc: lawsuit.opponent_doc ?? "",
+            opponents: (lawsuit.opponents?.length
+              ? lawsuit.opponents
+              : [{ name: lawsuit.opponent_name, doc: lawsuit.opponent_doc }]
+            ).map((o) => ({ name: o.name ?? "", doc: o.doc ?? "" })),
             subject: lawsuit.subject ?? "",
             claimants: lawsuit.claimants.map((c) => ({
               partyId: c.party_id,

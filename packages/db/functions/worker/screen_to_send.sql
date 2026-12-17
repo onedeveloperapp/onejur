@@ -1,7 +1,8 @@
 -- What OneJur's robot types on the court's screen for a filing (parity TB-090): the lawsuit's court, kind, comarca,
 -- class and subject, each claimant with their address and contact (a minor with who answers for them), the opposing
--- party, the lawyers who sign it with their CPF and OAB, and the package's files in order. Read by the robot's own code,
--- which types the values; the AI that reads a screen only ever sees what each fact is.
+-- parties (the first, and all of them in order), the lawyers who sign it with their CPF and OAB, and the package's
+-- files in order. Read by the robot's own code, which types the values; the AI that reads a screen only ever sees what
+-- each fact is.
 create or replace function worker.screen_to_send(p_submission uuid) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -30,6 +31,15 @@ as $$
       'cnpj', case when char_length(l.opponent_doc) = 14 then l.opponent_doc end,
       'cpf', case when char_length(l.opponent_doc) = 11 then l.opponent_doc end,
       'person', char_length(l.opponent_doc) = 11) end,
+    -- Every defendant, in order, the first being the defendant above (a lawsuit may have more than one).
+    'defendants', (select coalesce(jsonb_agg(jsonb_build_object(
+                      'name', o ->> 'name',
+                      'cnpj', case when char_length(o ->> 'doc') = 14 then o ->> 'doc' end,
+                      'cpf', case when char_length(o ->> 'doc') = 11 then o ->> 'doc' end,
+                      'person', char_length(o ->> 'doc') = 11) order by n), '[]'::jsonb)
+                   from jsonb_array_elements(private.lawsuit_opponents(l.opponent_name, l.opponent_doc,
+                                                                       l.other_opponents)) with ordinality as x (o, n)
+                   where o ->> 'name' is not null),
     'area_filing', case when l.class_name is null and l.subject is null then null
                         else jsonb_build_object('class', l.class_name, 'subject', l.subject, 'confirmed', true) end,
     'lawyers', coalesce((

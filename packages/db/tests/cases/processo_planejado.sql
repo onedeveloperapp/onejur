@@ -3,7 +3,7 @@
 -- the signers); the plan is kept once, with its claimants and the firm's signers, confirmed where the firm lets OneJur
 -- plan alone, waiting for a person where it left something to check or the firm asked; a person edits and confirms it;
 -- a filed lawsuit needs its number; nothing crosses firms.
-select plan(16);
+select plan(25);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, name, source) values (tests.id('firm_a'), 'Consumidor', 'person');
@@ -71,7 +71,45 @@ select results_eq($$ select claim_cents, free_justice from lawsuits.claimants wh
   $$ values (1000000::bigint, true) $$, 'each claimant''s value and free justice');
 select is((select count(*)::int from ops.attention where kind = 'lawsuits.plan_check'), 0, 'the line to check closes');
 select is(jsonb_array_length(api.case_lawsuits(tests.id('case_a')) -> 'lawsuits'), 1, 'the case reads its lawsuit');
+
+-- Several opposing parties (0153): the first in its columns, the others in order; a blank row goes; with more than
+-- one, each needs its name; at most ten.
+select is(api.lawsuit_save(tests.id('lawsuit2'), jsonb_build_object('comarca', 'Anápolis', 'opponents',
+  jsonb_build_array(jsonb_build_object('name', 'Empresa Exemplo Ltda.', 'doc', '11.222.333/0001-81'),
+                    jsonb_build_object('name', '  Agência   Exemplo Ltda. ', 'doc', '11.444.777/0001-61'),
+                    jsonb_build_object('name', '', 'doc', ''),
+                    jsonb_build_object('name', 'Paulo Teste', 'doc', '123.456.789-09')))),
+  tests.id('lawsuit2'), 'a lawsuit takes several opposing parties');
+select results_eq($$ select opponent_name, opponent_doc, other_opponents from lawsuits.lawsuits
+                     where id = tests.id('lawsuit2') $$,
+  $$ values ('Empresa Exemplo Ltda.', '11222333000181', '[{"name": "Agência Exemplo Ltda.", "doc": "11444777000161"},
+                                                          {"name": "Paulo Teste", "doc": "12345678909"}]'::jsonb) $$,
+  'the first in its columns, the others in order, the blank one gone');
+select is(api.case_lawsuits(tests.id('case_a')) #> '{lawsuits,0,opponents}',
+  '[{"name": "Empresa Exemplo Ltda.", "doc": "11222333000181"}, {"name": "Agência Exemplo Ltda.", "doc": "11444777000161"},
+    {"name": "Paulo Teste", "doc": "12345678909"}]'::jsonb, 'the case reads every one, in order');
+select throws_ok($$ select api.lawsuit_save(tests.id('lawsuit2'), jsonb_build_object('opponents', jsonb_build_array(
+  jsonb_build_object('name', 'Empresa Exemplo Ltda.'), jsonb_build_object('doc', '12345678909')))) $$,
+  '22023', 'lawsuit_opponent_name', 'with several, each needs its name');
+select throws_ok($$ select api.lawsuit_save(tests.id('lawsuit2'), jsonb_build_object('opponents',
+  (select jsonb_agg(jsonb_build_object('name', 'Parte ' || g)) from generate_series(1, 11) g))) $$,
+  '22023', 'lawsuit_opponents', 'at most ten');
+select throws_ok($$ select api.lawsuit_save(tests.id('lawsuit2'), jsonb_build_object('opponents', jsonb_build_array(
+  jsonb_build_object('name', 'Empresa Exemplo Ltda.'), jsonb_build_object('name', 'Outra', 'doc', '123')))) $$,
+  '22023', 'lawsuit_opponent_doc', 'each document a CPF or a CNPJ');
+-- The form of one opposing party still saves, and leaves no other.
+select api.lawsuit_save(tests.id('lawsuit2'), jsonb_build_object('comarca', 'Anápolis', 'opponent_name',
+  'Empresa Exemplo Ltda.', 'opponent_doc', '11222333000181'));
+select results_eq($$ select opponent_name, other_opponents from lawsuits.lawsuits where id = tests.id('lawsuit2') $$,
+  $$ values ('Empresa Exemplo Ltda.', '[]'::jsonb) $$, 'one opposing party leaves the others empty');
 select tests.sign_out();
+
+-- Another opposing party asks for the filing package again; the table refuses others with no first.
+select set_config('tests.fingerprint', private.lawsuit_fingerprint(tests.id('lawsuit2')), true);
+update lawsuits.lawsuits set other_opponents = '[{"name": "Outra Ré Ltda.", "doc": null}]'
+where id = tests.id('lawsuit2');
+select isnt(private.lawsuit_fingerprint(tests.id('lawsuit2')), current_setting('tests.fingerprint'),
+  'another opposing party changes what the package is built for');
 
 select tests.sign_in(tests.id('person_b'));
 select is(api.case_lawsuits(tests.id('case_a')), null, 'another firm reads nothing of it');
@@ -79,3 +117,6 @@ select tests.sign_out();
 
 select throws_ok($$ update lawsuits.lawsuits set status = 'filed' where id = tests.id('lawsuit2') $$, '23514', null,
   'a filed lawsuit needs its number');
+select throws_ok($$ update lawsuits.lawsuits set opponent_name = null, opponent_doc = null
+                    where id = tests.id('lawsuit2') $$, '23514', null,
+  'the other opposing parties never stand without the first');

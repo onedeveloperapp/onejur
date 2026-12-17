@@ -55,6 +55,8 @@ export type ToSend = {
     cpf?: string | null;
     person?: boolean | null;
   } | null;
+  /** Every defendant, in order, the first being `defendant` (a lawsuit may have more than one); absent before 0153. */
+  defendants?: { name: string | null; cnpj: string | null; cpf?: string | null; person?: boolean | null }[];
   /** The class and the subject a lawyer confirmed for a case of an area (0371); none for a case of the module. */
   area_filing?: { class?: string | null; subject?: string | null; confirmed?: boolean | null } | null;
   lawyers: { user_id: string; name: string; cpf: string | null; oab: { uf: string; number: string } | null }[];
@@ -331,23 +333,30 @@ export function filingFactsOf(
   });
 
   const reus: string[] = [];
-  if (sent.defendant) {
-    reus.push("reu.1");
+  // Every defendant, each its own reu.N, in the lawsuit's order (a lawsuit may have more than one).
+  const defendants =
+    sent.defendants && sent.defendants.length > 0 ? sent.defendants : sent.defendant ? [sent.defendant] : [];
+  defendants.forEach((defendant, index) => {
+    const key = `reu.${index + 1}`;
+    const nth = defendants.length > 1 ? ` ${index + 1}` : "";
+    reus.push(key);
     if (areaFiling) {
       // A case of an area is against its opposing party, a person or a company (0371).
-      const person = sent.defendant.person === true;
-      said("reu.1.tipo_pessoa", "Tipo de pessoa do réu", person ? "Pessoa Física" : "Pessoa Jurídica", false);
+      const person = defendant.person === true;
+      said(`${key}.tipo_pessoa`, `Tipo de pessoa do réu${nth}`, person ? "Pessoa Física" : "Pessoa Jurídica", false);
       // A defendant who is a person is a person's data, as the claimants are: never shown to the AI that reads the
       // screen, only typed into it.
-      said("reu.1.nome", "Nome ou razão social do réu", sent.defendant.name, person);
-      if (person) said("reu.1.cpf", "CPF do réu, só números", digits(sent.defendant.cpf ?? null), true);
-      else said("reu.1.cnpj", "CNPJ do réu, só números", digits(sent.defendant.cnpj), false);
+      said(`${key}.nome`, `Nome ou razão social do réu${nth}`, defendant.name, person);
+      if (person) said(`${key}.cpf`, `CPF do réu${nth}, só números`, digits(defendant.cpf ?? null), true);
+      else said(`${key}.cnpj`, `CNPJ do réu${nth}, só números`, digits(defendant.cnpj), false);
     } else {
-      said("reu.1.tipo_pessoa", "Tipo de pessoa do réu", "Pessoa Jurídica", false);
-      said("reu.1.nome", "Razão social da companhia aérea ré", sent.defendant.name, false);
-      said("reu.1.cnpj", "CNPJ da companhia aérea ré, só números", digits(sent.defendant.cnpj), false);
+      // The first is the airline; another (an agency, a second airline) is named only as a defendant.
+      const who = index === 0 ? `da companhia aérea ré${nth}` : `do réu${nth}`;
+      said(`${key}.tipo_pessoa`, `Tipo de pessoa do réu${nth}`, "Pessoa Jurídica", false);
+      said(`${key}.nome`, `Razão social ${who}`, defendant.name, false);
+      said(`${key}.cnpj`, `CNPJ ${who}, só números`, digits(defendant.cnpj), false);
     }
-  }
+  });
 
   sent.lawyers.forEach((lawyer, index) => {
     const key = `advogado.${index + 1}`;

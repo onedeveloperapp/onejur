@@ -132,6 +132,27 @@ describe("a lawsuit of a batch as the MNI takes it", () => {
     expect(f.defendants[0]).toMatchObject({ kind: "juridica", document: "11222333000181" });
   });
 
+  it("puts every defendant of the lawsuit in the polo passivo, in order, a person by the CPF (0153)", () => {
+    const made = mniFilingOf(
+      {
+        ...SENT,
+        defendants: [
+          { name: "Empresa Aérea de Ensaio S.A.", cnpj: "11.222.333/0001-81" },
+          { name: "Paulo de Ensaio", cnpj: null, cpf: "123.456.789-09", person: true },
+        ],
+      },
+      CODES,
+      FILES,
+      NOW,
+    );
+    expect(made.ok).toBe(true);
+    if (!made.ok) return;
+    expect(made.filing.defendants.map((one) => [one.kind, one.document])).toEqual([
+      ["juridica", "11222333000181"],
+      ["fisica", "12345678909"],
+    ]);
+  });
+
   it("keeps a case that lacks what the channel asks, its lawyer's, from going", () => {
     const made = mniFilingOf({ ...SENT, lawyers: [{ ...SENT.lawyers[0]!, oab: null }] }, CODES, FILES, NOW);
     expect(made).toMatchObject({ ok: false, reason: "mni_filing_invalid" });

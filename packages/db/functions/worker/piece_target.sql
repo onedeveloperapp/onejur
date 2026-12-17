@@ -1,5 +1,5 @@
 -- What OneJur writes a piece from (parity IA-032, IA-033): the piece and the lawyer's request for a new version, the
--- current text when it rewrites; the lawsuit (its kind, court, comarca, opposing party and subject); the case's facts
+-- current text when it rewrites; the lawsuit (its kind, court, comarca, opposing parties and subject); the case's facts
 -- (its area, its type, the client's account in order and whether the client confirmed it, the answers to its questions);
 -- the model it writes from, the firm's own default petition of the use (the area's, the module's, the general) first,
 -- else the platform's of the case's module; the library (the firm's live sources and the platform's general ones and
@@ -11,12 +11,18 @@ as $$
     'org_id', p.org_id, 'case_id', p.case_id, 'revise_note', p.revise_note, 'version', p.version,
     'body', (select v.body from lawsuits.piece_versions v where v.piece_id = p.id and v.number = p.version),
     'lawsuit', jsonb_build_object('kind', l.kind, 'court', l.court, 'comarca', l.comarca, 'subject', l.subject,
-                                  'opponent', l.opponent_name),
+                                  'opponent', l.opponent_name,
+                                  'opponents', private.lawsuit_opponents(l.opponent_name, l.opponent_doc,
+                                                                         l.other_opponents)),
     'facts', jsonb_build_object(
       'area', (select a.name from core.firm_areas a where a.id = c.area_id),
       'tipo_de_caso', c.case_type,
       'tipo_de_processo', l.kind,
       'parte_contraria', l.opponent_name,
+      -- Every opposing party, in order, the first being parte_contraria: a lawsuit may have more than one.
+      'partes_contrarias', (select coalesce(jsonb_agg(jsonb_build_object('nome', o ->> 'name')), '[]'::jsonb)
+                            from jsonb_array_elements(private.lawsuit_opponents(l.opponent_name, l.opponent_doc,
+                                                                                l.other_opponents)) o),
       'assunto', l.subject,
       'relatos', coalesce((select jsonb_agg(jsonb_build_object('cronologia', o.chronology,
                                               'confirmado_pelo_cliente', o.client_answer = 'confirmed'))

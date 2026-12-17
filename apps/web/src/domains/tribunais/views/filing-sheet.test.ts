@@ -250,6 +250,28 @@ describe("the sheet of a package ready to file (TB-080)", () => {
     expect(rowOf(steps, "reu.1.nome")?.label).toEqual({ key: "sheet.name" });
   });
 
+  it("gives each defendant of a lawsuit its own group, named by its order (0153)", () => {
+    const steps = filingGuideOf(
+      sheetOf({
+        defendants: [
+          { name: "Empresa Teste S.A.", cnpj: "11222333000181", cpf: null, address: null },
+          { name: "Paulo Teste", cnpj: null, cpf: "12345678909", address: null },
+          { name: null, cnpj: null, cpf: null, address: null },
+        ],
+      }),
+      { files: "court", today: TODAY },
+    );
+    const groups = stepOf(steps, "defendants")?.groups ?? [];
+    expect(groups.map((group) => group.id)).toEqual(["reu.1", "reu.2"]);
+    expect(groups[0]?.title).toEqual({ key: "sheet.defendant_n", values: { position: 1, name: "Empresa Teste S.A." } });
+    expect(groups[1]?.title).toEqual({ key: "sheet.defendant_n", values: { position: 2, name: "Paulo Teste" } });
+    expect(rowOf(steps, "reu.1.cnpj")?.copy).toBe("11222333000181");
+    expect(rowOf(steps, "reu.2.cpf")).toMatchObject({ shown: "123.456.789-09", copy: "12345678909" });
+    // One defendant keeps its group with no title, as before.
+    const one = filingGuideOf(sheetOf(), { files: "court", today: TODAY });
+    expect(stepOf(one, "defendants")?.groups.map((group) => group.title)).toEqual([null]);
+  });
+
   it("guides the PJe by its steps, and a system no manual gave by what every filing asks", () => {
     const pje = filingGuideOf(sheetOf({ system: "pje", screen: null }), { files: "court", today: TODAY });
     expect(pje.map((step) => step.id)).toEqual([

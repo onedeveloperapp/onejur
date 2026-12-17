@@ -11,7 +11,12 @@ as $$
     'pedidos', coalesce((select jsonb_agg(jsonb_build_object('quem', 'autor ' || cl.position + 1,
                                                              'centavos', cl.claim_cents) order by cl.position)
                          from lawsuits.claimants cl where cl.lawsuit_id = h.lawsuit_id), '[]'::jsonb),
-    'parte_contraria', (select l.opponent_name from lawsuits.lawsuits l where l.id = h.lawsuit_id),
+    'parte_contraria', (select string_agg(o.item ->> 'name', '; ' order by o.n)
+                        from lawsuits.lawsuits l,
+                             jsonb_array_elements(private.lawsuit_opponents(l.opponent_name, l.opponent_doc,
+                                                                            l.other_opponents))
+                               with ordinality as o(item, n)
+                        where l.id = h.lawsuit_id),
     'relato', (select left(o.chronology, 12000) from cases.account_order o where o.case_id = h.case_id),
     'documentos', coalesce((select jsonb_agg(distinct d.kind) from docs.case_documents d
                             where d.case_id = h.case_id and d.state = 'accepted'), '[]'::jsonb),

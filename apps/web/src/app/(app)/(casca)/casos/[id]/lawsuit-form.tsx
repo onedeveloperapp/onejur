@@ -2,8 +2,12 @@
 
 // "Editar processo" (parity TB-016): what OneJur planned of a case's lawsuit, kept or changed by a person (the state
 // court, the comarca and the unit, the kind, the forum and, when it is not the client's domicile, where and why, the
-// opposing party, the subject, each claimant's value and free justice, the lawyers who sign), and confirmed by saving.
-// The form keeps what was typed when the server refuses, and says the outcome where the person acted.
+// opposing parties, the subject, each claimant's value and free justice, the lawyers who sign), and confirmed by saving.
+// The form keeps what was typed when the server refuses, and says the outcome where the person acted. A lawsuit may
+// be against more than one opposing party (the user, 2026-12-17): each is a row with its name and its CPF or CNPJ, the
+// first the main one; "Adicionar outra parte contrária" at the list's foot adds a row, and with more than one each row
+// says which it is and takes "Tirar" beside its name.
+import { PlusIcon } from "@phosphor-icons/react/ssr";
 import { useState } from "react";
 import { Button } from "../../../../../ui/button.tsx";
 import { DocumentField } from "../../../../../ui/document-field.tsx";
@@ -30,6 +34,10 @@ export interface LawsuitFormWords {
   opponentName: string;
   opponentDoc: string;
   opponentDocInvalid: string;
+  /** "Parte contrária {position}", the head of a row when there are several. */
+  opponentN: string;
+  opponentAdd: string;
+  opponentRemove: string;
   subject: string;
   claim: string;
   claimHint: string;
@@ -52,8 +60,8 @@ export interface LawsuitFormValues {
   forumCity: string;
   forumUf: string;
   forumReason: string;
-  opponentName: string;
-  opponentDoc: string;
+  /** The opposing parties in order, the first the main one. */
+  opponents: { name: string; doc: string }[];
   subject: string;
   claimants: { partyId: string; name: string; claim: string; freeJustice: boolean }[];
   lawyers: string[];
@@ -78,6 +86,21 @@ export function LawsuitForm({
 }) {
   const [open, setOpen] = useState(startOpen);
   const [basis, setBasis] = useState(values.forumBasis);
+  // Each row of an opposing party by a key of its own, so taking one out keeps what was typed in the others; the
+  // rows start again from what is saved each time the form opens.
+  const saved = values.opponents.length > 0 ? values.opponents : [{ name: "", doc: "" }];
+  const seeded = (from: number) => saved.map((o, index) => ({ key: from + index, ...o }));
+  const [rows, setRows] = useState(() => seeded(0));
+  const [nextKey, setNextKey] = useState(saved.length);
+  const addRow = () => {
+    setRows((current) => [...current, { key: nextKey, name: "", doc: "" }]);
+    setNextKey((key) => key + 1);
+  };
+  const openForm = () => {
+    setRows(seeded(nextKey));
+    setNextKey((key) => key + saved.length);
+    setOpen(true);
+  };
   const { state, pending, form } = useKeptForm(saveLawsuitAction.bind(null, caseId, lawsuitId), {
     code: null,
     saved: false,
@@ -85,7 +108,7 @@ export function LawsuitForm({
   if (!open) {
     return (
       <span className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" onClick={() => setOpen(true)}>
+        <Button variant="outline" onClick={openForm}>
           {words.open}
         </Button>
         {state.saved ? (
@@ -118,14 +141,49 @@ export function LawsuitForm({
           <Field name="forum_reason" label={words.forumReason} defaultValue={values.forumReason} maxLength={500} />
         </div>
       ) : null}
-      <div className="grid gap-3 md:grid-cols-2">
-        <Field name="opponent_name" label={words.opponentName} defaultValue={values.opponentName} maxLength={200} />
-        <DocumentField
-          name="opponent_doc"
-          label={words.opponentDoc}
-          defaultValue={values.opponentDoc}
-          invalidMessage={words.opponentDocInvalid}
-        />
+      <div className="flex flex-col gap-3">
+        {rows.map((row, index) => (
+          <div key={row.key} className="flex flex-col gap-2">
+            {rows.length > 1 ? (
+              <span className="flex items-center justify-between gap-3">
+                <span className="text-text-primary text-sm font-semibold">
+                  {words.opponentN.replace("{position}", String(index + 1))}
+                </span>
+                <Button
+                  variant="text"
+                  size="sm"
+                  onClick={() => setRows((current) => current.filter((other) => other.key !== row.key))}
+                >
+                  {words.opponentRemove}
+                </Button>
+              </span>
+            ) : null}
+            <div className="grid gap-3 md:grid-cols-2">
+              <Field
+                id={`campo-opponent_name-${row.key}`}
+                name="opponent_name"
+                label={words.opponentName}
+                defaultValue={row.name}
+                maxLength={200}
+              />
+              <DocumentField
+                id={`campo-opponent_doc-${row.key}`}
+                name="opponent_doc"
+                label={words.opponentDoc}
+                defaultValue={row.doc}
+                invalidMessage={words.opponentDocInvalid}
+              />
+            </div>
+          </div>
+        ))}
+        {rows.length < 10 ? (
+          <span>
+            <Button variant="text" size="sm" onClick={addRow}>
+              <PlusIcon size={16} aria-hidden />
+              {words.opponentAdd}
+            </Button>
+          </span>
+        ) : null}
       </div>
       <Field name="subject" label={words.subject} defaultValue={values.subject} maxLength={300} />
       {values.claimants.map((claimant) => (

@@ -1,5 +1,5 @@
 -- What the worker issues an approved piece from (parity IA-039): the version approved, the lawsuit's facts the marks
--- are filled with (the court's kind, comarca and unit, the opposing party, each claimant as the record holds them with
+-- are filled with (the court's kind, comarca and unit, the opposing parties, each claimant as the record holds them with
 -- the value, free justice and priority, the lawyers with their registrations), the firm's paper when its letterhead is
 -- ready and confirmed, and the case's number. Null when the piece is not approved or is issued already.
 create or replace function worker.piece_issue_target(p_piece uuid) returns jsonb
@@ -11,6 +11,7 @@ as $$
     'lawsuit', jsonb_build_object(
       'kind', l.kind, 'comarca', l.comarca, 'unit', l.unit, 'opponentName', l.opponent_name,
       'opponentDoc', l.opponent_doc,
+      'opponents', private.lawsuit_opponents(l.opponent_name, l.opponent_doc, l.other_opponents),
       'claimants', coalesce((
         select jsonb_agg(jsonb_build_object(
             'name', pe.full_name, 'nationality', pe.nationality, 'maritalStatus', pe.marital_status,

@@ -649,8 +649,8 @@ export const saveLawsuit = action(
     forumCity: z.string().trim().max(80),
     forumUf: z.string().trim().max(2),
     forumReason: z.string().trim().max(500),
-    opponentName: z.string().trim().max(200),
-    opponentDoc: z.string().trim().max(30),
+    /** The opposing parties in order, the first the main one (a lawsuit may have more than one). */
+    opponents: z.array(z.object({ name: z.string().trim().max(200), doc: z.string().trim().max(30) })).max(10),
     subject: z.string().trim().max(300),
     claimants: z
       .array(z.object({ partyId: z.uuid(), claimCents: z.number().int().min(0).nullable(), freeJustice: z.boolean() }))
@@ -677,8 +677,7 @@ export const saveLawsuit = action(
       forum_city: input.forumBasis === "domicile" ? "" : input.forumCity,
       forum_uf: input.forumBasis === "domicile" ? "" : input.forumUf,
       forum_reason: input.forumBasis === "domicile" ? "" : input.forumReason,
-      opponent_name: input.opponentName,
-      opponent_doc: input.opponentDoc,
+      opponents: input.opponents,
       subject: input.subject,
       claimants: input.claimants.map((c) => ({
         party_id: c.partyId,

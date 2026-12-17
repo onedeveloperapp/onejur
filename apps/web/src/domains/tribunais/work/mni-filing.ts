@@ -157,21 +157,21 @@ export function mniFilingOf(sent: ToSend, codesValue: unknown, files: MniFile[],
       ? { name: claimant.guardian.name, document: orNull(digits(claimant.guardian.cpf)) }
       : null,
   }));
-  const opposing = sent.defendant;
-  const person = opposing?.person === true || (!!digits(opposing?.cpf) && !digits(opposing?.cnpj));
-  const defendants: FilingParty[] = opposing
-    ? [
-        {
-          name: opposing.name ?? "",
-          sex: "D",
-          kind: person ? "fisica" : "juridica",
-          document: orNull(digits(person ? opposing.cpf : opposing.cnpj)),
-          address: null,
-          lawyers: [],
-          representedBy: null,
-        },
-      ]
-    : [];
+  // Every defendant of the lawsuit, in order (a lawsuit may have more than one), each a party of the polo passivo.
+  const opposing =
+    sent.defendants && sent.defendants.length > 0 ? sent.defendants : sent.defendant ? [sent.defendant] : [];
+  const defendants: FilingParty[] = opposing.map((one) => {
+    const person = one.person === true || (!!digits(one.cpf) && !digits(one.cnpj));
+    return {
+      name: one.name ?? "",
+      sex: "D",
+      kind: person ? "fisica" : "juridica",
+      document: orNull(digits(person ? one.cpf : one.cnpj)),
+      address: null,
+      lawyers: [],
+      representedBy: null,
+    };
+  });
 
   const filing: LawsuitFiling = {
     localityCode: locality?.code ?? "",

@@ -1,7 +1,7 @@
 -- The sheet of who files a package by hand, the third way (parity TB-080; the owner of ONE, 2026-11-20): what the
 -- court's screen asks, read from the case, opened on request by a person of the firm who works its lawsuits: the
 -- lawsuit, its court and screen, its comarca and unit, the value asked (or none: the judge defines it), the CNJ codes of
--- its class and subject, each claimant with their address and contact and who answers for a minor, the opposing party,
+-- its class and subject, each claimant with their address and contact and who answers for a minor, the opposing parties,
 -- the lawyers with their OAB and the package's files. Null for a package not ready, or of another firm.
 create or replace function api.package_sheet(p_package uuid) returns jsonb
 language plpgsql stable security definer set search_path = ''
@@ -48,6 +48,14 @@ begin
       'cnpj', case when char_length(l.opponent_doc) = 14 then l.opponent_doc end,
       'cpf', case when char_length(l.opponent_doc) = 11 then l.opponent_doc end,
       'address', null) end,
+    -- Every defendant, in order, the first being the defendant above (a lawsuit may have more than one).
+    'defendants', (select coalesce(jsonb_agg(jsonb_build_object(
+                      'name', o ->> 'name',
+                      'cnpj', case when char_length(o ->> 'doc') = 14 then o ->> 'doc' end,
+                      'cpf', case when char_length(o ->> 'doc') = 11 then o ->> 'doc' end,
+                      'address', null) order by n), '[]'::jsonb)
+                   from jsonb_array_elements(private.lawsuit_opponents(l.opponent_name, l.opponent_doc,
+                                                                       l.other_opponents)) with ordinality as x (o, n)),
     'lawyers', coalesce((
       select jsonb_agg(jsonb_build_object(
         'user_id', w.user_id, 'name', coalesce(p.display_name, ''),

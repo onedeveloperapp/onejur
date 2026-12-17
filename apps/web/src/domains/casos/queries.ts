@@ -888,6 +888,8 @@ export interface LawsuitRecord {
   forum_reason: string | null;
   opponent_name: string | null;
   opponent_doc: string | null;
+  /** Every opposing party in order, the first being opponent_name (a lawsuit may have more than one). */
+  opponents: { name: string | null; doc: string | null }[];
   subject: string | null;
   family: string | null;
   origin: string;

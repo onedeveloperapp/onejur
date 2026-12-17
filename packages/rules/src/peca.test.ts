@@ -117,6 +117,23 @@ test("the marks filled at approval; an empty one takes its paragraph away", () =
   });
 });
 
+test("a lawsuit against more than one opposing party names each with its CNPJ or CPF", () => {
+  const filled = fillPiece("[[PARTES]], vem propor ação em face de [[RE]].", {
+    ...LAWSUIT,
+    opponents: [
+      { name: "Empresa Exemplo Ltda.", doc: "11222333000181" },
+      { name: "Agência Exemplo de Viagens Ltda.", doc: null },
+      { name: "Pessoa Exemplo", doc: "11144477735" },
+    ],
+  });
+  assert.ok(filled.ok);
+  if (!filled.ok) return;
+  assert.match(
+    filled.text,
+    /em face de Empresa Exemplo Ltda\., inscrita no CNPJ sob o nº 11\.222\.333\/0001-81, Agência Exemplo de Viagens Ltda\. e Pessoa Exemplo, inscrita no CPF sob o nº 111\.444\.777-35\./u,
+  );
+});
+
 test("the court line names the comarca once, as the court names its unit", () => {
   assert.equal(
     courtLine("Juizado Especial Cível da Comarca de Angra dos Reis", "juizado", "Angra dos Reis"),

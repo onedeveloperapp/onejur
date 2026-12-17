@@ -51,6 +51,34 @@ describe("a case of an area on a court's screen (0371)", () => {
   });
 });
 
+describe("a lawsuit against more than one party (0153)", () => {
+  it("types each defendant as its own réu, in the lawsuit's order, the first as the airline", () => {
+    const facts = filingFactsOf({
+      ...SENT,
+      defendant: { name: "Companhia Aérea Exemplo S.A.", cnpj: "11222333000181" },
+      defendants: [
+        { name: "Companhia Aérea Exemplo S.A.", cnpj: "11222333000181" },
+        { name: "Agência de Viagens Exemplo Ltda.", cnpj: "11.444.777/0001-61" },
+      ],
+    });
+    expect(facts.values["reu.1.cnpj"]).toBe("11222333000181");
+    expect(facts.values["reu.2.nome"]).toBe("Agência de Viagens Exemplo Ltda.");
+    expect(facts.values["reu.2.cnpj"]).toBe("11444777000161");
+    expect(JSON.stringify(fact(facts, "reu.1.nome"))).toMatch(/companhia aérea ré 1/u);
+    expect(JSON.stringify(fact(facts, "reu.2.nome"))).toMatch(/do réu 2/u);
+    expect(JSON.stringify(fact(facts, "reu.2.nome"))).not.toMatch(/companhia/u);
+  });
+
+  it("keeps one defendant's words as they were", () => {
+    const facts = filingFactsOf({
+      ...SENT,
+      defendant: { name: "Companhia Aérea Exemplo S.A.", cnpj: "11222333000181" },
+    });
+    expect(JSON.stringify(fact(facts, "reu.1.nome"))).toMatch(/companhia aérea ré"/u);
+    expect(fact(facts, "reu.2.nome")).toBeUndefined();
+  });
+});
+
 describe("the subjects of a lawsuit, as OneJur's robot types them in a court's search (2026-11-26)", () => {
   it("reads the codes of the CNJ's table the platform keeps, and nothing that is not a code", () => {
     expect(tpuCodesOf({ subjects: { cancellation: 4830, delay: "4829", lost: -1 }, moral: 7779 })).toEqual({

@@ -1,5 +1,5 @@
 -- The lawsuits of a case (parity TB-016), for a person of the firm at aal2: each with its status, number, court and its
--- name, comarca, unit, kind, forum, the opposing party, the subject, what OneJur's plan left to check and whether a
+-- name, comarca, unit, kind, forum, the opposing parties (the first, and all of them in order), the subject, what OneJur's plan left to check and whether a
 -- person confirmed it, the court's system and who named it with the court's other systems (TB-A04), its claimants
 -- (name, why they are there, priority, value, free justice) and its lawyers (name and registrations); with the state
 -- courts and the firm's lawyers who may sign, and whether the reader may edit. Null for no case.
@@ -15,7 +15,9 @@ as $$
           'court_name', (select r.name from ref.courts r where r.acronym = l.court), 'comarca', l.comarca,
           'unit', l.unit, 'kind', l.kind, 'forum_basis', l.forum_basis, 'forum_city', l.forum_city,
           'forum_uf', l.forum_uf, 'forum_reason', l.forum_reason, 'opponent_name', l.opponent_name,
-          'opponent_doc', l.opponent_doc, 'subject', l.subject, 'family', l.family, 'origin', l.origin,
+          'opponent_doc', l.opponent_doc,
+          'opponents', private.lawsuit_opponents(l.opponent_name, l.opponent_doc, l.other_opponents),
+          'subject', l.subject, 'family', l.family, 'origin', l.origin,
           'system', l.system, 'system_approved_at', l.system_approved_at, 'system_refused_reason', l.system_refused_reason,
           'system_alone', l.system_approved_at is not null and l.system_approved_by is null,
           'system_name', (select s.name from ref.screen_systems s where s.court = l.court and s.system = l.system),

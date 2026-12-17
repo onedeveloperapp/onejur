@@ -806,6 +806,7 @@
   "sheet.subject_extra": "Assunto complementar",
   "sheet.claimant": "Autor {position}: {name}",
   "sheet.claimant_minor": "Autor {position}: {name}, menor de idade",
+  "sheet.defendant_n": "Réu {position}: {name}",
   "sheet.cpf": "CPF",
   "sheet.name": "Nome",
   "sheet.birth": "Data de nascimento",
