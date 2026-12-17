@@ -1,8 +1,8 @@
 "use server";
 
-// The acts on a case (parity CA-063, CA-064, CA-040): the client's link made, sent and ended, and a document decided,
-// through the cases' commands, which the database checks again. The token goes back to the person's screen this once
-// and is never kept here.
+// The acts on a case (parity CA-063, CA-064, CA-040): the client's link made, sent and ended, a document of the client
+// sent by the firm, and a document decided, through the cases' commands, which the database checks again. The token
+// goes back to the person's screen this once and is never kept here.
 import { revalidatePath } from "next/cache";
 import {
   cancelPaper,
@@ -12,7 +12,9 @@ import {
   decideOrder,
   goOnWithoutAnswers,
   finishAccountAudio,
+  finishCaseUpload,
   startAccountAudio,
+  startCaseUpload,
   writeAccount,
   endClientLink,
   makeClientLink,
@@ -132,6 +134,21 @@ export async function startAccountAudioAction(
 
 export async function finishAccountAudioAction(caseId: string, file: string): Promise<LinkOutcome<null>> {
   const done = await finishAccountAudio({ file });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: null };
+}
+
+export async function startCaseUploadAction(
+  caseId: string,
+  input: { need: string; name: string; mime: string; bytes: number },
+): Promise<LinkOutcome<{ fileId: string; uploadUrl: string }>> {
+  const done = await startCaseUpload(input);
+  return done.ok ? { ok: true, data: done.data } : { ok: false, code: done.code };
+}
+
+export async function finishCaseUploadAction(caseId: string, file: string): Promise<LinkOutcome<null>> {
+  const done = await finishCaseUpload({ file });
   if (!done.ok) return { ok: false, code: done.code };
   revalidatePath(`/casos/${caseId}`);
   return { ok: true, data: null };

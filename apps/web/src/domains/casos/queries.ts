@@ -339,6 +339,8 @@ export interface CaseDocument {
   id: string;
   state: "checking" | "to_decide" | "accepted" | "refused" | "failed";
   source: "client" | "firm";
+  /** Who of the firm sent it, when it did not come from the client. */
+  sent_by: string | null;
   suggestion: "accept" | "refuse" | null;
   hold: "identity_other_name" | "address_other_name" | "address_day_unread" | null;
   reason: string | null;

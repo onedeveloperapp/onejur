@@ -508,6 +508,34 @@ export const startAccountAudio = action(
   },
 );
 
+/**
+ * A person of the firm sends a document the case asks of its client, one they already have in hand (the user,
+ * 2026-12-17): reserved for the need, then sent straight to storage.
+ */
+export const startCaseUpload = action(
+  z.object({
+    need: z.uuid(),
+    name: z.string().trim().min(1).max(200),
+    mime: z.string().max(120),
+    bytes: z.number().int().positive(),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ file_id: string; bucket: string; path: string }[]>`
+      select file_id, bucket, path from api.case_upload_reserve(${input.need}::uuid, ${input.name}, ${input.mime},
+        ${input.bytes})`;
+    if (!row) throw new Error("reserve_empty");
+    const signed = await objectStore(row.bucket).signUpload(row.path);
+    if (!signed.ok) throw new Error(signed.code === "unavailable" ? "storage_unavailable" : "storage_refused");
+    return { fileId: row.file_id, uploadUrl: signed.url };
+  },
+);
+
+/** The bytes of the firm's document reached their address: OneJur measures and checks it as the client's own. */
+export const finishCaseUpload = action(z.object({ file: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ state: string }[]>`select api.case_upload_finish(${input.file}::uuid) as state`;
+  return { state: row?.state ?? "checking" };
+});
+
 /** The bytes of the firm's audio reached their address: OneJur measures and transcribes it. */
 export const finishAccountAudio = action(z.object({ file: z.uuid() }), async (input, { tx }) => {
   const [row] = await tx<{ state: string }[]>`select api.account_audio_finish(${input.file}::uuid) as state`;

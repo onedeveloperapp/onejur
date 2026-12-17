@@ -5152,3 +5152,21 @@ escritório o cola em Conexões ou no passo "Assinatura".
 - **O telefone sem 55:** a ZapSign só aceita um signatário com e-mail ou telefone, e o cliente do caso do piloto tinha
   só o telefone, digitado com o DDD e sem o 55. O provedor mandava `phone_country` vazio; agora um número de 10 ou 11
   dígitos com DDD vai com 55 (o DDD 55 de Santa Maria incluído). O teste de contrato das assinaturas tem 39.
+
+## O escritório envia os documentos do cliente que já tem (CA-036), 2026-12-17
+
+O usuário, olhando um caso recém-aberto em dev: quem abre o caso já tem os documentos em mãos e não precisa pedir de
+novo ao cliente. O ONE tinha isso (`startCaseUpload`, `finishCaseUpload`), e a linha CA-036 o dava como faltando.
+
+- **O banco:** `api.case_upload_reserve` e `api.case_upload_finish`, para uma pessoa do escritório com o segundo fator e
+  nunca numa visita de suporte (`private.account_case_writer`), espelham o envio do cliente pelo link: o tipo e o tamanho
+  do propósito `case_document`, o documento como do escritório (`source = 'firm'`, `created_by`), medido e conferido
+  pelo `docs.check_document` como o do cliente, na trilha e na linha do tempo como enviado pelo escritório.
+  `api.case_documents` diz quem do escritório mandou.
+- **A tela:** no cartão Documentos, cada documento que o cliente ainda deve, que foi recusado ou que ele disse não ter
+  tem "Enviar o documento" (uma foto ou um PDF; a foto diminuída antes), com o que aconteceu dito na própria linha; o
+  documento enviado diz "Enviado por {nome} em {dia}". A linha do topo diz que o escritório pode mandar o link ou enviar
+  os que já tem, e o cartão do link leva aos documentos enquanto o cliente deve algum.
+- **Os testes:** `cases/documentos_pelo_escritorio.sql` (14, dois escritórios: a reserva, o tipo e o tamanho recusados,
+  outro escritório que não alcança, o fim que conta como do escritório e põe a conferência na fila, o segundo fator e os
+  grants) e as costuras de `startCaseUpload` e `finishCaseUpload`.

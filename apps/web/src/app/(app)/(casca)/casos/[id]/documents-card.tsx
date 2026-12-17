@@ -1,6 +1,8 @@
 // The documents of a case (parity CA-036, CA-037, CA-040): what the case asks of its client and what answered it. The
 // card shows first what waits for a person of the firm, then OneJur's work, then what is settled; each document says
-// what OneJur did with it, beside the line that it may err, opens its file, and lets a person decide or change it.
+// what OneJur did with it, beside the line that it may err, opens its file, and lets a person decide or change it. A
+// document still owed can be sent by the person who already has it in hand (the user, 2026-12-17), checked by OneJur
+// as the client's own.
 import { FilesIcon } from "@phosphor-icons/react/ssr";
 import {
   casesDay as day,
@@ -16,6 +18,7 @@ import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
 import { DocumentDecision, type DecisionWords } from "./document-decision.tsx";
+import { SendForClient, type SendForClientWords } from "./send-for-client.tsx";
 
 /** Long enough to open the file, short enough not to be passed on. */
 const OPEN_SECONDS = 600;
@@ -42,6 +45,30 @@ const ORDER: Record<CaseNeed["state"], number> = {
 };
 
 const DECIDE_CODES = ["document_not_found", "document_busy", "reason_required"] as const;
+
+const UPLOAD_CODES = [
+  "type_not_allowed",
+  "too_large",
+  "need_done",
+  "need_not_found",
+  "reservation_expired",
+  "storage_unavailable",
+  "case_not_found",
+] as const;
+
+/** A need the firm may still answer with a document it has: nothing on its way and nothing accepted. */
+const SENDABLE: ReadonlySet<CaseNeed["state"]> = new Set(["owed", "refused", "not_have"]);
+
+function sendWords(): SendForClientWords {
+  return {
+    send: t("case.docs.send"),
+    sendOther: t("case.docs.send_other"),
+    sending: t("case.docs.sending"),
+    sent: t("case.docs.sent_now"),
+    failed: t("error.failed"),
+    errors: casesRefusals(UPLOAD_CODES),
+  };
+}
 
 function decisionWords(): DecisionWords {
   return {
@@ -107,7 +134,11 @@ async function Document({ caseId, document, words }: { caseId: string; document:
       ) : null}
       {document.note ? <p className="text-text-secondary-dark m-0 text-sm">{document.note}</p> : null}
       <p className="text-text-muted m-0 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-        <span>{t("case.docs.sent", { day: day(document.sent_at) })}</span>
+        <span>
+          {document.source === "firm" && document.sent_by
+            ? t("case.docs.sent_by", { name: document.sent_by, day: day(document.sent_at) })
+            : t("case.docs.sent", { day: day(document.sent_at) })}
+        </span>
         {document.identified ? <span>{t("case.docs.read_as", { what: document.identified })}</span> : null}
         {document.decided_how !== "person" && document.state !== "checking" && document.state !== "failed" ? (
           <span>{t("case.docs.may_err")}</span>
@@ -145,6 +176,7 @@ function needTitle(need: CaseNeed): string {
 export async function DocumentsCard({ caseId, needs }: { caseId: string; needs: CaseNeed[] | null }) {
   if (needs === null) return <CardFailed what={t("case.docs.title")} />;
   const words = decisionWords();
+  const send = sendWords();
   const sorted = [...needs].sort((a, b) => ORDER[a.state] - ORDER[b.state]);
   return (
     <Card id="documentos">
@@ -174,6 +206,15 @@ export async function DocumentsCard({ caseId, needs }: { caseId: string; needs: 
                   <Document key={document.id} caseId={caseId} document={document} words={words} />
                 ))
               )}
+              {SENDABLE.has(need.state) ? (
+                <SendForClient
+                  caseId={caseId}
+                  need={need.id}
+                  again={need.documents.length > 0}
+                  label={t("case.docs.send_label", { what: needTitle(need) })}
+                  words={send}
+                />
+              ) : null}
             </li>
           ))}
         </ul>

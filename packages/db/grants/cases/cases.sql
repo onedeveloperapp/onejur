@@ -119,6 +119,8 @@ grant execute on function api.link_order_answer(text, text, text) to app_server;
 grant execute on function api.account_write(uuid, text) to authenticated;
 grant execute on function api.account_audio_reserve(uuid, text, text, bigint) to authenticated;
 grant execute on function api.account_audio_finish(uuid) to authenticated;
+grant execute on function api.case_upload_reserve(uuid, text, text, bigint) to authenticated;
+grant execute on function api.case_upload_finish(uuid) to authenticated;
 grant execute on function api.case_accounts(uuid) to authenticated;
 grant execute on function api.order_decide(uuid, text, text) to authenticated;
 grant execute on function

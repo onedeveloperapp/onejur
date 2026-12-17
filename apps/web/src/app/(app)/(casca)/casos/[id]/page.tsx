@@ -118,6 +118,15 @@ function Top({ top }: { top: CaseTop }) {
 
 const LINK_CODES = ["case_not_found", "case_ended", "author_missing", "link_not_found"] as const;
 
+/** The lines of a case's state that say the client still owes documents, sent by their link. */
+const CLIENT_OWES_DOCUMENTS: ReadonlySet<string> = new Set([
+  "link_to_send",
+  "link_ended",
+  "link_not_opened",
+  "client_documents",
+  "client_dispensable",
+]);
+
 /** The client's link: what it is now, said here, and the acts on it in the island (parity CA-063, CA-064). */
 function ClientLink({ top }: { top: CaseTop }) {
   const link = top.link;
@@ -140,6 +149,9 @@ function ClientLink({ top }: { top: CaseTop }) {
     facts.push(t("case.link.expired", { day: day(link.expires_at) }));
   }
   const author = top.people.find((p) => p.role === "author");
+  // While the client still owes documents, who already has them sends them on the documents card (the user,
+  // 2026-12-17): the client need not be asked for what is on the firm's desk.
+  const clientOwesPapers = (top.state?.lines ?? []).some((line) => CLIENT_OWES_DOCUMENTS.has(line.code));
   return (
     <Card id="link">
       <CardTitle icon={<LinkSimpleIcon size={22} aria-hidden />} hint={t("case.link.hint")}>
@@ -177,6 +189,14 @@ function ClientLink({ top }: { top: CaseTop }) {
           }}
         />
       )}
+      {!closed && clientOwesPapers ? (
+        <a
+          href="#documentos"
+          className="text-primary-dark self-start text-sm font-semibold underline underline-offset-4"
+        >
+          {t("case.link.send_ourselves")}
+        </a>
+      ) : null}
     </Card>
   );
 }

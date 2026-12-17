@@ -48,6 +48,8 @@ export {
   sendForSignature,
   setPersonMarketing,
   startAccountAudio,
+  startCaseUpload,
+  finishCaseUpload,
   startImport,
   startLinkAccountAudio,
   startLinkUpload,

@@ -2210,6 +2210,28 @@ const CALLS: Record<string, Call> = {
       expect(done).toMatchObject({ ok: false, code: "file_not_found" });
     },
   },
+  "casos.startCaseUpload": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "casos.startCaseUpload",
+      )({
+        need: randomUUID(),
+        name: "rg.jpg",
+        mime: "image/jpeg",
+        bytes: 1000,
+      })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "need_not_found" });
+    },
+  },
+  "casos.finishCaseUpload": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.finishCaseUpload")({ file: randomUUID() })) as { ok: boolean; code?: string };
+      expect(done).toMatchObject({ ok: false, code: "file_not_found" });
+    },
+  },
   "casos.decideOrder": {
     kind: "action",
     run: async (d) => {

@@ -1,7 +1,8 @@
 -- The documents card of a case, in one read (parity CA-036, CA-037, CA-040), for a person of the firm at aal2: each
 -- thing the case asks (of whom, essential or not, where it stands) with the documents that answered it, newest first,
--- each with what OneJur's check said and who decided. The file's place goes with it, for the page to sign an address
--- to open it. Empty for a case that is not of the reader's firm.
+-- each with what OneJur's check said and who decided, and who of the firm sent it when it did not come from the
+-- client. The file's place goes with it, for the page to sign an address to open it. Empty for a case that is not of
+-- the reader's firm.
 drop function if exists api.case_documents(uuid);
 create or replace function api.case_documents(p_case uuid) returns jsonb
 language sql stable security definer set search_path = ''
@@ -22,6 +23,7 @@ as $$
         'id', d.id,
         'state', d.state,
         'source', d.source,
+        'sent_by', case when d.source = 'firm' then sb.display_name end,
         'suggestion', d.suggestion,
         'hold', d.hold,
         'reason', d.reason,
@@ -39,6 +41,7 @@ as $$
       from docs.case_documents d
       join docs.files f on f.id = d.file_id
       left join core.profiles db on db.id = d.decided_by
+      left join core.profiles sb on sb.id = d.created_by
       where d.need_id = n.id and d.state <> 'sending'), '[]'::jsonb))
     order by n.essential desc, p.full_name nulls first, n.created_at, n.key), '[]'::jsonb)
   from cases.needs n
