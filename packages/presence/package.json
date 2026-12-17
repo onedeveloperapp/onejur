@@ -1,0 +1,30 @@
+{
+  "name": "@onejur/presence",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The diagnosis of a law firm's public website behind interfaces: whether Google and the AI search engines can find and cite it, how fast it is, and its accessibility. The pages read as a crawler reads them (SSRF-safe), robots.txt by Google's matching rules, the sitemaps, the checks ordered by what blocks, what to fix and what to improve, Google's PageSpeed Insights for speed and accessibility, and the DNS of the domain; each with a fake under one contract. Adapted from flyee.club's search-presence 1.1.0.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts",
+    "./fake": "./src/fake.ts",
+    "./util": "./src/util.ts",
+    "./ssrf": "./src/ssrf.ts",
+    "./follow": "./src/follow.ts",
+    "./html": "./src/html.ts",
+    "./robots": "./src/robots.ts",
+    "./sitemap": "./src/sitemap.ts",
+    "./bots": "./src/bots.ts",
+    "./sources": "./src/sources.ts",
+    "./rules": "./src/rules.ts",
+    "./speed": "./src/speed.ts",
+    "./checks": "./src/checks.ts",
+    "./diagnose": "./src/diagnose.ts",
+    "./providers/http": "./src/providers/http.ts",
+    "./providers/pagespeed": "./src/providers/pagespeed.ts",
+    "./providers/dns": "./src/providers/dns.ts"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test src/contract.test.ts src/ssrf.test.ts src/html.test.ts src/robots.test.ts src/speed.test.ts src/checks.test.ts src/diagnose.test.ts"
+  }
+}

@@ -1,0 +1,17 @@
+Avisos de licença
+
+Este pacote foi adaptado do app search-presence 1.1.0 do flyee.club (Busca no Google e nas IAs): o método e as regras foram copiados para o código do OneJur e reescritos em TypeScript, sem o relatório em arquivo, sem a leitura no navegador pelo Motor de vídeo e sem o pedido de chave na conversa.
+
+Partes do método deste app (separar os robôs de IA pelo uso, busca, leitura a pedido e treino; conferir se o conteúdo principal está no HTML que o servidor manda; conferir se um endereço que não existe responde como se existisse; os sinais de uma página que responde a uma pergunta) foram adaptadas de um material publicado sob a licença MIT. O aviso abaixo acompanha esta cópia, como a licença pede. Nenhum texto, código, exemplo, número ou nome de fornecedor desse material faz parte deste app; cada regra que o app confere foi conferida na documentação de quem a publica, com a data, em src/sources.ts.
+
+marketingskills (skills seo-audit, ai-seo, schema e site-architecture)
+Copyright (c) 2025 Corey Haines
+https://github.com/coreyhaines31/marketingskills
+
+Licença MIT
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -1,0 +1,279 @@
+{
+  "captchaResult": "CAPTCHA_NOT_NEEDED",
+  "kind": "pagespeedonline#result",
+  "id": "https://www.escritorio-exemplo.test/",
+  "loadingExperience": {
+    "id": "https://www.escritorio-exemplo.test/",
+    "metrics": {
+      "CUMULATIVE_LAYOUT_SHIFT_SCORE": {
+        "percentile": 4,
+        "distributions": [
+          { "min": 0, "max": 10, "proportion": 0.91 },
+          { "min": 10, "max": 25, "proportion": 0.06 },
+          { "min": 25, "proportion": 0.03 }
+        ],
+        "category": "FAST"
+      },
+      "EXPERIMENTAL_TIME_TO_FIRST_BYTE": {
+        "percentile": 1120,
+        "distributions": [
+          { "min": 0, "max": 800, "proportion": 0.41 },
+          { "min": 800, "max": 1800, "proportion": 0.44 },
+          { "min": 1800, "proportion": 0.15 }
+        ],
+        "category": "AVERAGE"
+      },
+      "FIRST_CONTENTFUL_PAINT_MS": {
+        "percentile": 2210,
+        "distributions": [
+          { "min": 0, "max": 1800, "proportion": 0.62 },
+          { "min": 1800, "max": 3000, "proportion": 0.27 },
+          { "min": 3000, "proportion": 0.11 }
+        ],
+        "category": "AVERAGE"
+      },
+      "INTERACTION_TO_NEXT_PAINT": {
+        "percentile": 180,
+        "distributions": [
+          { "min": 0, "max": 200, "proportion": 0.78 },
+          { "min": 200, "max": 500, "proportion": 0.17 },
+          { "min": 500, "proportion": 0.05 }
+        ],
+        "category": "FAST"
+      },
+      "LARGEST_CONTENTFUL_PAINT_MS": {
+        "percentile": 3100,
+        "distributions": [
+          { "min": 0, "max": 2500, "proportion": 0.66 },
+          { "min": 2500, "max": 4000, "proportion": 0.22 },
+          { "min": 4000, "proportion": 0.12 }
+        ],
+        "category": "AVERAGE"
+      }
+    },
+    "overall_category": "AVERAGE",
+    "initial_url": "https://www.escritorio-exemplo.test/"
+  },
+  "originLoadingExperience": {
+    "id": "https://www.escritorio-exemplo.test",
+    "metrics": {
+      "CUMULATIVE_LAYOUT_SHIFT_SCORE": { "percentile": 6, "distributions": [], "category": "FAST" },
+      "INTERACTION_TO_NEXT_PAINT": { "percentile": 210, "distributions": [], "category": "AVERAGE" },
+      "LARGEST_CONTENTFUL_PAINT_MS": { "percentile": 2900, "distributions": [], "category": "AVERAGE" }
+    },
+    "overall_category": "AVERAGE",
+    "initial_url": "https://www.escritorio-exemplo.test/"
+  },
+  "lighthouseResult": {
+    "requestedUrl": "https://www.escritorio-exemplo.test/",
+    "finalUrl": "https://www.escritorio-exemplo.test/",
+    "finalDisplayedUrl": "https://www.escritorio-exemplo.test/",
+    "lighthouseVersion": "12.8.2",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/142.0.0.0 Safari/537.36",
+    "fetchTime": "2026-12-04T13:19:58.204Z",
+    "environment": {
+      "networkUserAgent": "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse",
+      "hostUserAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/142.0.0.0 Safari/537.36",
+      "benchmarkIndex": 1520
+    },
+    "runWarnings": [],
+    "configSettings": {
+      "emulatedFormFactor": "mobile",
+      "formFactor": "mobile",
+      "locale": "pt-BR",
+      "onlyCategories": ["performance", "accessibility"],
+      "channel": "lr"
+    },
+    "audits": {
+      "first-contentful-paint": {
+        "id": "first-contentful-paint",
+        "title": "First Contentful Paint",
+        "score": 0.61,
+        "scoreDisplayMode": "numeric",
+        "numericValue": 2480.4,
+        "numericUnit": "millisecond",
+        "displayValue": "2,5 s"
+      },
+      "largest-contentful-paint": {
+        "id": "largest-contentful-paint",
+        "title": "Largest Contentful Paint",
+        "score": 0.42,
+        "scoreDisplayMode": "numeric",
+        "numericValue": 4210.7,
+        "numericUnit": "millisecond",
+        "displayValue": "4,2 s"
+      },
+      "total-blocking-time": {
+        "id": "total-blocking-time",
+        "title": "Total Blocking Time",
+        "score": 0.83,
+        "scoreDisplayMode": "numeric",
+        "numericValue": 230,
+        "numericUnit": "millisecond",
+        "displayValue": "230 ms"
+      },
+      "cumulative-layout-shift": {
+        "id": "cumulative-layout-shift",
+        "title": "Cumulative Layout Shift",
+        "score": 1,
+        "scoreDisplayMode": "numeric",
+        "numericValue": 0.012,
+        "numericUnit": "unitless",
+        "displayValue": "0,012"
+      },
+      "speed-index": {
+        "id": "speed-index",
+        "title": "Speed Index",
+        "score": 0.71,
+        "scoreDisplayMode": "numeric",
+        "numericValue": 4490.2,
+        "numericUnit": "millisecond",
+        "displayValue": "4,5 s"
+      },
+      "render-blocking-insight": {
+        "id": "render-blocking-insight",
+        "title": "Solicitações de bloqueio de renderização",
+        "score": 0,
+        "scoreDisplayMode": "metricSavings",
+        "metricSavings": { "FCP": 750, "LCP": 750 },
+        "displayValue": "Economia estimada de 750 ms"
+      },
+      "unused-javascript": {
+        "id": "unused-javascript",
+        "title": "Reduza o JavaScript não usado \u2014 120 KiB",
+        "score": 0.5,
+        "scoreDisplayMode": "metricSavings",
+        "metricSavings": { "FCP": 0, "LCP": 300 },
+        "displayValue": "Economia estimada de 120 KiB"
+      },
+      "image-delivery-insight": {
+        "id": "image-delivery-insight",
+        "title": "Melhore a entrega de imagens!",
+        "score": 0,
+        "scoreDisplayMode": "metricSavings",
+        "metricSavings": { "FCP": 0, "LCP": 450 }
+      },
+      "layout-shifts": {
+        "id": "layout-shifts",
+        "title": "Evite grandes mudanças de layout",
+        "score": null,
+        "scoreDisplayMode": "informative",
+        "metricSavings": { "CLS": 0.01 }
+      },
+      "uses-text-compression": {
+        "id": "uses-text-compression",
+        "title": "Ative a compactação de texto",
+        "score": 1,
+        "scoreDisplayMode": "metricSavings",
+        "metricSavings": { "FCP": 0, "LCP": 0 }
+      },
+      "image-alt": {
+        "id": "image-alt",
+        "title": "Os elementos de imagem não têm atributos `[alt]`",
+        "score": 0,
+        "scoreDisplayMode": "binary",
+        "details": {
+          "type": "table",
+          "headings": [],
+          "items": [
+            { "node": { "type": "node", "selector": "div.equipe > img" } },
+            { "node": { "type": "node", "selector": "div.equipe > img" } },
+            { "node": { "type": "node", "selector": "footer > img" } }
+          ]
+        }
+      },
+      "color-contrast": {
+        "id": "color-contrast",
+        "title": "As cores de primeiro e segundo plano não têm uma taxa de contraste suficiente.",
+        "score": 0,
+        "scoreDisplayMode": "binary",
+        "details": {
+          "type": "table",
+          "headings": [],
+          "items": [{ "node": { "type": "node", "selector": "p.rodape" } }]
+        }
+      },
+      "link-name": {
+        "id": "link-name",
+        "title": "Os links não têm um nome compreensível",
+        "score": 0,
+        "scoreDisplayMode": "binary",
+        "details": {
+          "type": "table",
+          "headings": [],
+          "items": [
+            { "node": { "type": "node", "selector": "a.whatsapp" } },
+            { "node": { "type": "node", "selector": "a.instagram" } }
+          ]
+        }
+      },
+      "html-has-lang": {
+        "id": "html-has-lang",
+        "title": "O elemento `<html>` tem um atributo `[lang]`",
+        "score": 1,
+        "scoreDisplayMode": "binary"
+      },
+      "heading-order": {
+        "id": "heading-order",
+        "title": "Os elementos de cabeçalho aparecem em ordem sequencial descendente",
+        "score": 1,
+        "scoreDisplayMode": "binary"
+      },
+      "aria-allowed-attr": {
+        "id": "aria-allowed-attr",
+        "title": "Os atributos `[aria-*]` correspondem às próprias funções",
+        "score": null,
+        "scoreDisplayMode": "notApplicable"
+      },
+      "focus-traps": {
+        "id": "focus-traps",
+        "title": "O usuário não fica preso em uma área da página",
+        "score": null,
+        "scoreDisplayMode": "manual"
+      }
+    },
+    "categories": {
+      "performance": {
+        "id": "performance",
+        "title": "Desempenho",
+        "score": 0.58,
+        "auditRefs": [
+          { "id": "first-contentful-paint", "weight": 10, "group": "metrics", "acronym": "FCP" },
+          { "id": "largest-contentful-paint", "weight": 25, "group": "metrics", "acronym": "LCP" },
+          { "id": "total-blocking-time", "weight": 30, "group": "metrics", "acronym": "TBT" },
+          { "id": "cumulative-layout-shift", "weight": 25, "group": "metrics", "acronym": "CLS" },
+          { "id": "speed-index", "weight": 10, "group": "metrics", "acronym": "SI" },
+          { "id": "render-blocking-insight", "weight": 0, "group": "insights" },
+          { "id": "image-delivery-insight", "weight": 0, "group": "insights" },
+          { "id": "unused-javascript", "weight": 0, "group": "diagnostics" },
+          { "id": "layout-shifts", "weight": 0, "group": "diagnostics" },
+          { "id": "uses-text-compression", "weight": 0, "group": "diagnostics" }
+        ]
+      },
+      "accessibility": {
+        "id": "accessibility",
+        "title": "Acessibilidade",
+        "score": 0.81,
+        "auditRefs": [
+          { "id": "image-alt", "weight": 10, "group": "a11y-names-labels" },
+          { "id": "color-contrast", "weight": 7, "group": "a11y-color-contrast" },
+          { "id": "link-name", "weight": 7, "group": "a11y-names-labels" },
+          { "id": "html-has-lang", "weight": 7, "group": "a11y-language" },
+          { "id": "heading-order", "weight": 3, "group": "a11y-navigation" },
+          { "id": "aria-allowed-attr", "weight": 0, "group": "a11y-aria" },
+          { "id": "focus-traps", "weight": 0 }
+        ]
+      }
+    },
+    "categoryGroups": {
+      "metrics": { "title": "Métricas" },
+      "a11y-names-labels": {
+        "title": "Nomes e rótulos",
+        "description": "Essas são oportunidades para melhorar a semântica dos controles do aplicativo."
+      }
+    },
+    "timing": { "total": 11842.6 }
+  },
+  "analysisUTCTimestamp": "2026-12-04T13:20:11.512Z",
+  "version": { "major": 12, "minor": 8 }
+}

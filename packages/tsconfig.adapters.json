@@ -16,9 +16,11 @@
     "import/src/**/*.ts",
     "indices/src/**/*.ts",
     "knowledge/src/**/*.ts",
+    "presence/src/**/*.ts",
     "psc/src/**/*.ts",
     "rules/src/**/*.ts",
     "signatures/src/**/*.ts",
+    "site/src/**/*.ts",
     "storage/src/**/*.ts",
     "whatsapp/src/**/*.ts"
   ]

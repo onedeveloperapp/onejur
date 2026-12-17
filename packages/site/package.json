@@ -1,0 +1,25 @@
+{
+  "name": "@onejur/site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The firm's public site as OneJur builds it (M7, item E): the map of its pages with a title and a description each, the head every page carries (canonical, link preview, the structured data of the firm, an article and a vacancy), the static pages in the firm's own colour, the sitemap and the robots.txt, and the OAB's rule over what a public page says (@onejur/rules/publicity). Pure: no I/O, no clock, no framework.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts",
+    "./slug": "./src/slug.ts",
+    "./map": "./src/map.ts",
+    "./head": "./src/head.ts",
+    "./copy": "./src/copy.ts",
+    "./colour": "./src/colour.ts",
+    "./privacy": "./src/privacy.ts",
+    "./render": "./src/render.ts",
+    "./files": "./src/files.ts"
+  },
+  "dependencies": {
+    "@onejur/rules": "*"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test src/map.test.ts src/head.test.ts src/copy.test.ts src/colour.test.ts src/render.test.ts"
+  }
+}
