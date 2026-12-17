@@ -6,7 +6,7 @@
 // accounts beside it, and what was asked when the order before it was sent back. A card decided stays where it was,
 // saying what came of it, until the person asks for the next ones; and the latest decided, one line each, with who and
 // when. A support visit only reads.
-import { CheckCircleIcon, ClockCounterClockwiseIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
+import { ClockCounterClockwiseIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { casesWords } from "../../../../domains/casos/index.ts";
@@ -274,7 +274,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
         empty={
           <Card>
             <EmptyState
-              icon={<CheckCircleIcon size={32} aria-hidden />}
+              illustration="aprovacoes"
               title={t("approvals.empty_title")}
               line={t("approvals.empty_line")}
               action={

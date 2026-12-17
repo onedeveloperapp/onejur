@@ -254,7 +254,7 @@ export default async function PersonPage({
         <Card>
           <CardTitle icon={<BriefcaseIcon size={22} aria-hidden />}>{t("person.cases")}</CardTitle>
           {cases.length === 0 ? (
-            <EmptyState icon={<BriefcaseIcon size={28} />} title={t("person.cases_none")} />
+            <EmptyState illustration="casos" title={t("person.cases_none")} />
           ) : (
             <ul className="m-0 flex list-none flex-col p-0">
               {cases.map((row) => {
@@ -314,7 +314,7 @@ export default async function PersonPage({
       <Card>
         <CardTitle icon={<FilesIcon size={22} aria-hidden />}>{t("person.documents")}</CardTitle>
         {documents.length === 0 ? (
-          <EmptyState icon={<FilesIcon size={28} />} title={t("person.documents_none")} />
+          <EmptyState illustration="fila" title={t("person.documents_none")} />
         ) : (
           <ul className="m-0 flex list-none flex-col p-0">
             {documents.map((doc, i) => (

@@ -7,7 +7,7 @@
 // changed by who decides for the firm in its panel (`?etapa=`). What keeps every message from going (OneJur's replies
 // wait for an approval, no number is connected) is said first. A read that failed is said, never drawn as empty. The
 // page follows the firm's Funil by itself (the mark `funil`).
-import { ArrowsClockwiseIcon, ChatCircleDotsIcon, DotsThreeIcon, KanbanIcon } from "@phosphor-icons/react/ssr";
+import { ArrowsClockwiseIcon, ChatCircleDotsIcon, DotsThreeIcon } from "@phosphor-icons/react/ssr";
 import { proposalOf, TEAM_STAGE_KEY, type RemarketingRule } from "@onejur/rules/remarketing";
 import Link from "next/link";
 import { MonthSelect, RemarketingRulePanel } from "../../../../../domains/marketing/client.ts";
@@ -218,7 +218,7 @@ function Live({ page, address, acts }: { page: RemarketingPageRead; address: Rem
         {t("live.title")}
       </CardTitle>
       {page.live.length === 0 ? (
-        <EmptyState icon={<ChatCircleDotsIcon size={32} />} title={t("live.empty_title")} line={t("live.empty_line")} />
+        <EmptyState illustration="conversas" title={t("live.empty_title")} line={t("live.empty_line")} />
       ) : (
         <ul className="m-0 flex list-none flex-col p-0">
           {page.live.map((card) => {
@@ -312,7 +312,7 @@ export default async function RemarketingPage({
         {tabs}
         <Card>
           <EmptyState
-            icon={<KanbanIcon size={32} />}
+            illustration="funil"
             title={t("rmk.empty_title")}
             line={t("rmk.empty_line")}
             action={

@@ -18,7 +18,7 @@ import {
 } from "@onejur/rules/area-script";
 import dynamic from "next/dynamic";
 import { useState, useTransition, type ReactNode } from "react";
-import { ChatCircleTextIcon } from "@phosphor-icons/react/ssr";
+
 import { Button, ButtonLink } from "../../../../ui/button.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
 import { EmptyState } from "../../../../ui/empty-state.tsx";
@@ -531,12 +531,12 @@ export function useScriptsStep({
     <>
       {data.waits === "profile" && profileAt ? (
         <EmptyState
-          icon={<ChatCircleTextIcon size={32} />}
+          illustration="conversas"
           title={w("setup.scripts_waits_title")}
           line={w(data.canEdit ? "setup.scripts_waits_line" : "setup.scripts_waits_other")}
           action={
             data.canEdit ? (
-              <ButtonLink href={profileAt} variant="outline" size="sm" className="self-start">
+              <ButtonLink href={profileAt} variant="outline" size="sm">
                 {w("setup.scripts_waits_act")}
               </ButtonLink>
             ) : null

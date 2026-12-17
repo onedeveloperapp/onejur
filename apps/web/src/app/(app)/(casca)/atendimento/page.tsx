@@ -12,7 +12,6 @@ import {
   ChatsCircleIcon,
   IdentificationCardIcon,
   WarningCircleIcon,
-  WhatsappLogoIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
 import { cookies } from "next/headers";
@@ -892,7 +891,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
         {header}
         <Card>
           <EmptyState
-            icon={<WhatsappLogoIcon size={32} />}
+            illustration="conversas"
             title={t("inbox.none_title")}
             line={whatsapp?.manages ? t("inbox.none_line_manager") : t("inbox.none_line")}
             action={
@@ -921,7 +920,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
             <div className="p-5">
               {narrowed ? (
                 <EmptyState
-                  icon={<ChatsCircleIcon size={28} />}
+                  illustration="conversas"
                   title={t("inbox.empty_search")}
                   action={
                     <ButtonLink href={hrefOf(view, null)} variant="text" size="sm">
@@ -931,7 +930,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                 />
               ) : (
                 <EmptyState
-                  icon={<ChatsCircleIcon size={28} />}
+                  illustration="conversas"
                   title={t(`inbox.empty_title_${view}`)}
                   line={t(`inbox.empty_line_${view}`)}
                 />
@@ -1005,9 +1004,12 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           <Conversation view={view} place={place} thread={thread} quick={quick} now={now} />
         ) : (
           <Card className="hidden min-w-0 lg:col-start-2 lg:flex xl:col-span-2">
+            {/* The reading pane takes the drawing while the list beside it has conversations to pick: with none, the
+                list's own empty state carries it, one per screen. */}
             <EmptyState
-              icon={<ChatsCircleIcon size={28} />}
+              {...(rows.length > 0 ? { illustration: "conversas" as const } : { icon: <ChatsCircleIcon size={28} /> })}
               title={t("inbox.pick")}
+              className="flex-1 justify-center"
               line={
                 counts && counts.equipe > 0 && view !== "equipe"
                   ? t("inbox.pick_waits", { count: counts.equipe })

@@ -225,7 +225,7 @@ async function Hours({ view }: { view: MeetingHoursView | null }) {
     return (
       <Card>
         <EmptyState
-          icon={<CalendarCheckIcon size={40} />}
+          illustration="prazos"
           title={t("hours.empty_title")}
           line={t("hours.empty_line")}
           action={
@@ -671,7 +671,7 @@ export default async function AttendantPage({
             ) : null}
             {view.colleagues.length === 0 ? (
               <EmptyState
-                icon={<HandshakeIcon size={40} />}
+                illustration="equipe"
                 title={t("attendant.colleagues_empty_title")}
                 line={t("attendant.colleagues_empty_line")}
                 action={

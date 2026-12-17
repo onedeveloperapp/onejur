@@ -158,11 +158,7 @@ function CostCard({ spend }: { spend: AiSpend }) {
     <Card className="lg:col-span-2">
       <CardTitle icon={<CurrencyDollarIcon size={22} aria-hidden />}>{t("console.cost", { days: DAYS })}</CardTitle>
       {calls === 0 ? (
-        <EmptyState
-          icon={<CurrencyDollarIcon size={32} aria-hidden />}
-          title={t("console.cost_empty")}
-          line={t("console.cost_empty_line")}
-        />
+        <EmptyState illustration="numeros" title={t("console.cost_empty")} line={t("console.cost_empty_line")} />
       ) : (
         <>
           <div className="flex flex-col gap-0.5">
@@ -235,7 +231,7 @@ function ChecksCard({ console: read }: { console: AiConsole }) {
           })}
         </ul>
       ) : (
-        <EmptyState icon={<CheckCircleIcon size={32} aria-hidden />} title={t("console.checks_empty")} />
+        <EmptyState illustration="aprovacoes" title={t("console.checks_empty")} />
       )}
       <div className="flex flex-wrap gap-2">
         {first ? (
@@ -313,7 +309,7 @@ function Totals({
   rows: { key: string; name: ReactNode; cost: number; line: string }[];
   rate: number | null;
 }) {
-  if (!rows.length) return <EmptyState icon={<StackIcon size={32} aria-hidden />} title={t("console.by_empty")} />;
+  if (!rows.length) return <EmptyState illustration="numeros" title={t("console.by_empty")} />;
   const max = Math.max(...rows.map((r) => r.cost), 0);
   return (
     <ul className="flex flex-col">
@@ -358,7 +354,7 @@ function SpendCards({ spend }: { spend: AiSpend }) {
             }))}
           />
         ) : (
-          <EmptyState icon={<StackIcon size={32} aria-hidden />} title={t("console.by_firm_empty")} />
+          <EmptyState illustration="numeros" title={t("console.by_firm_empty")} />
         )}
       </Card>
       <div className="flex flex-col gap-6">

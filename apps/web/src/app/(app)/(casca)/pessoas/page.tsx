@@ -4,7 +4,7 @@
 // initials in the colour of their stage, the CPF by its middle, and one chip that says where they stand (a client says
 // whether active, former or in default); on a phone each person is a block, nothing cut off. People come in as OneJur
 // opens their cases: "Nova pessoa" is the exception, offered in the empty state while there is nobody.
-import { AddressBookIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import {
@@ -168,7 +168,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
         {headerWith(false)}
         <Card>
           <EmptyState
-            icon={<AddressBookIcon size={32} />}
+            illustration="equipe"
             title={t("people.empty_title")}
             line={t("people.empty_line")}
             action={newPerson}
@@ -234,7 +234,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
         {rows.length === 0 ? (
           <div className="p-5">
             <EmptyState
-              icon={<AddressBookIcon size={28} />}
+              illustration="equipe"
               title={query ? t("people.empty_search") : t("people.empty_view")}
               action={
                 query ? (

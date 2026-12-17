@@ -10,7 +10,6 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   BriefcaseIcon,
-  ChatsCircleIcon,
   ClockIcon,
   FileArrowUpIcon,
   MoonIcon,
@@ -306,7 +305,7 @@ async function OneJurDid({ period }: { period: { from: Date } }) {
           ))}
         </ul>
       ) : (
-        <EmptyState icon={<RobotIcon size={24} aria-hidden />} title={t("home.did_none")} />
+        <EmptyState illustration="fila" title={t("home.did_none")} />
       )}
       <Link className="text-primary self-start text-sm font-semibold" href="/trabalho-do-onejur">
         {t("home.did_open")}
@@ -345,7 +344,7 @@ async function Week() {
             ))}
           </ul>
         ) : (
-          <EmptyState icon={<ClockIcon size={24} aria-hidden />} title={t("home.week_deadlines_none")} />
+          <EmptyState illustration="prazos" title={t("home.week_deadlines_none")} />
         )}
         <Link className="text-primary self-start text-sm font-semibold" href="/prazos">
           {t("home.week_deadlines_open")}
@@ -393,7 +392,7 @@ async function Cases() {
     return (
       <Card>
         <EmptyState
-          icon={<ChatsCircleIcon size={32} aria-hidden />}
+          illustration="casos"
           title={t("home.first_case_title")}
           line={t(
             !cases.has_area
@@ -437,7 +436,7 @@ async function Cases() {
             })}
           </ul>
         ) : (
-          <EmptyState icon={<BriefcaseIcon size={24} aria-hidden />} title={t("home.cases_none_open")} />
+          <EmptyState illustration="casos" title={t("home.cases_none_open")} />
         )}
         {cases.latest.length > 0 ? (
           <>

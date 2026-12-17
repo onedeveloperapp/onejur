@@ -282,7 +282,7 @@ export default async function FilingQueuePage({
         {q.systems.length === 0 ? (
           <Card>
             <EmptyState
-              icon={<StackIcon size={32} />}
+              illustration="tribunal"
               title={k("queue.empty_title")}
               line={k("queue.empty_line")}
               action={

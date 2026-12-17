@@ -2,7 +2,7 @@
 // carry, and the filter and the page live in the address, so a tile opens the list it counts; what is searched (a name,
 // an e-mail) travels in the request and a short cookie of this console, never in the address (search.ts). Each row
 // opens the firm's dossier. The account of a firm, never its content (D43).
-import { BuildingsIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   FIRM_FILTERS,
@@ -169,14 +169,18 @@ export default async function AdminFirms({ searchParams }: { searchParams: Promi
         </form>
         {firms.totals.all === 0 && !search ? (
           <EmptyState
-            icon={<BuildingsIcon size={32} aria-hidden />}
+            illustration="fila"
             title={t("firms.empty")}
             line={t("firms.empty_line")}
-            action={<ButtonLink href="/admin/convites">{t("console.invitations")}</ButtonLink>}
+            action={
+              <ButtonLink href="/admin/convites" variant="outline" size="sm">
+                {t("console.invitations")}
+              </ButtonLink>
+            }
           />
         ) : firms.rows.length === 0 ? (
           <EmptyState
-            icon={<MagnifyingGlassIcon size={32} aria-hidden />}
+            illustration="fila"
             title={search ? t("firms.none_matching") : t("firms.none_in_view")}
             action={
               search ? (

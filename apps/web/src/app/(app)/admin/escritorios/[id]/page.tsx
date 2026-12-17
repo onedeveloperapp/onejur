@@ -399,7 +399,7 @@ async function MoneyCard({ firm }: { firm: string }) {
     <Card>
       <CardTitle icon={<MoneyIcon size={22} aria-hidden />}>{t("dossier.money")}</CardTitle>
       {money.invoices.length === 0 ? (
-        <EmptyState icon={<ReceiptIcon size={32} aria-hidden />} title={t("dossier.money_none")} />
+        <EmptyState illustration="financeiro" title={t("dossier.money_none")} />
       ) : (
         <>
           <dl className="grid gap-4 sm:grid-cols-2">
@@ -697,7 +697,7 @@ function InvitationsCard({ account }: { account: FirmAccount }) {
         {t("dossier.invitations")}
       </CardTitle>
       {account.invitations.length === 0 ? (
-        <EmptyState icon={<EnvelopeSimpleIcon size={32} aria-hidden />} title={t("dossier.no_invitations")} />
+        <EmptyState illustration="equipe" title={t("dossier.no_invitations")} />
       ) : (
         <ul className="flex flex-col">
           {account.invitations.map((invitation) => (
@@ -808,7 +808,7 @@ async function AiMonthCard({ firm }: { firm: string }) {
     <Card>
       <CardTitle icon={<CpuIcon size={22} aria-hidden />}>{iaWords("console.month")}</CardTitle>
       {month.calls === 0 ? (
-        <EmptyState icon={<CpuIcon size={32} aria-hidden />} title={iaWords("console.month_empty")} />
+        <EmptyState illustration="numeros" title={iaWords("console.month_empty")} />
       ) : (
         <>
           <div className="flex flex-col gap-0.5">

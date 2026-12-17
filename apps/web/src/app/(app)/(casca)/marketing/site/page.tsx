@@ -811,11 +811,7 @@ function Diagnosis({ board, may, readOnly }: { board: SiteBoardRead; may: boolea
       </CardTitle>
       {!latest ? (
         <>
-          <EmptyState
-            icon={<MagnifyingGlassIcon size={32} aria-hidden />}
-            title={t("site.diag_empty_title")}
-            line={t("site.diag_empty_line")}
-          />
+          <EmptyState illustration="numeros" title={t("site.diag_empty_title")} line={t("site.diag_empty_line")} />
           {proposal && asks ? (
             <Line tone="primary">
               {t(proposal.from === "email" ? "site.diag_proposed_email" : "site.diag_proposed_profile", {
@@ -1006,7 +1002,7 @@ function Articles({
         </CardTitle>
         {board.articles.length === 0 ? (
           <EmptyState
-            icon={<ArticleIcon size={32} aria-hidden />}
+            illustration="funil"
             title={t("site.articles_empty_title")}
             line={board.topics.length === 0 ? t("site.articles_empty_line_waiting") : t("site.articles_empty_line")}
           />

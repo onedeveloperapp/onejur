@@ -12,7 +12,7 @@
 // A month's grid of days (six weeks) is read at once: the week, the day and the month in small move within it without
 // asking again. The page reads the month on screen with the rest (`initial`), so the calendar arrives drawn; the
 // browser asks only for another month (GET /api/agenda/dias), or again when the page was read again behind it.
-import { CalendarBlankIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, PlusIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../../../ui/button.tsx";
@@ -352,7 +352,8 @@ export function AgendaCalendar({
         )}
         {inView === 0 ? (
           <EmptyState
-            icon={<CalendarBlankIcon size={32} />}
+            illustration="prazos"
+            layout="row"
             title={w("cal.empty_title")}
             line={w(somethingOff ? "cal.empty_line_off" : "cal.empty_line")}
             action={

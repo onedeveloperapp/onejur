@@ -8,7 +8,6 @@ import {
   ChartBarIcon,
   CoinsIcon,
   DownloadSimpleIcon,
-  GavelIcon,
   HourglassIcon,
   ListChecksIcon,
   ScalesIcon,
@@ -510,7 +509,7 @@ function Margins({ margins, current }: { margins: Margin[]; current: Current }) 
         {t("num.margins_title")}
       </CardTitle>
       {margins.length === 0 ? (
-        <EmptyState icon={<CoinsIcon size={28} />} title={t("num.margins_empty")} />
+        <EmptyState illustration="numeros" title={t("num.margins_empty")} />
       ) : (
         <>
           <p className="text-text-secondary-dark text-sm">
@@ -658,7 +657,7 @@ export default async function NumbersPage({ searchParams }: { searchParams: Prom
         {testsLine}
         <Card>
           <EmptyState
-            icon={<GavelIcon size={32} />}
+            illustration="numeros"
             title={t("num.empty_title")}
             line={t("num.empty_line")}
             action={
@@ -768,7 +767,7 @@ export default async function NumbersPage({ searchParams }: { searchParams: Prom
       {testsLine}
       {rows.length === 0 ? (
         <Card>
-          <EmptyState icon={<GavelIcon size={28} />} title={t("num.period_empty")} />
+          <EmptyState illustration="numeros" title={t("num.period_empty")} />
         </Card>
       ) : (
         <>

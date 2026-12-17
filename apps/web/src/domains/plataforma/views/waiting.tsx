@@ -3,7 +3,7 @@
 // catalog by message_key; a line whose words are missing is still counted and still listed, in general words, so the
 // list never disagrees with the bell's count. The lines go in four groups (parity TR-004, TR-012): late, today and the
 // next days, what OneJur needs of the person, and "Para conferir", shown and never counted.
-import { TrayIcon } from "@phosphor-icons/react/ssr";
+
 import { message } from "../../../infra/messages.ts";
 import { AttentionList, type AttentionItem } from "../../../ui/attention-list.tsx";
 import { CardTitle } from "../../../ui/card.tsx";
@@ -126,7 +126,7 @@ export function Waiting({
         {attention.length > 0 ? null : (
           <EmptyState
             className="py-3"
-            icon={<TrayIcon size={36} />}
+            illustration="aprovacoes"
             title={t("waiting.empty_title")}
             line={t("waiting.empty_line")}
           />

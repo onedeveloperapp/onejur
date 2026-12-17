@@ -400,11 +400,7 @@ function ContactsCard({ contacts }: { contacts: HearingContact[] }) {
       {contacts.length > 0 ? (
         <ContactsList rows={contactRows(contacts)} words={contactWords()} />
       ) : (
-        <EmptyState
-          icon={<GavelIcon size={32} aria-hidden />}
-          title={w("contacts.empty_title")}
-          line={w("contacts.empty_line")}
-        />
+        <EmptyState illustration="equipe" title={w("contacts.empty_title")} line={w("contacts.empty_line")} />
       )}
     </Card>
   );
@@ -532,7 +528,7 @@ export default async function TeamPage({
             </ul>
           ) : (
             <EmptyState
-              icon={<UsersThreeIcon size={32} aria-hidden />}
+              illustration="equipe"
               title={
                 query
                   ? w("time.empty_title")
@@ -548,11 +544,11 @@ export default async function TeamPage({
       {view === "convites" && manages && invitations.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<EnvelopeSimpleIcon size={32} aria-hidden />}
+            illustration="equipe"
             title={w("time.empty_invitations")}
             action={
               full ? undefined : (
-                <ButtonLink href="/equipe/convidar" variant="outline" className="self-start">
+                <ButtonLink href="/equipe/convidar" variant="outline">
                   {t("team.invite")}
                 </ButtonLink>
               )
@@ -575,7 +571,7 @@ export default async function TeamPage({
       {view === "saidas" && goneListed.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<SignOutIcon size={32} aria-hidden />}
+            illustration="equipe"
             title={query ? w("time.empty_title") : w("time.empty_gone")}
             line={query ? w("time.empty_line") : undefined}
           />

@@ -10,7 +10,6 @@ import {
   DotsThreeVerticalIcon,
   LockSimpleIcon,
   PlusIcon,
-  UserPlusIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 import { CANDIDATE_STAGES } from "@onejur/rules/vaga";
@@ -262,7 +261,7 @@ function BoardCard({ v, read }: { v: VacancyRow; read: HiringRead }) {
       {onBoard.length === 0 ? (
         <EmptyState
           className="py-4"
-          icon={<UserPlusIcon size={36} aria-hidden />}
+          illustration="equipe"
           title={t("vagas.board_empty_title")}
           line={
             v.status === "draft"
@@ -352,7 +351,7 @@ function BankCard({ read }: { read: HiringRead }) {
       {read.bank.length === 0 ? (
         <EmptyState
           className="py-2"
-          icon={<UserPlusIcon size={32} aria-hidden />}
+          illustration="equipe"
           title={t("vagas.bank.empty")}
           line={t("vagas.bank.empty_line")}
         />
@@ -438,11 +437,11 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
       {read.vacancies.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<BriefcaseIcon size={40} aria-hidden />}
+            illustration="equipe"
             title={t("vagas.empty_title")}
             line={t("vagas.empty_line")}
             action={
-              <ButtonLink href="/equipe/vagas/nova" variant="outline" className="self-start">
+              <ButtonLink href="/equipe/vagas/nova" variant="outline">
                 {t("vagas.new")}
               </ButtonLink>
             }

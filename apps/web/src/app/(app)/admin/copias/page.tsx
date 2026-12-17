@@ -118,7 +118,7 @@ function Dumps({ copias }: { copias: BackupsConsole }) {
         </p>
       ) : null}
       {copias.dumps.length === 0 ? (
-        <EmptyState icon={<DatabaseIcon size={32} aria-hidden />} title={t("dumps.none")} line={t("dumps.none_line")} />
+        <EmptyState illustration="fila" title={t("dumps.none")} line={t("dumps.none_line")} />
       ) : (
         <ul className="flex flex-col">
           {copias.dumps.map((run) => (
@@ -175,7 +175,7 @@ function Files({ copias }: { copias: BackupsConsole }) {
         </p>
       ) : null}
       {copias.files.length === 0 ? (
-        <EmptyState icon={<FilesIcon size={32} aria-hidden />} title={t("files.none")} line={t("files.none_line")} />
+        <EmptyState illustration="fila" title={t("files.none")} line={t("files.none_line")} />
       ) : (
         <ul className="flex flex-col">
           {copias.files.map((run) => (
@@ -208,11 +208,7 @@ function Drills({ copias }: { copias: BackupsConsole }) {
         {t("drills.consequence")}
       </Notice>
       {copias.drills.length === 0 ? (
-        <EmptyState
-          icon={<ArrowCounterClockwiseIcon size={32} aria-hidden />}
-          title={t("drills.none")}
-          line={t("drills.none_line")}
-        />
+        <EmptyState illustration="fila" title={t("drills.none")} line={t("drills.none_line")} />
       ) : (
         <ul className="flex flex-col">
           {copias.drills.map((drill) => (

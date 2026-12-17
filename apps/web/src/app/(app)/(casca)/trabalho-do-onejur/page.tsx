@@ -3,7 +3,7 @@
 // since the firm came in, said once), what a person approved and the test firm's acts apart, the pieces OneJur
 // approved beside the OAB's recommendation, how it is counted behind the table's "i", the spreadsheet, and, for who
 // decides, the value of the hours and the firm's estimates in a panel at the side. Never a person's measure.
-import { BriefcaseIcon, FileTextIcon, RobotIcon, TableIcon } from "@phosphor-icons/react/ssr";
+import { BriefcaseIcon, FileTextIcon, TableIcon } from "@phosphor-icons/react/ssr";
 import {
   familyRows,
   hoursSaid,
@@ -215,11 +215,7 @@ export default async function WorkPageView() {
         </>
       ) : (
         <Card>
-          <EmptyState
-            icon={<RobotIcon size={32} aria-hidden />}
-            title={t("work.empty_title")}
-            line={t("work.empty_line")}
-          />
+          <EmptyState illustration="aprovacoes" title={t("work.empty_title")} line={t("work.empty_line")} />
         </Card>
       )}
       {page.decides ? (

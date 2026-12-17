@@ -250,7 +250,7 @@ function Channels({ results }: { results: ChannelResults }) {
       </CardTitle>
       {rows.length === 0 ? (
         <EmptyState
-          icon={<ChartBarIcon size={28} />}
+          illustration="numeros"
           title={t("res.empty_title")}
           line={t("res.empty_line")}
           action={
@@ -301,7 +301,7 @@ function Costs({
       </CardTitle>
       {nothing ? (
         <EmptyState
-          icon={<ReceiptIcon size={28} />}
+          illustration="financeiro"
           title={t("res.costs.empty_title")}
           line={t("res.costs.empty_line")}
           action={
@@ -505,7 +505,7 @@ export default async function ResultsPage({
         {testLine}
         <Card>
           <EmptyState
-            icon={<ChartBarIcon size={28} />}
+            illustration="numeros"
             title={t("res.empty_all_title")}
             line={t("res.empty_all_line")}
             action={

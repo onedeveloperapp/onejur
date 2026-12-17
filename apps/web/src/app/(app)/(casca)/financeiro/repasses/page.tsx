@@ -4,7 +4,7 @@
 // account (issued, being issued by OneJur, or waiting for "Emitir"). OneJur records what the firm paid and never passes
 // anything on: who enters records a part passed on, a sócio decides a part held, a sócio or a lawyer records the
 // judge's order of a minor's part.
-import { DotsThreeVerticalIcon, HandCoinsIcon } from "@phosphor-icons/react/ssr";
+import { DotsThreeVerticalIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   configuresBooks,
@@ -234,7 +234,7 @@ export default async function SharesPage({ searchParams }: { searchParams: Promi
         {rows.length === 0 ? (
           <div className="p-5">
             <EmptyState
-              icon={<HandCoinsIcon size={28} />}
+              illustration="financeiro"
               title={t(`dinheiro.shares.empty.${view}`)}
               line={t("dinheiro.shares.empty_line")}
             />

@@ -3,7 +3,7 @@
 // the firm reads where each stands. The cards are the setup's own. While OneJur waits to write them, the page says what
 // it waits for, whose it is and the step that gives it (atendimento-7): how the firm works, or its profile approved.
 // The page follows the database (configuracao, equipe), so a script OneJur finishes writing shows at once.
-import { ChatTextIcon } from "@phosphor-icons/react/ssr";
+
 import { atendimentoWords as w } from "../../../../../domains/atendimento/index.ts";
 import { identityWords as t, readFirmScripts, type SetupFacts } from "../../../../../domains/identidade/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
@@ -30,7 +30,7 @@ function Waits({ facts }: { facts: SetupFacts }) {
   return (
     <Card>
       <EmptyState
-        icon={<ChatTextIcon size={32} />}
+        illustration="conversas"
         title={w("scripts.waits_title")}
         line={
           operation

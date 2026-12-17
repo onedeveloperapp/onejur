@@ -60,11 +60,7 @@ export default async function LeadsConsole({ searchParams }: { searchParams: Pro
       </div>
       {leads.items.length === 0 ? (
         <Card>
-          <EmptyState
-            icon={<EnvelopeSimpleIcon size={32} aria-hidden />}
-            title={t("leads.empty_title")}
-            line={t("leads.empty_line")}
-          />
+          <EmptyState illustration="fila" title={t("leads.empty_title")} line={t("leads.empty_line")} />
         </Card>
       ) : (
         leads.items.map((lead) => (

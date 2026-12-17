@@ -214,7 +214,7 @@ export default async function ConciliationPage({ searchParams }: { searchParams:
           </CardTitle>
           {accounts.length === 0 ? (
             <EmptyState
-              icon={<ReceiptIcon size={28} />}
+              illustration="financeiro"
               title={t("extrato.no_accounts_title")}
               line={t("extrato.no_accounts_line")}
               action={
@@ -244,7 +244,7 @@ export default async function ConciliationPage({ searchParams }: { searchParams:
         operates ? null : (
           <Card>
             <EmptyState
-              icon={<ReceiptIcon size={28} />}
+              illustration="financeiro"
               title={t("extrato.statements.empty_title")}
               line={t("extrato.statements.empty_other")}
             />
@@ -258,7 +258,7 @@ export default async function ConciliationPage({ searchParams }: { searchParams:
             </CardTitle>
             {statements.length === 0 ? (
               <EmptyState
-                icon={<ReceiptIcon size={28} />}
+                illustration="financeiro"
                 title={t("extrato.statements.empty_title")}
                 line={t("extrato.statements.empty_line")}
               />
@@ -369,7 +369,7 @@ export default async function ConciliationPage({ searchParams }: { searchParams:
             {lines.length === 0 ? (
               <div className="px-5 pb-5">
                 <EmptyState
-                  icon={<ListChecksIcon size={28} />}
+                  illustration="financeiro"
                   title={t(`extrato.lines.empty_${view}`)}
                   line={view === "esperam" && counts.todas > 0 ? t("extrato.lines.empty_esperam_line") : undefined}
                 />

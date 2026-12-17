@@ -203,7 +203,7 @@ export function HearingListView({ list, today }: { list: HearingList; today: str
       <Card>
         {list.rows.length === 0 ? (
           <EmptyState
-            icon={<CalendarCheckIcon size={32} />}
+            illustration="prazos"
             title={t(`list.empty.${list.view}_title`)}
             line={t(`list.empty.${list.view}_line`)}
           />

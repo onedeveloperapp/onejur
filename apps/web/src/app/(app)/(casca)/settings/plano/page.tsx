@@ -239,7 +239,7 @@ function SubscriptionCard({ billing }: { billing: BillingView }) {
         {title()}
         {onSale ? (
           <EmptyState
-            icon={<WalletIcon size={32} />}
+            illustration="financeiro"
             title={t("sub.none_title")}
             line={t("sub.none_line")}
             action={
@@ -250,7 +250,7 @@ function SubscriptionCard({ billing }: { billing: BillingView }) {
           />
         ) : (
           <EmptyState
-            icon={<WalletIcon size={32} />}
+            illustration="financeiro"
             title={t("sub.no_plans_title")}
             line={t("sub.no_plans_line", { plan: billing.plan?.name ?? t("plan.source.courtesy") })}
           />
@@ -347,11 +347,7 @@ function InvoicesCard({ invoices, simulated }: { invoices: Charge[]; simulated: 
     <Card>
       <CardTitle icon={<ReceiptIcon size={22} aria-hidden />}>{t("invoices.card")}</CardTitle>
       {invoices.length === 0 ? (
-        <EmptyState
-          icon={<ReceiptIcon size={32} />}
-          title={t("invoices.empty_title")}
-          line={t("invoices.empty_line")}
-        />
+        <EmptyState illustration="financeiro" title={t("invoices.empty_title")} line={t("invoices.empty_line")} />
       ) : (
         <ul className="divide-grey-100 flex flex-col divide-y">
           {invoices.map((charge) => {

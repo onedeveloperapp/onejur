@@ -8,7 +8,7 @@
 // or the channel given); OneJur's series and the old bills brought are listed with their acts. Who enters in the books
 // pays, receives, splits, renegotiates, cancels, edits and gives a bill of marketing its channel; who configures them
 // writes a bill off.
-import { CalendarCheckIcon, DotsThreeVerticalIcon, MagnifyingGlassIcon, ReceiptIcon } from "@phosphor-icons/react/ssr";
+import { DotsThreeVerticalIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import {
@@ -526,7 +526,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
         {rows.length === 0 ? (
           <div className="p-5">
             <EmptyState
-              icon={view === "cobrar" ? <CalendarCheckIcon size={28} /> : <ReceiptIcon size={28} />}
+              illustration="financeiro"
               title={query ? t("contas.empty_search") : t(`contas.empty.${view}`)}
               line={query ? undefined : operates ? t("contas.empty_line") : t("contas.empty_line_other")}
               action={

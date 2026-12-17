@@ -219,7 +219,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
         <Card>
           {hasArea ? (
             <EmptyState
-              icon={<BriefcaseIcon size={32} />}
+              illustration="casos"
               title={t("cases.empty_title")}
               line={t(home && !home.whatsapp ? "cases.empty_line_no_channel" : "cases.empty_line")}
               action={
@@ -236,11 +236,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
               }
             />
           ) : (
-            <EmptyState
-              icon={<BriefcaseIcon size={32} />}
-              title={t("areas.none_title")}
-              action={<NoAreaLine manages={manages} />}
-            />
+            <EmptyState illustration="casos" title={t("areas.none_title")} action={<NoAreaLine manages={manages} />} />
           )}
         </Card>
         <LiveTopics topics={["casos"]} />
@@ -361,7 +357,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
         {rows.length === 0 ? (
           <div className="p-5">
             <EmptyState
-              icon={<BriefcaseIcon size={28} />}
+              illustration="casos"
               title={query ? t("cases.empty_search") : t("cases.empty_view")}
               action={
                 query ? (

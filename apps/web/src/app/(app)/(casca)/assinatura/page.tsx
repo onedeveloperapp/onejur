@@ -235,7 +235,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
         {header}
         <Card>
           <EmptyState
-            icon={<SealCheckIcon size={32} />}
+            illustration="financeiro"
             title={t("sub.no_plans_title")}
             line={t("sub.no_plans_line", { plan: billing.plan?.name ?? t("plan.source.courtesy") })}
           />

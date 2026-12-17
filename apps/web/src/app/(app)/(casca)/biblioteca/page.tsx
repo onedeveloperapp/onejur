@@ -513,7 +513,7 @@ export default async function LibraryPage({
         ) : null}
         {firmModels.length === 0 ? (
           <EmptyState
-            icon={<FileTextIcon size={32} />}
+            illustration="biblioteca"
             title={t("models.empty_title")}
             line={t("models.empty_line")}
             action={addActs}
@@ -561,7 +561,7 @@ export default async function LibraryPage({
         {liveSources.length === 0 ? (
           citation ? null : (
             <EmptyState
-              icon={<BooksIcon size={32} />}
+              illustration="biblioteca"
               title={t("sources.empty_title")}
               line={t("sources.empty_line")}
               action={canWrite ? <SourceForm words={formWords()} /> : null}

@@ -192,7 +192,7 @@ export default async function CalendarConsolePage({ searchParams }: { searchPara
           {t("console.days_title", { court, year })}
         </CardTitle>
         {calendar.days.length === 0 ? (
-          <EmptyState icon={<CalendarBlankIcon size={32} aria-hidden />} title={t("console.days_none")} />
+          <EmptyState illustration="prazos" title={t("console.days_none")} />
         ) : (
           <ul className="flex flex-col">
             {calendar.days.map((day) => (

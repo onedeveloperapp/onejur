@@ -4,7 +4,7 @@
 // (search.ts). Each account's menu gives or takes the operator role (OP-001), zeroes the second factor (OP-015) or blocks
 // it (OP-014); never on the operator who reads, and never a block or a factor of another operator. The account, never
 // content.
-import { DotsThreeIcon, MagnifyingGlassIcon, UserCircleIcon } from "@phosphor-icons/react/ssr";
+import { DotsThreeIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import {
   ACCOUNT_FILTERS,
   operatorRefusals,
@@ -226,14 +226,10 @@ export default async function AdminAccounts({ searchParams }: { searchParams: Pr
           ) : null}
         </form>
         {accounts.totals.all === 0 && !search ? (
-          <EmptyState
-            icon={<UserCircleIcon size={32} aria-hidden />}
-            title={t("accounts.empty")}
-            line={t("accounts.empty_line")}
-          />
+          <EmptyState illustration="equipe" title={t("accounts.empty")} line={t("accounts.empty_line")} />
         ) : accounts.rows.length === 0 ? (
           <EmptyState
-            icon={<MagnifyingGlassIcon size={32} aria-hidden />}
+            illustration="equipe"
             title={search ? t("accounts.none_matching") : t("accounts.none_in_view")}
             action={
               search ? (

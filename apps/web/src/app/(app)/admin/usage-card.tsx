@@ -34,7 +34,7 @@ export function UsageCard({ days }: { days: UsageDay[] }) {
       </CardTitle>
       {totals.length === 0 ? (
         <EmptyState
-          icon={<ChartBarIcon size={32} aria-hidden />}
+          illustration="numeros"
           title={t("usage.empty", { days: USAGE_DAYS })}
           line={t("usage.empty_line")}
         />

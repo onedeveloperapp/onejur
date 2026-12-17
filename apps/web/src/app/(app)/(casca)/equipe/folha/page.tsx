@@ -5,7 +5,7 @@
 // is typed; the month closes only when every line is resolved, on the fifth working day of the month after proposed,
 // and its bills to pay are written by the books; a closed month does not change. With the books not open the page
 // says so, with "Abrir o financeiro" to who configures them.
-import { CurrencyCircleDollarIcon, FileTextIcon, ListChecksIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
+import { CurrencyCircleDollarIcon, ListChecksIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 import {
   fifthWorkingDay,
   monthLabel,
@@ -261,7 +261,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
           {/* A reading that ended with no line found no payroll in the file: said from the month, so a reload keeps it. */}
           {state.reading_status === "done" ? <Notice tone="warning">{t("folha.read_not_payroll")}</Notice> : null}
           <EmptyState
-            icon={<FileTextIcon size={32} aria-hidden />}
+            illustration="equipe"
             title={t("folha.empty_title", { month: label })}
             line={writes ? undefined : t("folha.empty_reader")}
             action={send}

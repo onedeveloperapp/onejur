@@ -2,13 +2,7 @@
 // does not have; and the ones to come. Nothing is bought here: the operator gives the one the firm contracted (D8).
 // This is the one page that shows a module to a firm that does not have it (the owner, 2026-12-05). A module the firm
 // has leads to its cases (/casos?modulo=), the choice that shows a module's work.
-import {
-  CaretRightIcon,
-  CubeIcon,
-  CubeTransparentIcon,
-  HourglassIcon,
-  PlusCircleIcon,
-} from "@phosphor-icons/react/ssr";
+import { CaretRightIcon, CubeIcon, HourglassIcon, PlusCircleIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   billingDay,
@@ -79,11 +73,7 @@ export default async function ModulesPage() {
         {has.length > 0 ? (
           <Lines modules={has} cases />
         ) : (
-          <EmptyState
-            icon={<CubeTransparentIcon size={32} aria-hidden />}
-            title={t("modules.none")}
-            line={t("modules.none_line")}
-          />
+          <EmptyState illustration="casos" title={t("modules.none")} line={t("modules.none_line")} />
         )}
       </Card>
       {out.length > 0 ? (

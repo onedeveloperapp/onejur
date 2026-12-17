@@ -991,7 +991,7 @@ export async function CourtCard({ claims, caseId }: { claims: Claims; caseId: st
         <CardTitle icon={<ClockIcon size={22} aria-hidden />} hint={t("court.hint")}>
           {t("court.title")}
         </CardTitle>
-        <EmptyState icon={<GavelIcon size={28} />} title={k("case.court_empty")} line={t("court.none")} />
+        <EmptyState illustration="tribunal" layout="row" title={k("case.court_empty")} line={t("court.none")} />
       </Card>
     );
   }

@@ -3,7 +3,7 @@
 // every version with its model, effort, limit, note, day and runs, the text and the schema behind "Ver", and the form
 // of a new version, opened on the general text in force. The general text goes into force at once; a module's reaches
 // the module's work only through the module's next published version, which the form and the module's section say.
-import { FileTextIcon } from "@phosphor-icons/react/ssr";
+
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
@@ -118,7 +118,7 @@ function TextCard({ title, hint, versions }: { title: string; hint?: string; ver
           ))}
         </ul>
       ) : (
-        <EmptyState icon={<FileTextIcon size={32} aria-hidden />} title={t("task.none")} />
+        <EmptyState illustration="fila" title={t("task.none")} />
       )}
     </Card>
   );

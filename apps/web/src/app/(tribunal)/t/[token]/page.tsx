@@ -2,7 +2,7 @@
 // plays the court for that firm's test cases: receives the filings a lawyer's batch sent, giving each a number of 2099
 // and the receipt; and takes the steps a small-claims court takes, each written as a publication OneJur reads. It never
 // touches a real court nor a case that is not a test. A link that opens nothing answers a real 404, with the way back.
-import { GavelIcon, TrayIcon } from "@phosphor-icons/react/ssr";
+
 import { notFound } from "next/navigation";
 import {
   readTestCourt,
@@ -108,7 +108,7 @@ export default async function TestCourtPage({ params }: { params: Promise<{ toke
           <CardTitle>{k("testcourt.waiting")}</CardTitle>
           {(view.waiting ?? []).length === 0 ? (
             <EmptyState
-              icon={<TrayIcon size={32} />}
+              illustration="fila"
               title={k("testcourt.waiting_none_title")}
               line={k("testcourt.waiting_none")}
             />
@@ -136,7 +136,7 @@ export default async function TestCourtPage({ params }: { params: Promise<{ toke
           <CardTitle>{k("testcourt.lawsuits")}</CardTitle>
           {(view.lawsuits ?? []).length === 0 ? (
             <EmptyState
-              icon={<GavelIcon size={32} />}
+              illustration="tribunal"
               title={k("testcourt.lawsuits_none")}
               line={k("testcourt.lawsuits_none_line")}
             />

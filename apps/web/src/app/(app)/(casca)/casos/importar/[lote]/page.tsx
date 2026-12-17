@@ -16,7 +16,6 @@ import { Card } from "../../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../../ui/card-failed.tsx";
 import { EmptyState } from "../../../../../../ui/empty-state.tsx";
 import { PageHeader } from "../../../../../../ui/page-header.tsx";
-import { ListChecksIcon } from "@phosphor-icons/react/ssr";
 
 export const metadata = { title: t("import.lines_page_title") };
 
@@ -60,7 +59,7 @@ export default async function ImportLinesPage({ params }: { params: Promise<{ lo
       <Card className="p-0">
         {read.lines.length === 0 ? (
           <div className="p-5">
-            <EmptyState icon={<ListChecksIcon size={28} />} title={t("import.lines_empty")} />
+            <EmptyState illustration="casos" title={t("import.lines_empty")} />
           </div>
         ) : (
           <ul className="divide-grey-100 flex flex-col divide-y">

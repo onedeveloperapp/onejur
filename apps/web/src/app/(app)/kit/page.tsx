@@ -24,6 +24,7 @@ import { Card, CardTitle, SectionTitle } from "../../../ui/card.tsx";
 import { CardFailed } from "../../../ui/card-failed.tsx";
 import { Chip } from "../../../ui/chip.tsx";
 import { EmptyState } from "../../../ui/empty-state.tsx";
+import { DRAWING_NAMES, Illustration } from "../../../ui/illustrations.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { LiveLine } from "../../../ui/live-line.tsx";
 import { liveWords } from "../../../ui/live-words.ts";
@@ -166,11 +167,41 @@ export default function Kit() {
           <CardFailed title="Prazos desta semana" what="os prazos" />
           <Card className="p-5">
             <EmptyState
-              icon={<CalendarCheckIcon size={40} />}
+              illustration="prazos"
               title="Nenhum prazo nesta semana"
               line="O OneJur conta cada prazo assim que a publicação chega."
+              action={
+                <ButtonLink href="/kit" variant="outline" size="sm">
+                  Ver publicações
+                </ButtonLink>
+              }
             />
           </Card>
+        </div>
+
+        <SectionTitle>Uma seção larga sem nada: o desenho ao lado das palavras</SectionTitle>
+        <Card>
+          <EmptyState
+            illustration="numeros"
+            layout="row"
+            title="Nenhuma meta para dezembro"
+            line="Com uma meta, o OneJur mostra quanto falta a cada dia do mês."
+            action={
+              <ButtonLink href="/kit" variant="outline" size="sm">
+                Definir uma meta
+              </ButtonLink>
+            }
+          />
+        </Card>
+
+        <SectionTitle>Os 12 desenhos, um por região da tela</SectionTitle>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+          {DRAWING_NAMES.map((name) => (
+            <Card key={name} className="items-center p-5">
+              <Illustration name={name} size={96} />
+              <p className="text-text-secondary-dark text-sm">{name}</p>
+            </Card>
+          ))}
         </div>
 
         <Card id="espera">

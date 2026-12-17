@@ -6,7 +6,7 @@
 // dialog before it goes) and bringing it back from "Arquivadas" sit in its "⋯". A view with no goal is one empty state,
 // "Nova meta" in it where a goal may start. What was typed stays when the save is refused (useKeptForm), and the panel
 // says the refusal beside what it is about. Every word comes from the server.
-import { DotsThreeIcon, PlusIcon, TargetIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { DotsThreeIcon, PlusIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActsMenu, type MenuAct } from "../../../ui/acts-menu.tsx";
@@ -158,12 +158,13 @@ export function GoalsPanel({
       {empty ? (
         <Card>
           <EmptyState
-            icon={<TargetIcon size={28} />}
+            illustration="numeros"
+            layout="row"
             title={empty.title}
             line={empty.line ?? undefined}
             action={
               mayManage && empty.offerNew ? (
-                <Button variant="outline" size="sm" className="self-start" onClick={() => setEditing("new")}>
+                <Button variant="outline" size="sm" onClick={() => setEditing("new")}>
                   {words.new}
                 </Button>
               ) : undefined

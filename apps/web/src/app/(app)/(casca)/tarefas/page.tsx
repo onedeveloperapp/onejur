@@ -4,7 +4,7 @@
 // the week, after it and in all by person and "Sem responsável", OneJur's own work nobody's load), the task opened by
 // the address (`?tarefa=`, where the bell and the Hoje lead) in its panel, and the done ones on demand, 50 at a time
 // (`?feitas=`). OneJur's work is on the board as OneJur's, never dragged. The page follows the firm's tasks by itself.
-import { ClipboardTextIcon, KanbanIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
+import { ClipboardTextIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { ColumnsButton, NewTaskButton, TaskBoard, TaskPanel } from "../../../../domains/tarefas/client.ts";
 import {
@@ -309,7 +309,8 @@ export default async function TasksPage({
         {header}
         <Card>
           <EmptyState
-            icon={<KanbanIcon size={32} />}
+            illustration="tarefas"
+            layout="row"
             title={t("empty.title")}
             line={t("empty.line")}
             action={
@@ -349,7 +350,8 @@ export default async function TasksPage({
       {board.cards.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<KanbanIcon size={32} />}
+            illustration="tarefas"
+            layout="row"
             title={t("empty.view_title")}
             line={
               // The person's chip narrows the view: its empty state says so, never "no open task" of the whole board.

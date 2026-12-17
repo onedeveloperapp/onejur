@@ -1,7 +1,7 @@
 // The firm's ready answers (parity AT-056; docs/PLANO.md F4, /settings/mensagens): the texts the team writes always,
 // each by its shortcut, called with "/" in a conversation; kept or changed in the side panel, or taken out from the
 // row's "⋯", by any person of the firm, the outcome said above the list.
-import { ChatTextIcon, DotsThreeIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { DotsThreeIcon, XIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   atendimentoRefusals,
@@ -85,7 +85,7 @@ export default async function QuickRepliesPage({
       <Card>
         {replies.length === 0 ? (
           <EmptyState
-            icon={<ChatTextIcon size={32} />}
+            illustration="conversas"
             title={t("quick.empty_title")}
             line={t("quick.empty_line")}
             action={newReply}

@@ -433,7 +433,7 @@ export default async function ArticlesConsolePage({
         </p>
         {groups.length === 0 ? (
           <EmptyState
-            icon={<LifebuoyIcon size={32} aria-hidden />}
+            illustration="biblioteca"
             title={t("articles.help_empty")}
             line={t("articles.help_empty_line")}
             action={
@@ -482,11 +482,7 @@ export default async function ArticlesConsolePage({
           {blog.some((article) => article.state === "published") ? t("articles.blog_live") : t("articles.blog_hidden")}
         </p>
         {blog.length === 0 ? (
-          <EmptyState
-            icon={<NewspaperIcon size={32} aria-hidden />}
-            title={t("articles.blog_empty")}
-            line={t("articles.blog_empty_line")}
-          />
+          <EmptyState illustration="biblioteca" title={t("articles.blog_empty")} line={t("articles.blog_empty_line")} />
         ) : (
           <ul className="flex flex-col">
             {blog.map((article, index) => (

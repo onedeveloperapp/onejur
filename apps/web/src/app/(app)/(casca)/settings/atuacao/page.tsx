@@ -312,7 +312,7 @@ export default async function PracticePage() {
         <RegistrationSaved />
         {!some ? (
           <EmptyState
-            icon={<IdentificationCardIcon size={32} aria-hidden />}
+            illustration="tribunal"
             title={t("practice.empty")}
             line={lawyer ? t("practice.empty_lawyer") : t("practice.empty_other")}
             action={add}

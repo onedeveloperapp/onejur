@@ -582,7 +582,7 @@ function BudgetCard({
       </CardTitle>
       {budget.rows.length === 0 ? (
         <EmptyState
-          icon={<ReceiptIcon size={28} aria-hidden />}
+          illustration="financeiro"
           title={t("rel.budget.empty_title")}
           line={configures ? t("rel.budget.empty_line") : t("rel.budget.empty_other")}
           action={editor}

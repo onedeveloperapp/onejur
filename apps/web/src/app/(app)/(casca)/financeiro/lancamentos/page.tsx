@@ -3,7 +3,7 @@
 // search by who, what, the category or a case's number that never goes in the address; a page of 100 at a time. Each
 // row says the day, who or what, the account and the value with its sign, and what OneJur wrote is marked as its own.
 // Who enters cancels one with the reason (a transfer with both legs) and says a client's money was set apart.
-import { DotsThreeVerticalIcon, MagnifyingGlassIcon, ReceiptIcon } from "@phosphor-icons/react/ssr";
+import { DotsThreeVerticalIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { EntriesExport } from "../../../../../domains/financeiro/client.relatorios.ts";
@@ -247,7 +247,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Prom
         {rows.length === 0 ? (
           <div className="p-5">
             <EmptyState
-              icon={<ReceiptIcon size={28} />}
+              illustration="financeiro"
               title={query ? t("entries.empty_search") : t("entries.empty_title")}
               line={query ? undefined : t("entries.empty_line")}
               action={

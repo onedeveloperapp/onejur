@@ -5,7 +5,7 @@
 // and how the rule counted behind the "i" of its fatal day. The counts are those of the lists they name; a list that
 // holds more than it shows says so and shows more. What an act came to is said above the list, where it stays once the
 // deadline moved to another view, with "Desfazer" for one said done.
-import { ClockIcon, NewspaperIcon } from "@phosphor-icons/react/ssr";
+import { NewspaperIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   DEADLINES_MOST,
@@ -123,7 +123,7 @@ export default async function DeadlinesPage({
         <Card>
           {d.items.length === 0 ? (
             <EmptyState
-              icon={<ClockIcon size={32} />}
+              illustration="prazos"
               title={t(`deadlines.empty_${view}_title` as TribunaisKey)}
               line={t(`deadlines.empty_${view}_line` as TribunaisKey)}
               action={

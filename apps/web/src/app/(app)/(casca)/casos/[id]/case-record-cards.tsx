@@ -107,11 +107,7 @@ export async function Timeline({ caseId, before }: { caseId: string; before: str
     <Card id="historico">
       <CardTitle icon={<ClockCounterClockwiseIcon size={22} aria-hidden />}>{t("timeline.title")}</CardTitle>
       {read.events.length === 0 ? (
-        <EmptyState
-          icon={<ClockCounterClockwiseIcon size={28} />}
-          title={t("timeline.empty")}
-          line={t("timeline.empty_line")}
-        />
+        <EmptyState illustration="prazos" layout="row" title={t("timeline.empty")} line={t("timeline.empty_line")} />
       ) : (
         <ol className="flex flex-col">
           {read.events.map((event) => (

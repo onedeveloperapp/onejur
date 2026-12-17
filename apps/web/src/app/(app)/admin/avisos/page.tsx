@@ -161,11 +161,7 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
       <Card>
         <CardTitle>{t("announce.list")}</CardTitle>
         {read.announcements.length === 0 ? (
-          <EmptyState
-            icon={<MegaphoneIcon size={32} aria-hidden />}
-            title={t("announce.empty")}
-            line={t("announce.empty_line")}
-          />
+          <EmptyState illustration="fila" title={t("announce.empty")} line={t("announce.empty_line")} />
         ) : (
           <ul className="flex flex-col">
             {read.announcements.map((one) => (

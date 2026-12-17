@@ -102,7 +102,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
       {rooms.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<UsersThreeIcon size={32} />}
+            illustration="conversas"
             title={t("rooms.empty_title")}
             line={manages ? t("rooms.empty_line") : t("rooms.empty_member")}
             action={newRoom}
@@ -147,7 +147,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
               {shown.length === 0 ? (
                 <div className="p-5">
                   <EmptyState
-                    icon={<UsersThreeIcon size={28} />}
+                    illustration="conversas"
                     title={t("rooms.none_in_use_title")}
                     line={t("rooms.none_in_use_line")}
                     action={newRoom}
@@ -285,9 +285,13 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
               </Card>
             ) : (
               <Card className="hidden min-w-0 lg:flex">
+                {/* As the inbox's reading pane: the drawing while there are rooms to pick, never beside the list's own. */}
                 <EmptyState
-                  icon={<UsersThreeIcon size={28} />}
+                  {...(shown.length > 0 && !(open && chosen && chosen.in === false)
+                    ? { illustration: "conversas" as const }
+                    : { icon: <UsersThreeIcon size={28} /> })}
                   title={open && chosen && chosen.in === false ? t("rooms.not_in") : t("rooms.pick")}
+                  className="flex-1 justify-center"
                 />
               </Card>
             )}

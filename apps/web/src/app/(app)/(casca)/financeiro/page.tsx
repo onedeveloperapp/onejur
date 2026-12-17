@@ -3,7 +3,7 @@
 // in the books, four numbers against the same days of the month before, each account with what the books keep of it
 // (its balance, the statement's lines that wait, the gap with the bank or that it matches), the latest entries with
 // OneJur's marked, and the line of the money at the foot. Nothing of the books is read below the level that reads them.
-import { BankIcon, HourglassMediumIcon, ReceiptIcon } from "@phosphor-icons/react/ssr";
+import { HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   billMoney,
@@ -315,7 +315,7 @@ function Accounts({ accounts, configures }: { accounts: BooksAccount[]; configur
       </CardTitle>
       {accounts.length === 0 ? (
         <EmptyState
-          icon={<BankIcon size={32} />}
+          illustration="financeiro"
           title={t("home.accounts_empty_title")}
           line={t("home.accounts_empty_line")}
           action={
@@ -376,11 +376,7 @@ function Latest({ latest }: { latest: BooksLatest[] }) {
         {t("home.latest_title")}
       </CardTitle>
       {latest.length === 0 ? (
-        <EmptyState
-          icon={<ReceiptIcon size={32} />}
-          title={t("home.latest_empty_title")}
-          line={t("home.latest_empty_line")}
-        />
+        <EmptyState illustration="financeiro" title={t("home.latest_empty_title")} line={t("home.latest_empty_line")} />
       ) : (
         <ul className="flex flex-col">
           {latest.map((entry) => {

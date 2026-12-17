@@ -5,7 +5,7 @@
 // month drawn as a funnel and where its leads came from. A card opens its panel by the address (`?cartao=`), and who
 // decides for the firm opens the area's stages (`?etapas=1`). A Funil with nothing in it says so once (MK-010); a read
 // that failed is said, never drawn as empty. The page follows the firm's Funil by itself (the mark `funil`, MK-013).
-import { FunnelIcon, KanbanIcon, MegaphoneIcon } from "@phosphor-icons/react/ssr";
+import { FunnelIcon, MegaphoneIcon } from "@phosphor-icons/react/ssr";
 import { funnelSteps, originRate } from "@onejur/rules/funil";
 import Link from "next/link";
 import {
@@ -329,7 +329,7 @@ export default async function FunnelPage({
         {tabs}
         <Card>
           <EmptyState
-            icon={<KanbanIcon size={32} />}
+            illustration="funil"
             title={t(moduleOnly ? "empty.own_title" : "empty.areas_title")}
             line={t(moduleOnly ? "empty.own_line" : "empty.areas_line")}
             action={
@@ -371,7 +371,8 @@ export default async function FunnelPage({
         <Filters address={address} board={board} />
         <Card>
           <EmptyState
-            icon={<KanbanIcon size={32} />}
+            illustration="funil"
+            layout="row"
             title={t("empty.board_title", { area: area.name })}
             line={t("empty.board_line")}
           />
@@ -400,7 +401,8 @@ export default async function FunnelPage({
       {board.cards.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<KanbanIcon size={32} />}
+            illustration="funil"
+            layout="row"
             title={t("empty.month_title")}
             line={t("empty.month_line", { month: monthName(board.month) })}
           />

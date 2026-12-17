@@ -111,7 +111,8 @@ function GoalsCard({ goals, today, mayManage }: { goals: ClosingGoal[]; today: s
       </CardTitle>
       {now.length === 0 ? (
         <EmptyState
-          icon={<TargetIcon size={28} />}
+          illustration="numeros"
+          layout="row"
           title={t("ctl.goals_none")}
           action={
             mayManage ? (
@@ -282,7 +283,8 @@ export default async function ControlPage({ searchParams }: { searchParams: Prom
         {testsLine}
         <Card>
           <EmptyState
-            icon={<KanbanIcon size={32} />}
+            illustration="tarefas"
+            layout="row"
             title={t("ctl.empty_title")}
             line={t("ctl.empty_line")}
             action={

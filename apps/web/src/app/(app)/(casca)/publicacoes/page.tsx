@@ -137,7 +137,7 @@ function Reading({ p }: { p: FirmPublications }) {
 function NoRegistration({ lawyer, manages }: { lawyer: boolean; manages: boolean }) {
   return (
     <EmptyState
-      icon={<NewspaperIcon size={32} />}
+      illustration="tribunal"
       title={t("publications.no_oab_title")}
       line={t("publications.no_oab_line")}
       action={
@@ -272,12 +272,12 @@ export default async function PublicationsPage({
         ) : p.items.length === 0 ? (
           total === 0 && p.reading.every((r) => !r.through) ? (
             <EmptyState
-              icon={<NewspaperIcon size={32} />}
+              illustration="tribunal"
               title={t("publications.none_title")}
               line={t("publications.none_line")}
             />
           ) : (
-            <EmptyState icon={<NewspaperIcon size={32} />} title={empty.title} line={empty.line} />
+            <EmptyState illustration="tribunal" title={empty.title} line={empty.line} />
           )
         ) : (
           <>

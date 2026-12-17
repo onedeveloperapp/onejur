@@ -295,7 +295,7 @@ export default async function BillingConsole({
       <Card>
         <CardTitle icon={<TagIcon size={22} aria-hidden />}>{t("billing.plans")}</CardTitle>
         {plans.length === 0 ? (
-          <EmptyState icon={<ReceiptIcon size={32} />} title={t("billing.plans")} />
+          <EmptyState illustration="financeiro" title={t("billing.plans")} />
         ) : (
           <ul className="divide-grey-100 flex flex-col divide-y">
             {plans.map((plan) => (
@@ -332,7 +332,7 @@ export default async function BillingConsole({
           {t("coupons.title")}
         </CardTitle>
         {coupons.length === 0 ? (
-          <EmptyState icon={<TicketIcon size={32} />} title={t("coupons.empty_title")} line={t("coupons.empty_line")} />
+          <EmptyState illustration="financeiro" title={t("coupons.empty_title")} line={t("coupons.empty_line")} />
         ) : (
           <ul className="divide-grey-100 flex flex-col divide-y">
             {coupons.map((coupon) => (

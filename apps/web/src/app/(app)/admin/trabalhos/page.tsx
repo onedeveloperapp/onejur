@@ -101,11 +101,7 @@ function Dead({ dead }: { dead: JobsConsole["dead"] }) {
     <Card>
       <CardTitle hint={t("jobs.dead_hint")}>{t("jobs.dead")}</CardTitle>
       {dead.length === 0 ? (
-        <EmptyState
-          icon={<CheckCircleIcon size={32} aria-hidden />}
-          title={t("jobs.dead_none")}
-          line={t("jobs.dead_none_line")}
-        />
+        <EmptyState illustration="fila" title={t("jobs.dead_none")} line={t("jobs.dead_none_line")} />
       ) : (
         <ul className="flex flex-col">
           {dead.map((one) => {

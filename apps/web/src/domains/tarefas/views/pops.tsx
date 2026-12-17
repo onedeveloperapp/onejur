@@ -19,7 +19,7 @@ import {
   type PopTrigger,
   type PopWho,
 } from "@onejur/rules/tarefa";
-import { ArrowDownIcon, ArrowUpIcon, ListChecksIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { ArrowDownIcon, ArrowUpIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ConfirmButton, type ActsWords } from "../../../ui/acts-menu.tsx";
@@ -232,12 +232,12 @@ export function Pops({
         // One empty state for the five events, where the definition teaches, never five cards saying "nothing here".
         <Card>
           <EmptyState
-            icon={<ListChecksIcon size={32} />}
+            illustration="tarefas"
             title={w("pops.empty_title")}
             line={w("pops.empty_line")}
             action={
               page.can_edit ? (
-                <Button variant="outline" size="sm" className="self-start" onClick={() => setEditing("new")}>
+                <Button variant="outline" size="sm" onClick={() => setEditing("new")}>
                   {w("pops.new")}
                 </Button>
               ) : undefined

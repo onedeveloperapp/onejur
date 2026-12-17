@@ -9,14 +9,7 @@
 // panel by the address (`?peca=`, also from the bell, the agenda and the home), the settings by `?ajustes=1`, and a
 // piece asked for in a person's own words by `?pedir=1` (MK-082), with the next free day proposed. A read that failed
 // is said, never drawn as empty. The page follows the firm's Conteúdo by itself (the mark `conteudo`).
-import {
-  GearSixIcon,
-  KanbanIcon,
-  NewspaperClippingIcon,
-  PlusIcon,
-  RobotIcon,
-  SealCheckIcon,
-} from "@phosphor-icons/react/ssr";
+import { GearSixIcon, PlusIcon, RobotIcon, SealCheckIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   ContentBoard,
@@ -286,7 +279,7 @@ function Pieces({
     return (
       <Card>
         <EmptyState
-          icon={<KanbanIcon size={32} />}
+          illustration="funil"
           title={t("cnt.empty_areas_title")}
           line={t("cnt.empty_areas_line")}
           action={
@@ -307,7 +300,7 @@ function Pieces({
     return (
       <Card>
         <EmptyState
-          icon={<NewspaperClippingIcon size={32} />}
+          illustration="funil"
           title={
             area
               ? t("cnt.empty_area_title", { area: area.name })
@@ -407,7 +400,7 @@ export default async function ContentPage({
             </>
           ) : (
             <EmptyState
-              icon={<GearSixIcon size={32} />}
+              illustration="funil"
               title={declined ? t("cnt.off_title") : t("cnt.unset_title")}
               line={declined ? (decides ? t("cnt.off_line") : t("cnt.unset_line")) : t("cnt.unset_line")}
               action={

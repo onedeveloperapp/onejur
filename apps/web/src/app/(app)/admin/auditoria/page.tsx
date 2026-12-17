@@ -5,7 +5,7 @@
 // request and a short cookie of this console, never in the address (search.ts); the dossier opens one firm's trail.
 // Every value the database keeps is said in words (views/trail.ts), the record as it was written one click away. Only
 // the operator reads it.
-import { ListMagnifyingGlassIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { deviceName } from "../../../../domains/identidade/index.ts";
 import {
   entityWord,
@@ -156,7 +156,7 @@ function EntryRow({ row }: { row: AccessEventRow }) {
 function TrailEmpty({ search, clear }: { search: string; clear: string }) {
   return search ? (
     <EmptyState
-      icon={<MagnifyingGlassIcon size={32} aria-hidden />}
+      illustration="fila"
       title={t("trails.none_matching")}
       action={
         <ButtonLink href={clear} variant="outline" size="sm">
@@ -165,7 +165,7 @@ function TrailEmpty({ search, clear }: { search: string; clear: string }) {
       }
     />
   ) : (
-    <EmptyState icon={<ListMagnifyingGlassIcon size={32} aria-hidden />} title={t("trails.none")} />
+    <EmptyState illustration="fila" title={t("trails.none")} />
   );
 }
 

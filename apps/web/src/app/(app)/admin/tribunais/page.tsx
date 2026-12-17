@@ -440,7 +440,7 @@ function Channels({ channels }: Pick<CourtsConsole, "channels">) {
       <SectionTitle hint={t("console.channels_hint")}>{t("console.channels")}</SectionTitle>
       {channels.length === 0 ? (
         <Card>
-          <EmptyState icon={<PlugIcon size={32} aria-hidden />} title={t("console.channels_none")} />
+          <EmptyState illustration="tribunal" title={t("console.channels_none")} />
         </Card>
       ) : (
         channels.map((channel) => <ChannelCard key={`${channel.court}-${channel.system}`} channel={channel} />)
@@ -455,7 +455,7 @@ function Screens({ screens }: Pick<CourtsConsole, "screens">) {
       <SectionTitle hint={t("console.screens_hint")}>{t("console.screens")}</SectionTitle>
       {screens.length === 0 ? (
         <Card>
-          <EmptyState icon={<MonitorIcon size={32} aria-hidden />} title={t("console.screens_none")} />
+          <EmptyState illustration="tribunal" title={t("console.screens_none")} />
         </Card>
       ) : (
         screens.map((screen) => <ScreenCard key={screen.key} screen={screen} />)

@@ -170,7 +170,7 @@ function Segments({
       </CardTitle>
       {segments.length === 0 ? (
         <EmptyState
-          icon={<UsersThreeIcon size={32} />}
+          illustration="funil"
           title={t("seg.empty_title")}
           line={term.published ? t("seg.empty_line") : t("term.unpublished")}
           action={

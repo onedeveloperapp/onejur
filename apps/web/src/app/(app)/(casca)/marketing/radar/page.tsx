@@ -199,7 +199,7 @@ export default async function RadarPage({
         {header}
         {tabs}
         <Card>
-          <EmptyState icon={<MapTrifoldIcon size={28} />} title={t("radar.empty_title")} line={t("radar.empty_line")} />
+          <EmptyState illustration="numeros" title={t("radar.empty_title")} line={t("radar.empty_line")} />
         </Card>
       </>
     );

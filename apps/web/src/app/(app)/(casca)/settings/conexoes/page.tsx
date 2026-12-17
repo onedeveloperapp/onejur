@@ -7,7 +7,7 @@
 // firm's account at ZapSign or D4Sign, connected here with its token, or the stand-in where it is offered.
 // The court's channel (D53) has its card where a court opened its channel to OneJur: the firm's credential there.
 // The page follows the database (the mark conexoes): a token that expires or fails shows at once.
-import { PlugsConnectedIcon, PlugsIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
+import { PlugsConnectedIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 import {
   identityRefusals,
@@ -155,11 +155,7 @@ export default async function ConnectionsPage({
         {!view.manages ? (
           <p className="text-text-muted text-sm">{t("connections.only_managers")}</p>
         ) : accounts.length === 0 ? (
-          <EmptyState
-            icon={<PlugsIcon size={32} />}
-            title={t("connections.empty_title")}
-            line={t("connections.empty_line")}
-          />
+          <EmptyState illustration="fila" title={t("connections.empty_title")} line={t("connections.empty_line")} />
         ) : (
           <ul className="flex flex-col">
             {accounts.map((c) => (

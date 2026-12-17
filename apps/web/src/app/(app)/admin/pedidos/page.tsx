@@ -1,6 +1,6 @@
 // Pedidos, the people who asked for their account to be deleted (parity OP-A18; D10): the open ones by the day they
 // must be answered, each with the way to the deletion or an answer of why not; then the last answered.
-import { UserMinusIcon } from "@phosphor-icons/react/ssr";
+
 import type { ReactNode } from "react";
 import {
   operatorRefusals,
@@ -141,11 +141,7 @@ export default async function RequestsPage() {
       <Card>
         <CardTitle>{t("requests.open")}</CardTitle>
         {open.length === 0 ? (
-          <EmptyState
-            icon={<UserMinusIcon size={32} aria-hidden />}
-            title={t("requests.empty")}
-            line={t("requests.empty_line")}
-          />
+          <EmptyState illustration="fila" title={t("requests.empty")} line={t("requests.empty_line")} />
         ) : (
           <ul className="flex flex-col">
             {open.map((one) => (
