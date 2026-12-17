@@ -5235,3 +5235,67 @@ A revisão independente de UI/UX da sessão Otimização e Performance mandou 22
   (settings-setup-1, -5, -20, -21) são das sessões de Casos e de Onboarding. As abas em Captar e Aparecer mudam seis
   telas e vão a um canvas antes. O guarda de texto digitado vira o padrão do kit: quando chegar ao main, os quatro
   painéis do Marketing com cópia própria a perdem.
+
+## Os ajustes do passo a passo pedidos pelo dono, e a ciência do risco ao ligar o protocolo automático (TB-087), 2026-12-17
+
+O dono pediu, com três capturas, ajustes nos passos 3 a 8 do passo a passo (`/configurar`); a revisão de UI e UX da
+mesma data mandou para esta frente o que achou nas formas de protocolar (settings-setup-1), no chip de várias escolhas
+(prazos-agenda-protocolo-24, marketing-11), na espera dos roteiros (atendimento-7 e a parte dos roteiros de
+atendimento-22) e no convite inválido (a parte das palavras de biblioteca-aprovacoes-links-30). Sem migração numerada.
+
+- **O escritório (passo 3):** o timbrado já enviado aparece como a miniatura da primeira página (pdf.js no navegador,
+  Apache-2.0, em `ui/pdf-thumb.tsx`, a 480px no passo), com o pulso do esqueleto enquanto o PDF de exemplo é montado,
+  que no dev leva uns 4 segundos. O endereço abre só no CEP e os outros campos vêm da busca ou de "sem o CEP". O CEP
+  digitado primeiro sumia do campo na primeira tecla, porque o campo era montado de novo, e o passo recusava "preencha o
+  CEP": a chave do campo fica presa na primeira tecla (32ce811). O defeito já existia antes desta frente.
+- **Como trabalha (passo 4):** "Todas as áreas", "Todos os estados" e "Todos" marcam tudo e travam as outras opções;
+  desmarcar devolve o que estava escolhido. O `ToggleChip` do kit ganhou a caixa quadrada com o visto, cresce com o
+  texto e mostra apagado o que está travado.
+- **Equipe e Protocolo (passos 5 e 6):** as respostas eram guardadas e voltavam. O passo 5 fica aberto na lista enquanto
+  ninguém foi convidado, e agora diz por quê. No passo 6, a forma da pessoa é um cartão de escolha para todos os
+  sistemas, e a forma e o login de cada sistema ficam em "Configurações avançadas", que só aparece onde algum sistema
+  oferece mais de uma forma e abre sozinha onde um sistema difere ou um login foi recusado.
+- **Perfil (passo 7):** o perfil é editado no próprio lugar e conferido enquanto se digita (as marcas das regras de
+  texto e a promessa de resultado); `api.save_personality` põe em uso o perfil editado, com os exemplos que tinha, na
+  auditoria `core.personality_edited`. "Pedir uma mudança" saiu; ler o site de novo continua como escolha. O botão diz
+  "Usar o perfil e continuar" sobre um perfil mudado.
+- **Roteiros (passo 8):** uma regra só, `@onejur/rules/promessa`, acha a promessa de resultado, de valor ou de prazo
+  frase a frase (uma pergunta, uma negação antes dela e o que vem depois de "mas" não são promessa), e
+  `private.promise_in` é a sua gêmea no banco, as duas presas aos mesmos casos por `promessa.costura.test.ts`;
+  `private.area_script_problem` e `private.personality_problem` conferem texto a texto. Cada área diz numa linha o que o
+  OneJur escreveu, o roteiro dobrado em "Ver o roteiro"; o botão do passo põe em uso todos os roteiros prontos ("Usar
+  os 2 roteiros e continuar"), que é o padrão do OneJur; "Ajustar" abre o editor, que marca o próprio campo que promete,
+  com as palavras, enquanto se digita. Sem perfil aprovado, a página dos roteiros diz o que espera e leva ao passo do
+  perfil ("Aprovar o perfil").
+- **A ciência do risco (TB-087, settings-setup-1):** antes de quem decide pelo escritório dizer as formas, à mão é a
+  única (`filing_profile`, `filing_queue`, `case_court`, `private.filing_way_of`; a tela dizia "cada advogado pode usar
+  qualquer uma"). `api.set_firm_filing_ways` e `api.set_my_filing_way` recebem `p_aware`: uma forma automática que não
+  estava ligada é recusada com `filing_risk_unaware` sem ele, e a auditoria guarda a ciência e a versão do termo em
+  vigor (`protocolo-escritorio`, `protocolo-advogado`, lidos por `private.filing_terms`). O quadro `FilingRisk` diz o
+  que o navegador do OneJur e a extensão fazem na tela do tribunal, que um tribunal pode mudar a tela ou limitar o
+  acesso e que o OneJur não contorna uma restrição, com o termo publicado dobrado e uma caixa para marcar, uma só quando
+  a mesma pessoa liga a forma do escritório e escolhe a sua. Aparece no passo Protocolo, nas formas do escritório da
+  fila e na forma de cada advogado na fila, no cartão do tribunal do caso e em Configurações. Os termos ainda não foram
+  publicados (são rascunhos em `docs/textos-legais/` à espera da revisão do advogado); até lá o quadro mostra só as
+  linhas do catálogo e a versão gravada fica vazia.
+- **O convite inválido:** diz para conferir o endereço ou pedir um novo convite a quem convidou, e "Entrar" fica só
+  para quem já tem conta ("Já tem conta no OneJur?").
+- **A caminhada** em `dev.onejur.com.br` (27ecd62, a web pela CLI da Vercel e o worker por `preparar.mjs`, porque o SSH
+  do job `dev` expirou depois da migração), com dados inventados, achou e esta frente corrigiu: o CEP que
+  sumia; o botão do perfil que dizia "Aprovar e continuar" sobre um perfil mudado; a dobra de configurações avançadas
+  com uma forma só; a jornada 1, que parou nos passos Assinatura e Canais (414effc) e agora os atravessa. A miniatura
+  em branco era a própria conferência da caminhada, que lia o canvas vazio (preto transparente) como tinta.
+  A última caminhada passou inteira (2,2 min): os passos 3 a 10 no computador, com o timbrado, o CEP, "Todos", a
+  equipe, a forma do escritório ligada (a ciência recusada sem a caixa e aceita com ela, gravada com `aware`), o perfil
+  com a promessa recusada no campo, o roteiro ajustado e a promessa marcada no editor, até o início; e de volta, no
+  celular e no computador, cada passo com a resposta escolhida, sem achado de acessibilidade, de texto nem de largura.
+  Os dados inventados saíram.
+- **Os testes:** `core/perfil.sql`, `core/roteiros.sql`, `core/protocolo_no_passo.sql` (29, o termo publicado pelo operador), `lawsuits/formas.sql`,
+  `extensao.sql` e `tela.sql`; `promessa.test.ts`, `reply.test.ts`, `ways.test.ts`; as costuras da promessa, das viagens,
+  da extensão e do navegador; a jornada 1.
+- **As lições** foram para a skill `product-screen` (de volta, um passo mostra cada resposta como a opção escolhida;
+  uma resposta para muitos, as exceções dobradas; o que o produto escreveu muda no lugar e é conferido enquanto se
+  digita; uma conferência de muitos textos nomeia o texto e as palavras; o que o produto fez do que recebeu é usado como
+  feito; o endereço vazio abre no CEP; uma lista de opções ganha "Todos" que trava o resto; um arquivo já enviado
+  aparece como ele mesmo) e os exemplos para `.claude/rules/app-ux.md`; a da conferência do canvas (esperar o sinal de
+  que desenhou e contar pixels opacos) foi para a skill `product-verify`. A linha TB-087 da paridade ficou marcada.
