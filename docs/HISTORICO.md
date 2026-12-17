@@ -5523,3 +5523,43 @@ próprias palavras, e o OneJur a escreve, confere e desenha como as que vêm das
   dia tomado saiu dos livres e foi recusado; o painel perguntou antes de fechar com o texto escrito; a advogada também
   vê o pedido; no claro e no escuro, no computador e no celular. Ela achou o quadro vazio oferecendo "Pedir uma peça"
   duas vezes, no topo e no estado vazio: corrigido (5ddb590) e caminhado de novo, 12 passos, nada achado.
+
+## F12, a varredura do que o desenho resolveu e das regras das Artes e do Conteúdo, 2026-12-17
+
+A décima primeira fatia de F12, na worktree `onejur-f12`: cada item da paridade que a versão nova resolvia pelo desenho
+ou que trazia uma regra das Artes e do Conteúdo foi conferido no código e no teste, e o que faltava foi feito (MK-035,
+MK-A12 a MK-A19, MK-A24 a MK-A30, e as correções do Site da seção F12 do plano).
+
+- **Um lead, uma regra (9da8cc6):** o Hoje contava os leads novos como pessoas criadas no período, e o Funil e
+  Resultados contavam os cartões do Funil. `private.funnel_leads` é agora a regra de todos (os cartões abertos no
+  período, numa área do escritório ou de um módulo que ele tem), lida por `api.home_numbers`, pelo quadro do Funil (o
+  topo e as origens do mês), pelo alcance do mês e por `api.marketing_results`. `mkt/um_lead.sql` (12) prova que os
+  três contam os mesmos leads no mês, também por canal (o Site com o seu, a agência como indicação sem área
+  escolhida), que um módulo que o escritório deixou de ter sai da conta e que a firma B conta só os seus. A costura do
+  Funil ganhou a conversa que veio de um anúncio e em que a pessoa também disse quem a indicou: o cartão abre pelo
+  anúncio e o caso que o OneJur abre pela conversa vem com a origem e o canal do anúncio (MK-A13, MK-A16).
+- **Uma leitura das perguntas:** o Conteúdo e o site já liam pela mesma leitura da semana de cada área
+  (`mkt.asked_topics`, única por área e fim do período); `mkt/uma_leitura.sql` (8) prova que quem pede primeiro abre a
+  leitura e o outro a encontra pronta, sem pedir de novo à IA (MK-A15).
+- **As tarefas do site medidas (c75a40c):** os conjuntos de avaliação de `site.pagina` (4 casos), `site.secao` (3) e
+  `site.artigo` (3), cada mensagem montada pelas funções do produto. Rodados com a chave: as primeiras versões passaram
+  8 de 10 no Haiku, com uma página e um artigo sem espaço (`output_truncated`) e a descrição de um artigo acima dos
+  155 caracteres que o leitor guarda, também no Sonnet. As segundas versões da página e do artigo
+  (`seeds/ai/versoes_site.sql`, com espaço para 4000 tokens e a descrição pedida em até 150; as primeiras ficaram fora
+  de vigor em `versoes.sql`) passaram 10 de 10 duas vezes no Haiku, a menos de um centavo de dólar a rodada. O Sonnet
+  passou a página e a seção por cerca de dez vezes o custo, e o Haiku fica o modelo das três. `site.pautas` segue sem
+  conjunto, porque nenhum código a chama (MK-A14).
+- **O que já estava feito e só foi conferido:** o apagamento de uma pessoa alcança o cartão do Funil e a sua linha do
+  tempo (`mkt/funil.sql`, MK-A12); os arquivos do site abertos inteiros no disco da borda, com só o manifesto no banco
+  (`site-disk.test.ts`, MK-A17); as regras das Artes (o rótulo de duas linhas recusado, a versão do leiaute no hash do
+  slide, o número citado nunca sozinho numa linha, os textos dos cartões numa coluna, o nome do arquivo cortado em 40,
+  a largura medida da fonte presa ao seu hash, o encaixe conferido antes da arte; MK-A18, MK-A28, MK-A29) e as do
+  Conteúdo (os tamanhos de cada texto e as palavras do título com a pontuação na pauta em vigor, a mudança de um
+  advogado zerando as rodadas da arte; MK-A19, MK-A24, MK-A25, MK-A27); as Retomadas no lugar do seguimento de 0207
+  (MK-035); a lição de MK-A30 no harness.
+- **As correções do Site:** o encaminhamento guarda o assunto à parte de como ele acabou, e não há assunto "fechado";
+  enquanto o escritório não está preparado o turno não responde a um contato novo e não lê assunto, e a mensagem
+  seguinte da pessoa, com o escritório pronto, lê o assunto e abre o cartão com a origem Site da saudação (MK-A26); o
+  funil de um lead só diz "O lead de {mês} chegou a {etapa}".
+- **Os testes:** a suíte inteira do banco (5.128 em 174 arquivos), `test:costura` (1.085 em 38 arquivos), os testes de
+  `@onejur/ai` (56) e as avaliações (7 de 7 com o substituto) passaram.
