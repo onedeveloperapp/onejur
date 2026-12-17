@@ -15,6 +15,8 @@ import type { LetterheadWords } from "../settings/escritorio/letterhead-card.tsx
 import { letterheadWords } from "../settings/escritorio/letterhead-words.ts";
 import type { OfficeFieldsWords } from "../settings/escritorio/office-fields.tsx";
 import { officeFieldsWords } from "../settings/escritorio/office-words.ts";
+import type { SignatureWords } from "../settings/conexoes/signature-form.tsx";
+import { signatureWords } from "../settings/conexoes/signature-words.ts";
 
 export const SETUP_WORD_KEYS = [
   "setup.step_of",
@@ -33,6 +35,13 @@ export const SETUP_WORD_KEYS = [
   "setup.step.equipe",
   "setup.step.protocolo",
   "setup.step.roteiros",
+  "setup.step.assinatura",
+  "setup.step.canais",
+  "setup.signature_title",
+  "setup.signature_hint",
+  "setup.signature_failed",
+  "setup.channel_title",
+  "setup.channel_hint",
   "setup.security_title",
   "setup.security_hint",
   "setup.security_line",
@@ -345,6 +354,8 @@ export interface SetupWords {
   letterhead: LetterheadWords;
   /** The step "Como o escritório protocola" and "Como você protocola": its fields, its acts and their refusals. */
   filing: FilingFieldsWords;
+  /** The step "Assinatura": the fields and acts of Conexões' signature card. */
+  signature: SignatureWords;
 }
 
 /** Every code a step's acts may be refused with, so none is said in the general words when it has its own. */
@@ -420,6 +431,7 @@ export function setupWords(): SetupWords {
     letterhead: letterheadWords(),
     office: officeFieldsWords(),
     filing: filingWords(),
+    signature: signatureWords(),
   };
 }
 

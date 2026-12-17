@@ -6,8 +6,11 @@ import { SCRIPT_CHANGE_MOST, scriptOf, WITHDRAW_REASON_MOST } from "@onejur/rule
 import { CHANGE_MOST, profileOf, SITE_MOST } from "@onejur/rules/personality";
 import { z } from "zod";
 import { action } from "../../infra/action.ts";
+import { currentClaims } from "../../infra/session.ts";
+import { checkSignatureAccount } from "../../infra/signatures.ts";
 import { standIn } from "../../infra/stand-in.ts";
 import { serverVault } from "../../infra/vault.ts";
+import { readFirmConnections } from "./queries.ts";
 
 const FUNCTIONS = ["socio", "advogado", "controladoria", "atendimento"] as const;
 
@@ -310,6 +313,63 @@ export async function connectSignatureSimulator(): Promise<{ ok: true } | { ok: 
   const sealed = await vault.seal(
     { orgId: started.data.orgId, connectionId: started.data.connectionId },
     { provider: "simulador", environment: "sandbox" },
+  );
+  if (sealed.kind === "refused") return { ok: false, code: sealed.code };
+  const ready = await signatureAccountReady({});
+  return ready.ok ? { ok: true } : { ok: false, code: ready.code };
+}
+
+/** What connecting a signature account came to: connected, a safe of D4Sign to choose, or a refusal's code. */
+export type SignatureConnected =
+  | { ok: true }
+  | { ok: false; code: "signature_choose_safe"; safes: { uuid: string; name: string }[] }
+  | { ok: false; code: string };
+
+const signatureGiven = z.object({
+  method: z.enum(["zapsign", "d4sign"]),
+  sandbox: z.boolean(),
+  token: z.string().trim().min(8).max(400),
+  cryptKey: z.string().trim().max(400).nullish(),
+  safe: z.uuid().nullish(),
+});
+
+/**
+ * Connects the firm's own account at ZapSign or D4Sign as its signature account (parity CA-050), for who manages the
+ * firm account: the permission read first, so nobody else makes OneJur call a platform with a token; the account
+ * checked at its platform (infra/signatures.ts); then the connection started and its token sealed in the vault, with
+ * the hash of the webhook's secret beside it; and the papers that waited for an account asked to go. A D4Sign account
+ * with several safes answers them, for the person to choose one.
+ */
+export async function connectSignatureAccount(input: unknown): Promise<SignatureConnected> {
+  const parsed = signatureGiven.safeParse(input);
+  if (!parsed.success) return { ok: false, code: "signature_fields" };
+  const given = parsed.data;
+  const claims = await currentClaims();
+  if (!claims) return { ok: false, code: "no_session" };
+  const read = await readFirmConnections(claims).catch(() => null);
+  if (!read?.viewer.ok || !read.connections) return { ok: false, code: "failed" };
+  if (!read.connections.manages) return { ok: false, code: "not_allowed" };
+  const provider = `signature.${given.method}`;
+  const before = read.connections.connections.find((c) => c.provider === provider && c.custody === null);
+  const previous = before?.metadata.webhook_id;
+  const vault = serverVault();
+  if (!vault) return { ok: false, code: "vault_unavailable" };
+  const checked = await checkSignatureAccount({
+    method: given.method,
+    environment: given.sandbox ? "sandbox" : "production",
+    token: given.token,
+    cryptKey: given.cryptKey || null,
+    safe: given.safe ?? null,
+    previousWebhook: typeof previous === "string" ? previous : null,
+  });
+  if (checked.kind === "refused") return { ok: false, code: checked.code };
+  if (checked.kind === "choose_safe") return { ok: false, code: "signature_choose_safe", safes: checked.safes };
+  const started = await beginConnection({ provider, label: checked.label });
+  if (!started.ok) return { ok: false, code: started.code };
+  const sealed = await vault.seal(
+    { orgId: started.data.orgId, connectionId: started.data.connectionId },
+    checked.payload,
+    { metadata: checked.metadata },
   );
   if (sealed.kind === "refused") return { ok: false, code: sealed.code };
   const ready = await signatureAccountReady({});

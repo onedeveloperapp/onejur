@@ -17,5 +17,8 @@ begin
   perform pg_notify('jobs', k.lane)
   from ops.job_kinds k where k.kind in ('lawsuits.djen_capture', 'lawsuits.read_course')
   group by k.lane;
+  -- A stand-in connected (the signature platform's, the WhatsApp simulator) counts in the setup only while the
+  -- operator keeps the firm's simulators on: its steps are owed again, or done again, at once.
+  perform private.setup_refresh(p_firm);
 end
 $$;

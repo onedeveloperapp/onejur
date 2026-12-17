@@ -76,6 +76,9 @@ grant execute on function
   api.signature_account_ready()
 to authenticated;
 grant execute on function api.simulator_view(text), api.simulator_answer(text, int, text) to app_server;
+-- The webhooks of ZapSign and D4Sign come with no session: the route reads the hash of the connection's secret, checks
+-- the delivery's in constant time, and only then asks the envelope read again.
+grant execute on function api.signature_hook_target(text, uuid), api.signature_hook(text, uuid) to app_server;
 grant execute on function
   worker.signature_target(uuid),
   worker.signature_attempt(uuid),

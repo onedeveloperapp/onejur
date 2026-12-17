@@ -1,8 +1,8 @@
 -- The Hoje's reads (docs/PLANO.md F7; parity TR-003, TR-006, TR-008, TR-009), with two firms: the numbers of a period
 -- beside the span before (answered conversations, never the answers; the median waits; who waits for the team now);
--- the week's deadlines for who works them and nothing for the attendance; the cases with the empty Hoje's fact and the
--- firm's modules; nothing crosses firms.
-select plan(14);
+-- the week's deadlines for who works them and nothing for the attendance; the cases with the empty Hoje's facts (the
+-- firm's WhatsApp linked or not) and the firm's modules; nothing crosses firms.
+select plan(16);
 
 select tests.two_firms();
 select tests.keep('attendant', tests.person('atendente.a'));
@@ -12,6 +12,9 @@ select tests.keep('area_a', (select id from core.firm_areas where org_id = tests
 
 select tests.sign_in(tests.id('person_a'));
 select is((api.home_cases() ->> 'any')::boolean, false, 'a firm with no case yet: the Hoje says OneJur waits for the first');
+select is((api.home_cases() ->> 'whatsapp')::boolean, false, 'and that its WhatsApp is not linked yet');
+select api.whatsapp_connect(null, 'simulator', 'sim-aaaaaaaa', null, '5562900000001', 'Simulador');
+select is((api.home_cases() ->> 'whatsapp')::boolean, true, 'then that the first case comes by it');
 select tests.keep('case_a', (api.open_case(tests.id('area_a'),
   '{"full_name": "Maria da Silva Teste", "cpf": "12345678909"}'::jsonb, null, null) ->> 'case')::uuid);
 select results_eq($$ select (api.home_cases() ->> 'any')::boolean, jsonb_array_length(api.home_cases() -> 'latest') $$,

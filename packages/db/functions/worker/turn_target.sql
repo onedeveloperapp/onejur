@@ -2,13 +2,19 @@
 -- the person when the conversation knows them, with their cases (number, area, stage, whether the link was sent), the
 -- meetings, the triage under way, the firm's open vacancies and the candidacy the conversation already made (TR-072), the
 -- last thirty messages with who wrote each (an audio by its transcript), the instant of the newest one and whether an
--- audio of a moment ago is still being heard. Null when the conversation is not
+-- audio of a moment ago is still being heard; and whether the firm is ready to serve someone new (AT-027, the owner,
+-- 2026-11-20: it said how it works and approved its profile) and OneJur already answered here, since who OneJur was
+-- serving goes on being served. Null when the conversation is not
 -- OneJur's, its number is off, the person asked to stop, or nothing new came since the last turn.
 create or replace function worker.turn_target(p_conversation uuid) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
   select jsonb_build_object(
     'org_id', c.org_id,
+    'firm_ready', exists (select 1 from core.firm_operation o where o.org_id = c.org_id and o.answered_at is not null)
+      and exists (select 1 from core.firm_personalities p where p.org_id = c.org_id and p.status = 'approved'),
+    'onejur_spoke', exists (select 1 from msg.messages m
+                            where m.conversation_id = c.id and m.direction = 'out' and m.author = 'onejur'),
     'profile_name', c.profile_name,
     'wa_id', c.wa_id,
     'person', (select jsonb_build_object('id', p.id, 'first_name', split_part(btrim(p.full_name), ' ', 1))

@@ -4,6 +4,8 @@ export {
   bringDeadlines,
   keepPreviousDay,
   answerSimulator,
+  receiveSignatureHook,
+  type SignatureHookTarget,
   answerForClient,
   answerLinkOrder,
   answerLinkPieceFacts,

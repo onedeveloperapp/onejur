@@ -52,7 +52,9 @@ Migration 0054 holds the envelopes (`docs.signature_envelopes`): reserved by One
 
 In development, `SIGNATURES_SIMULATOR=1` lets a firm connect the signature platform's stand-in in Conexões: it keeps what a vendor would in `docs.simulated_envelopes`, the client signs or refuses on its page (`/simulador/assinatura/{id}/{n}`), and it calls back as a webhook would. Production never honours it.
 
-Still to come: connecting a ZapSign or D4Sign account in Conexões with its webhooks; gov.br and e-Notariado, where the client signs elsewhere and a person confirms the file; the minor of 16 or 17 signing beside who assists them.
+Connecting an account (2026-12-17): in Conexões and in the firm's setup (the step Assinatura), who manages the firm gives the token (and, for D4Sign, the `cryptKey` and the safe, chosen from `listSafes` when the account has several); `checkSignatureAccount` in the app reads the account once, points its webhook at OneJur with a new secret (ZapSign: `registerWebhook`, the old one deleted; D4Sign: each document's own address, `d4signWebhookUrl`, with `d4signKeyMatches` to take a delivery) and seals the token with the secret in the vault, the secret's SHA-256 kept in the connection's metadata. `/api/webhooks/zapsign` and `/api/webhooks/d4sign` take a delivery only for an open envelope of that method whose connection's hash matches, and then queue `docs.signature_sync`; a delivery for an envelope OneJur does not know answers 200 and does nothing.
+
+Still to come: the D4Sign limit as a source in `ops.sources`; gov.br and e-Notariado, where the client signs elsewhere and a person confirms the file; the minor of 16 or 17 signing beside who assists them.
 
 ## Rules
 

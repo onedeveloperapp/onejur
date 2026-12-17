@@ -7,7 +7,7 @@
 // from the setup: an invitation is made and its link copied in place, and who signs is chosen in the step that asks.
 import type { FirmProfile, ProfileExample } from "@onejur/rules/personality";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { Button } from "../../../../ui/button.tsx";
 import { ChoiceCard } from "../../../../ui/choice-card.tsx";
 import { Field } from "../../../../ui/field.tsx";
@@ -21,6 +21,8 @@ import { Switch } from "../../../../ui/switch.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
 import { FilingFields, type FilingFieldsData } from "../protocolo/filing-fields.tsx";
 import { commonWay, shownWay, type Way } from "../protocolo/ways.ts";
+import { connectSignatureAction, type SignatureState } from "../settings/conexoes/actions.ts";
+import { FRESH_SIGNATURE, SignatureInStep } from "../settings/conexoes/signature-form.tsx";
 import { BrandCard, type BrandData } from "../settings/escritorio/brand-card.tsx";
 import { confirmLetterheadAction } from "../settings/escritorio/letterhead-actions.ts";
 import { LetterheadCard, type LetterheadData } from "../settings/escritorio/letterhead-card.tsx";
@@ -130,6 +132,8 @@ export interface SetupData {
   scripts: ScriptsData;
   /** The step "Como o escritório protocola" / "Como você protocola" (parity TB-110). */
   filing: FilingFieldsData;
+  /** The step "Assinatura": the account the cases use, and whether the stand-in is offered; null when unread. */
+  signature: { inUse: string | null; simulator: boolean } | null;
   ufs: string[];
   functions: { value: string; label: string }[];
 }
@@ -196,7 +200,16 @@ function ChoiceRadio({
 
 type Say = (key: SetupWord, values?: Readonly<Record<string, string | number>>) => string;
 
-export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords }) {
+export function SetupFlow({
+  data,
+  words,
+  channel,
+}: {
+  data: SetupData;
+  words: SetupWords;
+  /** The step "Canais": Conexões' own WhatsApp card, drawn by the server. */
+  channel: ReactNode;
+}) {
   const router = useRouter();
   const w: Say = (key, values) => (values ? fillTemplate(words.say[key], values) : words.say[key]);
   const firm = data.kind === "firm";
@@ -391,6 +404,20 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
     }
     if (toApprove && !settle("perfil", await approvePersonalityAction(toApprove))) return false;
     return true;
+  };
+
+  // Step "Assinatura": what the last try to connect came to, kept here so the step's button and its "Continuar" agree.
+  const [signature, setSignature] = useState<SignatureState>(FRESH_SIGNATURE);
+  const [connecting, startConnecting] = useTransition();
+  const connectSignature = async (form: HTMLFormElement): Promise<boolean> => {
+    const state = await connectSignatureAction(FRESH_SIGNATURE, new FormData(form)).catch((): SignatureState => ({
+      code: "failed",
+      saved: false,
+      safes: null,
+    }));
+    setSignature(state.code === "signature_choose_safe" ? state : { ...state, safes: state.safes ?? signature.safes });
+    if (state.saved) router.refresh();
+    return state.saved;
   };
 
   // Step "Protocolo": the firm's ways as chosen on screen (none but by hand before a choice), the person's way for every
@@ -1114,6 +1141,42 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
           {general("roteiros")}
         </>
       ),
+    },
+    assinatura: {
+      key: "assinatura",
+      label: w("setup.step.assinatura"),
+      title: w("setup.signature_title"),
+      hint: w("setup.signature_hint"),
+      done: data.done.assinatura,
+      busyLabel: words.signature.saving,
+      canAdvance: !connecting,
+      // A token typed and not yet connected is connected by "Continuar" too; a refusal keeps the person here.
+      onPrimary: async (form) => {
+        if (text(new FormData(form), "token") && !(await connectSignature(form))) return false;
+        return ends("assinatura") ? finish(hasWhatsapp) : true;
+      },
+      content: data.signature ? (
+        <SignatureInStep
+          key={data.signature.inUse ?? "none"}
+          words={words.signature}
+          inUse={data.signature.inUse}
+          simulator={data.signature.simulator}
+          state={signature}
+          pending={connecting}
+          onConnect={(form) => startConnecting(async () => void (await connectSignature(form)))}
+        />
+      ) : (
+        <Notice tone="error">{w("setup.signature_failed")}</Notice>
+      ),
+    },
+    canais: {
+      key: "canais",
+      label: w("setup.step.canais"),
+      title: w("setup.channel_title"),
+      hint: w("setup.channel_hint"),
+      done: data.done.canais,
+      onPrimary: async () => (ends("canais") ? finish(hasWhatsapp) : true),
+      content: channel,
     },
   };
 

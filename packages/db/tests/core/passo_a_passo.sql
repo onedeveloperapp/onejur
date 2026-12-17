@@ -14,10 +14,12 @@ select tests.member(tests.id('firm_a'), tests.id('clerk_a'), 'atendimento');
 select results_eq(
   $$ select kind, subject_id from ops.attention
      where org_id = tests.id('firm_a') and kind like 'core.%' and subject_type = 'setup_step' order by kind $$,
-  $$ values ('core.setup_area_scripts', 'roteiros'), ('core.setup_filing', 'protocolo'),
-            ('core.setup_office', 'escritorio'), ('core.setup_operation', 'operacao'),
-            ('core.setup_personality', 'perfil'), ('core.setup_signer', 'assina') $$,
-  'A owes who signs, where it is, how it works, how it files, its profile and its scripts; with three people, not its team'
+  $$ values ('core.setup_area_scripts', 'roteiros'), ('core.setup_channel', 'canais'),
+            ('core.setup_filing', 'protocolo'), ('core.setup_office', 'escritorio'),
+            ('core.setup_operation', 'operacao'), ('core.setup_personality', 'perfil'),
+            ('core.setup_signature', 'assinatura'), ('core.setup_signer', 'assina') $$,
+  'A owes who signs, where it is, how it works, how it files, its profile, its scripts, how the client signs and its '
+  'WhatsApp; with three people, not its team'
 );
 select results_eq(
   $$ select kind, for_user from ops.attention
@@ -189,8 +191,9 @@ select is(api.answer_setup(), 'unchanged', 'once');
 select is((select setup from api.my_viewer()), null, 'the home opens');
 select results_eq(
   $$ select kind from api.my_attention() where kind like 'core.%' order by kind $$,
-  $$ values ('core.my_filing'), ('core.setup_filing'), ('core.setup_signer') $$,
-  'the owner''s bell shows who signs and how the firm and they file, still owed'
+  $$ values ('core.my_filing'), ('core.setup_channel'), ('core.setup_filing'), ('core.setup_signature'),
+            ('core.setup_signer') $$,
+  'the owner''s bell shows who signs, how the firm and they file, how the client signs and its WhatsApp, still owed'
 );
 select ok((select my_answered_at is not null from api.setup_view()), 'their own setup was answered with the firm''s');
 select tests.sign_out();

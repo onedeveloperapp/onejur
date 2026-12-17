@@ -78,6 +78,13 @@ export interface TurnTarget {
   newest: string | null;
   /** An audio the person sent a moment ago is still being fetched or heard: the turn waits for it. */
   waiting_audio?: boolean;
+  /**
+   * The firm said how it works and approved its profile (AT-027, the owner, 2026-11-20): before that OneJur serves no one
+   * new. Absent (the attendant's test phone): ready.
+   */
+  firm_ready?: boolean;
+  /** OneJur already answered in this conversation: who it was serving goes on being served. */
+  onejur_spoke?: boolean;
 }
 
 /** A case of the person as the turn reads it; for the number the client registered, what their link shows (AT-031). */
@@ -399,8 +406,14 @@ export async function decideTurn(
   const chosen = target.person && target.cases.length > 0 ? meetingByChoice(target, base, new Date()) : null;
   const intake = !target.person && target.intake && target.intake.etapa !== "fim" ? target.intake : null;
   const intakeArea = intake ? target.areas.find((a) => a.id === intake.area_id) : undefined;
+  // Someone new, before the firm said how it works and approved its profile: OneJur does not answer, and the team
+  // reads why on the conversation (AT-027). Who OneJur was serving, a client of the firm, a triage under way and a
+  // candidacy go on.
+  const someoneNew = !target.person && !intake && !target.candidate && target.onejur_spoke !== true;
   if (chosen) {
     result = chosen;
+  } else if (target.firm_ready === false && someoneNew) {
+    result = { ...base, path: "team", call_team: t("turn.reason_firm_not_ready") };
   } else if (!target.person && target.candidate) {
     result = candidateTurn(target, base);
   } else if (intake && intakeArea) {

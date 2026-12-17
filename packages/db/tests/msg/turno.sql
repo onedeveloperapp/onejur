@@ -3,8 +3,9 @@
 -- the turn reads the firm, its areas and the messages, and nothing when nothing is new; a new contact of an area the
 -- firm has gets a case opened from the conversation with the client's link in the answer; an answer goes to the outbox
 -- or waits for "Enviar", and sending it approves it with the conversation still OneJur's; the team is called with why;
--- a person taking it settles what waited; nothing is written in a conversation a person took; nothing crosses firms.
-select plan(27);
+-- a person taking it settles what waited; nothing is written in a conversation a person took; a firm that has not
+-- said how it works and approved its profile is not ready to serve someone new; nothing crosses firms.
+select plan(30);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, law_area, name, source)
@@ -28,6 +29,15 @@ select ok((select run_at > now() + interval '5 seconds' from ops.jobs where kind
 
 select is(worker.turn_target(tests.id('conv')) ->> 'firm', 'Escritório de Teste A', 'the turn reads the firm');
 select is(jsonb_array_length(worker.turn_target(tests.id('conv')) -> 'areas'), 1, 'its areas');
+select results_eq($$ select (worker.turn_target(tests.id('conv')) ->> 'firm_ready')::boolean,
+                            (worker.turn_target(tests.id('conv')) ->> 'onejur_spoke')::boolean $$,
+  $$ values (false, false) $$, 'a firm that has not said how it works is not ready to serve someone new (AT-027)');
+insert into core.firm_personalities (org_id, version, profile, examples, status, approved_at)
+values (tests.id('firm_a'), 1, '{}'::jsonb, '[]'::jsonb, 'approved', now());
+select is((worker.turn_target(tests.id('conv')) ->> 'firm_ready')::boolean, false, 'nor with its profile alone');
+insert into core.firm_operation (org_id, states, answered_at) values (tests.id('firm_a'), '{GO}', now())
+on conflict (org_id) do update set answered_at = excluded.answered_at;
+select is((worker.turn_target(tests.id('conv')) ->> 'firm_ready')::boolean, true, 'with its answer too, it is');
 select is(worker.turn_target(tests.id('conv')) #>> '{messages,0,de}', 'pessoa', 'and the messages, with who wrote');
 select is(worker.turn_target(tests.id('conv')) ->> 'open_case_mode', 'auto', 'and how much it decides alone');
 

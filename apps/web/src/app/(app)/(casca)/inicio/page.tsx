@@ -337,7 +337,7 @@ async function Cases() {
         <EmptyState
           icon={<ChatsCircleIcon size={32} aria-hidden />}
           title={t("home.first_case_title")}
-          line={t("home.first_case_line")}
+          line={t(cases.whatsapp ? "home.first_case_line" : "home.first_case_no_channel")}
         />
         {cases.portfolio_brought ? null : (
           <Link className="text-primary self-start text-sm font-semibold" href="/casos/importar">

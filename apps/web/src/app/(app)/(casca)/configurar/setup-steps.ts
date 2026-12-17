@@ -2,10 +2,31 @@
 // from the island, since a value a server component imports from a client module arrives as a reference, not as the
 // list.
 export type SetupStepKey =
-  "seguranca" | "voce" | "escritorio" | "operacao" | "equipe" | "protocolo" | "perfil" | "roteiros";
+  | "seguranca"
+  | "voce"
+  | "escritorio"
+  | "operacao"
+  | "equipe"
+  | "protocolo"
+  | "perfil"
+  | "roteiros"
+  | "assinatura"
+  | "canais";
 
 export const SETUP_KEYS: Record<"firm" | "person", readonly SetupStepKey[]> = {
-  firm: ["seguranca", "voce", "escritorio", "operacao", "equipe", "protocolo", "perfil", "roteiros"],
+  // How the client signs, then the channel last (the owner, 2026-11-20): the cases arrive by it once all is ready.
+  firm: [
+    "seguranca",
+    "voce",
+    "escritorio",
+    "operacao",
+    "equipe",
+    "protocolo",
+    "perfil",
+    "roteiros",
+    "assinatura",
+    "canais",
+  ],
   person: ["seguranca", "voce", "protocolo"],
 };
 

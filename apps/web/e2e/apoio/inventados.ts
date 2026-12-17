@@ -136,6 +136,14 @@ export class Inventados {
     if (options.setup !== false) {
       await this.sql`update core.firms set setup_answered_at = now() where id = ${id}`;
       await this.sql`update core.memberships set setup_answered_at = now() where org_id = ${id}`;
+      // What the setup's steps leave: an approved profile and the firm's answer of how it works, before which the
+      // turn serves no one new (AT-027). The profile first, so the answer queues no draft of it.
+      await this.sql`
+        insert into core.firm_personalities (org_id, version, profile, examples, status, approved_by, approved_at)
+        values (${id}, 1, '{}'::jsonb, '[]'::jsonb, 'approved', ${owner.id}, now())`;
+      await this.sql`
+        insert into core.firm_operation (org_id, states, answered_at, answered_by) values (${id}, '{GO}', now(), ${owner.id})
+        on conflict (org_id) do update set answered_at = excluded.answered_at, answered_by = excluded.answered_by`;
     }
     return id;
   }

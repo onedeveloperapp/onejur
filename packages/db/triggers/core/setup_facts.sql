@@ -42,3 +42,18 @@ create trigger firm_settings_setup after insert or delete on filing.firm_setting
 drop trigger if exists lawyer_ways_setup on filing.lawyer_ways;
 create trigger lawyer_ways_setup after insert or delete on filing.lawyer_ways
   for each row execute function private.setup_changed();
+-- The firm's signature account (core.setup_signature) and its WhatsApp number (core.setup_channel): only a row made,
+-- gone or whose state changed, never the use of a token, which touches the row each time.
+drop trigger if exists connections_setup on core.connections;
+create trigger connections_setup after insert or delete on core.connections
+  for each row execute function private.setup_changed();
+drop trigger if exists connections_setup_status on core.connections;
+create trigger connections_setup_status after update of status on core.connections
+  for each row when (old.status is distinct from new.status) execute function private.setup_changed();
+drop trigger if exists numbers_setup on msg.numbers;
+create trigger numbers_setup after insert or delete on msg.numbers
+  for each row execute function private.setup_changed();
+drop trigger if exists numbers_setup_state on msg.numbers;
+create trigger numbers_setup_state after update of state, provider on msg.numbers
+  for each row when ((old.state, old.provider) is distinct from (new.state, new.provider))
+  execute function private.setup_changed();

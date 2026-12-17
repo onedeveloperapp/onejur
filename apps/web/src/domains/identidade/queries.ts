@@ -352,7 +352,8 @@ export async function readFirmConnections(
 }
 
 /** A step of the firm's setup that a fact of the database decides (private.setup_owed). */
-export type FirmSetupStep = "assina" | "escritorio" | "operacao" | "equipe" | "protocolo" | "perfil" | "roteiros";
+export type FirmSetupStep =
+  "assina" | "escritorio" | "operacao" | "equipe" | "protocolo" | "perfil" | "roteiros" | "assinatura" | "canais";
 
 /** Where the firm's profile stands (ID-035), for the home and the setup. */
 export type ProfileState = "writing" | "draft" | "approved" | "failed" | "waits_operation";

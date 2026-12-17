@@ -3,9 +3,20 @@
 // development (SIGNATURES_SIMULATOR), kept in the database so the client signs on its page and the worker reads it
 // back as it reads ZapSign, for a firm whose simulators the operator keeps on (the user, 2026-12-16). Production never
 // takes the stand-in.
-import { createHash } from "node:crypto";
-import { D4SignProvider, d4signWebhookUrl } from "@onejur/signatures/providers/d4sign";
-import { ZapSignProvider } from "@onejur/signatures/providers/zapsign";
+import { createHash, randomBytes } from "node:crypto";
+import {
+  D4SignProvider,
+  d4signKeyMatches,
+  d4signWebhookUrl,
+  readD4SignWebhook,
+} from "@onejur/signatures/providers/d4sign";
+import {
+  readZapSignWebhook,
+  webhookSecretHash,
+  ZAPSIGN_WEBHOOK_HEADER,
+  ZapSignProvider,
+  zapSignExternalId,
+} from "@onejur/signatures/providers/zapsign";
 import {
   type AccountSignatureProvider,
   type CancelAnswer,
@@ -13,7 +24,9 @@ import {
   type Envelope,
   EnvelopeNotSignedError,
   type EnvelopeStatus,
+  SignatureAuthError,
   type SignedDocument,
+  SignatureUnavailableError,
 } from "@onejur/signatures/types";
 import type { Sql } from "postgres";
 import { firmSimulated, isProduction } from "./stand-in.ts";
@@ -76,6 +89,140 @@ export async function providerFor(sql: Sql, target: SignatureAccount, purpose: s
       webhookFor: origin && secret ? (external) => d4signWebhookUrl(origin, external, secret) : undefined,
     }),
     report,
+  };
+}
+
+/** Where ZapSign posts the events of a firm's account: one webhook for the account, with the connection's header. */
+export const ZAPSIGN_WEBHOOK_PATH = "/api/webhooks/zapsign";
+
+/** What the database keeps to take a delivery of an envelope: the hash of its connection's secret and its document. */
+export interface DeliveryTarget {
+  secret_sha256: string;
+  provider_id: string | null;
+}
+
+/**
+ * The readers of a webhook delivery (parity CA-050), here so a route never builds on a provider: which envelope it
+ * names, and whether it carries that envelope's connection's secret and names its document. What it says is never the
+ * state: the envelope is read again from the provider.
+ */
+export const signatureDeliveries = {
+  zapsign: {
+    header: ZAPSIGN_WEBHOOK_HEADER,
+    envelopeOf: (body: string): string | null => zapSignExternalId(body),
+    takes(body: string, header: string | null, target: DeliveryTarget): boolean {
+      const event = readZapSignWebhook({ header, secretSha256: target.secret_sha256, body });
+      return event !== null && (target.provider_id === null || event.documentToken === target.provider_id);
+    },
+  },
+  d4sign: {
+    /** The document a delivery's fields name, or null when they are not D4Sign's. */
+    documentOf: (fields: Record<string, unknown>): string | null => readD4SignWebhook(fields)?.documentUuid ?? null,
+    takes(document: string, key: string | null, target: DeliveryTarget): boolean {
+      return (
+        d4signKeyMatches(key, target.secret_sha256) && (target.provider_id === null || target.provider_id === document)
+      );
+    },
+  },
+};
+
+/** What who manages the firm gives to connect its signature account (parity CA-050). */
+export interface SignatureAccountGiven {
+  method: "zapsign" | "d4sign";
+  environment: "production" | "sandbox";
+  /** ZapSign's API token, or D4Sign's tokenAPI. */
+  token: string;
+  /** D4Sign's cryptKey, where the account turned it on. */
+  cryptKey: string | null;
+  /** The D4Sign safe chosen, when the account has more than one. */
+  safe: string | null;
+  /** The webhook OneJur registered at ZapSign when this account was connected before, taken away once the new one is. */
+  previousWebhook: string | null;
+}
+
+/** What the platform said of the account: ready to be sealed, a safe to choose, or a refusal's short code. */
+export type SignatureAccountChecked =
+  | { kind: "ready"; payload: Record<string, string>; metadata: Record<string, string>; label: string }
+  | { kind: "choose_safe"; safes: { uuid: string; name: string }[] }
+  | { kind: "refused"; code: string };
+
+/**
+ * Checks a firm's signature account at its platform before anything is sealed (parity CA-050), and prepares what the
+ * vault keeps: ZapSign takes the account's webhook (OneJur's address, with a header carrying a new secret), which only
+ * a token that opens the account can do; D4Sign lists the account's safes, which only keys that open it can read, and
+ * the papers go into the one safe it has or the one chosen. The secret's hash stays beside the connection, for the
+ * webhook routes; the secret itself, only in the seal (D4Sign writes it in each document's address) or at ZapSign.
+ * Nothing typed is ever logged or returned.
+ */
+export async function checkSignatureAccount(
+  given: SignatureAccountGiven,
+  options: { fetch?: typeof fetch; origin?: string | null } = {},
+): Promise<SignatureAccountChecked> {
+  const origin = options.origin === undefined ? appOrigin() : options.origin;
+  if (!origin) return { kind: "refused", code: "origin_missing" };
+  const secret = randomBytes(32).toString("base64url");
+  const sandbox = given.environment === "sandbox";
+  const refusal = (error: unknown): SignatureAccountChecked => {
+    if (error instanceof SignatureAuthError) return { kind: "refused", code: "signature_token_refused" };
+    if (error instanceof SignatureUnavailableError && error.code === "provider_rate_limited") {
+      return { kind: "refused", code: "signature_rate_limited" };
+    }
+    return { kind: "refused", code: "signature_provider_unavailable" };
+  };
+  if (given.method === "zapsign") {
+    const provider = new ZapSignProvider({
+      apiToken: given.token,
+      environment: given.environment,
+      ...(options.fetch ? { fetch: options.fetch } : {}),
+    });
+    let webhookId: string;
+    try {
+      webhookId = await provider.registerWebhook({ url: `${origin}${ZAPSIGN_WEBHOOK_PATH}`, secret });
+    } catch (error) {
+      return refusal(error);
+    }
+    if (given.previousWebhook && given.previousWebhook !== webhookId) {
+      // The account's old webhook carries a secret no connection keeps: taken away, and nothing lost if it fails.
+      await provider.deleteWebhook(given.previousWebhook).catch(() => undefined);
+    }
+    return {
+      kind: "ready",
+      payload: { api_token: given.token, environment: given.environment },
+      metadata: { environment: given.environment, webhook_sha256: webhookSecretHash(secret), webhook_id: webhookId },
+      label: sandbox ? "ZapSign, conta de teste" : "ZapSign",
+    };
+  }
+  const provider = new D4SignProvider({
+    tokenApi: given.token,
+    cryptKey: given.cryptKey,
+    environment: given.environment,
+    ...(options.fetch ? { fetch: options.fetch } : {}),
+  });
+  let safes: { uuid: string; name: string }[];
+  try {
+    safes = await provider.listSafes();
+  } catch (error) {
+    return refusal(error);
+  }
+  if (safes.length === 0) return { kind: "refused", code: "signature_no_safe" };
+  const safe = given.safe ? safes.find((s) => s.uuid === given.safe) : safes.length === 1 ? safes[0] : undefined;
+  if (given.safe && !safe) return { kind: "refused", code: "signature_safe_unknown" };
+  if (!safe) return { kind: "choose_safe", safes };
+  return {
+    kind: "ready",
+    payload: {
+      token_api: given.token,
+      ...(given.cryptKey ? { crypt_key: given.cryptKey } : {}),
+      safe_uuid: safe.uuid,
+      environment: given.environment,
+      webhook_secret: secret,
+    },
+    metadata: {
+      environment: given.environment,
+      webhook_sha256: webhookSecretHash(secret),
+      safe_name: safe.name.slice(0, 120),
+    },
+    label: sandbox ? "D4Sign, conta de teste" : "D4Sign",
   };
 }
 

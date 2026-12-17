@@ -5,6 +5,7 @@
 // account, at aal2; a custody: its lawyer, a sócio or who manages).
 import { revalidatePath } from "next/cache";
 import {
+  connectSignatureAccount,
   connectSignatureSimulator,
   disconnectConnection,
   endCustody,
@@ -109,4 +110,31 @@ export async function giveMniAction(court: string, _previous: MniState, form: Fo
   if (!done.ok) return { code: done.code, saved: false };
   revalidatePath("/settings/conexoes");
   return { code: null, saved: true };
+}
+
+export interface SignatureState {
+  code: string | null;
+  saved: boolean;
+  /** The safes of a D4Sign account with more than one, for the person to choose. */
+  safes: { uuid: string; name: string }[] | null;
+}
+
+/**
+ * Who manages the firm connects its signature account at ZapSign or D4Sign (parity CA-050): the token checked at the
+ * platform and sealed at once (domains/identidade, connectSignatureAccount). Its page and the setup's step follow.
+ */
+export async function connectSignatureAction(_previous: SignatureState, form: FormData): Promise<SignatureState> {
+  const done = await connectSignatureAccount({
+    method: field(form, "method"),
+    sandbox: field(form, "sandbox") === "1",
+    token: field(form, "token"),
+    cryptKey: field(form, "cryptKey") || null,
+    safe: field(form, "safe") || null,
+  });
+  if (!done.ok) {
+    return { code: done.code, saved: false, safes: "safes" in done ? done.safes : null };
+  }
+  revalidatePath("/settings/conexoes");
+  revalidatePath("/configurar");
+  return { code: null, saved: true, safes: null };
 }

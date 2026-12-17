@@ -210,6 +210,7 @@
   "home.latest": "Os mais recentes",
   "home.first_case_title": "O {brand} espera o primeiro caso",
   "home.first_case_line": "O primeiro caso chega pela conversa no WhatsApp do escritório, e o {brand} o abre sozinho.",
+  "home.first_case_no_channel": "Ele chega pelo WhatsApp do escritório, que ainda não está ligado ao {brand}. Quem administra a conta liga o número no último passo do passo a passo.",
   "home.portfolio_title": "A carteira do sistema anterior",
   "home.portfolio_line": "Traga os processos que o escritório já tem, numa planilha, e o {brand} os acompanha daqui.",
   "home.portfolio_bring": "Trazer a carteira",

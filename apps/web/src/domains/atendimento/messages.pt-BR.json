@@ -110,6 +110,7 @@
   "turn.link": "Para seguir, envie os documentos e conte os detalhes pelo link do seu caso:",
   "turn.team": "Obrigado. Uma pessoa do escritório vai continuar esta conversa.",
   "turn.reason_failed": "O assistente não conseguiu responder agora.",
+  "turn.reason_firm_not_ready": "O {brand} ainda não atende contatos novos: o escritório não terminou de dizer como trabalha e de aprovar o perfil no passo a passo.",
   "turn.reason_subject_failed": "O assistente não conseguiu ler o assunto agora.",
   "turn.reason_lawyer": "A pessoa quer conversar com um advogado.",
   "turn.reason_other": "Uma pessoa escreveu e o assunto pede uma pessoa do escritório.",

@@ -1,7 +1,9 @@
 -- The Hoje's cases (parity TR-008, TR-009): whether the firm has any case yet (the empty Hoje says OneJur waits for
 -- the first), the stock by stage of the open ones, the five most recent with their client, and whether the firm already
--- brought its portfolio from the system it used before; and the firm's own modules, each leading to its cases (no
--- module, no line: the owner, 2026-12-05). For everyone of the firm. Null outside a firm.
+-- brought its portfolio from the system it used before; the firm's own modules, each leading to its cases (no
+-- module, no line: the owner, 2026-12-05); and whether the firm's WhatsApp is linked, read as the setup's Canais step
+-- reads it (a simulated number counts only while the operator keeps the stand-ins on), so the empty Hoje never says
+-- the first case comes by a WhatsApp nobody linked. For everyone of the firm. Null outside a firm.
 create or replace function api.home_cases() returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -24,6 +26,8 @@ as $$
                          from core.firm_modules m join ref.modules r on r.key = m.module_key
                          where m.org_id = (select id from firm)), '[]'::jsonb),
     'portfolio_brought', exists (select 1 from ops.import_batches b where b.org_id = (select id from firm)
-                                 and b.kind = 'portfolio')
+                                 and b.kind = 'portfolio'),
+    'whatsapp', exists (select 1 from msg.numbers n where n.org_id = (select id from firm) and n.state = 'active'
+                        and (n.provider <> 'simulator' or private.firm_stand_ins((select id from firm))))
   ) end
 $$;

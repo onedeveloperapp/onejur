@@ -5107,3 +5107,33 @@ o DNS curinga) e a borda com o Orkestree (MK-A04): até lá a publicação monta
   - As lições foram para a skill `product-screen` (o desfecho sobrevive à leitura que vem depois; o que um registro
     alcançou não se desfaz por um estágio depois; uma tela pergunta cada fato num lugar só) e os exemplos para
     `.claude/rules/app-ux.md`.
+
+## O passo a passo pede a assinatura e o canal, e o OneJur espera o escritório (CA-050, ID-027, ID-028, AT-027), 2026-12-17
+
+A conferência de 2026-12-17 (o que a gestão de casos precisa e o passo a passo não pedia) achou quatro lacunas; esta
+parte fecha as duas primeiras, sem migração numerada.
+
+- **A conta de assinatura (CA-050):** quem gerencia o escritório conecta a conta ZapSign ou D4Sign em Conexões e no
+  novo passo "Assinatura" do passo a passo, depois de Roteiros. O OneJur confere a conta no provedor ao conectar
+  (`checkSignatureAccount` em `infra/signatures.ts`): na ZapSign, aponta o webhook da conta para
+  `/api/webhooks/zapsign` com um segredo novo e apaga o anterior; no D4Sign, lê os cofres da conta (com vários, a pessoa
+  escolhe um) e cada documento leva o seu endereço com a chave. O token, a chave e o segredo vão só ao cofre, e o hash do
+  segredo à conexão. Os dois webhooks (`api.signature_hook_target`, `api.signature_hook`, só para `app_server`)
+  enfileiram `docs.signature_sync` apenas para um envelope aberto daquele método cuja conexão confere; um envelope que o
+  OneJur não conhece recebe 200 e nada acontece. `d4signKeyMatches` no adaptador compara a chave em tempo constante.
+  Sem o token real do D4Sign, tudo correu com o dublê e o teste de contrato.
+- **O canal por último (ID-027, ID-028):** o passo "Canais" fecha o passo a passo com o cartão do WhatsApp do
+  escritório (o dono, 2026-11-20). Os dois passos são feitos por um fato do banco em `private.setup_owed`
+  (`core.setup_signature`, `core.setup_channel`), com as linhas em `ops.attention`, os gatilhos em `core.connections` e
+  `msg.numbers`, e o fato relido quando o operador liga ou desliga os dublês (`private.stand_ins_switched`): o simulador
+  só conta com os dublês ligados. No início, "O OneJur espera o primeiro caso" só aparece depois do canal, e o início
+  vazio diz que o WhatsApp ainda não está ligado em vez de prometer que o caso chega por ele (`api.home_cases`
+  responde `whatsapp`).
+- **O portão (AT-027):** o turno lê `firm_ready` (o escritório respondeu como trabalha e aprovou o perfil) e
+  `onejur_spoke`. Antes disso, quem escreve pela primeira vez fica para a equipe, e a conversa diz por quê; quem o
+  OneJur já atendia, o cliente do escritório, a triagem em curso e a candidatura seguem. As jornadas inventam o
+  escritório com o perfil aprovado e a operação respondida, como o passo a passo o deixa.
+- **Os testes:** `core/assinatura_e_canal.sql` (22, dois escritórios: as linhas devidas, o simulador e os dublês, a
+  conexão que cai e reabre o passo, o alvo e o pedido do webhook, só para `app_server`), `msg/turno.sql` (+3, o
+  portão), `ops/hoje.sql` (+2, o canal no início vazio); o teste de contrato das assinaturas (38) e as costuras de
+  `connectSignatureAccount` e `receiveSignatureHook`.

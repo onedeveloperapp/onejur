@@ -697,6 +697,29 @@ const CALLS: Record<string, Call> = {
         expect(answer.ok || answer.code === "vault_unavailable").toBe(true);
       }),
   },
+  "identidade.connectSignatureAccount": {
+    kind: "action",
+    run: async (d) => {
+      // The permission is read first; with no vault, or with no address of the app (taken away here), nothing reaches
+      // a platform.
+      const before = process.env.APP_ORIGIN;
+      delete process.env.APP_ORIGIN;
+      try {
+        const answer = (await fn(
+          d,
+          "identidade.connectSignatureAccount",
+        )({
+          method: "zapsign",
+          sandbox: true,
+          token: TOKEN,
+        })) as { ok: boolean; code?: string };
+        expect(answer.ok).toBe(false);
+        expect(["vault_unavailable", "origin_missing", "not_allowed"]).toContain(answer.code);
+      } finally {
+        if (before !== undefined) process.env.APP_ORIGIN = before;
+      }
+    },
+  },
   "identidade.disconnectConnection": {
     kind: "action",
     run: async (d) => {
@@ -2018,6 +2041,14 @@ const CALLS: Record<string, Call> = {
         };
         expect(answer).toMatchObject({ ok: false, code: "simulated_not_found" });
       }),
+  },
+  "casos.receiveSignatureHook": {
+    kind: "action",
+    run: async (d) => {
+      // A delivery about no open envelope is answered and forgotten, in the one transaction of the server role.
+      const outcome = await fn(d, "casos.receiveSignatureHook")("zapsign", randomUUID(), () => true);
+      expect(outcome).toBe("unknown");
+    },
   },
   "casos.startLinkUpload": {
     kind: "loader",

@@ -7,6 +7,7 @@ import {
   D4SignAuthError,
   D4SignProvider,
   D4SignUnavailableError,
+  d4signKeyMatches,
   d4signWebhookUrl,
   readD4SignWebhook,
 } from "./providers/d4sign.ts";
@@ -825,5 +826,16 @@ describe("the D4Sign provider", () => {
       d4signWebhookUrl("https://onejur.invalid/", "env-1", "k k"),
       "https://onejur.invalid/api/webhooks/d4sign?envelope=env-1&key=k+k",
     );
+  });
+
+  it("takes a delivery's key only when its hash is the connection's", () => {
+    const secret = "segredo-da-conexao-longo";
+    const kept = createHash("sha256").update(secret, "utf8").digest("hex");
+    assert.equal(d4signKeyMatches(secret, kept), true);
+    assert.equal(d4signKeyMatches("outro-segredo", kept), false);
+    assert.equal(d4signKeyMatches(secret, null), false);
+    assert.equal(d4signKeyMatches(secret, "nao-e-um-hash"), false);
+    assert.equal(d4signKeyMatches(null, kept), false);
+    assert.equal(d4signKeyMatches("", kept), false);
   });
 });

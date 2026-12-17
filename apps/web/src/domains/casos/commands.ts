@@ -219,6 +219,37 @@ export async function answerSimulator(
   }
 }
 
+/** What a signature platform's webhook names, once read: the envelope and, for D4Sign, the platform's own document. */
+export interface SignatureHookTarget {
+  /** The SHA-256 of the connection's webhook secret, never the secret. */
+  secret_sha256: string;
+  provider_id: string | null;
+}
+
+const ENVELOPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+
+/**
+ * A delivery of ZapSign's or D4Sign's webhook (parity CA-050), in one transaction of the app's server role: the
+ * envelope it names, open at that platform, gives the hash of its connection's secret; `accept` checks the delivery
+ * against it (in constant time, in the route); only then is the envelope read again from the platform. Answers asked,
+ * refused (the secret did not match) or unknown (no open envelope of that platform by that id).
+ */
+export async function receiveSignatureHook(
+  method: "zapsign" | "d4sign",
+  envelope: string,
+  accept: (target: SignatureHookTarget) => boolean,
+): Promise<"asked" | "refused" | "unknown"> {
+  if (!ENVELOPE.test(envelope)) return "unknown";
+  return asServer(async (tx) => {
+    const [row] = await tx<{ t: SignatureHookTarget | null }[]>`
+      select api.signature_hook_target(${method}, ${envelope}::uuid) as t`;
+    if (!row?.t) return "unknown";
+    if (!accept(row.t)) return "refused";
+    const [asked] = await tx<{ ok: boolean }[]>`select api.signature_hook(${method}, ${envelope}::uuid) as ok`;
+    return asked?.ok ? "asked" : "unknown";
+  });
+}
+
 // ---------- The client's commands by the link's token (parity CA-071) ----------
 // The app's server role runs them, never a session; the token is resolved once by the database, which answers the
 // same refusal (link_closed) for any token that opens nothing now.

@@ -2,7 +2,8 @@
 // the firm's steps that a fact of the database decides, the done ones marked and each owed one opening its step of
 // the setup, then what OneJur does by itself, said as its own work: it waits for the first case. A person's own items
 // (their WhatsApp, their registration) stay in "Esperando por você", where every member sees theirs. Until cases
-// arrive (F3), the last line stays once every step is done. The profile (ID-035) is OneJur's to write: its line is the
+// arrive (F3), the last line stays once every step is done; it waits only once the firm's WhatsApp is linked (the
+// step "Canais"), since the case comes by it. The profile (ID-035) is OneJur's to write: its line is the
 // firm's only when a draft waits for approval or the writing failed, and says OneJur's work while it writes; the
 // scripts of the firm's own areas (ID-036) the same way, and the firm's when an area has none in force.
 import { CheckIcon, HourglassIcon, ListChecksIcon } from "@phosphor-icons/react/ssr";
@@ -18,6 +19,8 @@ const STEPS: readonly FirmSetupStep[] = [
   "protocolo",
   "perfil",
   "roteiros",
+  "assinatura",
+  "canais",
 ];
 
 /** The kinds of attention this card already shows, left out of the list beside it so nothing is said twice. */
@@ -29,6 +32,8 @@ export const READY_KINDS = [
   "core.setup_filing",
   "core.setup_personality",
   "core.setup_area_scripts",
+  "core.setup_signature",
+  "core.setup_channel",
 ];
 
 /** Where each owed step is answered: who signs in the person's own step when they advocate, else in the team's. */
@@ -93,13 +98,19 @@ export function ReadyCard({ facts, lawyer }: { facts: SetupFacts; lawyer: boolea
         icon: <ListChecksIcon size={18} />,
       };
     }),
-    {
-      id: "waits",
-      title: t("ready.waits"),
-      line: t("ready.waits_line"),
-      tone: "neutral",
-      icon: <HourglassIcon size={18} />,
-    },
+    // OneJur waits for the first case only once a WhatsApp of the firm can bring it: before, the channel's own line
+    // says what is missing, and "it arrives by the firm's WhatsApp" would promise a case that cannot come.
+    ...(facts.done.canais
+      ? [
+          {
+            id: "waits",
+            title: t("ready.waits"),
+            line: t("ready.waits_line"),
+            tone: "neutral" as const,
+            icon: <HourglassIcon size={18} />,
+          },
+        ]
+      : []),
   ];
   return (
     <Card>

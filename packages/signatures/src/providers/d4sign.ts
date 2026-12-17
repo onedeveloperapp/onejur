@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 
 import {
   type AccountSignatureProvider,
@@ -407,6 +407,16 @@ function messageOnly(text: string | null): string | null {
 export function d4signWebhookUrl(siteUrl: string, envelopeId: string, secret: string): string {
   const query = new URLSearchParams({ envelope: envelopeId, key: secret });
   return `${siteUrl.replace(/\/+$/, "")}/api/webhooks/d4sign?${query}`;
+}
+
+/**
+ * Whether the key a delivery's address carries is the connection's secret: its SHA-256 compared in constant time with
+ * the one kept beside the connection, so the route checks a delivery without opening the vault.
+ */
+export function d4signKeyMatches(key: string | null | undefined, secretSha256: string | null | undefined): boolean {
+  if (!key || !/^[0-9a-f]{64}$/.test(secretSha256 ?? "")) return false;
+  const received = createHash("sha256").update(key, "utf8").digest();
+  return timingSafeEqual(received, Buffer.from(String(secretSha256), "hex"));
 }
 
 /** What a delivery says, read from the form D4Sign posts: the document and what happened to it (`type_post`). */

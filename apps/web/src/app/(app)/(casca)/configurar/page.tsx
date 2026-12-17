@@ -3,10 +3,13 @@
 // answered; "Continuar depois" and "Concluir" open the home, which reminds of what is left. "?passo=" opens a step,
 // as each reminder of the home and of the bell does. The page follows the database (configuracao, equipe): the step
 // "Perfil" shows OneJur's writing of the firm's profile as it goes, and the draft once it is there, and the step
-// "Roteiros" the scripts of the firm's own areas the same way.
+// "Roteiros" the scripts of the firm's own areas the same way. "Assinatura" connects the firm's signature account with
+// the fields and acts of Conexões, and "Canais", the last, draws Conexões' own WhatsApp card, read by itself (the
+// owner, 2026-11-20: the channel is the setup's last step).
 import { UFS } from "@onejur/fields";
 import {
   identityWords as t,
+  readFirmConnections,
   readSetup,
   type BarRegistration,
   type FirmProfile,
@@ -33,6 +36,8 @@ import { extensionLineOf, loginLineOf } from "../protocolo/queue-words.ts";
 import { brandData } from "../settings/escritorio/brand-words.ts";
 import { letterheadData } from "../settings/escritorio/letterhead-words.ts";
 import { officeRead, officeValues } from "../settings/escritorio/office-words.ts";
+import { signatureOf } from "../settings/conexoes/signature-card.tsx";
+import { WhatsappCard } from "../settings/conexoes/whatsapp-card.tsx";
 import { scriptsData } from "./scripts-data.ts";
 import { SetupFlow, type SetupData } from "./setup-flow.tsx";
 import { setupKeys, type SetupStepKey } from "./setup-steps.ts";
@@ -146,11 +151,13 @@ function xrayOf(rows: FirmXrayRow[] | null): SetupData["areas"]["xray"] {
 export default async function SetupPage({ searchParams }: { searchParams: Promise<{ passo?: string }> }) {
   const claims = await currentClaims();
   if (!claims) return null;
-  const [read, filingRead, xrayRows] = await Promise.all([
+  const [read, filingRead, xrayRows, connectionsRead] = await Promise.all([
     readSetup(claims).catch(() => null),
     readFilingProfile(claims).catch(() => null),
     readFirmXray(claims).catch(() => null),
+    readFirmConnections(claims).catch(() => null),
   ]);
+  const connections = connectionsRead?.viewer.ok ? connectionsRead.connections : null;
   const profile = filingRead?.viewer.ok ? filingRead.profile : null;
   const facts = read?.viewer.ok ? read.facts : null;
   const me: TeamPerson | undefined = read?.people.find((person) => person.is_me);
@@ -180,6 +187,8 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     protocolo: filingDone,
     perfil: Boolean(facts.done.perfil),
     roteiros: Boolean(facts.done.roteiros),
+    assinatura: Boolean(facts.done.assinatura),
+    canais: Boolean(facts.done.canais),
   };
   const lawAreas = new Map(facts.law_areas.map((area) => [area.key, area]));
   const active = facts.areas;
@@ -220,6 +229,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     profile: profileOf(facts, read.personality),
     scripts: scriptsData(facts, read.scripts),
     filing,
+    signature: connections ? signatureOf(connections) : null,
     ufs: [...UFS],
     functions: functionOptions(),
   };
@@ -230,8 +240,25 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         hint={firmFlow ? t("setup.hint_firm") : t("setup.hint_person")}
       />
       {read.viewer.visit ? <Notice tone="info">{t("setup.in_visit")}</Notice> : null}
-      <SetupFlow data={data} words={setupWords()} />
-      <LiveTopics topics={["configuracao", "equipe", "documentos", "protocolo"]} />
+      <SetupFlow
+        data={data}
+        words={setupWords()}
+        channel={
+          firmFlow ? (
+            <WhatsappCard
+              claims={claims}
+              words={{
+                back: t("settings.back"),
+                confirm: t("settings.confirm"),
+                save: t("settings.save"),
+                working: t("settings.working"),
+                failed: t("error.failed"),
+              }}
+            />
+          ) : null
+        }
+      />
+      <LiveTopics topics={["configuracao", "equipe", "documentos", "protocolo", "conexoes", "conversas"]} />
     </>
   );
 }

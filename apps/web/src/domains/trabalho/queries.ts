@@ -89,6 +89,8 @@ export interface HomeCases {
   latest: { id: string; number: number; stage: string; opened_at: string; client: string | null }[];
   modules: { key: string; name: string }[];
   portfolio_brought: boolean;
+  /** The firm's WhatsApp is linked, as the setup's Canais step reads it. */
+  whatsapp: boolean;
 }
 
 export async function readHomeCases(claims: Claims): Promise<HomeCases | null> {

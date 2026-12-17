@@ -30,6 +30,7 @@ export {
   askMyDeletion,
   askPersonality,
   beginConnection,
+  connectSignatureAccount,
   connectSignatureSimulator,
   copyAreaScript,
   beginCustody,
