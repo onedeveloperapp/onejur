@@ -5447,3 +5447,8 @@ CA-014 junto).
   `CollapsibleCard` e `ProgressBar`; e no caso o estado de cada documento com desde quando e "Enviar pelo cliente"
   (caso-12). **Decisão do dono:** o desenho das telas vazias, no canvas "OneJur · Desenhos das telas vazias"
   (https://claude.ai/artifact/BL798EmFGZSgHR6a5wNCvD), com a opção A recomendada.
+- **A varredura das telas** no build de produção, contra o banco de dev com a 0148: 296 vistas (dois escritórios
+  inventados, no computador e no celular, e as páginas públicas), sem erro de HTTP, de console ou de página, e sem
+  página mais larga que o celular. Ela achou que o código de seis números se envia sozinho e as jornadas ainda
+  apertavam "Confirmar" depois: `answerFactor` (`e2e/apoio/inventados.ts`) só aperta quando a página ainda está no
+  fator.

@@ -239,11 +239,23 @@ export async function answerFactor(page: Page, one: Pessoa): Promise<void> {
   if (!one.secret) throw new Error("The challenge of the second factor came before its enrolment.");
   for (let attempt = 0; attempt < 2; attempt += 1) {
     await page.getByLabel("Código de seis números").fill(totp(one.secret));
-    await page.getByRole("button", { name: "Confirmar" }).click();
-    const left = await page
-      .waitForURL((url) => !url.pathname.endsWith("/fator"), { timeout: 20_000 })
+    // The field sends the code by itself at the sixth digit (the kit's CodeField); "Confirmar" is pressed only when the
+    // page is still there, as a person whose code did not go would.
+    const sent = await page
+      .waitForURL((url) => !url.pathname.endsWith("/fator"), { timeout: 5_000 })
       .then(() => true)
       .catch(() => false);
+    if (!sent)
+      await page
+        .getByRole("button", { name: "Confirmar" })
+        .click({ timeout: 5_000 })
+        .catch(() => null);
+    const left =
+      sent ||
+      (await page
+        .waitForURL((url) => !url.pathname.endsWith("/fator"), { timeout: 20_000 })
+        .then(() => true)
+        .catch(() => false));
     if (left) return;
     // A code already used in this window (the enrolment's) is refused once: the next window's code goes.
     await page.waitForTimeout(31_000 - (Date.now() % 30_000));
