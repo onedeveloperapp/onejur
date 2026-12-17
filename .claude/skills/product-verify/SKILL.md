@@ -59,6 +59,15 @@ const clipped = await page.evaluate(() =>
     return dialog && box.top < dialog.top;
   }).length,
 );
+
+// A drawn canvas (a document's thumbnail, a chart): wait for the sign the component gives once it drew,
+// then count opaque dark pixels. A canvas nothing drew is transparent black (0,0,0,0), so a test of
+// "a dark pixel" alone passes on a blank one, and a probe that stops on it judges a screen too early.
+const drawn = await canvas.evaluate((c) => {
+  const data = c.getContext("2d")?.getImageData(0, 0, c.width, c.height).data ?? [];
+  for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200 && data[i] < 160) return true;
+  return false;
+});
 ```
 
 **Dev mode hydrates late.** A click before hydration is lost: before judging a control that "does nothing", retry until the menu or dialog answers (or wait for a sign the page hydrated). Judge a hydration warning only if it repeats on a fresh load.
