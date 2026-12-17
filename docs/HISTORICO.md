@@ -5563,3 +5563,24 @@ MK-A12 a MK-A19, MK-A24 a MK-A30, e as correções do Site da seção F12 do pla
   funil de um lead só diz "O lead de {mês} chegou a {etapa}".
 - **Os testes:** a suíte inteira do banco (5.128 em 174 arquivos), `test:costura` (1.085 em 38 arquivos), os testes de
   `@onejur/ai` (56) e as avaliações (7 de 7 com o substituto) passaram.
+## Os desenhos das telas vazias, 2026-12-17
+
+- **Por quê:** a revisão independente achou que a regra das telas pede um desenho onde uma seção ainda não tem nada, e o
+  OneJur não tinha nenhum: as seções vazias mostravam um ícone e duas linhas sobre o branco. Os desenhos do ONE vinham
+  do modelo comprado, que o OneJur não usa. A decisão foi do dono, no canvas "OneJur · Desenhos das telas vazias": a
+  opção A, doze desenhos de traço feitos para o OneJur, na cor principal, sem licença.
+- **O kit:** `ui/illustrations.tsx` desenha os doze (casos, conversas, prazos, tribunal, biblioteca, aprovacoes,
+  tarefas, financeiro, equipe, funil, numeros, fila) com as cores das fichas: o traço na principal, o fundo redondo a
+  7% da principal sobre o papel, as formas no papel e a 12%, de modo que o escuro os desenha no próprio cartão. As cores
+  vão no próprio desenho, nunca como classes: a folha de estilo é a mesma do site público e medida nele, e as classes
+  novas passavam o CSS da página inicial do site de 15 kB (`budgets.json`). A varredura do Tailwind lê cada palavra do
+  arquivo, atributos e comentários: o livro inclinado da biblioteca usava o atributo que gira uma forma, cujo nome é
+  também o de uma classe, e isso pôs a regra dela e as suas variáveis em todas as páginas; ele é escrito pelos quatro
+  cantos, e a folha de estilo ficou igual à da main. `EmptyState` ganhou `illustration` e
+  `layout="row"`: o desenho sobre as palavras, no centro, num cartão ou numa coluna, e ao lado delas numa faixa baixa,
+  com as classes que as telas já usam. A página `/kit` mostra os doze e as duas formas.
+- **As telas:** 117 estados vazios passaram ao desenho do seu assunto, nas listas, nos cartões do caso (em faixa), no
+  quadro de tarefas e da Controladoria, nas metas, no Funil, na agenda, no Início, nas Configurações, no tribunal de
+  teste e nos consoles do operador. Ficaram com o ícone os estados de permissão, de porta fechada (os livros não
+  abertos), de ato feito (a assinatura em vigor, a conta apagada) e de pacote que sumiu. O painel de leitura do
+  Atendimento e das salas só leva o desenho enquanto a lista ao lado tem o que escolher, para não haver dois.
