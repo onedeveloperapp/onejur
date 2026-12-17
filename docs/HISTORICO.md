@@ -5481,3 +5481,40 @@ main com ela (`ui/unsaved.tsx`). Sem migração numerada.
   `passo_a_passo` 64), `lawsuits/` 393 e `ops/` 726; as 38 costuras (1081), com `identidade.readFirmPersonality` na
   tabela das viagens; as regras de texto, os catálogos, o orçamento das dicas e o kit.
 - **Ficam esperando o dono:** o desenho das telas vazias (atendimento-22), no canvas da revisão.
+
+## F12, o pedido de conteúdo em texto (0151), 2026-12-17
+
+A décima fatia de F12, na worktree `onejur-f12`: uma pessoa do escritório pede ao OneJur uma peça do Conteúdo com as
+próprias palavras, e o OneJur a escreve, confere e desenha como as que vêm das conversas (MK-082, MK-A08).
+
+- **O pedido (78ff8b0, 0151):** "Pedir uma peça" fica ao lado de "Ajustes do conteúdo" para quem age no Conteúdo, e no
+  estado vazio do quadro quando ele está vazio (então só ali). O endereço `?pedir=1` abre um painel lateral com o texto
+  (de 10 a 1000 letras, a dica lembrando que a peça vai a público), o formato (o OneJur escolhe, carrossel, post ou
+  story; o story só no Instagram), a rede quando o escritório tem as duas, a área quando há mais de uma e o dia, com o
+  próximo dia livre já posto (`requestDay` em `packages/rules/src/conteudo.ts`: de depois de amanhã a 60 dias, nos
+  dias úteis salvo quando o ritmo do escritório inclui o fim de semana, uma peça por dia). `mkt.content_pieces` ganhou
+  `request`, `requested_by` e `format_asked`, com a regra de que só uma peça de origem `pessoa` tem pedido.
+  `api.content_piece_request` confere tudo de novo, recusa um dia já tomado, grava a auditoria
+  `mkt.content_requested` e põe na fila `mkt.content_write`; o título é a primeira frase do pedido (`requestTitle`).
+  No painel da peça, "De onde veio" diz quem pediu, em que dia, e as palavras do pedido.
+- **A IA:** a versão 7 de `conteudo.pauta` (`seeds/ai/versoes_conteudo.sql`, com a 6 escrita fora de vigor em
+  `versoes.sql`) escreve no formato pedido e trata do que a pessoa pediu dentro da regra da OAB, sem inventar fato para
+  atender ao pedido. O trabalhador recusa uma resposta em outro formato (`pautaOf` com o formato pedido, e
+  `worker.content_written`) e o trabalho tenta de novo. O conjunto de avaliação ganhou o story pedido, com 6 casos.
+- **O substituto da IA:** a pauta do simulador não tinha slides, então num escritório nos simuladores nenhuma peça era
+  escrita. Agora ele escreve 4 slides num carrossel e 1 num post ou story, no formato pedido.
+- **Fica de fora:** o reel e o story animado esperam o vídeo (MK-079), por isso o painel não os oferece.
+- **O kit (85b2bd3):** o `PanelProvider` do `Drawer` passou a cobrir o rodapé, onde um `PanelCancel` não fazia nada, e
+  os quatro painéis do Marketing (ajustes do Conteúdo, etapas do Funil, regra do Remarketing, segmento) fecham pelo
+  guarda do kit, com `UnsavedWhen` para o que um botão mudou; as doze palavras das perguntas próprias saíram.
+- **Os testes:** `mkt/conteudo_pedido.sql` (33, duas firmas), `mkt/conteudo` (107), as regras de `conteudo.test.ts`
+  (29), a costura do Conteúdo com a resposta no formato errado tentada de novo, `ai-stand-in.test.ts`, as avaliações
+  (7 de 7); a suíte inteira do banco (5.104 em 172 arquivos), `test:costura` (1.083 em 38 arquivos) e os testes da web
+  (768) passaram.
+- **No dev:** a CI migrou o projeto Free (0151) e entregou o trabalhador.
+- **A caminhada** (dev.onejur.com.br, invenções apagadas no fim): a sócia de um escritório com Instagram e LinkedIn
+  pediu um story na área Família; o banco guardou o pedido, quem pediu, o formato, a rede e o dia; o trabalhador do dev
+  escreveu um story de um slide, conferiu pela OAB e desenhou a arte de 1080 por 1920, e a peça chegou à validação; o
+  dia tomado saiu dos livres e foi recusado; o painel perguntou antes de fechar com o texto escrito; a advogada também
+  vê o pedido; no claro e no escuro, no computador e no celular. Ela achou o quadro vazio oferecendo "Pedir uma peça"
+  duas vezes, no topo e no estado vazio: corrigido (5ddb590) e caminhado de novo, 12 passos, nada achado.
