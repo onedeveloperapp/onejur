@@ -2,8 +2,9 @@
 // out in the "⋯" of its row; a new one is added in the side panel. By the principal the firm's pieces and the power of
 // attorney say for which bar the lawyer signs. For a partner or a lawyer, how they file in each court's system (their
 // way, their court login as a state only, never the login, and their extension's link) and their cloud signature,
-// with the acts of /protocolo, the home of the firm's own ways.
-import { DotsThreeIcon, IdentificationCardIcon, StackIcon } from "@phosphor-icons/react/ssr";
+// with the acts of /protocolo, the home of the firm's own ways; and, once the firm asked OneJur for its site, whether
+// they appear on it (MK-058), their own word alone.
+import { DotsThreeIcon, GlobeIcon, IdentificationCardIcon, StackIcon } from "@phosphor-icons/react/ssr";
 import { formatOab } from "@onejur/fields";
 import {
   identityRefusal,
@@ -17,6 +18,14 @@ import {
   tribunaisWords,
   type FilingProfile,
 } from "../../../../../domains/tribunais/index.ts";
+import { SiteMemberForm } from "../../../../../domains/marketing/client.ts";
+import {
+  marketingIslandWords,
+  marketingWords,
+  readSiteMember,
+  SITE_LIMITS,
+  type SiteMemberCard,
+} from "../../../../../domains/marketing/index.ts";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { ActsMenu, type ActsWords } from "../../../../../ui/acts-menu.tsx";
 import { ButtonLink } from "../../../../../ui/button.tsx";
@@ -29,7 +38,7 @@ import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { CloudSignature, CourtLogin, ExtensionLink, MyWay } from "../../protocolo/queue-acts.tsx";
 import { cloudLineOf, extensionLineOf, loginLineOf, queueWords } from "../../protocolo/queue-words.ts";
 import { offeredWays } from "../../protocolo/ways.ts";
-import { removeRegistrationAction } from "./actions.ts";
+import { removeRegistrationAction, saveSiteMemberAction } from "./actions.ts";
 import { kindWord, refusals } from "./practice-parts.tsx";
 import { CertificateForm, type CertificateWords } from "./certificates-card.tsx";
 import { certificateExpiry, stationChecks } from "@onejur/rules/protocolo";
@@ -140,6 +149,33 @@ function FilingCard({ profile }: { profile: FilingProfile }) {
   );
 }
 
+/** "Você no site do escritório" (MK-058): drawn once the firm asked OneJur for its site. */
+function SiteCard({ card }: { card: SiteMemberCard }) {
+  const chip =
+    card.answer === "yes"
+      ? { tone: "success" as const, text: marketingWords("sitem.chip_in") }
+      : card.answer === "no"
+        ? { tone: "neutral" as const, text: marketingWords("sitem.chip_out") }
+        : { tone: "warning" as const, text: marketingWords("sitem.chip_ask") };
+  return (
+    <Card id="site">
+      <CardTitle
+        icon={<GlobeIcon size={22} aria-hidden />}
+        hint={marketingWords("sitem.hint")}
+        aside={<Chip tone={chip.tone}>{chip.text}</Chip>}
+      >
+        {marketingWords("sitem.title")}
+      </CardTitle>
+      <SiteMemberForm
+        card={card}
+        save={saveSiteMemberAction}
+        limits={SITE_LIMITS.memberTitle}
+        words={marketingIslandWords(["sitem.", "error."])}
+      />
+    </Card>
+  );
+}
+
 /** "Assinatura em nuvem" (TB-074): the CPF declared and the authorization at the PSC, as /protocolo gives them. */
 function CloudCard({ profile }: { profile: FilingProfile }) {
   return (
@@ -221,9 +257,10 @@ function CertificatesCard({ profile }: { profile: FilingProfile }) {
 export default async function PracticePage() {
   const claims = await currentClaims();
   if (!claims) return null;
-  const [read, filing] = await Promise.all([
+  const [read, filing, site] = await Promise.all([
     readPractice(claims).catch(() => null),
     readFilingProfile(claims).catch(() => null),
+    readSiteMember(claims).catch(() => null),
   ]);
   const add = <ButtonLink href="/settings/atuacao/incluir">{t("practice.add")}</ButtonLink>;
   const some = (read?.viewer.ok && read.registrations.length > 0) === true;
@@ -257,6 +294,7 @@ export default async function PracticePage() {
           </ul>
         )}
       </Card>
+      {lawyer && site?.asked ? <SiteCard card={site} /> : null}
       {lawyer ? (
         filing?.viewer.ok && filing.profile ? (
           <>

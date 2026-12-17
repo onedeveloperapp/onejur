@@ -4,7 +4,8 @@
 -- what OneJur proposes as the site the firm already has (the firm's record, the team's e-mail domains), the pages of
 -- the map with their words and what the OAB's rule found, who of the partners and lawyers appears and who has not
 -- answered, the articles with their fingerprint, the subjects the attendance asked, the firm's own domain, the latest
--- readings of each site, and the site's reach this month (its contacts in the Funil, its open vacancies).
+-- readings of each site, what OneJur builds the site from (the brand, the areas, the contacts, the WhatsApp), and the
+-- site's reach this month (its contacts in the Funil, its open vacancies).
 create or replace function api.site_board() returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -91,6 +92,15 @@ begin
       from (select distinct on (y.of_site, y.state = 'waiting') y.*
             from site.site_diagnoses y where y.org_id = firm
             order by y.of_site, y.state = 'waiting', y.created_at desc) x), '[]'::jsonb),
+    'facts', (select jsonb_build_object(
+                'logo', coalesce(jsonb_typeof(f #> '{brand,logo}') = 'object', false),
+                'address', f #>> '{firm,address}' is not null, 'phone', f #>> '{firm,phone}' is not null,
+                'email', f #>> '{firm,email}' is not null, 'registration', f #>> '{firm,registration}',
+                'whatsapp', f #>> '{whatsapp,number}' is not null, 'attendant', f #>> '{whatsapp,attendant}',
+                'areas', coalesce((select jsonb_agg(a ->> 'name') from jsonb_array_elements(f -> 'areas') a),
+                                  '[]'::jsonb),
+                'team', jsonb_array_length(f -> 'team'), 'vacancies', jsonb_array_length(f -> 'vacancies'))
+              from private.site_facts(firm) f),
     'reach', jsonb_build_object(
       'contacts', (select count(*) from mkt.funnel_cards c
                    where c.org_id = firm and c.origin = 'site' and c.created_at >= v_month)::int,

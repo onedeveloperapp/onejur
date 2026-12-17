@@ -6,7 +6,7 @@
 -- take-down; the subjects asked and the articles a lawyer signs by the fingerprint; the firm's own domain read, live
 -- and its e-mail changed; a reading of a site; the facts the site shows; the lines of attention; the nets; nothing
 -- crosses firms.
-select plan(104);
+select plan(107);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -216,6 +216,9 @@ select lives_ok(format($$ select api.site_member_save(true, 'Advogada', true, ar
   'Concordo em aparecer no site do escritório com meu nome e minha OAB.') $$, tests.id('familia'), tests.id('familia_b')),
   'a lawyer says yes, with what');
 select is((api.site_board() -> 'may' ->> 'sign')::boolean, true, 'and may sign an article');
+select is((api.site_board() -> 'facts' ->> 'team')::int, 1, 'the board counts who appears on the site');
+select is(api.site_board() -> 'facts' -> 'areas', '[]'::jsonb, 'and leaves out an area whose page was taken out');
+select is((api.site_board() -> 'facts' ->> 'logo')::boolean, false, 'and says the firm has no logo yet');
 select tests.sign_out();
 select is((select area_ids from site.site_members where user_id = tests.id('lawyer_a')), array[tests.id('familia')],
   'only the firm''s own areas');

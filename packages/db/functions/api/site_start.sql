@@ -59,7 +59,7 @@ begin
     insert into site.site_members (org_id, user_id, asked_at) values (firm, u.user_id, now())
     on conflict (org_id, user_id) do update set asked_at = now(), updated_at = now();
     perform private.notify(u.user_id, firm, 'site', 'marketing.bell_site_member', 'site.member:' || u.user_id::text,
-      '{}'::jsonb, '/settings/atuacao');
+      '{}'::jsonb, '/settings/atuacao#site');
   end loop;
   if s.current_url is not null then
     insert into site.site_diagnoses (org_id, url, of_site, asked_by)

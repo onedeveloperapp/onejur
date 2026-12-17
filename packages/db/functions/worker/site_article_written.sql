@@ -60,7 +60,7 @@ begin
   perform private.record_work('site.article_written', a.org_id, null, 'site_article', a.id::text);
   perform private.notify(a.author_id, a.org_id, 'site', 'marketing.bell_site_article',
     'site.article:' || a.id::text || ':' || extract(epoch from now())::bigint::text,
-    jsonb_build_object('title', v_title), '/marketing/site');
+    jsonb_build_object('title', v_title), '/marketing/site?artigo=' || a.id::text);
   perform private.site_attention(a.org_id);
   return 'waiting';
 end

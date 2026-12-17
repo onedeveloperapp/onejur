@@ -3551,6 +3551,141 @@ const CALLS: Record<string, Call> = {
     "2099-03-02",
     (key: string) => key,
   ),
+  // The Site (F12; MK-055 to MK-064): the page's read, the preview's and a lawyer's card one transaction each, the
+  // edge's question one as the server, each command one.
+  "marketing.readSiteBoard": { kind: "loader", run: (d, who) => settle(fn(d, "marketing.readSiteBoard")(who)) },
+  "marketing.readSitePreview": { kind: "loader", run: (d, who) => settle(fn(d, "marketing.readSitePreview")(who)) },
+  "marketing.readSiteMember": { kind: "loader", run: (d, who) => settle(fn(d, "marketing.readSiteMember")(who)) },
+  "marketing.siteHostAllowed": {
+    kind: "loader",
+    run: (d) => settle(fn(d, "marketing.siteHostAllowed")("www.prado-exemplo.test")),
+  },
+  "marketing.startSite": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(d, "marketing.startSite")({ note: "Primeira conversa no escritório.", currentUrl: null, currentFrom: null }),
+      ),
+  },
+  "marketing.saveSitePageHead": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(d, "marketing.saveSitePageHead")({ page: randomUUID(), title: "Início", description: "O escritório." }),
+      ),
+  },
+  "marketing.setSitePageHidden": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.setSitePageHidden")({ page: randomUUID(), hidden: true })),
+  },
+  "marketing.askSitePageRewrite": {
+    kind: "action",
+    run: (d) =>
+      settle(fn(d, "marketing.askSitePageRewrite")({ page: randomUUID(), block: "b1", request: "Mais curto." })),
+  },
+  "marketing.publishSite": { kind: "action", run: (d) => settle(fn(d, "marketing.publishSite")({})) },
+  "marketing.takeDownSite": { kind: "action", run: (d) => settle(fn(d, "marketing.takeDownSite")({})) },
+  "marketing.saveSiteMember": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "marketing.saveSiteMember",
+        )({
+          appear: true,
+          title: "Sócia",
+          showPhoto: false,
+          areaIds: [],
+          text: "Autorizo o escritório a mostrar no site dele o meu nome e a minha função (Sócia).",
+        }),
+      ),
+  },
+  "marketing.askSiteArticle": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(d, "marketing.askSiteArticle")({ area: randomUUID(), topic: "prazo-do-processo", author: randomUUID() }),
+      ),
+  },
+  "marketing.dismissSiteTopic": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.dismissSiteTopic")({ area: randomUUID(), topic: "prazo-do-processo" })),
+  },
+  "marketing.decideSiteArticle": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "marketing.decideSiteArticle",
+        )({
+          article: randomUUID(),
+          approve: true,
+          hash: "0123456789abcdef0123456789abcdef",
+          note: null,
+        }),
+      ),
+  },
+  "marketing.withdrawSiteArticle": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.withdrawSiteArticle")({ article: randomUUID() })),
+  },
+  "marketing.setSiteArticleAuthor": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.setSiteArticleAuthor")({ article: randomUUID(), author: randomUUID() })),
+  },
+  "marketing.setSiteDomain": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.setSiteDomain")({ host: "www.prado-exemplo.test" })),
+  },
+  "marketing.removeSiteDomain": { kind: "action", run: (d) => settle(fn(d, "marketing.removeSiteDomain")({})) },
+  "marketing.askSiteDiagnosis": {
+    kind: "action",
+    run: (d) => settle(fn(d, "marketing.askSiteDiagnosis")({ url: "https://www.prado-exemplo.test" })),
+  },
+  "marketing.articleStanding": none("marketing.articleStanding", { state: "writing", author_id: "x" }, "x"),
+  "marketing.changesWaiting": none("marketing.changesWaiting", { site: null }),
+  "marketing.insidePreview": none("marketing.insidePreview", '<a href="/x">x</a>', "/p"),
+  "marketing.latestDiagnosis": none("marketing.latestDiagnosis", { diagnoses: [] }, "current"),
+  "marketing.pageStanding": none("marketing.pageStanding", { hidden: true }),
+  "marketing.previewHref": none("marketing.previewHref", "/"),
+  "marketing.proposedSite": none("marketing.proposedSite", { proposal: { profile: null, email_domains: [] } }),
+  "marketing.publishBlocker": none("marketing.publishBlocker", { platform_host: null, pages: [] }),
+  "marketing.publishing": none("marketing.publishing", { site: null }),
+  "marketing.shownPages": none("marketing.shownPages", { pages: [] }),
+  "marketing.siteAddress": none("marketing.siteAddress", { domain: null, site: null, platform_host: null }),
+  "marketing.siteAddressOf": none("marketing.siteAddressOf", { pagina: "inicio" }),
+  "marketing.siteHref": none("marketing.siteHref", { page: "inicio" }),
+  "marketing.siteLabel": none("marketing.siteLabel", { site: null, platform_host: null }),
+  "marketing.siteLive": none("marketing.siteLive", { site: null }),
+  "marketing.siteStage": none("marketing.siteStage", { site: null }),
+  "marketing.siteWaits": none("marketing.siteWaits", {
+    site: null,
+    may: { publish: false, sign: false },
+    me: "x",
+    members: [],
+    articles: [],
+    pages: [],
+    domain: null,
+    platform_host: null,
+  }),
+  "marketing.writtenPages": none("marketing.writtenPages", { pages: [] }),
+  "marketing.readSiteFacts": none("marketing.readSiteFacts", null, () => null),
+  "marketing.siteInput": none(
+    "marketing.siteInput",
+    {
+      firm: { name: "Prado Advocacia" },
+      brand: { colour: "#1f5f4a", logoPath: null, logoSize: null },
+      whatsapp: { number: null, attendant: null },
+      areas: [],
+      team: [],
+      vacancies: [],
+      articles: [],
+    },
+    [],
+  ),
+  "marketing.siteEntryName": none("marketing.siteEntryName", "www.prado-exemplo.test"),
   // The books' base (F10; FI-001 to FI-011, FI-077): each read one transaction, each command one.
   "financeiro.readBooksHome": { kind: "loader", run: (d, who) => settle(fn(d, "financeiro.readBooksHome")(who)) },
   "financeiro.readBooksSettings": {

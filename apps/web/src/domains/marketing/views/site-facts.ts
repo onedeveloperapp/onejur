@@ -2,8 +2,18 @@
 // builds from. Pure: the database already chose what the site may show (the areas a person did not take out, who of the
 // team said yes, the open vacancies, the approved articles); here each is shaped, given its address in the site and,
 // for an image, the file of the firm the build reads its bytes from. The worker builds with it and the preview shows it.
+import { mapPages, WRITTEN_ROLES } from "@onejur/site/map";
+import type { SiteInput } from "@onejur/site/render";
 import { slugOf, uniqueSlug } from "@onejur/site/slug";
-import type { SiteArticle, SiteFacts, SiteMember, SitePage, SiteRole, SiteVacancy } from "@onejur/site/types";
+import type {
+  PageContent,
+  SiteArticle,
+  SiteFacts,
+  SiteMember,
+  SitePage,
+  SiteRole,
+  SiteVacancy,
+} from "@onejur/site/types";
 
 /** The colour of a site whose firm chose none: the package's own. */
 export const DEFAULT_COLOUR = "#1f5f4a";
@@ -271,4 +281,31 @@ export function keptPages(pages: readonly SitePage[]): StoredPage[] {
   return pages
     .filter((page) => KEPT_ROLES.has(page.role))
     .map(({ key, role, ref, path, title, description }) => ({ key, role, ref, path, title, description }));
+}
+
+/** A page as the database answers it to the worker and the preview: its head, whose it is, and its words. */
+export interface StoredRow {
+  key: string;
+  role: SiteRole;
+  ref: string | null;
+  path: string;
+  title: string;
+  description: string;
+  head_by?: "onejur" | "person";
+  gone?: boolean;
+  content?: PageContent | null;
+}
+
+/**
+ * What a version of the site is made of: the map drawn from the facts with the heads kept, and the words of each page.
+ * A page whose words OneJur still writes (an area added after the publication was asked) stays out of this version,
+ * and the menu with it; it goes in the next one, which the site asks for once it is written.
+ */
+export function siteInput(facts: ReadFacts["facts"], stored: readonly StoredRow[]): SiteInput {
+  const contents = new Map<string, PageContent>();
+  for (const page of stored) if (page.content) contents.set(page.key, page.content);
+  const pages = mapPages(facts, writtenHeads(stored)).filter(
+    (page) => !WRITTEN_ROLES.includes(page.role) || contents.has(page.key),
+  );
+  return { facts, pages, contents };
 }

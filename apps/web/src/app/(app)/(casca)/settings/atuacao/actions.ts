@@ -1,9 +1,10 @@
 "use server";
 
-// The acts of "Atuação profissional" (parity ID-020): each calls the identity domain's command, which the database
-// checks again, and reads the page again.
+// The acts of "Atuação profissional" (parity ID-020, MK-058): each calls its domain's command, which the database checks
+// again, and reads the page again (the Site too, when the person says whether they appear on it).
 import { revalidatePath } from "next/cache";
 import { addBarRegistration, removeBarRegistration } from "../../../../../domains/identidade/index.ts";
+import { saveSiteMember } from "../../../../../domains/marketing/index.ts";
 import { saveCertificate } from "../../../../../domains/tribunais/index.ts";
 
 export interface AddState {
@@ -39,5 +40,19 @@ export async function saveCertificateAction(input: {
   const result = await saveCertificate(input);
   if (!result.ok) return { code: result.code };
   revalidatePath("/settings/atuacao");
+  return { code: null };
+}
+
+export async function saveSiteMemberAction(input: {
+  appear: boolean;
+  title: string | null;
+  showPhoto: boolean;
+  areaIds: string[];
+  text: string;
+}): Promise<{ code: string | null }> {
+  const result = await saveSiteMember(input);
+  if (!result.ok) return { code: result.code };
+  revalidatePath("/settings/atuacao");
+  revalidatePath("/marketing/site");
   return { code: null };
 }

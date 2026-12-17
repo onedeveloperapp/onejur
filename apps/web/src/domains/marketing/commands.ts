@@ -7,6 +7,7 @@ import { action, refusalCode } from "../../infra/action.ts";
 import { write, type Claims } from "../../infra/db.ts";
 import { CONTENT_LIMITS } from "./views/content.ts";
 import { FUNNEL_LIMITS } from "./views/funnel.ts";
+import { SITE_LIMITS } from "./views/site.ts";
 import {
   cleanFilters,
   SEGMENT_COLUMNS,
@@ -326,3 +327,164 @@ export const publishContentPiece = action(
     return { published: true };
   },
 );
+
+// ---------- The Site (MK-055 to MK-061) ----------
+
+const optionalUrl = z.string().trim().max(SITE_LIMITS.url).nullable();
+
+/**
+ * "Montar o site" (MK-056): what the site should say that OneJur does not know, and the site the firm already has when
+ * the person confirmed or typed it (never a proposal they did not answer). Answers the site's label.
+ */
+export const startSite = action(
+  z.object({
+    note: z.string().trim().max(SITE_LIMITS.note).nullable(),
+    currentUrl: optionalUrl,
+    currentFrom: z.enum(["profile", "email", "person"]).nullable(),
+  }),
+  async (input, { tx }) => {
+    const note = input.note ? input.note : null;
+    const url = input.currentUrl ? input.currentUrl : null;
+    const [row] = await tx<{ s: string }[]>`
+      select api.site_start(${note}, ${url}, ${url ? input.currentFrom : null}) as s`;
+    return { subdomain: row?.s ?? null };
+  },
+);
+
+/** A page's head as Google shows it (MK-057): the person's words stay through every rewrite of the page. */
+export const saveSitePageHead = action(
+  z.object({
+    page: id,
+    title: z.string().trim().min(1).max(SITE_LIMITS.title),
+    description: z.string().trim().min(1).max(SITE_LIMITS.description),
+  }),
+  async (input, { tx }) => {
+    await tx`select api.site_page_head_save(${input.page}::uuid, ${input.title}, ${input.description})`;
+    return { saved: true };
+  },
+);
+
+/** An area's page taken out of the site, or brought back (MK-057). */
+export const setSitePageHidden = action(z.object({ page: id, hidden: z.boolean() }), async (input, { tx }) => {
+  await tx`select api.site_page_hidden(${input.page}::uuid, ${input.hidden})`;
+  return { hidden: input.hidden };
+});
+
+/** One block of a page, or the whole page, written again by OneJur as the person asked (MK-057). */
+export const askSitePageRewrite = action(
+  z.object({
+    page: id,
+    block: z
+      .string()
+      .regex(/^[a-z0-9-]{1,40}$/u)
+      .nullable(),
+    request: z.string().trim().min(SITE_LIMITS.request.min).max(SITE_LIMITS.request.max),
+  }),
+  async (input, { tx }) => {
+    await tx`select api.site_page_rewrite(${input.page}::uuid, ${input.block}, ${input.request})`;
+    return { asked: true };
+  },
+);
+
+/** The site published, or the changes since its last publication (MK-060). Answers the version asked. */
+export const publishSite = action(z.object({}), async (_input, { tx }) => {
+  const [row] = await tx<{ v: number }[]>`select api.site_publish() as v`;
+  return { version: row?.v ?? null };
+});
+
+/** The site taken off the air (MK-060): its address stops answering at the next reading of the server. */
+export const takeDownSite = action(z.object({}), async (_input, { tx }) => {
+  await tx`select api.site_take_down()`;
+  return { down: true };
+});
+
+/** A partner's or a lawyer's own word on the site (MK-058), kept with the text they read. */
+export const saveSiteMember = action(
+  z.object({
+    appear: z.boolean(),
+    title: z.string().trim().max(SITE_LIMITS.memberTitle.max).nullable(),
+    showPhoto: z.boolean(),
+    areaIds: z.array(id).max(50),
+    text: z.string().trim().min(40).max(2000),
+  }),
+  async (input, { tx }) => {
+    const title = input.appear && input.title ? input.title : null;
+    await tx`select api.site_member_save(${input.appear}, ${title}, ${input.appear && input.showPhoto},
+                                         ${input.appear ? input.areaIds : []}::uuid[], ${input.text})`;
+    return { appear: input.appear };
+  },
+);
+
+/** An article asked on a subject the attendance heard, signed by the lawyer chosen (MK-059). */
+export const askSiteArticle = action(
+  z.object({ area: id, topic: z.string().regex(/^[a-z0-9-]{2,80}$/u), author: id }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ v: string }[]>`
+      select api.site_article_ask(${input.area}::uuid, ${input.topic}, ${input.author}::uuid) as v`;
+    return { article: row?.v ?? null };
+  },
+);
+
+/** A subject the firm does not want an article on, set aside until it is asked more (MK-059). */
+export const dismissSiteTopic = action(
+  z.object({ area: id, topic: z.string().regex(/^[a-z0-9-]{2,80}$/u) }),
+  async (input, { tx }) => {
+    await tx`select api.site_topic_dismiss(${input.area}::uuid, ${input.topic})`;
+    return { dismissed: true };
+  },
+);
+
+/**
+ * The author's word on the very article they read, by its fingerprint (MK-059): approved, or back to OneJur with what
+ * should change.
+ */
+export const decideSiteArticle = action(
+  z.object({
+    article: id,
+    approve: z.boolean(),
+    hash: z.string().regex(/^[0-9a-f]{32}$/u),
+    note: z.string().trim().max(SITE_LIMITS.returnNote.max).nullable(),
+  }),
+  async (input, { tx }) => {
+    const note = input.approve ? null : input.note;
+    await tx`select api.site_article_decide(${input.article}::uuid, ${input.approve}, ${input.hash}, ${note})`;
+    return { approved: input.approve };
+  },
+);
+
+/** An article taken off the site, or dropped before it was approved (MK-059). */
+export const withdrawSiteArticle = action(z.object({ article: id }), async (input, { tx }) => {
+  await tx`select api.site_article_withdraw(${input.article}::uuid)`;
+  return { withdrawn: true };
+});
+
+/** Another lawyer to sign an article still waiting (MK-059). */
+export const setSiteArticleAuthor = action(z.object({ article: id, author: id }), async (input, { tx }) => {
+  await tx`select api.site_article_author(${input.article}::uuid, ${input.author}::uuid)`;
+  return { changed: true };
+});
+
+/** The firm's own domain (MK-061): OneJur reads its DNS within minutes. */
+export const setSiteDomain = action(
+  z.object({ host: z.string().trim().toLowerCase().min(4).max(SITE_LIMITS.host) }),
+  async (input, { tx }) => {
+    const host = input.host
+      .replace(/^https?:\/\//u, "")
+      .replace(/\/.*$/u, "")
+      .replace(/\.$/u, "");
+    const [row] = await tx<{ v: string }[]>`select api.site_domain_set(${host}) as v`;
+    return { domain: row?.v ?? null };
+  },
+);
+
+/** The firm's own domain let go (MK-061): the site keeps its label on the platform's domain. */
+export const removeSiteDomain = action(z.object({}), async (_input, { tx }) => {
+  await tx`select api.site_domain_remove()`;
+  return { removed: true };
+});
+
+/** A reading of a site now (MK-055): the address given, else the one OneJur published or the firm's own. */
+export const askSiteDiagnosis = action(z.object({ url: optionalUrl }), async (input, { tx }) => {
+  const [row] = await tx<{ v: string }[]>`select api.site_diagnosis_ask(${input.url ? input.url : null}) as v`;
+  return { diagnosis: row?.v ?? null };
+});

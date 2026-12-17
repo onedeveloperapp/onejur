@@ -3,8 +3,8 @@ import { unzipFiles } from "@onejur/documents/zip";
 import { FakeDnsReader, FakePageFetcher } from "@onejur/presence/fake";
 import { buildSite } from "@onejur/site/files";
 import type { PageContent, SiteFacts } from "@onejur/site/types";
-import type { ReadFacts } from "../views/site-facts.ts";
-import { applyUrlOf, builtOnOf, readDomain, siteInput, siteZip, withImages } from "./site-work.ts";
+import { type ReadFacts, siteInput } from "../views/site-facts.ts";
+import { applyUrlOf, builtOnOf, readDomain, siteZip, withImages } from "./site-work.ts";
 
 const facts: SiteFacts = {
   firm: {

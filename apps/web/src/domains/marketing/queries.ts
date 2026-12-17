@@ -1,7 +1,7 @@
 // What the Funil's screens read (docs/PLANO.md F12; parity MK-001 to MK-013): one read per part, each in the page's own
 // transaction with my_viewer, the database checking who reads (a person of the firm at aal2; a support visit only
 // reads). A read never writes.
-import { read, type Claims, type Viewer } from "../../infra/db.ts";
+import { asServer, read, type Claims, type Viewer } from "../../infra/db.ts";
 import type {
   ConversationFunnelLine,
   FunnelBoardRead,
@@ -12,6 +12,7 @@ import type {
 } from "./views/types.ts";
 import { contentBoardOf, contentWeekOf, type ContentBoardRead, type ContentWeekRead } from "./views/content.ts";
 import { resultsOf, type BillChannel, type ResultSpan, type ResultsRead } from "./views/results.ts";
+import { siteBoardOf, siteMemberOf, type SiteBoardRead, type SiteMemberCard } from "./views/site.ts";
 
 const MONTH = /^\d{4}-\d{2}$/u;
 
@@ -160,4 +161,35 @@ export async function readContent(
     (tx) => [tx<{ v: unknown }[]>`select api.content_board(${area}::uuid) as v`] as const,
   );
   return { viewer, board: contentBoardOf(results[0][0]?.v) };
+}
+
+/**
+ * The Site of the firm (MK-055 to MK-064): where it stands, what this person may do, the pages with their words and the
+ * OAB's findings, who appears, the articles and the subjects asked, the firm's own domain, the latest readings and the
+ * reach of the month. Null when the answer is not one.
+ */
+export async function readSiteBoard(claims: Claims): Promise<{ viewer: Viewer; board: SiteBoardRead | null }> {
+  const { viewer, results } = await read(claims, (tx) => [tx<{ v: unknown }[]>`select api.site_board() as v`] as const);
+  return { viewer, board: siteBoardOf(results[0][0]?.v) };
+}
+
+/** What the preview draws the site from (MK-062): the facts and the pages as they stand, as the worker builds them. */
+export async function readSitePreview(claims: Claims): Promise<{ viewer: Viewer; answer: unknown }> {
+  const { viewer, results } = await read(claims, (tx) => [tx<{ v: unknown }[]>`select api.site_facts() as v`] as const);
+  return { viewer, answer: results[0][0]?.v ?? null };
+}
+
+/** A partner's or a lawyer's own card of the site (MK-058, /settings/atuacao); null for whoever is neither. */
+export async function readSiteMember(claims: Claims): Promise<SiteMemberCard | null> {
+  const { results } = await read(claims, (tx) => [tx<{ v: unknown }[]>`select api.site_member() as v`] as const);
+  return siteMemberOf(results[0][0]?.v);
+}
+
+/**
+ * Whether the edge may ask a certificate for a name (MK-061, Caddy's on-demand TLS): a published site's label, or a
+ * firm's own domain OneJur saw pointing at its site. Asked by the server alone; answers nothing of whose it is.
+ */
+export async function siteHostAllowed(host: string): Promise<boolean> {
+  const [row] = await asServer((tx) => tx<{ v: boolean }[]>`select api.site_host_allowed(${host}) as v`);
+  return row?.v === true;
 }

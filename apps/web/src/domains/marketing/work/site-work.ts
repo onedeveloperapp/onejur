@@ -9,8 +9,7 @@ import { zipFiles } from "@onejur/documents/zip";
 import { measureFile } from "@onejur/documents/measure";
 import type { CopyFinding } from "@onejur/site/copy";
 import { buildSite } from "@onejur/site/files";
-import { mapPages, WRITTEN_ROLES } from "@onejur/site/map";
-import type { SiteInput } from "@onejur/site/render";
+import { mapPages } from "@onejur/site/map";
 import type { PageContent, SiteFile, SitePage, SiteRole } from "@onejur/site/types";
 import type { ObjectReader } from "@onejur/storage";
 import type { TransactionSql } from "postgres";
@@ -19,7 +18,15 @@ import { presenceReaders } from "../../../infra/presence.ts";
 import { objectReader } from "../../../infra/storage.ts";
 import type { Handler, JobContext } from "../../../infra/worker/types.ts";
 import { baseOf, dnsProviderOf, domainState } from "../views/site-domain.ts";
-import { keptPages, type ReadFacts, readSiteFacts, type SiteImage, writtenHeads } from "../views/site-facts.ts";
+import {
+  keptPages,
+  type ReadFacts,
+  readSiteFacts,
+  type SiteImage,
+  siteInput,
+  type StoredRow,
+  writtenHeads,
+} from "../views/site-facts.ts";
 import { syncSitesToDisk, type SyncRow } from "./site-disk.ts";
 import {
   ARTICLE_TASK,
@@ -51,18 +58,6 @@ const appAddress = () => process.env.APP_ORIGIN?.trim().replace(/\/+$/u, "") || 
 const factsOf = (answer: unknown): ReadFacts | null => readSiteFacts(answer, applyUrlOf(appAddress()));
 
 /** A page as the database keeps it. */
-interface StoredRow {
-  key: string;
-  role: SiteRole;
-  ref: string | null;
-  path: string;
-  title: string;
-  description: string;
-  head_by?: "onejur" | "person";
-  gone?: boolean;
-  content?: PageContent | null;
-}
-
 // ---------- The map (site.map_sync) ----------
 
 interface MapTarget {
@@ -307,20 +302,6 @@ export function withImages(read: ReadFacts, images: readonly SiteFile[]): ReadFa
       member.photoPath && !have.has(member.photoPath) ? { ...member, photoPath: null } : member,
     ),
   };
-}
-
-/**
- * What a version of the site is made of: the map drawn from the facts with the heads kept, and the words of each page.
- * A page whose words OneJur still writes (an area added after the publication was asked) stays out of this version,
- * and the menu with it; it goes in the next one, which the site asks for once it is written.
- */
-export function siteInput(facts: ReadFacts["facts"], stored: readonly StoredRow[]): SiteInput {
-  const contents = new Map<string, PageContent>();
-  for (const page of stored) if (page.content) contents.set(page.key, page.content);
-  const pages = mapPages(facts, writtenHeads(stored)).filter(
-    (page) => !WRITTEN_ROLES.includes(page.role) || contents.has(page.key),
-  );
-  return { facts, pages, contents };
 }
 
 /** The day of a build in Brasília, YYYY-MM-DD. */
