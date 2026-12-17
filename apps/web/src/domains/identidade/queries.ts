@@ -68,6 +68,8 @@ export interface TeamPerson {
   is_me: boolean;
   /** Whether they have a registration at the bar. */
   registered: boolean;
+  /** The states of their registrations at the bar. */
+  bar_ufs: string[];
   /** Whether they sign what OneJur prepares for the firm (core.firm_signers). */
   signs: boolean;
   /** Their photo, once kept. */

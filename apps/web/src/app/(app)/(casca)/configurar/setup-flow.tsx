@@ -6,6 +6,7 @@
 // is missing; a forward move by the list and "Continuar depois" save what is complete first. Nothing here leads away
 // from the setup: an invitation is made and its link copied in place, and who signs is chosen in the step that asks.
 import type { FirmProfile, ProfileExample } from "@onejur/rules/personality";
+import { statesWithoutRegistration } from "@onejur/rules/state-count";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { Button } from "../../../../ui/button.tsx";
@@ -55,6 +56,8 @@ import {
   profileProblems,
   type ProfileDraft,
 } from "./setup-profile.tsx";
+import { feeTermsAction } from "../financeiro/configuracao/dinheiro-actions.ts";
+import { FeesInStep, feesChanged, type SetupFeesData } from "./setup-fees.tsx";
 import { useScriptsStep, type ScriptsData } from "./setup-scripts.tsx";
 import { setupKeys, type SetupStepKey } from "./setup-steps.ts";
 import type { SetupWord, SetupWords } from "./setup-words.ts";
@@ -83,6 +86,8 @@ export interface SetupData {
     states: string[];
     /** The states came from the registrations and the office, not from an answer. */
     suggested: boolean;
+    /** The states where some lawyer of the firm is registered at the bar, to warn of the others. */
+    barUfs: string[];
     channels: string[];
     monthlyCases: string | null;
     hoursFrom: string;
@@ -134,6 +139,17 @@ export interface SetupData {
   filing: FilingFieldsData;
   /** The step "Assinatura": the account the cases use, and whether the stand-in is offered; null when unread. */
   signature: { inUse: string | null; simulator: boolean } | null;
+  /** The firm's fees for every case, asked beside the contract when the firm keeps its books in OneJur. */
+  fees: SetupFeesData | null;
+  /**
+   * The step "Protocolo" also asks a lawyer's CPF once (a cloud certificate is checked against it), shown masked once
+   * given; and, of who decides for the firm, which of a lawyer's acts OneJur does alone (auto) or a lawyer decides.
+   */
+  lawyerFiling: {
+    cpf: string | null;
+    askCpf: boolean;
+    acts: { key: string; title: string; auto: boolean }[];
+  };
   ufs: string[];
   functions: { value: string; label: string }[];
 }
@@ -141,6 +157,11 @@ export interface SetupData {
 const CHANNELS = ["indicacao", "anuncio", "agencia", "carteira", "outro"] as const;
 const MONTHLY = ["ate_20", "ate_100", "ate_500", "mais_500"] as const;
 const SYSTEMS = ["nenhum", "astrea", "advbox", "projuris", "planilha", "outro"] as const;
+
+/** "RJ", "RJ e SP", "RJ, SP e MG". */
+function listed(items: string[], and: string): string {
+  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} ${and} ${items[items.length - 1]}`;
+}
 
 function text(data: FormData, name: string): string {
   const value = data.get(name);
@@ -204,11 +225,14 @@ export function SetupFlow({
   data,
   words,
   channel,
+  papers,
 }: {
   data: SetupData;
   words: SetupWords;
   /** The step "Canais": Conexões' own WhatsApp card, drawn by the server. */
   channel: ReactNode;
+  /** The step "Assinatura": the papers the client signs and the library's panel to send the firm's, drawn by the server. */
+  papers: ReactNode;
 }) {
   const router = useRouter();
   const w: Say = (key, values) => (values ? fillTemplate(words.say[key], values) : words.say[key]);
@@ -219,9 +243,12 @@ export function SetupFlow({
   const [refusals, setRefusals] = useState<Partial<Record<SetupStepKey, StepState>>>({});
   const [savedWhatsapp, setSavedWhatsapp] = useState(false);
 
-  // Step "Você": whether the person signs, when they choose it.
+  // Step "Você": whether the person signs, when they choose it. A firm where nobody signs yet proposes its lawyer who
+  // decides for it, the switch on; untouched, it is saved only once the person has a registration at the bar.
   const asksSigns = data.me.lawyer && data.me.decides;
-  const [signs, setSigns] = useState(data.me.signs);
+  const proposeSigns = asksSigns && !data.me.signs && !data.team.lawyers.some((lawyer) => lawyer.signs);
+  const [signs, setSigns] = useState(data.me.signs || proposeSigns);
+  const [signsTouched, setSignsTouched] = useState(false);
 
   // Step "Como trabalha": the firm's own areas, and one typed and not yet included.
   const [own, setOwn] = useState<string[]>(data.areas.own);
@@ -249,6 +276,8 @@ export function SetupFlow({
   const [beforeAll, setBeforeAll] = useState<{ areas?: string[]; states?: string[]; channels?: string[] }>({});
   const allAreas = offeredAreas.length > 0 && offeredAreas.every((key) => shownAreas.includes(key));
   const allStates = data.ufs.every((uf) => shownStates.includes(uf));
+  // The states marked where no lawyer of the firm is registered at the bar (the five-causes rule), said as they change.
+  const unregistered = statesWithoutRegistration({ states: shownStates, registeredUfs: data.operation.barUfs });
   const allChannels = CHANNELS.every((channel) => shownChannels.includes(channel));
   // "Todas as áreas" only where the firm's plan holds them all.
   const allAreasFit = data.areas.max === null || data.areas.max >= data.areas.offered.length + own.length;
@@ -304,13 +333,15 @@ export function SetupFlow({
     const oabNumber = text(sent, "oabNumber");
     if (leaving && !whatsapp && !oabUf && !oabNumber) return true;
     const registered = data.me.registrations.length > 0 || (oabUf !== "" && oabNumber !== "");
-    if (asksSigns && signs && !registered) return refuse("voce", "signs_needs_oab", "signs");
+    // The proposal, untouched, waits for the registration instead of refusing the step.
+    const wanted = !signsTouched && proposeSigns && !registered ? data.me.signs : signs;
+    if (asksSigns && wanted && !registered) return refuse("voce", "signs_needs_oab", "signs");
     const state = await saveYouAction({
       whatsapp,
       oabUf,
       oabNumber,
-      me: asksSigns && signs !== data.me.signs ? data.me.id : null,
-      signs: asksSigns && signs !== data.me.signs ? signs : null,
+      me: asksSigns && wanted !== data.me.signs ? data.me.id : null,
+      signs: asksSigns && wanted !== data.me.signs ? wanted : null,
     });
     if (!state.code || ["oabUf", "oabNumber", "signs"].includes(state.field ?? "")) setSavedWhatsapp(true);
     return settle("voce", state);
@@ -419,6 +450,28 @@ export function SetupFlow({
     if (state.saved) router.refresh();
     return state.saved;
   };
+  // The same step's fees: saved by "Continuar" only when the fields say other values than the ones in force; a refusal
+  // is said beside its field and keeps the person here.
+  const [feesError, setFeesError] = useState<{ field: string; text: string } | null>(null);
+  const saveFees = async (form: HTMLFormElement): Promise<boolean> => {
+    const fees = data.fees;
+    const fields = new FormData(form);
+    if (!fees || !feesChanged(fields, fees)) return true;
+    const outcome = await feeTermsAction({ code: null, field: null, done: false }, fields).catch(() => null);
+    if (!outcome) {
+      setFeesError({ field: "entry_cents", text: words.fees.failed });
+      return false;
+    }
+    if (!outcome.done) {
+      const field = outcome.field ?? "entry_cents";
+      const said = words.fees.errors[outcome.field ?? ""] ?? words.fees.errors[outcome.code ?? ""];
+      setFeesError({ field, text: said ?? words.fees.failed });
+      return false;
+    }
+    setFeesError(null);
+    router.refresh();
+    return true;
+  };
 
   // Step "Protocolo": the firm's ways as chosen on screen (none but by hand before a choice), the person's way for every
   // system and the way in each system they changed alone; one press saves the firm's first, then each way changed or
@@ -431,8 +484,14 @@ export function SetupFlow({
   const [wayDrafts, setWayDrafts] = useState<Record<string, Way>>({});
   const [commonDraft, setCommonDraft] = useState<Way | null>(null);
   const common = { way: commonDraft ?? commonWay(filing.systems), changed: commonDraft !== null };
-  const saveFiling = async (leaving: boolean): Promise<boolean> => {
+  const saveFiling = async (leaving: boolean, form: HTMLFormElement): Promise<boolean> => {
     if (!filing.read) return true;
+    const sent = new FormData(form);
+    const cpf = data.lawyerFiling.askCpf ? text(sent, "cpf") || null : null;
+    const acts = data.lawyerFiling.acts.flatMap((act) => {
+      const auto = sent.get(`act_${act.key}`) === "on";
+      return auto === act.auto ? [] : [{ decision: act.key, mode: auto ? ("auto" as const) : ("approval" as const) }];
+    });
     const firmWays = filing.firmForm ? firmDraft : filing.firmWays;
     const sendFirm = filing.firmForm && (firmTouched || (!leaving && !filing.firmDecided));
     const ways = filing.lawyer
@@ -445,8 +504,8 @@ export function SetupFlow({
           )
           .map(({ system, way }) => ({ key: system.key, court: system.court, system: system.system, way }))
       : [];
-    if (!sendFirm && ways.length === 0) return true;
-    const state = await saveFilingStepAction({ firmWays: sendFirm ? firmDraft : null, ways });
+    if (!sendFirm && ways.length === 0 && !cpf && acts.length === 0) return true;
+    const state = await saveFilingStepAction({ firmWays: sendFirm ? firmDraft : null, ways, cpf, acts });
     if (!settle("protocolo", state)) return false;
     // What was chosen stays on screen as it is now saved; the page read again brings it as the saved one.
     setFirmTouched(false);
@@ -577,7 +636,10 @@ export function SetupFlow({
                   label={w("setup.signs")}
                   hint={w("setup.signs_hint")}
                   checked={signs}
-                  onChange={(event) => setSigns(event.target.checked)}
+                  onChange={(event) => {
+                    setSignsTouched(true);
+                    setSigns(event.target.checked);
+                  }}
                   error={said("voce", "signs")}
                 />
               ) : (
@@ -755,6 +817,14 @@ export function SetupFlow({
                   </ToggleChip>
                 ))}
               </div>
+              {unregistered.length > 0 ? (
+                <p className="text-text-primary m-0 flex items-start gap-2 text-sm" role="status">
+                  <span aria-hidden className="bg-warning mt-1.5 size-2 shrink-0 rounded-full" />
+                  {unregistered.length > 4
+                    ? w("setup.states_no_oab_many", { count: unregistered.length })
+                    : w("setup.states_no_oab", { states: listed(unregistered, w("setup.and")) })}
+                </p>
+              ) : null}
             </fieldset>
             <fieldset className="flex flex-col gap-2">
               <legend className="text-text-primary mb-1 text-sm font-semibold">{w("setup.hours")}</legend>
@@ -985,8 +1055,8 @@ export function SetupFlow({
       hint: firm ? w("setup.filing_hint_firm") : w("setup.filing_hint_me"),
       done: data.done.protocolo,
       busyLabel: w("setup.working"),
-      onPrimary: async () => (await saveFiling(false)) && (ends("protocolo") ? finish(hasWhatsapp) : true),
-      onLeave: () => saveFiling(true),
+      onPrimary: async (form) => (await saveFiling(false, form)) && (ends("protocolo") ? finish(hasWhatsapp) : true),
+      onLeave: (form) => saveFiling(true, form),
       content: (
         <>
           <FilingFields
@@ -1008,6 +1078,29 @@ export function SetupFlow({
             }}
             errorAt={filingRefusal}
           />
+          {data.lawyerFiling.askCpf ? (
+            <Field
+              name="cpf"
+              label={w("setup.cpf_label")}
+              hint={w("setup.cpf_hint")}
+              inputMode="numeric"
+              autoComplete="off"
+              className="max-w-xs"
+              error={filingRefusal("cpf")}
+            />
+          ) : data.lawyerFiling.cpf ? (
+            <p className="text-text-primary m-0 text-sm">{w("setup.cpf_shown", { cpf: data.lawyerFiling.cpf })}</p>
+          ) : null}
+          {firm && data.lawyerFiling.acts.length > 0 ? (
+            <fieldset className="flex flex-col gap-3">
+              <Legend>{w("setup.acts_title")}</Legend>
+              <p className="text-text-secondary-dark m-0 text-sm">{w("setup.acts_lead")}</p>
+              {data.lawyerFiling.acts.map((act) => (
+                <Switch key={act.key} name={`act_${act.key}`} defaultChecked={act.auto} label={act.title} />
+              ))}
+              <FieldError message={filingRefusal("acts")} />
+            </fieldset>
+          ) : null}
           {refusals.protocolo?.code && !refusals.protocolo.field ? (
             <Notice tone="error">{filingMessage(refusals.protocolo.code)}</Notice>
           ) : null}
@@ -1154,20 +1247,27 @@ export function SetupFlow({
       // A token typed and not yet connected is connected by "Continuar" too; a refusal keeps the person here.
       onPrimary: async (form) => {
         if (text(new FormData(form), "token") && !(await connectSignature(form))) return false;
+        if (!(await saveFees(form))) return false;
         return ends("assinatura") ? finish(hasWhatsapp) : true;
       },
-      content: data.signature ? (
-        <SignatureInStep
-          key={data.signature.inUse ?? "none"}
-          words={words.signature}
-          inUse={data.signature.inUse}
-          simulator={data.signature.simulator}
-          state={signature}
-          pending={connecting}
-          onConnect={(form) => startConnecting(async () => void (await connectSignature(form)))}
-        />
-      ) : (
-        <Notice tone="error">{w("setup.signature_failed")}</Notice>
+      content: (
+        <>
+          {data.signature ? (
+            <SignatureInStep
+              key={data.signature.inUse ?? "none"}
+              words={words.signature}
+              inUse={data.signature.inUse}
+              simulator={data.signature.simulator}
+              state={signature}
+              pending={connecting}
+              onConnect={(form) => startConnecting(async () => void (await connectSignature(form)))}
+            />
+          ) : (
+            <Notice tone="error">{w("setup.signature_failed")}</Notice>
+          )}
+          {firm ? papers : null}
+          {firm && data.fees ? <FeesInStep data={data.fees} words={words.fees} error={feesError} /> : null}
+        </>
       ),
     },
     canais: {

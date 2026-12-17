@@ -36,10 +36,12 @@ as $$
                              'complement', pe.complement, 'district', pe.district, 'city', pe.city, 'uf', pe.uf,
                              'postalCode', pe.postal_code) end),
     -- The firm's own model of the paper, when it has a default one (parity IA-053): the case's module's first, then the
-    -- general one. Without one the platform's general text is written.
+    -- general one. Without one the platform's general text is written for a power of attorney; a fee contract is only
+    -- ever the firm's own.
     'firm_model', (select jsonb_build_object('id', m.id, 'name', m.name, 'body', m.body)
                    from docs.models m
-                   where m.org_id = x.org_id and m.document = 'procuracao' and m.is_default
+                   where m.org_id = x.org_id and m.is_default
+                     and m.document = case x.kind when 'fee_contract' then 'contrato' else 'procuracao' end
                      and (m.module_key is null or m.module_key = c.module_key)
                    order by m.module_key is null
                    limit 1),

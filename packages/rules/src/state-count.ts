@@ -72,6 +72,24 @@ export function oneMoreNeedsSupplementary(count: StateCount | undefined, uf: str
   return (count?.count ?? 0) + 1 > OCCASIONAL_CAUSES_PER_YEAR;
 }
 
+/**
+ * The states a firm says it works in where none of its lawyers is registered at the bar, in the order given: there each
+ * lawyer files at most five causes a year before a supplementary registration is owed, so the firm hears it when it
+ * says where it works, not when a filing stops. Pure.
+ */
+export function statesWithoutRegistration(input: { states: string[]; registeredUfs: string[] }): string[] {
+  const registered = new Set(input.registeredUfs.map((uf) => uf.trim().toUpperCase()));
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const state of input.states) {
+    const uf = state.trim().toUpperCase();
+    if (!uf || registered.has(uf) || seen.has(uf)) continue;
+    seen.add(uf);
+    out.push(uf);
+  }
+  return out;
+}
+
 /** A person who may sign for the firm (a partner or a lawyer), with the states where they are registered at the bar. */
 export type Signer = { id: string; registeredUfs: string[] };
 

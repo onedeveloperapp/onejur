@@ -291,7 +291,7 @@ export interface LinkAccount {
 /** A paper the client signs, as their page shows it (parity CA-072). */
 export interface LinkSignature {
   id: string;
-  kind: "power_of_attorney";
+  kind: "power_of_attorney" | "fee_contract";
   state: "open" | "signed";
   method: SignatureMethod;
   /** Their own address at the provider while it waits. */
@@ -377,7 +377,7 @@ export type { PaperMissing };
 /** A paper a client of the case signs (parity CA-047), with the version issued and its public code. */
 export interface CasePaper {
   id: string;
-  kind: "power_of_attorney";
+  kind: "power_of_attorney" | "fee_contract";
   model: string;
   state: PaperState;
   state_since: string;
@@ -587,7 +587,7 @@ export interface PersonDocument {
 
 export interface PersonPaper {
   id: string;
-  kind: "power_of_attorney";
+  kind: "power_of_attorney" | "fee_contract";
   state: "issuing" | "incomplete" | "failed" | "issued" | "cancelled";
   case: string;
   number: number;

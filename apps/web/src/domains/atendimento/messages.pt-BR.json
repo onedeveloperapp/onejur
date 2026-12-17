@@ -529,6 +529,7 @@
   "push.failed": "Não deu para guardar agora. Tente de novo em alguns minutos.",
   "sign.chat": "{hello}Já pode assinar {paper} do seu caso por este link: {url}",
   "sign.paper.power_of_attorney": "a procuração",
+  "sign.paper.fee_contract": "o contrato de honorários",
   "sign.paper.contract": "o contrato",
   "sign.paper.other": "o documento",
   "paper.received": "Recebi {document}.",

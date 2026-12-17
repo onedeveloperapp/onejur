@@ -137,6 +137,22 @@ test("the firm's own model, its marks filled with the record, its words as the f
   assert.match(words, /Goiânia\/GO, 11 de dezembro de 2026$/u);
 });
 
+test("the firm's fee contract names the contracting party as a power of attorney names its grantor", () => {
+  const model = [
+    "CONTRATO DE HONORÁRIOS",
+    "CONTRATANTE: [[CONTRATANTE]].",
+    "CONTRATADO: [[ESCRITORIO]]. Honorários de 30% do que o cliente receber.",
+  ].join("\n\n");
+  const filled = paperFromModel("Contrato de honorários", model, INPUT);
+  assert.ok(filled.ok);
+  if (!filled.ok) return;
+  const words = filled.blocks.map((b) => ("text" in b ? b.text : "")).join("\n");
+  assert.match(words, /CONTRATANTE: Maria da Silva Exemplo, brasileira, CPF 529\.982\.247-25, com endereço em/u);
+  assert.match(words, /Honorários de 30% do que o cliente receber\./u);
+  const noCpf = paperFromModel("Contrato de honorários", model, { ...INPUT, grantor: { ...INPUT.grantor, cpf: null } });
+  assert.deepEqual(noCpf, { ok: false, missing: ["grantor_cpf"] });
+});
+
 test("a mark the record cannot fill makes the paper wait, saying what is missing", () => {
   const filled = paperFromModel(
     "Procuração",

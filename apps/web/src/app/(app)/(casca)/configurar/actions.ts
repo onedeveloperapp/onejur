@@ -25,7 +25,13 @@ import {
   withdrawAreaScript,
 } from "../../../../domains/identidade/index.ts";
 import { finishUpload, startUpload } from "../../../../domains/documentos/index.ts";
-import { askFirmXray, setFirmFilingWays, setMyFilingWay } from "../../../../domains/tribunais/index.ts";
+import { setAutonomy } from "../../../../domains/ia/index.ts";
+import {
+  askFirmXray,
+  declareLawyerCpf,
+  setFirmFilingWays,
+  setMyFilingWay,
+} from "../../../../domains/tribunais/index.ts";
 import { requestOrigin } from "../../../../infra/session.ts";
 import { saveOfficeAction } from "../settings/escritorio/actions.ts";
 
@@ -138,14 +144,26 @@ export async function saveTeamAction(input: {
 }
 
 /**
- * Step "Como o escritório protocola" / "Como você protocola" (parity TB-110): the firm's ways first, when who decides
- * said them here, since a lawyer's way is never beyond them; then the person's way in each system they changed or never
- * said, each through the courts' commands, which check the firm's ways and the court's screen again.
+ * Step "Como o escritório protocola" / "Como você protocola" (parity TB-110, TB-074, IA-019): the firm's ways first, when
+ * who decides said them here, since a lawyer's way is never beyond them; then the person's way in each system they
+ * changed or never said, each through the courts' commands, which check the firm's ways and the court's screen again;
+ * a lawyer's CPF, typed once, which a cloud certificate is checked against; and each of a lawyer's acts whose mode who
+ * decides for the firm changed, through the AI domain's command.
  */
 export async function saveFilingStepAction(input: {
   firmWays: ("browser" | "extension" | "hand")[] | null;
   ways: { key: string; court: string; system: "projudi" | "eproc" | "pje" | "esaj" | "outro"; way: string }[];
+  cpf?: string | null;
+  acts?: { decision: string; mode: "auto" | "approval" }[];
 }): Promise<StepState> {
+  if (input.cpf) {
+    const cpf = await declareLawyerCpf({ cpf: input.cpf });
+    if (!cpf.ok) return refused(cpf.code, "cpf");
+  }
+  for (const act of input.acts ?? []) {
+    const chosen = await setAutonomy({ decision: act.decision, mode: act.mode, samplePercent: null });
+    if (!chosen.ok) return refused(chosen.code, "acts");
+  }
   if (input.firmWays) {
     const firm = await setFirmFilingWays({ ways: input.firmWays });
     if (!firm.ok) return refused(firm.code, "firm");

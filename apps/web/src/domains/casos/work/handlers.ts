@@ -42,10 +42,14 @@ export const handlers: Record<string, Handler> = {
       await tx`select worker.paper_not_issued(${id}::uuid, ${missing}::text[], ${problem})`;
       log("paper_not_issued", { paper: id, missing, problem });
     };
-    // The firm's own default model of the paper when it has one, else the platform's general text (IA-053).
+    // The firm's own default model of the paper when it has one, else the platform's general text (IA-053). A fee
+    // contract is only ever the firm's own: with its model gone, the paper fails saying so.
     const facts = { grantor: target.grantor, attorneys: target.attorneys, firm: target.firm, day: todayInBrasilia() };
     const model = target.firm_model;
-    const filled = model ? paperFromModel("Procuração", model.body, facts) : powerOfAttorney(facts);
+    const contract = target.kind === "fee_contract";
+    if (contract && !model) return notIssued([], "model_missing");
+    const heading = contract ? "Contrato de honorários" : "Procuração";
+    const filled = model ? paperFromModel(heading, model.body, facts) : powerOfAttorney(facts);
     const used = model ? `escritorio-${model.id}` : target.model;
     if (!filled.ok) return notIssued(filled.missing, null);
     const origin = process.env.APP_ORIGIN?.trim().replace(/\/+$/u, "");

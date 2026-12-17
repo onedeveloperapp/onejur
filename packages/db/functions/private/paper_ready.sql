@@ -9,7 +9,8 @@ language sql stable security definer set search_path = ''
 as $$
   select x.state = 'incomplete'
     and (
-      exists (select 1 from docs.models m where m.org_id = x.org_id and m.document = 'procuracao'
+      exists (select 1 from docs.models m where m.org_id = x.org_id
+              and m.document = case x.kind when 'fee_contract' then 'contrato' else 'procuracao' end
               and m.updated_at > x.state_since)
       or (
         (not 'grantor_cpf' = any (x.missing) or pe.cpf is not null)

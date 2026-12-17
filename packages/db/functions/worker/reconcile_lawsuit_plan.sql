@@ -13,6 +13,6 @@ as $$
       where p.case_id = c.id and p.role = 'author'
         and not exists (select 1 from docs.case_papers x join docs.signature_envelopes e
                           on e.paper_id = x.id and e.document_id = x.document_id and e.state = 'signed'
-                        where x.party_id = p.id and x.state = 'issued'))
+                        where x.party_id = p.id and x.kind = 'power_of_attorney' and x.state = 'issued'))
     and not exists (select 1 from ops.jobs j where j.kind = 'lawsuits.plan' and j.key = c.id::text)
 $$;

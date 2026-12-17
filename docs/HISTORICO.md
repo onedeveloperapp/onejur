@@ -5170,3 +5170,31 @@ novo ao cliente. O ONE tinha isso (`startCaseUpload`, `finishCaseUpload`), e a l
 - **Os testes:** `cases/documentos_pelo_escritorio.sql` (14, dois escritórios: a reserva, o tipo e o tamanho recusados,
   outro escritório que não alcança, o fim que conta como do escritório e põe a conferência na fila, o segundo fator e os
   grants) e as costuras de `startCaseUpload` e `finishCaseUpload`.
+
+## O passo a passo pede o que a gestão dos casos depende: o contrato, os honorários, os estados e o protocolo do advogado (FI-041, FI-043, IA-061, ID-027, TB-074, IA-019), 2026-12-17
+
+O usuário perguntou se o passo a passo já pede tudo de que a gestão dos casos depende, ou se o escritório só descobre a
+falta quando o caso para. Depois da Assinatura e dos Canais (a parte anterior), faltavam o contrato de honorários, que o
+caso nunca emitia, os honorários fora do passo a passo, os estados sem advogado inscrito e o CPF e os atos do advogado.
+
+- **O contrato de honorários (0147):** `docs.case_papers.kind` aceita `fee_contract`. `worker.case_advance` emite um
+  contrato para o primeiro autor, ao lado da procuração, só quando o escritório tem o próprio modelo padrão de contrato
+  (o OneJur não escreve contrato próprio); `worker.reconcile_case_advance` o vê devido. `worker.paper_target` lê o modelo
+  pelo tipo do papel, `private.paper_ready` tenta de novo o contrato quando muda o modelo de contrato, e o plano da ação
+  (`case_advance`, `reconcile_lawsuit_plan`) espera só as procurações. O handler escreve o contrato do modelo
+  (`[[CONTRATANTE]]` preenchido como `[[OUTORGANTE]]` pela regra `papeis`) e, sem o modelo, o papel falha com
+  `model_missing`. Assinado, os termos em vigor passam ao caso como FI-043 já fazia.
+- **O passo Assinatura:** depois da conta de assinatura, "O que o cliente assina" diz de que modelo saem a procuração e
+  o contrato, com o painel do pedido de modelo da biblioteca (Word ou PDF, as perguntas no lugar, sem link para fora); e
+  "Os honorários de cada caso", só para quem decide e quando o escritório guarda os livros no OneJur: entrada, parcelas e
+  êxito, salvos pelo "Continuar" com os outros valores em vigor como estavam.
+- **Como trabalha:** os estados marcados onde nenhum advogado do escritório tem inscrição na OAB são ditos ao marcar
+  (`statesWithoutRegistration` em `@onejur/rules/state-count`, a regra das cinco causas por ano); `api.my_team` traz os
+  estados das inscrições de cada pessoa.
+- **Protocolo:** o advogado dá o CPF uma vez (`declare_lawyer_cpf`), mostrado mascarado depois; quem decide pelo
+  escritório diz quais atos do advogado (`lawyer_act`) o OneJur faz sozinho, ligados por padrão (`set_autonomy`).
+- **Da revisão de UI (a sessão de otimização):** em Você, "Eu assino" vem ligado para quem decide pelo escritório quando
+  ninguém assina ainda, salvo só quando há inscrição; o passo Segurança não manda mais a pessoa às configurações.
+- **Os testes:** `docs/contrato_de_honorarios.sql` (10, dois escritórios), o contrato na regra `papeis` e os estados sem
+  inscrição em `state-count`.
+- **Fica para depois:** ler os termos de honorários do contrato do escritório (FI-042), para o passo já abrir com eles.

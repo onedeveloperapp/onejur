@@ -4,7 +4,9 @@
 // as each reminder of the home and of the bell does. The page follows the database (configuracao, equipe): the step
 // "Perfil" shows OneJur's writing of the firm's profile as it goes, and the draft once it is there, and the step
 // "Roteiros" the scripts of the firm's own areas the same way. "Assinatura" connects the firm's signature account with
-// the fields and acts of Conexões, and "Canais", the last, draws Conexões' own WhatsApp card, read by itself (the
+// the fields and acts of Conexões, says what the client signs with the library's panel to send the firm's own papers
+// (its own read, failing alone), and asks the fees for every case where the firm keeps its books here; "Canais", the
+// last, draws Conexões' own WhatsApp card, read by itself (the
 // owner, 2026-11-20: the channel is the setup's last step).
 import { UFS } from "@onejur/fields";
 import {
@@ -18,6 +20,8 @@ import {
   type TeamPerson,
 } from "../../../../domains/identidade/index.ts";
 import { mergeAreaProposals } from "@onejur/rules/areas";
+import { readMoneySettings } from "../../../../domains/financeiro/index.ts";
+import { iaHas, iaWords, readFirmAutonomy, type AutonomyRow } from "../../../../domains/ia/index.ts";
 import {
   readFilingProfile,
   readFirmXray,
@@ -38,8 +42,10 @@ import { letterheadData } from "../settings/escritorio/letterhead-words.ts";
 import { officeRead, officeValues } from "../settings/escritorio/office-words.ts";
 import { signatureOf } from "../settings/conexoes/signature-card.tsx";
 import { WhatsappCard } from "../settings/conexoes/whatsapp-card.tsx";
+import { feesData } from "./fees-data.ts";
 import { scriptsData } from "./scripts-data.ts";
 import { SetupFlow, type SetupData } from "./setup-flow.tsx";
+import { SetupPapers } from "./setup-papers.tsx";
 import { setupKeys, type SetupStepKey } from "./setup-steps.ts";
 import { setupWords } from "./setup-words.ts";
 
@@ -47,7 +53,12 @@ export const metadata = { title: t("setup.title_firm") };
 
 const LAWYER = new Set(["socio", "advogado"]);
 
-function operationOf(facts: SetupFacts, registrations: BarRegistration[], firm: FirmProfile | null) {
+function operationOf(
+  facts: SetupFacts,
+  registrations: BarRegistration[],
+  firm: FirmProfile | null,
+  people: TeamPerson[],
+) {
   const operation = facts.operation;
   const answered = Boolean(operation?.answered_at);
   // Before an answer, the states of the person's registrations and of the office are marked, to be checked.
@@ -55,6 +66,7 @@ function operationOf(facts: SetupFacts, registrations: BarRegistration[], firm: 
   return {
     states: answered ? (operation?.states ?? []) : suggestion,
     suggested: !answered && suggestion.length > 0,
+    barUfs: [...new Set(people.flatMap((person) => person.bar_ufs ?? []))],
     channels: operation?.channels ?? [],
     monthlyCases: operation?.monthly_cases ?? null,
     hoursFrom: operation?.hours_from ?? "",
@@ -124,6 +136,17 @@ function filingOf(profile: FilingProfile | null, firmFlow: boolean): FilingField
   };
 }
 
+/** A lawyer's own acts that OneJur may do alone (IA-019), the ones who decides for the firm may change. */
+function lawyerActsOf(rows: AutonomyRow[]): SetupData["lawyerFiling"]["acts"] {
+  return rows
+    .filter((row) => row.lawyer_act && row.can_change && !row.held && row.modes.includes("approval"))
+    .sort((a, b) => a.position - b.position)
+    .map((row) => {
+      const key = `decision.${row.key}.title`;
+      return { key: row.key, title: iaHas(key) ? iaWords(key as never) : row.key, auto: row.mode === "auto" };
+    });
+}
+
 function startOf(asked: string | undefined, keys: readonly SetupStepKey[], done: SetupData["done"]): SetupStepKey {
   if (asked && (keys as readonly string[]).includes(asked)) return asked as SetupStepKey;
   return keys.find((key) => !done[key]) ?? keys[1] ?? "seguranca";
@@ -151,11 +174,13 @@ function xrayOf(rows: FirmXrayRow[] | null): SetupData["areas"]["xray"] {
 export default async function SetupPage({ searchParams }: { searchParams: Promise<{ passo?: string }> }) {
   const claims = await currentClaims();
   if (!claims) return null;
-  const [read, filingRead, xrayRows, connectionsRead] = await Promise.all([
+  const [read, filingRead, xrayRows, connectionsRead, moneyRead, autonomyRead] = await Promise.all([
     readSetup(claims).catch(() => null),
     readFilingProfile(claims).catch(() => null),
     readFirmXray(claims).catch(() => null),
     readFirmConnections(claims).catch(() => null),
+    readMoneySettings(claims).catch(() => null),
+    readFirmAutonomy(claims).catch(() => null),
   ]);
   const connections = connectionsRead?.viewer.ok ? connectionsRead.connections : null;
   const profile = filingRead?.viewer.ok ? filingRead.profile : null;
@@ -208,7 +233,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     officeRead: officeRead(read.firm),
     brand: brandData(read.brand),
     letterhead: letterheadData(read.letterhead, read.brand),
-    operation: operationOf(facts, read.registrations, read.firm),
+    operation: operationOf(facts, read.registrations, read.firm, read.people),
     areas: {
       offered: facts.law_areas.map((area) => ({ key: area.key, name: area.name })),
       chosen: active.flatMap((area) => (area.law_area && lawAreas.has(area.law_area) ? [area.law_area] : [])),
@@ -230,6 +255,13 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     scripts: scriptsData(facts, read.scripts),
     filing,
     signature: connections ? signatureOf(connections) : null,
+    lawyerFiling: {
+      cpf: lawyer ? (profile?.my_cpf ?? null) : null,
+      askCpf: lawyer && profile !== null && !profile.my_cpf,
+      acts: firmFlow && autonomyRead?.viewer.ok ? lawyerActsOf(autonomyRead.decisions) : [],
+    },
+    fees:
+      firmFlow && moneyRead?.viewer.ok ? feesData(moneyRead.settings, facts.operation?.keeps_finance ?? null) : null,
     ufs: [...UFS],
     functions: functionOptions(),
   };
@@ -243,6 +275,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       <SetupFlow
         data={data}
         words={setupWords()}
+        papers={firmFlow ? <SetupPapers claims={claims} /> : null}
         channel={
           firmFlow ? (
             <WhatsappCard
@@ -258,7 +291,9 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
           ) : null
         }
       />
-      <LiveTopics topics={["configuracao", "equipe", "documentos", "protocolo", "conexoes", "conversas"]} />
+      <LiveTopics
+        topics={["configuracao", "equipe", "documentos", "protocolo", "conexoes", "conversas", "biblioteca"]}
+      />
     </>
   );
 }

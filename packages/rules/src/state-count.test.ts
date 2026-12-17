@@ -7,6 +7,7 @@ import {
   oneMoreNeedsSupplementary,
   signersForState,
   STATE_COUNT_RULE_VERSION,
+  statesWithoutRegistration,
 } from "./state-count.ts";
 
 test("five causes a year in a state stay occasional; the sixth is habitual without a registration", () => {
@@ -55,4 +56,13 @@ test("who signs: the registered ones in the state, else the first who still fits
     kind: "none",
     reason: "no_signers",
   });
+});
+
+test("the states a firm works in where none of its lawyers is registered, each once, in the order given", () => {
+  assert.deepEqual(
+    statesWithoutRegistration({ states: ["GO", "rj", "SP", "RJ", " df "], registeredUfs: ["go", "DF"] }),
+    ["RJ", "SP"],
+  );
+  assert.deepEqual(statesWithoutRegistration({ states: ["GO"], registeredUfs: ["GO"] }), []);
+  assert.deepEqual(statesWithoutRegistration({ states: ["MG"], registeredUfs: [] }), ["MG"]);
 });

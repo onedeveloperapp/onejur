@@ -9,6 +9,7 @@ import {
 import type { FilingFieldsWords } from "../protocolo/filing-fields.tsx";
 import { queueWords } from "../protocolo/queue-words.ts";
 import { tribunaisWords } from "../../../../domains/tribunais/index.ts";
+import { iaRefusal } from "../../../../domains/ia/index.ts";
 import type { BrandWords } from "../settings/escritorio/brand-card.tsx";
 import { brandWords } from "../settings/escritorio/brand-words.ts";
 import type { LetterheadWords } from "../settings/escritorio/letterhead-card.tsx";
@@ -17,6 +18,7 @@ import type { OfficeFieldsWords } from "../settings/escritorio/office-fields.tsx
 import { officeFieldsWords } from "../settings/escritorio/office-words.ts";
 import type { SignatureWords } from "../settings/conexoes/signature-form.tsx";
 import { signatureWords } from "../settings/conexoes/signature-words.ts";
+import { feesWords } from "./fees-data.ts";
 
 export const SETUP_WORD_KEYS = [
   "setup.step_of",
@@ -86,6 +88,14 @@ export const SETUP_WORD_KEYS = [
   "setup.states",
   "setup.states_all",
   "setup.states_from_oab",
+  "setup.states_no_oab",
+  "setup.cpf_label",
+  "setup.cpf_hint",
+  "setup.cpf_shown",
+  "setup.acts_title",
+  "setup.acts_lead",
+  "setup.states_no_oab_many",
+  "setup.and",
   "setup.hours",
   "setup.hours_from",
   "setup.hours_to",
@@ -360,6 +370,8 @@ export interface SetupWords {
   filing: FilingFieldsWords;
   /** The step "Assinatura": the fields and acts of Conexões' signature card. */
   signature: SignatureWords;
+  /** The same step: the firm's fees for every case, when it keeps its books in OneJur. */
+  fees: ReturnType<typeof feesWords>;
 }
 
 /** Every code a step's acts may be refused with, so none is said in the general words when it has its own. */
@@ -429,13 +441,21 @@ export function scriptsWords(): Pick<SetupWords, "say" | "errors" | "failed"> {
 export function setupWords(): SetupWords {
   return {
     say: Object.fromEntries(SETUP_WORD_KEYS.map((key) => [key, identityTemplate(key)])) as Record<SetupWord, string>,
-    errors: identityRefusals(REFUSALS),
+    errors: {
+      ...identityRefusals(REFUSALS),
+      // A lawyer's act refused in the step "Protocolo" says why in the AI domain's words.
+      mode_invalid: iaRefusal("mode_invalid"),
+      decision_unknown: iaRefusal("decision_unknown"),
+      // The lawyer's CPF in the same step, in the courts' words.
+      cpf_invalid: tribunaisWords("error.cpf_invalid"),
+    },
     failed: identityRefusal("failed"),
     brand: brandWords(),
     letterhead: letterheadWords(),
     office: officeFieldsWords(),
     filing: filingWords(),
     signature: signatureWords(),
+    fees: feesWords(),
   };
 }
 

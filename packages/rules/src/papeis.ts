@@ -243,15 +243,18 @@ export function paperFromModel(title: string, body: string, input: PowerOfAttorn
   const cep = address ? address.postalCode.replace(/\D/gu, "").replace(/^(\d{5})(\d{3})$/u, "$1-$2") : "";
   type Fill = { value: string } | { missing: PaperMissing[] };
   const need = (value: string, ...missing: PaperMissing[]): Fill => (value ? { value } : { missing });
+  // Who signs the paper, said whole: the grantor of a power of attorney, the contracting party of a fee contract.
+  const signer = (): Fill =>
+    cpf && address
+      ? {
+          value: [name, nationality, marital, profession, `CPF ${cpf}`, `com endereço em ${addressLine(address)}`]
+            .filter(Boolean)
+            .join(", "),
+        }
+      : { missing: [...(cpf ? [] : ["grantor_cpf" as const]), ...(address ? [] : ["grantor_address" as const])] };
   const fills: Record<string, () => Fill> = {
-    OUTORGANTE: () =>
-      cpf && address
-        ? {
-            value: [name, nationality, marital, profession, `CPF ${cpf}`, `com endereço em ${addressLine(address)}`]
-              .filter(Boolean)
-              .join(", "),
-          }
-        : { missing: [...(cpf ? [] : ["grantor_cpf" as const]), ...(address ? [] : ["grantor_address" as const])] },
+    OUTORGANTE: signer,
+    CONTRATANTE: signer,
     NOME: () => need(name, "grantor_cpf"),
     NACIONALIDADE: () => need(nationality, "grantor_nationality"),
     ESTADO_CIVIL: () => need(marital, "grantor_marital_status"),

@@ -1,6 +1,6 @@
 -- cases.advance is due for every open case whose essential documents are all accepted and that still has a claimant
--- with no paper, a paper that waited for a fact the record now has, or an issued paper OneJur sends alone to be signed
--- and has not, with no job (E: the hourly net).
+-- with no power of attorney, no fee contract while the firm has its own model of one, a paper that waited for a fact
+-- the record now has, or an issued paper OneJur sends alone to be signed and has not, with no job (E: the hourly net).
 create or replace function worker.reconcile_case_advance() returns int
 language sql volatile security definer set search_path = ''
 as $$
@@ -11,6 +11,11 @@ as $$
     and not exists (select 1 from cases.needs n where n.case_id = c.id and n.essential and n.state <> 'accepted')
     and (exists (select 1 from cases.parties p where p.case_id = c.id and p.role = 'author'
                  and not exists (select 1 from docs.case_papers x where x.party_id = p.id and x.kind = 'power_of_attorney'))
+         or (exists (select 1 from cases.parties p where p.case_id = c.id and p.role = 'author')
+             and exists (select 1 from docs.models m
+                         where m.org_id = c.org_id and m.document = 'contrato' and m.is_default
+                           and (m.module_key is null or m.module_key = c.module_key))
+             and not exists (select 1 from docs.case_papers x where x.case_id = c.id and x.kind = 'fee_contract'))
          or exists (select 1 from docs.case_papers x
                     where x.case_id = c.id and x.state = 'incomplete' and private.paper_ready(x.id))
          or (exists (select 1 from docs.case_papers x

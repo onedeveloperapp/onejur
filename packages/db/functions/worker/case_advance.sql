@@ -1,6 +1,8 @@
 -- What a case's facts make due (docs/PLANO.md 4.5, case-advance; parity CA-047, CA-048): once every essential
 -- document the case asks its client is accepted, a power of attorney for each claimant who has none (one a person
--- cancelled stays cancelled), issued on the firm's paper by docs.papers_issue; and a paper that waited for a fact the
+-- cancelled stays cancelled), and the fee contract for the first claimant where the firm has its own default model of
+-- one (OneJur writes no contract of its own; the user, 2026-12-17), issued on the firm's paper by docs.papers_issue; and
+-- a paper that waited for a fact the
 -- record lacked is tried again once the record has it (private.paper_ready); and an issued paper goes to be signed
 -- where the firm lets OneJur send alone; once every claimant signed, the lawsuit is planned (lawsuits.plan). Nothing
 -- for a closed case. With a paper signed and every essential document accepted, the case's closing is asked at once
@@ -33,6 +35,23 @@ begin
     v_count := v_count + 1;
   end loop;
   for v_id in
+    insert into docs.case_papers (org_id, case_id, party_id, kind, model)
+    select c.org_id, c.id, p.id, 'fee_contract', 'contrato-escritorio'
+    from cases.parties p
+    where p.case_id = c.id and p.role = 'author'
+      and exists (select 1 from docs.models m
+                  where m.org_id = c.org_id and m.document = 'contrato' and m.is_default
+                    and (m.module_key is null or m.module_key = c.module_key))
+      and not exists (select 1 from docs.case_papers x where x.case_id = c.id and x.kind = 'fee_contract')
+    order by p.position, p.id
+    limit 1
+    on conflict (case_id, party_id, kind) do nothing
+    returning id
+  loop
+    perform private.enqueue('docs.papers_issue', v_id::text, c.org_id);
+    v_count := v_count + 1;
+  end loop;
+  for v_id in
     update docs.case_papers x set state = 'issuing', missing = null, state_since = now()
     where x.case_id = c.id and x.state = 'incomplete' and private.paper_ready(x.id)
     returning x.id
@@ -56,7 +75,8 @@ begin
       v_count := v_count + 1;
     end loop;
   end if;
-  -- Every claimant signed their power of attorney and the case has no lawsuit yet: OneJur plans it (TB-016).
+  -- Every claimant signed their power of attorney and the case has no lawsuit yet: OneJur plans it (TB-016). The fee
+  -- contract does not hold the plan: it sets the case's fees once signed.
   if not exists (select 1 from lawsuits.lawsuits l where l.case_id = c.id)
      and exists (select 1 from cases.parties p where p.case_id = c.id and p.role = 'author')
      and not exists (
@@ -64,7 +84,7 @@ begin
        where p.case_id = c.id and p.role = 'author'
          and not exists (select 1 from docs.case_papers x join docs.signature_envelopes e
                            on e.paper_id = x.id and e.document_id = x.document_id and e.state = 'signed'
-                         where x.party_id = p.id and x.state = 'issued')) then
+                         where x.party_id = p.id and x.kind = 'power_of_attorney' and x.state = 'issued')) then
     perform private.enqueue('lawsuits.plan', c.id::text, c.org_id);
   end if;
   -- A confirmed plan, the opposing party named and the account in order: OneJur writes the petition (IA-032).
