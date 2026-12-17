@@ -8,8 +8,8 @@
 --   - Fees are by cash: what entered in the period in the categories of fees of the chart (contratuais, êxito,
 --     sucumbência) on a case of the firm, and what is still to receive of those categories now. A fee with no case
 --     counts nowhere; a case brought in (an import, the DJEN) counts here.
---   - A case closed is one opened in the period, never refused nor brought in. The leads are the cards of the Funil
---     opened in the period, those that became a case said apart.
+--   - A case closed is one opened in the period, never refused nor brought in, nor a test case (counted apart, to be
+--     said). The leads are the cards of the Funil opened in the period, those that became a case said apart.
 --   - The costs are what left in the category Marketing (a bill counts when paid), whole firm whatever the area, in the
 --     channel a person confirmed; a cost still with none waits. Only Anúncio and Procura direta have a cost of their
 --     own; Geral is the firm's, never spread over the channels. With an area chosen, a channel shows only for what the
@@ -179,7 +179,12 @@ begin
         'cases', (select coalesce(sum(now_n), 0) from closed),
         'cases_before', (select coalesce(sum(before_n), 0) from closed),
         'leads', (select coalesce(sum(now_n), 0) from leads),
-        'leads_before', (select coalesce(sum(before_n), 0) from leads)),
+        'leads_before', (select coalesce(sum(before_n), 0) from leads),
+        -- The test cases the count leaves out, said once on the page so a firm in test knows why it reads none.
+        'test_cases', (select count(*) from cases.cases c
+                       where c.org_id = firm and c.is_test and (v_area is null or c.area_id = v_area)
+                         and not (c.origin in ('import', 'djen')) and c.stage <> 'refused'
+                         and c.opened_at >= from_at and c.opened_at < to_at)),
       'costs', (
         select jsonb_build_object(
           'total', coalesce(sum(s.cents) filter (where s.now), 0),

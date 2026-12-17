@@ -11,6 +11,7 @@ import { Button, buttonClass } from "../../../ui/button.tsx";
 import { Drawer } from "../../../ui/drawer.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
+import { InfoHint } from "../../../ui/info-hint.tsx";
 import { Notice } from "../../../ui/notice.tsx";
 import { TextAreaField } from "../../../ui/text-area-field.tsx";
 import { findingLines, type SiteBlock, type SitePageRead } from "./site.ts";
@@ -31,10 +32,22 @@ function blockText(block: SiteBlock): string {
   return block.items.map((item) => item.question).join(" · ");
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  /** What the section is, behind an "i" beside its title, with the "i"'s own words. */
+  hint?: { text: string; open: string; close: string };
+  children: React.ReactNode;
+}) {
   return (
     <section className="border-grey-100 flex flex-col gap-2 border-t pt-4 first:border-t-0 first:pt-0">
-      <h3 className="text-text-primary m-0 text-base font-bold">{title}</h3>
+      <span className="flex items-center gap-2">
+        <h3 className="text-text-primary m-0 text-base font-bold">{title}</h3>
+        {hint ? <InfoHint text={hint.text} openLabel={hint.open} closeLabel={hint.close} /> : null}
+      </span>
       {children}
     </section>
   );
@@ -64,6 +77,7 @@ export function SitePagePanel({
   const router = useRouter();
   const w = (key: string, values?: Record<string, string | number>) =>
     values ? fillTemplate(words[key] ?? "", values) : (words[key] ?? "");
+  const info = (key: string) => ({ text: w(key), open: w("sitep.info_open"), close: w("sitep.info_close") });
   const [title, setTitle] = useState(page.title);
   const [description, setDescription] = useState(page.description);
   // The panel is mounted again only when OneJur writes the page again: a key that changed on the person's own save
@@ -225,7 +239,7 @@ export function SitePagePanel({
       {!may ? <p className="text-text-secondary-dark m-0 text-sm">{w("sitep.read_only")}</p> : null}
 
       {lines.length > 0 ? (
-        <Section title={w("sitep.findings_title")}>
+        <Section title={w("sitep.findings_title")} hint={info("sitep.findings_hint")}>
           <p className="text-text-secondary-dark m-0 text-sm">{w("sitep.findings_line")}</p>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {lines.map((line) => (
@@ -247,8 +261,7 @@ export function SitePagePanel({
         </Section>
       ) : null}
 
-      <Section title={w("sitep.head_title")}>
-        <p className="text-text-secondary-dark m-0 text-sm">{w("sitep.head_line")}</p>
+      <Section title={w("sitep.head_title")} hint={info("sitep.head_hint")}>
         {page.head_by === "person" ? <p className="text-text-muted m-0 text-xs">{w("sitep.head_by_person")}</p> : null}
         {may ? (
           <form

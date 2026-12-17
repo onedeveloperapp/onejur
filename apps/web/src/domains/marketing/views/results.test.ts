@@ -14,6 +14,7 @@ import {
   isHoped,
   proposalWhy,
   resultsAddressOf,
+  resultsEmpty,
   resultsHref,
   resultsOf,
   spanOf,
@@ -67,7 +68,15 @@ const READY = {
     { key: "referral", leads: 0, leads_won: 0, cases: 1, received: 0, open: 0, cost: null },
     { key: "unknown", leads: 1 },
   ],
-  totals: { received: 50_000, received_before: 40_000, open: 20_000, cases: 4, cases_before: 2, leads: 10 },
+  totals: {
+    received: 50_000,
+    received_before: 40_000,
+    open: 20_000,
+    cases: 4,
+    cases_before: 2,
+    leads: 10,
+    test_cases: 2,
+  },
   costs: { total: 90_000, before: 0, ads: 60_000, organic: 0, general: 30_000, waiting: 0 },
   items: {
     waiting_count: 2,
@@ -94,6 +103,7 @@ describe("the results' read", () => {
     expect(r.channels[0]).toMatchObject({ leadsWon: 2, openCents: 20_000, costCents: 90_000 });
     expect(r.channels[1]!.costCents).toBeNull();
     expect(r.totals.leadsBefore).toBe(0);
+    expect(r.totals.testCases).toBe(2);
     expect(r.waiting).toHaveLength(1);
     expect(r.waiting[0]).toMatchObject({ proposed: "ads", paidOn: null, status: "open" });
     expect(r.waitingCount).toBe(2);
@@ -198,6 +208,39 @@ describe("the costs", () => {
     expect(costsToPay({ ...results, waiting: [item({ id: "last", status: "open", day: "2099-11-30" })] })).toBe(
       100_300,
     );
+  });
+
+  it("says a period empty only when it holds nothing at all, a bill to pay included", () => {
+    const empty = {
+      period: { first: "2099-11-01", last: "2099-11-01" },
+      channels: [],
+      totals: {
+        receivedCents: 0,
+        receivedBeforeCents: 9_000,
+        openCents: 0,
+        cases: 0,
+        casesBefore: 3,
+        leads: 0,
+        leadsBefore: 0,
+        testCases: 1,
+      },
+      costs: {
+        totalCents: 0,
+        beforeCents: 0,
+        adsCents: 0,
+        organicCents: 0,
+        generalCents: 0,
+        waitingCents: 0,
+      },
+      waiting: [],
+      done: [],
+      waitingCount: 0,
+    };
+    expect(resultsEmpty(empty)).toBe(true);
+    expect(resultsEmpty({ ...empty, totals: { ...empty.totals, leads: 1 } })).toBe(false);
+    expect(resultsEmpty({ ...empty, costs: { ...empty.costs, totalCents: 1 } })).toBe(false);
+    expect(resultsEmpty({ ...empty, waitingCount: 1 })).toBe(false);
+    expect(resultsEmpty({ ...empty, done: [item({ status: "open", channel: "ads" })] })).toBe(false);
   });
 
   it("divides a cost by the cases only when both are there", () => {

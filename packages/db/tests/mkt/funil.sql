@@ -4,7 +4,7 @@
 -- firm's own stages read in the conversation, moved at once and undone in one click (counted no more), or suggested
 -- where a person decides; lost with a reason and brought back; won when the case opens; the board and the month's
 -- funnel, monotonic; stages taken out with their cards; erasure takes the words OneJur read; nothing crosses firms.
-select plan(49);
+select plan(50);
 
 select tests.two_firms();
 insert into core.firm_areas (org_id, law_area, name, source) values
@@ -215,6 +215,14 @@ select is(api.funnel_board(null, null) -> 'areas',
   jsonb_build_array(jsonb_build_object('id', tests.id('area_a'), 'name', 'Família'),
                     jsonb_build_object('id', tests.id('area_t'), 'name', 'Trabalhista')),
   'the board lists the firm''s own areas by name, and opens on the first');
+select tests.sign_out();
+insert into core.firm_areas (org_id, law_area, name, source) values (tests.id('firm_a'), null, 'Sem quadro', 'person');
+select tests.sign_in(tests.id('person_a'));
+select is((api.funnel_board(null, null) ->> 'unboarded')::int, 1,
+  'and counts the areas with no board, so an empty Funil never says the firm has no area');
+select tests.sign_out();
+update core.firm_areas set removed_at = now() where org_id = tests.id('firm_a') and name = 'Sem quadro';
+select tests.sign_in(tests.id('person_a'));
 select is(api.funnel_board(tests.id('area_a'), null) -> 'numbers' ->> 'won', '1', 'with the month''s cases');
 select ok((with steps as (select (x ->> 'reached')::int as reached, o
                           from jsonb_array_elements(api.funnel_reach(tests.id('area_t'), null) -> 'stages')

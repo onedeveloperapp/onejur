@@ -125,13 +125,16 @@ describe.skipIf(!url)("the Segments through the app", () => {
     expect(answer.headers.get("x-pessoas")).toBe("2");
     expect(answer.headers.get("content-disposition")).toMatch(/segmento-clientes-de-goias-\d{4}-\d{2}-\d{2}\.xlsx/u);
     const parts = unzipSync(new Uint8Array(await answer.arrayBuffer()));
-    const people = strFromU8(parts["xl/worksheets/sheet1.xml"]!);
+    // The sheet that says what the file is comes first, so a copy passed on opens on it; the people come second.
+    const about = strFromU8(parts["xl/worksheets/sheet1.xml"]!);
+    expect(about).toContain("Clientes de Goiás");
+    expect(about).toContain("dados pessoais");
+    const people = strFromU8(parts["xl/worksheets/sheet2.xml"]!);
     expect(people).toContain("Ana Segmento Teste");
     expect(people).toContain("Bruno Segmento Teste");
     expect(people).toContain("ana@exemplo.test");
     expect(people).not.toContain("Carla Segmento Teste");
     expect(people).not.toContain("Davi Segmento Teste");
-    expect(strFromU8(parts["xl/worksheets/sheet2.xml"]!)).toContain("Clientes de Goiás");
 
     const [record] = await admin<{ metadata: unknown }[]>`
       select metadata from ops.audit_events where org_id = ${firm} and action = 'mkt.segment_exported'`;

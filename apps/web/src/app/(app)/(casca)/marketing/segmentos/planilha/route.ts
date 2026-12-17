@@ -51,15 +51,8 @@ export async function POST(request: Request) {
   }
   const read = answer.read;
   const now = new Date();
+  // The sheet that says what the file is opens first: a copy passed on says it holds personal data before any name.
   const bytes = writeWorkbook([
-    {
-      sheet: t("file.people"),
-      columns: read.columns.map((column) => ({
-        title: say(`col.${column}`) || column,
-        kind: column === "idade" ? ("number" as const) : ("text" as const),
-      })),
-      rows: segmentCells(read.columns, read.rows, say),
-    },
     {
       sheet: t("file.about"),
       plain: true,
@@ -71,6 +64,14 @@ export async function POST(request: Request) {
         [t("file.personal")],
         [t("file.always_out")],
       ],
+    },
+    {
+      sheet: t("file.people"),
+      columns: read.columns.map((column) => ({
+        title: say(`col.${column}`) || column,
+        kind: column === "idade" ? ("number" as const) : ("text" as const),
+      })),
+      rows: segmentCells(read.columns, read.rows, say),
     },
   ]);
   return new NextResponse(Buffer.from(bytes), {

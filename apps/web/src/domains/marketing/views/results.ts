@@ -95,6 +95,8 @@ export interface ChannelResults {
     casesBefore: number;
     leads: number;
     leadsBefore: number;
+    /** The firm's test cases opened in the period, which no count holds: said once, so a zero is understood. */
+    testCases: number;
   };
   costs: {
     totalCents: number;
@@ -207,6 +209,7 @@ export function resultsOf(raw: unknown): ResultsRead | null {
         casesBefore: whole(totals.cases_before),
         leads: whole(totals.leads),
         leadsBefore: whole(totals.leads_before),
+        testCases: whole(totals.test_cases),
       },
       costs: {
         totalCents: whole(costs.total),
@@ -333,6 +336,30 @@ export function costsToPay(
     cents += item.cents;
   }
   return cents;
+}
+
+/**
+ * Whether the period holds nothing at all (no lead, case, fee or cost, nothing waiting a channel nor to pay): the page
+ * then says so once, in place of four numbers at zero and two empty cards.
+ */
+export function resultsEmpty(
+  results: Pick<ChannelResults, "channels" | "totals" | "costs" | "waiting" | "done" | "waitingCount"> & {
+    period: Pick<ChannelResults["period"], "first" | "last">;
+  },
+): boolean {
+  const { totals, costs } = results;
+  return (
+    results.channels.length === 0 &&
+    totals.receivedCents === 0 &&
+    totals.openCents === 0 &&
+    totals.cases === 0 &&
+    totals.leads === 0 &&
+    costs.totalCents === 0 &&
+    costs.waitingCents === 0 &&
+    results.waitingCount === 0 &&
+    results.done.length === 0 &&
+    costsToPay(results) === 0
+  );
 }
 
 /** The cost per case closed of the whole firm, or null when there is no cost or no case to divide it by. */

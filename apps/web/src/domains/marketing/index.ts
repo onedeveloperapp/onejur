@@ -115,6 +115,7 @@ export {
   compared,
   costPerCase,
   costsToPay,
+  resultsEmpty,
   deltaText,
   feeBar,
   isHoped,

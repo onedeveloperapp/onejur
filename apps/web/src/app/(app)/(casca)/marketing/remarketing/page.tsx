@@ -313,11 +313,11 @@ export default async function RemarketingPage({
         <Card>
           <EmptyState
             icon={<KanbanIcon size={32} />}
-            title={t("empty.areas_title")}
-            line={t("empty.areas_line")}
+            title={t("rmk.empty_title")}
+            line={t("rmk.empty_line")}
             action={
-              <ButtonLink href="/settings/roteiros" variant="outline" size="sm">
-                {t("empty.areas_action")}
+              <ButtonLink href="/marketing/funil" variant="outline" size="sm">
+                {t("rmk.empty_action")}
               </ButtonLink>
             }
           />

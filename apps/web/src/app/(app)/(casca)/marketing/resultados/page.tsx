@@ -29,6 +29,7 @@ import {
   reais,
   RESULT_SPANS,
   resultsAddressOf,
+  resultsEmpty,
   resultsHref,
   type ChannelResults,
   type ChannelRow,
@@ -114,7 +115,7 @@ function Numbers({ results, address }: { results: ChannelResults; address: Resul
     <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2", areaChosen ? "xl:grid-cols-3" : "xl:grid-cols-4")}>
       <NumberCard
         title={t("res.number.received")}
-        value={reais(totals.receivedCents)}
+        value={totals.receivedCents === 0 ? t("res.number.received_none") : reais(totals.receivedCents)}
         line={
           money ? (
             <Before
@@ -145,7 +146,7 @@ function Numbers({ results, address }: { results: ChannelResults; address: Resul
       />
       <NumberCard
         title={t("res.number.cost")}
-        value={reais(costs.totalCents)}
+        value={costs.totalCents === 0 ? t("res.number.cost_none") : reais(costs.totalCents)}
         href={resultsHref(address, { costs: true })}
         line={
           <span className="flex flex-col gap-1">
@@ -486,12 +487,45 @@ export default async function ResultsPage({
   const waitingItems = results.waiting.map(costChoice);
   const more = results.waitingCount - waitingItems.length;
   const totalPaid = results.costs.totalCents;
+  // MK-038: a period with nothing in it says so once; the test cases no count holds are said once at the top.
+  const empty = resultsEmpty(results);
+  const tests = results.totals.testCases;
+  const testLine =
+    tests > 0 ? (
+      <p className="text-text-muted m-0 text-sm">
+        {tests === 1 ? t("res.test_cases_one") : t("res.test_cases", { count: count(tests) })}
+      </p>
+    ) : null;
+  if (empty) {
+    return (
+      <>
+        {header}
+        {tabs}
+        <Choices results={results} address={address} />
+        {testLine}
+        <Card>
+          <EmptyState
+            icon={<ChartBarIcon size={28} />}
+            title={t("res.empty_all_title")}
+            line={t("res.empty_all_line")}
+            action={
+              <ButtonLink href="/marketing/funil" variant="outline" size="sm">
+                {t("res.empty_action")}
+              </ButtonLink>
+            }
+          />
+        </Card>
+        <LiveTopics topics={["financeiro", "funil"]} />
+      </>
+    );
+  }
 
   return (
     <>
       {header}
       {tabs}
       <Choices results={results} address={address} />
+      {testLine}
       {confirms && results.waitingPerson > 0 ? (
         <Notice tone="warning" icon={<ReceiptIcon size={20} />}>
           <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

@@ -220,8 +220,8 @@ select tests.sign_in(tests.id('person_a'));
 select is((select r -> 'period' ->> 'first' from (select api.marketing_results(1, null) as r) page), current_setting('tests.lm'), 'the last whole month');
 select is((select r -> 'totals' from (select api.marketing_results(1, null) as r) page),
   '{"received": 530000, "received_before": 100000, "open": 150000, "cases": 3, "cases_before": 1, "leads": 3,
-    "leads_before": 1}'::jsonb,
-  'fees by cash on the firm''s cases, the DJEN''s case counted, none with no case nor cancelled; three cases closed');
+    "leads_before": 1, "test_cases": 1}'::jsonb,
+  'fees by cash on the firm''s cases, the DJEN''s case counted, none with no case nor cancelled; three cases closed, and the test case left out said apart');
 select is((select jsonb_agg(c order by c ->> 'key') from (select api.marketing_results(1, null) as r) page, jsonb_array_elements(r -> 'channels') c),
   '[{"key": "ads", "leads": 2, "leads_won": 1, "cases": 2, "received": 300000, "open": 150000, "cost": 0},
     {"key": "none", "leads": 0, "leads_won": 0, "cases": 0, "received": 50000, "open": 0, "cost": null},

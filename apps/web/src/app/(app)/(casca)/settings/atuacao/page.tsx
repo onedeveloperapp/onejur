@@ -260,7 +260,7 @@ export default async function PracticePage() {
   const [read, filing, site] = await Promise.all([
     readPractice(claims).catch(() => null),
     readFilingProfile(claims).catch(() => null),
-    readSiteMember(claims).catch(() => null),
+    readSiteMember(claims).catch(() => "failed" as const),
   ]);
   const add = <ButtonLink href="/settings/atuacao/incluir">{t("practice.add")}</ButtonLink>;
   const some = (read?.viewer.ok && read.registrations.length > 0) === true;
@@ -274,6 +274,15 @@ export default async function PracticePage() {
     );
   }
   const lawyer = read.viewer.firm_function === "socio" || read.viewer.firm_function === "advogado";
+  // MK-066: the card the Site sends a lawyer to answer is said failed with its title, never left out.
+  const siteCard =
+    site === "failed" ? (
+      <div id="site">
+        <CardFailed title={marketingWords("sitem.title")} what={marketingWords("sitem.what")} />
+      </div>
+    ) : site?.asked ? (
+      <SiteCard card={site} />
+    ) : null;
   return (
     <>
       {header}
@@ -294,7 +303,7 @@ export default async function PracticePage() {
           </ul>
         )}
       </Card>
-      {lawyer && site?.asked ? <SiteCard card={site} /> : null}
+      {lawyer ? siteCard : null}
       {lawyer ? (
         filing?.viewer.ok && filing.profile ? (
           <>

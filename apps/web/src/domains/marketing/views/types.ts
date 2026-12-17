@@ -96,6 +96,8 @@ export interface FunnelBoardRead {
   /** The first day of the month read, as yyyy-mm-dd. */
   month: string;
   areas: { id: string; name: string }[];
+  /** How many of the firm's areas have no board (an area a module brought; its board comes with the module). */
+  unboarded: number;
   area: { id: string; name: string; script: boolean; proposed: boolean } | null;
   stages: FunnelStage[];
   /** Each column's count: a stage's id, "won" or "lost". */

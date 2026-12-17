@@ -116,11 +116,8 @@ function Numbers({ board }: { board: FunnelBoardRead }) {
               : t("numbers.open_line", { part: n.open_with_value, whole: n.open })
         }
       />
-      <NumberCard
-        title={t("numbers.leads")}
-        value={n.leads}
-        line={t("numbers.leads_line", { won: n.won, lost: n.lost })}
-      />
+      {/* The month's cases and losses are the board's own columns: the card says the leads only (MK-006). */}
+      <NumberCard title={t("numbers.leads")} value={n.leads} />
       <NumberCard
         title={t("numbers.alone")}
         value={n.leads === 0 ? t("numbers.alone_none") : t("numbers.alone_value", { part: n.alone, whole: n.leads })}
@@ -322,6 +319,10 @@ export default async function FunnelPage({
   const tabs = <MarketingTabs current="funil" area={address.area} month={address.month} />;
 
   if (!area) {
+    // MK-008: "no area" only when the firm has none. An area a module brought has its board with the module (F13), said
+    // so; either way the areas are given in the setup's step, which only who manages the account opens.
+    const moduleOnly = board.unboarded > 0;
+    const manages = !readOnly && (read.viewer.role === "owner" || read.viewer.role === "admin");
     return (
       <>
         {header}
@@ -329,12 +330,14 @@ export default async function FunnelPage({
         <Card>
           <EmptyState
             icon={<KanbanIcon size={32} />}
-            title={t("empty.areas_title")}
-            line={t("empty.areas_line")}
+            title={t(moduleOnly ? "empty.own_title" : "empty.areas_title")}
+            line={t(moduleOnly ? "empty.own_line" : "empty.areas_line")}
             action={
-              <ButtonLink href="/settings/roteiros" variant="outline" size="sm">
-                {t("empty.areas_action")}
-              </ButtonLink>
+              manages ? (
+                <ButtonLink href="/configurar?passo=operacao" variant="outline" size="sm">
+                  {t(moduleOnly ? "empty.own_action" : "empty.areas_action")}
+                </ButtonLink>
+              ) : undefined
             }
           />
         </Card>
@@ -405,6 +408,7 @@ export default async function FunnelPage({
       ) : (
         <FunnelBoard
           label={t("board.label", { area: area.name })}
+          areaId={area.id}
           address={address}
           stages={board.stages}
           columns={board.columns}

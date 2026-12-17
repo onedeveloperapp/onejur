@@ -1,10 +1,10 @@
 -- The Funil of an area for a person of the firm (parity MK-001, MK-006, MK-008, MK-010): the firm's own areas with a
--- board, by name; the area read (the one asked for, else the first, never an empty page) with its stages; each column's
--- count and its newest cards (the open ones today, those that ended in the month, Brasília's); the numbers of the top
--- (in negotiation with how many open cards have a value, the month's leads, those OneJur attended alone, the cases and
--- the losses of the month); the month's origins; the platform's reasons and the firm's own; how OneJur moves the cards
--- (the firm's decision move_funnel_card); and what the person may do. Never a fee share. Null for whoever is not of the
--- firm.
+-- board, by name, and how many of its areas have none; the area read (the one asked for, else the first, never an
+-- empty page) with its stages; each column's count and its newest cards (the open ones today, those that ended in the
+-- month, Brasília's); the numbers of the top (in negotiation with how many open cards have a value, the month's leads,
+-- those OneJur attended alone, the cases and the losses of the month); the month's origins; the platform's reasons and
+-- the firm's own; how OneJur moves the cards (the firm's decision move_funnel_card); and what the person may do. Never
+-- a fee share. Null for whoever is not of the firm.
 create or replace function api.funnel_board(p_area uuid default null, p_month date default null) returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -30,6 +30,11 @@ begin
                        where x.org_id = firm and x.removed_at is null
                          and exists (select 1 from mkt.funnel_stages s where s.area_id = x.id and s.removed_at is null)),
                       '[]'::jsonb),
+    -- The firm's areas with no board (an area a module brought, whose board comes with the module, F13): with none
+    -- in 'areas', the page tells "no area yet" from "no area of the firm's own".
+    'unboarded', (select count(*) from core.firm_areas x
+                  where x.org_id = firm and x.removed_at is null
+                    and not exists (select 1 from mkt.funnel_stages s where s.area_id = x.id and s.removed_at is null)),
     'area', case when a.id is not null then jsonb_build_object('id', a.id, 'name', a.name,
       'script', exists (select 1 from core.area_scripts s where s.area_id = a.id and s.status = 'published'),
       'proposed', exists (select 1 from mkt.funnel_stages s where s.area_id = a.id and s.removed_at is null and s.proposed))

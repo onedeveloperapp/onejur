@@ -4,7 +4,7 @@
 // line by line with what OneJur swapped and the AI's reading beside it, who approves or who approved, the steps to
 // publish by hand, and the acts the person may take on it now. Pure: every word comes from the catalog through `say`,
 // so the island that draws the panel carries no rule.
-import { artDayOf, type ContentSlide } from "@onejur/rules/conteudo";
+import { artDayOf, type ContentNetwork, type ContentSlide } from "@onejur/rules/conteudo";
 import { PUBLICITY_LINES } from "@onejur/rules/publicity";
 import { type ArtRead, themeChoices } from "./art.ts";
 import type { ArtThemeKey } from "./art-theme.ts";
@@ -53,7 +53,17 @@ export interface PiecePanelView {
   /** In validation: whether this person approves now, what is said when not, and what the approval keeps. */
   approval: { can: boolean; hash: string; line: string | null; registerHref: string | null; confirm: string } | null;
   approved: { by: string; when: string; art: string | null } | null;
-  publish: { title: string; imageLine: string; caption: string; postLine: string | null; linkHint: string } | null;
+  publish: {
+    title: string;
+    imageLine: string;
+    caption: string;
+    postLine: string | null;
+    linkHint: string;
+    /** The network the post's link must be of, checked as the person types (the database checks it again). */
+    network: ContentNetwork;
+    /** What the field says when it is sent empty. */
+    linkMissing: string;
+  } | null;
   published: { href: string; when: string } | null;
   art: PanelArt | null;
   acts: { drop: string | null; artNow: string | null; change: boolean };
@@ -311,6 +321,8 @@ export function piecePanelView(
           caption: piece.caption ?? "",
           postLine: address ? say("cntp.step_post", { address }) : null,
           linkHint: say("cntp.link_hint", { network: say(`network.${piece.network}`) }),
+          network: piece.network,
+          linkMissing: say("cntp.link_missing", { network: say(`network.${piece.network}`) }),
         }
       : null;
 

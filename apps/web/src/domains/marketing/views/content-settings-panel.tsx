@@ -55,8 +55,11 @@ export function ContentSettingsPanel({
   areas: readonly { id: string; name: string }[];
   lawyers: readonly { user_id: string; name: string; oab: string | null }[];
   closeHref: string;
-  /** Where a lawyer registers their OAB, when the firm has none yet. */
-  registerHref: string;
+  /**
+   * Where who reads registers their own OAB, opened in another tab so the form keeps what was typed: only for a partner
+   * or a lawyer; OneJur asks every other lawyer in their own setup.
+   */
+  registerHref: string | null;
   save: (input: ContentSettingsSave) => Promise<Settled>;
   /** "Agora não", only the first time it is asked. */
   decline: (() => Promise<Settled>) | null;
@@ -191,9 +194,11 @@ export function ContentSettingsPanel({
         {lawyers.length === 0 ? (
           <p className="text-text-secondary-dark m-0 text-sm">
             {w("cnts.no_lawyer")}{" "}
-            <a className="text-primary font-semibold" href={registerHref}>
-              {w("cnts.no_lawyer_go")}
-            </a>
+            {registerHref ? (
+              <a className="text-primary font-semibold" href={registerHref} target="_blank" rel="noreferrer">
+                {w("cnts.no_lawyer_go")}
+              </a>
+            ) : null}
           </p>
         ) : null}
         <ChoiceCard

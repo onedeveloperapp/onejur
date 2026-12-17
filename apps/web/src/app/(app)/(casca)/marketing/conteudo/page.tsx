@@ -251,7 +251,18 @@ function Did({ board, wide }: { board: ContentBoardRead; wide: boolean }) {
 }
 
 /** The board, or what is said when it holds nothing in the view chosen. */
-function Pieces({ board, address, today }: { board: ContentBoardRead; address: ContentAddress; today: string }) {
+function Pieces({
+  board,
+  address,
+  today,
+  manages,
+}: {
+  board: ContentBoardRead;
+  address: ContentAddress;
+  today: string;
+  /** Who manages the account, who gives the areas in the setup's step. */
+  manages: boolean;
+}) {
   if (board.areas.length === 0) {
     return (
       <Card>
@@ -260,9 +271,11 @@ function Pieces({ board, address, today }: { board: ContentBoardRead; address: C
           title={t("cnt.empty_areas_title")}
           line={t("cnt.empty_areas_line")}
           action={
-            <ButtonLink href="/settings/roteiros" variant="outline" size="sm">
-              {t("empty.areas_action")}
-            </ButtonLink>
+            manages ? (
+              <ButtonLink href="/configurar?passo=operacao" variant="outline" size="sm">
+                {t("empty.areas_action")}
+              </ButtonLink>
+            ) : undefined
           }
         />
       </Card>
@@ -333,6 +346,7 @@ export default async function ContentPage({
   const board = read.board;
   const readOnly = Boolean(read.viewer.visit);
   const decides = board.may.settings && !readOnly;
+  const lawyer = !readOnly && (read.viewer.firm_function === "socio" || read.viewer.firm_function === "advogado");
   const today = brasiliaDay(new Date());
   const settings = board.settings;
   const setUp = Boolean(settings?.since);
@@ -344,7 +358,7 @@ export default async function ContentPage({
       areas={board.areas.map((area) => ({ id: area.id, name: area.name }))}
       lawyers={board.lawyers}
       closeHref={closeHref}
-      registerHref={REGISTER_HREF}
+      registerHref={lawyer ? REGISTER_HREF : null}
       save={saveSettingsAction}
       decline={first && !settings?.off_at ? declineContentAction : null}
       words={marketingIslandWords(SETTINGS_HEADS)}
@@ -425,11 +439,16 @@ export default async function ContentPage({
         {hasWaits ? waits : null}
         <Did board={board} wide={!hasWaits} />
       </div>
-      <Pieces board={board} address={address} today={today} />
+      <Pieces
+        board={board}
+        address={address}
+        today={today}
+        manages={!readOnly && (read.viewer.role === "owner" || read.viewer.role === "admin")}
+      />
       {address.piece ? (
         opened ? (
           <ContentPiecePanel
-            key={`${opened.id}-${opened.status}-${opened.hash}`}
+            key={`${opened.id}-${opened.written_at ?? ""}`}
             view={piecePanelView(opened, board, today, say)}
             closeHref={closeHref}
             actions={{
@@ -440,6 +459,7 @@ export default async function ContentPage({
               theme: artThemeAction.bind(null, opened.id),
               drop: dropPieceAction.bind(null, opened.id),
             }}
+            lawyer={lawyer}
             words={marketingIslandWords(PANEL_HEADS)}
           />
         ) : (
