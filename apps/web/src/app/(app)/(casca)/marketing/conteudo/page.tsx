@@ -446,6 +446,8 @@ export default async function ContentPage({
       (board.may.act && board.pieces.some((piece) => piece.status === "aguardando")));
   const opened = address.piece ? (board.pieces.find((piece) => piece.id === address.piece) ?? null) : null;
   const askHref = board.may.act && !readOnly ? contentHref(address, { request: true }) : null;
+  // An empty board says it with the same action in its empty state, so the head leaves it there.
+  const emptyAsks = board.areas.length > 0 && board.pieces.length === 0;
   const proposed = requestDay(today, board.taken, settings?.per_week ?? 3);
   const firmNetworks = (["instagram", "linkedin"] as const).filter((network) => Boolean(settings?.[network]));
 
@@ -456,7 +458,7 @@ export default async function ContentPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-text-secondary-dark m-0 text-sm">{`${perWeek} · ${networks}`}</p>
         <span className="flex flex-wrap items-center gap-2">
-          {askHref ? (
+          {askHref && !emptyAsks ? (
             <ButtonLink href={askHref} variant="outline" size="sm" scroll={false}>
               <PlusIcon size={16} aria-hidden />
               {t("cntr.open")}
