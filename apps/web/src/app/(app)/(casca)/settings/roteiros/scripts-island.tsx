@@ -34,6 +34,7 @@ export function ScriptsIsland({
     },
     said: (field) => (refused?.code && refused.field === field ? refusal(refused.code) : null),
     refusal,
+    profileAt: "/configurar?passo=perfil",
   });
   const count = scripts.toPublish.length;
   const label =

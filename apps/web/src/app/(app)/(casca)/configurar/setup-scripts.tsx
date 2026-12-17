@@ -18,8 +18,10 @@ import {
 } from "@onejur/rules/area-script";
 import dynamic from "next/dynamic";
 import { useState, useTransition, type ReactNode } from "react";
-import { Button } from "../../../../ui/button.tsx";
+import { ChatCircleTextIcon } from "@phosphor-icons/react/ssr";
+import { Button, ButtonLink } from "../../../../ui/button.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
+import { EmptyState } from "../../../../ui/empty-state.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { StateLine } from "../../../../ui/state-line.tsx";
 import { useFresh } from "../../../../ui/use-fresh.ts";
@@ -254,6 +256,7 @@ export function useScriptsStep({
   settle,
   said,
   refusal,
+  profileAt,
 }: {
   data: ScriptsData;
   w: Say;
@@ -261,6 +264,11 @@ export function useScriptsStep({
   said: (field: string) => string | null;
   /** The words of a refusal's code, which the editor's panel says itself. */
   refusal: (code: string) => string;
+  /**
+   * Where the profile is approved, when the scripts are read outside the setup: the wait for it then says what holds
+   * OneJur and gives who manages the firm the way there. In the setup the profile is the step before.
+   */
+  profileAt?: string;
 }) {
   const [papersOpen, setPapersOpen] = useState<Record<string, boolean>>({});
   const [reasons, setReasons] = useState<Record<string, string | null>>({});
@@ -521,7 +529,22 @@ export function useScriptsStep({
 
   const content = (
     <>
-      {data.waits === "profile" ? <Notice tone="info">{w("setup.scripts_waits")}</Notice> : null}
+      {data.waits === "profile" && profileAt ? (
+        <EmptyState
+          icon={<ChatCircleTextIcon size={32} />}
+          title={w("setup.scripts_waits_title")}
+          line={w(data.canEdit ? "setup.scripts_waits_line" : "setup.scripts_waits_other")}
+          action={
+            data.canEdit ? (
+              <ButtonLink href={profileAt} variant="outline" size="sm" className="self-start">
+                {w("setup.scripts_waits_act")}
+              </ButtonLink>
+            ) : null
+          }
+          className="border-grey-200 bg-background-paper rounded-lg border p-6"
+        />
+      ) : null}
+      {data.waits === "profile" && !profileAt ? <Notice tone="info">{w("setup.scripts_waits")}</Notice> : null}
       {data.waits === "none" ? <Notice tone="info">{w("setup.scripts_none")}</Notice> : null}
       {data.waits === null ? <div className="flex flex-col gap-4">{data.areas.map(card)}</div> : null}
     </>

@@ -75,6 +75,18 @@ function Heading({ invitation, email }: { invitation: InvitationPreview; email: 
   );
 }
 
+/** A link that opens no invitation is no way in for who has no account yet: "Entrar" is offered as theirs who have one. */
+function HaveAccount() {
+  return (
+    <p className="text-text-secondary-dark m-0 flex flex-wrap items-center gap-x-2 text-sm">
+      {t("invitation.any_account")}
+      <ButtonLink href="/entrar" variant="text" size="sm">
+        {t("invitation.sign_in")}
+      </ButtonLink>
+    </p>
+  );
+}
+
 export default async function InvitationPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const invitation = await readInvitation(token).catch(() => null);
@@ -84,9 +96,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
         <Logo />
         <h1 className="text-text-primary-dark text-2xl font-extrabold">{t("invitation.missing_title")}</h1>
         <Notice tone="warning">{t("invitation.missing")}</Notice>
-        <ButtonLink href="/entrar" variant="outline" className="self-start">
-          {t("invitation.sign_in")}
-        </ButtonLink>
+        <HaveAccount />
       </div>
     );
   }
@@ -100,9 +110,13 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
     body = (
       <>
         <Notice tone={invitation.state === "used" ? "info" : "warning"}>{t(`invitation.${invitation.state}`)}</Notice>
-        <ButtonLink href="/entrar" variant="outline" className="self-start">
-          {t("invitation.sign_in")}
-        </ButtonLink>
+        {invitation.state === "used" ? (
+          <ButtonLink href="/entrar" variant="outline" className="self-start">
+            {t("invitation.sign_in")}
+          </ButtonLink>
+        ) : (
+          <HaveAccount />
+        )}
       </>
     );
   } else if (claims && signedEmail === invitation.email) {
