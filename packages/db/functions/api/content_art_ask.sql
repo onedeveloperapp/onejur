@@ -1,7 +1,6 @@
 -- A person asks a written piece's art now (parity MK-047, "Pedir a arte agora"), before the five days of its day; or
 -- again, at the lawyer, when OneJur could not draw it ("Pedir a arte de novo"). The piece goes to its art and from it to
 -- the lawyer. On the record. Answers the piece's status.
-drop function if exists api.content_piece_validate_now(uuid);
 create or replace function api.content_art_ask(p_piece uuid) returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
