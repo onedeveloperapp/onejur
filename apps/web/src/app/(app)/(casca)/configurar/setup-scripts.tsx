@@ -1,14 +1,15 @@
 "use client";
 
 // The step "Roteiros" (parity ID-036): one card per own area of the firm, saying where its script stands. OneJur writes
-// each script by itself; the person checks a draft read whole (the kinds of case with their documents and pieces, the
-// triage's questions with where each answer goes, the stages, the work outside the lawsuit, the firm's words, the
-// courts, the sensitive data) and the conversations of example in the profile's treatment, and publishes it by the
-// step's primary, each draft chosen by its switch. A change typed in the person's words turns the primary into asking
-// OneJur; a draft is corrected by hand in a panel, which loads when it first opens. A script in force is copied to
-// correct or withdrawn with a reason, each an act that says what came of it. What is typed lives in the flow
-// (useScriptsStep is called there), so going back or by the list loses nothing. The settings' page "Roteiros das
-// áreas" shows the same cards after the setup (ID-A09), to whoever does not manage the account as they stand.
+// each script by itself, with what the firm already told it (the setup, the profile, the papers of the area), and the
+// step's primary puts every script ready into use as it is: the firm's default is OneJur's script (the owner,
+// 2026-12-17: "não tem opção de utilizar padrão OneJur", "simplifique essa etapa"). A card says what its script holds in
+// one line and keeps the script whole one click away; "Ajustar" opens the editor's panel, which checks each text as it
+// is typed and names the one that promises (@onejur/rules/promessa), and a script in force is copied into a draft first.
+// Papers of the area are sent only when the person opens that line, and OneJur writes again reading them. What is
+// typed lives in the flow (useScriptsStep is called there), so going back or by the list loses nothing. The settings'
+// page "Roteiros das áreas" shows the same cards after the setup (ID-A09), to whoever does not manage the account as
+// they stand.
 import {
   exampleConversations,
   type AreaScript,
@@ -21,7 +22,6 @@ import { Button } from "../../../../ui/button.tsx";
 import { Chip } from "../../../../ui/chip.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { StateLine } from "../../../../ui/state-line.tsx";
-import { Switch } from "../../../../ui/switch.tsx";
 import { useFresh } from "../../../../ui/use-fresh.ts";
 import { TextAreaField } from "../../../../ui/text-area-field.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
@@ -78,7 +78,6 @@ const TONE: Record<AreaState, Tone> = {
   missing: "warning",
 };
 
-const SCRIPT_CHANGE_MOST = 1000;
 const REASON_MOST = 1000;
 
 function Heading({ children }: { children: string }) {
@@ -231,9 +230,23 @@ export function ScriptExamples({ conversations, w }: { conversations: ExampleCon
   );
 }
 
+/** What a script holds, said in one line: its kinds of case, its questions and the documents it asks. */
+function summaryOf(script: AreaScript, w: Say): string {
+  const documents = new Set(script.tipos.flatMap((type) => type.documentos.map((document) => document.nome))).size;
+  const count = (n: number, one: SetupWord, many: SetupWord) =>
+    n === 0 ? null : n === 1 ? w(one) : w(many, { count: n });
+  return [
+    count(script.tipos.length, "setup.scripts_count_types_one", "setup.scripts_count_types"),
+    count(script.perguntas.length, "setup.scripts_count_questions_one", "setup.scripts_count_questions"),
+    count(documents, "setup.scripts_count_documents_one", "setup.scripts_count_documents"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 /**
- * The state of the step, kept by the flow: the changes typed per area, the drafts left out of publishing, a reason to
- * withdraw being typed, and the acts at once. Returns what the wizard's step needs.
+ * The state of the step, kept by the flow: the papers' line opened, a reason to withdraw being typed, the draft open in
+ * the editor and the acts at once. Returns what the wizard's step needs.
  */
 export function useScriptsStep({
   data,
@@ -249,9 +262,7 @@ export function useScriptsStep({
   /** The words of a refusal's code, which the editor's panel says itself. */
   refusal: (code: string) => string;
 }) {
-  const [changing, setChanging] = useState<Record<string, boolean>>({});
-  const [changes, setChanges] = useState<Record<string, string>>({});
-  const [left, setLeft] = useState<Record<string, boolean>>({});
+  const [papersOpen, setPapersOpen] = useState<Record<string, boolean>>({});
   const [reasons, setReasons] = useState<Record<string, string | null>>({});
   // The version each area had withdrawn here: its outcome is said once the card shows another state.
   const [withdrawn, setWithdrawn] = useState<Record<string, string>>({});
@@ -260,6 +271,13 @@ export function useScriptsStep({
   // and the panel hold what was saved, so opening it again at once never starts from the text before.
   const [editing, setEditing] = useState<string | null>(null);
   const [edited, setEdited] = useState<{ id: string; script: AreaScript; over: AreaScript } | null>(null);
+  // An area whose script in force was copied to be adjusted: its editor opens once the draft arrives.
+  const [opening, setOpening] = useState<string | null>(null);
+  const editorOpen = (area: ScriptArea) => area.draft != null && (editing === area.draft.id || opening === area.id);
+  const closeEditor = () => {
+    setEditing(null);
+    setOpening(null);
+  };
   const [acting, startActing] = useTransition();
   // A card whose state OneJur changed (a draft arrived, a writing failed) is marked for a few seconds.
   const fresh = useFresh(Object.fromEntries(data.areas.map((area) => [area.id, stateOf(area)])));
@@ -278,18 +296,11 @@ export function useScriptsStep({
       upload_failed: w("setup.scripts_papers_upload_failed"),
     },
   };
-  const typed = data.areas.filter((area) => changing[area.id] && (changes[area.id] ?? "").trim() !== "");
-  const asking = typed.length > 0;
   const scriptOfDraft = (draft: NonNullable<ScriptArea["draft"]>): AreaScript =>
     edited?.id === draft.id && edited.over === draft.script ? edited.script : draft.script;
   const toPublish = data.areas
-    .filter((area) => data.canEdit && stateOf(area) === "draft" && area.draft && !left[area.draft.id])
+    .filter((area) => data.canEdit && stateOf(area) === "draft" && area.draft)
     .map((area) => ({ area: area.id, version: area.draft!.id }));
-
-  const dropChange = (area: string) => {
-    setChanging((current) => ({ ...current, [area]: false }));
-    setChanges((current) => ({ ...current, [area]: "" }));
-  };
 
   const act = (area: string, run: () => Promise<StepState>, done?: () => void) => {
     setBusyArea(area);
@@ -300,60 +311,20 @@ export function useScriptsStep({
     });
   };
 
-  /** Asking sends every change typed and stays, the cards showing OneJur at work; publishing goes on. */
+  /** The primary puts every script ready into use; with none ready it only goes on. */
   const save = async (leaving: boolean): Promise<boolean> => {
-    if (asking) {
-      for (const area of typed) {
-        const state = await askAreaScriptAction({ area: area.id, change: (changes[area.id] ?? "").trim() });
-        if (!settle(state)) return false;
-        dropChange(area.id);
-      }
-      return leaving;
-    }
     if (!leaving && toPublish.length > 0) return settle(await publishAreaScriptsAction(toPublish));
     return true;
   };
 
   const primaryLabel = (ends: boolean): string | undefined => {
-    if (asking) return w("setup.scripts_ask");
     if (toPublish.length === 1) return w(ends ? "setup.scripts_publish_one_end" : "setup.scripts_publish_one");
     if (toPublish.length > 1) {
       return w(ends ? "setup.scripts_publish_many_end" : "setup.scripts_publish_many", { count: toPublish.length });
     }
     return undefined;
   };
-  const busyLabel = asking
-    ? w("setup.scripts_asking")
-    : toPublish.length > 0
-      ? w("setup.scripts_publishing")
-      : w("setup.working");
-
-  const changeControls = (area: ScriptArea) =>
-    changing[area.id] ? (
-      <fieldset className="flex flex-col gap-3">
-        <TextAreaField
-          name={`change-${area.id}`}
-          label={w("setup.scripts_change_field")}
-          hint={w("setup.scripts_change_hint")}
-          maxLength={SCRIPT_CHANGE_MOST}
-          rows={3}
-          value={changes[area.id] ?? ""}
-          onChange={(event) => setChanges((current) => ({ ...current, [area.id]: event.target.value }))}
-          error={said(`change:${area.id}`)}
-        />
-        <Button variant="text" className="self-start" onClick={() => dropChange(area.id)}>
-          {w("setup.scripts_drop_change")}
-        </Button>
-      </fieldset>
-    ) : (
-      <Button
-        variant="outline"
-        className="self-start"
-        onClick={() => setChanging((current) => ({ ...current, [area.id]: true }))}
-      >
-        {w("setup.scripts_change")}
-      </Button>
-    );
+  const busyLabel = toPublish.length > 0 ? w("setup.scripts_publishing") : w("setup.working");
 
   const askOne = (area: ScriptArea, label: SetupWord) => (
     <Button
@@ -366,14 +337,27 @@ export function useScriptsStep({
     </Button>
   );
 
+  /** The script whole, one click away, and the conversations of example written from it. */
+  const shown = (area: ScriptArea, script: AreaScript) => (
+    <details className="group flex flex-col gap-3">
+      <summary className="text-primary cursor-pointer text-sm font-semibold">{w("setup.scripts_show")}</summary>
+      <div className="mt-3 flex flex-col gap-4">
+        <ScriptView script={script} w={w} />
+        <ScriptExamples conversations={exampleConversations(script, area.name, data.treatment)} w={w} />
+      </div>
+    </details>
+  );
+
   const card = (area: ScriptArea) => {
     const state = stateOf(area);
     const reason = reasons[area.id];
+    const papers = data.canEdit && (papersOpen[area.id] || (state === "writing" && area.papers.length > 0));
+    const draft = state === "draft" && area.draft ? scriptOfDraft(area.draft) : null;
     return (
       <section
         key={area.id}
         aria-label={area.name}
-        className={`bg-background-paper flex flex-col gap-4 rounded-lg border p-4 transition-colors duration-700 ${
+        className={`bg-background-paper flex flex-col gap-3 rounded-lg border p-4 transition-colors duration-700 ${
           fresh(area.id) ? "border-primary ring-primary-light ring-2" : "border-grey-200"
         }`}
       >
@@ -384,16 +368,6 @@ export function useScriptsStep({
           </div>
           {area.covers ? <p className="text-text-muted text-sm">{area.covers}</p> : null}
         </header>
-
-        {data.canEdit && (state !== "writing" || area.papers.length > 0) ? (
-          <ScriptPapers
-            area={area.id}
-            papers={area.papers}
-            writing={state === "writing"}
-            words={papersWords}
-            settle={settle}
-          />
-        ) : null}
 
         {state === "writing" ? (
           <StateLine
@@ -417,51 +391,18 @@ export function useScriptsStep({
           </div>
         ) : null}
 
-        {state === "draft" && area.draft && !data.canEdit ? (
-          <Notice tone="info">{w("setup.scripts_waits_manager")}</Notice>
-        ) : null}
+        {draft && !data.canEdit ? <Notice tone="info">{w("setup.scripts_waits_manager")}</Notice> : null}
 
-        {state === "draft" && area.draft && data.canEdit ? (
+        {draft && area.draft && data.canEdit ? (
           <>
-            {edited?.id === area.draft.id ? <Notice tone="success">{w("setup.scripts_edited")}</Notice> : null}
+            <p className="text-text-primary text-sm">{summaryOf(draft, w)}</p>
             {area.writing === "failed" ? <Notice tone="error">{w("setup.scripts_change_failed")}</Notice> : null}
-            <Notice tone="warning">{w("setup.scripts_check")}</Notice>
-            <ScriptView script={scriptOfDraft(area.draft)} w={w} />
-            <ScriptExamples
-              conversations={exampleConversations(scriptOfDraft(area.draft), area.name, data.treatment)}
-              w={w}
-            />
-            <Switch
-              label={w("setup.scripts_publish_switch")}
-              hint={w("setup.scripts_publish_hint")}
-              checked={!left[area.draft.id]}
-              onChange={(event) => {
-                const id = area.draft!.id;
-                setLeft((current) => ({ ...current, [id]: !event.target.checked }));
-              }}
-            />
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => setEditing(area.draft!.id)}>
-                {w("setup.scripts_edit")}
-              </Button>
-              {changing[area.id] ? null : changeControls(area)}
-            </div>
-            {changing[area.id] ? changeControls(area) : null}
-            {editing === area.draft.id ? (
-              <ScriptEditor
-                areaName={area.name}
-                version={area.draft.id}
-                initial={scriptOfDraft(area.draft)}
-                w={w}
-                refusal={refusal}
-                onClose={() => setEditing(null)}
-                onSaved={(script) => {
-                  setEdited({ id: area.draft!.id, script, over: area.draft!.script });
-                  setEditing(null);
-                  settle({ code: null, field: null });
-                }}
-              />
-            ) : null}
+            {edited?.id === area.draft.id ? (
+              <Notice tone="success">{w("setup.scripts_edited")}</Notice>
+            ) : (
+              <p className="text-text-muted text-sm">{w("setup.scripts_check")}</p>
+            )}
+            {shown(area, draft)}
           </>
         ) : null}
 
@@ -470,81 +411,107 @@ export function useScriptsStep({
             {withdrawn[area.id] && withdrawn[area.id] !== area.published.id ? (
               <Notice tone="success">{w("setup.scripts_withdrawn")}</Notice>
             ) : null}
-            <Notice tone="success">{w("setup.scripts_in_force", { day: area.published.day })}</Notice>
-            <details className="group flex flex-col gap-3">
-              <summary className="text-primary cursor-pointer text-sm font-semibold">{w("setup.scripts_show")}</summary>
-              <div className="mt-3 flex flex-col gap-4">
-                <ScriptView script={area.published.script} w={w} />
-                <ScriptExamples
-                  conversations={exampleConversations(area.published.script, area.name, data.treatment)}
-                  w={w}
-                />
-              </div>
-            </details>
-            {!data.canEdit ? null : reason === undefined || reason === null ? (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  disabled={acting}
-                  onClick={() =>
-                    act(area.id, () => copyAreaScriptAction({ area: area.id, version: area.published!.id }))
-                  }
-                >
-                  {acting && busyArea === area.id ? w("setup.scripts_copying") : w("setup.scripts_copy")}
-                </Button>
-                {changing[area.id] ? null : (
-                  <Button variant="outline" onClick={() => setChanging((current) => ({ ...current, [area.id]: true }))}>
-                    {w("setup.scripts_change")}
-                  </Button>
-                )}
-                <Button variant="text" onClick={() => setReasons((current) => ({ ...current, [area.id]: "" }))}>
-                  {w("setup.scripts_withdraw")}
-                </Button>
-              </div>
-            ) : (
-              <fieldset className="flex flex-col gap-3">
-                <TextAreaField
-                  name={`reason-${area.id}`}
-                  label={w("setup.scripts_withdraw_field")}
-                  hint={w("setup.scripts_withdraw_hint")}
-                  maxLength={REASON_MOST}
-                  rows={2}
-                  value={reason}
-                  onChange={(event) => setReasons((current) => ({ ...current, [area.id]: event.target.value }))}
-                  error={said(`reason:${area.id}`)}
-                />
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="outline"
-                    disabled={acting}
-                    onClick={() =>
-                      act(
-                        area.id,
-                        () =>
-                          withdrawAreaScriptAction({
-                            area: area.id,
-                            version: area.published!.id,
-                            reason: reason.trim(),
-                          }),
-                        () => {
-                          setReasons((current) => ({ ...current, [area.id]: null }));
-                          setWithdrawn((current) => ({ ...current, [area.id]: area.published!.id }));
-                        },
-                      )
-                    }
-                  >
-                    {acting && busyArea === area.id
-                      ? w("setup.scripts_withdrawing")
-                      : w("setup.scripts_withdraw_confirm")}
-                  </Button>
-                  <Button variant="text" onClick={() => setReasons((current) => ({ ...current, [area.id]: null }))}>
-                    {w("setup.scripts_drop_withdraw")}
-                  </Button>
-                </div>
-              </fieldset>
-            )}
-            {changing[area.id] ? changeControls(area) : null}
+            <p className="text-text-primary text-sm">
+              {summaryOf(area.published.script, w)} · {w("setup.scripts_in_force", { day: area.published.day })}
+            </p>
+            {shown(area, area.published.script)}
           </>
+        ) : null}
+
+        {papers ? (
+          <ScriptPapers
+            area={area.id}
+            papers={area.papers}
+            writing={state === "writing"}
+            words={papersWords}
+            settle={settle}
+          />
+        ) : null}
+
+        {data.canEdit && (state === "draft" || state === "published") && reason == null ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              disabled={acting || editorOpen(area) || (opening === area.id && !area.draft)}
+              onClick={() => {
+                if (area.draft) return setEditing(area.draft.id);
+                if (!area.published) return;
+                const version = area.published.id;
+                act(
+                  area.id,
+                  () => copyAreaScriptAction({ area: area.id, version }),
+                  () => setOpening(area.id),
+                );
+              }}
+            >
+              {(acting && busyArea === area.id) || (opening === area.id && !area.draft)
+                ? w("setup.scripts_adjusting")
+                : w("setup.scripts_adjust")}
+            </Button>
+            {papersOpen[area.id] ? null : (
+              <Button variant="text" onClick={() => setPapersOpen((current) => ({ ...current, [area.id]: true }))}>
+                {w("setup.scripts_papers_open")}
+              </Button>
+            )}
+            {state === "published" ? (
+              <Button variant="text" onClick={() => setReasons((current) => ({ ...current, [area.id]: "" }))}>
+                {w("setup.scripts_withdraw")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {state === "published" && area.published && data.canEdit && reason != null ? (
+          <fieldset className="flex flex-col gap-3">
+            <TextAreaField
+              name={`reason-${area.id}`}
+              label={w("setup.scripts_withdraw_field")}
+              hint={w("setup.scripts_withdraw_hint")}
+              maxLength={REASON_MOST}
+              rows={2}
+              value={reason}
+              onChange={(event) => setReasons((current) => ({ ...current, [area.id]: event.target.value }))}
+              error={said(`reason:${area.id}`)}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                disabled={acting}
+                onClick={() => {
+                  const version = area.published!.id;
+                  act(
+                    area.id,
+                    () => withdrawAreaScriptAction({ area: area.id, version, reason: reason.trim() }),
+                    () => {
+                      setReasons((current) => ({ ...current, [area.id]: null }));
+                      setWithdrawn((current) => ({ ...current, [area.id]: version }));
+                    },
+                  );
+                }}
+              >
+                {acting && busyArea === area.id ? w("setup.scripts_withdrawing") : w("setup.scripts_withdraw_confirm")}
+              </Button>
+              <Button variant="text" onClick={() => setReasons((current) => ({ ...current, [area.id]: null }))}>
+                {w("setup.scripts_drop_withdraw")}
+              </Button>
+            </div>
+          </fieldset>
+        ) : null}
+
+        {editorOpen(area) && area.draft ? (
+          <ScriptEditor
+            areaName={area.name}
+            version={area.draft.id}
+            initial={scriptOfDraft(area.draft)}
+            w={w}
+            refusal={refusal}
+            onClose={closeEditor}
+            onSaved={(script) => {
+              setEdited({ id: area.draft!.id, script, over: area.draft!.script });
+              closeEditor();
+              settle({ code: null, field: null });
+            }}
+          />
         ) : null}
 
         {said(`area:${area.id}`) ? <Notice tone="error">{said(`area:${area.id}`)}</Notice> : null}
@@ -560,5 +527,5 @@ export function useScriptsStep({
     </>
   );
 
-  return { asking, toPublish, primaryLabel, busyLabel, canAdvance: !acting, save, content };
+  return { toPublish, primaryLabel, busyLabel, canAdvance: !acting, save, content };
 }

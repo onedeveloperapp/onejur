@@ -2,7 +2,7 @@
 -- firm says how it works, and once only; the worker's target and what came of a writing (the rules for everybody
 -- refuse a profile, a good one becomes the draft, the site read once, OneJur's work recorded); who manages the firm
 -- asks again and approves, nobody else; the setup's step and its line; the job's net; and nothing across firms.
-select plan(56);
+select plan(57);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -73,6 +73,9 @@ select is(private.personality_problem('{"tratamento": "tu", "tom": "proximo", "t
 select is(private.personality_problem('{"tratamento": "voce", "tom": "proximo", "tamanho": "curtas"}'::jsonb,
   '[]'::jsonb), 'shape', 'a profile with no example');
 
+select is(private.personality_problem(
+  '{"tratamento": "voce", "tom": "proximo", "tamanho": "curtas", "evitar": ["Falar em causa ganha"]}'::jsonb,
+  '[{"situacao": "a", "mensagem": "b"}]'::jsonb), null, 'what the firm wants avoided may name the promise it forbids');
 -- A profile the rules refuse fails the writing with why, and the step's line shows.
 select is(worker.personality_done(tests.id('firm_a'), null, true, null,
   '{"tratamento": "voce", "tom": "proximo", "tamanho": "curtas", "sobre": "Garantimos a vitória"}'::jsonb,

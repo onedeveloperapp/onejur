@@ -1,7 +1,7 @@
 "use client";
 
 // The cards of the areas' scripts on the settings' page: the setup's own, with the act they call for at the foot,
-// publishing the drafts marked or asking OneJur for the changes typed.
+// putting in use every script OneJur wrote and nobody used yet.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../../../ui/button.tsx";
@@ -36,9 +36,8 @@ export function ScriptsIsland({
     refusal,
   });
   const count = scripts.toPublish.length;
-  const label = scripts.asking
-    ? w("setup.scripts_ask")
-    : count === 1
+  const label =
+    count === 1
       ? w("setup.scripts_publish_only_one")
       : count > 1
         ? w("setup.scripts_publish_only_many", { count })

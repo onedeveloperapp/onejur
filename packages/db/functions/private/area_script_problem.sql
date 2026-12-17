@@ -3,8 +3,10 @@
 -- two to eight options, each marked "segue", "nao_atendemos" or "pessoa", and the kinds it is of), the stages and the
 -- work outside the lawsuit over the common cycle of a case, the firm's words on fees, doubts and a refusal, the courts,
 -- and the sensitive data with how long it is kept (1 to 30 years). The rules: no dash, no exclamation mark, no emoji,
--- no promise of a result, a value or a time. The worker keeps the texts within the rules before it records them
--- (@onejur/rules/area-script); this is the database saying it again, for the person's corrections too.
+-- and no text that promises a result, a value or a time (private.promise_in, text by text, so a doubt the firm's answer
+-- quotes or a promise it denies passes). The worker keeps the texts within the rules before it records them
+-- (@onejur/rules/area-script), and the editor names the text that promises before it sends (@onejur/rules/promessa);
+-- this is the database saying it again, for the person's corrections too.
 create or replace function private.area_script_problem(p_script jsonb)
 returns text
 language plpgsql
@@ -15,7 +17,6 @@ declare
   s jsonb := p_script;
   type_keys text[];
   words text;
-  plain text;
 begin
   if s is null or jsonb_typeof(s) <> 'object' or octet_length(s::text) > 65536 then
     return 'shape';
@@ -149,8 +150,10 @@ begin
   if words ~ '[—–!]' or words ~ '[\U0001F300-\U0001FAFF☀-➿]' then
     return 'copy_rules';
   end if;
-  plain := translate(lower(words), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc');
-  if plain ~ '(garant|com certeza vai|certeza de ganhar|vai ganhar|vai receber|indenizacao certa|sem risco|100 ?%|causa ganha)' then
+  if exists (
+    select 1 from jsonb_path_query(s, 'strict $.**') as item(value_json)
+    where jsonb_typeof(item.value_json) = 'string' and private.promise_in(item.value_json #>> '{}') is not null
+  ) then
     return 'promise';
   end if;
   return null;

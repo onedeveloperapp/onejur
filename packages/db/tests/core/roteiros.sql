@@ -4,7 +4,7 @@
 -- draft, OneJur's work recorded); who manages the firm asks again, corrects, publishes, withdraws with a reason and
 -- copies, nobody else; a published version never changes; the setup's step and its line; the job's net; and nothing
 -- across firms.
-select plan(75);
+select plan(77);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -100,6 +100,12 @@ select is(private.area_script_problem(jsonb_set(current_setting('tests.script'):
   'copy_rules', 'an exclamation mark is refused');
 select is(private.area_script_problem(jsonb_set(current_setting('tests.script')::jsonb, '{recusa}',
   '"Garantimos a indenização"')), 'promise', 'a promise');
+select is(private.area_script_problem(jsonb_set(current_setting('tests.script')::jsonb, '{duvidas}',
+  to_jsonb('É causa ganha?' || chr(10) || 'Não é possível dizer que nenhuma causa é ganha, a decisão é do Judiciário.'))),
+  null, 'a doubt the answer quotes, and a promise it denies, promise nothing');
+select is(private.area_script_problem(jsonb_set(current_setting('tests.script')::jsonb, '{honorarios}',
+  '"Sem entrada, 30% do que o cliente receber. Você vai receber o contrato para assinar."')), null,
+  'a fee and a link to receive are no promise');
 select is(private.area_script_problem(jsonb_set(current_setting('tests.script')::jsonb, '{tipos}', '[]')), 'shape',
   'a script with no kind of case');
 select is(private.area_script_problem(jsonb_set(current_setting('tests.script')::jsonb, '{perguntas,0,tipos}',

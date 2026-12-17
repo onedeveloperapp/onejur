@@ -1,10 +1,12 @@
 "use client";
 
-// The person's correction of an area's draft script (parity ID-036, ID-A09; ONE's area-script-editor), in a panel over
+// The person's adjustment of an area's draft script (parity ID-036, ID-A09; ONE's area-script-editor), in a panel over
 // the right side: every part of what OneJur wrote, each list with "Incluir" at its foot and the bin at each line.
-// Saved whole, within the shape and the rules for everybody, which the database checks again; a text left blank is
-// said beside it before anything is sent, and closing with changes asks first, so nothing typed is lost in silence. It
-// loads when it is first opened.
+// Saved whole, within the shape and the rules for everybody, which the database checks again. OneJur checks each text
+// as it is typed: one that promises a result, a value or a time is said beside its own field with the words that do
+// (@onejur/rules/promessa, the database's private.promise_in over the same cases), and a text left blank is said
+// beside it, both before anything is sent, their parts opened; closing with changes asks first, so nothing typed is
+// lost in silence. It loads when it is first opened.
 import {
   newScriptKey,
   scriptHoles,
@@ -17,8 +19,9 @@ import {
   type AreaScript,
 } from "@onejur/rules/area-script";
 import { CRITERIA } from "@onejur/rules/area-triage";
+import { promisesIn } from "@onejur/rules/promessa";
 import { CaretDownIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react/ssr";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../../../../ui/button.tsx";
 import { Drawer } from "../../../../ui/drawer.tsx";
@@ -41,6 +44,12 @@ const ERROR_WORD: Record<string, SetupWord> = {
   script_copy_rules: "setup.edit_error_copy_rules",
   script_promise: "setup.edit_error_promise",
 };
+
+/** The part of the panel a place of the script is in ("tipos.0.nome", "duvidas"). */
+function partOf(place: string): Part {
+  const head = place.split(".")[0] ?? "";
+  return (["honorarios", "duvidas", "recusa"].includes(head) ? "palavras" : head) as Part;
+}
 
 /** One line of a list: its fields, and the bin. */
 function Line({ remove, onRemove, children }: { remove: string; onRemove: (() => void) | null; children: ReactNode }) {
@@ -100,7 +109,19 @@ export default function ScriptEditor({
       return next;
     });
   };
-  const hole = (place: string, word: SetupWord = "setup.edit_hole") => (holes.has(place) ? w(word) : null);
+  // What promises, by the place of its field: the pieces of a kind are one field, so their place is the list's.
+  const promises = useMemo(
+    () =>
+      new Map(
+        promisesIn(script).map((found) => [found.place.replace(/^(tipos\.\d+\.pecas)\.\d+$/u, "$1"), found.words]),
+      ),
+    [script],
+  );
+  const promise = (place: string) => {
+    const words = promises.get(place);
+    return words ? w("setup.edit_promise", { words }) : null;
+  };
+  const hole = (place: string, word: SetupWord = "setup.edit_hole") => (holes.has(place) ? w(word) : promise(place));
   const close = () => (dirty && !leaving ? setLeaving(true) : onClose());
 
   async function save() {
@@ -108,10 +129,10 @@ export default function ScriptEditor({
     setLeaving(false);
     const missing = scriptHoles(script);
     setHoles(new Set(missing));
-    if (missing.length > 0) {
-      const parts = missing.map((place) => place.split(".")[0] as Part);
+    if (missing.length > 0 || promises.size > 0) {
+      const parts = [...missing, ...promises.keys()].map(partOf);
       setOpen((current) => new Set([...current, ...parts]));
-      setError(w("setup.edit_holes"));
+      setError(w(missing.length > 0 ? "setup.edit_holes" : "setup.edit_promises"));
       // The first blank is reached by itself, its part just opened.
       setTimeout(() => document.querySelector<HTMLElement>("dialog[open] [aria-invalid='true']")?.focus(), 0);
       return;
@@ -298,6 +319,7 @@ export default function ScriptEditor({
             hint={w("setup.edit_pieces_hint")}
             rows={2}
             value={type.pecas.join("\n")}
+            error={promise(`tipos.${i}.pecas`)}
             onChange={(event) => {
               const pieces =
                 event.target.value === "" ? [] : event.target.value.split("\n").slice(0, SCRIPT_LIMITS.pieces);
@@ -541,6 +563,7 @@ export default function ScriptEditor({
         label={w("setup.script_fees")}
         hint={w("setup.edit_fees_hint")}
         value={script.honorarios}
+        error={promise("honorarios")}
         maxLength={1500}
         rows={4}
         onChange={(event) => change((draft) => void (draft.honorarios = event.target.value))}
@@ -549,6 +572,7 @@ export default function ScriptEditor({
         name="duvidas"
         label={w("setup.script_doubts")}
         value={script.duvidas}
+        error={promise("duvidas")}
         maxLength={3000}
         rows={6}
         onChange={(event) => change((draft) => void (draft.duvidas = event.target.value))}
@@ -558,6 +582,7 @@ export default function ScriptEditor({
         label={w("setup.script_refusal")}
         hint={w("setup.edit_refusal_hint")}
         value={script.recusa}
+        error={promise("recusa")}
         maxLength={500}
         rows={3}
         onChange={(event) => change((draft) => void (draft.recusa = event.target.value))}
@@ -585,6 +610,7 @@ export default function ScriptEditor({
             name={`sistema-${i}`}
             label={w("setup.edit_system")}
             value={court.sistema}
+            error={promise(`tribunais.${i}.sistema`)}
             maxLength={40}
             onChange={(event) => change((draft) => void (draft.tribunais[i]!.sistema = event.target.value))}
           />
@@ -683,6 +709,7 @@ export default function ScriptEditor({
         </>
       }
     >
+      <p className="text-text-secondary-dark text-sm">{w("setup.edit_lead")}</p>
       {part("tipos", "setup.script_types", script.tipos.length, types)}
       {part("perguntas", "setup.script_questions", script.perguntas.length, questions)}
       {part("etapas", "setup.script_stages", script.etapas.length, stages)}
