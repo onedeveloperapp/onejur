@@ -5198,3 +5198,40 @@ caso nunca emitia, os honorários fora do passo a passo, os estados sem advogado
 - **Os testes:** `docs/contrato_de_honorarios.sql` (10, dois escritórios), o contrato na regra `papeis` e os estados sem
   inscrição em `state-count`.
 - **Fica para depois:** ler os termos de honorários do contrato do escritório (FI-042), para o passo já abrir com eles.
+
+## F12, o que a revisão de UI/UX achou no Marketing, 2026-12-17
+
+A revisão independente de UI/UX da sessão Otimização e Performance mandou 22 achados que tocam o Marketing
+(`para-marketing.md`, fora da árvore); esta leva, na worktree `onejur-f12`, corrige os que são das telas do Marketing.
+
+- **Funil e Remarketing (f2937e4):** o Funil decidia que estava vazio pelas áreas com quadro e dizia "O Funil começa
+  pelas áreas do escritório" a quem tinha áreas, mandando todos a `/settings/roteiros`, onde nenhuma área se inclui.
+  `api.funnel_board` devolve `unboarded` (as áreas do escritório sem quadro); "sem área" só quando não há nenhuma, e a
+  área que um módulo trouxe é dita como a que ganha o quadro com o módulo (F13). A ação leva ao passo
+  `/configurar?passo=operacao`, só para quem gerencia a conta. No banco de dev nenhuma área própria estava sem quadro
+  (5 de 5): a área que um módulo traz é o único caminho real até lá. O Remarketing ganhou o seu vazio, que leva ao Funil.
+  "Ver em Casos" abre `/casos?area=` do quadro, e o cartão "Leads do mês" não repete as colunas Caso aberto e Perdido.
+- **Conteúdo:** o painel da peça era montado de novo pela troca de estado e de impressão digital, e aprovar terminava
+  sem nada dito. Agora a chave é `written_at`; aprovar termina em "Peça aprovada" e marcar como publicada em "Peça
+  publicada", com o link guardado. O botão de publicar fica ligado e diz no campo o que falta, com o link conferido
+  contra a rede enquanto se digita. O link para registrar a inscrição na OAB vai só a quem é sócio ou advogado, em outra
+  aba, para o formulário ficar; os outros leem que o OneJur pede a inscrição a cada advogado na configuração dele.
+- **Site:** o sim e o não a aparecer no site terminam num diálogo (o que aparece, quando, como sair); em
+  `/settings/atuacao`, uma leitura do cartão do site que falha aparece com o título e a falha, na âncora `#site`
+  (MK-066). As definições da origem da peça, do cabeçalho do Google e da conferência da OAB passaram para trás do "i".
+- **Resultados:** um período sem nada diz isso uma vez (`resultsEmpty`), sem os quatro números a zero nem o vazio dos
+  custos; "Nenhum recebido" e "Nenhum custo pago" no lugar de R$ 0,00; `api.marketing_results` conta os casos de teste
+  do período (`test_cases`), ditos uma vez no topo.
+- **Segmentos:** a planilha abre na folha "Sobre", com as pessoas em segundo.
+- **Os testes:** `mkt/funil.sql` (50) e `mkt/resultados.sql` (61), `resultsEmpty` em `results.test.ts`, a ordem das
+  folhas em `segmentos.costura.test.ts`, a entrada `marketing.resultsEmpty` na costura; 226 testes do Marketing e das
+  regras do catálogo.
+- **A caminhada** (dev.onejur.com.br, invenções apagadas no fim): 13 passos, no computador e no celular. Um achado do
+  próprio roteiro: o quadro sem cartão mostra só o seu vazio (MK-010), e o cartão de leads foi conferido com cartões.
+  Outro, corrigido: "Peça aprovada" dizia que os passos para publicar apareciam no dia, e eles já estavam na peça.
+- **Ficam com outros donos:** os números de Resultados que abrem `/casos` com o período e a origem pedem um corte novo
+  da lista de Casos; o desenho dos estados vazios e o anel do `NumberCard` (MK-017) são do kit; os eventos de
+  remarketing na conversa (atendimento-19) são do Atendimento; o protocolo e as definições de `/settings/atuacao`
+  (settings-setup-1, -5, -20, -21) são das sessões de Casos e de Onboarding. As abas em Captar e Aparecer mudam seis
+  telas e vão a um canvas antes. O guarda de texto digitado vira o padrão do kit: quando chegar ao main, os quatro
+  painéis do Marketing com cópia própria a perdem.
