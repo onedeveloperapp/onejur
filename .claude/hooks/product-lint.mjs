@@ -75,7 +75,18 @@ function lineOf(content, index) {
 }
 
 function hasAccessibleName(tag) {
-  return /aria-label|aria-labelledby|inputProps|slotProps|\.\.\./.test(tag);
+  // The kit's IconButton, Switch and Checkbox take `label` and say it to a reader themselves (src/ui).
+  return /aria-label|aria-labelledby|inputProps|slotProps|\blabel=|\.\.\./.test(tag);
+}
+
+/** A file that names its own `confirm` (a function, a binding, a prop) calls that, not the browser's popup. */
+const OWN_CONFIRM = /\b(?:function\s+confirm|(?:const|let|var)\s+confirm)\b|[{,]\s*confirm\s*[,}:]/;
+
+/** Whether the <label> opened at `index` wraps its own control, which associates the two as htmlFor does. */
+function wrapsControl(content, index) {
+  const end = content.indexOf("</label>", index);
+  if (end < 0) return false;
+  return /<(?:input|select|textarea|Checkbox|Switch|Radio\w*|Choice\w*)\b/.test(content.slice(index + 6, end));
 }
 
 function lint(filePath, content) {
@@ -97,7 +108,7 @@ function lint(filePath, content) {
       violations.push(`[raw-color] ${at}: rgb()/oklch() literal — use the theme/token value.`);
     if (RAW_HSL.test(line))
       violations.push(`[raw-color] ${at}: hsl() with raw values — only hsl(var(--token) / alpha) is allowed.`);
-    if (NATIVE_CONFIRM.test(line))
+    if (NATIVE_CONFIRM.test(line) && !(OWN_CONFIRM.test(content) && !/\bwindow\.(?:confirm|alert)\s*\(/.test(line)))
       advisories.push(
         `[native-confirm?] ${at}: window.confirm/alert — destructive or consequential actions use a real dialog that names the consequence (and offers undo where feasible), not a browser popup.`,
       );
@@ -125,7 +136,7 @@ function lint(filePath, content) {
 
   // a11y: raw <label> must be associated with its control.
   for (const { index, tag } of scanOpeningTags(content, "label")) {
-    if (!/htmlFor|\.\.\./.test(tag))
+    if (!/htmlFor|\.\.\./.test(tag) && !wrapsControl(content, index))
       violations.push(
         `[a11y-label] line ${lineOf(content, index)}: <label> without htmlFor — associate it with the input's id (or wrap the control).`,
       );
@@ -142,13 +153,13 @@ function lint(filePath, content) {
     }
   }
 
-  // a11y: standalone Switch/Checkbox without a name (FormControlLabel's control={...} names it).
+  // a11y: a Switch/Checkbox without a name (the kit's `label`, a wrapping <label> or FormControlLabel's control={...} names it).
   for (const tagName of ["Switch", "Checkbox"]) {
     for (const { index, tag } of scanOpeningTags(content, tagName)) {
       const before = content.slice(Math.max(0, index - 60), index);
       if (!/control=\{\s*$/.test(before) && !hasAccessibleName(tag))
         advisories.push(
-          `[a11y-switch?] line ${lineOf(content, index)}: <${tagName}> with no accessible name — wrap it in FormControlLabel or give it an aria-label.`,
+          `[a11y-switch?] line ${lineOf(content, index)}: <${tagName}> with no accessible name — use the kit's control with its \`label\` (src/ui), wrap it in a <label>, or give it an aria-label.`,
         );
     }
   }
