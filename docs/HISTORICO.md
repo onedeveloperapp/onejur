@@ -5668,3 +5668,8 @@ contrária"): um processo pode ser contra mais de uma parte (TB-016).
 - **O que falta da paridade:** os passos do tribunal (audiência, sentença, pagamento) pedem os fatos das ações à regra
   do caso, e até lá um caso no tribunal fica em Distribuição; as vezes do cliente agrupadas numa linha e o que o
   OneJur fez há pouco, do cartão do ONE, também faltam.
+- **A folha de estilo, corrigida no mesmo dia:** a lista dos passos no celular usava uma classe de recuo que nenhuma
+  outra tela usava, 48 bytes a mais na folha. Nesta máquina a página inicial do site seguiu em 15,0 kB, mas o CI a
+  mediu em 15,1 kB e parou: ele mede a mesma folha um pouco acima, e a main já estava no limite. O recuo foi para o
+  próprio elemento e a folha voltou a ser igual à da main. Antes de usar uma classe que a folha ainda não tem, conte
+  com o CI medindo acima desta máquina.

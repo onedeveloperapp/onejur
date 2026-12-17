@@ -161,7 +161,7 @@ function Down({ steps, words }: { steps: readonly ProgressStep[]; words: Progres
                 />
               ) : null}
             </span>
-            <span className="pt-1.5 pb-3">
+            <span className="pb-3" style={{ paddingTop: 6 }}>
               {step.href ? (
                 <a href={step.href} className="no-underline">
                   {said}
