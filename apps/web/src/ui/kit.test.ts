@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Board, type BoardCard, type BoardWords } from "./board.tsx";
 import { DayBars, type DayBar } from "./day-bars.tsx";
+import { ProgressBar, ProgressSteps, type ProgressStep } from "./progress-steps.tsx";
 import { SelectField } from "./select-field.tsx";
 
 const words = { show: "Ver como tabela", day: "Dia", value: "Custo" };
@@ -77,5 +78,40 @@ describe("the kit", () => {
     const watching = draw();
     expect(watching).not.toContain("cursor-grab");
     expect(watching).not.toContain("O que fazer com");
+  });
+
+  it("draws a way's steps with the one under way marked, each that leads somewhere a link, and the way in small", () => {
+    const steps: ProgressStep[] = [
+      { key: "a", label: "Entrada", state: "done", icon: null, href: "#link" },
+      { key: "b", label: "Documentos", state: "current", icon: null, href: "#documentos" },
+      { key: "c", label: "Encerrado", state: "next", icon: null },
+    ];
+    const html = renderToStaticMarkup(
+      createElement(ProgressSteps, {
+        steps,
+        words: {
+          label: "O caminho do caso",
+          states: { done: "concluída", current: "em andamento", next: "a seguir", stopped: "parou aqui" },
+          compact: "Etapa 2 de 3: Documentos",
+          show: "Ver as etapas",
+        },
+      }),
+    );
+    // Across and down: the step under way is said as the current step in both, and said in words beside its name.
+    expect(html.match(/aria-current="step"/gu)).toHaveLength(2);
+    expect(html).toContain("em andamento");
+    expect(html).toContain('href="#documentos"');
+    expect(html).not.toContain('href="#undefined"');
+    expect(html).toContain("Etapa 2 de 3: Documentos");
+    expect(html).toContain("Ver as etapas");
+    // The line across is filled to the step under way: half of a way of three.
+    expect(html).toContain("width:50%");
+
+    const bar = renderToStaticMarkup(
+      createElement(ProgressBar, { steps: 3, reached: 1, state: "progress", label: "x" }),
+    );
+    expect(bar.match(/bg-primary/gu)).toHaveLength(1);
+    expect(bar.match(/bg-warning/gu)).toHaveLength(1);
+    expect(bar.match(/bg-grey-100/gu)).toHaveLength(1);
   });
 });

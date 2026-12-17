@@ -11,6 +11,7 @@
 import { BriefcaseIcon, DotsThreeIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { CASE_STEPS, type CaseStep } from "@onejur/rules/caso";
 import { formatCnj } from "@onejur/rules/cnj";
 import {
   CASE_MONTH,
@@ -39,6 +40,7 @@ import { LiveLine } from "../../../../ui/live-line.tsx";
 import { NumberCard } from "../../../../ui/number-card.tsx";
 import { liveWords } from "../../../../ui/live-words.ts";
 import { PageHeader } from "../../../../ui/page-header.tsx";
+import { ProgressBar } from "../../../../ui/progress-steps.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
 import { renderedNow } from "../../../../ui/time.ts";
 import { say } from "../../../../ui/words.ts";
@@ -122,6 +124,24 @@ function stepOf(row: Row, now: number): string | null {
   const days = Math.max(0, Math.floor((now - Date.parse(row.step_since)) / DAY_MS));
   if (days === 0) return t("cases.step_today", { step });
   return days === 1 ? t("cases.step_days_one", { step }) : t("cases.step_days", { step, days });
+}
+
+/** The path of the case in small under its step, as its top draws it ("Etapa 5 de 9: Distribuição"). */
+function StepBar({ row }: { row: Row }) {
+  const at = CASE_STEPS.indexOf(row.step as CaseStep);
+  if (at < 0 || row.stage === "closed" || row.stage === "refused") return null;
+  return (
+    <ProgressBar
+      steps={CASE_STEPS.length}
+      reached={at}
+      state="progress"
+      label={t("case.steps_compact", {
+        position: String(at + 1),
+        total: String(CASE_STEPS.length),
+        step: t(`step.${CASE_STEPS[at]!}`),
+      })}
+    />
+  );
 }
 
 function Holder({ row }: { row: Row }) {
@@ -385,6 +405,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
                     {step || row.lawsuit ? (
                       <span className="text-text-secondary-dark flex flex-col gap-0.5 text-xs">
                         {step ? <span>{step}</span> : null}
+                        {step ? <StepBar row={row} /> : null}
                         {row.lawsuit ? (
                           <span className="tabular-nums">{formatCnj(row.lawsuit) ?? row.lawsuit}</span>
                         ) : null}
@@ -432,6 +453,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
                               {t("cases.number", { number: row.number })}
                             </Link>
                             {step ? <span className="text-text-muted text-xs">{step}</span> : null}
+                            {step ? <StepBar row={row} /> : null}
                           </span>
                         </td>
                         <td className="text-text-primary px-3 py-3 align-top">{row.people ?? t("cases.no_people")}</td>

@@ -5,12 +5,15 @@
 import {
   BellIcon,
   CalendarCheckIcon,
+  ChatCircleDotsIcon,
   ChatsCircleIcon,
   ClockIcon,
   FileTextIcon,
+  FlagIcon,
   FolderIcon,
   GearIcon,
   HouseIcon,
+  PaperPlaneRightIcon,
   SunIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react/ssr";
@@ -35,6 +38,7 @@ import { NumberCard } from "../../../ui/number-card.tsx";
 import { PageHeader } from "../../../ui/page-header.tsx";
 import { Shell } from "../../../ui/shell.tsx";
 import { CardSkeleton } from "../../../ui/skeleton.tsx";
+import { ProgressNow, ProgressSteps, type ProgressStep } from "../../../ui/progress-steps.tsx";
 import { StateLine } from "../../../ui/state-line.tsx";
 import { renderedNow } from "../../../ui/time.ts";
 import { say } from "../../../ui/words.ts";
@@ -50,6 +54,14 @@ const MENU = [
   { href: "/kit#prazos", label: "Prazos e audiências", icon: ClockIcon },
   { href: "/kit#agenda", label: "Agenda", icon: CalendarCheckIcon },
   { href: "/kit#configuracoes", label: "Configurações", icon: GearIcon },
+];
+
+const KIT_STEPS: ProgressStep[] = [
+  { key: "a", label: "Entrada", state: "done", icon: <ChatCircleDotsIcon size={16} /> },
+  { key: "b", label: "Documentos", state: "done", icon: <FolderIcon size={16} /> },
+  { key: "c", label: "Conferência", state: "current", icon: <FileTextIcon size={16} /> },
+  { key: "d", label: "Envio", state: "next", icon: <PaperPlaneRightIcon size={16} /> },
+  { key: "e", label: "Encerrado", state: "next", icon: <FlagIcon size={16} /> },
 ];
 
 export default function Kit() {
@@ -159,6 +171,26 @@ export default function Kit() {
             </p>
           </Card>
         </div>
+
+        <SectionTitle>O caminho de alguma coisa: as etapas e com quem está agora</SectionTitle>
+        <Card>
+          <CardTitle>ProgressSteps e ProgressNow</CardTitle>
+          <ProgressSteps
+            steps={KIT_STEPS}
+            words={{
+              label: "O caminho do pedido",
+              states: { done: "concluída", current: "em andamento", next: "a seguir", stopped: "parou aqui" },
+              compact: "Etapa 3 de 5: Conferência",
+              show: "Ver as etapas",
+            }}
+          />
+          <ProgressNow
+            tone="waiting"
+            lead="Com o escritório."
+            text="A conferência espera um advogado."
+            aside="Desde 10/12/2026"
+          />
+        </Card>
 
         <SectionTitle>Um cartão: carregando, lido, falhou, vazio</SectionTitle>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">

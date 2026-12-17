@@ -5647,3 +5647,24 @@ contrária"): um processo pode ser contra mais de uma parte (TB-016).
   dos honorários, que contava as execuções por uma coluna que `ai.runs` não tem (`created_at` no lugar de
   `started_at`); corrigida, ela passou sozinha (21 de 21). `test:costura` (1.088 em 38 arquivos, a tabela das viagens
   de novo com a folha de exemplo que faltava `defendants`), os testes da web (773) e as regras passaram.
+## O caminho do caso desenhado, 2026-12-17
+
+- **Por quê:** testando o OneJur, o usuário viu o caminho do caso como uma fila de fichas iguais, com "feito" e "agora"
+  escritos ao lado, e lembrou que no ONE ele era desenhado, de modo que se sabia a etapa atual num olhar. A lista de
+  paridade dizia o mesmo: CA-015 e CA-021 estavam feitos só em parte. O desenho é o do canvas "O caso em abas", já
+  aprovado pelo dono no ONE, por isso volta sem canvas novo.
+- **O kit:** `ui/progress-steps.tsx` traz `ProgressSteps`, `ProgressBar` e `ProgressNow`. Os passos vão de lado a lado
+  a partir do tablet, cada um uma marca com o seu ícone sobre uma linha preenchida até o passo em curso; o passo em
+  curso fica na cor da espera, com um anel, os feitos na cor principal, os que faltam só com o contorno, e um passo
+  onde o caminho parou fica cinza, com um X. No celular aparecem "Etapa 2 de 9: Documentos", o caminho em pequeno e
+  "Ver as etapas", que abre os passos um sob o outro. `ProgressNow` diz com quem a coisa está, em negrito, a frase do
+  que acontece e desde quando. As cores que a folha de estilo não tem como classe vão no próprio elemento: a folha
+  cresceu 7 bytes e a página inicial do site segue em 15,0 kB. A página `/kit` mostra as três peças.
+- **As telas:** o cartão "O que acontece agora" de `/casos/[id]` abre no caminho, cada passo levando ao cartão onde ele
+  se faz (o link do cliente, os documentos, os papéis, as peças, o protocolo, as audiências, as publicações, o
+  dinheiro), e diz com quem o caso está com a frase do passo; um caso no tribunal diz que o OneJur acompanha as
+  publicações e os prazos, um encerrado mostra todos os passos feitos e um que não seguiu diz que parou. A lista de
+  `/casos` mostra o caminho em pequeno sob a etapa de cada caso, no computador e no celular.
+- **O que falta da paridade:** os passos do tribunal (audiência, sentença, pagamento) pedem os fatos das ações à regra
+  do caso, e até lá um caso no tribunal fica em Distribuição; as vezes do cliente agrupadas numa linha e o que o
+  OneJur fez há pouco, do cartão do ONE, também faltam.
