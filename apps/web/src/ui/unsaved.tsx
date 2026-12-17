@@ -6,7 +6,16 @@
 // is its own saving, so what it held is no longer unsaved; a dialog's act closes the dialog itself when it is done. The
 // kit's words reach its islands once, from the root layout of the logged area (KitWordsProvider): a panel with no field
 // asks nothing, and one with a question of its own turns this one off with `unsaved={false}`.
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
 import { Button } from "./button.tsx";
 
 /** The words of the question a panel asks before closing on what was typed and not saved. */
@@ -53,6 +62,18 @@ export const PanelProvider = Panel.Provider;
 /** The panel this piece is in, or null outside one. */
 export function usePanel(): PanelControl | null {
   return useContext(Panel);
+}
+
+/**
+ * Placed inside a panel, counts as unsaved what the form's own comparison says changed (`when`): a change made by a
+ * button (a stage added, a filter chosen), which no typing marks for the guard.
+ */
+export function UnsavedWhen({ when }: { when: boolean }) {
+  const panel = useContext(Panel);
+  useEffect(() => {
+    if (when) panel?.markUnsaved();
+  }, [when, panel]);
+  return null;
 }
 
 /** Whether an event came from a field a person types or picks in, a file aside (a file is sent at once). */

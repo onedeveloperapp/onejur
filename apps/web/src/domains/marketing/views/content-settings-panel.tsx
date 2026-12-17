@@ -5,17 +5,18 @@
 // lawyer of the firm at the OAB, or the ones chosen) and from which areas. The first time they are the page's own card,
 // "Salvar e começar" beside "Agora não"; afterwards a side panel opened by the address (?ajustes=1), whose main button
 // saves and closes. Checked here as the database checks them again; nothing typed is lost: closing with a change unsaved
-// asks first.
+// asks first, by the kit's guard.
 import { XIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { ChoiceCard } from "../../../ui/choice-card.tsx";
-import { Drawer } from "../../../ui/drawer.tsx";
+import { Drawer, PanelCancel } from "../../../ui/drawer.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { SelectField } from "../../../ui/select-field.tsx";
 import { ToggleChip } from "../../../ui/toggle-chip.tsx";
+import { UnsavedWhen } from "../../../ui/unsaved.tsx";
 
 export interface ContentSettingsSave {
   instagram: string | null;
@@ -77,7 +78,6 @@ export function ContentSettingsPanel({
   const [areaIds, setAreaIds] = useState<string[]>(initial.areaIds ?? areas.map((area) => area.id));
   const [tried, setTried] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  const [leaving, setLeaving] = useState(false);
   const [pending, start] = useTransition();
 
   const now: ContentSettingsSave = {
@@ -102,13 +102,6 @@ export function ContentSettingsPanel({
           : null;
 
   const leave = () => router.push(closeHref, { scroll: false });
-  const close = () => {
-    if (dirty && !leaving) {
-      setLeaving(true);
-      return;
-    }
-    leave();
-  };
 
   const submit = () => {
     setTried(true);
@@ -123,7 +116,6 @@ export function ContentSettingsPanel({
         setSaid(words[`error.${result.code}`] ?? w("error.failed"));
         return;
       }
-      setLeaving(true);
       if (!first) leave();
       router.refresh();
     });
@@ -283,40 +275,23 @@ export function ContentSettingsPanel({
 
   return (
     <Drawer
-      // Its own question before closing on what changed: the kit's is off here until the panel takes it.
-      unsaved={false}
       title={w("cnts.title")}
       closeLabel={w("cnts.close")}
       closeIcon={<XIcon size={22} aria-hidden />}
-      onClose={close}
+      onClose={leave}
       footer={
-        leaving && dirty ? (
-          <div className="flex flex-col gap-3" role="alert">
-            <p className="text-text-primary text-sm font-semibold">{w("cnts.unsaved")}</p>
-            <span className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => setLeaving(false)}>
-                {w("cnts.stay")}
-              </Button>
-              <Button size="sm" variant="outline" onClick={leave}>
-                {w("cnts.leave")}
-              </Button>
-            </span>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {status}
-            <span className="flex flex-wrap items-center gap-2">
-              <Button disabled={pending} onClick={submit}>
-                {w("cnts.save")}
-              </Button>
-              <Button variant="text" disabled={pending} onClick={close}>
-                {w("cnts.cancel")}
-              </Button>
-            </span>
-          </div>
-        )
+        <div className="flex flex-col gap-2">
+          {status}
+          <span className="flex flex-wrap items-center gap-2">
+            <Button disabled={pending} onClick={submit}>
+              {w("cnts.save")}
+            </Button>
+            <PanelCancel disabled={pending}>{w("cnts.cancel")}</PanelCancel>
+          </span>
+        </div>
       }
     >
+      <UnsavedWhen when={dirty} />
       {form}
     </Drawer>
   );

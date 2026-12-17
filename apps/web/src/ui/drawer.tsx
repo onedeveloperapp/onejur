@@ -75,22 +75,26 @@ export function Drawer({
             {closeIcon}
           </button>
         </div>
+        {/* The footer is the panel's too: its "Cancelar" (PanelCancel) closes through the guard. */}
         <PanelProvider value={{ close, markUnsaved: guard.mark }}>
           <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">{children}</div>
+          {guard.asking && guard.words ? (
+            <div className="border-grey-100 border-t px-5 py-4">
+              <UnsavedQuestion words={guard.words} onKeep={guard.keep} onLeave={leave} />
+            </div>
+          ) : footer ? (
+            <div className="border-grey-100 flex flex-col gap-3 border-t px-5 py-4">{footer}</div>
+          ) : null}
         </PanelProvider>
-        {guard.asking && guard.words ? (
-          <div className="border-grey-100 border-t px-5 py-4">
-            <UnsavedQuestion words={guard.words} onKeep={guard.keep} onLeave={leave} />
-          </div>
-        ) : footer ? (
-          <div className="border-grey-100 flex flex-col gap-3 border-t px-5 py-4">{footer}</div>
-        ) : null}
       </div>
     </dialog>
   );
 }
 
-/** A "Cancelar" inside a panel's content: it closes through the panel's guard, so what was typed is asked about first. */
+/**
+ * A "Cancelar" inside a panel, in its content or its footer: it closes through the panel's guard, so what was typed is
+ * asked about first.
+ */
 export function PanelCancel({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
   const panel = usePanel();
   return (

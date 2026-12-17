@@ -5,18 +5,19 @@
 // leave), the firm's with their name and the line of when a card enters each, which OneJur reads the conversation
 // with; the two fixed columns said once; the firm's reasons a card is lost beside the platform's. A stage taken out
 // with open cards asks where they go before anything is saved. Nothing typed is lost: closing with a change unsaved
-// asks first, and the main button saves and closes.
+// asks first, by the kit's guard, and the main button saves and closes.
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { Chip } from "../../../ui/chip.tsx";
-import { Drawer } from "../../../ui/drawer.tsx";
+import { Drawer, PanelCancel } from "../../../ui/drawer.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { IconButton } from "../../../ui/icon-button.tsx";
 import { SelectField } from "../../../ui/select-field.tsx";
 import { TextAreaField } from "../../../ui/text-area-field.tsx";
+import { UnsavedWhen } from "../../../ui/unsaved.tsx";
 import { FUNNEL_LIMITS } from "./funnel.ts";
 import type { FunnelStage } from "./types.ts";
 
@@ -82,7 +83,6 @@ export function FunnelStagesPanel({
   const [ask, setAsk] = useState<{ stage: string; cards: number } | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const [made, setMade] = useState(0);
   const [pending, start] = useTransition();
 
@@ -92,13 +92,7 @@ export function FunnelStagesPanel({
     JSON.stringify(mine) !== JSON.stringify(firstReasons) ||
     clean(reason) !== "";
 
-  const close = () => {
-    if (dirty && !leaving) {
-      setLeaving(true);
-      return;
-    }
-    router.push(closeHref, { scroll: false });
-  };
+  const leave = () => router.push(closeHref, { scroll: false });
 
   const change = (key: string, patch: Partial<Row>) =>
     setRows((list) => list.map((row) => (row.key === key ? { ...row, ...patch } : row)));
@@ -151,8 +145,7 @@ export function FunnelStagesPanel({
         setAsk({ stage: result.stage, cards: result.cards });
         return;
       }
-      setLeaving(true);
-      router.push(closeHref, { scroll: false });
+      leave();
       router.refresh();
     });
   };
@@ -162,46 +155,29 @@ export function FunnelStagesPanel({
 
   return (
     <Drawer
-      // Its own question before closing on what changed: the kit's is off here until the panel takes it.
-      unsaved={false}
       title={w("stages.title", { area: area.name })}
       closeLabel={w("panel.close")}
       closeIcon={<XIcon size={22} aria-hidden />}
-      onClose={close}
+      onClose={leave}
       wide
       footer={
-        leaving && dirty ? (
-          <div className="flex flex-col gap-3" role="alert">
-            <p className="text-text-primary text-sm font-semibold">{w("stages.unsaved")}</p>
-            <span className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => setLeaving(false)}>
-                {w("stages.stay")}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => router.push(closeHref, { scroll: false })}>
-                {w("stages.leave")}
-              </Button>
-            </span>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {said ? (
-              <p role="status" className="text-text-primary flex items-center gap-2 text-sm font-semibold">
-                <span aria-hidden className="bg-error size-2 shrink-0 rounded-full" />
-                {said}
-              </p>
-            ) : null}
-            <span className="flex flex-wrap gap-2">
-              <Button disabled={pending} onClick={submit}>
-                {w("stages.save")}
-              </Button>
-              <Button variant="text" disabled={pending} onClick={close}>
-                {w("stages.cancel")}
-              </Button>
-            </span>
-          </div>
-        )
+        <div className="flex flex-col gap-2">
+          {said ? (
+            <p role="status" className="text-text-primary flex items-center gap-2 text-sm font-semibold">
+              <span aria-hidden className="bg-error size-2 shrink-0 rounded-full" />
+              {said}
+            </p>
+          ) : null}
+          <span className="flex flex-wrap gap-2">
+            <Button disabled={pending} onClick={submit}>
+              {w("stages.save")}
+            </Button>
+            <PanelCancel disabled={pending}>{w("stages.cancel")}</PanelCancel>
+          </span>
+        </div>
       }
     >
+      <UnsavedWhen when={dirty} />
       {area.proposed ? <p className="text-text-secondary-dark text-sm">{w("stages.proposed")}</p> : null}
 
       {ask ? (

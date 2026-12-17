@@ -4,17 +4,18 @@
 // its name and its filters, the area first; each filter offers what the firm's people have (the kinds of the area's
 // script, the cities, states and professions of the people a segment may take, each with how many), so nothing is
 // typed that the rule would not find. How many people the filters hold is counted again by the database a moment after
-// each change, a newer answer always winning. Nothing typed is lost: closing with a change unsaved asks first, and the
-// main button saves and closes.
+// each change, a newer answer always winning. Nothing typed is lost: closing with a change unsaved asks first, by
+// the kit's guard, and the main button saves and closes.
 import { XIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "../../../ui/button.tsx";
-import { Drawer } from "../../../ui/drawer.tsx";
+import { Drawer, PanelCancel } from "../../../ui/drawer.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { SelectField } from "../../../ui/select-field.tsx";
 import { ToggleChip } from "../../../ui/toggle-chip.tsx";
+import { UnsavedWhen } from "../../../ui/unsaved.tsx";
 import {
   cleanFilters,
   filtersForArea,
@@ -136,7 +137,6 @@ export function SegmentPanel({
   const [tried, setTried] = useState(false);
   // What a press answered, with what was typed then: once the person changes it, the answer no longer stands.
   const [answer, setAnswer] = useState<{ text: string; for: string } | null>(null);
-  const [leaving, setLeaving] = useState(false);
   const [count, setCount] = useState<Count>({ state: "idle" });
   const [pending, start] = useTransition();
   const turn = useRef(0);
@@ -180,13 +180,7 @@ export function SegmentPanel({
     return () => window.clearTimeout(timer);
   }, [shape, problem, countUrl]);
 
-  const close = () => {
-    if (dirty && !leaving) {
-      setLeaving(true);
-      return;
-    }
-    router.push(closeHref, { scroll: false });
-  };
+  const leave = () => router.push(closeHref, { scroll: false });
 
   const submit = () => {
     setTried(true);
@@ -207,8 +201,7 @@ export function SegmentPanel({
         setSaid(words[`error.${result.code}`] ?? w("error.failed"));
         return;
       }
-      setLeaving(true);
-      router.push(closeHref, { scroll: false });
+      leave();
       router.refresh();
     });
   };
@@ -245,48 +238,31 @@ export function SegmentPanel({
 
   return (
     <Drawer
-      // Its own question before closing on what changed: the kit's is off here until the panel takes it.
-      unsaved={false}
       title={segment.id ? w("segp.change_title") : w("segp.new_title")}
       closeLabel={w("segp.close")}
       closeIcon={<XIcon size={22} aria-hidden />}
-      onClose={close}
+      onClose={leave}
       footer={
-        leaving && dirty ? (
-          <div className="flex flex-col gap-3" role="alert">
-            <p className="text-text-primary text-sm font-semibold">{w("segp.unsaved")}</p>
-            <span className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => setLeaving(false)}>
-                {w("segp.stay")}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => router.push(closeHref, { scroll: false })}>
-                {w("segp.leave")}
-              </Button>
+        <div className="flex flex-col gap-2">
+          {said ? (
+            <p role="status" className="text-text-primary flex items-center gap-2 text-sm font-semibold">
+              <span aria-hidden className="bg-error size-2 shrink-0 rounded-full" />
+              {said}
+            </p>
+          ) : null}
+          <span className="flex flex-wrap items-center gap-2">
+            <Button disabled={pending} onClick={submit}>
+              {w("segp.save")}
+            </Button>
+            <PanelCancel disabled={pending}>{w("segp.cancel")}</PanelCancel>
+            <span role="status" aria-live="polite" className="text-text-primary ml-auto text-sm font-semibold">
+              {countLine}
             </span>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {said ? (
-              <p role="status" className="text-text-primary flex items-center gap-2 text-sm font-semibold">
-                <span aria-hidden className="bg-error size-2 shrink-0 rounded-full" />
-                {said}
-              </p>
-            ) : null}
-            <span className="flex flex-wrap items-center gap-2">
-              <Button disabled={pending} onClick={submit}>
-                {w("segp.save")}
-              </Button>
-              <Button variant="text" disabled={pending} onClick={close}>
-                {w("segp.cancel")}
-              </Button>
-              <span role="status" aria-live="polite" className="text-text-primary ml-auto text-sm font-semibold">
-                {countLine}
-              </span>
-            </span>
-          </div>
-        )
+          </span>
+        </div>
       }
     >
+      <UnsavedWhen when={dirty} />
       <Field
         name="nome-do-segmento"
         label={w("segp.name")}

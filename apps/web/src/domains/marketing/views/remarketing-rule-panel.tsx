@@ -5,7 +5,7 @@
 // after a while with a reason of the list, or kept in the stage). A stage of OneJur's own follows the platform's
 // proposal until the firm changes it, and goes back to it in one act. The rule is checked here by the same rule as the
 // worker's (ruleProblem) and again by the database. Nothing typed is lost: closing with a change unsaved asks first,
-// and the main button saves and closes.
+// by the kit's guard, and the main button saves and closes.
 import { PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react/ssr";
 import {
   REMARKETING_MOST,
@@ -19,12 +19,13 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { ChoiceCard } from "../../../ui/choice-card.tsx";
-import { Drawer } from "../../../ui/drawer.tsx";
+import { Drawer, PanelCancel } from "../../../ui/drawer.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { IconButton } from "../../../ui/icon-button.tsx";
 import { SelectField } from "../../../ui/select-field.tsx";
 import { Switch } from "../../../ui/switch.tsx";
+import { UnsavedWhen } from "../../../ui/unsaved.tsx";
 
 export interface RuleSave {
   stage: string;
@@ -88,7 +89,6 @@ export function RemarketingRulePanel({
   const [reason, setReason] = useState(rule.loseReason ?? proposal.rule.loseReason ?? reasons[0] ?? "");
   const [tried, setTried] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  const [leaving, setLeaving] = useState(false);
   const [pending, start] = useTransition();
 
   const typed = (): RemarketingRule & { stepsTyped: (number | null)[]; loseTyped: number | null } => {
@@ -119,13 +119,7 @@ export function RemarketingRulePanel({
   };
   const shown = tried ? problem() : null;
 
-  const close = () => {
-    if (dirty && !leaving) {
-      setLeaving(true);
-      return;
-    }
-    router.push(closeHref, { scroll: false });
-  };
+  const leave = () => router.push(closeHref, { scroll: false });
 
   const send = (input: RuleSave) =>
     start(async () => {
@@ -134,8 +128,7 @@ export function RemarketingRulePanel({
         setSaid(words[`error.${result.code}`] ?? w("error.failed"));
         return;
       }
-      setLeaving(true);
-      router.push(closeHref, { scroll: false });
+      leave();
       router.refresh();
     });
 
@@ -171,58 +164,41 @@ export function RemarketingRulePanel({
 
   return (
     <Drawer
-      // Its own question before closing on what changed: the kit's is off here until the panel takes it.
-      unsaved={false}
       title={w("rule.title", { stage: stage.name })}
       closeLabel={w("panel.close")}
       closeIcon={<XIcon size={22} aria-hidden />}
-      onClose={close}
+      onClose={leave}
       footer={
-        leaving && dirty ? (
-          <div className="flex flex-col gap-3" role="alert">
-            <p className="text-text-primary text-sm font-semibold">{w("rule.unsaved")}</p>
-            <span className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => setLeaving(false)}>
-                {w("rule.stay")}
+        <div className="flex flex-col gap-2">
+          {said ? (
+            <p role="status" className="text-text-primary flex items-center gap-2 text-sm font-semibold">
+              <span aria-hidden className="bg-error size-2 shrink-0 rounded-full" />
+              {said}
+            </p>
+          ) : null}
+          <span className="flex flex-wrap items-center gap-2">
+            <Button disabled={pending} onClick={submit}>
+              {w("rule.save")}
+            </Button>
+            <PanelCancel disabled={pending}>{w("rule.cancel")}</PanelCancel>
+            {proposed && custom ? (
+              <Button
+                variant="text"
+                className="ml-auto"
+                disabled={pending}
+                onClick={() => {
+                  setSaid(null);
+                  send({ stage: stage.id, enabled: null, steps: [], loseAfter: null, loseReason: null });
+                }}
+              >
+                {w("rule.proposal")}
               </Button>
-              <Button size="sm" variant="outline" onClick={() => router.push(closeHref, { scroll: false })}>
-                {w("rule.leave")}
-              </Button>
-            </span>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {said ? (
-              <p role="status" className="text-text-primary flex items-center gap-2 text-sm font-semibold">
-                <span aria-hidden className="bg-error size-2 shrink-0 rounded-full" />
-                {said}
-              </p>
             ) : null}
-            <span className="flex flex-wrap items-center gap-2">
-              <Button disabled={pending} onClick={submit}>
-                {w("rule.save")}
-              </Button>
-              <Button variant="text" disabled={pending} onClick={close}>
-                {w("rule.cancel")}
-              </Button>
-              {proposed && custom ? (
-                <Button
-                  variant="text"
-                  className="ml-auto"
-                  disabled={pending}
-                  onClick={() => {
-                    setSaid(null);
-                    send({ stage: stage.id, enabled: null, steps: [], loseAfter: null, loseReason: null });
-                  }}
-                >
-                  {w("rule.proposal")}
-                </Button>
-              ) : null}
-            </span>
-          </div>
-        )
+          </span>
+        </div>
       }
     >
+      <UnsavedWhen when={dirty} />
       <Switch
         label={w("rule.switch")}
         hint={w("rule.counted")}
