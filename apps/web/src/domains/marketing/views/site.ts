@@ -188,6 +188,16 @@ export function siteBoardOf(raw: unknown): SiteBoardRead | null {
 /** Where the site stands; before the first ask, "first". */
 export const siteStage = (board: SiteBoardRead): SiteStage => board.site?.stage ?? "first";
 
+/**
+ * Whether the site is still in its first steps: nothing asked, or OneJur writing a site that was never on the air. A
+ * site that was published keeps where it is, its publication and its domain in sight while OneJur writes a page (one
+ * added after it, or the pages of a site taken down), so the person still reads that it is off the air and publishes.
+ */
+export function siteEarly(board: SiteBoardRead): boolean {
+  const stage = siteStage(board);
+  return stage === "first" || (stage === "writing" && (board.site?.published_version ?? 0) === 0);
+}
+
 /** The address the site answers at once published: the firm's domain when live, else its label on the platform's. */
 export function siteAddress(board: SiteBoardRead): string | null {
   if (board.domain?.state === "live") return `https://${board.domain.host}`;

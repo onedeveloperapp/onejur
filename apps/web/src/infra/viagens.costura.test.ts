@@ -3658,6 +3658,7 @@ const CALLS: Record<string, Call> = {
   "marketing.shownPages": none("marketing.shownPages", { pages: [] }),
   "marketing.siteAddress": none("marketing.siteAddress", { domain: null, site: null, platform_host: null }),
   "marketing.siteAddressOf": none("marketing.siteAddressOf", { pagina: "inicio" }),
+  "marketing.siteEarly": none("marketing.siteEarly", { site: null }),
   "marketing.siteHref": none("marketing.siteHref", { page: "inicio" }),
   "marketing.siteLabel": none("marketing.siteLabel", { site: null, platform_host: null }),
   "marketing.siteLive": none("marketing.siteLive", { site: null }),

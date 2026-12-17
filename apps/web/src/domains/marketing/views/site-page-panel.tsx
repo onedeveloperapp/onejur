@@ -66,6 +66,14 @@ export function SitePagePanel({
     values ? fillTemplate(words[key] ?? "", values) : (words[key] ?? "");
   const [title, setTitle] = useState(page.title);
   const [description, setDescription] = useState(page.description);
+  // The panel is mounted again only when OneJur writes the page again: a key that changed on the person's own save
+  // would drop the "saved" it confirms. A head OneJur changes while the panel is open is taken in here.
+  const [head, setHead] = useState({ title: page.title, description: page.description });
+  if (head.title !== page.title || head.description !== page.description) {
+    setHead({ title: page.title, description: page.description });
+    setTitle(page.title);
+    setDescription(page.description);
+  }
   const [asking, setAsking] = useState<string | null>(null);
   const [request, setRequest] = useState("");
   const [said, setSaid] = useState<{ where: string; text: string } | null>(null);

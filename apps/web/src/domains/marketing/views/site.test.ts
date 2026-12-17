@@ -16,6 +16,7 @@ import {
   siteAddress,
   siteAddressOf,
   siteBoardOf,
+  siteEarly,
   siteHref,
   siteLabel,
   siteLive,
@@ -129,6 +130,15 @@ describe("the board", () => {
   it("starts at first before the site was asked", () => {
     expect(siteStage(board({ site: null }))).toBe("first");
     expect(siteStage(board({}, { stage: "writing" }))).toBe("writing");
+  });
+
+  it("keeps a site that was on the air out of the first steps while OneJur writes a page", () => {
+    expect(siteEarly(board({ site: null }))).toBe(true);
+    expect(siteEarly(board({}, { stage: "writing", published_version: 0 }))).toBe(true);
+    expect(
+      siteEarly(board({}, { stage: "writing", published_version: 2, taken_down_at: "2099-01-04T12:00:00Z" })),
+    ).toBe(false);
+    expect(siteEarly(board({}, { stage: "assembled" }))).toBe(false);
   });
 });
 

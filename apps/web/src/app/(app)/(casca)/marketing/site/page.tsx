@@ -50,6 +50,7 @@ import {
   SITE_LIMITS,
   siteAddress,
   siteAddressOf,
+  siteEarly,
   siteEntryName,
   siteHref,
   siteLabel,
@@ -182,9 +183,9 @@ const STANDING_TONE: Record<PageStanding, DotTone> = {
 function stageChip(board: SiteBoardRead): { tone: Tone; text: string } {
   const stage = siteStage(board);
   if (stage === "first") return { tone: "neutral", text: t("site.chip_first") };
-  if (stage === "writing") return { tone: "primary", text: t("site.chip_writing") };
   if (publishing(board)) return { tone: "primary", text: t("site.chip_going") };
   if (board.site?.taken_down_at) return { tone: "neutral", text: t("site.chip_down") };
+  if (stage === "writing") return { tone: "primary", text: t("site.chip_writing") };
   if (stage === "published") return { tone: "success", text: t("site.chip_live") };
   return { tone: "warning", text: t("site.chip_assembled") };
 }
@@ -504,7 +505,7 @@ function Publish({ board, may, address }: { board: SiteBoardRead; may: boolean; 
   const changes = changesWaiting(board);
   const down = Boolean(site.taken_down_at);
   if (stage === "published" && !going && !changes) return null;
-  if (stage !== "assembled" && stage !== "published") return null;
+  if (siteEarly(board)) return null;
   const held = publishBlocker(board);
   const withFindings = shownPages(board).filter((page) => page.findings.length > 0);
   const firstFinding = withFindings[0];
@@ -597,8 +598,7 @@ function Domain({
   address: SiteAddress;
 }) {
   const domain = board.domain;
-  const stage = siteStage(board);
-  if (!domain && (stage === "first" || stage === "writing")) return null;
+  if (!domain && siteEarly(board)) return null;
   const label = siteLabel(board);
   /** The site answers at its label only once its version is on the server; before, the label is where it will be. */
   const ours = siteLive(board) && label !== null;
@@ -982,8 +982,7 @@ function Articles({
   readOnly: boolean;
   address: SiteAddress;
 }) {
-  const stage = siteStage(board);
-  if (stage === "first" || stage === "writing") return null;
+  if (siteEarly(board)) return null;
   const authors = board.members
     .filter((member) => member.answer === "yes")
     .map((member) => ({ id: member.user_id, name: member.name }));
@@ -1182,7 +1181,7 @@ export default async function SitePage({
   const openedArticle = address.article
     ? (board.articles.find((article) => article.id === address.article) ?? null)
     : null;
-  const early = stage === "first" || stage === "writing";
+  const early = siteEarly(board);
 
   return (
     <>
@@ -1203,14 +1202,14 @@ export default async function SitePage({
           {stage === "published" ? <Reach board={board} /> : null}
           <Pages board={board} address={address} />
           <Articles board={board} may={may} readOnly={readOnly} address={address} />
-          {stage === "assembled" ? <Domain board={board} may={may} readOnly={readOnly} address={address} /> : null}
+          {stage !== "published" ? <Domain board={board} may={may} readOnly={readOnly} address={address} /> : null}
           <Diagnosis board={board} may={may} readOnly={readOnly} />
           <Build board={board} may={may} readOnly={readOnly} />
         </>
       )}
       {openedPage ? (
         <SitePagePanel
-          key={`${openedPage.id}-${openedPage.written_at ?? ""}-${openedPage.rewrite_at ?? ""}-${openedPage.title}`}
+          key={`${openedPage.id}-${openedPage.written_at ?? ""}`}
           page={openedPage}
           name={pageName(openedPage)}
           may={may}
@@ -1227,7 +1226,7 @@ export default async function SitePage({
       ) : null}
       {openedArticle ? (
         <SiteArticlePanel
-          key={`${openedArticle.id}-${openedArticle.state}-${openedArticle.hash ?? ""}`}
+          key={`${openedArticle.id}-${openedArticle.hash ?? ""}`}
           article={openedArticle}
           mine={openedArticle.author_id === board.me && board.may.sign && !readOnly}
           authorName={openedArticle.author_name ?? t("site.article_author_unknown")}
