@@ -122,9 +122,11 @@ export function OfficeFields({
   // What the person wrote, or a document they sent filled; every other field shows what the page read.
   const [typed, setTyped] = useState<Partial<OfficeValues>>({});
   const [filled, setFilled] = useState<ReadonlySet<OfficeField>>(new Set());
-  // The CEP's field keeps what is typed in it: it is drawn again only when a reading gives it another.
+  // The CEP's field keeps what is typed in it: it is drawn again only when a reading gives it another. Its key is
+  // frozen at the first keystroke as it was, so typing never mounts it again (which emptied it and took the focus).
   const [drawn, setDrawn] = useState(0);
   const [cepTyped, setCepTyped] = useState(false);
+  const [cepKey, setCepKey] = useState<string | null>(null);
   const [lookup, setLookup] = useState<"found" | "not_found" | null>(null);
   const [looking, startLooking] = useTransition();
   const [byHand, setByHand] = useState(false);
@@ -230,13 +232,14 @@ export function OfficeFields({
       <fieldset className="flex flex-col gap-4">
         <legend className="text-text-primary mb-1 text-base font-bold">{words.sectionAddress}</legend>
         <CepField
-          key={cepTyped || drawn > 0 ? `escrito-${drawn}` : `lido-${values.postalCode}`}
+          key={drawn > 0 ? `documento-${drawn}` : (cepKey ?? `lido-${values.postalCode}`)}
           name="postalCode"
           label={f.postalCode}
           defaultValue={formatCep(shown("postalCode"))}
           onComplete={find}
           onInput={() => {
             setCepTyped(true);
+            setCepKey((frozen) => frozen ?? `lido-${values.postalCode}`);
             unmark("postalCode");
           }}
           error={errorAt("postalCode")}

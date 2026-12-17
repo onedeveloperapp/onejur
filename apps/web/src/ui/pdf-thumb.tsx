@@ -75,7 +75,8 @@ export function PdfThumb({
         "border-grey-200 bg-background-paper hover:border-primary focus-visible:outline-primary inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md border shadow-sm transition-colors focus-visible:outline-2",
         className,
       )}
-      style={{ width, minHeight: Math.round(width * 1.414) }}
+      // An A4 page's shape until the page is drawn; then the page's own, narrower than `width` where the column is.
+      style={{ width, ...(drawn === src ? {} : { aspectRatio: "1 / 1.414" }) }}
     >
       {broken ? (
         <FileTextIcon size={32} aria-hidden className="text-text-muted" />

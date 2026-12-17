@@ -49,7 +49,6 @@ export interface LetterheadWords {
   copyingPdf: string;
   copyingDetail: string;
   check: string;
-  sampleTitle: string;
   sampleOpen: string;
   samplePdf: string;
   sampleWord: string;
@@ -249,14 +248,8 @@ export function LetterheadCard({
             </p>
           ))}
           {data.word ? <p className="text-text-muted max-w-2xl text-sm">{words.pdfHow}</p> : null}
-          {/* A phone's browser does not draw a PDF in a frame: there, the page drawn small opens it. */}
-          {sample ? <PdfThumb src={sample} label={words.sampleOpen} className="md:hidden" /> : null}
-          <iframe
-            key={sample}
-            src={sample ?? undefined}
-            title={words.sampleTitle}
-            className="border-grey-100 bg-grey-25 hidden h-[34rem] w-full max-w-2xl rounded-lg border md:block"
-          />
+          {/* The page drawn in the browser, never a frame of its PDF: a phone draws none, a desktop adds its bars. */}
+          {sample ? <PdfThumb src={sample} label={words.sampleOpen} width={480} className="max-w-full" /> : null}
           {open}
           {decide ? (
             <Switch

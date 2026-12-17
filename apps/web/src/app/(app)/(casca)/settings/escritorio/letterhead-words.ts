@@ -70,7 +70,6 @@ export function letterheadWords(): LetterheadWords {
     copyingPdf: identityTemplate("letterhead.copying_pdf"),
     copyingDetail: identityTemplate("letterhead.copying_detail"),
     check: identityTemplate("letterhead.check"),
-    sampleTitle: identityTemplate("letterhead.sample_title"),
     sampleOpen: identityTemplate("letterhead.sample_open"),
     samplePdf: identityTemplate("letterhead.sample_pdf"),
     sampleWord: identityTemplate("letterhead.sample_word"),
