@@ -5584,3 +5584,66 @@ MK-A12 a MK-A19, MK-A24 a MK-A30, e as correções do Site da seção F12 do pla
   teste e nos consoles do operador. Ficaram com o ícone os estados de permissão, de porta fechada (os livros não
   abertos), de ato feito (a assinatura em vigor, a conta apagada) e de pacote que sumiu. O painel de leitura do
   Atendimento e das salas só leva o desenho enquanto a lista ao lado tem o que escolher, para não haver dois.
+
+## A leitura dos honorários do contrato, 2026-12-17
+
+Na worktree `onejur-simuladores`, a pedido do usuário ("pode fazer a leitura dos honorários do contrato"), FI-042: o
+OneJur lê os honorários escritos no modelo de contrato do próprio escritório e preenche com eles o passo de honorários
+da configuração e os termos do Financeiro.
+
+- **O banco (0152):** `fin.fee_terms_readings`, uma linha por escritório: o modelo lido (o id, o nome e o hash do texto),
+  o estado (`waiting`, `read`, `not_contract`, `failed`), os honorários lidos, os campos lidos e os que caíram, e a nota.
+  O gatilho de `docs.models` põe na fila `fin.fee_terms_read` quando o contrato padrão do escritório entra, muda ou sai,
+  só num escritório que mantém os livros no OneJur e até `fee_terms_readings_per_day` (20) leituras por dia
+  (`private.fee_terms_read_due`). Quem decide pede de novo por `api.fee_terms_read_ask` ("Ler de novo"), nunca numa
+  visita, com a auditoria `fin.fee_terms_read_asked`. O trabalhador lê por `worker.fee_terms_read_target` e grava por
+  `worker.fee_terms_read_done`: cada valor é conferido contra os campos de `fin.fee_terms` e os seus limites, e um
+  contrato que mudou durante a leitura é lido de novo. O reconciliador `worker.reconcile_fee_terms_reading` põe de
+  volta na fila a leitura que perdeu o trabalho, encerra como falha a que esperou mais de uma hora e lê o contrato que
+  nunca foi lido. `api.fin_money_settings` ganhou, para quem decide, o contrato em vigor e a leitura.
+- **A regra:** `@onejur/rules/leitura-de-honorarios`, o porte de `fee-terms-reading.ts` do ONE: o trecho do contrato que
+  vai à IA, e a leitura da resposta, que guarda só o valor que as palavras do contrato dizem (dinheiro, percentual em
+  algarismos ou por extenso, contagem), com os percentuais arredondados a centésimos. A tarefa
+  `financeiro.honorarios.leitura` já tinha versão publicada; a resposta só preenche alguma coisa quando a IA terminou
+  sem aprovação pendente nem sombra.
+- **As telas:** no passo "Assinatura" da configuração e no cartão do dinheiro do Financeiro, uma linha diz em que pé está
+  a leitura, com "Ler de novo". Os campos lidos abrem preenchidos com "Lido do contrato" até a pessoa escrever por cima,
+  e um valor lido que o passo não pergunta (mensalidade, audiência, multa) entra à vista. No Financeiro, o botão do
+  painel vira "Conferir os termos lidos". A leitura só propõe: os termos em vigor seguem os salvos até quem decide
+  salvar, e a linha some quando os termos são confirmados depois da leitura.
+- **O substituto da IA:** lê do contrato a entrada, as parcelas e o percentual de êxito pelas frases que os nomeiam,
+  para que um escritório nos simuladores também veja a leitura.
+- **Um defeito de fbb8597, corrigido:** `configurar/fees-data.ts`, que roda no servidor, importava `SETUP_FEES` de
+  `setup-fees.tsx`, um módulo de cliente, e recebia só a referência. A página da configuração quebraria para quem
+  decide num escritório que mantém os livros. O formato foi para `setup-fees-shape.ts`, que não é de cliente.
+- **Os testes:** `fin/leitura_dos_honorarios.sql` (21, duas firmas), as regras da leitura (6), `ai-stand-in.test.ts`
+  (8), a costura com `financeiro.askFeeTermsReading`, e o nome do trabalho no console do operador.
+
+## Mais de uma parte contrária, 2026-12-17
+
+Na mesma worktree, a pedido do usuário, com a tela "Editar processo" ("aqui deve ser possível adicionar mais de 1 parte
+contrária"): um processo pode ser contra mais de uma parte (TB-016).
+
+- **O banco (0153):** `lawsuits.lawsuits.other_opponents`, uma lista de até nove partes além da primeira, que nunca
+  existe sem ela. A primeira segue em `opponent_name` e `opponent_doc`, de modo que tudo o que lia a parte contrária
+  segue lendo a principal. `private.lawsuit_opponents` dá todas, em ordem. `api.lawsuit_save` recebe a lista (ou a
+  forma antiga, de uma só), tira as linhas em branco, pede o nome de cada uma quando há mais de uma, aceita no máximo
+  dez e só CPF ou CNPJ como documento. `api.case_lawsuits` lê todas. A impressão digital do pacote
+  (`private.lawsuit_fingerprint`) as inclui só quando há outras, e nenhum pacote já montado é montado de novo por isso.
+  O roteiro da audiência nomeia todas.
+- **A peça:** `[[RE]]` lista cada parte com o seu CNPJ ou CPF (`@onejur/rules/peca`), e os fatos que a IA lê levam
+  `partes_contrarias`.
+- **O protocolo:** a folha do tribunal (`api.package_sheet`) e o que o robô envia (`worker.screen_to_send`) levam
+  `defendants`. O robô digita cada uma como `reu.N`, a primeira como a companhia aérea num caso do passageiro e as
+  outras só como réu. O MNI põe cada uma no polo passivo, uma pessoa pelo CPF. A folha de protocolo dá um grupo por
+  réu, "Réu N: nome" quando há mais de um.
+- **A tela:** em "Editar processo", uma linha por parte, com o nome e o CPF ou CNPJ; "Adicionar outra parte contrária"
+  ao pé da lista; "Tirar" ao lado do nome de cada uma quando há mais de uma. As linhas recomeçam do que está salvo
+  cada vez que o formulário abre. O cartão do processo mostra "Partes contrárias", uma por linha.
+- **Os testes:** `cases/processo_planejado.sql` (de 16 para 25: a ordem, a linha em branco, o nome, o limite, o
+  documento, a forma antiga, a impressão digital e a regra da tabela), `peca.test.ts` (8), a folha, o robô e o MNI com
+  mais de um réu (85 nos seis arquivos do tribunal), e a costura de "Editar processo" com a lista.
+- **As duas fatias juntas:** a suíte inteira do banco rodou com 5.117 asserções em 173 arquivos e uma falha, a leitura
+  dos honorários, que contava as execuções por uma coluna que `ai.runs` não tem (`created_at` no lugar de
+  `started_at`); corrigida, ela passou sozinha (21 de 21). `test:costura` (1.088 em 38 arquivos, a tabela das viagens
+  de novo com a folha de exemplo que faltava `defendants`), os testes da web (773) e as regras passaram.
