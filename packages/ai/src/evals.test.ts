@@ -33,10 +33,8 @@ const WITHOUT_SET: Record<string, string> = {
   "consulta.tela": NOT_CALLED,
   "financeiro.honorarios.leitura": NOT_CALLED,
   "parceiro.documento.leitura": MODULE_ONLY,
-  "site.artigo": NOT_CALLED,
-  "site.pagina": NOT_CALLED,
-  "site.pautas": NOT_CALLED,
-  "site.secao": NOT_CALLED,
+  "site.pautas":
+    "o site lê as perguntas do atendimento pela mesma leitura da semana do Conteúdo (conteudo.temas, MK-A15), e nenhum código chama esta tarefa",
 };
 
 const files = readdirSync(EVALS)

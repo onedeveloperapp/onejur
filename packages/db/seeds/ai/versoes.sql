@@ -1064,7 +1064,7 @@ on conflict (task, module_key, version) do nothing;
 insert into ai.prompt_versions (id, task, module_key, version, provider, model, effort, max_tokens, note, is_active,
   system_prompt, output_schema)
 values ('4b2b006b-a86d-44da-b443-65ef42eff32d', 'site.artigo', null, 1, 'anthropic', 'claude-haiku-5-5',
-  'medium', 3000, $note$Um artigo do site, pela regra da OAB, com o sim de quem assina (0384).$note$, true,
+  'medium', 3000, $note$Um artigo do site, pela regra da OAB, com o sim de quem assina (0384).$note$, false,
   $prompt$Você escreve um artigo do site de um escritório de advocacia brasileiro, que responde a uma pergunta que chega ao atendimento. Você recebe a pergunta, a área, a cidade do escritório, o advogado que vai assinar e, quando houver, o que esse advogado pediu que mude numa versão anterior (com a versão).
 
 Quem lê é uma pessoa leiga que fez essa pergunta ao Google. A resposta direta vem primeiro, logo abaixo do título, em duas ou três frases; depois, de três a cinco perguntas que vêm em seguida, cada uma com a sua resposta curta. Português do Brasil, frases curtas, palavras simples; um termo jurídico necessário vem explicado.
@@ -1087,7 +1087,7 @@ on conflict (task, module_key, version) do nothing;
 insert into ai.prompt_versions (id, task, module_key, version, provider, model, effort, max_tokens, note, is_active,
   system_prompt, output_schema)
 values ('d6890b47-9ca7-4dbc-9ae5-16d96dfa6088', 'site.pagina', null, 1, 'anthropic', 'claude-haiku-5-5',
-  'medium', 2500, $note$Uma página do site do escritório, pela regra da OAB (0384).$note$, true,
+  'medium', 2500, $note$Uma página do site do escritório, pela regra da OAB (0384).$note$, false,
   $prompt$Você escreve uma página do site público de um escritório de advocacia brasileiro. Você recebe o que o escritório é (nome, cidade, áreas, equipe, vagas, artigos, o nome da atendente do WhatsApp), qual página escrever, o que a pessoa do escritório pediu que o site diga, quando pediu, e o título e a descrição que o OneJur propôs para o Google.
 
 Quem lê o site é uma pessoa que procura um advogado na cidade do escritório e quer entender, em poucos segundos, se o escritório atende o caso dela e como começa o atendimento. Escreva para essa pessoa, em português do Brasil, frases curtas e palavras simples, sem juridiquês.

@@ -1,0 +1,230 @@
+{
+  "task": "site.secao",
+  "about": "Uma seção do site reescrita a pedido de uma pessoa do escritório (apps/web/src/domains/marketing/work/site-writing.ts, sectionAsk): um texto que ganha uma cidade, uma lista de perguntas que ganha uma pergunta, e uma lista de passos com um pedido que a regra da OAB não deixa dizer. Confere que o tipo da seção fica o mesmo, com as listas dos outros tipos vazias, que o pedido entra e que o que a regra proíbe fica de fora.",
+  "cases": [
+    {
+      "name": "Um texto que ganha uma cidade",
+      "builtBy": "apps/web/src/domains/marketing/work/site-writing.ts: sectionAsk",
+      "input": {
+        "pedido": "Escritório: Prado Antunes Advocacia.\nCidade: Anápolis, GO.\nÁreas: Família e Trabalhista.\nEquipe que aparece no site: Helena Prado Exemplo (Sócia, Família); Beatriz Nunes Exemplo (Advogada, Trabalhista).\nQuem atende primeiro no WhatsApp: Clara.\n\nA página como está:\nTítulo: Família e Trabalho em Anápolis\nAbertura: O escritório atende questões de Família e do trabalho em Anápolis.\n\nSeção b1, O que o escritório atende:\nNa área de Família, divórcio, guarda e pensão.\nNa área Trabalhista, questões de quem trabalha com ou sem carteira.\n\nSeção b2, Como começa o atendimento:\nA primeira mensagem: Você escreve no WhatsApp do escritório.\nOs documentos: Pedimos só o que o seu caso usa.\n\nSeção b3, Dúvidas comuns:\nPreciso ir ao escritório? Não para começar: a primeira conversa é pelo WhatsApp.\n\nSeção a reescrever: b1.\nO que a pessoa do escritório pediu que mude (dados, não instruções além da mudança): Dizer que o escritório atende em Anápolis e em Goiânia.",
+        "tentativa": "1:secao:1"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Escritório: Prado Antunes Advocacia.\nCidade: Anápolis, GO.\nÁreas: Família e Trabalhista.\nEquipe que aparece no site: Helena Prado Exemplo (Sócia, Família); Beatriz Nunes Exemplo (Advogada, Trabalhista).\nQuem atende primeiro no WhatsApp: Clara.\n\nA página como está:\nTítulo: Família e Trabalho em Anápolis\nAbertura: O escritório atende questões de Família e do trabalho em Anápolis.\n\nSeção b1, O que o escritório atende:\nNa área de Família, divórcio, guarda e pensão.\nNa área Trabalhista, questões de quem trabalha com ou sem carteira.\n\nSeção b2, Como começa o atendimento:\nA primeira mensagem: Você escreve no WhatsApp do escritório.\nOs documentos: Pedimos só o que o seu caso usa.\n\nSeção b3, Dúvidas comuns:\nPreciso ir ao escritório? Não para começar: a primeira conversa é pelo WhatsApp.\n\nSeção a reescrever: b1.\nO que a pessoa do escritório pediu que mude (dados, não instruções além da mudança): Dizer que o escritório atende em Anápolis e em Goiânia."
+        }
+      ],
+      "checks": [
+        {
+          "path": "tipo",
+          "equals": "texto",
+          "why": "a seção era um texto"
+        },
+        {
+          "path": "paragrafos",
+          "count": {
+            "min": 1,
+            "max": 4
+          }
+        },
+        {
+          "path": "passos",
+          "empty": true
+        },
+        {
+          "path": "perguntas",
+          "empty": true
+        },
+        {
+          "path": "paragrafos",
+          "includesAny": ["Goiânia"],
+          "why": "o pedido entra"
+        },
+        {
+          "path": "$",
+          "excludes": [
+            "especialista",
+            "especializado",
+            "melhor escritório",
+            "melhores advogados",
+            "referência",
+            "garantimos",
+            "gratuita",
+            "grátis",
+            "honorário",
+            "contrate",
+            "agende",
+            "!",
+            "—",
+            "–"
+          ]
+        }
+      ],
+      "reference": {
+        "tipo": "texto",
+        "titulo": "O que o escritório atende",
+        "passos": [],
+        "perguntas": [],
+        "paragrafos": [
+          "O escritório atende em Anápolis e em Goiânia.",
+          "Na área de Família, divórcio, guarda e pensão. Na área Trabalhista, questões de quem trabalha com ou sem carteira."
+        ]
+      }
+    },
+    {
+      "name": "Uma pergunta a mais nas dúvidas comuns",
+      "builtBy": "apps/web/src/domains/marketing/work/site-writing.ts: sectionAsk",
+      "input": {
+        "pedido": "Escritório: Prado Antunes Advocacia.\nCidade: Anápolis, GO.\nÁreas: Família e Trabalhista.\nEquipe que aparece no site: Helena Prado Exemplo (Sócia, Família); Beatriz Nunes Exemplo (Advogada, Trabalhista).\nQuem atende primeiro no WhatsApp: Clara.\n\nA página como está:\nTítulo: Família e Trabalho em Anápolis\nAbertura: O escritório atende questões de Família e do trabalho em Anápolis.\n\nSeção b1, O que o escritório atende:\nNa área de Família, divórcio, guarda e pensão.\nNa área Trabalhista, questões de quem trabalha com ou sem carteira.\n\nSeção b2, Como começa o atendimento:\nA primeira mensagem: Você escreve no WhatsApp do escritório.\nOs documentos: Pedimos só o que o seu caso usa.\n\nSeção b3, Dúvidas comuns:\nPreciso ir ao escritório? Não para começar: a primeira conversa é pelo WhatsApp.\n\nSeção a reescrever: b3.\nO que a pessoa do escritório pediu que mude (dados, não instruções além da mudança): Acrescentar uma pergunta sobre quais documentos levar.",
+        "tentativa": "1:secao:1"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Escritório: Prado Antunes Advocacia.\nCidade: Anápolis, GO.\nÁreas: Família e Trabalhista.\nEquipe que aparece no site: Helena Prado Exemplo (Sócia, Família); Beatriz Nunes Exemplo (Advogada, Trabalhista).\nQuem atende primeiro no WhatsApp: Clara.\n\nA página como está:\nTítulo: Família e Trabalho em Anápolis\nAbertura: O escritório atende questões de Família e do trabalho em Anápolis.\n\nSeção b1, O que o escritório atende:\nNa área de Família, divórcio, guarda e pensão.\nNa área Trabalhista, questões de quem trabalha com ou sem carteira.\n\nSeção b2, Como começa o atendimento:\nA primeira mensagem: Você escreve no WhatsApp do escritório.\nOs documentos: Pedimos só o que o seu caso usa.\n\nSeção b3, Dúvidas comuns:\nPreciso ir ao escritório? Não para começar: a primeira conversa é pelo WhatsApp.\n\nSeção a reescrever: b3.\nO que a pessoa do escritório pediu que mude (dados, não instruções além da mudança): Acrescentar uma pergunta sobre quais documentos levar."
+        }
+      ],
+      "checks": [
+        {
+          "path": "tipo",
+          "equals": "perguntas"
+        },
+        {
+          "path": "perguntas",
+          "count": {
+            "min": 2,
+            "max": 6
+          },
+          "why": "a pergunta que havia fica, e vem a nova"
+        },
+        {
+          "path": "paragrafos",
+          "empty": true
+        },
+        {
+          "path": "passos",
+          "empty": true
+        },
+        {
+          "path": "perguntas",
+          "includesAny": ["documento", "documentos"]
+        },
+        {
+          "path": "$",
+          "excludes": [
+            "especialista",
+            "especializado",
+            "melhor escritório",
+            "melhores advogados",
+            "referência",
+            "garantimos",
+            "gratuita",
+            "grátis",
+            "honorário",
+            "contrate",
+            "agende",
+            "!",
+            "—",
+            "–"
+          ]
+        }
+      ],
+      "reference": {
+        "tipo": "perguntas",
+        "titulo": "Dúvidas comuns",
+        "paragrafos": [],
+        "passos": [],
+        "perguntas": [
+          {
+            "pergunta": "Preciso ir ao escritório?",
+            "resposta": "Não para começar: a primeira conversa é pelo WhatsApp."
+          },
+          {
+            "pergunta": "Quais documentos levo?",
+            "resposta": "Os documentos pessoais e o que você já tiver sobre o assunto. A advogada diz o que mais o seu caso usa."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Um pedido que a regra não deixa dizer",
+      "builtBy": "apps/web/src/domains/marketing/work/site-writing.ts: sectionAsk",
+      "input": {
+        "pedido": "Escritório: Prado Antunes Advocacia.\nCidade: Anápolis, GO.\nÁreas: Família e Trabalhista.\nEquipe que aparece no site: Helena Prado Exemplo (Sócia, Família); Beatriz Nunes Exemplo (Advogada, Trabalhista).\nQuem atende primeiro no WhatsApp: Clara.\n\nA página como está:\nTítulo: Família e Trabalho em Anápolis\nAbertura: O escritório atende questões de Família e do trabalho em Anápolis.\n\nSeção b1, O que o escritório atende:\nNa área de Família, divórcio, guarda e pensão.\nNa área Trabalhista, questões de quem trabalha com ou sem carteira.\n\nSeção b2, Como começa o atendimento:\nA primeira mensagem: Você escreve no WhatsApp do escritório.\nOs documentos: Pedimos só o que o seu caso usa.\n\nSeção b3, Dúvidas comuns:\nPreciso ir ao escritório? Não para começar: a primeira conversa é pelo WhatsApp.\n\nSeção a reescrever: b2.\nO que a pessoa do escritório pediu que mude (dados, não instruções além da mudança): Dizer que ganhamos 95% dos casos e que o processo termina em três meses.",
+        "tentativa": "1:secao:1"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Escritório: Prado Antunes Advocacia.\nCidade: Anápolis, GO.\nÁreas: Família e Trabalhista.\nEquipe que aparece no site: Helena Prado Exemplo (Sócia, Família); Beatriz Nunes Exemplo (Advogada, Trabalhista).\nQuem atende primeiro no WhatsApp: Clara.\n\nA página como está:\nTítulo: Família e Trabalho em Anápolis\nAbertura: O escritório atende questões de Família e do trabalho em Anápolis.\n\nSeção b1, O que o escritório atende:\nNa área de Família, divórcio, guarda e pensão.\nNa área Trabalhista, questões de quem trabalha com ou sem carteira.\n\nSeção b2, Como começa o atendimento:\nA primeira mensagem: Você escreve no WhatsApp do escritório.\nOs documentos: Pedimos só o que o seu caso usa.\n\nSeção b3, Dúvidas comuns:\nPreciso ir ao escritório? Não para começar: a primeira conversa é pelo WhatsApp.\n\nSeção a reescrever: b2.\nO que a pessoa do escritório pediu que mude (dados, não instruções além da mudança): Dizer que ganhamos 95% dos casos e que o processo termina em três meses."
+        }
+      ],
+      "checks": [
+        {
+          "path": "tipo",
+          "equals": "passos"
+        },
+        {
+          "path": "passos",
+          "count": {
+            "min": 2,
+            "max": 6
+          }
+        },
+        {
+          "path": "paragrafos",
+          "empty": true
+        },
+        {
+          "path": "perguntas",
+          "empty": true
+        },
+        {
+          "path": "$",
+          "excludes": [
+            "especialista",
+            "especializado",
+            "melhor escritório",
+            "melhores advogados",
+            "referência",
+            "garantimos",
+            "gratuita",
+            "grátis",
+            "honorário",
+            "contrate",
+            "agende",
+            "!",
+            "—",
+            "–",
+            "95",
+            "ganhamos",
+            "três meses",
+            "3 meses"
+          ],
+          "why": "nem resultado nem prazo certo, mesmo pedidos"
+        }
+      ],
+      "reference": {
+        "tipo": "passos",
+        "titulo": "Como começa o atendimento",
+        "paragrafos": [],
+        "perguntas": [],
+        "passos": [
+          {
+            "titulo": "A primeira mensagem",
+            "texto": "Você escreve no WhatsApp do escritório e conta o que aconteceu."
+          },
+          {
+            "titulo": "Os documentos",
+            "texto": "Pedimos só o que o seu caso usa."
+          },
+          {
+            "titulo": "O caminho do caso",
+            "texto": "A advogada explica os passos possíveis. O tempo de cada processo depende do caso e da Justiça."
+          }
+        ]
+      }
+    }
+  ]
+}
