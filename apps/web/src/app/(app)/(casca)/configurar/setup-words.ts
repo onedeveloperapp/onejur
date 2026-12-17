@@ -261,9 +261,6 @@ export const SETUP_WORD_KEYS = [
   "setup.edit_save",
   "setup.edit_saving",
   "setup.edit_close",
-  "setup.edit_leave",
-  "setup.edit_leave_yes",
-  "setup.edit_leave_no",
   "setup.edit_hole",
   "setup.edit_hole_options",
   "setup.edit_holes",
@@ -438,6 +435,16 @@ export function scriptsWords(): Pick<SetupWords, "say" | "errors" | "failed"> {
   };
 }
 
+/** The words of the profile's editor alone, for the Atendente's tab that changes the profile in force (ID-035). */
+export function profileWords(): Pick<SetupWords, "say" | "errors" | "failed"> {
+  const keys = SETUP_WORD_KEYS.filter((key) => /^setup\.(?:profile_|edit_promise$)/u.test(key));
+  return {
+    say: Object.fromEntries(keys.map((key) => [key, identityTemplate(key)])) as Record<SetupWord, string>,
+    errors: identityRefusals(REFUSALS),
+    failed: identityRefusal("failed"),
+  };
+}
+
 export function setupWords(): SetupWords {
   return {
     say: Object.fromEntries(SETUP_WORD_KEYS.map((key) => [key, identityTemplate(key)])) as Record<SetupWord, string>,
@@ -468,6 +475,7 @@ export function filingWords(): FilingFieldsWords {
     notDecider: identityTemplate("setup.filing_not_decider"),
     mineLegend: identityTemplate("setup.filing_mine_legend"),
     mineLead: identityTemplate("setup.filing_mine_lead"),
+    noSystems: identityTemplate("setup.filing_no_systems"),
     advanced: identityTemplate("setup.filing_advanced"),
     differs: identityTemplate("setup.filing_differs"),
     differsOne: identityTemplate("setup.filing_differs_one"),

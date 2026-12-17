@@ -200,11 +200,12 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   const lawyer = LAWYER.has(me.firm_function);
   const keys = setupKeys(firmFlow ? "firm" : "person", lawyer);
   const filing = filingOf(profile, firmFlow);
-  // Done by the facts of the database (private.setup_owed): the firm's ways said, and a lawyer's own way said once.
+  // Done by the facts of the database (private.setup_owed): the firm's ways said, and a lawyer's own way said once, or
+  // not owed where no court of theirs has a system OneJur files on by its screen.
   const filingDone =
     profile !== null &&
     (firmFlow ? Boolean(facts.done.protocolo) : !filing.firmForm || profile.firm_decided) &&
-    (!lawyer || profile.said);
+    (!lawyer || profile.said || !profile.owed);
   const done: SetupData["done"] = {
     seguranca: true,
     voce: read.profile.whatsapp !== null && (!lawyer || read.registrations.length > 0),

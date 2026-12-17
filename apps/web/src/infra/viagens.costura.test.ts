@@ -917,6 +917,10 @@ const CALLS: Record<string, Call> = {
   // The setups (parity ID-027 to ID-030): the firm's facts read in one transaction, each step saved in one.
   "identidade.readSetup": { kind: "loader", run: (d, who) => fn(d, "identidade.readSetup")(who) },
   "identidade.readFirmScripts": { kind: "loader", run: (d, who) => fn(d, "identidade.readFirmScripts")(who) },
+  "identidade.readFirmPersonality": {
+    kind: "loader",
+    run: (d, who) => fn(d, "identidade.readFirmPersonality")(who),
+  },
   "identidade.readSetupFacts": { kind: "loader", run: (d, who) => fn(d, "identidade.readSetupFacts")(who) },
   "identidade.saveOperation": {
     kind: "action",

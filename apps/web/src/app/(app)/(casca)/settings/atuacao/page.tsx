@@ -113,6 +113,7 @@ function FilingCard({ profile }: { profile: FilingProfile }) {
       ) : (
         <Line>{t("setup.filing_not_decider")}</Line>
       )}
+      {profile.lawyer && profile.systems.length === 0 ? <Line>{t("setup.filing_no_systems")}</Line> : null}
       <ul className="flex flex-col">
         {profile.systems.map((system) => {
           const offered = offeredWays({ screenWays: system.screen_ways }, profile.firm_ways);

@@ -1,7 +1,8 @@
 "use server";
 
-// The acts of the Atendente page (parity AT-025, AT-028): the assistant's name and the colleagues outside the firm,
-// through the attendance's commands, which the database checks again.
+// The acts of the Atendente page (parity AT-025, AT-028, ID-035): the assistant's name, the firm's profile in force and
+// the colleagues outside the firm, through the attendance's and the identity's commands, which the database checks
+// again.
 import { revalidatePath } from "next/cache";
 import {
   removeColleague,
@@ -12,6 +13,7 @@ import {
   sayToAttendantTest,
   type MeetingSpan,
 } from "../../../../../domains/atendimento/index.ts";
+import { savePersonality } from "../../../../../domains/identidade/index.ts";
 
 export type Outcome = { ok: true } | { ok: false; code: string };
 
@@ -22,6 +24,11 @@ const settle = (done: { ok: true } | { ok: false; code: string }): Outcome => {
 
 export async function saveAttendantAction(name: string): Promise<Outcome> {
   return settle(await saveAttendant({ name }));
+}
+
+/** The firm's profile in force, written over in place (ID-035): it is in force at once, checked again by the database. */
+export async function saveProfileAction(version: string, profile: unknown): Promise<Outcome> {
+  return settle(await savePersonality({ version, profile }));
 }
 
 export interface ColleagueInput {

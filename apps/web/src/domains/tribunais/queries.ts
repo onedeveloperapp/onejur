@@ -507,6 +507,8 @@ export interface FilingProfile {
   terms: { firm: FilingTerm | null; lawyer: FilingTerm | null };
   /** The person said a way once: the fact of their own step. */
   said: boolean;
+  /** Their own way is still owed (core.my_filing): never where no court of theirs has a system OneJur files on. */
+  owed: boolean;
   systems: ProfileSystem[];
   extension: { link: string; linked_at: string; version: string | null } | null;
   my_cpf: string | null;

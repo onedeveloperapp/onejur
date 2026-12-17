@@ -2,7 +2,7 @@
 -- never a click; the lines of what waits unseen while the setup is on the screen and shown once it is answered; how
 -- the firm works and its areas (a module's only with the module, the plan's limit); who signs; the team; whose setup
 -- opens in place of the home; the hourly check; and nothing across firms.
-select plan(63);
+select plan(64);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -25,10 +25,10 @@ select results_eq(
   $$ select kind, for_user from ops.attention
      where org_id = tests.id('firm_a') and subject_type = 'person' order by kind, for_user $$,
   $$ select * from (values ('core.my_bar', tests.id('person_a')), ('core.my_bar', tests.id('lawyer_a')),
-       ('core.my_filing', tests.id('person_a')), ('core.my_filing', tests.id('lawyer_a')),
        ('core.my_whatsapp', tests.id('person_a')), ('core.my_whatsapp', tests.id('lawyer_a')),
        ('core.my_whatsapp', tests.id('clerk_a'))) v(k, u) order by k, u $$,
-  'each person owes their WhatsApp, and the partner and the lawyer their registration and how they file'
+  'each person owes their WhatsApp, and the partner and the lawyer their registration; how they file waits for a '
+  'court of theirs with a system OneJur files on (settings-setup-5)'
 );
 select is(
   (select count(*)::int from ops.attention where org_id = tests.id('firm_b') and kind = 'core.setup_team'),
@@ -76,6 +76,11 @@ select results_eq(
 select is(
   (select states from core.firm_operation where org_id = tests.id('firm_a')), array['GO', 'SP'],
   'the states once each, as the bar writes them'
+);
+select results_eq(
+  $$ select for_user from ops.attention where org_id = tests.id('firm_a') and kind = 'core.my_filing' order by for_user $$,
+  $$ select * from (values (tests.id('person_a')), (tests.id('lawyer_a'))) v(u) order by u $$,
+  'with Goiás and São Paulo said, whose systems OneJur files on, the partner and the lawyer owe how they file'
 );
 select is(
   (select count(*)::int from ops.attention where org_id = tests.id('firm_a') and kind = 'core.setup_operation'),
@@ -209,8 +214,9 @@ select is((select setup from api.my_viewer()), 'person', 'the lawyer''s setup op
 select is(api.answer_my_setup(), 'changed', 'they set it aside');
 select results_eq(
   $$ select kind from api.my_attention() where kind like 'core.%' order by kind $$,
-  $$ values ('core.my_bar'), ('core.my_filing'), ('core.my_whatsapp') $$,
-  'and their bell shows their registration, how they file and their WhatsApp'
+  $$ values ('core.my_bar'), ('core.my_whatsapp') $$,
+  'and their bell shows their registration and their WhatsApp; how they file waits, the firm''s states said again '
+  'with none and no registration of theirs naming a court'
 );
 select is((select setup from api.my_viewer()), 'person', 'without a WhatsApp, the setup still opens: it is required');
 select is(api.set_my_whatsapp('62 99999 0002'), 'changed', 'they give it');

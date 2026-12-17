@@ -73,6 +73,8 @@ export interface FilingFieldsWords {
   notDecider: string;
   mineLegend: string;
   mineLead: string;
+  /** For a lawyer whose courts have no system OneJur files on by its screen: by hand, and asked when one comes. */
+  noSystems: string;
   /** "Configurações avançadas", the fold of the way and the login in each system. */
   advanced: string;
   /** "{count} sistemas com outra forma", and its one. */
@@ -197,7 +199,9 @@ export function FilingFields({
       ) : (
         <Line>{words.notDecider}</Line>
       )}
-      {data.lawyer ? (
+      {data.lawyer && data.systems.length === 0 ? (
+        <Line>{words.noSystems}</Line>
+      ) : data.lawyer ? (
         <>
           <fieldset className="flex flex-col gap-3">
             <Legend>{words.mineLegend}</Legend>

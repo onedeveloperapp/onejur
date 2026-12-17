@@ -1,11 +1,13 @@
 // The Atendente page (docs/PLANO.md F4; parity AT-057, AT-025, AT-028): who answers the firm's WhatsApp, on which
 // number, how many areas it serves and how many colleagues it refers to, and what still holds OneJur from new contacts
 // (how the firm works not said, its profile not approved), each with its step; in tabs in the address (?aba=), its
-// profile (the name it presents itself by, with how it will say it) and the areas with the colleagues outside the firm,
+// profile (the name it presents itself by, with how it will say it, and the firm's profile in force, how OneJur talks
+// with the clients, changed in place by who manages the firm account) and the areas with the colleagues outside the firm,
 // each with the areas OneJur refers them in and how many referrals they had, and the latest referrals. Who manages the
 // firm or a sócio changes it; the others read it. The page follows the database (the mark conversas).
 import {
   CalendarCheckIcon,
+  ChatCircleTextIcon,
   ChatTextIcon,
   DeviceMobileIcon,
   DotsThreeIcon,
@@ -33,9 +35,16 @@ import {
   type MeetingHoursView,
 } from "../../../../../domains/atendimento/index.ts";
 import { readFirmAutonomy } from "../../../../../domains/ia/index.ts";
-import { readSetupFacts, type SetupFacts } from "../../../../../domains/identidade/index.ts";
+import {
+  identityWords as it,
+  readFirmPersonality,
+  readSetupFacts,
+  type PersonalityVersion,
+  type SetupFacts,
+} from "../../../../../domains/identidade/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
 import { Decision } from "../../settings/autonomia/autonomy-parts.tsx";
+import { profileWords } from "../../configurar/setup-words.ts";
 import { currentClaims } from "../../../../../infra/session.ts";
 import { ActsMenu } from "../../../../../ui/acts-menu.tsx";
 import { ButtonLink } from "../../../../../ui/button.tsx";
@@ -46,9 +55,11 @@ import { cn } from "../../../../../ui/cn.ts";
 import { EmptyState } from "../../../../../ui/empty-state.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { shownDay } from "../../../../../ui/time.ts";
 import { removeColleagueAction } from "./actions.ts";
 import { AttendantName, ColleagueForm } from "./attendant-island.tsx";
 import { HoursEditor } from "./hours-island.tsx";
+import { ProfileChange } from "./profile-change.tsx";
 import { FirmWords } from "./words-island.tsx";
 import { TestPhone } from "./test-phone.tsx";
 
@@ -311,6 +322,84 @@ function Holds({ facts, served }: { facts: SetupFacts; served: number }) {
   );
 }
 
+/** One fact of the profile under its name; a wide one takes the whole row. */
+function Fact({ name, wide, children }: { name: string; wide?: boolean; children: ReactNode }) {
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-0.5", wide && "sm:col-span-3")}>
+      <dt className="text-text-muted">{name}</dt>
+      <dd className="text-text-primary m-0 [overflow-wrap:anywhere] whitespace-pre-line">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * "Como o escritório fala com os clientes" (ID-035; the review of 2026-12-17, atendimento-7): the profile OneJur
+ * follows in every conversation, as it is in force, changed in place by who manages the firm account. Before one is in
+ * force the card is not drawn: the head says what holds it, with its step.
+ */
+function ProfileCard({ version, manages }: { version: PersonalityVersion; manages: boolean }) {
+  const profile = version.profile;
+  return (
+    <Card>
+      <CardTitle
+        icon={<ChatCircleTextIcon size={22} aria-hidden />}
+        hint={t("attendant.profile_hint")}
+        state={{ tone: "done", label: t("attendant.profile_in_use", { day: shownDay(version.at) }) }}
+        aside={
+          manages ? (
+            <ProfileChange
+              version={version.id}
+              profile={profile}
+              words={{
+                ...profileWords(),
+                change: t("attendant.profile_change"),
+                lead: t("attendant.profile_lead"),
+                save: t("attendant.profile_save"),
+                saving: t("attendant.saving"),
+                saved: t("attendant.profile_saved"),
+                cancel: t("attendant.profile_cancel"),
+                close: t("rooms.close"),
+              }}
+            />
+          ) : null
+        }
+      >
+        {it("setup.profile_title")}
+      </CardTitle>
+      <dl className="m-0 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
+        <Fact name={it("setup.profile_treatment")}>{it(`setup.profile_treatment.${profile.tratamento}`)}</Fact>
+        <Fact name={it("setup.profile_tone")}>{it(`setup.profile_tone.${profile.tom}`)}</Fact>
+        <Fact name={it("setup.profile_length")}>{it(`setup.profile_length.${profile.tamanho}`)}</Fact>
+        {profile.apresentacao.sobre ? (
+          <Fact name={it("setup.profile_about")} wide>
+            {profile.apresentacao.sobre}
+          </Fact>
+        ) : null}
+        {profile.fora_do_horario ? (
+          <Fact name={it("setup.profile_out_of_hours")} wide>
+            {profile.fora_do_horario}
+          </Fact>
+        ) : null}
+        {profile.evitar.length > 0 ? (
+          <Fact name={it("setup.profile_avoid")} wide>
+            {profile.evitar.join("\n")}
+          </Fact>
+        ) : null}
+      </dl>
+      {profile.areas.map((area) => (
+        <section key={area.area} className="border-grey-100 flex flex-col gap-2 border-t pt-3">
+          <h3 className="text-text-primary m-0 text-sm font-bold">{area.area}</h3>
+          <dl className="m-0 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+            <Fact name={it("setup.profile_accepts_field")}>{area.aceita}</Fact>
+            <Fact name={it("setup.profile_declines_field")}>{area.nao_aceita}</Fact>
+          </dl>
+        </section>
+      ))}
+      {manages ? null : <p className="text-text-muted m-0 text-sm">{t("attendant.profile_manager_only")}</p>}
+    </Card>
+  );
+}
+
 export default async function AttendantPage({
   searchParams,
 }: {
@@ -346,6 +435,7 @@ export default async function AttendantPage({
   const autonomy = tab === "sozinho" ? await readFirmAutonomy(claims).catch(() => null) : null;
   const messages = tab === "mensagens" ? await readFirmMessages(claims).catch(() => null) : null;
   const testCases = tab === "teste" && view.manages ? await readTestCases(claims).catch(() => null) : null;
+  const personality = tab === "perfil" ? await readFirmPersonality(claims).catch(() => null) : null;
   const setup = await readSetupFacts(claims).catch(() => null);
   const facts = setup?.viewer.ok ? setup.facts : null;
   const done = (["colega_novo", "colega_salvo"] as const).find((said) => said === params.feito) ?? null;
@@ -513,32 +603,39 @@ export default async function AttendantPage({
       ) : tab === "horarios" ? (
         <Hours view={hours?.viewer.ok ? hours.view : null} />
       ) : tab === "perfil" ? (
-        <Card>
-          <CardTitle icon={<IdentificationCardIcon size={22} aria-hidden />} hint={t("attendant.name_hint")}>
-            {t("attendant.name_title")}
-          </CardTitle>
-          <p className="text-text-secondary-dark m-0 text-sm">
-            {t("attendant.presents", {
-              greeting: t("turn.greeting", { who: assistantWho(view.firm, view.name) }),
-            })}
-          </p>
-          {view.manages ? (
-            <AttendantName
-              current={view.name}
-              words={{
-                label: t("attendant.name_label"),
-                hint: t("attendant.name_field_hint"),
-                save: t("attendant.save"),
-                saving: t("attendant.saving"),
-                saved: t("attendant.saved"),
-                failed: t("error.failed"),
-              }}
-              errors={errors}
-            />
-          ) : (
-            <p className="text-text-muted m-0 text-sm">{t("attendant.manager_only")}</p>
-          )}
-        </Card>
+        <>
+          <Card>
+            <CardTitle icon={<IdentificationCardIcon size={22} aria-hidden />} hint={t("attendant.name_hint")}>
+              {t("attendant.name_title")}
+            </CardTitle>
+            <p className="text-text-secondary-dark m-0 text-sm">
+              {t("attendant.presents", {
+                greeting: t("turn.greeting", { who: assistantWho(view.firm, view.name) }),
+              })}
+            </p>
+            {view.manages ? (
+              <AttendantName
+                current={view.name}
+                words={{
+                  label: t("attendant.name_label"),
+                  hint: t("attendant.name_field_hint"),
+                  save: t("attendant.save"),
+                  saving: t("attendant.saving"),
+                  saved: t("attendant.saved"),
+                  failed: t("error.failed"),
+                }}
+                errors={errors}
+              />
+            ) : (
+              <p className="text-text-muted m-0 text-sm">{t("attendant.manager_only")}</p>
+            )}
+          </Card>
+          {!personality?.viewer.ok ? (
+            <CardFailed what={t("attendant.profile_what")} />
+          ) : personality.personality?.approved ? (
+            <ProfileCard version={personality.personality.approved} manages={facts?.manages ?? false} />
+          ) : null}
+        </>
       ) : (
         <>
           <Card>

@@ -602,6 +602,17 @@ export async function readSetupFacts(claims: Claims): Promise<{ viewer: Viewer; 
   return { viewer, facts: results[0][0] ?? null };
 }
 
+/** What the Atendente's tab "Perfil" reads (ID-035): the firm's profile, the one in force and a draft, as the step. */
+export async function readFirmPersonality(
+  claims: Claims,
+): Promise<{ viewer: Viewer; personality: Personality | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<PersonalityRow[]>`select * from api.personality_view()`] as const,
+  );
+  return { viewer, personality: personalityOf(results[0][0]) };
+}
+
 /** A legal text in force that a person accepts to use OneJur (parity ID-A01). */
 export interface TermAsked {
   id: string;

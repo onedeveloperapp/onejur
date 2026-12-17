@@ -22,7 +22,9 @@
 --   core.my_whatsapp      the person never gave their own WhatsApp (required: the owner, 2026-11-14);
 --   core.my_bar           a partner or a lawyer with no registration at the bar;
 --   core.my_filing        a partner or a lawyer who never said how they file (no filing.lawyer_ways row of theirs in the
---                         firm, parity TB-110): the step "Como você protocola" writes one for each court's system it
+--                         firm, parity TB-110), where a court of the firm's states or of their registrations has a
+--                         system OneJur files on by its screen (ref.screen_systems; none of them, nothing is asked:
+--                         settings-setup-5): the step "Como você protocola" writes one for each court's system it
 --                         asks about, by hand included; a system met later is asked in place (filing.way_to_choose).
 -- While a setup was never answered it is on the screen in place of the home, step by step, so its lines wait unseen
 -- (shows_from infinity) and show once it is answered: the firm's since it was founded, a person's since they joined.
@@ -128,4 +130,11 @@ as $$
   from people p
   where p.firm_function in ('socio', 'advogado')
     and not exists (select 1 from filing.lawyer_ways w where w.user_id = p.user_id and w.org_id = p_org)
+    and exists (
+      select 1 from ref.screen_systems s
+      join ref.courts c on c.acronym = s.court
+      where c.ufs && array(
+        select unnest(o.states) from core.firm_operation o where o.org_id = p_org
+        union
+        select b.uf from core.bar_registrations b where b.user_id = p.user_id))
 $$;

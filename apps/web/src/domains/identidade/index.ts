@@ -77,6 +77,7 @@ export {
   readAccessTrail,
   readFirmConnections,
   readFirmLetterhead,
+  readFirmPersonality,
   readFirmProfile,
   readInvitation,
   readLegalText,

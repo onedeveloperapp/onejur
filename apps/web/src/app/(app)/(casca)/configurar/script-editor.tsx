@@ -5,8 +5,9 @@
 // Saved whole, within the shape and the rules for everybody, which the database checks again. OneJur checks each text
 // as it is typed: one that promises a result, a value or a time is said beside its own field with the words that do
 // (@onejur/rules/promessa, the database's private.promise_in over the same cases), and a text left blank is said
-// beside it, both before anything is sent, their parts opened; closing with changes asks first, so nothing typed is
-// lost in silence. It loads when it is first opened.
+// beside it, both before anything is sent, their parts opened; closing with changes asks first, by the kit's one guard
+// (ui/unsaved.tsx), a line added or taken out by a button counted as a change, so nothing done is lost in silence. It
+// loads when it is first opened.
 import {
   newScriptKey,
   scriptHoles,
@@ -24,7 +25,7 @@ import { CaretDownIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react
 import { useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../../../../ui/button.tsx";
-import { Drawer } from "../../../../ui/drawer.tsx";
+import { Drawer, PanelCancel } from "../../../../ui/drawer.tsx";
 import { Field } from "../../../../ui/field.tsx";
 import { IconButton } from "../../../../ui/icon-button.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
@@ -32,6 +33,7 @@ import { SelectField } from "../../../../ui/select-field.tsx";
 import { Switch } from "../../../../ui/switch.tsx";
 import { TextAreaField } from "../../../../ui/text-area-field.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
+import { UnsavedWhen } from "../../../../ui/unsaved.tsx";
 import { saveAreaScriptAction } from "./actions.ts";
 import type { SetupWord } from "./setup-words.ts";
 
@@ -97,12 +99,10 @@ export default function ScriptEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [holes, setHoles] = useState<ReadonlySet<string>>(new Set());
-  const [leaving, setLeaving] = useState(false);
   const [open, setOpen] = useState<ReadonlySet<Part>>(new Set<Part>(["tipos"]));
 
   const change = (update: (draft: AreaScript) => void) => {
     setDirty(true);
-    setLeaving(false);
     setScript((current) => {
       const next = structuredClone(current);
       update(next);
@@ -122,11 +122,9 @@ export default function ScriptEditor({
     return words ? w("setup.edit_promise", { words }) : null;
   };
   const hole = (place: string, word: SetupWord = "setup.edit_hole") => (holes.has(place) ? w(word) : promise(place));
-  const close = () => (dirty && !leaving ? setLeaving(true) : onClose());
 
   async function save() {
     setError(null);
-    setLeaving(false);
     const missing = scriptHoles(script);
     setHoles(new Set(missing));
     if (missing.length > 0 || promises.size > 0) {
@@ -675,42 +673,23 @@ export default function ScriptEditor({
   return createPortal(
     <Drawer
       wide
-      // The editor asks its own question before closing on what was changed (its changes are not all typed).
-      unsaved={false}
       title={w("setup.edit_title", { area: areaName })}
       closeLabel={w("setup.edit_close")}
       closeIcon={<XIcon size={20} aria-hidden />}
-      onClose={busy ? () => {} : close}
+      onClose={busy ? () => {} : onClose}
       footer={
         <>
           {error ? <Notice tone="error">{error}</Notice> : null}
-          {leaving ? (
-            <>
-              <p role="alert" className="text-text-primary text-sm font-semibold">
-                {w("setup.edit_leave")}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={onClose}>
-                  {w("setup.edit_leave_yes")}
-                </Button>
-                <Button variant="text" onClick={() => setLeaving(false)}>
-                  {w("setup.edit_leave_no")}
-                </Button>
-              </div>
-            </>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => void save()} disabled={busy || !dirty}>
-                {busy ? w("setup.edit_saving") : w("setup.edit_save")}
-              </Button>
-              <Button variant="text" onClick={close} disabled={busy}>
-                {w("setup.edit_close")}
-              </Button>
-            </div>
-          )}
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => void save()} disabled={busy || !dirty}>
+              {busy ? w("setup.edit_saving") : w("setup.edit_save")}
+            </Button>
+            <PanelCancel disabled={busy}>{w("setup.edit_close")}</PanelCancel>
+          </div>
         </>
       }
     >
+      <UnsavedWhen when={dirty} />
       <p className="text-text-secondary-dark text-sm">{w("setup.edit_lead")}</p>
       {part("tipos", "setup.script_types", script.tipos.length, types)}
       {part("perguntas", "setup.script_questions", script.perguntas.length, questions)}

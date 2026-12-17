@@ -5452,3 +5452,32 @@ CA-014 junto).
   página mais larga que o celular. Ela achou que o código de seis números se envia sozinho e as jornadas ainda
   apertavam "Confirmar" depois: `answerFactor` (`e2e/apoio/inventados.ts`) só aperta quando a página ainda está no
   fator.
+
+## O que a revisão de UI/UX deixou com o passo a passo: os sistemas de quem não tem tribunal, o perfil no Atendente e o guarda do editor, 2026-12-17
+
+A revisão independente da mesma data (a entrada acima) deixou com esta frente a metade do banco de settings-setup-5, a
+aba Perfil do Atendente (atendimento-7) e a troca do guarda próprio do editor de roteiro pelo do kit, que chegou à
+main com ela (`ui/unsaved.tsx`). Sem migração numerada.
+
+- **Os sistemas perguntados (settings-setup-5):** `api.filing_profile` listava todos os sistemas que o OneJur conhece
+  a quem nada nomeava um tribunal (nem os estados do escritório, nem uma inscrição, nem um processo), e um advogado de
+  Minas escolhia a forma no Projudi de Goiás e no eproc de São Paulo. Agora não lista nenhum, e diz em `owed` se a
+  forma da pessoa ainda é devida. `core.my_filing` (em `private.setup_owed`) nasce só onde um tribunal dos estados do
+  escritório ou das inscrições da pessoa tem um sistema da tela do OneJur (`ref.screen_systems`), com os gatilhos que
+  já havia em `core.firm_operation` e `core.bar_registrations`; um sistema que só um processo traz é perguntado no lugar,
+  como antes. O passo Protocolo e o cartão de Atuação dizem, a quem advoga e não tem sistema, que protocola à mão e que
+  o OneJur pergunta a forma quando houver um (`setup.filing_no_systems`), e o passo fica feito sem nada a escolher.
+- **O perfil no Atendente (atendimento-7):** a aba Perfil mostra, abaixo do nome do atendente, o perfil em uso ("Como o
+  escritório fala com os clientes"): o tratamento, o tom, as mensagens, como o escritório se apresenta, o que diz fora
+  do horário, o que o OneJur evita e os casos que cada área aceita e não aceita, com "Em uso desde" na cabeça. Quem
+  administra a conta muda o perfil por "Mudar o perfil", num painel com o próprio editor do passo 7, conferido
+  enquanto se escreve, e o perfil salvo vale na hora (`api.save_personality`, lido por `readFirmPersonality`). Sem
+  "Pedir uma mudança", como o dono pediu para o passo. Antes de haver um perfil em uso, a cabeça da página já diz o que
+  segura o OneJur, com o passo, e o cartão não aparece.
+- **O guarda do editor de roteiro:** o editor deixou a pergunta própria e fecha pelo guarda do kit; uma linha incluída
+  ou tirada por botão conta como mudança (`UnsavedWhen`, do kit), e "Fechar" é o `PanelCancel`, que alcança o rodapé do
+  `Drawer` desde 85b2bd3.
+- **Os testes:** `core/` 875 (`protocolo_no_passo` 32, com quem não tem tribunal nomeado sem sistema nem pendência, e
+  `passo_a_passo` 64), `lawsuits/` 393 e `ops/` 726; as 38 costuras (1081), com `identidade.readFirmPersonality` na
+  tabela das viagens; as regras de texto, os catálogos, o orçamento das dicas e o kit.
+- **Ficam esperando o dono:** o desenho das telas vazias (atendimento-22), no canvas da revisão.

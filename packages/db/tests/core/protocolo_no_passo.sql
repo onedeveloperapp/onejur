@@ -1,10 +1,11 @@
 -- The filing in the setups (parity TB-110, TB-111), with two firms: "Como o escritório protocola" is done once who
 -- decides said the ways (filing.firm_settings), "Como você protocola" once a partner or a lawyer said a way of theirs
 -- (filing.lawyer_ways), each by the triggers in the same write; the person's filing profile asks the systems of their
--- states, every one while none is named; a person who is no lawyer owes nothing of it; and nothing crosses firms. Before
+-- states, none while nothing names a court with a system OneJur files on, and only then is their way owed
+-- (settings-setup-5); a person who is no lawyer owes nothing of it; and nothing crosses firms. Before
 -- the firm says its ways, by hand is the only one; an automated way is turned on, by the firm or by a lawyer, only with
 -- the risk on the courts' screens read (filing_risk_unaware), and the record says so, with the term in force.
-select plan(29);
+select plan(32);
 
 select tests.two_firms();
 select tests.operator();
@@ -19,11 +20,13 @@ select results_eq(
   $$ values (tests.id('firm_a'), 'protocolo'), (tests.id('firm_b'), 'protocolo') $$,
   'each new firm owes how it files'
 );
+select is((select count(*)::int from ops.attention where org_id = tests.id('firm_a') and kind = 'core.my_filing'), 0,
+  'with no state of the firm nor a registration naming a court, nobody owes how they file yet');
+insert into core.bar_registrations (user_id, uf, number) values (tests.id('lawyer_a'), 'SP', '54321');
 select results_eq(
-  $$ select for_user from ops.attention where org_id = tests.id('firm_a') and kind = 'core.my_filing'
-     order by for_user $$,
-  $$ select * from (values (tests.id('person_a')), (tests.id('lawyer_a'))) v(u) order by u $$,
-  'the partner and the lawyer owe how they file; the clerk does not'
+  $$ select for_user from ops.attention where org_id = tests.id('firm_a') and kind = 'core.my_filing' $$,
+  $$ values (tests.id('lawyer_a')) $$,
+  'the lawyer registered in São Paulo, whose eproc OneJur files on, owes how they file; the clerk does not'
 );
 
 -- Who decides says the firm's ways.
@@ -64,16 +67,17 @@ select is((select count(*)::int from ops.attention where org_id = tests.id('firm
   'B still owes its own');
 
 -- The systems a lawyer is asked about.
-select set_config('tests.screens', (select count(*)::text from ref.screen_systems), true);
 select tests.sign_in(tests.id('person_a'));
-select is(jsonb_array_length(api.filing_profile() -> 'systems'), current_setting('tests.screens')::int,
-  'with no state named, every system of OneJur''s screens');
+select is(api.filing_profile() -> 'systems', '[]'::jsonb,
+  'with no state named, no system: never every one OneJur knows');
+select is(api.filing_profile() ->> 'owed', 'false', 'and no way of theirs is owed');
 select lives_ok($$ select api.add_bar_registration('GO', '12345', 'principal') $$, 'the partner registers in GO');
 select results_eq(
   $$ select x ->> 'key', x ->> 'chosen' from jsonb_array_elements(api.filing_profile() -> 'systems') x $$,
   $$ values ('TJGO:projudi', null::text) $$,
   'then the systems of their state, none chosen yet'
 );
+select is(api.filing_profile() ->> 'owed', 'true', 'and their way is owed');
 select is(api.filing_profile() ->> 'said', 'false', 'they never said a way');
 select throws_ok($$ select api.set_my_filing_way('TJGO', 'projudi', 'browser') $$, '22023', 'filing_risk_unaware',
   'a lawyer chooses OneJur''s browser only with the risk read');
