@@ -3,8 +3,8 @@
 -- (private.team_owes_why, the rule the list's rows read), whether the window to write freely is open and until when,
 -- whether the person said SAIR, and each message with who wrote it (the client, a person of the firm, OneJur, OneJur's
 -- answer a person approved, or the firm's phone), where it stands, the file a media was kept in (or that it is being
--- fetched, could not be fetched, or was refused) with an audio's transcript, and the step of a retomada. Null for a
--- conversation not of the reader's firm.
+-- fetched, could not be fetched, or was refused) with an audio's transcript, and the step of a message of remarketing.
+-- Null for a conversation not of the reader's firm.
 drop function if exists api.conversation_thread(uuid);
 create or replace function api.conversation_thread(p_conversation uuid, p_messages int default 50) returns jsonb
 language sql stable security definer set search_path = ''
@@ -66,13 +66,37 @@ as $$
                            from msg.scheduled_messages x
                            where x.conversation_id = c.id and x.status in ('waiting', 'failed')), '[]'::jsonb),
     -- What OneJur and the team did in the conversation (AT-049): a case opened, the team called, taken, given back, a
-    -- link sent, a document joined, a referral; the latest fifty, with who.
+    -- link sent, a document joined, a referral; and what the Remarketing did to the person's cards of the Funil
+    -- (atendimento-19, MK-016): a card lost for a silence after its last message, with the reason and whether a person
+    -- may still undo it here (the card is lost by that very loss, no other card of its area open, never in a support
+    -- visit, as api.remarketing_undo checks again), a card back because the person answered, and a loss a person undid,
+    -- each with the stage it went back to. The latest fifty, with who.
     'events', coalesce((select jsonb_agg(x.v order by x.at, x.id) from (
-        select e.at, e.id, jsonb_build_object('id', e.id, 'kind', e.kind, 'at', e.at, 'detail', e.detail,
-                                        'by', (select b.display_name from core.profiles b where b.id = e.actor_id)) as v
-        from ops.entity_events e
-        where e.org_id = c.org_id and e.entity_type = 'conversation' and e.entity_id = c.id::text
-        order by e.at desc, e.id desc limit 50) x), '[]'::jsonb),
+        (select e.at, e.id, jsonb_build_object('id', e.id, 'kind', e.kind, 'at', e.at, 'detail', e.detail,
+                                         'by', (select b.display_name from core.profiles b where b.id = e.actor_id)) as v
+         from ops.entity_events e
+         where e.org_id = c.org_id and e.entity_type = 'conversation' and e.entity_id = c.id::text
+         order by e.at desc, e.id desc limit 50)
+        union all
+        (select e.at, e.id, jsonb_build_object('id', e.id, 'kind', e.kind, 'at', e.at,
+                   'detail', jsonb_strip_nulls(jsonb_build_object(
+                     'card', f.id, 'reason', e.detail ->> 'reason',
+                     'stage', (select s.name from mkt.funnel_stages s
+                               where s.id = (e.detail ->> 'stage')::uuid and s.org_id = f.org_id),
+                     'undo', e.kind = 'funnel.lost' and f.outcome = 'lost' and f.followup_state = 'lost'
+                             and f.closed_at = e.at
+                             and coalesce(current_setting('app.visit', true), '') <> 'on'
+                             and not exists (select 1 from mkt.funnel_cards o
+                                             where o.area_id = f.area_id and o.conversation_id = f.conversation_id
+                                               and o.outcome is null and o.id <> f.id))),
+                   'by', (select b.display_name from core.profiles b where b.id = e.actor_id)) as v
+         from mkt.funnel_cards f
+         join ops.entity_events e on e.org_id = f.org_id and e.entity_type = 'funnel_card' and e.entity_id = f.id::text
+         where f.conversation_id = c.id and f.org_id = c.org_id
+           and ((e.kind in ('funnel.lost', 'funnel.reopened') and e.detail ->> 'by' = 'remarketing')
+                or e.kind = 'remarketing.undone')
+         order by e.at desc, e.id desc limit 50)
+        order by 1 desc, 2 desc limit 50) x), '[]'::jsonb),
     'notes', coalesce((select jsonb_agg(jsonb_build_object(
                          'id', n.id, 'body', n.body, 'at', n.created_at,
                          'by', (select b.display_name from core.profiles b where b.id = n.author)) order by n.created_at)

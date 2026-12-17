@@ -52,6 +52,7 @@ import {
 } from "../../../../domains/atendimento/index.ts";
 import { casesWords } from "../../../../domains/casos/index.ts";
 import { clientOverdueWords, reminderHiddenWords } from "../../../../domains/financeiro/index.ts";
+import { marketingWords } from "../../../../domains/marketing/index.ts";
 import { LiveTopics } from "../../../../infra/live/live-root.tsx";
 import { currentClaims } from "../../../../infra/session.ts";
 import { ConfirmButton } from "../../../../ui/acts-menu.tsx";
@@ -65,6 +66,7 @@ import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import type { Tone } from "../../../../ui/tone.ts";
 import { ConversationFunnel } from "../marketing/funil/conversation-funnel.tsx";
+import { undoRemarketingAction } from "../marketing/remarketing/actions.ts";
 import { ConversationTasks } from "../tarefas/conversation-tasks.tsx";
 import { decideMeetingAction, searchConversationsAction } from "./actions.ts";
 import { Composer } from "./composer.tsx";
@@ -241,6 +243,19 @@ function eventWords(event: ThreadEvent): string | null {
       return t("event.referred");
     case "conversation.passed":
       return t("event.passed", { name: who, to: event.detail.to ?? "" });
+    // What the Remarketing did to the person's card of the Funil (atendimento-19).
+    case "funnel.lost":
+      return event.detail.reason
+        ? t("event.followup_lost", { reason: event.detail.reason })
+        : t("event.followup_lost_plain");
+    case "funnel.reopened":
+      return event.detail.stage
+        ? t("event.followup_back", { stage: event.detail.stage })
+        : t("event.followup_back_plain");
+    case "remarketing.undone":
+      return event.detail.stage
+        ? t("event.followup_undone", { name: who, stage: event.detail.stage })
+        : t("event.followup_undone_plain", { name: who });
     default:
       return null;
   }
@@ -268,10 +283,46 @@ function ItemLine({ item }: { item: Item }) {
   }
   const words = item.kind === "ad" ? adWords(item.ad) : eventWords(item.event);
   if (!words) return null;
+  const lost =
+    item.kind === "event" && item.event.detail.undo && item.event.detail.card ? item.event.detail.card : null;
   return (
-    <li className="text-text-muted text-center text-xs">
-      {words} · {hour(item.at)}
+    <li className="text-text-muted flex flex-col items-center gap-1 text-center text-xs">
+      <span>
+        {words} · {hour(item.at)}
+      </span>
+      {lost ? <UndoLoss card={lost} /> : null}
     </li>
+  );
+}
+
+/** "Desfazer" beside the loss the Remarketing recorded for a silence, while it may still be undone (atendimento-19). */
+function UndoLoss({ card }: { card: string }) {
+  return (
+    <ConfirmButton
+      variant="text"
+      size="sm"
+      act={{
+        key: `undo-${card}`,
+        label: t("event.undo_loss"),
+        title: t("event.undo_loss_title"),
+        line: t("event.undo_loss_line"),
+        confirm: t("event.undo_loss_confirm"),
+        run: undoRemarketingAction.bind(null, card),
+      }}
+      words={{
+        back: t("notices.back"),
+        confirm: t("notices.confirm"),
+        save: t("notices.confirm"),
+        working: t("notices.working"),
+        failed: t("error.failed"),
+        errors: {
+          card_open_again: marketingWords("error.card_open_again"),
+          loss_not_undoable: marketingWords("error.loss_not_undoable"),
+          card_not_found: marketingWords("error.card_not_found"),
+          not_in_visit: marketingWords("error.not_in_visit"),
+        },
+      }}
+    />
   );
 }
 

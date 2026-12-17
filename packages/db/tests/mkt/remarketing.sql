@@ -181,7 +181,8 @@ select is((select outcome from mkt.funnel_cards where id = tests.id('card1')), n
   'the person who writes after the loss brings the card back');
 select is((select detail from ops.entity_events where entity_type = 'funnel_card'
              and entity_id = tests.id('card1')::text and kind = 'funnel.reopened'),
-  '{"by": "remarketing"}'::jsonb, 'and the timeline says why');
+  jsonb_build_object('by', 'remarketing', 'stage', (select stage_id from mkt.funnel_cards where id = tests.id('card1'))),
+  'and the timeline says why, with the stage it came back to');
 
 select worker.followup_lose(tests.id('card1'), 'Sem resposta', 2);
 select worker.followup_store(tests.id('card1'),

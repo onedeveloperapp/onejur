@@ -152,7 +152,20 @@ export interface ThreadEvent {
   id: number;
   kind: string;
   at: string;
-  detail: { number?: number; reason?: string; law_area?: string; kind?: string; name?: string | null; to?: string };
+  detail: {
+    number?: number;
+    reason?: string;
+    law_area?: string;
+    kind?: string;
+    name?: string | null;
+    to?: string;
+    /** The Funil's card the Remarketing lost, brought back or a person undid (atendimento-19). */
+    card?: string;
+    /** The stage the card went back to. */
+    stage?: string;
+    /** The loss may still be undone here, by the reader. */
+    undo?: boolean;
+  };
   by: string | null;
 }
 
