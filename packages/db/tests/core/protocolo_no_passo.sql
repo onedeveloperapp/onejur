@@ -4,9 +4,10 @@
 -- states, every one while none is named; a person who is no lawyer owes nothing of it; and nothing crosses firms. Before
 -- the firm says its ways, by hand is the only one; an automated way is turned on, by the firm or by a lawyer, only with
 -- the risk on the courts' screens read (filing_risk_unaware), and the record says so, with the term in force.
-select plan(30);
+select plan(29);
 
 select tests.two_firms();
+select tests.operator();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
 select tests.member(tests.id('firm_a'), tests.id('lawyer_a'), 'advogado');
 select tests.keep('clerk_a', tests.person('atendente.a'));
@@ -36,26 +37,27 @@ select throws_ok($$ select api.set_my_filing_way('TJGO', 'projudi', 'browser', t
 select is(api.filing_profile() #> '{terms,firm}', 'null'::jsonb, 'with no term published, none goes with it');
 select tests.sign_out();
 -- The operator publishes the firm's filing term.
-insert into core.consent_terms (key, version, title, body)
-select 'protocolo-escritorio', coalesce(max(version), 0) + 1, 'Termos do protocolo pelo escritório',
-       'O escritório lê o risco na tela de cada tribunal antes de ligar uma forma automatizada.'
-from core.consent_terms where key = 'protocolo-escritorio';
+select tests.as_operator();
+select admin.publish_consent_term('protocolo-escritorio', 'Termos do protocolo pelo escritório',
+  'O escritório lê o risco na tela de cada tribunal antes de ligar uma forma automatizada.');
+select tests.sign_out();
 select tests.sign_in(tests.id('person_a'));
 select is(api.filing_profile() #>> '{terms,firm,title}', 'Termos do protocolo pelo escritório',
   'the firm''s term in force goes with the profile');
 select throws_ok($$ select api.set_firm_filing_ways(array['browser']) $$, '22023', 'filing_risk_unaware',
   'an automated way is turned on only with the risk read');
 select lives_ok($$ select api.set_firm_filing_ways(array['browser'], true) $$, 'the partner says them, aware of the risk');
-select is((select (e.metadata ->> 'aware')::boolean from ops.audit_events e
-           where e.org_id = tests.id('firm_a') and e.action = 'filing.firm_ways'), true, 'the record says they were aware');
-select is((select (e.metadata ->> 'terms_version')::int from ops.audit_events e
-           where e.org_id = tests.id('firm_a') and e.action = 'filing.firm_ways'),
-          (select max(t.version) from core.consent_terms t where t.key = 'protocolo-escritorio'),
-  'with the version of the term in force');
+select set_config('tests.firm_term', api.filing_profile() #>> '{terms,firm,version}', true);
 select lives_ok($$ select api.set_firm_filing_ways(array['browser']) $$, 'saying again what was on asks nothing more');
 select is(api.filing_profile() -> 'firm_ways', '["browser", "hand"]'::jsonb, 'by hand always among them');
 select ok((select done ? 'protocolo' from api.setup_view()), 'the firm''s step is done');
 select tests.sign_out();
+select results_eq(
+  $$ select (e.metadata ->> 'aware')::boolean, e.metadata ->> 'terms_version' from ops.audit_events e
+     where e.org_id = tests.id('firm_a') and e.action = 'filing.firm_ways' order by 1 desc $$,
+  $$ values (true, current_setting('tests.firm_term')), (false, current_setting('tests.firm_term')) $$,
+  'the record says who turned the way on was aware, with the version of the term in force'
+);
 select is((select count(*)::int from ops.attention where org_id = tests.id('firm_a') and kind = 'core.setup_filing'), 0,
   'and its line is gone');
 select is((select count(*)::int from ops.attention where org_id = tests.id('firm_b') and kind = 'core.setup_filing'), 1,
