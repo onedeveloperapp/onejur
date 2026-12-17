@@ -5316,3 +5316,45 @@ modo produção"), antes de ler o corpo. A conta aceita o token e o webhook, ent
 - **Os testes:** o de contrato das assinaturas (40: o plano que falta, num documento e na pergunta, que não cria
   documento) e `infra/signatures.test.ts` (3: a conta sem plano recusada antes do webhook, a com plano e o token
   recusado).
+
+## F12, o Radar geral (0149), 2026-12-17
+
+A oitava fatia de F12, na worktree `onejur-f12`: o mercado onde o escritório atua em números públicos, para planejar
+onde atuar e sobre o que falar (MK-067, MK-068, PL-045). Só contagens, nunca uma pessoa; o Radar do módulo (MK-069) é
+de F13, e o Radar ampliado (MK-083) espera o dono.
+
+- **O pacote (54e3ef8):** `@onejur/radar` veio do ONE como estava, com o NOTICE (as fontes e a malha do IBGE) e o
+  cliente `OneJur-Radar/1.0`: `OabBarSource` lê o Quadro da Advocacia do Conselho Federal só com as colunas conhecidas e
+  os 27 estados, `IbgePopulationSource` lê a tabela 6579 da API de agregados, cada uma com o simulador e o teste de
+  contrato com as respostas gravadas em 2026-12-03 (15 testes). `@onejur/fields` ganhou `UF_NAMES` e `isUf`.
+- **O banco (0149):** `ref.radar_sources` (a última leitura de cada fonte, o que veio dela e o instante da próxima),
+  `ref.radar_bar_counts`, `ref.radar_population` (o último ano, município a município) e `ref.radar_states` (os números
+  de cada estado, escritos de novo quando uma fonte muda, por `private.radar_states_write`). `worker.radar_bar_saved` e
+  `worker.radar_population_saved` só aceitam o que cobre os 27 estados; a OAB volta às 00:30 de Brasília do dia
+  seguinte, o IBGE um mês depois; `worker.radar_source_unread` guarda o código e mantém os números, a OAB de novo em seis
+  horas e o IBGE no dia seguinte. `api.radar_states` dá a qualquer pessoa de um escritório os estados contados.
+- **O trabalho:** `ref.radar_read` na raia external, uma por fonte (a chave é `oab` ou `ibge`), no instante guardado,
+  pela rede `worker.reconcile_radar_read` de cada tick; `apps/web/src/infra/radar.ts` dá os simuladores com
+  `RADAR_FAKE=1` fora da produção e as fontes reais nos outros casos, como a regra do trabalho sem escritório pede.
+- **A tela:** `/marketing/radar`, a aba Radar do Marketing: os advogados do país ou do estado (`?uf=`, pelo filtro
+  `StateSelect`, pela linha da tabela ou pelo clique no mapa; o segundo clique volta ao país), os advogados por 100 mil
+  habitantes e os habitantes por advogado com as fontes, o mapa em até cinco faixas (`radarView`, com as regras do ONE e
+  os seus testes) e a tabela dos 27, que no celular deixa os habitantes de fora e não rola de lado. O mapa é o
+  `BrazilMap` do kit, desenhado no servidor a partir de `ui/brazil-map-shapes.ts` (gerado por
+  `scripts/brazil-map-shapes.mjs`; a API de malhas do IBGE não respondeu desta máquina, e os contornos são a saída do
+  mesmo script no ONE): nenhuma malha nem script vai ao navegador, e a única ilha é a escolha do estado. Antes da
+  primeira leitura, "Os números públicos ainda não chegaram" diz a leitura do OneJur; uma leitura que falha é dita.
+- **Os testes:** `mkt/radar.sql` (26: só inteiro, só contagens, as duas firmas leem o mesmo, quem não é de escritório
+  não lê nada, uma pessoa não alcança as tabelas nem as funções do trabalhador), `radar.test.ts` (13),
+  `radar.costura.test.ts` (o trabalho pela fila com os simuladores, e a fonte fora do ar), as entradas
+  `marketing.readRadar`, `radarDay`, `radarUfOf` e `radarView` na costura, e o nome do trabalho no console.
+- **Um defeito do teste (44f3968):** os trabalhadores de teste do Funil, do Remarketing, dos Resultados e do Conteúdo
+  tomavam todos os tipos do Marketing, e o tick deles rodava `ref.radar_read` com as fontes reais: um teste da CI leu a
+  OAB e o IBGE e escreveu números reais que o teste do Radar leu como seus (a sessão da ZapSign avisou). Eles tomam só os
+  tipos do escritório, e o teste do Radar limpa o que outro trabalhador deixou antes de ler.
+- **No dev:** a CI migrou o projeto Free (0149) e entregou o trabalhador, que leu a OAB de 17/12/2026 e a estimativa do
+  IBGE de 2026 no primeiro minuto (27 estados; 1.516.800 advogados, 708 por 100 mil habitantes).
+- **A caminhada** (dev.onejur.com.br, invenções apagadas no fim): 8 passos, no computador e no celular, no claro e no
+  escuro, com a sócia e com uma atendente. Achado e corrigido (327317b): o clique num estado deixava a moldura do foco
+  em volta dele; os links do mapa ficam fora do teclado e sem moldura. A lição foi para `product-screen` e o exemplo
+  para `app-ux.md`.
