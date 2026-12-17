@@ -1,6 +1,7 @@
 // The hues a state takes (rule: hues go on icons, dots, bars and fills; the words keep the text colours, since no
-// hue of the provisional palette reads at 4.5:1 as small text on the paper). Red is only risk and failure.
-export type Tone = "primary" | "warning" | "info" | "success" | "error" | "neutral";
+// hue of the provisional palette reads at 4.5:1 as small text on the paper). Red is only risk and failure; what a
+// person should look at or act on takes the attention accent (app-ux: "to look at or act on in accent-3").
+export type Tone = "primary" | "warning" | "info" | "success" | "error" | "attention" | "neutral";
 
 export const DOT: Record<Tone, string> = {
   primary: "bg-primary",
@@ -8,6 +9,7 @@ export const DOT: Record<Tone, string> = {
   info: "bg-info",
   success: "bg-success",
   error: "bg-error",
+  attention: "bg-accent-3",
   neutral: "bg-grey-500",
 };
 
@@ -17,6 +19,7 @@ export const ICON: Record<Tone, string> = {
   info: "text-info",
   success: "text-success",
   error: "text-error",
+  attention: "text-accent-3",
   neutral: "text-text-muted",
 };
 
@@ -26,5 +29,6 @@ export const TINT: Record<Tone, string> = {
   info: "bg-primary-tint",
   success: "bg-success-tint",
   error: "bg-error-tint",
+  attention: "bg-grey-50",
   neutral: "bg-grey-50",
 };

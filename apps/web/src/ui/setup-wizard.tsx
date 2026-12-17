@@ -6,20 +6,27 @@
 // another step is on screen, so going back or forward by the list loses nothing typed. The primary saves everything
 // the step holds and goes on, or stays while the step says beside the field what is missing; a forward move by the
 // list and "Continuar depois" save what is complete first (onLeave). Only the primary is filled; what acts at once
-// inside a step is the step's own outlined button. The closest part is Card (the surface); it has no steps.
+// inside a step is the step's own outlined button. A primary that waits says beside it what holds it. What a step is
+// for sits behind the "i" beside its title, and only what must be read before acting stays in sight under it. While
+// it is drawn, the frame knows a setup is on screen and which step (ui/setup-shown.tsx), and leaves out its ways out.
+// The closest part is Card (the surface); it has no steps.
 import { CheckIcon } from "@phosphor-icons/react/ssr";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "./button.tsx";
 import { cn } from "./cn.ts";
 import { fillTemplate } from "./fill-template.ts";
+import { InfoHint } from "./info-hint.tsx";
+import { useMarkSetupShown } from "./setup-shown.tsx";
 
 export interface WizardStep {
   key: string;
   /** The step's short name in the list of steps. */
   label: string;
   title: string;
-  /** One line under the title. */
+  /** What the step is for: behind the "i" beside the title (in a line under it while the words of the "i" are not given). */
   hint?: string;
+  /** What must be read before acting (a consequence, a limit), in sight under the title. */
+  detail?: string;
   /** What the step asks is in place: the list marks it. */
   done?: boolean;
   content: ReactNode;
@@ -33,6 +40,8 @@ export interface WizardStep {
   busyLabel?: string;
   /** The primary waits until the step can go on. Default: true. */
   canAdvance?: boolean;
+  /** What holds the primary while it waits ("Responda a linha acima primeiro"), said beside it. */
+  holds?: string;
 }
 
 export interface WizardWords {
@@ -48,6 +57,8 @@ export interface WizardWords {
   continue: string;
   finish: string;
   working: string;
+  /** The "i" beside a step's title: its name to open and to close it. */
+  info?: { open: string; close: string };
 }
 
 export function SetupWizard({
@@ -77,6 +88,8 @@ export function SetupWizard({
   const [acting, setActing] = useState(false);
   const isLast = at === steps.length - 1;
   const canAdvance = step?.canAdvance ?? true;
+  const holdsId = useId();
+  useMarkSetupShown({ current: at + 1, total: steps.length, label: step?.label ?? "" });
 
   // A step that came on screen takes the focus the disabled primary dropped, so the keyboard goes on from its title.
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -201,10 +214,16 @@ export function SetupWizard({
               fillTemplate(words.stepOf, where)
             )}
           </p>
-          <h2 ref={titleRef} tabIndex={-1} className="text-text-primary text-2xl font-extrabold outline-none">
-            {step.title}
-          </h2>
-          {step.hint ? <p className="text-text-secondary-dark text-base">{step.hint}</p> : null}
+          <div className="flex items-center gap-2">
+            <h2 ref={titleRef} tabIndex={-1} className="text-text-primary text-2xl font-extrabold outline-none">
+              {step.title}
+            </h2>
+            {step.hint && words.info ? (
+              <InfoHint text={step.hint} openLabel={words.info.open} closeLabel={words.info.close} />
+            ) : null}
+          </div>
+          {step.hint && !words.info ? <p className="text-text-secondary-dark text-base">{step.hint}</p> : null}
+          {step.detail ? <p className="text-text-secondary-dark text-base">{step.detail}</p> : null}
         </div>
 
         {steps.map((item, i) => (
@@ -236,7 +255,18 @@ export function SetupWizard({
                 {later.label}
               </Button>
             ) : null}
-            <Button type="submit" form={`passo-${step.key}`} disabled={acting || !canAdvance}>
+            {!canAdvance && !acting && step.holds ? (
+              <span id={holdsId} className="text-text-secondary-dark flex items-center gap-1.5 text-sm">
+                <span aria-hidden className="bg-warning size-2 shrink-0 rounded-full" />
+                {step.holds}
+              </span>
+            ) : null}
+            <Button
+              type="submit"
+              form={`passo-${step.key}`}
+              disabled={acting || !canAdvance}
+              aria-describedby={!canAdvance && !acting && step.holds ? holdsId : undefined}
+            >
               {acting
                 ? (step.busyLabel ?? words.working)
                 : (step.primaryLabel ?? (isLast ? words.finish : words.continue))}

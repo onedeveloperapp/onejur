@@ -5,14 +5,17 @@
 // the "⋯" of a row, with only the acts the person may take on it; ConfirmButton is one act on a button of its own (a
 // card's "Sair do escritório"). A choice made in the dialog (a function) and a note the act asks for (the operator's
 // reason) are sent to run; the others are a yes. The server binds each act to its record. An act that needs steps of
-// its own (deleting an account) is a link in the menu, to its page.
+// its own (deleting an account) is a link in the menu, to its page. An act whose effect the row does not show (a
+// message sent, a person told, a module given) says what happened in the same dialog, with what comes next, and closes
+// on "Entendi" (the product rule "say the outcome where the person acted"); the focus then goes back to the "⋯".
 import Link from "next/link";
 import { useRef, useState, useTransition, type ReactNode } from "react";
-import { Button, type ButtonVariant } from "./button.tsx";
+import { Button, type ButtonSize, type ButtonVariant } from "./button.tsx";
 import { Dialog } from "./dialog.tsx";
 import { Notice } from "./notice.tsx";
 import { SelectField } from "./select-field.tsx";
 import { TextAreaField } from "./text-area-field.tsx";
+import { useKitWords } from "./unsaved.tsx";
 
 export interface MenuAct {
   key: string;
@@ -31,6 +34,8 @@ export interface MenuAct {
   run: (value?: string, note?: string) => Promise<{ code: string | null }>;
   /** Where the act takes the person once done, with a whole new page (the operator's visit opens the firm's pages). */
   after?: string;
+  /** What happened and what comes next, said in the dialog once the act is done, when the row does not show it. */
+  outcome?: { title: string; line?: string };
 }
 
 /** An item of the menu that opens the page of an act with steps of its own. */
@@ -47,43 +52,75 @@ export interface ActsWords {
   working: string;
   failed: string;
   errors: Record<string, string>;
+  /** The button that closes an act's outcome; the kit's own word when absent. */
+  understood?: string;
 }
 
-function useAct(words: ActsWords) {
+/** `onClosed` runs whenever the act's dialog closes; `onDone` only once an act that succeeded is closed (its outcome read). */
+function useAct(words: ActsWords, onClosed?: () => void, onDone?: () => void) {
   const [open, setOpen] = useState<MenuAct | null>(null);
+  const [done, setDone] = useState<MenuAct["outcome"] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const close = () => {
     if (pending) return;
+    const succeeded = done !== null;
     setOpen(null);
+    setDone(null);
     setError(null);
+    // The native dialog gives the focus back to the item that opened it, hidden in the closed menu: move it on.
+    if (onClosed) setTimeout(onClosed, 0);
+    if (succeeded && onDone) setTimeout(onDone, 0);
   };
   const run = (act: MenuAct, value?: string, note?: string) =>
     start(async () => {
       const { code } = await act.run(value, note);
       if (code) setError(words.errors[code] ?? words.failed);
       else if (act.after) window.location.assign(act.after);
-      else setOpen(null);
+      else if (act.outcome) setDone(act.outcome);
+      else {
+        close();
+        if (onDone) setTimeout(onDone, 0);
+      }
     });
   const show = (act: MenuAct) => {
     setError(null);
+    setDone(null);
     setOpen(act);
   };
-  return { open, error, pending, close, run, show };
+  return { open, done, error, pending, close, run, show };
 }
 
 function ActDialog({ state, words }: { state: ReturnType<typeof useAct>; words: ActsWords }) {
-  const { open, error, pending, close, run } = state;
+  const { open, done, error, pending, close, run } = state;
+  const kit = useKitWords();
   const asks = open ? Boolean(open.choose || open.note) : false;
+  if (done) {
+    return (
+      <Dialog
+        open
+        onClose={close}
+        title={done.title}
+        unsaved={false}
+        footer={
+          <Button variant="primary" onClick={close} autoFocus>
+            {words.understood ?? kit?.understood ?? words.back}
+          </Button>
+        }
+      >
+        {done.line ? <p className="text-text-secondary-dark text-sm">{done.line}</p> : null}
+      </Dialog>
+    );
+  }
   return (
     <Dialog
       open={open !== null}
       onClose={close}
       title={open?.title ?? ""}
-      footer={
+      footer={(back) =>
         open ? (
           <>
-            <Button variant="outline" onClick={close} disabled={pending}>
+            <Button variant="outline" onClick={back} disabled={pending}>
               {words.back}
             </Button>
             <Button
@@ -156,7 +193,7 @@ export function ActsMenu({
   words: ActsWords;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
-  const state = useAct(words);
+  const state = useAct(words, () => menu.current?.querySelector("summary")?.focus());
   if (acts.length === 0) return null;
   return (
     <>
@@ -205,17 +242,24 @@ export function ConfirmButton({
   act,
   words,
   variant = "outline",
+  size,
+  disabled,
   className,
+  onDone,
 }: {
   act: MenuAct;
   words: ActsWords;
   variant?: ButtonVariant;
+  size?: ButtonSize;
+  disabled?: boolean;
   className?: string;
+  /** After the act succeeded and its outcome, when it has one, was closed. */
+  onDone?: () => void;
 }) {
-  const state = useAct(words);
+  const state = useAct(words, undefined, onDone);
   return (
     <>
-      <Button variant={variant} className={className} onClick={() => state.show(act)}>
+      <Button variant={variant} size={size} disabled={disabled} className={className} onClick={() => state.show(act)}>
         {act.label}
       </Button>
       <ActDialog state={state} words={words} />

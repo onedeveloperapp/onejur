@@ -1,5 +1,8 @@
 // A number at a glance (docs/PLANO.md 4.6; the canvas's "Prazos desta semana"): the title, the number and one line
-// under it. A card that counts a list opens that list, so its link goes where the number came from.
+// under it. A card that counts a list opens that list, so its link goes where the number came from. A number not
+// counted yet (`pending`) is no number: a quiet bar holds its place and the reason is said in a line of text, never in
+// the number's size ("Nada medido" drawn as a value read as one, the product rule "a number that is not counted yet is
+// not a zero").
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "./cn.ts";
@@ -7,19 +10,22 @@ import { cn } from "./cn.ts";
 export function NumberCard({
   title,
   value,
+  pending,
   line,
   href,
   className,
 }: {
   title: string;
-  value: number | string;
+  value?: number | string;
+  /** Why there is no number yet ("Até a sentença, com 5 processos julgados"): said in place of the number. */
+  pending?: string;
   line?: ReactNode;
   href?: string;
   className?: string;
 }) {
   // An amount of money, or any long value, never breaks across lines: it steps down to the width its card has, every
   // amount by the same steps, so a row of amounts reads at one size; a million steps down once more.
-  const text = String(value);
+  const text = String(value ?? "");
   const size =
     !text.includes("R$") && text.length <= 8
       ? "text-4xl"
@@ -29,7 +35,19 @@ export function NumberCard({
   const body = (
     <>
       <span className="text-text-primary text-base font-bold">{title}</span>
-      <span className={cn("text-text-primary-dark font-extrabold whitespace-nowrap tabular-nums", size)}>{value}</span>
+      {pending !== undefined ? (
+        <>
+          {/* The number's place, the height of its line, with nothing that reads as a value. */}
+          <span aria-hidden className="flex h-10 items-center">
+            <span className="bg-grey-100 h-2 w-12 rounded-full" />
+          </span>
+          <span className="text-text-secondary-dark text-sm">{pending}</span>
+        </>
+      ) : (
+        <span className={cn("text-text-primary-dark font-extrabold whitespace-nowrap tabular-nums", size)}>
+          {value}
+        </span>
+      )}
       {line ? <span className="text-text-muted text-sm">{line}</span> : null}
     </>
   );

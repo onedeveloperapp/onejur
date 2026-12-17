@@ -1,11 +1,15 @@
-// The frame of the logged area (docs/PLANO.md 4.6; the canvas's home): the menu on the left (a strip on top on a phone),
-// the header over the content, the notices of the frame under it, and the page. The first bytes carry all of it, so a
-// page that loads shows its skeleton inside the frame, never a blank screen.
+// The frame of the logged area (docs/PLANO.md 4.6; the canvas's home): the menu on the left (on a phone, a button with
+// the page's name that opens the list), the header over the content, the notices of the frame under it, and the page,
+// centred on a wide screen. The first bytes carry all of it, so a page that loads shows its skeleton inside the frame,
+// never a blank screen.
 import type { ReactNode } from "react";
+import { ShellNav } from "./shell-nav.tsx";
+import { say, template } from "./words.ts";
 
 export function Shell({
   brand,
   menu,
+  pages = [],
   menuLabel,
   skipLabel,
   menuFoot,
@@ -14,8 +18,11 @@ export function Shell({
   children,
 }: {
   brand: ReactNode;
+  /** The menu's items (`<li>`). */
   menu: ReactNode;
-  /** What closes the menu on a wide screen (the plan's indicator); a phone's strip leaves it out. */
+  /** The menu's pages by their names, so the phone's button names the page the person is on. */
+  pages?: readonly { href: string; label: string }[];
+  /** What closes the menu (the plan's indicator), on a computer and in the phone's list. */
   menuFoot?: ReactNode;
   menuLabel: string;
   skipLabel: string;
@@ -31,18 +38,23 @@ export function Shell({
       >
         {skipLabel}
       </a>
-      <nav
-        aria-label={menuLabel}
-        className="border-grey-100 bg-background-paper flex shrink-0 flex-col gap-3 border-b px-4 pt-4 pb-2 md:sticky md:top-0 md:h-dvh md:w-60 md:gap-5 md:border-r md:border-b-0 md:py-6"
+      <ShellNav
+        brand={brand}
+        pages={pages}
+        foot={menuFoot}
+        words={{
+          menu: menuLabel,
+          close: say("frame.menu_close"),
+          setup: say("frame.setup"),
+          step: template("frame.setup_step"),
+        }}
       >
-        <div className="px-2">{brand}</div>
-        <ul className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:flex-col md:overflow-visible">{menu}</ul>
-        {menuFoot ? <div className="hidden md:mt-auto md:block">{menuFoot}</div> : null}
-      </nav>
+        {menu}
+      </ShellNav>
       <div className="flex min-w-0 flex-1 flex-col">
         {header}
         {notices}
-        <main id="conteudo" className="flex w-full max-w-[1080px] flex-col gap-6 p-4 md:p-8">
+        <main id="conteudo" className="flex w-full max-w-[1080px] flex-col gap-6 p-4 md:p-8 xl:mx-auto">
           {children}
         </main>
       </div>

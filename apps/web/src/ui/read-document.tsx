@@ -4,13 +4,18 @@
 // from documents): the person picks the file, a photo is made smaller in the browser, the bytes go to their reserved
 // address, OneJur is asked to read them, and the island waits for the reading, then hands the form what passed its
 // checks. What came of it is said in the island's own line, in the words the form gives back; what was read stays
-// editable in the form. It asks the reading again every second and a half, for two minutes at most after the act.
+// editable in the form, and what the reading itself noted (a simulated reading says it is one, a real one what it saw)
+// follows the form's sentence. It asks the reading again every second and a half; after two minutes it says the reading
+// is slow, as news and never as a failure, and keeps asking every ten seconds while the form is open, so a result that
+// comes late still fills it (the product rule that work that stopped costs the person nothing). The person may stop
+// waiting, and fill in by hand.
 import { putSigned } from "@onejur/storage/put";
 import { smaller } from "./smaller.ts";
 
 export { smaller };
 import { useEffect, useId, useRef, useState } from "react";
-import { buttonClass } from "./button.tsx";
+import { Button, buttonClass } from "./button.tsx";
+import { useKitWords } from "./unsaved.tsx";
 
 export type Outcome<T> = { ok: true; data: T } | { ok: false; code: string };
 
@@ -47,11 +52,13 @@ export interface ReadDocumentWords {
 const TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
 const WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const EVERY_MS = 1_500;
-const AT_MOST_MS = 120_000;
+const SLOW_AFTER_MS = 120_000;
+const SLOW_EVERY_MS = 10_000;
 
 const now = () => Date.now();
 
-type Step = { at: "idle" } | { at: "sending" } | { at: "reading" } | { at: "said"; text: string; error: boolean };
+type Step =
+  { at: "idle" } | { at: "sending" } | { at: "reading"; slow: boolean } | { at: "said"; text: string; error: boolean };
 
 export function ReadDocument({
   actions,
@@ -70,7 +77,10 @@ export function ReadDocument({
   const types = word ? [...TYPES, WORD] : TYPES;
   const inputId = useId();
   const [step, setStep] = useState<Step>({ at: "idle" });
+  const kit = useKitWords();
   const alive = useRef(true);
+  // The reading the person is waiting for; another one, or none, once they stop waiting or send another file.
+  const current = useRef<string | null>(null);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -83,9 +93,16 @@ export function ReadDocument({
   };
 
   async function wait(reading: string, fileId: string): Promise<void> {
-    const until = now() + AT_MOST_MS;
-    while (alive.current && now() < until) {
-      await new Promise((resolve) => setTimeout(resolve, EVERY_MS));
+    current.current = reading;
+    const slowAt = now() + SLOW_AFTER_MS;
+    let slow = false;
+    while (alive.current && current.current === reading) {
+      if (!slow && now() >= slowAt) {
+        slow = true;
+        setStep({ at: "reading", slow: true });
+      }
+      await new Promise((resolve) => setTimeout(resolve, slow ? SLOW_EVERY_MS : EVERY_MS));
+      if (!alive.current || current.current !== reading) return;
       const response = await fetch(`/api/leituras/${reading}`, { cache: "no-store" }).catch(() => null);
       if (!response) continue;
       const answer = (await response.json().catch(() => null)) as {
@@ -96,7 +113,11 @@ export function ReadDocument({
       } | null;
       if (!response.ok) return fail(answer?.code ?? "failed");
       if (answer?.status === "done" && answer.result) {
-        if (alive.current) setStep({ at: "said", text: onRead(answer.result, fileId), error: false });
+        const note = typeof answer.result.note === "string" ? answer.result.note.trim() : "";
+        const said = onRead(answer.result, fileId);
+        current.current = null;
+        if (alive.current)
+          setStep({ at: "said", text: note && !said.includes(note) ? `${said} ${note}` : said, error: false });
         return;
       }
       if (answer?.status === "failed") return fail(answer.code ?? "failed");
@@ -105,7 +126,6 @@ export function ReadDocument({
         return;
       }
     }
-    if (alive.current) setStep({ at: "said", text: words.slow, error: true });
   }
 
   async function send(picked: File) {
@@ -125,7 +145,7 @@ export function ReadDocument({
     if (!finished.ok) return fail(finished.code);
     const asked = await actions.request(started.data.fileId);
     if (!asked.ok || !asked.data.reading) return fail(asked.ok ? "failed" : asked.code);
-    if (alive.current) setStep({ at: "reading" });
+    if (alive.current) setStep({ at: "reading", slow: false });
     await wait(asked.data.reading, started.data.fileId);
   }
 
@@ -164,14 +184,31 @@ export function ReadDocument({
           {step.at === "said" && step.error ? (
             <span aria-hidden className="bg-error size-2 shrink-0 rounded-full" />
           ) : null}
+          {busy ? (
+            <span aria-hidden className="bg-primary mr-1.5 inline-block size-2 animate-pulse rounded-full" />
+          ) : null}
           {step.at === "sending"
             ? words.sending
             : step.at === "reading"
-              ? words.reading
+              ? step.slow
+                ? words.slow
+                : words.reading
               : step.at === "said"
                 ? step.text
                 : null}
         </p>
+        {step.at === "reading" && step.slow && kit ? (
+          <Button
+            variant="text"
+            size="sm"
+            onClick={() => {
+              current.current = null;
+              setStep({ at: "idle" });
+            }}
+          >
+            {kit.stopWaiting}
+          </Button>
+        ) : null}
       </div>
     </div>
   );

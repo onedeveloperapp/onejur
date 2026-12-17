@@ -10,5 +10,7 @@ export function boardWords(): BoardWords {
     refused: template("board.refused"),
     empty: template("board.empty"),
     menu: template("board.menu"),
+    moreLeft: template("board.more_left"),
+    moreRight: template("board.more_right"),
   };
 }

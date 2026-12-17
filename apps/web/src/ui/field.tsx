@@ -38,9 +38,10 @@ export function Field({ name, label, hint, error, id, className, ...input }: Fie
         </p>
       ) : null}
       {hint ? (
-        <p id={hintId} className="text-text-muted text-xs">
+        // A div, so a hint may hold a list (the rules of a new password) without breaking the paragraph's markup.
+        <div id={hintId} className="text-text-muted text-xs">
           {hint}
-        </p>
+        </div>
       ) : null}
     </div>
   );

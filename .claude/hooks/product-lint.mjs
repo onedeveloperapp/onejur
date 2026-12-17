@@ -30,6 +30,16 @@ import {
 
 const LINTABLE = /\.(tsx|ts|jsx|js|css)$/;
 
+/**
+ * Files that paint images, not the app's interface: the arts and the firm's static site take the firm's own palette,
+ * and a photo or a logo is drawn on a canvas. Their colours are data, so the raw-colour rule does not read them.
+ */
+const PAINTS_IMAGES = [
+  /\/domains\/marketing\/views\/(?:art-[\w-]+|site-facts)\.ts$/,
+  /\/app\/_conta\/photo-prepare\.ts$/,
+  /\/app\/\(cliente\)\/frame\.tsx$/,
+];
+
 const RAW_HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})(?![\w-])/;
 const RAW_COLOR_FN = /\b(?:rgba?|oklch)\s*\(/;
 const RAW_HSL = /\bhsla?\(\s*(?!var\()/;
@@ -97,16 +107,17 @@ function lint(filePath, content) {
   const violations = [];
   const advisories = [];
   const lines = content.split(/\r?\n/);
+  const paints = PAINTS_IMAGES.some((re) => re.test(p));
 
   lines.forEach((line, i) => {
     const at = `line ${i + 1}`;
-    if (RAW_HEX.test(line))
+    if (!paints && RAW_HEX.test(line))
       violations.push(
         `[raw-color] ${at}: hex literal — theme values come from the design tokens / MUI theme, never hardcoded in an app (CLAUDE.md golden rule).`,
       );
-    if (RAW_COLOR_FN.test(line))
+    if (!paints && RAW_COLOR_FN.test(line))
       violations.push(`[raw-color] ${at}: rgb()/oklch() literal — use the theme/token value.`);
-    if (RAW_HSL.test(line))
+    if (!paints && RAW_HSL.test(line))
       violations.push(`[raw-color] ${at}: hsl() with raw values — only hsl(var(--token) / alpha) is allowed.`);
     if (NATIVE_CONFIRM.test(line) && !(OWN_CONFIRM.test(content) && !/\bwindow\.(?:confirm|alert)\s*\(/.test(line)))
       advisories.push(

@@ -8,6 +8,8 @@ import type { ReactNode } from "react";
 import { BRAND_ICONS } from "../../ui/brand-icons.ts";
 import { rootClass } from "../../ui/font.ts";
 import { THEME_COOKIE, themeFrom } from "../../ui/theme.ts";
+import { KitWordsProvider } from "../../ui/unsaved.tsx";
+import { kitWords } from "../../ui/words.ts";
 import "../globals.css";
 import { LOCALE } from "@onejur/content";
 
@@ -17,7 +19,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const dark = themeFrom((await cookies()).get(THEME_COOKIE)?.value) === "dark";
   return (
     <html lang={LOCALE} className={dark ? `${rootClass} dark` : rootClass}>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        <KitWordsProvider words={kitWords()}>{children}</KitWordsProvider>
+      </body>
     </html>
   );
 }
