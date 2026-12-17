@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ContentSlide } from "@onejur/rules/conteudo";
 import { artWidths } from "./art-widths.ts";
-import { fitFrame, fitLines, slidesOver } from "./content-fit.ts";
+import { artOverLines, fitFrame, fitLines, slidesOver } from "./content-fit.ts";
 
 const measure = artWidths();
 
@@ -149,6 +149,28 @@ describe("fitLines", () => {
     expect(lines[1]).toContain("até 120 caracteres");
     expect(lines[1]).toContain("tem 180");
     expect(lines[2]).toContain("Deixe lines vazio");
+    for (const line of lines) expect(line).not.toMatch(/[—–!]/);
+  });
+});
+
+describe("artOverLines", () => {
+  it("adds, to what the measure finds, each slide only the art found, in words, once", () => {
+    const lines = artOverLines(
+      [
+        { index: 1, reason: "fora_da_margem" },
+        { index: 2, reason: "titulo_linhas" },
+        { index: 2, reason: "titulo_linhas" },
+        { index: 3, reason: "texto_barrado", code: "persuasive" },
+        { index: 0, reason: "titulo_linhas" },
+        { index: 4, reason: "grande" },
+      ],
+      [{ index: 1, part: "titulo", has: 40 }],
+    );
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toContain("- slide 1:");
+    expect(lines[1]).toBe("- slide 2: o título passou de três linhas na arte. Encurte o título.");
+    expect(lines[2]).toContain("regra da OAB");
+    expect(artOverLines(null, [])).toEqual([]);
     for (const line of lines) expect(line).not.toMatch(/[—–!]/);
   });
 });

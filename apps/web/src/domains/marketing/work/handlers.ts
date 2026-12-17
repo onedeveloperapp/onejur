@@ -47,8 +47,9 @@ import { runForJob } from "../../../infra/ai.ts";
 import type { Handler, JobContext } from "../../../infra/worker/types.ts";
 import type { Measure } from "../views/art-layout.ts";
 import { t } from "../views/words.ts";
+import { artDrawJob } from "./art-draw.ts";
 import { artWidths } from "./art-widths.ts";
-import { fitFrame, fitLines, slidesOver } from "./content-fit.ts";
+import { artOverLines, fitFrame, fitLines, slidesOver } from "./content-fit.ts";
 import {
   correctExtra,
   firstExtra,
@@ -470,7 +471,8 @@ async function contentWrite(ctx: JobContext) {
     return frame ? slidesOver(slides, frame, artMeasure()) : [];
   };
 
-  const measured = target.work === "shorten" ? fitLines(missesOf(target.format, slidesNow(target))) : [];
+  const measured =
+    target.work === "shorten" ? artOverLines(target.shorten, missesOf(target.format, slidesNow(target))) : [];
   let pauta = await ask(PAUTA_MODES[target.work], firstExtra(target, measured), "1");
   if (!pauta) {
     if (!lastTry) throw new Error("content_not_written");
@@ -512,7 +514,7 @@ async function contentWrite(ctx: JobContext) {
   return finish(recordedPauta(pauta, swapped, points));
 }
 
-/** A written piece's day is five days away: it goes to the lawyer (parity MK-041). */
+/** A written piece's day is five days away: OneJur asks its art (parity MK-041). */
 async function artAsk(ctx: JobContext) {
   const id = ctx.job.key;
   return async (tx: TransactionSql) => {
@@ -532,4 +534,9 @@ export const handlers: Record<string, Handler> = {
   "mkt.content_write": contentWrite,
   "mkt.content_rewrite": contentWrite,
   "mkt.art_ask": artAsk,
+  "mkt.art_draw": (ctx) => artDrawJob(ctx, tries("mkt.art_draw")),
+  "mkt.art_timeout": async (ctx) => async (tx) => {
+    const [done] = await tx<{ r: string }[]>`select worker.art_timeout(${ctx.job.key}::uuid) as r`;
+    ctx.log("art_timeout", { art: ctx.job.key, outcome: done?.r });
+  },
 };

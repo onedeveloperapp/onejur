@@ -126,9 +126,9 @@ export const kinds: readonly KindDeclaration[] = [
     backoffSeconds: [600, 600],
   },
   {
-    // A written piece's day is five days away (parity MK-041): it goes to the lawyer, until the Artes come with its
-    // texts only; with them, it will go to its art. At the instant the writing stored (I: the day minus five, at six in
-    // Brasília); the net gives a job to a piece due with none. Keyed by the piece.
+    // A written piece's day is five days away (parity MK-041): OneJur asks its art (mkt.art_draw), which takes it to the
+    // lawyer once drawn. At the instant the writing stored (I: the day minus five, at six in Brasília); the net gives a
+    // job to a piece due with none. Keyed by the piece.
     kind: "mkt.art_ask",
     lane: "core",
     trigger: "I",
@@ -136,5 +136,31 @@ export const kinds: readonly KindDeclaration[] = [
     leaseSeconds: 30,
     maxAttempts: 5,
     backoffSeconds: [10, 60, 300],
+  },
+  {
+    // A piece's art drawn in the firm's brand (parity MK-050 to MK-052): its slides checked by the OAB's rule, laid out
+    // and painted in OneJur's own browser beside the worker (the service render, never the court's), each the JPEG a
+    // feed takes, a carousel also as its PDF and ZIP, kept as the firm's files; what did not fit goes back to OneJur to
+    // shorten. In the render lane, one at a time, woken by the database when the art is asked (E). Keyed by the
+    // version: never two drawings of it. Three tries of ten minutes at most, the last recording why it failed.
+    kind: "mkt.art_draw",
+    lane: "render",
+    trigger: "E",
+    reconciler: "worker.reconcile_art_draw",
+    leaseSeconds: 600,
+    maxAttempts: 3,
+    backoffSeconds: [60, 300],
+  },
+  {
+    // An art asked and not drawn in 48 hours (parity MK-041): given up as failed, and the piece goes to the lawyer with
+    // its texts. At the instant it was asked plus the platform's hours (I); the net gives a job to an art asked with
+    // none. Keyed by the version.
+    kind: "mkt.art_timeout",
+    lane: "core",
+    trigger: "I",
+    reconciler: "worker.reconcile_art_timeout",
+    leaseSeconds: 30,
+    maxAttempts: 5,
+    backoffSeconds: [60, 300, 900],
   },
 ];

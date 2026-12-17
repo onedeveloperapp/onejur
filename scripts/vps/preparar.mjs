@@ -432,10 +432,12 @@ if (steps.includes("entrega")) {
       "navegador.mjs.map",
       "copias.mjs",
       "copias.mjs.map",
+      "render.mjs",
+      "render.mjs.map",
       "pagina.js",
       "manifest.json",
     ],
-    // Four bundles with their maps pass 64 MB since the copies' process joined (F9).
+    // Five bundles with their maps (the Artes' joined in F12) pass 64 MB.
     { maxBuffer: 1 << 28 },
   );
   if (pack.status !== 0) fail("the worker's package could not be made.");

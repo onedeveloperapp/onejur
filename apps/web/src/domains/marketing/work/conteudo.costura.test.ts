@@ -2,20 +2,33 @@
 // the week's reading of its area opened by the plan; the reading finds the subject asked through the task and keeps it
 // as an idea; the plan puts the idea on a day of the next two weeks; the pauta is written, what the OAB's rule finds is
 // rewritten with each swap kept, the AI reads it as a lawyer would, and a piece whose day is five days away or less
-// goes to the lawyer, the line of the bell open. An area with nothing to read is recorded with no AI. Run by
-// npm run test:costura, which gives EMBEDDED_DB_URL.
+// has its art drawn (parity MK-050 to MK-054: the stand-in renderer, the files kept) and goes to the lawyer, the line
+// of the bell open. An area with nothing to read is recorded with no AI. Run by npm run test:costura, which gives
+// EMBEDDED_DB_URL.
 import { forgetVersions } from "@onejur/ai";
 import { FakeChatProvider } from "@onejur/ai/fake";
+import { FakeObjectStore } from "@onejur/storage/fake";
 import postgres, { type Sql } from "postgres";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { setAiProviders } from "../../../infra/ai.ts";
+import { replaceObjectStore } from "../../../infra/storage.ts";
 import { startWorker, type RunningWorker } from "../../../infra/worker/runtime.ts";
+import { artFileNames } from "../views/art.ts";
+import { fakeArtRenderer, replaceArtRenderer } from "./art-render.ts";
 import { handlers } from "./handlers.ts";
 import { kinds } from "./kinds.ts";
 
 const url = process.env.EMBEDDED_DB_URL;
 const asWorker = { connection: { options: "-c role=app_worker" } } as const;
-const KINDS = ["mkt.content_plan", "mkt.topics_read", "mkt.content_write", "mkt.content_rewrite", "mkt.art_ask"];
+const KINDS = [
+  "mkt.content_plan",
+  "mkt.topics_read",
+  "mkt.content_write",
+  "mkt.content_rewrite",
+  "mkt.art_ask",
+  "mkt.art_draw",
+  "mkt.art_timeout",
+];
 
 const slide = (role: string, label: string, title: string, lines: string[]) => ({
   role,
@@ -55,6 +68,8 @@ describe.skipIf(!url)("the Conteúdo's work", () => {
   afterEach(async () => {
     for (const worker of running.splice(0)) await worker.stop(5_000).catch(() => {});
     setAiProviders(null);
+    replaceArtRenderer(undefined);
+    replaceObjectStore(null);
     await admin`delete from ops.jobs where kind = any(${KINDS}) and org_id = any(${firms}::uuid[])`;
   });
 
@@ -154,6 +169,9 @@ describe.skipIf(!url)("the Conteúdo's work", () => {
       }
       return CLEAN;
     });
+    const store = new FakeObjectStore();
+    replaceObjectStore(() => store);
+    replaceArtRenderer(fakeArtRenderer());
     const c = await firm("a", [
       "Trabalhei dois anos sem bater ponto, como provo as horas extras?",
       "A empresa não tinha relógio de ponto, tenho direito às horas extras? Meu CPF é 529.982.247-25",
@@ -193,6 +211,28 @@ describe.skipIf(!url)("the Conteúdo's work", () => {
     expect(piece!.check!.swapped).toEqual([{ de: "Somos especialistas em horas extras.", para: "" }]);
     expect(piece!.check!.ai).toEqual({ pontos: [] });
 
+    // Its art was drawn before the lawyer saw it: three slides, the PDF and the ZIP, each file kept and measured.
+    const arts = await admin<{ state: string; version: number; theme: string | null; pdf: boolean }[]>`
+      select state, version, theme, pdf_file_id is not null as pdf from mkt.content_arts where org_id = ${c.org}`;
+    expect(arts).toEqual([{ state: "pronta", version: 1, theme: "claro", pdf: true }]);
+    const files = await admin<{ name: string; state: string; sha256: string | null }[]>`
+      select f.name, f.state, f.sha256 from docs.files f where f.org_id = ${c.org} and f.purpose = 'content_art'
+      order by f.name`;
+    const [titled] = await admin<{ title: string }[]>`select title from mkt.content_pieces where org_id = ${c.org}`;
+    const names = artFileNames(titled!.title, 3);
+    expect(names.pdf.length).toBeLessThanOrEqual(44);
+    expect(files.map((file) => file.name)).toEqual([
+      names.slide(0),
+      names.slide(1),
+      names.slide(2),
+      names.pdf,
+      names.zip,
+    ]);
+    expect(files.every((file) => file.state === "stored" && file.sha256 !== null)).toBe(true);
+    const [slides] = await admin<{ n: number }[]>`
+      select count(*)::int as n from mkt.content_art_files where org_id = ${c.org}`;
+    expect(slides!.n).toBe(3);
+
     // The reading kept the counts and the subject, never the messages; the model never read the CPF.
     const [reading] = await admin<{ state: string; conversations: number; messages: number; subjects: unknown[] }[]>`
       select state, conversations, messages, subjects from mkt.asked_topics where org_id = ${c.org}`;
@@ -202,7 +242,7 @@ describe.skipIf(!url)("the Conteúdo's work", () => {
     // OneJur's work is on its ledger, and the lawyers' bell has the piece to approve.
     const ledger = await admin<{ kind: string }[]>`
       select kind from ops.work_ledger where org_id = ${c.org} order by kind`;
-    expect(ledger.map((row) => row.kind)).toEqual(["mkt.pauta_written", "mkt.topics_read"]);
+    expect(ledger.map((row) => row.kind)).toEqual(["mkt.art_drawn", "mkt.pauta_written", "mkt.topics_read"]);
     const lines = await admin<{ kind: string }[]>`
       select kind from ops.attention where org_id = ${c.org} and kind like 'mkt.peca%'`;
     expect(lines.map((row) => row.kind)).toContain("mkt.peca_validacao");

@@ -186,3 +186,33 @@ export function fitLines(misses: readonly SlideMiss[]): string[] {
     }
   });
 }
+
+/** What the art says of a reason it did not fit, to the AI that shortens. */
+const ART_REASONS: Record<string, string> = {
+  titulo_linhas: "o título passou de três linhas na arte. Encurte o título.",
+  letra_pequena: "um texto ficaria menor que a letra mínima da arte. Encurte os textos deste slide.",
+  fora_da_margem: "um texto passou da margem ou do fim do slide na arte. Encurte os textos deste slide.",
+  canto_do_feed: "um texto ficou sob o canto que o feed cobre. Encurte os textos deste slide.",
+  texto_barrado: "um trecho deste slide é barrado pela regra da OAB. Reescreva-o sem ele.",
+};
+
+/**
+ * What the AI is told when the art asked the shortening (parity MK-044): what the measure here finds, slide by slide,
+ * and, for each slide the art found and the measure did not (the art lays out in its own browser), the art's reason.
+ */
+export function artOverLines(artOver: unknown, misses: readonly SlideMiss[]): string[] {
+  const lines = fitLines(misses);
+  const measured = new Set(misses.map((miss) => miss.index));
+  const said = new Set<string>();
+  for (const item of Array.isArray(artOver) ? artOver : []) {
+    const index = Number((item as { index?: unknown })?.index);
+    const reason = String((item as { reason?: unknown })?.reason ?? "");
+    if (!Number.isInteger(index) || index < 1 || measured.has(index) || !ART_REASONS[reason]) continue;
+    const line = `- slide ${index}: ${ART_REASONS[reason]}`;
+    if (!said.has(line)) {
+      said.add(line);
+      lines.push(line);
+    }
+  }
+  return lines;
+}

@@ -176,7 +176,7 @@ jobs:
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           tar -C apps/web/dist/worker -cf - main.mjs main.mjs.map navegador.mjs navegador.mjs.map copias.mjs copias.mjs.map \
-            pagina.js manifest.json \
+            render.mjs render.mjs.map pagina.js manifest.json \
             | ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes onejur@187.53.106.93 dev
           rm -f ~/.ssh/deploy
 
@@ -257,7 +257,7 @@ jobs:
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           tar -C apps/web/dist/worker -cf - main.mjs main.mjs.map navegador.mjs navegador.mjs.map copias.mjs copias.mjs.map \
-            pagina.js manifest.json \
+            render.mjs render.mjs.map pagina.js manifest.json \
             | ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes onejur@187.53.106.93 staging
       - name: The five journeys on the staging
         if: steps.need.outputs.run == 'true'
@@ -282,7 +282,7 @@ jobs:
         run: |
           npx --yes vercel@69.2.0 deploy --prebuilt --prod --token "$VERCEL_TOKEN"
           tar -C apps/web/dist/worker -cf - main.mjs main.mjs.map navegador.mjs navegador.mjs.map copias.mjs copias.mjs.map \
-            pagina.js manifest.json \
+            render.mjs render.mjs.map pagina.js manifest.json \
             | ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes onejur@187.53.106.93 prod
           rm -f ~/.ssh/deploy
 

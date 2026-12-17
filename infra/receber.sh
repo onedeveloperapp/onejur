@@ -65,7 +65,8 @@ for path in "$incoming"/* "$incoming"/.[!.]*; do
   [ -e "$path" ] || [ -L "$path" ] || continue
   name="$(basename "$path")"
   case "$name" in
-    main.mjs | main.mjs.map | navegador.mjs | navegador.mjs.map | copias.mjs | copias.mjs.map | pagina.js | manifest.json)
+    main.mjs | main.mjs.map | navegador.mjs | navegador.mjs.map | copias.mjs | copias.mjs.map | render.mjs | render.mjs.map | \
+      pagina.js | manifest.json)
       if [ ! -f "$path" ] || [ -L "$path" ]; then
         echo "refused: $name is not a plain file" >&2
         exit 1
@@ -87,7 +88,8 @@ commit = manifest.get("commit", "")
 if not re.fullmatch(r"[0-9a-f]{40}", commit):
     sys.exit("refused: the manifest names no commit")
 files = manifest.get("files", {})
-if set(files) != {"main.mjs", "main.mjs.map", "navegador.mjs", "navegador.mjs.map", "copias.mjs", "copias.mjs.map", "pagina.js"}:
+if set(files) != {"main.mjs", "main.mjs.map", "navegador.mjs", "navegador.mjs.map", "copias.mjs", "copias.mjs.map",
+                  "render.mjs", "render.mjs.map", "pagina.js"}:
     sys.exit("refused: the manifest lists other files than the worker's")
 for name, expected in files.items():
     with open(os.path.join(folder, name), "rb") as f:
@@ -145,6 +147,11 @@ if compose config --services | grep -qx copias && grep -qs '^DUMP_DATABASE_URL='
 fi
 if compose config --services | grep -qx office; then
   compose up -d --no-deps office
+fi
+# The Artes' browser (render) takes the same release; one that does not start is said, never a reason to refuse the
+# worker: an art waits in the queue for it.
+if compose config --services | grep -qx render; then
+  compose up -d --no-deps render || echo "the Artes of $env_name did not start" >&2
 fi
 # WhatsApp Web's OpenWA (the user, 2026-12-15) runs where openwa.env holds its key; brought up when it is not running,
 # never recreated by a release of the worker, so its sessions stay linked.

@@ -38,12 +38,31 @@ const playwrightJson = {
     });
   },
 };
+// The page the service render opens to draw a firm's art (domains/marketing/work/art-page.ts), with the art's letter
+// (Inter, under the OFL), both written into render.mjs: the service holds no file but its bundle.
+const artPage = await build({
+  entryPoints: [path.join(here, "..", "src", "domains", "marketing", "work", "art-page.ts")],
+  bundle: true,
+  write: false,
+  platform: "browser",
+  format: "iife",
+  target: "chrome120",
+  inject: [path.join(here, "buffer-shim.mjs")],
+  legalComments: "none",
+  logLevel: "warning",
+});
+const artFont = fs.readFileSync(path.join(here, "..", "public", "assets", "fonts", "inter-latin.woff2"));
 await build({
   plugins: [playwrightJson],
   entryPoints: {
     main: path.join(here, "main.ts"),
     navegador: path.join(here, "navegador.ts"),
     copias: path.join(here, "copias.ts"),
+    render: path.join(here, "render.ts"),
+  },
+  define: {
+    __ART_PAGE__: JSON.stringify(artPage.outputFiles[0].text),
+    __ART_FONT__: JSON.stringify(artFont.toString("base64")),
   },
   outdir: out,
   outExtension: { ".js": ".mjs" },
@@ -71,15 +90,20 @@ await build({
   legalComments: "none",
   logLevel: "warning",
 });
-// What was bundled loads: with no database named it stops at that, and at nothing before it (a name declared twice, a
-// module that is not in the bundle), which only a run shows.
-for (const entry of ["main.mjs", "navegador.mjs", "copias.mjs"]) {
+// What was bundled loads: with no database (or, for the art's browser, no port) named it stops at that, and at nothing
+// before it (a name declared twice, a module that is not in the bundle), which only a run shows.
+for (const [entry, stop] of [
+  ["main.mjs", /DATABASE_URL is not set/u],
+  ["navegador.mjs", /DATABASE_URL is not set/u],
+  ["copias.mjs", /DATABASE_URL is not set/u],
+  ["render.mjs", /RENDER_PORT is not set/u],
+]) {
   const tried = spawnSync(process.execPath, [path.join(out, entry)], {
     env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot },
     encoding: "utf8",
     timeout: 60_000,
   });
-  if (!/DATABASE_URL is not set/u.test(tried.stderr)) {
+  if (!stop.test(tried.stderr)) {
     console.error(`The bundle ${entry} does not load:\n${tried.stderr}`);
     process.exit(1);
   }

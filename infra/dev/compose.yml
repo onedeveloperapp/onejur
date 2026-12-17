@@ -15,8 +15,10 @@ services:
       COMMIT: ${COMMIT:?run receber.sh first}
       WORKER_POOL: "3"
       OFFICE_URL: http://office:3000
+      ART_RENDER_URL: http://render:8791
     volumes:
       - ./releases:/app/releases:ro
+    networks: [default, artes]
     user: "1001:1001"
     read_only: true
     init: true
@@ -163,6 +165,44 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # The Artes (docs/PLANO.md 4.5; parity MK-050): OneJur's own browser for the firm's art, never the court's
+  # (navegador), so a batch of filing never waits behind an art. In the image of the app's Playwright, with no env file:
+  # it holds no key and reaches no database, vault nor store. Only the worker speaks to it, on the network artes, which
+  # has no route outside: the job mkt.art_draw posts what to draw and takes the JPEGs back. One drawing at a time; its
+  # Chromium starts at the first and closes after ten minutes with none. The same release as the worker; no port, no
+  # public route. Started by receber.sh with each release.
+  render:
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    command: ["node", "--enable-source-maps", "/app/releases/${COMMIT:?run receber.sh first}/render.mjs"]
+    environment:
+      COMMIT: ${COMMIT:?run receber.sh first}
+      RENDER_PORT: "8791"
+      HOME: /tmp
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    volumes:
+      - ./releases:/app/releases:ro
+    networks: [artes]
+    user: "1001:1001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    shm_size: 512m
+    init: true
+    mem_limit: 1g
+    cpus: "0.5"
+    restart: unless-stopped
+    stop_grace_period: 2m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 volumes:
   copias-trabalho:
   openwa-dados:
+
+networks:
+  # The worker and the Artes alone (render): internal, so the browser that draws a firm's art reaches nothing outside.
+  artes:
+    internal: true
