@@ -3,8 +3,9 @@
 // opens the link, creates the account and enrols the second factor; founds the firm, whose name comes from the
 // invitation; and answers the core setup: herself (WhatsApp, the OAB, who signs), the office (the letterhead sent as a
 // PDF, copied by the worker on the server and read into the record), how the firm works, the team, how it files, the
-// profile and the scripts written by OneJur and approved; the home then says OneJur waits for the first case. The
-// development AI is the stand-in, which reads nothing of a letterhead: its reading is answered here, as the model's.
+// profile and the scripts written by OneJur and approved, the signing account and the firm's WhatsApp left for later;
+// the home then says OneJur waits for the first case. The development AI is the stand-in, which reads nothing of a
+// letterhead: its reading is answered here, as the model's.
 // Every person and firm is invented.
 import crypto from "node:crypto";
 import type { Page } from "@playwright/test";
@@ -204,10 +205,20 @@ test("jornada 1: do cadastro por convite ao passo a passo do escritório", async
 
   // Roteiros: written by OneJur, put in use by her as they came.
   await stepTitle(s, "Como o escritório atende cada área");
-  const publish = s.getByRole("button", { name: /^Usar (o roteiro|os \d+ roteiros) e concluir$/u });
+  const publish = s.getByRole("button", { name: /^Usar (o roteiro|os \d+ roteiros) e continuar$/u });
   await expect(publish).toBeVisible({ timeout: 240_000 });
   await checkScreen(s, "o passo Roteiros");
   await press(publish);
+
+  // Assinatura: no account typed, the power of attorney waits in each case until one is connected.
+  await stepTitle(s, "Como o cliente assina");
+  await checkScreen(s, "o passo Assinatura");
+  await press(s.getByRole("button", { name: "Continuar", exact: true }));
+
+  // Canais: the firm's WhatsApp, linked later by who manages it; her own WhatsApp ends the setup.
+  await stepTitle(s, "O WhatsApp do escritório");
+  await checkScreen(s, "o passo Canais");
+  await press(s.getByRole("button", { name: "Concluir", exact: true }));
   await s.waitForURL((url) => url.pathname === "/inicio", { timeout: 60_000 });
 
   const [done] = await sql<
