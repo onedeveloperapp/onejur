@@ -5137,3 +5137,18 @@ parte fecha as duas primeiras, sem migração numerada.
   conexão que cai e reabre o passo, o alvo e o pedido do webhook, só para `app_server`), `msg/turno.sql` (+3, o
   portão), `ops/hoje.sql` (+2, o canal no início vazio); o teste de contrato das assinaturas (38) e as costuras de
   `connectSignatureAccount` e `receiveSignatureHook`.
+
+## A ZapSign conferida numa conta real, e o telefone do cliente sem 55 (CA-050), 2026-12-17
+
+O primeiro teste do piloto parou por falta da conta de assinatura. O token da ZapSign que o usuário trouxe abre a
+produção (o sandbox o recusa com 403), numa conta em uso; ele não entrou no repositório nem no banco: quem gerencia o
+escritório o cola em Conexões ou no passo "Assinatura".
+
+- **O que se conferiu na conta real, sem criar documento:** a leitura da lista de documentos (só o status); um webhook
+  criado, com o seu cabeçalho, e apagado em seguida, com as respostas que o provedor espera (`{ "id": <número> }`, um
+  JSON vazio, um corpo vazio). A referência da ZapSign relida no mesmo dia (criar, detalhar e cancelar um documento)
+  bate com o que o provedor manda. Criar um documento ficou para o primeiro envelope do piloto: cada documento da API
+  conta no plano da conta, assinado ou não.
+- **O telefone sem 55:** a ZapSign só aceita um signatário com e-mail ou telefone, e o cliente do caso do piloto tinha
+  só o telefone, digitado com o DDD e sem o 55. O provedor mandava `phone_country` vazio; agora um número de 10 ou 11
+  dígitos com DDD vai com 55 (o DDD 55 de Santa Maria incluído). O teste de contrato das assinaturas tem 39.

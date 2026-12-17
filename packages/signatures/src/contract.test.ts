@@ -337,6 +337,29 @@ describe("the ZapSign provider", () => {
     assert.ok(envelope.signers[0]?.signUrl.startsWith("https://sandbox.app.zapsign.com.br/verificar/"));
   });
 
+  it("gives Brazil's code to a phone typed with its area code and no 55, as a client's often is", async () => {
+    const { provider, standIn } = zapSignHarness();
+    const envelope = await provider.createEnvelope({
+      ...INPUT,
+      signers: [
+        { name: "Ana Souza", phone: "(62) 99999-0001" },
+        { name: "Carlos Souza", phone: "62 3333-0001" },
+        { name: "Bia Souza", phone: "+55 55 99999-0002" },
+        { name: "Davi Souza", phone: "55999990003" },
+      ],
+    });
+    assert.deepEqual(
+      standIn.documents.get(envelope.id)?.signers.map((signer) => [signer.phone_country, signer.phone_number]),
+      [
+        ["55", "62999990001"],
+        ["55", "6233330001"],
+        ["55", "55999990002"],
+        // Santa Maria's area code is 55: eleven digits are a number of Brazil with no country code.
+        ["55", "55999990003"],
+      ],
+    );
+  });
+
   it("reads a refused document, and one whose deadline passed, as ended", async () => {
     const { provider, standIn } = zapSignHarness();
     const refused = await provider.createEnvelope(INPUT);

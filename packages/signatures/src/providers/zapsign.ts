@@ -105,12 +105,18 @@ type ZapSignDocument = {
 /** A document's token, as ZapSign makes them: nothing else ever reaches a path. */
 const isDocumentToken = (value: string): boolean => /^[A-Za-z0-9-]{8,80}$/.test(value);
 
-/** A phone as the signer's fields take it: Brazil's country code apart, the rest as digits. */
+/**
+ * A phone as the signer's fields take it: Brazil's country code apart, the rest as digits. A number of 10 or 11 digits
+ * whose area code does not start with 0 is Brazilian as a person types it (area code and number, no 55), so it goes
+ * with 55 too: ZapSign takes a signer only with an e-mail or a phone, and a client of OneJur often has no e-mail.
+ */
 function phoneFields(phone: string | undefined): { phone_country: string; phone_number: string } {
   const digits = String(phone ?? "").replace(/\D/g, "");
   if (!digits) return { phone_country: "", phone_number: "" };
-  const brazil = /^55(\d{10,11})$/.exec(digits);
-  return brazil?.[1] ? { phone_country: "55", phone_number: brazil[1] } : { phone_country: "", phone_number: digits };
+  const brazil = /^55([1-9]\d{9,10})$/.exec(digits);
+  if (brazil?.[1]) return { phone_country: "55", phone_number: brazil[1] };
+  if (/^[1-9]{2}\d{8,9}$/.test(digits)) return { phone_country: "55", phone_number: digits };
+  return { phone_country: "", phone_number: digits };
 }
 
 export class ZapSignProvider implements AccountSignatureProvider {

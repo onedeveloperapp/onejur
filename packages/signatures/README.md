@@ -24,7 +24,9 @@ ZapSign does not sign the body of a webhook. When a firm connects, OneJur points
 
 The token is the firm's (each firm pays its own ZapSign account), sealed in the vault (migration 0025) with the secret and the environment. OneJur sends the signing link itself (the client's page, the conversation): ZapSign writes to nobody.
 
-None of it ran against ZapSign yet: the provider is proven with the stand-in, and the first sandbox account is where it gets checked.
+A signer goes only with an e-mail or a phone (ZapSign's rule): the phone is sent with Brazil's 55 apart, also when it was typed with its area code and no 55, as a client's often is.
+
+Checked against a real production account on 2026-12-17, with no document created: a token opens production or the sandbox, never both (the other answers 403); the webhook is made (`{ "id": <number> }`), takes its header (an empty JSON answer) and is deleted (an empty body), as the provider reads them. ZapSign's reference was read again that day for the document's calls and matches what is sent. The first document is the pilot's: each document the API creates counts in the account's plan, signed or not.
 
 ## D4Sign
 
