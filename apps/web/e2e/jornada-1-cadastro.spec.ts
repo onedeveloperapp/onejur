@@ -194,15 +194,17 @@ test("jornada 1: do cadastro por convite ao passo a passo do escritório", async
   await checkScreen(s, "o passo Protocolo");
   await press(s.getByRole("button", { name: "Continuar", exact: true }));
 
-  // Perfil: written by OneJur, approved by her.
+  // Perfil: written by OneJur, its facts editable in place, approved by her as they came.
   await stepTitle(s, "Como o escritório fala com os clientes");
-  await expect(s.getByText("Confira o perfil e as mensagens de exemplo")).toBeVisible({ timeout: 180_000 });
+  await expect(step.getByText("Mude nos campos o que não estiver certo", { exact: false })).toBeVisible({
+    timeout: 180_000,
+  });
   await checkScreen(s, "o passo Perfil");
   await press(s.getByRole("button", { name: "Aprovar e continuar" }));
 
-  // Roteiros: written by OneJur, published by her.
+  // Roteiros: written by OneJur, put in use by her as they came.
   await stepTitle(s, "Como o escritório atende cada área");
-  const publish = s.getByRole("button", { name: /^Publicar (o roteiro|\d+ roteiros) e concluir$/u });
+  const publish = s.getByRole("button", { name: /^Usar (o roteiro|os \d+ roteiros) e concluir$/u });
   await expect(publish).toBeVisible({ timeout: 240_000 });
   await checkScreen(s, "o passo Roteiros");
   await press(publish);

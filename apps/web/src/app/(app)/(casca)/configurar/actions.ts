@@ -18,6 +18,7 @@ import {
   publishAreaScript,
   saveAreaScript,
   saveOperation,
+  savePersonality,
   saveTeam,
   setMyWhatsapp,
   setSigner,
@@ -163,6 +164,16 @@ export async function askPersonalityAction(input: { change: string | null; site:
     const code = asked.code === "invalid" ? "change_invalid" : asked.code;
     return refused(code, code === "site_invalid" ? "site" : code === "change_invalid" ? "change" : null);
   }
+  return settled();
+}
+
+/**
+ * Step "Perfil": the profile as the person wrote it over becomes the firm's profile at once; a text the rules refuse
+ * is said beside the step, the fields having named it already.
+ */
+export async function savePersonalityAction(version: string, profile: unknown): Promise<StepState> {
+  const saved = await savePersonality({ version, profile });
+  if (!saved.ok) return refused(saved.code);
   return settled();
 }
 

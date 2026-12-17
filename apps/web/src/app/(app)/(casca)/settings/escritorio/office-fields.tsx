@@ -3,10 +3,11 @@
 // The firm's name and office as fields (parity ID-021 to ID-023), the same in "Dados do escritório" and in the setup's
 // step "O escritório". They start from the firm's own papers: the person sends one (the letterhead, a power of
 // attorney, a fee contract, a proof of address) and OneJur reads it into the fields, each marked as read until somebody
-// writes over it; what OneJur read by itself of the letterhead is marked too, until a person confirms it. The CEP
-// fills the street, the district, the city and the state, which stay editable, and says whether it found them; a CEP
-// with no answer never stops the form. A field nobody wrote in follows what the page reads, so a reading that ends
-// while the form is open arrives in it.
+// writes over it; what OneJur read by itself of the letterhead is marked too, until a person confirms it. The CEP comes
+// alone first (the owner, 2026-12-17): it fills the street, the district, the city and the state, which then show,
+// editable, with whether it found them; the rest of the address shows at once where it has something, where the person
+// fills it without the CEP, or where a refusal names one of its fields. A CEP with no answer never stops the form. A
+// field nobody wrote in follows what the page reads, so a reading that ends while the form is open arrives in it.
 import { formatCep, formatCnpj, formatPhoneBr } from "@onejur/fields";
 import { useState, useTransition } from "react";
 import { CepField } from "../../../../../ui/cep-field.tsx";
@@ -46,6 +47,8 @@ export interface OfficeFieldsWords {
   looking: string;
   found: string;
   notFound: string;
+  /** "Preencher sem o CEP": the address's fields, for who does not know it. */
+  byHand: string;
   reading: ReadDocumentWords;
   readFilled: string;
   readNotMatch: string;
@@ -124,7 +127,11 @@ export function OfficeFields({
   const [cepTyped, setCepTyped] = useState(false);
   const [lookup, setLookup] = useState<"found" | "not_found" | null>(null);
   const [looking, startLooking] = useTransition();
+  const [byHand, setByHand] = useState(false);
   const shown = (field: OfficeField) => typed[field] ?? values[field];
+  const addressRest: OfficeField[] = ["street", "number", "complement", "district", "city", "uf"];
+  const addressOpen =
+    byHand || looking || lookup !== null || addressRest.some((name) => shown(name) !== "" || errorAt(name) !== null);
 
   const unmark = (field: OfficeField) =>
     setFilled((current) => {
@@ -243,15 +250,27 @@ export function OfficeFields({
                   : (markOf("postalCode") ?? (shown("postalCode") === "" ? words.addressLead : undefined))
           }
         />
-        {field("street", { autoComplete: "address-line1", maxLength: 160 })}
-        <div className="grid gap-4 sm:grid-cols-2">
-          {field("number", { maxLength: 20 })}
-          {field("complement", { maxLength: 80 })}
-        </div>
-        {field("district", { maxLength: 80 })}
-        <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-          {field("city", { autoComplete: "address-level2", maxLength: 80 })}
-          {state("uf")}
+        {addressOpen ? null : (
+          <button
+            type="button"
+            className="text-primary self-start text-sm font-semibold"
+            onClick={() => setByHand(true)}
+          >
+            {words.byHand}
+          </button>
+        )}
+        {/* Kept in the form while folded, so what it holds is sent as it is. */}
+        <div className={addressOpen ? "flex flex-col gap-4" : "hidden"}>
+          {field("street", { autoComplete: "address-line1", maxLength: 160 })}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {field("number", { maxLength: 20 })}
+            {field("complement", { maxLength: 80 })}
+          </div>
+          {field("district", { maxLength: 80 })}
+          <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+            {field("city", { autoComplete: "address-level2", maxLength: 80 })}
+            {state("uf")}
+          </div>
         </div>
       </fieldset>
       <fieldset className="flex flex-col gap-4">

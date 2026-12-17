@@ -3,7 +3,7 @@
 // manages the firm. A page's "use server" file calls these.
 import { UFS } from "@onejur/fields";
 import { SCRIPT_CHANGE_MOST, scriptOf, WITHDRAW_REASON_MOST } from "@onejur/rules/area-script";
-import { CHANGE_MOST, SITE_MOST } from "@onejur/rules/personality";
+import { CHANGE_MOST, profileOf, SITE_MOST } from "@onejur/rules/personality";
 import { z } from "zod";
 import { action } from "../../infra/action.ts";
 import { standIn } from "../../infra/stand-in.ts";
@@ -431,6 +431,17 @@ export const askPersonality = action(
 export const approvePersonality = action(z.object({ version: z.uuid() }), async (input, { tx }) => {
   await tx`select api.approve_personality(${input.version}::uuid)`;
   return { approved: true };
+});
+
+/**
+ * Who manages the firm account writes over the profile OneJur wrote, or the one in force, and it becomes the firm's
+ * profile at once (ID-035): the step sends it whole, as `@onejur/rules/personality` keeps it, and the database checks
+ * the rules for everybody again.
+ */
+export const savePersonality = action(z.object({ version: z.uuid(), profile: z.unknown() }), async (input, { tx }) => {
+  const profile = profileOf(input.profile) ?? {};
+  await tx`select api.save_personality(${input.version}::uuid, ${tx.json(profile as never)}::jsonb)`;
+  return { saved: true };
 });
 
 /**

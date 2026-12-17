@@ -5,8 +5,10 @@
 // the owner of ONE, 2026-11-25) and, once the copy is ready, shows a page of example written inside the measure it took,
 // with what it found (the text of a document left out, the fonts its server wrote in another) and that it may err. The
 // paper is used only after a person confirms it: on the settings page by its own button, in the setup by the step's
-// primary, chosen in the step by a switch. A Word letterhead's header picture becomes the firm's logo when the firm has
-// none. Who does not manage the firm account reads where the paper stands and changes nothing.
+// primary, chosen in the step by a switch. The page of example shows small beside where the paper stands (the owner,
+// 2026-12-17), a link to it whole; to check it, at full size where the screen is wide. A Word letterhead's header
+// picture becomes the firm's logo when the firm has none. Who does not manage the firm account reads where the paper
+// stands and changes nothing.
 import { FileTextIcon } from "@phosphor-icons/react/ssr";
 import { putSigned } from "@onejur/storage/put";
 import { useRouter } from "next/navigation";
@@ -14,6 +16,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button, buttonClass } from "../../../../../ui/button.tsx";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { Dialog } from "../../../../../ui/dialog.tsx";
+import { PdfThumb } from "../../../../../ui/pdf-thumb.tsx";
 import { StateLine } from "../../../../../ui/state-line.tsx";
 import { Switch } from "../../../../../ui/switch.tsx";
 import { finishLogoAction, setLogoAction, startLogoAction } from "./brand-actions.ts";
@@ -228,10 +231,13 @@ export function LetterheadCard({
           {data.word ? <p className="text-text-muted text-sm">{words.pdfHow}</p> : null}
         </div>
       ) : null}
-      {toCheck && !data.canEdit ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-text-primary text-sm">{words.waitsManager}</p>
-          {open}
+      {toCheck && !data.canEdit && sample ? (
+        <div className="flex items-start gap-4">
+          <PdfThumb src={sample} label={words.sampleOpen} />
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="text-text-primary text-sm">{words.waitsManager}</p>
+            {open}
+          </div>
         </div>
       ) : null}
       {toCheck && data.canEdit ? (
@@ -243,7 +249,8 @@ export function LetterheadCard({
             </p>
           ))}
           {data.word ? <p className="text-text-muted max-w-2xl text-sm">{words.pdfHow}</p> : null}
-          {/* A phone's browser does not draw a PDF in a frame: there, the address alone opens it. */}
+          {/* A phone's browser does not draw a PDF in a frame: there, the page drawn small opens it. */}
+          {sample ? <PdfThumb src={sample} label={words.sampleOpen} className="md:hidden" /> : null}
           <iframe
             key={sample}
             src={sample ?? undefined}
@@ -270,13 +277,16 @@ export function LetterheadCard({
           )}
         </div>
       ) : null}
-      {ready && data.confirmed ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-text-primary flex items-center gap-1.5 text-sm">
-            <span aria-hidden className="bg-success size-2 shrink-0 rounded-full" />
-            {words.inUse}
-          </p>
-          {open}
+      {ready && data.confirmed && sample ? (
+        <div className="flex items-start gap-4">
+          <PdfThumb src={sample} label={words.sampleOpen} />
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="text-text-primary flex items-center gap-1.5 text-sm">
+              <span aria-hidden className="bg-success size-2 shrink-0 rounded-full" />
+              {words.inUse}
+            </p>
+            {open}
+          </div>
         </div>
       ) : null}
       {data.canEdit ? (

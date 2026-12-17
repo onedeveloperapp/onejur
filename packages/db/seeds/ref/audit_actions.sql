@@ -46,6 +46,7 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('core.personality_asked', array['person'], 'Pediu ao OneJur que escrevesse o perfil do escritório de novo.'),
   ('core.personality_written', array['system'], 'O OneJur escreveu uma versão do perfil do escritório para aprovar.'),
   ('core.personality_approved', array['person'], 'Aprovou o perfil do escritório escrito pelo OneJur.'),
+  ('core.personality_edited', array['person'], 'Mudou o perfil do escritório e o pôs em uso.'),
   ('core.area_script_asked', array['person'], 'Pediu ao OneJur que escrevesse de novo o roteiro de uma área.'),
   ('core.area_script_written', array['system'], 'O OneJur escreveu uma versão do roteiro de uma área para conferir.'),
   ('core.area_script_edited', array['person'], 'Corrigiu o rascunho do roteiro de uma área.'),

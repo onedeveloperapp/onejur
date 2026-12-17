@@ -18,10 +18,9 @@ import { SelectField } from "../../../../ui/select-field.tsx";
 import { SetupWizard, type WizardStep } from "../../../../ui/setup-wizard.tsx";
 import { StateLine } from "../../../../ui/state-line.tsx";
 import { Switch } from "../../../../ui/switch.tsx";
-import { TextAreaField } from "../../../../ui/text-area-field.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
 import { FilingFields, type FilingFieldsData } from "../protocolo/filing-fields.tsx";
-import { shownWay, type Way } from "../protocolo/ways.ts";
+import { commonWay, shownWay, type Way } from "../protocolo/ways.ts";
 import { BrandCard, type BrandData } from "../settings/escritorio/brand-card.tsx";
 import { confirmLetterheadAction } from "../settings/escritorio/letterhead-actions.ts";
 import { LetterheadCard, type LetterheadData } from "../settings/escritorio/letterhead-card.tsx";
@@ -41,11 +40,19 @@ import {
   saveOfficeStepAction,
   saveFilingStepAction,
   saveOperationAction,
+  savePersonalityAction,
   saveTeamAction,
   saveYouAction,
   type StepState,
 } from "./actions.ts";
-import { ProfileView } from "./setup-profile.tsx";
+import {
+  draftOf,
+  ProfileEditor,
+  profileChanged,
+  profileFrom,
+  profileProblems,
+  type ProfileDraft,
+} from "./setup-profile.tsx";
 import { useScriptsStep, type ScriptsData } from "./setup-scripts.tsx";
 import { setupKeys, type SetupStepKey } from "./setup-steps.ts";
 import type { SetupWord, SetupWords } from "./setup-words.ts";
@@ -212,6 +219,28 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
   const shownStates = states ?? data.operation.states;
   const toggleState = (uf: string, on: boolean) =>
     setStates(on ? [...new Set([...shownStates, uf])] : shownStates.filter((item) => item !== uf));
+  // The areas and the channels as chosen on screen, from the saved answer (and the areas OneJur proposed from the
+  // firm's lawsuits) until the person changes one. "Todos" of each group chooses every option and shuts the others;
+  // taken off, it gives back what was chosen before it.
+  const offeredAreas = data.areas.offered.filter((area) => !data.areas.fixed.includes(area.key)).map((a) => a.key);
+  const [areaPick, setAreaPick] = useState<string[] | null>(null);
+  const shownAreas =
+    areaPick ??
+    offeredAreas.filter(
+      (key) =>
+        data.areas.chosen.includes(key) ||
+        Boolean(data.areas.xray?.proposal.some((item) => item.area === key && item.proposed)),
+    );
+  const [channelPick, setChannelPick] = useState<string[] | null>(null);
+  const shownChannels = channelPick ?? data.operation.channels;
+  const [beforeAll, setBeforeAll] = useState<{ areas?: string[]; states?: string[]; channels?: string[] }>({});
+  const allAreas = offeredAreas.length > 0 && offeredAreas.every((key) => shownAreas.includes(key));
+  const allStates = data.ufs.every((uf) => shownStates.includes(uf));
+  const allChannels = CHANNELS.every((channel) => shownChannels.includes(channel));
+  // "Todas as áreas" only where the firm's plan holds them all.
+  const allAreasFit = data.areas.max === null || data.areas.max >= data.areas.offered.length + own.length;
+  const toggleIn = (list: readonly string[], item: string, on: boolean) =>
+    on ? [...new Set([...list, item])] : list.filter((value) => value !== item);
 
   // Step "Equipe": the answer that opens the rest, and an invitation made in place.
   const [worksAlone, setWorksAlone] = useState<boolean | null>(data.team.worksAlone);
@@ -221,13 +250,24 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
   const [copied, setCopied] = useState(false);
   const [inviting, startInviting] = useTransition();
 
-  // Step "Perfil": a change asked in the person's words, and the site, while OneJur has not read it.
-  const [changing, setChanging] = useState(false);
-  const [change, setChange] = useState("");
+  // Step "Perfil": the profile as the person writes over it, kept for the version it was written over (a version
+  // OneJur writes again starts from its own text), and the firm's site, while OneJur has not read it.
+  const shownProfile = data.profile.shown;
+  const [profileEdit, setProfileEdit] = useState<{ version: string; draft: ProfileDraft } | null>(null);
+  const profileDraft =
+    shownProfile && profileEdit?.version === shownProfile.id
+      ? profileEdit.draft
+      : shownProfile
+        ? draftOf(shownProfile.profile)
+        : null;
+  const editable = shownProfile !== null && data.profile.state !== "writing";
+  const profileDirty = editable && profileDraft !== null && profileChanged(shownProfile.profile, profileDraft);
+  const profileFound = profileDirty && profileDraft ? profileProblems(profileDraft, w) : {};
+  const [siteOpen, setSiteOpen] = useState(false);
   const [site, setSite] = useState("");
   const [retrying, startRetrying] = useTransition();
-  const asking = changing && (change.trim() !== "" || site.trim() !== "");
-  const toApprove = data.profile.state === "draft" && data.profile.shown?.draft ? data.profile.shown.id : null;
+  const [reading, startReading] = useTransition();
+  const toApprove = data.profile.state === "draft" && shownProfile?.draft ? shownProfile.id : null;
 
   const hasWhatsapp = data.me.whatsapp !== null || savedWhatsapp;
   const messageOf = (state: StepState | undefined) => (state?.code ? (words.errors[state.code] ?? words.failed) : null);
@@ -280,7 +320,7 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
   // Step "Como trabalha".
   const saveOperation = async (form: HTMLFormElement, leaving: boolean): Promise<boolean> => {
     const sent = new FormData(form);
-    const lawAreas = [...new Set([...data.areas.fixed, ...sent.getAll("area").map(String)])];
+    const lawAreas = [...new Set([...data.areas.fixed, ...shownAreas])];
     const proposedKeys = new Set(data.areas.xray?.proposal.filter((item) => item.proposed).map((item) => item.area));
     const owned = [...own, ...(ownDraft.trim() ? [ownDraft.trim()] : [])];
     if (lawAreas.length + owned.length === 0) return leaving ? true : refuse("operacao", "no_areas", "areas");
@@ -289,8 +329,8 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
     if (Boolean(hoursFrom) !== Boolean(hoursTo)) return refuse("operacao", "hours_both", "hours");
     if (hoursFrom && hoursFrom >= hoursTo) return refuse("operacao", "hours_order", "hours");
     const state = await saveOperationAction({
-      states: sent.getAll("states").map(String),
-      channels: sent.getAll("channels").map(String),
+      states: shownStates,
+      channels: shownChannels,
       monthlyCases: text(sent, "monthly") || null,
       hoursFrom: hoursFrom || null,
       hoursTo: hoursTo || null,
@@ -330,42 +370,51 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
     return settle("equipe", await saveTeamAction({ worksAlone, controladoria: yesNo(sent, "controladoria"), signers }));
   };
 
-  // Step "Perfil": asking sends what is typed and stays, the step showing OneJur at work; approving makes the draft read
-  // the firm's profile and goes on.
-  const askProfile = async (typed: boolean): Promise<boolean> => {
-    const state = await askPersonalityAction({
-      change: typed ? change.trim() || null : null,
-      site: typed ? site.trim() || null : null,
-    });
+  // Step "Perfil": the primary keeps the profile as the person left it (written over, it is the firm's at once; as
+  // OneJur wrote it, the draft is approved) and goes on; leaving keeps what is typed with the flow and saves nothing,
+  // since keeping it is the firm's approval. Asking sends the site, and the step shows OneJur at work.
+  const askProfile = async (withSite: boolean): Promise<boolean> => {
+    const state = await askPersonalityAction({ change: null, site: withSite ? site.trim() || null : null });
     if (!settle("perfil", state)) return false;
-    setChanging(false);
-    setChange("");
+    setSiteOpen(false);
     setSite("");
     return true;
   };
   const saveProfile = async (leaving: boolean): Promise<boolean> => {
-    if (asking) return (await askProfile(true)) && leaving;
-    if (!leaving && toApprove && !settle("perfil", await approvePersonalityAction(toApprove))) return false;
+    if (leaving) return true;
+    if (profileDirty && shownProfile && profileDraft) {
+      if (Object.keys(profileFound).length > 0) return refuse("perfil", "profile_marked", "marked");
+      return settle(
+        "perfil",
+        await savePersonalityAction(shownProfile.id, profileFrom(shownProfile.profile, profileDraft)),
+      );
+    }
+    if (toApprove && !settle("perfil", await approvePersonalityAction(toApprove))) return false;
     return true;
   };
 
-  // Step "Protocolo": the firm's ways as chosen on screen (none but by hand before a choice), and the person's way in
-  // each system they changed; one press saves the firm's first, then each way changed or never said.
+  // Step "Protocolo": the firm's ways as chosen on screen (none but by hand before a choice), the person's way for every
+  // system and the way in each system they changed alone; one press saves the firm's first, then each way changed or
+  // never said. Choosing the way for every system again drops what was chosen for one system alone.
   const filing = data.filing;
   const [firmDraft, setFirmDraft] = useState<Way[]>(() =>
     filing.firmDecided ? filing.firmWays : (["hand"] satisfies Way[]),
   );
   const [firmTouched, setFirmTouched] = useState(false);
   const [wayDrafts, setWayDrafts] = useState<Record<string, Way>>({});
+  const [commonDraft, setCommonDraft] = useState<Way | null>(null);
+  const common = { way: commonDraft ?? commonWay(filing.systems), changed: commonDraft !== null };
   const saveFiling = async (leaving: boolean): Promise<boolean> => {
     if (!filing.read) return true;
     const firmWays = filing.firmForm ? firmDraft : filing.firmWays;
     const sendFirm = filing.firmForm && (firmTouched || (!leaving && !filing.firmDecided));
     const ways = filing.lawyer
       ? filing.systems
-          .map((system) => ({ system, way: shownWay(system, wayDrafts[system.key], firmWays) }))
+          .map((system) => ({ system, way: shownWay(system, wayDrafts[system.key], firmWays, common) }))
           .filter(({ system, way }) =>
-            leaving ? wayDrafts[system.key] !== undefined && way !== system.chosen : way !== system.chosen,
+            leaving
+              ? (wayDrafts[system.key] !== undefined || common.changed) && way !== system.chosen
+              : way !== system.chosen,
           )
           .map(({ system, way }) => ({ key: system.key, court: system.court, system: system.system, way }))
       : [];
@@ -416,6 +465,7 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
     hours_both: "setup.hours_both",
     team_choose: "setup.team_choose",
     function_required: "setup.invite_function",
+    profile_marked: "setup.profile_problems",
   };
   const said = (step: SetupStepKey, field: string) => {
     const state = refusals[step];
@@ -558,6 +608,20 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
             <p className="text-text-secondary-dark text-sm">{w("setup.areas_lead")}</p>
             <XrayLine xray={data.areas.xray} canAsk={data.me.registrations.length > 0} w={w} />
             <div className="flex flex-wrap gap-2">
+              {allAreasFit && offeredAreas.length > 1 ? (
+                <ToggleChip
+                  name="areas_all"
+                  checked={allAreas}
+                  onChange={(event) => {
+                    if (event.target.checked) {
+                      setBeforeAll((current) => ({ ...current, areas: shownAreas }));
+                      setAreaPick(offeredAreas);
+                    } else setAreaPick(beforeAll.areas ?? []);
+                  }}
+                >
+                  {w("setup.areas_all")}
+                </ToggleChip>
+              ) : null}
               {data.areas.offered.map((area) =>
                 data.areas.fixed.includes(area.key) ? (
                   <ToggleChip key={area.key} name="fixed" value={area.key} checked disabled readOnly>
@@ -568,10 +632,9 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
                     key={area.key}
                     name="area"
                     value={area.key}
-                    defaultChecked={
-                      data.areas.chosen.includes(area.key) ||
-                      Boolean(data.areas.xray?.proposal.some((item) => item.area === area.key && item.proposed))
-                    }
+                    checked={shownAreas.includes(area.key)}
+                    disabled={allAreas && allAreasFit}
+                    onChange={(event) => setAreaPick(toggleIn(shownAreas, area.key, event.target.checked))}
                   >
                     {area.name}
                     {proposalCount(data.areas.xray, area.key)
@@ -640,12 +703,25 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
                 <p className="text-text-muted text-sm">{w("setup.states_from_oab")}</p>
               ) : null}
               <div className="flex flex-wrap gap-1.5">
+                <ToggleChip
+                  name="states_all"
+                  checked={allStates}
+                  onChange={(event) => {
+                    if (event.target.checked) {
+                      setBeforeAll((current) => ({ ...current, states: shownStates }));
+                      setStates([...data.ufs]);
+                    } else setStates(beforeAll.states ?? []);
+                  }}
+                >
+                  {w("setup.states_all")}
+                </ToggleChip>
                 {data.ufs.map((uf) => (
                   <ToggleChip
                     key={uf}
                     name="states"
                     value={uf}
                     checked={shownStates.includes(uf)}
+                    disabled={allStates}
                     onChange={(event) => toggleState(uf, event.target.checked)}
                   >
                     {uf}
@@ -681,12 +757,26 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
             <fieldset className="flex flex-col gap-2">
               <legend className="text-text-primary mb-1 text-sm font-semibold">{w("setup.channels")}</legend>
               <div className="flex flex-wrap gap-2">
+                <ToggleChip
+                  name="channels_all"
+                  checked={allChannels}
+                  onChange={(event) => {
+                    if (event.target.checked) {
+                      setBeforeAll((current) => ({ ...current, channels: shownChannels }));
+                      setChannelPick([...CHANNELS]);
+                    } else setChannelPick(beforeAll.channels ?? []);
+                  }}
+                >
+                  {w("setup.channels_all")}
+                </ToggleChip>
                 {CHANNELS.map((channel) => (
                   <ToggleChip
                     key={channel}
                     name="channels"
                     value={channel}
-                    defaultChecked={data.operation.channels.includes(channel)}
+                    checked={shownChannels.includes(channel)}
+                    disabled={allChannels}
+                    onChange={(event) => setChannelPick(toggleIn(shownChannels, channel, event.target.checked))}
                   >
                     {w(`setup.channel.${channel}`)}
                   </ToggleChip>
@@ -756,6 +846,14 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
             </div>
             <FieldError message={said("equipe", "team")} />
           </fieldset>
+          {/* Saved as a firm with a team and nobody in it yet: why the step stays open in the list. */}
+          {data.team.worksAlone === false &&
+          worksAlone === false &&
+          data.team.people.length === 0 &&
+          data.team.open.length === 0 &&
+          invited === null ? (
+            <p className="text-text-secondary-dark text-sm">{w("setup.team_waits_invite")}</p>
+          ) : null}
           {data.team.people.length > 0 || data.team.open.length > 0 ? (
             <div className="flex flex-col gap-1">
               <p className="text-text-primary text-sm font-semibold">{w("setup.team_now")}</p>
@@ -876,6 +974,11 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
             }}
             drafts={wayDrafts}
             onWay={(key, way) => setWayDrafts((current) => ({ ...current, [key]: way }))}
+            common={common}
+            onCommon={(way) => {
+              setCommonDraft(way);
+              setWayDrafts({});
+            }}
             errorAt={filingRefusal}
           />
           {refusals.protocolo?.code && !refusals.protocolo.field ? (
@@ -890,13 +993,17 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
       title: w("setup.profile_title"),
       hint: w("setup.profile_hint"),
       done: data.done.perfil,
-      primaryLabel: asking
-        ? w("setup.profile_ask")
-        : toApprove
-          ? w(ends("perfil") ? "setup.profile_approve_end" : "setup.profile_approve")
+      primaryLabel: toApprove
+        ? w(ends("perfil") ? "setup.profile_approve_end" : "setup.profile_approve")
+        : profileDirty
+          ? w(ends("perfil") ? "setup.profile_save_end" : "setup.profile_save")
           : undefined,
-      busyLabel: asking ? w("setup.profile_asking") : toApprove ? w("setup.profile_approving") : w("setup.working"),
-      canAdvance: !retrying,
+      busyLabel: toApprove
+        ? w("setup.profile_approving")
+        : profileDirty
+          ? w("setup.profile_saving")
+          : w("setup.working"),
+      canAdvance: !retrying && !reading,
       onPrimary: async () => (await saveProfile(false)) && (ends("perfil") ? finish(hasWhatsapp) : true),
       onLeave: () => saveProfile(true),
       content: (
@@ -925,57 +1032,64 @@ export function SetupFlow({ data, words }: { data: SetupData; words: SetupWords 
               </div>
             )
           ) : null}
-          {data.profile.shown ? (
+          {shownProfile && profileDraft ? (
             <>
-              {data.profile.shown.draft ? (
+              {shownProfile.draft ? (
                 <Notice tone="warning">{w("setup.profile_check")}</Notice>
-              ) : data.profile.shown.approvedDay ? (
-                <Notice tone="success">{w("setup.profile_approved", { day: data.profile.shown.approvedDay })}</Notice>
+              ) : shownProfile.approvedDay ? (
+                <Notice tone="success">{w("setup.profile_approved", { day: shownProfile.approvedDay })}</Notice>
               ) : null}
-              <ProfileView profile={data.profile.shown.profile} examples={data.profile.shown.examples} w={w} />
+              {editable ? (
+                <ProfileEditor
+                  base={shownProfile.profile}
+                  draft={profileDraft}
+                  examples={shownProfile.examples}
+                  problems={profileFound}
+                  onChange={(draft) => setProfileEdit({ version: shownProfile.id, draft })}
+                  w={w}
+                />
+              ) : null}
             </>
           ) : null}
-          {data.profile.shown && data.profile.state !== "writing" ? (
-            changing ? (
-              <fieldset className="flex flex-col gap-4">
-                <TextAreaField
-                  name="change"
-                  label={w("setup.profile_change_field")}
-                  hint={w("setup.profile_change_hint")}
-                  maxLength={1000}
-                  rows={4}
-                  value={change}
-                  onChange={(event) => setChange(event.target.value)}
-                  error={said("perfil", "change")}
+          {said("perfil", "marked") && Object.keys(profileFound).length > 0 ? (
+            <Notice tone="error">{said("perfil", "marked")}</Notice>
+          ) : null}
+          {editable && !profileDirty && !data.profile.siteRead ? (
+            siteOpen ? (
+              <fieldset className="flex flex-col gap-3">
+                <Field
+                  name="site"
+                  label={w("setup.profile_site_field")}
+                  hint={w("setup.profile_site_hint")}
+                  inputMode="url"
+                  autoComplete="url"
+                  maxLength={300}
+                  value={site}
+                  onChange={(event) => setSite(event.target.value)}
+                  error={said("perfil", "site")}
                 />
-                {data.profile.siteRead ? null : (
-                  <Field
-                    name="site"
-                    label={w("setup.profile_site_field")}
-                    hint={w("setup.profile_site_hint")}
-                    inputMode="url"
-                    autoComplete="url"
-                    maxLength={300}
-                    value={site}
-                    onChange={(event) => setSite(event.target.value)}
-                    error={said("perfil", "site")}
-                  />
-                )}
-                <Button
-                  variant="text"
-                  className="self-start"
-                  onClick={() => {
-                    setChanging(false);
-                    setChange("");
-                    setSite("");
-                  }}
-                >
-                  {w("setup.profile_drop_change")}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    disabled={reading || site.trim() === ""}
+                    onClick={() => startReading(async () => void (await askProfile(true)))}
+                  >
+                    {reading ? w("setup.profile_asking") : w("setup.profile_site_send")}
+                  </Button>
+                  <Button
+                    variant="text"
+                    onClick={() => {
+                      setSiteOpen(false);
+                      setSite("");
+                    }}
+                  >
+                    {w("setup.profile_site_drop")}
+                  </Button>
+                </div>
               </fieldset>
             ) : (
-              <Button variant="outline" className="self-start" onClick={() => setChanging(true)}>
-                {w("setup.profile_change")}
+              <Button variant="text" className="self-start" onClick={() => setSiteOpen(true)}>
+                {w("setup.profile_site_open")}
               </Button>
             )
           ) : null}

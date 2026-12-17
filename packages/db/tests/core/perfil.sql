@@ -1,8 +1,9 @@
 -- The firm's profile (docs/PLANO.md F1; parity ID-035), with two firms: OneJur asks the first writing itself once the
 -- firm says how it works, and once only; the worker's target and what came of a writing (the rules for everybody
 -- refuse a profile, a good one becomes the draft, the site read once, OneJur's work recorded); who manages the firm
--- asks again and approves, nobody else; the setup's step and its line; the job's net; and nothing across firms.
-select plan(57);
+-- asks again, approves and writes over it, nobody else; the setup's step and its line; the job's net; and nothing
+-- across firms.
+select plan(71);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -193,10 +194,92 @@ select is(
   2, 'each approval is on the record'
 );
 
+-- Who manages the firm writes over the profile in force: the firm's at once, a new version, OneJur's examples kept.
+select tests.sign_in(tests.id('lawyer_a'));
+select throws_ok(
+  format($$ select api.save_personality(%L, '{"tratamento": "voce", "tom": "proximo", "tamanho": "curtas"}') $$,
+    tests.id('draft_2')),
+  '42501', 'not_allowed', 'a lawyer does not write over the profile'
+);
+select tests.sign_out();
+select tests.sign_in(tests.id('person_b'));
+select throws_ok(
+  format($$ select api.save_personality(%L, '{"tratamento": "voce", "tom": "proximo", "tamanho": "curtas"}') $$,
+    tests.id('draft_2')),
+  'P0002', 'personality_not_found', 'nor B over A''s'
+);
+select tests.sign_out();
+select tests.sign_in(tests.id('person_a'));
+select throws_ok(
+  format($$ select api.save_personality(%L, '{"tratamento": "voce", "tom": "proximo", "tamanho": "curtas",
+    "fora_do_horario": "Garantimos a indenização."}') $$, tests.id('draft_2')),
+  '22023', 'personality_promise', 'a text that promises is refused'
+);
+select throws_ok(
+  format($$ select api.save_personality(%L, '{"tratamento": "voce", "tom": "proximo", "tamanho": "curtas",
+    "fora_do_horario": "Até amanhã!"}') $$, tests.id('draft_2')),
+  '22023', 'personality_copy_rules', 'and so is an exclamation mark'
+);
+select is(
+  api.save_personality(tests.id('draft_2'), '{"tratamento": "senhor", "tom": "formal", "tamanho": "explicadas",
+    "fora_do_horario": "Respondemos no próximo dia útil.", "evitar": ["Falar em causa ganha"]}'),
+  'saved', 'the owner writes over the profile in force'
+);
+select tests.sign_out();
+select results_eq(
+  $$ select version, status from core.firm_personalities where org_id = tests.id('firm_a') order by version $$,
+  $$ values (1, 'superseded'), (2, 'superseded'), (3, 'approved') $$,
+  'what the person wrote is a new version, in force, the one before kept'
+);
+select tests.keep('edited_3', (select id from core.firm_personalities where org_id = tests.id('firm_a') and version = 3));
+select is(
+  (select (profile ->> 'tom') || ':' || (approved_by = tests.id('person_a'))::text
+   from core.firm_personalities where id = tests.id('edited_3')),
+  'formal:true', 'with what the person wrote, and who'
+);
+select is(
+  (select examples from core.firm_personalities where id = tests.id('edited_3')),
+  (select examples from core.firm_personalities where id = tests.id('draft_2')),
+  'the examples are the ones OneJur wrote'
+);
+select is(
+  (select count(*)::int from ops.audit_events where org_id = tests.id('firm_a') and action = 'core.personality_edited'),
+  1, 'on the record'
+);
+select ok(exists (select 1 from core.firm_setup where org_id = tests.id('firm_a') and step = 'perfil'),
+  'and the step stays done');
+
+-- Never while OneJur writes again; a draft written over is the firm's at once, and the draft is kept, superseded.
+select tests.sign_in(tests.id('person_a'));
+select api.ask_personality(null, null);
+select throws_ok(
+  format($$ select api.save_personality(%L, '{"tratamento": "voce", "tom": "proximo", "tamanho": "curtas"}') $$,
+    tests.id('edited_3')),
+  '55000', 'personality_writing', 'nothing is written over while OneJur writes again'
+);
+select tests.sign_out();
+select worker.personality_done(tests.id('firm_a'), null, true, null,
+  '{"tratamento": "voce", "tom": "proximo", "tamanho": "curtas"}'::jsonb, '[{"situacao": "a", "mensagem": "b"}]'::jsonb, false);
+select tests.keep('draft_4', (select id from core.firm_personalities where org_id = tests.id('firm_a') and status = 'draft'));
+select tests.sign_in(tests.id('person_a'));
+select is(api.save_personality(tests.id('draft_4'), '{"tratamento": "voce", "tom": "formal", "tamanho": "curtas"}'),
+  'saved', 'a draft written over is the firm''s at once');
+select tests.sign_out();
+select results_eq(
+  $$ select version, status from core.firm_personalities where org_id = tests.id('firm_a') and version >= 3 order by version $$,
+  $$ values (3, 'superseded'), (4, 'superseded'), (5, 'approved') $$,
+  'the draft and the profile before it are kept, superseded'
+);
+
 -- Never in a support visit.
 select tests.sign_in(tests.id('person_a'));
 select set_config('app.visit', 'on', true);
 select throws_ok($$ select api.ask_personality(null, null) $$, '42501', 'in_visit', 'a visit cannot ask a writing');
+select throws_ok(
+  format($$ select api.save_personality(%L, '{"tratamento": "voce", "tom": "proximo", "tamanho": "curtas"}') $$,
+    tests.id('draft_4')),
+  '42501', 'in_visit', 'nor write over the profile'
+);
 select set_config('app.visit', 'off', true);
 select tests.sign_out();
 

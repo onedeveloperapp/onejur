@@ -920,6 +920,19 @@ const CALLS: Record<string, Call> = {
       expect(answer).toMatchObject({ ok: false, code: "personality_not_found" });
     },
   },
+  "identidade.savePersonality": {
+    kind: "action",
+    run: async (d) => {
+      const answer = (await fn(
+        d,
+        "identidade.savePersonality",
+      )({
+        version: randomUUID(),
+        profile: { tratamento: "voce", tom: "proximo", tamanho: "curtas" },
+      })) as { ok: boolean; code?: string };
+      expect(answer).toMatchObject({ ok: false, code: "personality_not_found" });
+    },
+  },
   "identidade.setFirmLogo": {
     kind: "action",
     run: async (d) => {

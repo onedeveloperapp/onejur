@@ -1,11 +1,15 @@
 "use client";
 
 // The filing's fields in a setup (parity TB-110; the owner of ONE, 2026-11-20, the three ways, and the canvas of the
-// setup of the ways): the ways the firm allows, for who decides for it, and the person's way in each court's system
-// they are asked about, with their court login where OneJur's browser files with it and the extension's link once
-// where they chose it. What is chosen lives with the flow that holds these fields, whose own button saves it; the
-// court login and the extension's link act at once, outlined, each saying what came of it in its own line.
+// setup of the ways): the ways the firm allows, for who decides for it, and the person's way, one for every court's
+// system they are asked about (the owner, 2026-12-17); the way in each system and the court login where OneJur's
+// browser files with it sit folded under "Configurações avançadas", open by themselves where a system differs or was
+// refused, and the extension's link once where they chose it. What is chosen lives with the flow that holds these
+// fields, whose own button saves it; the court login and the extension's link act at once, outlined, each saying what
+// came of it in its own line.
 import type { ReactNode } from "react";
+import { ChoiceCard } from "../../../../ui/choice-card.tsx";
+import { fillTemplate } from "../../../../ui/fill-template.ts";
 import { SelectField } from "../../../../ui/select-field.tsx";
 import { ToggleChip } from "../../../../ui/toggle-chip.tsx";
 import { CourtLogin, ExtensionLink, type QueueWords } from "./queue-acts.tsx";
@@ -46,6 +50,13 @@ export interface FilingFieldsWords {
   notDecider: string;
   mineLegend: string;
   mineLead: string;
+  /** "Configurações avançadas", the fold of the way and the login in each system. */
+  advanced: string;
+  /** "{count} sistemas com outra forma", and its one. */
+  differs: string;
+  differsOne: string;
+  /** "... guardado em {saved} de {total} sistemas ...", while a system that files by OneJur's browser has none. */
+  logins: string;
   loginTitle: string;
   extensionTitle: string;
   extensionDownload: string;
@@ -71,6 +82,8 @@ export function FilingFields({
   onFirmToggle,
   drafts,
   onWay,
+  common,
+  onCommon,
   errorAt,
 }: {
   data: FilingFieldsData;
@@ -80,13 +93,28 @@ export function FilingFields({
   onFirmToggle: (way: "browser" | "extension", on: boolean) => void;
   drafts: Record<string, Way>;
   onWay: (key: string, way: Way) => void;
+  /** The person's way for every system, and whether they changed it on screen. */
+  common: { way: Way; changed: boolean };
+  onCommon: (way: Way) => void;
   /** A refusal said beside its field: "firm", or "way:<key>". */
   errorAt: (field: string) => string | null;
 }) {
   if (!data.read) return <Line>{words.readFailed}</Line>;
   const firmWays = data.firmForm ? firmDraft : data.firmWays;
-  const ways = data.systems.map((system) => shownWay(system, drafts[system.key], firmWays));
+  const ways = data.systems.map((system) => shownWay(system, drafts[system.key], firmWays, common));
   const firmError = errorAt("firm");
+  // The ways the person may choose for every system: the firm's, where at least one system offers it.
+  const commonOffered: Way[] = [
+    ...AUTOMATED.filter((way) => firmWays.includes(way) && data.systems.some((s) => s.screenWays.includes(way))),
+    "hand",
+  ];
+  const everyWay = commonOffered.includes(common.way) ? common.way : "hand";
+  const differs = data.systems.filter(
+    (system, position) => ways[position] !== shownWay(system, undefined, firmWays, { way: everyWay, changed: true }),
+  ).length;
+  const refused = data.systems.some((system) => errorAt(`way:${system.key}`) !== null);
+  const byBrowser = data.systems.filter((_, position) => ways[position] === "browser");
+  const withLogin = byBrowser.filter((system) => system.connection !== null).length;
   return (
     <>
       {data.testFirm ? <Line>{words.testFirm}</Line> : null}
@@ -124,50 +152,83 @@ export function FilingFields({
         <Line>{words.notDecider}</Line>
       )}
       {data.lawyer ? (
-        <fieldset className="flex flex-col gap-4">
-          <Legend>{words.mineLegend}</Legend>
-          <Line>{words.mineLead}</Line>
-          {data.systems.map((system, position) => {
-            const offered = offeredWays(system, firmWays);
-            const way = ways[position] ?? "hand";
-            const error = errorAt(`way:${system.key}`);
-            return (
-              <div key={system.key} className="border-grey-100 flex flex-col gap-3 border-t pt-4 first:border-t-0">
-                {offered.length > 1 ? (
-                  <SelectField
-                    name={`forma-${system.key}`}
-                    label={system.name}
-                    value={way}
-                    options={offered.map((option) => ({ value: option, label: words.queue.ways[option] }))}
-                    onChange={(event) => onWay(system.key, event.target.value as Way)}
-                    error={error}
-                    className="max-w-md"
-                  />
-                ) : (
-                  <div className="flex flex-col gap-1">
-                    <p className="text-text-primary m-0 text-sm font-semibold">{system.name}</p>
-                    <Line>{words.queue.ways.hand}</Line>
-                    {error ? <Line>{error}</Line> : null}
+        <>
+          <fieldset className="flex flex-col gap-3">
+            <Legend>{words.mineLegend}</Legend>
+            <Line>{words.mineLead}</Line>
+            <div className="flex flex-col gap-2">
+              {commonOffered.map((way) => (
+                <ChoiceCard
+                  key={way}
+                  name="forma-padrao"
+                  value={way}
+                  title={words.queue.ways[way]}
+                  checked={everyWay === way}
+                  onChange={() => onCommon(way)}
+                />
+              ))}
+            </div>
+          </fieldset>
+          {byBrowser.length > withLogin ? (
+            <Line>{fillTemplate(words.logins, { saved: withLogin, total: byBrowser.length })}</Line>
+          ) : null}
+          <details open={differs > 0 || refused} className="border-grey-200 rounded-md border">
+            <summary className="text-text-primary cursor-pointer px-4 py-3 text-sm font-semibold">
+              {words.advanced}
+              {differs > 0 ? (
+                <span className="text-text-muted font-normal">
+                  {" · "}
+                  {differs === 1 ? words.differsOne : fillTemplate(words.differs, { count: differs })}
+                </span>
+              ) : null}
+            </summary>
+            <div className="flex flex-col gap-4 px-4 pb-4">
+              {data.systems.map((system, position) => {
+                const offered = offeredWays(system, firmWays);
+                const way = ways[position] ?? "hand";
+                const error = errorAt(`way:${system.key}`);
+                return (
+                  <div
+                    key={system.key}
+                    className="border-grey-100 flex flex-col gap-3 border-t pt-4 first:border-t-0 first:pt-0"
+                  >
+                    {offered.length > 1 ? (
+                      <SelectField
+                        name={`forma-${system.key}`}
+                        label={system.name}
+                        value={way}
+                        options={offered.map((option) => ({ value: option, label: words.queue.ways[option] }))}
+                        onChange={(event) => onWay(system.key, event.target.value as Way)}
+                        error={error}
+                        className="max-w-md"
+                      />
+                    ) : (
+                      <div className="flex flex-col gap-1">
+                        <p className="text-text-primary m-0 text-sm font-semibold">{system.name}</p>
+                        <Line>{words.queue.ways.hand}</Line>
+                        {error ? <Line>{error}</Line> : null}
+                      </div>
+                    )}
+                    {way === "browser" ? (
+                      <section className="flex flex-col gap-2">
+                        <h3 className="text-text-primary m-0 text-sm font-semibold">{words.loginTitle}</h3>
+                        <Line>{system.loginLine}</Line>
+                        <CourtLogin
+                          court={system.court}
+                          system={system.system}
+                          connection={system.connection}
+                          words={words.queue}
+                          outlined
+                        />
+                      </section>
+                    ) : null}
                   </div>
-                )}
-                {way === "browser" ? (
-                  <section className="flex flex-col gap-2">
-                    <h3 className="text-text-primary m-0 text-sm font-semibold">{words.loginTitle}</h3>
-                    <Line>{system.loginLine}</Line>
-                    <CourtLogin
-                      court={system.court}
-                      system={system.system}
-                      connection={system.connection}
-                      words={words.queue}
-                      outlined
-                    />
-                  </section>
-                ) : null}
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          </details>
           {ways.includes("extension") ? (
-            <section className="border-grey-100 flex flex-col gap-2 border-t pt-4">
+            <section className="flex flex-col gap-2">
               <h3 className="text-text-primary m-0 text-sm font-semibold">{words.extensionTitle}</h3>
               <Line>{data.extension.line}</Line>
               {data.extension.link ? null : (
@@ -182,7 +243,7 @@ export function FilingFields({
               <ExtensionLink link={data.extension.link} words={words.queue} />
             </section>
           ) : null}
-        </fieldset>
+        </>
       ) : null}
     </>
   );

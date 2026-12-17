@@ -45,6 +45,7 @@ export {
   leaveFirm,
   publishAreaScript,
   saveAreaScript,
+  savePersonality,
   removeBarRegistration,
   removeFirmLetterhead,
   removeMember,

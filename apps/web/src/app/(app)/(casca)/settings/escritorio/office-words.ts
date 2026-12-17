@@ -33,6 +33,7 @@ export function officeFieldsWords(): OfficeFieldsWords {
     looking: t("firm.looking"),
     found: t("firm.cep_found"),
     notFound: t("firm.cep_not_found"),
+    byHand: t("firm.cep_by_hand"),
     reading: {
       choose: t("firm.read_choose"),
       lead: t("firm.read_lead"),

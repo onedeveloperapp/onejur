@@ -6,6 +6,14 @@
  */
 export const REPLY_MOST = 700;
 
+/**
+ * The first mark of a text that the rules of writing refuse (a dash, an exclamation mark, an emoji), or null: what a
+ * field a person writes for the clients says before it sends, the database refusing the same marks again.
+ */
+export function markIn(text: string): string | null {
+  return /[–—!]|\p{Extended_Pictographic}|\p{Regional_Indicator}/u.exec(text)?.[0] ?? null;
+}
+
 export function cleanReply(text: unknown, most: number = REPLY_MOST): string | null {
   const cleaned = String(text ?? "")
     .replace(/\s*[\u2013\u2014]\s*/g, ", ")

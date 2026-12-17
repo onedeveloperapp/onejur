@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { cleanReply, REPLY_MOST } from "./reply.ts";
+import { cleanReply, markIn, REPLY_MOST } from "./reply.ts";
 
 test("an answer leaves with no dash, no exclamation mark and no emoji, its spaces single", () => {
   assert.equal(cleanReply("Recebemos — obrigado!"), "Recebemos, obrigado.");
@@ -26,4 +26,12 @@ test("nothing left is no answer, and a long one is cut at the ceiling with a ful
   assert.ok(cut?.endsWith("."));
   assert.equal(cleanReply("a".repeat(REPLY_MOST)), "a".repeat(REPLY_MOST));
   assert.equal(cleanReply("palavra ".repeat(5), 12), "palavra pal.");
+});
+
+test("a field written for the clients names the first mark the rules refuse, and none in a text within them", () => {
+  assert.equal(markIn("Atendemos sempre — inclusive aos sábados."), "—");
+  assert.equal(markIn("Até logo!"), "!");
+  assert.equal(markIn("Bom dia 🙂"), "🙂");
+  assert.equal(markIn("Atendimento de segunda a sexta, das 8h às 18h: 100% online."), null);
+  assert.equal(markIn("Dias úteis, 2026-12-17."), null);
 });
