@@ -87,7 +87,8 @@ export function BrazilMap({
             </path>
           );
           return hrefOf ? (
-            <Link key={shape.uf} href={hrefOf(shape.uf)} scroll={false} tabIndex={-1}>
+            // Out of the keyboard's way (the table and the filter are), so a click draws no focus ring around a state.
+            <Link key={shape.uf} href={hrefOf(shape.uf)} scroll={false} tabIndex={-1} className="outline-none">
               {path}
             </Link>
           ) : (
