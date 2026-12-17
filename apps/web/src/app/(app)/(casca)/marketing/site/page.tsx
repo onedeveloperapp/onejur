@@ -34,10 +34,12 @@ import {
 import {
   articleStanding,
   changesWaiting,
+  diagnosisMeasures,
   latestDiagnosis,
   marketingHas,
   marketingIslandWords,
   marketingWords as t,
+  measureText,
   pageStanding,
   previewHref,
   proposedSite,
@@ -56,6 +58,8 @@ import {
   siteWaits,
   writtenPages,
   type DiagnosisGroup,
+  type DiagnosisMeasure,
+  type DiagnosisResult,
   type PageStanding,
   type SiteAddress,
   type SiteArticleRead,
@@ -71,6 +75,7 @@ import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import { cn } from "../../../../../ui/cn.ts";
 import { EmptyState } from "../../../../../ui/empty-state.tsx";
+import { InfoHint } from "../../../../../ui/info-hint.tsx";
 import { LiveLine } from "../../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../../ui/live-words.ts";
 import { Notice } from "../../../../../ui/notice.tsx";
@@ -856,6 +861,7 @@ function Diagnosis({ board, may, readOnly }: { board: SiteBoardRead; may: boolea
                   </section>
                 );
               })}
+              <DiagnosisMeasuresPart result={result} />
             </>
           ) : null}
           {ours ? <p className="text-text-muted m-0 text-xs">{t("site.diag_weekly")}</p> : null}
@@ -863,6 +869,104 @@ function Diagnosis({ board, may, readOnly }: { board: SiteBoardRead; may: boolea
         </>
       )}
     </Card>
+  );
+}
+
+const VERDICT_TONE: Record<NonNullable<DiagnosisMeasure["verdict"]>, DotTone> = {
+  good: "success",
+  needs_improvement: "warning",
+  poor: "error",
+};
+
+/** A line with its value on the right, or under it on a phone. */
+function ValueLine({ tone, value, children }: { tone: DotTone; value: string; children: React.ReactNode }) {
+  return (
+    <p className="text-text-primary m-0 flex flex-wrap items-start gap-x-2 text-sm">
+      <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", DOTS[tone])} />
+      <span className="min-w-0 flex-1">{children}</span>
+      <span className="text-text-secondary-dark w-full pl-4 sm:w-auto sm:pl-0">{value}</span>
+    </p>
+  );
+}
+
+/**
+ * What a reading says beyond its findings (MK-055): Google's three measures on a phone by Google's own limits, the
+ * accessibility, the AI robots as the firm's choice, and what did not run. Never a score, never a zero for what
+ * Google did not measure.
+ */
+function DiagnosisMeasuresPart({ result }: { result: DiagnosisResult }) {
+  const read = diagnosisMeasures(result);
+  return (
+    <>
+      <section className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-1">
+          <h3 className="text-text-primary m-0 text-sm font-bold">{t("site.diag_speed_title")}</h3>
+          <InfoHint
+            text={t("site.diag_speed_limits")}
+            openLabel={t("site.diag_speed_open")}
+            closeLabel={t("site.diag_speed_close")}
+          />
+        </div>
+        {read.metrics.length > 0 ? (
+          <>
+            {read.metrics.map((measure) => (
+              <ValueLine
+                key={measure.key}
+                tone={measure.verdict ? VERDICT_TONE[measure.verdict] : "grey"}
+                value={
+                  measure.verdict
+                    ? `${measureText(measure)} · ${t(`site.diag_verdict_${measure.verdict}`)}`
+                    : measureText(measure)
+                }
+              >
+                {t(`site.diag_metric_${measure.key}`)}
+              </ValueLine>
+            ))}
+            <p className="text-text-muted m-0 pl-4 text-xs">
+              {read.basis === "lab" ? t("site.diag_speed_lab") : t("site.diag_speed_field")}
+            </p>
+          </>
+        ) : (
+          <Line tone="grey">{read.speedLimited ? t("site.diag_speed_limit") : t("site.diag_speed_none")}</Line>
+        )}
+      </section>
+      <section className="flex flex-col gap-1.5">
+        <h3 className="text-text-primary m-0 text-sm font-bold">{t("site.diag_access_title")}</h3>
+        {read.accessibility === null ? (
+          <Line tone="grey">{t("site.diag_access_none")}</Line>
+        ) : read.accessibility.length === 0 ? (
+          <Line tone="success">{t("site.diag_access_clean")}</Line>
+        ) : (
+          <>
+            {read.accessibility.slice(0, 5).map((audit) => (
+              <ValueLine
+                key={audit.title}
+                tone="warning"
+                value={audit.items > 0 ? counted("site.diag_access_items", audit.items) : ""}
+              >
+                {audit.title}
+              </ValueLine>
+            ))}
+            {read.accessibility.length > 5 ? (
+              <p className="text-text-muted m-0 pl-4 text-xs">
+                {counted("site.diag_more", read.accessibility.length - 5)}
+              </p>
+            ) : null}
+          </>
+        )}
+      </section>
+      <Line tone="grey">{read.blocksAi ? t("site.diag_ai_blocked") : t("site.diag_ai_open")}</Line>
+      {read.notChecked.length > 0 ? (
+        <section className="flex flex-col gap-1.5">
+          <h3 className="text-text-primary m-0 text-sm font-bold">{t("site.diag_unchecked_title")}</h3>
+          {read.notChecked.slice(0, 5).map((item) => (
+            <Line key={item.what} tone="grey">
+              {t("site.diag_unchecked_line", { what: item.what, why: item.why })}
+            </Line>
+          ))}
+        </section>
+      ) : null}
+    </>
   );
 }
 

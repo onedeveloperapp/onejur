@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   articleStanding,
   changesWaiting,
+  type DiagnosisResult,
+  diagnosisMeasures,
   findingLines,
   insidePreview,
   latestDiagnosis,
+  measureText,
   pageStanding,
   previewHref,
   proposedSite,
@@ -19,6 +22,7 @@ import {
   siteMemberOf,
   siteStage,
   siteWaits,
+  sourceDate,
   type SiteArticleRead,
   type SiteBoardRead,
   type SitePageRead,
@@ -326,5 +330,97 @@ describe("a lawyer's own card", () => {
   it("reads the database's answer and refuses what is not one", () => {
     expect(siteMemberOf(null)).toBeNull();
     expect(siteMemberOf({ answer: "none", areas: [] })?.answer).toBe("none");
+  });
+});
+
+describe("what a reading says beyond its findings", () => {
+  const base: DiagnosisResult = {
+    url: "https://www.prado-exemplo.test",
+    origin: "https://www.prado-exemplo.test",
+    checkedAt: "2099-01-04T12:00:00Z",
+    verdict: "not_ready",
+    counts: { bloqueia: 0, corrigir: 1, melhorar: 0, escolha: 0 },
+    findings: [],
+    speed: [],
+    accessibility: [],
+    crawlers: [],
+    pagesRead: 3,
+  };
+
+  it("takes the phone's real visits when Google has them, all three measures with their verdicts", () => {
+    const read = diagnosisMeasures({
+      ...base,
+      speed: [
+        { strategy: "desktop", basis: "page", field: { lcp: { value: 900, verdict: "good" } } },
+        {
+          strategy: "mobile",
+          outcome: "measured",
+          basis: "origin",
+          field: {
+            lcp: { value: 2600, verdict: "needs_improvement" },
+            inp: { value: 180.4, verdict: "good" },
+            cls: { value: 0.31, verdict: "poor" },
+          },
+          lab: { lcp: { value: 4000, verdict: "poor" } },
+        },
+      ],
+    });
+    expect(read.basis).toBe("origin");
+    expect(read.metrics).toEqual([
+      { key: "lcp", value: 2600, verdict: "needs_improvement" },
+      { key: "inp", value: 180.4, verdict: "good" },
+      { key: "cls", value: 0.31, verdict: "poor" },
+    ]);
+    expect(read.metrics.map(measureText)).toEqual(["2,6 s", "180 ms", "0,31"]);
+  });
+
+  it("falls back to the lab test, which has no touch, and draws nothing Google did not measure", () => {
+    const lab = diagnosisMeasures({
+      ...base,
+      speed: [
+        { strategy: "mobile", basis: "lab", field: null, lab: { lcp: { value: 3100, verdict: null }, cls: null } },
+      ],
+    });
+    expect(lab.metrics).toEqual([{ key: "lcp", value: 3100, verdict: null }]);
+    expect(lab.basis).toBe("lab");
+    const none = diagnosisMeasures({ ...base, speed: [{ strategy: "mobile", outcome: "error", basis: null }] });
+    expect(none).toMatchObject({ metrics: [], basis: null, speedLimited: false, accessibility: null });
+    expect(diagnosisMeasures({ ...base, speed: [{ strategy: "mobile", outcome: "limit" }] }).speedLimited).toBe(true);
+  });
+
+  it("says the accessibility only when Google read it, the failed audits with their counts", () => {
+    const read = diagnosisMeasures({
+      ...base,
+      accessibility: [
+        { strategy: "mobile", score: 81, failed: [{ title: "Imagens sem texto alternativo", items: 4 }, { items: 2 }] },
+      ],
+    });
+    expect(read.accessibility).toEqual([{ title: "Imagens sem texto alternativo", items: 4 }]);
+    expect(diagnosisMeasures({ ...base, accessibility: [{ strategy: "mobile", failed: [] }] }).accessibility).toEqual(
+      [],
+    );
+  });
+
+  it("reads an AI robot kept out as the firm's choice, and keeps what did not run with its reason", () => {
+    const read = diagnosisMeasures({
+      ...base,
+      crawlers: [
+        { purpose: "google", choice: "blocked" },
+        { purpose: "training", choice: "blocked" },
+      ],
+      notChecked: [{ what: "O endereço com http", why: "não abriu" }, { what: "Sem motivo" }],
+    });
+    expect(read.blocksAi).toBe(true);
+    expect(read.notChecked).toEqual([{ what: "O endereço com http", why: "não abriu" }]);
+    expect(diagnosisMeasures({ ...base, crawlers: [{ purpose: "google", choice: "blocked" }] }).blocksAi).toBe(false);
+  });
+});
+
+describe("a source's date", () => {
+  it("reads as people read it, and keeps what is not a date", () => {
+    expect(sourceDate("2014-12-22")).toBe("22/12/2014");
+    expect(sourceDate("2014-12")).toBe("12/2014");
+    expect(sourceDate("2014")).toBe("2014");
+    expect(sourceDate(" dezembro de 2014 ")).toBe("dezembro de 2014");
   });
 });

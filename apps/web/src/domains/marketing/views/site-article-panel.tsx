@@ -13,7 +13,7 @@ import { Drawer } from "../../../ui/drawer.tsx";
 import { fillTemplate } from "../../../ui/fill-template.ts";
 import { Notice } from "../../../ui/notice.tsx";
 import { TextAreaField } from "../../../ui/text-area-field.tsx";
-import { findingLines, type SiteArticleRead } from "./site.ts";
+import { findingLines, sourceDate, type SiteArticleRead } from "./site.ts";
 import { refusalWords } from "./site-forms.tsx";
 
 type Settled = { code: string | null };
@@ -198,7 +198,9 @@ export function SiteArticlePanel({
                 <span className="text-text-muted text-xs">{w("sitea.sources")}</span>
                 <ul className="text-text-secondary-dark m-0 flex list-disc flex-col gap-0.5 pl-5 text-sm">
                   {article.sources.map((source) => (
-                    <li key={`${source.name}-${source.date}`}>{`${source.name} · ${source.date}`}</li>
+                    <li key={`${source.name}-${source.date}`}>
+                      {source.date ? `${source.name} · ${sourceDate(source.date)}` : source.name}
+                    </li>
                   ))}
                 </ul>
               </div>

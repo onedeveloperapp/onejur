@@ -122,6 +122,7 @@ export interface DiagnosisResult {
   accessibility: unknown[];
   crawlers: unknown[];
   pagesRead: number;
+  notChecked?: unknown[];
 }
 export interface SiteDiagnosisRead {
   id: string;
@@ -313,6 +314,107 @@ export function proposedSite(board: SiteBoardRead): { url: string; from: "profil
 export function latestDiagnosis(board: SiteBoardRead, of: "current" | "onejur"): SiteDiagnosisRead | null {
   const mine = board.diagnoses.filter((one) => one.of === of);
   return mine.find((one) => one.state === "waiting") ?? mine[0] ?? null;
+}
+
+/** A source's date as people read it: 22/12/2014, 12/2014 or 2014; what is not a date stays as written. */
+export function sourceDate(date: string): string {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(date.trim());
+  if (day) return `${day[3]}/${day[2]}/${day[1]}`;
+  const month = /^(\d{4})-(\d{2})$/u.exec(date.trim());
+  if (month) return `${month[2]}/${month[1]}`;
+  return date.trim();
+}
+
+/** One of Google's three measures on a phone, judged by Google's own limits. */
+export interface DiagnosisMeasure {
+  key: "lcp" | "inp" | "cls";
+  value: number;
+  verdict: DiagnosisMetric["verdict"];
+}
+
+/** What a reading says beyond its findings: Google's measures, the accessibility, the AI robots, what did not run. */
+export interface DiagnosisMeasures {
+  /** The phone's measures: the real visits of 28 days when Google has them, else its lab test (no touch there). */
+  metrics: DiagnosisMeasure[];
+  basis: "page" | "origin" | "lab" | null;
+  /** Google refused the test by its quota: the next reading may measure. */
+  speedLimited: boolean;
+  /** Null when Google did not read the accessibility: never a zero. */
+  accessibility: { title: string; items: number }[] | null;
+  /** A robot of an AI search is kept out: the firm's choice, never an error. */
+  blocksAi: boolean;
+  notChecked: { what: string; why: string }[];
+}
+
+const objectOf = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const numberOf = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+const textOf = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value : null);
+const VERDICTS = new Set(["good", "needs_improvement", "poor"]);
+
+/**
+ * The measures of a reading as the screen says them (MK-055): never a score from 0 to 100, and nothing drawn of what
+ * Google did not measure. The phone's report comes first; a desktop one only stands in when there is no phone's.
+ */
+export function diagnosisMeasures(result: DiagnosisResult): DiagnosisMeasures {
+  const speeds = listOf(result.speed).map(objectOf);
+  const phone = speeds.find((one) => one.strategy === "mobile") ?? speeds[0] ?? {};
+  const basis = phone.basis === "page" || phone.basis === "origin" || phone.basis === "lab" ? phone.basis : null;
+  const metrics: DiagnosisMeasure[] = [];
+  const add = (key: DiagnosisMeasure["key"], raw: unknown) => {
+    const read = objectOf(raw);
+    const value = numberOf(read.value);
+    if (value === null) return;
+    const verdict = VERDICTS.has(read.verdict as string) ? (read.verdict as DiagnosisMeasure["verdict"]) : null;
+    metrics.push({ key, value, verdict });
+  };
+  const field = objectOf(phone.field);
+  const lab = objectOf(phone.lab);
+  if (basis === "page" || basis === "origin") {
+    add("lcp", field.lcp);
+    add("inp", field.inp);
+    add("cls", field.cls);
+  } else if (basis === "lab") {
+    add("lcp", lab.lcp);
+    add("cls", lab.cls);
+  }
+  const audits = listOf(result.accessibility).map(objectOf);
+  const phoneAudit = audits.find((one) => one.strategy === "mobile") ?? audits[0] ?? null;
+  const accessibility =
+    phoneAudit === null
+      ? null
+      : listOf(phoneAudit.failed).flatMap((raw) => {
+          const audit = objectOf(raw);
+          const title = textOf(audit.title);
+          return title ? [{ title, items: Math.max(0, Math.trunc(numberOf(audit.items) ?? 0)) }] : [];
+        });
+  const blocksAi = listOf(result.crawlers).some((raw) => {
+    const crawler = objectOf(raw);
+    return ["search", "user", "training"].includes(crawler.purpose as string) && crawler.choice === "blocked";
+  });
+  const notChecked = listOf(result.notChecked).flatMap((raw) => {
+    const item = objectOf(raw);
+    const what = textOf(item.what);
+    const why = textOf(item.why);
+    return what && why ? [{ what, why }] : [];
+  });
+  return {
+    metrics,
+    basis: metrics.length > 0 ? basis : null,
+    speedLimited: metrics.length === 0 && phone.outcome === "limit",
+    accessibility,
+    blocksAi,
+    notChecked,
+  };
+}
+
+/** A measure in the units people read: seconds for the screen, milliseconds for a touch, the stability bare. */
+export function measureText(measure: DiagnosisMeasure): string {
+  if (measure.key === "cls") return measure.value.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  if (measure.key === "inp") return `${Math.round(measure.value)} ms`;
+  return `${(measure.value / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s`;
 }
 
 /** What waits for this person, in the order of the work: their yes to appear, an article to sign, a publication. */

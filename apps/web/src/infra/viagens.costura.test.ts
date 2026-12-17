@@ -3646,6 +3646,8 @@ const CALLS: Record<string, Call> = {
   },
   "marketing.articleStanding": none("marketing.articleStanding", { state: "writing", author_id: "x" }, "x"),
   "marketing.changesWaiting": none("marketing.changesWaiting", { site: null }),
+  "marketing.diagnosisMeasures": none("marketing.diagnosisMeasures", { speed: [], accessibility: [], crawlers: [] }),
+  "marketing.measureText": none("marketing.measureText", { key: "lcp", value: 2500, verdict: "good" }),
   "marketing.insidePreview": none("marketing.insidePreview", '<a href="/x">x</a>', "/p"),
   "marketing.latestDiagnosis": none("marketing.latestDiagnosis", { diagnoses: [] }, "current"),
   "marketing.pageStanding": none("marketing.pageStanding", { hidden: true }),
