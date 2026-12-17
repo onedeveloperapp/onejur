@@ -6,7 +6,7 @@
 -- take-down; the subjects asked and the articles a lawyer signs by the fingerprint; the firm's own domain read, live
 -- and its e-mail changed; a reading of a site; the facts the site shows; the lines of attention; the nets; nothing
 -- crosses firms.
-select plan(103);
+select plan(104);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -330,5 +330,9 @@ select is(worker.site_weekly(tests.id('firm_b')), 'early', 'a week not due waits
 select tests.sign_out();
 select is((select count(*)::int from site.site_pages where org_id = tests.id('firm_b')), 0,
   'nothing crossed to the other firm');
+select lives_ok($$ select set_config('app.erasure', 'on', true);
+  delete from ops.audit_events where org_id = tests.id('firm_a');
+  delete from core.firms where id = tests.id('firm_a') $$,
+  'a firm with a site built is erased whole, its versions with their files');
 
 select * from finish();

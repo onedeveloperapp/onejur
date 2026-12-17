@@ -292,7 +292,8 @@ create table site.site_builds (
   built_at timestamptz not null default now(),
   unique (id, org_id),
   unique (org_id, version),
-  foreign key (file_id, org_id) references docs.files (id, org_id),
+  -- A version goes with its file: the firm's erasure and the pruning of old versions forget the file first.
+  foreign key (file_id, org_id) references docs.files (id, org_id) on delete cascade,
   constraint site_builds_origin check (origin ~ '^https://[a-z0-9.-]+$' and char_length(origin) <= 220),
   constraint site_builds_files check (jsonb_typeof(files) = 'array' and file_count between 1 and 500
     and file_count = jsonb_array_length(files) and bytes between 1 and 50000000 and version >= 1)

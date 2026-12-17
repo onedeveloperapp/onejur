@@ -235,12 +235,12 @@ export const kinds: readonly KindDeclaration[] = [
     // what to fix, what to improve, accessibility and Google's three measures by Google's limits (PageSpeed, with the
     // platform's key when it has one), never a score; the address read only after the guard against private networks.
     // Enqueued by a person's ask and by the site's week (E); the hourly net asks again a reading waiting with no job.
-    // Keyed by the firm.
+    // Up to ten pages and two of Google's measures, each under 90 seconds. Keyed by the firm.
     kind: "site.diagnose",
     lane: "external",
     trigger: "E",
     reconciler: "worker.reconcile_site_diagnose",
-    leaseSeconds: 180,
+    leaseSeconds: 420,
     maxAttempts: 3,
     backoffSeconds: [60, 600],
   },

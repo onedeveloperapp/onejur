@@ -15,6 +15,7 @@ import {
   FunnelIcon,
   GavelIcon,
   GearIcon,
+  GlobeIcon,
   LifebuoyIcon,
   NewspaperIcon,
   UserIcon,
@@ -38,6 +39,7 @@ const BY_NAME: Readonly<Record<string, IconComponent>> = {
   pessoa: UserIcon,
   publicacao: NewspaperIcon,
   prazo: ClockIcon,
+  site: GlobeIcon,
   suporte: LifebuoyIcon,
   tarefa: CheckSquareIcon,
 };

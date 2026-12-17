@@ -3,7 +3,8 @@
 // and the Remarketing by the rule remarketing-v1 (parity MK-015, MK-016): a card looked at again, lost for a silence,
 // and a message written and sent; and the Conteúdo by the rule conteudo-v1 (parity MK-040 to MK-044): the firm's weeks
 // planned, an area's questions read, a pauta written, checked by the OAB's rule, measured against the art, and taken
-// to the lawyer on its day. The rule decides in code; the database stores what it decided with the rule's version.
+// to the lawyer on its day; and the firm's site (site-work.ts, parity MK-055 to MK-061). The rule decides in code; the
+// database stores what it decided with the rule's version.
 import {
   CONTENT_PAUTA_TASK,
   CONTENT_READING_TASK,
@@ -73,6 +74,7 @@ import {
   type CostTarget,
 } from "./custos.ts";
 import { kinds } from "./kinds.ts";
+import { siteHandlers } from "./site-work.ts";
 
 type Json = Parameters<TransactionSql["json"]>[0];
 
@@ -539,4 +541,5 @@ export const handlers: Record<string, Handler> = {
     const [done] = await tx<{ r: string }[]>`select worker.art_timeout(${ctx.job.key}::uuid) as r`;
     ctx.log("art_timeout", { art: ctx.job.key, outcome: done?.r });
   },
+  ...siteHandlers,
 };

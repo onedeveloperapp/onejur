@@ -72,8 +72,12 @@ describe("the catalogs", () => {
     const names = ["ai/tarefas.sql", "ref/usage_event_kinds.sql"]
       .map((file) => fs.readFileSync(path.join(db, "seeds", file), "utf8"))
       .join("\n");
+    // A schema named as a domain (site: the firms' own sites, beside the public site's domain) names its tables,
+    // kinds of work and actions with that name: those are the database's own things, never a line of the catalog.
+    const schemas = new Set([...sql.matchAll(/create schema (?:if not exists )?([a-z_]+)/gu)].map((m) => m[1]!));
     const missing: string[] = [];
     for (const { domain, lines } of catalogs) {
+      if (schemas.has(domain)) continue;
       for (const match of sql.matchAll(new RegExp(`'${domain}\\.([a-z_]+(?:\\.[a-z_]+)*)'`, "gu"))) {
         if (!(match[1]! in lines) && !names.includes(match[0])) missing.push(`${domain}.${match[1]}`);
       }

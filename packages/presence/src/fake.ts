@@ -59,7 +59,10 @@ export function responseOf(entry: FakeResponse): Response {
     return new Response(null, { status: entry.status ?? 301, headers });
   }
   if (!headers.has("content-type")) headers.set("content-type", "text/html; charset=utf-8");
-  return new Response(entry.body ?? "", { status: entry.status ?? 200, headers });
+  // A copy on its own ArrayBuffer: the DOM's BodyInit takes no view of a shared one.
+  const body =
+    typeof entry.body === "string" || entry.body === undefined ? (entry.body ?? "") : new Uint8Array(entry.body);
+  return new Response(body, { status: entry.status ?? 200, headers });
 }
 
 /**
