@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The firm's files as bytes: what a file is by its first bytes, its measure (hash, size, type, pages of a PDF), the brand's rule, the firm's letterhead copied as its paper, the public code and stamp of what OneJur issues, and an Excel workbook written in the browser.",
+  "description": "The firm's files as bytes: what a file is by its first bytes, its measure (hash, size, type, pages of a PDF), the brand's rule, the firm's letterhead copied as its paper, the public code and stamp of what OneJur issues, an Excel workbook written in the browser, and the slides of the firm's art as the JPEG a feed takes and a carousel's PDF.",
   "engines": {
     "node": "24.x"
   },
@@ -25,21 +25,24 @@
     "./xlsx-write": "./src/xlsx-write.ts",
     "./pdf-text": "./src/pdf-text.ts",
     "./table-pdf": "./src/table-pdf.ts",
-    "./resume": "./src/resume.ts"
+    "./resume": "./src/resume.ts",
+    "./post-image": "./src/post-image.ts",
+    "./slides-pdf": "./src/slides-pdf.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts src/codes.test.ts src/stamp.test.ts src/docx-write.test.ts src/cms.test.ts src/pdf-split.test.ts src/zip.test.ts src/xlsx-write.test.ts src/table-pdf.test.ts src/resume.test.ts"
+    "test": "node --experimental-strip-types --test src/brand.test.ts src/detect.test.ts src/measure.test.ts src/letterhead.test.ts src/letterhead-docx.test.ts src/docx-text.test.ts src/office.test.ts src/codes.test.ts src/stamp.test.ts src/docx-write.test.ts src/cms.test.ts src/pdf-split.test.ts src/zip.test.ts src/xlsx-write.test.ts src/table-pdf.test.ts src/resume.test.ts src/post-image.test.ts"
   },
   "dependencies": {
-    "fflate": "0.8.4",
-    "pdf-lib": "1.17.1",
-    "qrcode": "1.5.4",
     "asn1js": "^3.0.10",
-    "pkijs": "^3.4.1"
+    "fflate": "0.8.4",
+    "jpeg-js": "0.4.4",
+    "pdf-lib": "1.17.1",
+    "pkijs": "^3.4.1",
+    "qrcode": "1.5.4"
   },
   "devDependencies": {
-    "@types/qrcode": "1.5.6",
     "@onejur/psc": "0.1.0",
+    "@types/qrcode": "1.5.6",
     "sharp": "0.35.6"
   }
 }
