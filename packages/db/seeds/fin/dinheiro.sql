@@ -22,6 +22,8 @@ on conflict (kind) do update set grp = excluded.grp, icon = excluded.icon, messa
 
 insert into ref.audit_actions (action, actor_types, description) values
   ('fin.fee_terms_saved', array['person'], 'Confirmou os termos de honorários do escritório para um recorte.'),
+  ('fin.fee_terms_read_asked', array['person'], 'Pediu ao OneJur que lesse de novo os honorários do contrato do escritório.'),
+  ('fin.fee_terms_read', array['system'], 'O OneJur leu os honorários do contrato do escritório para quem decide conferir.'),
   ('fin.fee_terms_archived', array['person'], 'Tirou os termos de honorários de um recorte.'),
   ('fin.case_fees_set', array['person', 'system'], 'Definiu os honorários de um caso.'),
   ('fin.fees_written', array['system'], 'Escreveu honorários de um caso como contas a receber.'),

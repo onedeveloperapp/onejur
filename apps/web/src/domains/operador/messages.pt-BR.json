@@ -1397,6 +1397,7 @@
   "job.fin.issue_client_paper": "Emitir um recibo ou uma prestação de contas",
   "job.fin.fees_on_contract": "Escrever os honorários de um caso",
   "job.fin.act_fee": "Escrever o honorário de um ato",
+  "job.fin.fee_terms_read": "Ler os honorários do contrato do escritório",
   "job.fin.success_fee": "Escrever o êxito de um alvará",
   "job.fin.release_received": "Registrar o dinheiro de um alvará recebido",
   "job.fin.split_release": "Dividir um alvará entre os autores",

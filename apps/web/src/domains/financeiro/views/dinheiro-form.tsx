@@ -4,8 +4,9 @@
 // FI-064, FI-090): the server declares its fields and its words, the act is a server action bound on the server. What
 // was typed stays when the act is refused (useKeptForm), the refusal is said beside its field or under the form, and
 // what came of a saved act is said where the person acted: inside a side panel, the panel closes and says it beside
-// the button that opened it.
-import { useEffect, useRef } from "react";
+// the button that opened it. A field OneJur filled from a document (the terms read from the contract, FI-042) says so
+// under it until somebody writes over it.
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { Field } from "../../../ui/field.tsx";
 import { useKeptForm } from "../../../ui/kept-form.ts";
@@ -27,6 +28,8 @@ export interface MoneyField {
   value?: string;
   options?: { value: string; label: string }[];
   maxLength?: number;
+  /** The mark of a value OneJur read from a document ("Lido do contrato"), said until somebody writes over it. */
+  readMark?: string;
 }
 
 export interface MoneyFormWords {
@@ -67,9 +70,17 @@ export function MoneyForm({
     if (state.done) panelSaved?.(words.saved);
   }, [state, panelSaved, words.saved]);
   const said = state.code ? (words.errors[state.code] ?? words.failed) : null;
+  const [written, setWritten] = useState<ReadonlySet<string>>(new Set());
+  const hintOf = (f: MoneyField) => (f.readMark && !written.has(f.name) ? f.readMark : f.hint);
   return (
     <form {...form} className="flex flex-col gap-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div
+        className="grid gap-3 sm:grid-cols-2"
+        onInput={(event) => {
+          const name = (event.target as HTMLInputElement).name;
+          if (name && !written.has(name)) setWritten(new Set([...written, name]));
+        }}
+      >
         {fields.map((f) =>
           f.kind === "select" ? (
             <SelectField
@@ -87,7 +98,7 @@ export function MoneyForm({
               key={f.name}
               name={f.name}
               label={f.label}
-              hint={f.hint}
+              hint={hintOf(f)}
               defaultValue={f.value ?? ""}
               required={f.required}
               maxLength={f.maxLength ?? 120}

@@ -153,6 +153,10 @@ insert into ref.settings (key, value) values
   ('model_import_pages', '30'::jsonb)
 on conflict (key) do nothing;
 
+-- The fee terms read from the firm's contract (parity FI-042): how many readings a firm gets a day of Brasília.
+insert into ref.settings (key, value) values ('fee_terms_readings_per_day', '20'::jsonb)
+on conflict (key) do nothing;
+
 -- The small-claims court's ceiling, in minimum wages (Lei 9.099/1995, art. 3, I), counted for each claimant.
 insert into ref.settings (key, value) values ('small_claims_minimum_wages', '40'::jsonb)
 on conflict (key) do nothing;

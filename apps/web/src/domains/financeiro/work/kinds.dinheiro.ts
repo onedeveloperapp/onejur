@@ -76,4 +76,18 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [10, 60, 300],
   },
+  {
+    // The fee terms OneJur reads from the firm's own fee contract (FI-042): enqueued where the firm's default contract
+    // model comes, changes or leaves (private.models_fee_reading), by "Ler de novo" of who decides, and by the hourly
+    // net for a contract never read as it is now. The task financeiro.honorarios.leitura runs while a person may wait
+    // on the setup's step "Assinatura"; each value is kept only when the contract's words say it (the rule
+    // leitura-de-honorarios). Keyed by the firm: one reading at a time.
+    kind: "fin.fee_terms_read",
+    lane: "ai-interactive",
+    trigger: "E",
+    reconciler: "worker.reconcile_fee_terms_reading",
+    leaseSeconds: 240,
+    maxAttempts: 3,
+    backoffSeconds: [30, 120],
+  },
 ];

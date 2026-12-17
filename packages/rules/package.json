@@ -40,6 +40,7 @@
     "./publicacao": "./src/publicacao.ts",
     "./protocolo": "./src/protocolo.ts",
     "./conciliacao": "./src/conciliacao.ts",
+    "./leitura-de-honorarios": "./src/leitura-de-honorarios.ts",
     "./payout": "./src/payout.ts",
     "./honorarios": "./src/honorarios.ts",
     "./fechamento-do-mes": "./src/fechamento-do-mes.ts",
@@ -62,7 +63,7 @@
     "./conteudo": "./src/conteudo.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/promessa.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts src/areas.test.ts src/firm-name.test.ts src/referral.test.ts src/meetings.test.ts src/cliente-agora.test.ts src/modelos.test.ts src/modelo-de-documento.test.ts src/processo.test.ts src/peca.test.ts src/deadlines.test.ts src/internal-deadline.test.ts src/sessions.test.ts src/outcome.test.ts src/judgment.test.ts src/paths-update.test.ts src/courts.test.ts src/state-count.test.ts src/publicacao.test.ts src/protocolo.test.ts src/conciliacao.test.ts src/payout.test.ts src/honorarios.test.ts src/fechamento-do-mes.test.ts src/guarda.test.ts src/boleto.test.ts src/cobranca.test.ts src/serie.test.ts src/encargos.test.ts src/documento-financeiro.test.ts src/nota-fiscal.test.ts src/admissao.test.ts src/folha.test.ts src/vaga.test.ts src/tarefa.test.ts src/estoque.test.ts src/fechamento-do-caso.test.ts src/funil.test.ts src/remarketing.test.ts src/conteudo.test.ts"
+    "test": "node --experimental-strip-types --test src/cnj.test.ts src/publicity.test.ts src/reply.test.ts src/reading.test.ts src/personality.test.ts src/promessa.test.ts src/area-triage.test.ts src/area-script.test.ts src/caso.test.ts src/conferencia.test.ts src/papeis.test.ts src/areas.test.ts src/firm-name.test.ts src/referral.test.ts src/meetings.test.ts src/cliente-agora.test.ts src/modelos.test.ts src/modelo-de-documento.test.ts src/processo.test.ts src/peca.test.ts src/deadlines.test.ts src/internal-deadline.test.ts src/sessions.test.ts src/outcome.test.ts src/judgment.test.ts src/paths-update.test.ts src/courts.test.ts src/state-count.test.ts src/publicacao.test.ts src/protocolo.test.ts src/conciliacao.test.ts src/payout.test.ts src/honorarios.test.ts src/leitura-de-honorarios.test.ts src/fechamento-do-mes.test.ts src/guarda.test.ts src/boleto.test.ts src/cobranca.test.ts src/serie.test.ts src/encargos.test.ts src/documento-financeiro.test.ts src/nota-fiscal.test.ts src/admissao.test.ts src/folha.test.ts src/vaga.test.ts src/tarefa.test.ts src/estoque.test.ts src/fechamento-do-caso.test.ts src/funil.test.ts src/remarketing.test.ts src/conteudo.test.ts"
   },
   "dependencies": {
     "@onejur/fields": "0.1.0",

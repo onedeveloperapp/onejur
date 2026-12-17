@@ -1,9 +1,11 @@
 // The stand-in's answers against the versions the seed puts in force: a person's identity or proof of address, read by
 // the rule the worker runs over a real answer, fills every field of the form with the invented person; any other task,
 // and any other document said, is the schema's sample as before, but the reading of a subject, which names nobody who
-// referred the person; and no answer lacks a key its version requires.
+// referred the person, and the reading of a fee contract, which reads its numbers; and no answer lacks a key its
+// version requires.
 import { missingRequired, sampleOf, schemaName, type ChatMessage, type StructuredOutput } from "@onejur/ai";
 import { versionsFromSeedSql } from "@onejur/ai/eval-seeds";
+import { contractBriefing, FEE_TERMS_TASK, readFeeTermsOutput } from "@onejur/rules/leitura-de-honorarios";
 import { documentReadingOf, DOCUMENT_READING_TASK, readingBriefing, type Reading } from "@onejur/rules/reading";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -74,7 +76,7 @@ describe("the AI stand-in", () => {
     const { schema, answer } = answerTo("Tipo de documento que foi dito: bilhete de avião.");
     expect(answer).toEqual(sampleOf(schema));
     for (const version of versions.filter(
-      (one) => ![DOCUMENT_READING_TASK, SUBJECT_TASK, PAUTA_TASK].includes(one.task),
+      (one) => ![DOCUMENT_READING_TASK, SUBJECT_TASK, PAUTA_TASK, FEE_TERMS_TASK].includes(one.task),
     )) {
       const output = { name: schemaName(version.task), schema: version.outputSchema };
       expect(standInAnswer(output, said(readingBriefing("identity")), config), version.task).toEqual(
@@ -107,6 +109,26 @@ describe("the AI stand-in", () => {
     const plain = standInAnswer(output, said("Rede: instagram."), config) as { formato: string; slides: unknown[] };
     expect(plain.formato).toBe((sampleOf(schema) as { formato: string }).formato);
     expect(plain.slides).toHaveLength(1);
+  });
+
+  it("reads a fee contract's entry, installments and success share as the rule keeps them (FI-042)", () => {
+    const fees = versions.find((version) => version.task === FEE_TERMS_TASK && version.moduleKey === null);
+    const schema = fees?.outputSchema ?? {};
+    const contract = [
+      "CONTRATO DE HONORÁRIOS ADVOCATÍCIOS",
+      "CONTRATANTE: [[NOME]], inscrito no CPF sob o nº [[CPF]].",
+      "Cláusula 3ª. O CONTRATANTE pagará a entrada de R$ 1.200,00 na assinatura, e mais 4 (quatro) parcelas de R$ 300,00.",
+      "Cláusula 4ª. Em caso de êxito, o escritório receberá 30% (trinta por cento) do proveito econômico.",
+    ].join("\n\n");
+    const answer = standInAnswer(
+      { name: schemaName(FEE_TERMS_TASK), schema },
+      said(contractBriefing("Contrato do escritório", contract)),
+      config,
+    ) as Record<string, unknown>;
+    expect(missingRequired(schema, answer)).toEqual([]);
+    const read = readFeeTermsOutput(answer, contract);
+    expect(read.fees).toEqual({ entry_cents: 120000, installments: 4, installment_cents: 30000, success_percent: 30 });
+    expect(read.dropped).toEqual([]);
   });
 
   it("lacks no key any version in force requires", () => {

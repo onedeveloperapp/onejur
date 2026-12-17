@@ -9,9 +9,12 @@
 // a referral by "Resposta de teste." (MK-033). A pauta of the Conteúdo has slides, in the format a person asked for
 // or else the sample's: a post or a story of one slide, a carousel of four (the gancho, two points, the chamada). The
 // sample's pauta had none, so no piece of such a firm was ever written, and a format asked would have been refused
-// (MK-082).
+// (MK-082). The reading of the firm's fee contract reads it as the rule checks it: the sentence of each value the
+// stand-in finds by its words (the entry, the installments, the success share), so a firm on its simulators sees its
+// own contract's numbers fill the fees, never a sample the rule would drop whole (FI-042).
 import { schemaName, sampleOf } from "@onejur/ai";
 import type { FakeAnswer } from "@onejur/ai/fake";
+import { countsIn, FEE_TERMS_TASK, moneyIn, percentsIn, plain } from "@onejur/rules/leitura-de-honorarios";
 import { DOCUMENT_READING_TASK, READING_KIND_FOR_MODEL } from "@onejur/rules/reading";
 
 type Json = Record<string, unknown>;
@@ -43,6 +46,7 @@ const NOTE = "Leitura do simulador: os dados são de uma pessoa inventada.";
 const READING_NAME = schemaName(DOCUMENT_READING_TASK);
 const SUBJECT_NAME = schemaName("atendimento.assunto");
 const PAUTA_NAME = schemaName("conteudo.pauta");
+const FEES_NAME = schemaName(FEE_TERMS_TASK);
 /** The line of a pauta's briefing that names the format a person asked for (marketing/work/conteudo.ts). */
 const FORMAT_ASKED = /^Formato pedido pelo escritório: (post|carrossel|story)\.$/mu;
 
@@ -66,8 +70,41 @@ function kindSaid(content: string): "identity" | "address_proof" | null {
   return null;
 }
 
+/** The sentences of a contract's text, each at most 300 characters, as the task copies its words. */
+function sentences(text: string): string[] {
+  return text
+    .split(/(?<=[.;:])\s+|\n+/u)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence.length >= 6 && sentence.length <= 300);
+}
+
+/** A simulated reading of a fee contract: the first sentence that names each value and writes its number. */
+function feesRead(answer: Json, text: string): Json {
+  const all = sentences(text);
+  const find = (about: RegExp, has: (sentence: string) => boolean) =>
+    all.find((sentence) => about.test(plain(sentence)) && has(sentence)) ?? null;
+  const values: Json = { e_contrato_de_honorarios: /honorario|advocaticio/u.test(plain(text)), observacoes: NOTE };
+  const entry = find(/entrada|assinatura|inicial/u, (s) => moneyIn(s).length > 0);
+  if (entry) Object.assign(values, { entrada_centavos: moneyIn(entry)[0], entrada_trecho: entry });
+  const parts = find(/parcela/u, (s) => moneyIn(s).length > 0 && countsIn(s).length > 0);
+  if (parts) {
+    const count = countsIn(parts).find((n) => n > 0 && n <= 60) ?? 0;
+    const cents = moneyIn(parts).at(-1) ?? 0;
+    if (count > 0) Object.assign(values, { parcelas: count, parcela_centavos: cents, parcelas_trecho: parts });
+  }
+  const success = find(/exito|proveito/u, (s) => percentsIn(s).length > 0);
+  if (success) Object.assign(values, { exito_percentual: percentsIn(success)[0], exito_trecho: success });
+  const empty = Object.fromEntries(
+    Object.entries(blank(answer) as Json).map(([key, value]) => [key, typeof value === "number" ? 0 : value]),
+  );
+  return within(empty, values);
+}
+
 export const standInAnswer: FakeAnswer = (output, messages) => {
   const sample = sampleOf(output.schema);
+  if (output.name === FEES_NAME && isObject(sample)) {
+    return feesRead(sample, messages.map((message) => message.content).join("\n"));
+  }
   if (output.name === SUBJECT_NAME && isObject(sample) && Object.hasOwn(sample, "indicado_por")) {
     return { ...sample, indicado_por: "" };
   }

@@ -3,6 +3,7 @@
 export {
   absorbCaseCost,
   archiveFeeTerms,
+  askFeeTermsReading,
   confirmLinkShare,
   decideHeldShare,
   endFeeSplit,
@@ -29,6 +30,14 @@ export {
 export { testStatementOfx, type TestStatement } from "./views/dinheiro-ofx.ts";
 export { billWhat } from "./views/dinheiro-words.ts";
 export {
+  everyCaseTerms,
+  READING_TONE,
+  readingShown,
+  typedFee,
+  type FeeKey,
+  type ReadingShown,
+} from "./views/dinheiro-reading-state.ts";
+export {
   centsField,
   dayOfText,
   feesOfForm,
@@ -40,6 +49,7 @@ export {
 export {
   SHARE_VIEWS,
   type CaseMoney,
+  type FeeReading,
   type FeeTerms,
   type FeeValues,
   type LinkMoney,

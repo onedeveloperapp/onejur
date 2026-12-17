@@ -2,7 +2,10 @@
 -- firm's path for the money a court releases, the fee terms in force (each with its cut: for every case, an area, a
 -- kind of case, a module the firm has), the firm's areas and modules to cut them by, and whether who reads may change
 -- them (the terms, who decides for the firm; the path, who configures the books). A module is said by its name, never
--- its key (the review of 2026-12-17, financeiro-28).
+-- its key (the review of 2026-12-17, financeiro-28). To who decides, also the firm's fee contract (its name) and the
+-- latest reading of its fee terms (FI-042): whether it waits, was read, was no fee contract or failed, the values the
+-- rule kept, the fields read and the ones the words did not say, what to check, and whether it is of the contract as
+-- it is now.
 drop function if exists api.fin_money_settings();
 create or replace function api.fin_money_settings() returns jsonb
 language sql stable security definer set search_path = ''
@@ -11,6 +14,16 @@ as $$
     'path', coalesce((select s.money_path from fin.firm_settings s where s.org_id = private.firm()), 'firm'),
     'configures', private.finance_level() = 'configure',
     'decides', private.decides(),
+    'contract', case when private.decides() then (
+      select c ->> 'name' from private.firm_contract_model(private.firm()) c) end,
+    'reading', case when private.decides() then (
+      select jsonb_build_object('status', r.status, 'code', r.code, 'model', r.model_name, 'fees', r.fees,
+               'read', to_jsonb(r.read_fields), 'dropped', to_jsonb(r.dropped_fields), 'note', r.note,
+               'asked_at', r.asked_at, 'finished_at', r.finished_at,
+               'current', coalesce(r.model_id = (c ->> 'id')::uuid and r.model_hash = c ->> 'hash', false))
+      from fin.fee_terms_readings r
+        left join private.firm_contract_model(r.org_id) c on true
+      where r.org_id = private.firm()) end,
     'terms', coalesce((
       select jsonb_agg(jsonb_build_object(
                'id', t.id, 'area_id', t.area_id, 'area', a.name, 'case_type', t.case_type, 'module_key', t.module_key,

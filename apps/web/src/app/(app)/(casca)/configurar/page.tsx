@@ -295,7 +295,16 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         }
       />
       <LiveTopics
-        topics={["configuracao", "equipe", "documentos", "protocolo", "conexoes", "conversas", "biblioteca"]}
+        topics={[
+          "configuracao",
+          "equipe",
+          "documentos",
+          "protocolo",
+          "conexoes",
+          "conversas",
+          "biblioteca",
+          "financeiro",
+        ]}
       />
     </>
   );

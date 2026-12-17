@@ -64,11 +64,33 @@ export interface FeeTerms extends FeeValues {
   confirmed_at: string;
 }
 
+/**
+ * The latest reading of the fee terms of the firm's contract (FI-042), to who decides: the values the rule kept, in the
+ * columns of the terms, each only where the contract's words say it; `current` when it is of the contract as it is now.
+ */
+export interface FeeReading {
+  status: "waiting" | "read" | "not_contract" | "failed";
+  code: string | null;
+  /** The name of the contract's model it read. */
+  model: string | null;
+  fees: Partial<Record<keyof FeeValues, number>>;
+  read: (keyof FeeValues)[];
+  dropped: (keyof FeeValues)[];
+  note: string | null;
+  asked_at: string;
+  finished_at: string | null;
+  current: boolean;
+}
+
 /** The books' settings of the clients' money and the fees (api.fin_money_settings). */
 export interface MoneySettings {
   path: "firm" | "direct";
   configures: boolean;
   decides: boolean;
+  /** The name of the firm's fee contract OneJur reads the terms from, to who decides; null with none. */
+  contract: string | null;
+  /** The latest reading of that contract's fee terms, to who decides; null before the first. */
+  reading: FeeReading | null;
   terms: FeeTerms[];
   areas: { id: string; name: string }[];
   /** The firm's modules, by name. */

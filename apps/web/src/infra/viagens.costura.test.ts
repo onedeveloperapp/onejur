@@ -302,6 +302,17 @@ const CALLS: Record<string, Call> = {
       expect(done.ok).toBe(true);
     },
   },
+  // The fee terms read again from the firm's contract (FI-042): the seam's firm has no contract, which is refused.
+  "financeiro.askFeeTermsReading": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "financeiro.askFeeTermsReading")({})) as { ok: boolean; code?: string };
+      expect(done.ok).toBe(false);
+    },
+  },
+  "financeiro.readingShown": none("financeiro.readingShown", null),
+  "financeiro.typedFee": none("financeiro.typedFee", "entry_cents", 150000),
+  "financeiro.everyCaseTerms": none("financeiro.everyCaseTerms", { terms: [] }),
   "financeiro.archiveFeeTerms": {
     kind: "action",
     run: async (d) => {

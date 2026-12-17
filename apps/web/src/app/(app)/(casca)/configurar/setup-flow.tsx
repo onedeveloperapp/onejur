@@ -58,7 +58,8 @@ import {
   type ProfileDraft,
 } from "./setup-profile.tsx";
 import { feeTermsAction } from "../financeiro/configuracao/dinheiro-actions.ts";
-import { FeesInStep, feesChanged, type SetupFeesData } from "./setup-fees.tsx";
+import { FeesInStep, feesChanged } from "./setup-fees.tsx";
+import type { SetupFeesData } from "./setup-fees-shape.ts";
 import { useScriptsStep, type ScriptsData } from "./setup-scripts.tsx";
 import { setupKeys, type SetupStepKey } from "./setup-steps.ts";
 import type { SetupWord, SetupWords } from "./setup-words.ts";

@@ -50,6 +50,12 @@ export const saveFeeTerms = action(
   },
 );
 
+/** Who decides asks OneJur to read the fee terms of the firm's contract again (FI-042); the reading runs in the queue. */
+export const askFeeTermsReading = action(z.object({}), async (_input, { tx }) => {
+  await tx`select api.fee_terms_read_ask()`;
+  return {};
+});
+
 export const archiveFeeTerms = action(z.object({ terms: uuid }), async (input, { tx }) => {
   await tx`select api.fin_fee_terms_archive(${input.terms}::uuid)`;
   return {};

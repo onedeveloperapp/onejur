@@ -7,8 +7,10 @@ import { blankPaper, writeOnPaper, type KeptPaper, type PaperMeasure } from "@on
 import { measureFile } from "@onejur/documents/measure";
 import { STAMP_BAND, stampVerification } from "@onejur/documents/stamp";
 import { actFee, feeBills, successFee, type CaseFees } from "@onejur/rules/honorarios";
+import { contractBriefing, FEE_TERMS_TASK, readFeeTermsOutput } from "@onejur/rules/leitura-de-honorarios";
 import { payoutDueOn, splitPayout, type PayoutClaimant } from "@onejur/rules/payout";
 import type { TransactionSql } from "postgres";
+import { runForJob } from "../../../infra/ai.ts";
 import { objectReader, storeFailure } from "../../../infra/storage.ts";
 import type { Handler, JobRow } from "../../../infra/worker/types.ts";
 import { receiptPaper, statementPaper } from "./dinheiro-papers.ts";
@@ -19,6 +21,16 @@ const todayInBrasilia = (now: Date = new Date()): string =>
 
 const num = (value: unknown): number => Number(value ?? 0);
 const lastTry = (job: JobRow): boolean => job.attempts >= (kinds.find((k) => k.kind === job.kind)?.maxAttempts ?? 1);
+
+/** What the reading of the fee terms reads (worker.fee_terms_read_target): the firm's default contract as it is now. */
+interface FeeReadingTarget {
+  org_id: string;
+  model_id: string;
+  name: string;
+  body: string;
+  hash: string;
+  asked_by: string | null;
+}
 
 /** What the worker issues a client's paper from (worker.fin_paper_target). */
 interface PaperTarget {
@@ -300,6 +312,44 @@ export const handlers: Record<string, Handler> = {
         select worker.fin_split_save(${job.key}::uuid, ${payout.rule}, ${tx.json(payout.shares as never)}::jsonb,
           ${dueOn}::date, ${success?.cents ?? 0}, ${success?.rule ?? null}) as n`;
       log("release_split", { release: job.key, parts: saved?.n ?? 0, rule: payout.rule, path: t.path });
+    };
+  },
+
+  // The fee terms of the firm's own contract (FI-042): the model's text as the firm wrote it, the task's answer checked
+  // value by value against the contract's words (readFeeTermsOutput), and only what the words say kept. A failure
+  // another try could fix tries again while the job has tries; otherwise the reading fails with its code, and the
+  // books offer to read again. Nothing of the contract reaches a log.
+  "fin.fee_terms_read": async (ctx) => {
+    const org = ctx.job.key;
+    const [row] = await ctx.sql<
+      { t: FeeReadingTarget | null }[]
+    >`select worker.fee_terms_read_target(${org}::uuid) as t`;
+    const target = row?.t;
+    if (!target) return;
+    const briefing = contractBriefing(target.name, target.body);
+    const result = await runForJob(ctx, {
+      orgId: target.org_id,
+      task: FEE_TERMS_TASK,
+      // What is hashed for the record: the model and the hash of its text, never the text.
+      input: { modelo: target.model_id, texto: target.hash },
+      messages: [{ role: "user", content: briefing }],
+      subjectType: "model",
+      subjectId: target.model_id,
+      requestedBy: target.asked_by,
+    });
+    if (result.kind === "failed" && result.retry && !lastTry(ctx.job)) throw new Error(result.code);
+    const finished = result.kind === "finished" || result.kind === "replayed";
+    // An answer held for a person or only watched fills nothing: the person types the terms.
+    const read = finished && !result.approval && !result.shadow ? readFeeTermsOutput(result.output, target.body) : null;
+    const runId = "runId" in result ? result.runId : null;
+    const status = read ? (read.isContract ? "read" : "not_contract") : "failed";
+    const code = result.kind === "refused" || result.kind === "failed" ? result.code : read ? null : "output_held";
+    return async (tx) => {
+      const [done] = await tx<{ outcome: string }[]>`
+        select worker.fee_terms_read_done(${org}::uuid, ${runId}::uuid, ${target.hash}, ${status}, ${code},
+          ${tx.json((read?.fees ?? {}) as never)}::jsonb, ${read?.read ?? []}::text[], ${read?.dropped ?? []}::text[],
+          ${read?.note ?? null}) as outcome`;
+      ctx.log("fee_terms_read", { outcome: done?.outcome, code, read: read?.read.length ?? 0 });
     };
   },
 };

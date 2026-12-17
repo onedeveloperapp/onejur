@@ -1,11 +1,13 @@
 "use server";
 
 // The acts of the books' settings card of the clients' money and the fees (FI-041, FI-053): the firm's path for the
-// money a court releases, and the fee terms of a cut confirmed or taken away, each through the books' commands, which
-// the database checks again.
+// money a court releases, the fee terms of a cut confirmed or taken away, and the fee terms read again from the firm's
+// contract (FI-042, also from the setup's step "Assinatura"), each through the books' commands, which the database
+// checks again.
 import { revalidatePath } from "next/cache";
 import {
   archiveFeeTerms,
+  askFeeTermsReading,
   feesOfForm,
   type FormOutcome,
   formText,
@@ -55,6 +57,12 @@ export async function feeTermsAction(_previous: FormOutcome, form: FormData): Pr
 
 export async function archiveTermsAction(terms: string): Promise<{ code: string | null }> {
   const result = await archiveFeeTerms({ terms });
+  if (result.ok) revalidatePath("/financeiro", "layout");
+  return { code: result.ok ? null : result.code };
+}
+
+export async function readFeesAgainAction(): Promise<{ code: string | null }> {
+  const result = await askFeeTermsReading({});
   if (result.ok) revalidatePath("/financeiro", "layout");
   return { code: result.ok ? null : result.code };
 }
