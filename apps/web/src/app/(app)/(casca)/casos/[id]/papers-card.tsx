@@ -136,7 +136,9 @@ function failedLine(envelope: CaseEnvelope, platform: Platform, person: string):
       return t("case.sign.failed_email", { who, name: person });
     case "signer_email_shared":
       return t("case.sign.failed_email_shared", { who });
+    // A 402 is the plan the account lacks; one recorded before the provider named it is the bare status.
     case "provider_plan_missing":
+    case "provider_402":
       return t("case.sign.failed_plan", { who, at });
     default:
       return t("case.sign.failed", { who });
