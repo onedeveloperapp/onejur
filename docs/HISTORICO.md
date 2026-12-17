@@ -5480,6 +5480,11 @@ main com ela (`ui/unsaved.tsx`). Sem migração numerada.
 - **Os testes:** `core/` 875 (`protocolo_no_passo` 32, com quem não tem tribunal nomeado sem sistema nem pendência, e
   `passo_a_passo` 64), `lawsuits/` 393 e `ops/` 726; as 38 costuras (1081), com `identidade.readFirmPersonality` na
   tabela das viagens; as regras de texto, os catálogos, o orçamento das dicas e o kit.
+- **A caminhada** em `dev.onejur.com.br` (ba3e507, que um deploy anterior a defada2 tinha substituído), com dados
+  inventados, passou inteira: Atuação de um escritório só de Minas, sem sistema nem pendência, e de Goiás, com o Projudi
+  e a forma devida; a aba Perfil com a promessa marcada no campo, a pergunta do guarda ao sair, o perfil salvo (versão
+  2, tom formal, `core.personality_edited`); o editor de roteiro perguntando ao fechar depois de uma linha incluída; e a
+  aba no celular, escura, na largura. Os dados inventados saíram.
 - **Ficam esperando o dono:** o desenho das telas vazias (atendimento-22), no canvas da revisão.
 
 ## F12, o pedido de conteúdo em texto (0151), 2026-12-17
