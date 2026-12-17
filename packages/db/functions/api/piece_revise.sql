@@ -1,6 +1,6 @@
 -- A lawyer asks OneJur for a new version of a piece, saying what to change (parity IA-037): the piece is written again
 -- from its current text and the request; the version they asked about stays. Also a piece that failed or was given
--- up, asked again.
+-- up, asked again; one a lawyer had sent ready and that did not serve is then OneJur's to write again (2026-12-17).
 create or replace function api.piece_revise(p_piece uuid, p_note text) returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -24,7 +24,7 @@ begin
   set status = 'writing', failure = null, discarded_reason = null, discarded_by = null,
       revise_note = case when p.version > 0 and v_note is not null then left(v_note, 2000) end,
       approved_version = null, approved_hash = null, approved_at = null, approved_by = null,
-      approved_alone = false, updated_at = now()
+      approved_alone = false, source_file_id = null, sent_by = null, sent_at = null, updated_at = now()
   where id = p.id;
   perform private.attention_close('lawsuits.piece_review', firm, 'piece', p.id::text);
   perform private.enqueue('lawsuits.piece_write', p.id::text, firm);

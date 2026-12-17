@@ -6,7 +6,9 @@
 // lacked a fact of the lawsuit. Its own read: when it fails, only this card says so. While OneJur waits for the
 // client's answers to what the version left to complete, the card says so and offers no review, approval or turn of
 // the text it is about to replace; the exception, completing it without the answers, says what that costs first
-// (the review of 2026-12-17, caso-9, biblioteca-21).
+// (the review of 2026-12-17, caso-9, biblioteca-21). Where no model fits the case, a lawyer sends the petition they
+// wrote themselves, in PDF or Word, and OneJur makes it the petition's PDF (the user, 2026-12-17): offered beside
+// asking OneJur again, and quietly at the foot of any piece whose lawsuit is not being filed.
 import { DotsThreeVerticalIcon, NotePencilIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
@@ -35,6 +37,7 @@ import {
   type FillWords,
   type PieceWords,
 } from "./piece-actions.tsx";
+import { SendPetition, type SendPetitionWords } from "./send-petition.tsx";
 
 const OPEN_SECONDS = 600;
 const STATUS_TONE: Record<CasePiece["status"], Tone> = {
@@ -44,6 +47,7 @@ const STATUS_TONE: Record<CasePiece["status"], Tone> = {
   approved: "primary",
   issued: "success",
   failed: "warning",
+  receiving: "primary",
 };
 
 const word = (key: string): string | null => (has(key) ? t(key as CasosKey) : null);
@@ -102,6 +106,33 @@ const ACT_ERRORS = [
   "piece_sources_changed",
 ] as const;
 
+function sendWords(): SendPetitionWords {
+  return {
+    send: t("piece.send"),
+    sendOther: t("piece.send_other"),
+    label: t("piece.send_label"),
+    sending: t("piece.sending"),
+    sent: t("piece.sent_now"),
+    failed: t("error.failed"),
+    errors: {
+      ...casesRefusals([
+        "not_allowed",
+        "not_in_visit",
+        "lawsuit_not_found",
+        "lawsuit_not_planned",
+        "piece_filing",
+        "name_invalid",
+        "too_large",
+        "reservation_expired",
+        "file_not_found",
+        "storage_unavailable",
+      ]),
+      type_not_allowed: t("piece.send_type"),
+      size_invalid: t("piece.send_type"),
+    },
+  };
+}
+
 function fillWords(): FillWords {
   return {
     title: t("piece.fill_title"),
@@ -140,7 +171,9 @@ function Dot({ children }: { children: string }) {
 }
 
 async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CasePiece; canWrite: boolean }) {
-  const current = piece.current;
+  // A petition a lawyer sent ready is theirs: OneJur's versions, their reading and their facts are no longer it.
+  const sent = piece.sent_at !== null;
+  const current = sent ? null : piece.current;
   const reading = current?.reading;
   // Sources a lawyer took on for this version are theirs to answer for: no longer said as missing (IA-041).
   const uncovered = current?.assumed ? [] : (reading?.citations.filter((c) => !c.covered) ?? []);
@@ -156,21 +189,25 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
   const waitingClient = piece.asked_client && piece.status === "review";
   const state = waitingClient
     ? t("piece.asked_client")
-    : piece.status === "writing"
-      ? piece.revise_note
-        ? t("piece.state.rewriting")
-        : t("piece.state.writing")
-      : piece.status === "review"
-        ? t("piece.state.review", { version: piece.version })
-        : piece.status === "approved"
-          ? piece.issue_missing
-            ? t("piece.state.issue_missing")
-            : t("piece.state.issuing")
-          : piece.status === "issued"
-            ? t("piece.state.issued", { day: day(piece.issued_at ?? piece.updated_at) })
-            : piece.status === "discarded"
-              ? t("piece.state.discarded", { name: piece.discarded_by ?? "", reason: piece.discarded_reason ?? "" })
-              : (word(`piece.failure.${piece.failure}`) ?? t("piece.failure.gave_up"));
+    : piece.status === "receiving"
+      ? t("piece.state.receiving", { name: piece.sent_by ?? "" })
+      : piece.status === "issued" && sent
+        ? t("piece.state.sent", { name: piece.sent_by ?? "", day: day(piece.sent_at ?? piece.updated_at) })
+        : piece.status === "writing"
+          ? piece.revise_note
+            ? t("piece.state.rewriting")
+            : t("piece.state.writing")
+          : piece.status === "review"
+            ? t("piece.state.review", { version: piece.version })
+            : piece.status === "approved"
+              ? piece.issue_missing
+                ? t("piece.state.issue_missing")
+                : t("piece.state.issuing")
+              : piece.status === "issued"
+                ? t("piece.state.issued", { day: day(piece.issued_at ?? piece.updated_at) })
+                : piece.status === "discarded"
+                  ? t("piece.state.discarded", { name: piece.discarded_by ?? "", reason: piece.discarded_reason ?? "" })
+                  : (word(`piece.failure.${piece.failure}`) ?? t("piece.failure.gave_up"));
   // What sets the piece aside or back is in its "⋯", each with its confirmation; the work of the day stays in sight.
   const acts: MenuAct[] = [];
   if (
@@ -199,7 +236,7 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
       run: reopenPieceAction.bind(null, caseId, piece.id),
     });
   }
-  if (canWrite && piece.status !== "issued" && piece.status !== "discarded") {
+  if (canWrite && piece.status !== "issued" && piece.status !== "discarded" && piece.status !== "receiving") {
     acts.push({
       key: `desistir-${piece.id}`,
       label: t("piece.discard"),
@@ -410,7 +447,7 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
           ) : null}
         </>
       ) : null}
-      {piece.facts ? (
+      {piece.facts && !sent ? (
         <div className="flex flex-col gap-1 text-sm">
           <p className="text-text-primary m-0">
             {piece.facts.status === "writing"
@@ -467,7 +504,16 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
         />
       ) : null}
       {canWrite && (piece.status === "failed" || piece.status === "discarded") ? (
-        <PieceStart caseId={caseId} lawsuit={null} piece={piece.id} words={words()} />
+        <div className="flex flex-wrap items-start gap-3">
+          {/* A file that did not serve is sent again first; asking OneJur to write it is then the other way. */}
+          {sent ? null : <PieceStart caseId={caseId} lawsuit={null} piece={piece.id} words={words()} />}
+          {piece.may_send ? (
+            <SendPetition caseId={caseId} lawsuit={piece.lawsuit_id} again={sent} quiet={false} words={sendWords()} />
+          ) : null}
+          {sent ? <PieceStart caseId={caseId} lawsuit={null} piece={piece.id} words={words()} /> : null}
+        </div>
+      ) : canWrite && piece.may_send ? (
+        <SendPetition caseId={caseId} lawsuit={piece.lawsuit_id} again={sent} quiet words={sendWords()} />
       ) : null}
     </li>
   );
@@ -500,7 +546,18 @@ export async function PiecesCard({ caseId, claims }: { caseId: string; claims: C
                   : t("piece.waits_account")}
             </p>
             {read.can_write && lawsuit.confirmed && lawsuit.opponent ? (
-              <PieceStart caseId={caseId} lawsuit={lawsuit.lawsuit_id} piece={null} words={words()} />
+              <div className="flex flex-wrap items-start gap-3">
+                <PieceStart caseId={caseId} lawsuit={lawsuit.lawsuit_id} piece={null} words={words()} />
+                {lawsuit.may_send ? (
+                  <SendPetition
+                    caseId={caseId}
+                    lawsuit={lawsuit.lawsuit_id}
+                    again={false}
+                    quiet={false}
+                    words={sendWords()}
+                  />
+                ) : null}
+              </div>
             ) : null}
           </li>
         ))}

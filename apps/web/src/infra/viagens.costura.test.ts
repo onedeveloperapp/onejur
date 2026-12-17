@@ -2594,6 +2594,31 @@ const CALLS: Record<string, Call> = {
       expect(["lawsuit_not_found", "not_allowed"]).toContain(done.code);
     },
   },
+  "casos.startPieceSend": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "casos.startPieceSend",
+      )({
+        lawsuit: randomUUID(),
+        name: "inicial.pdf",
+        mime: "application/pdf",
+        bytes: 1000,
+      })) as { ok: boolean; code?: string };
+      expect(["lawsuit_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
+  "casos.finishPieceSend": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.finishPieceSend")({ lawsuit: randomUUID(), file: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(["lawsuit_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
   "casos.revisePiece": {
     kind: "action",
     run: async (d) => {

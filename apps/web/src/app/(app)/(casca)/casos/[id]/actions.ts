@@ -13,8 +13,10 @@ import {
   goOnWithoutAnswers,
   finishAccountAudio,
   finishCaseUpload,
+  finishPieceSend,
   startAccountAudio,
   startCaseUpload,
+  startPieceSend,
   writeAccount,
   endClientLink,
   makeClientLink,
@@ -149,6 +151,21 @@ export async function startCaseUploadAction(
 
 export async function finishCaseUploadAction(caseId: string, file: string): Promise<LinkOutcome<null>> {
   const done = await finishCaseUpload({ file });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: null };
+}
+
+export async function startPieceSendAction(
+  caseId: string,
+  input: { lawsuit: string; name: string; mime: string; bytes: number },
+): Promise<LinkOutcome<{ fileId: string; uploadUrl: string }>> {
+  const done = await startPieceSend(input);
+  return done.ok ? { ok: true, data: done.data } : { ok: false, code: done.code };
+}
+
+export async function finishPieceSendAction(caseId: string, lawsuit: string, file: string): Promise<LinkOutcome<null>> {
+  const done = await finishPieceSend({ lawsuit, file });
   if (!done.ok) return { ok: false, code: done.code };
   revalidatePath(`/casos/${caseId}`);
   return { ok: true, data: null };

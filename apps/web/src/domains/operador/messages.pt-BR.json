@@ -1156,6 +1156,7 @@
   "job.lawsuits.plan": "Planejar o processo de um caso",
   "job.lawsuits.piece_write": "Escrever uma peça",
   "job.lawsuits.piece_issue": "Emitir uma peça aprovada",
+  "job.lawsuits.piece_receive": "Preparar o PDF de uma petição enviada pronta",
   "job.lawsuits.piece_facts_write": "Escrever os fatos da petição para o cliente",
   "job.lawsuits.djen_capture": "Ler o DJEN de uma inscrição na OAB",
   "job.lawsuits.publication_read": "Ler uma publicação do DJEN",

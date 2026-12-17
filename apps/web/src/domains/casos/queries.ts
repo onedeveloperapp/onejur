@@ -943,7 +943,7 @@ export interface CasePiece {
   id: string;
   lawsuit_id: string;
   kind: string;
-  status: "writing" | "review" | "approved" | "issued" | "failed" | "discarded";
+  status: "writing" | "review" | "approved" | "issued" | "failed" | "discarded" | "receiving";
   model_ref: string | null;
   discarded_reason: string | null;
   discarded_by: string | null;
@@ -960,6 +960,10 @@ export interface CasePiece {
   file: { name: string; bucket: string; path: string } | null;
   issued_at: string | null;
   updated_at: string;
+  /** The petition a lawyer sent ready (2026-12-17): when and by whom; and whether its lawsuit still takes another. */
+  sent_at: string | null;
+  sent_by: string | null;
+  may_send: boolean;
   /** The facts of the petition for the client to check (IA-044). */
   facts: {
     status: "writing" | "ready" | "confirmed" | "corrected" | "waived" | "failed";
@@ -997,7 +1001,7 @@ export interface CasePiece {
 export interface CasePieces {
   can_write: boolean;
   pieces: CasePiece[];
-  unstarted: { lawsuit_id: string; confirmed: boolean; opponent: boolean }[];
+  unstarted: { lawsuit_id: string; confirmed: boolean; opponent: boolean; may_send: boolean }[];
 }
 
 export async function readCasePieces(claims: Claims, id: string): Promise<CasePieces | null> {

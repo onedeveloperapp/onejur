@@ -162,6 +162,10 @@ grant execute on function api.link_piece_facts_answer(text, text, text) to app_s
 grant execute on function worker.piece_facts_target(uuid), worker.piece_facts_written(uuid, int, text, uuid, text)
   to app_worker;
 grant execute on function api.piece_discard(uuid, text), api.piece_reopen(uuid) to authenticated;
+-- The petition a lawyer sends ready (2026-12-17).
+grant execute on function api.piece_send_reserve(uuid, text, text, bigint), api.piece_send_finish(uuid, uuid)
+  to authenticated;
+grant execute on function worker.piece_receive_target(uuid), worker.piece_received(uuid, uuid, uuid, text) to app_worker;
 -- The contact a court's screen asks, read from the client's answer (TB-081).
 grant execute on function worker.contact_read_target(uuid), worker.contact_read_save(uuid, text, text, text),
   worker.reconcile_contact_read() to app_worker;

@@ -699,6 +699,35 @@ export const requestPiece = action(z.object({ lawsuit: z.uuid() }), async (input
   return { id: row?.id ?? "" };
 });
 
+/**
+ * A lawyer sends the petition they wrote themselves, ready (the user, 2026-12-17: a case so specific that no model
+ * fits): a PDF or a Word document reserved for the lawsuit, then sent straight to storage.
+ */
+export const startPieceSend = action(
+  z.object({
+    lawsuit: z.uuid(),
+    name: z.string().trim().min(1).max(200),
+    mime: z.string().max(120),
+    bytes: z.number().int().positive(),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ file_id: string; bucket: string; path: string }[]>`
+      select file_id, bucket, path from api.piece_send_reserve(${input.lawsuit}::uuid, ${input.name}, ${input.mime},
+        ${input.bytes})`;
+    if (!row) throw new Error("reserve_empty");
+    const signed = await objectStore(row.bucket).signUpload(row.path);
+    if (!signed.ok) throw new Error(signed.code === "unavailable" ? "storage_unavailable" : "storage_refused");
+    return { fileId: row.file_id, uploadUrl: signed.url };
+  },
+);
+
+/** The bytes of the lawyer's petition reached their address: it is the lawsuit's petition, which OneJur makes a PDF. */
+export const finishPieceSend = action(z.object({ lawsuit: z.uuid(), file: z.uuid() }), async (input, { tx }) => {
+  const [row] = await tx<{ status: string }[]>`
+    select api.piece_send_finish(${input.lawsuit}::uuid, ${input.file}::uuid) as status`;
+  return { status: row?.status ?? "receiving" };
+});
+
 /** A lawyer asks OneJur for a new version, saying what to change (or a piece that failed, again). */
 export const revisePiece = action(
   z.object({ piece: z.uuid(), note: z.string().trim().max(2000) }),

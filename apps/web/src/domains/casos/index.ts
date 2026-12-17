@@ -44,6 +44,8 @@ export {
   assumePieceSources,
   requestPiece,
   revisePiece,
+  startPieceSend,
+  finishPieceSend,
   savePerson,
   sayNotHave,
   sendForSignature,

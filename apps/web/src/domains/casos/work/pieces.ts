@@ -11,6 +11,7 @@ import {
   type PaperBlock,
   type PaperMeasure,
 } from "@onejur/documents/letterhead";
+import { DOCX_MIME } from "@onejur/documents/detect";
 import { measureFile } from "@onejur/documents/measure";
 import {
   factsBriefing,
@@ -27,8 +28,25 @@ import {
 } from "@onejur/rules/peca";
 import type { TransactionSql } from "postgres";
 import { runForJob } from "../../../infra/ai.ts";
+import { officeConverter } from "../../../infra/office.ts";
+import { firmSimulated } from "../../../infra/stand-in.ts";
 import { objectReader, storeFailure } from "../../../infra/storage.ts";
-import type { Handler, JobContext } from "../../../infra/worker/types.ts";
+import { DeferError, type Handler, type JobContext } from "../../../infra/worker/types.ts";
+import { kinds } from "./kinds.ts";
+
+/** A petition a lawyer sent ready (2026-12-17): the file they sent, as the worker finds it. */
+interface ReceiveTarget {
+  org_id: string;
+  case_id: string;
+  source_file_id: string | null;
+  file_state: "reserved" | "stored" | "rejected" | null;
+  bucket: string | null;
+  path: string | null;
+  mime: string | null;
+  max_bytes: number;
+}
+
+const RECEIVE_TRIES = kinds.find((kind) => kind.kind === "lawsuits.piece_receive")?.maxAttempts ?? 3;
 
 interface WriteTarget {
   org_id: string;
@@ -206,6 +224,69 @@ export const pieceHandlers: Record<string, Handler> = {
       await tx`select worker.file_measured(${place.file_id}::uuid, ${measure.sha256}, ${measure.bytes},
         ${measure.detectedMime}, ${measure.pages})`;
       await tx`select worker.piece_issued(${id}::uuid, ${place.file_id}::uuid, null)`;
+    };
+  },
+
+  // The petition a lawyer sent ready (the user, 2026-12-17) made the petition's PDF: a PDF kept byte for byte (a
+  // signature in it stays whole), a Word document made a PDF by the office suite; either measured and stored as the
+  // piece's file, which the filing package takes as it takes OneJur's own. A file still being measured defers the job;
+  // one that does not serve fails the piece with why, for the lawyer to send another.
+  "lawsuits.piece_receive": async ({ job, sql, signal, log }) => {
+    const id = job.key;
+    const [row] = await sql<{ t: ReceiveTarget | null }[]>`select worker.piece_receive_target(${id}::uuid) as t`;
+    const target = row?.t;
+    if (!target) return;
+    const fail = (failure: "sent_unreadable" | "sent_too_large" | "sent_unconverted") => {
+      log("piece_not_received", { piece: id, failure });
+      return async (tx: TransactionSql) => {
+        await tx`select worker.piece_received(${id}::uuid, ${target.source_file_id}::uuid, null, ${failure})`;
+      };
+    };
+    if (target.file_state === "reserved") throw new DeferError("file_measuring", new Date(Date.now() + 5_000));
+    if (target.file_state !== "stored" || !target.bucket || !target.path) return fail("sent_unreadable");
+    const read = await objectReader(target.bucket).read(target.path, signal);
+    if (!read.ok) {
+      if (read.code === "not_found") return fail("sent_unreadable");
+      throw storeFailure(read.code);
+    }
+    let pdf: Uint8Array;
+    if (target.mime === "application/pdf") {
+      pdf = read.bytes;
+    } else if (target.mime === DOCX_MIME) {
+      const last = job.attempts >= RECEIVE_TRIES;
+      const suite = officeConverter(await firmSimulated(sql, target.org_id));
+      if (!suite) {
+        if (last) return fail("sent_unconverted");
+        throw new Error("office_missing");
+      }
+      const converted = await suite.docxToPdf(read.bytes);
+      if (!converted.ok) {
+        if (converted.code === "refused" || last) return fail("sent_unconverted");
+        throw new Error("office_unavailable");
+      }
+      pdf = converted.pdf;
+    } else {
+      return fail("sent_unreadable");
+    }
+    const measure = await measureFile(pdf);
+    if (measure.detectedMime !== "application/pdf" || !measure.pages) return fail("sent_unreadable");
+    if (pdf.byteLength > Number(target.max_bytes)) return fail("sent_too_large");
+    const [place] = await sql<{ file_id: string; path: string }[]>`
+      select * from worker.piece_reserve(${id}::uuid, ${pdf.byteLength})`;
+    // The lawyer sent another file, or the piece moved on, while this one was made.
+    if (!place) return;
+    const wrote = await objectReader().write(place.path, pdf, "application/pdf", signal);
+    if (!wrote.ok) throw storeFailure(wrote.code);
+    log("piece_received_pdf", {
+      piece: id,
+      pages: measure.pages,
+      bytes: measure.bytes,
+      word: target.mime !== "application/pdf",
+    });
+    return async (tx) => {
+      await tx`select worker.file_measured(${place.file_id}::uuid, ${measure.sha256}, ${measure.bytes},
+        ${measure.detectedMime}, ${measure.pages})`;
+      await tx`select worker.piece_received(${id}::uuid, ${target.source_file_id}::uuid, ${place.file_id}::uuid, null)`;
     };
   },
 };

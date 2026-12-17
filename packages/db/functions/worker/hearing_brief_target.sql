@@ -22,7 +22,8 @@ as $$
                             where d.case_id = h.case_id and d.state = 'accepted'), '[]'::jsonb),
     'peca', (select left(v.body, 20000) from lawsuits.pieces p
              join lawsuits.piece_versions v on v.piece_id = p.id
-             where p.lawsuit_id = h.lawsuit_id and p.status = 'issued' order by v.number desc limit 1))
+             where p.lawsuit_id = h.lawsuit_id and p.status = 'issued' and p.sent_at is null
+             order by v.number desc limit 1))
   from lawsuits.hearings h
   where h.id = p_hearing and h.status = 'scheduled' and h.starts_at > now()
     and private.hearing_brief_due(h.starts_at) <= now()

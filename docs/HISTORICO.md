@@ -5741,3 +5741,38 @@ Resultados que abrem `/casos` com o período e a origem (marketing-6), e a perda
   entrega já seja quem o lê. Até lá, o topo de um estado antigo diz o tribunal, e não o protocolo.
 - **Os testes:** a regra em testes de tabela (os quatro passos, a sentença sem audiência, o "desde quando" e quem tem
   o caso) e o pgTAP de `caso_o_que_espera` com os três fatos e a outra firma, que não lê nada da primeira.
+## A petição inicial enviada pronta, 2026-12-17
+
+- **Por quê:** o usuário mostrou um caso tão específico que nenhum modelo serve. O cartão Peças dizia que o OneJur
+  não escreveu a petição por falta de modelo, e o único caminho era mandar um modelo para a biblioteca. O advogado já
+  tinha a inicial escrita e não havia onde colocá-la.
+- **O que mudou:** o sócio ou o advogado envia a inicial pronta, em PDF ou Word (até 30 MB), em qualquer processo
+  planejado que não esteja sendo protocolado. O botão "Enviar a petição pronta" fica ao lado de "Pedir de novo" quando
+  a peça não foi escrita ou foi deixada de lado, ao lado de "Escrever a petição" num processo ainda sem peça, e como
+  ação discreta no pé de qualquer outra peça. Enviado o arquivo, ele passa a ser a petição do processo:
+  - o que o OneJur escrevia para, e as versões dele ficam para leitura;
+  - uma aprovação antiga e um PDF já emitido deixam de valer;
+  - o que o OneJur perguntou ao cliente sobre o próprio texto, ainda sem resposta, deixa de ser perguntado;
+  - o trabalhador faz o PDF (`lawsuits.piece_receive`, na raia `render`): um PDF fica como veio, byte a byte, e um
+    Word vira PDF pelo conversor do trabalhador;
+  - o PDF emitido é o que o pacote de protocolo leva, e o pacote começa sozinho onde o escritório deixa;
+  - o caso diz "Petição enviada pronta por" quem e quando, e a linha do tempo registra o envio.
+
+  Um arquivo que não serve volta ao advogado dizendo por quê (não lido, grande demais, Word que não virou PDF), com
+  "Enviar outro arquivo". "Pedir de novo" devolve a escrita ao OneJur.
+- **Um arquivo trocado no meio:** o resultado do trabalhador vale só para o arquivo que ele leu. Se o advogado manda
+  outro enquanto o primeiro vira PDF, a resposta atrasada do primeiro não muda nada, e o segundo é feito na vez dele.
+- **A migração 0155:** `lawsuits.pieces` ganha `source_file_id`, `sent_by`, `sent_at` e o estado `receiving`, com as
+  três falhas novas. A finalidade de arquivo `petition_source` guarda o original por 24 horas depois de medido, e o
+  PDF emitido fica como o de uma peça do OneJur.
+- **As funções:** `api.piece_send_reserve` e `api.piece_send_finish`, `worker.piece_receive_target` e
+  `worker.piece_received`. O reconciliador pede de novo o trabalho que caiu e, depois de um dia sem trabalho, devolve
+  a peça ao advogado. `api.piece_revise` limpa o envio, `worker.case_facts` lê a peça recebendo como aprovada (o caso
+  diz que a petição está sendo emitida) e o resumo da audiência não lê o fato de uma petição enviada pronta.
+- **Os testes:**
+  - `cases/peticao_pronta.sql` (38): quem envia, o tipo, o tamanho, o processo sendo protocolado, a limpeza, o PDF
+    emitido, a resposta atrasada de um arquivo trocado, a recusa, o pedido de novo, o reconciliador e a firma B, que
+    não lê nem envia nada;
+  - a costura dos dois comandos em `viagens.costura.test.ts` e o nome do trabalho no console;
+  - a suíte inteira do banco (5.221 asserções em 178 arquivos), `test:costura` (1.093 em 38) e os testes da web
+    (776).

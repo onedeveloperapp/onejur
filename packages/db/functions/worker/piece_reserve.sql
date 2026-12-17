@@ -1,5 +1,6 @@
 -- The place of an approved piece's PDF, reserved before its bytes are written (parity IA-039), as a paper's is: a file
--- of the purpose issued, forgotten if the issue never finishes. Only while the piece is approved and not issued.
+-- of the purpose issued, forgotten if the issue never finishes. Only while the piece is approved and not issued, or
+-- receiving the petition a lawyer sent ready (2026-12-17).
 create or replace function worker.piece_reserve(p_piece uuid, p_bytes bigint)
 returns table (file_id uuid, path text)
 language plpgsql volatile security definer set search_path = ''
@@ -11,7 +12,8 @@ declare
   v_path text;
   v_until timestamptz := now() + interval '30 minutes';
 begin
-  select * into p from lawsuits.pieces x where x.id = p_piece and x.status = 'approved' and x.file_id is null for update;
+  select * into p from lawsuits.pieces x where x.id = p_piece and x.status in ('approved', 'receiving') and x.file_id is null
+  for update;
   if not found then
     return;
   end if;

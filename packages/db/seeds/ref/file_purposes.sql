@@ -44,6 +44,14 @@ insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hour
    'Um documento que o escritório manda para virar um modelo da biblioteca.')
 on conflict (purpose) do nothing;
 
+-- The petition a lawyer sends ready (2026-12-17): a PDF or a Word document of at most 30 MB, the largest a petition is,
+-- made the petition's PDF by OneJur and taken back a day after.
+insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hours, description) values
+  ('petition_source', true, 31457280,
+   array['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], 24,
+   'A petição que um advogado do escritório manda pronta, em PDF ou Word.')
+on conflict (purpose) do nothing;
+
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('firm-files', 'firm-files', false, (select max(max_bytes) from ref.file_purposes))
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;
