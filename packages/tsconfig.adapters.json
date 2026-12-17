@@ -18,6 +18,7 @@
     "knowledge/src/**/*.ts",
     "presence/src/**/*.ts",
     "psc/src/**/*.ts",
+    "radar/src/**/*.ts",
     "rules/src/**/*.ts",
     "signatures/src/**/*.ts",
     "site/src/**/*.ts",

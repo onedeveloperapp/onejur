@@ -1,0 +1,10 @@
+Avisos
+
+Este pacote veio do pacote de mesmo nome do ONE, do mesmo dono, sem código de terceiros.
+
+Os números que ele lê são públicos e são só contagens, nunca uma pessoa:
+
+- o Quadro da Advocacia do Conselho Federal da Ordem dos Advogados do Brasil (oab.org.br/institucionalconselhofederal/quadroadvogados), os inscritos por seccional;
+- a estimativa da população residente de cada município do Instituto Brasileiro de Geografia e Estatística (IBGE), tabela 6579 da API de agregados (servicodados.ibge.gov.br).
+
+As telas que mostram esses números dizem a fonte de cada um. Os contornos dos estados do mapa vêm da malha oficial do IBGE (API de malhas, v3), tirados por scripts/brazil-map-shapes.mjs.

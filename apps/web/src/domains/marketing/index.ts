@@ -50,6 +50,7 @@ export {
   readConversationFunnel,
   readFunnelBoard,
   readFunnelCard,
+  readRadar,
   readRemarketing,
   readResults,
   readSegments,
@@ -58,6 +59,15 @@ export {
   readSitePreview,
   siteHostAllowed,
 } from "./queries.ts";
+export {
+  radarDay,
+  radarUfOf,
+  radarView,
+  RADAR_SHADES,
+  type RadarRow,
+  type RadarStates,
+  type RadarView,
+} from "./views/radar.ts";
 export {
   brasiliaDay,
   cardDay,

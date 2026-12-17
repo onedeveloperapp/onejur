@@ -74,6 +74,7 @@ import {
   type CostTarget,
 } from "./custos.ts";
 import { kinds } from "./kinds.ts";
+import { radarRead } from "./radar-read.ts";
 import { siteHandlers } from "./site-work.ts";
 
 type Json = Parameters<TransactionSql["json"]>[0];
@@ -541,5 +542,6 @@ export const handlers: Record<string, Handler> = {
     const [done] = await tx<{ r: string }[]>`select worker.art_timeout(${ctx.job.key}::uuid) as r`;
     ctx.log("art_timeout", { art: ctx.job.key, outcome: done?.r });
   },
+  "ref.radar_read": radarRead,
   ...siteHandlers,
 };

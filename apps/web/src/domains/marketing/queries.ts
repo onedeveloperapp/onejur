@@ -11,6 +11,7 @@ import type {
   SegmentsPageRead,
 } from "./views/types.ts";
 import { contentBoardOf, contentWeekOf, type ContentBoardRead, type ContentWeekRead } from "./views/content.ts";
+import { radarStatesOf, type RadarStates } from "./views/radar.ts";
 import { resultsOf, type BillChannel, type ResultSpan, type ResultsRead } from "./views/results.ts";
 import { siteBoardOf, siteMemberOf, type SiteBoardRead, type SiteMemberCard } from "./views/site.ts";
 
@@ -192,4 +193,13 @@ export async function readSiteMember(claims: Claims): Promise<SiteMemberCard | n
 export async function siteHostAllowed(host: string): Promise<boolean> {
   const [row] = await asServer((tx) => tx<{ v: boolean }[]>`select api.site_host_allowed(${host}) as v`);
   return row?.v === true;
+}
+
+/** The Radar geral (MK-067): each state's lawyers and people, the public counts anybody of the firm reads. */
+export async function readRadar(claims: Claims): Promise<{ viewer: Viewer; radar: RadarStates | null }> {
+  const { viewer, results } = await read(
+    claims,
+    (tx) => [tx<{ v: unknown }[]>`select api.radar_states() as v`] as const,
+  );
+  return { viewer, radar: radarStatesOf(results[0][0]?.v) };
 }

@@ -1,11 +1,11 @@
-// The tabs of Marketing (docs/PLANO.md F12): the Funil, the Remarketing, the Segments, the Results, the Conteúdo and
-// the Site, each a page of its own, for everybody of the firm who reads the Funil (the Results say to who does not read
-// the books why not). The area and the month go with a tab, so moving between them keeps what the person chose.
+// The tabs of Marketing (docs/PLANO.md F12): the Funil, the Remarketing, the Segments, the Results, the Conteúdo, the
+// Site and the Radar, each a page of its own, for everybody of the firm who reads the Funil (the Results say to who does
+// not read the books why not). The area and the month go with a tab, so moving between them keeps what the person chose.
 import Link from "next/link";
 import { marketingWords as t } from "../../../../domains/marketing/index.ts";
 import { cn } from "../../../../ui/cn.ts";
 
-export type MarketingTab = "funil" | "remarketing" | "segmentos" | "resultados" | "conteudo" | "site";
+export type MarketingTab = "funil" | "remarketing" | "segmentos" | "resultados" | "conteudo" | "site" | "radar";
 
 export function MarketingTabs({
   current,
@@ -27,6 +27,7 @@ export function MarketingTabs({
     { key: "resultados", label: t("tabs.results") },
     { key: "conteudo", label: t("tabs.content") },
     { key: "site", label: t("tabs.site") },
+    { key: "radar", label: t("tabs.radar") },
   ];
   return (
     <nav aria-label={t("tabs.label")} className="flex flex-wrap gap-2">

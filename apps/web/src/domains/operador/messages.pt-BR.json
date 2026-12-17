@@ -932,6 +932,7 @@
   "job.filing.lookup_djen": "Procurar no DJEN o número de um protocolo perdido",
   "job.lawsuits.read_course": "Ler no tribunal o andamento de um processo",
   "job.ref.indices_fetch": "Ler o IPCA e a Selic do Banco Central",
+  "job.ref.radar_read": "Ler os números públicos do Radar: o quadro de advogados da OAB e a população do IBGE",
   "job.lawsuits.amount_due": "Atualizar o valor de uma condenação",
   "job.lawsuits.judgment_paths": "Mostrar os caminhos depois de uma decisão",
   "console.courts": "Tribunais",

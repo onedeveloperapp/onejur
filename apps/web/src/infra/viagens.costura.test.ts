@@ -3435,6 +3435,15 @@ const CALLS: Record<string, Call> = {
     done: [],
     waitingCount: 0,
   }),
+  // The Radar geral (F12; MK-067): the page's read is one transaction; the rest is pure.
+  "marketing.readRadar": { kind: "loader", run: (d, who) => settle(fn(d, "marketing.readRadar")(who)) },
+  "marketing.radarDay": none("marketing.radarDay", "2099-01-02"),
+  "marketing.radarUfOf": none("marketing.radarUfOf", "go"),
+  "marketing.radarView": none(
+    "marketing.radarView",
+    { countedOn: "2099-01-02", year: 2099, states: [{ uf: "GO", lawyers: 10, population: 1000 }] },
+    "GO",
+  ),
   "marketing.deltaText": none("marketing.deltaText", { move: "up", difference: 20, percent: 20 }, String),
   "marketing.feeBar": none("marketing.feeBar", { key: "ads", receivedCents: 100, openCents: 0 }, []),
   "marketing.isHoped": none("marketing.isHoped", { move: "up", difference: 1, percent: null }, "up"),

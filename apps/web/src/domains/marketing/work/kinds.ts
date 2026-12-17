@@ -268,4 +268,17 @@ export const kinds: readonly KindDeclaration[] = [
     maxAttempts: 5,
     backoffSeconds: [60, 300, 900],
   },
+  {
+    // The Radar's public counts (parity MK-068; @onejur/radar): the bar's table of lawyers per seccional, after it
+    // counts at 00:01 each day, and the IBGE's estimate of each municipality's population, once a month; a source not
+    // read now keeps its numbers and is asked again later. At the instant each source stores (I); the net gives a job to
+    // a source due with none. Keyed by the source ("oab", "ibge"). Platform work, of no firm.
+    kind: "ref.radar_read",
+    lane: "external",
+    trigger: "I",
+    reconciler: "worker.reconcile_radar_read",
+    leaseSeconds: 180,
+    maxAttempts: 3,
+    backoffSeconds: [600, 3600],
+  },
 ];
