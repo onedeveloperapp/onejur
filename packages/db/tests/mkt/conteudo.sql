@@ -1,11 +1,11 @@
 -- The Conteúdo (docs/PLANO.md F12; parity MK-039 to MK-049), with two firms: the settings given by who decides for the
 -- firm, or set aside the first time, and the line that asks for them; the week's readings of the areas, what they read
 -- of the attendance and the ideas they keep; the firm's weeks as the rule planned them; a pauta written, failed or
--- stale, and the day it goes to the lawyer; the approval by a lawyer at the OAB, by the fingerprint, never while the
+-- stale, and the day it goes to its art and from it to the lawyer (the Artes themselves in artes.sql); the approval by a lawyer at the OAB, by the fingerprint, never while the
 -- rule finds something, by the ones listed; a change that voids it; the publication with the network's link; a piece
 -- taken out; the lines of attention and the need of the OAB; the board; the nets; the Agenda and the Hoje; nothing
 -- crosses firms.
-select plan(105);
+select plan(107);
 
 select tests.two_firms();
 select tests.keep('lawyer_a', tests.person('advogada.a'));
@@ -219,12 +219,14 @@ select results_eq(
   $$ values (true, true, true, 'Divórcio sem briga: é possível.', 'carrossel') $$, 'with its texts');
 select ok(exists (select 1 from ops.jobs where kind = 'mkt.art_ask' and key = tests.id('idea1')::text
                     and run_at = private.brasilia_start(private.brasilia_today() + 5) + interval '6 hours'),
-  'and goes to the lawyer five days before its day');
+  'and goes to its art five days before its day');
 select ok(exists (select 1 from ops.work_ledger where kind = 'mkt.pauta_written' and subject_id = tests.id('idea1')::text),
   'on OneJur''s ledger');
 select is(worker.content_advance(tests.id('idea1')), 'em_fila', 'not before');
 update mkt.content_pieces set planned_on = private.brasilia_today() + 4 where id = tests.id('idea1');
-select is(worker.content_advance(tests.id('idea1')), 'em_validacao', 'then it goes, with its texts until the Artes');
+select is(worker.content_advance(tests.id('idea1')), 'produzindo', 'then it goes to its art');
+select is(worker.art_drawn((select id from mkt.content_arts where piece_id = tests.id('idea1')),
+  '{"outcome": "falhou", "problem": "renderer"}'::jsonb, null), 'falhou', 'and from it to the lawyer, drawn or not');
 select results_eq(
   $$ select subject_type, for_user, detail from ops.attention
      where kind = 'mkt.peca_validacao' and org_id = tests.id('firm_a') $$,
@@ -294,7 +296,9 @@ select is(worker.content_written(tests.id('idea1'), (select work_at from mkt.con
   '{"formato": "post", "gancho": "Divórcio no cartório: é possível.", "legenda": "O divórcio consensual pode ser feito em cartório.",
     "slides": [{"role": "gancho", "label": "DIVÓRCIO", "title": "No cartório", "lines": [], "cards": [], "figure": null}],
     "check": {"version": "publicidade-v1", "findings": []}}'::jsonb),
-  'em_validacao', 'rewritten, it goes back to the lawyer at once');
+  'produzindo', 'rewritten, it goes back to its art at once');
+select is(worker.art_drawn((select id from mkt.content_arts where piece_id = tests.id('idea1') and state = 'pedida'),
+  '{"outcome": "falhou", "problem": "renderer"}'::jsonb, null), 'falhou', 'and from it to the lawyer');
 select is((select change_note from mkt.content_pieces where id = tests.id('idea1')), null, 'the request answered');
 
 -- ---------- The ones listed ----------
@@ -331,11 +335,11 @@ select results_eq(
 select ok(not exists (select 1 from ops.attention where org_id = tests.id('firm_a')
                         and kind in ('mkt.peca_validacao', 'mkt.peca_publicar')), 'nothing waits');
 
--- ---------- Taken out, taken to the lawyer now ----------
+-- ---------- Taken out, its art asked now ----------
 
 select tests.sign_in(tests.id('attendant_a'));
-select throws_ok(format($$ select api.content_piece_validate_now('%s') $$, tests.id('idea2')), '22023',
-  'piece_not_ready', 'only a written piece goes to the lawyer');
+select throws_ok(format($$ select api.content_art_ask('%s') $$, tests.id('idea2')), '22023',
+  'piece_not_ready', 'only a written piece is asked its art');
 select lives_ok(format($$ select api.content_piece_drop('%s') $$, tests.id('idea2')), 'an idea is taken out');
 select throws_ok(format($$ select api.content_piece_drop('%s') $$, tests.id('idea1')), '22023', 'piece_not_open',
   'a piece published stays');
@@ -391,7 +395,7 @@ insert into mkt.content_pieces (org_id, area_id, status, origin, title, topic_ke
                                 written_at)
 values (tests.id('firm_a'), tests.id('trabalho'), 'em_fila', 'atendimento', 'Aviso prévio', 'aviso-previo',
         'instagram', private.brasilia_today() + 2, 'Aviso prévio: o que é', 'O aviso prévio é um direito.', now());
-select is(worker.reconcile_art_ask(), 1, 'a written piece near its day goes to the lawyer');
+select is(worker.reconcile_art_ask(), 1, 'a written piece near its day goes to its art');
 select set_eq(
   $$ select kind, subject_type, subject_id from ops.attention
      where org_id = tests.id('firm_a') and kind in ('mkt.peca_validacao', 'mkt.peca_publicar') $$,

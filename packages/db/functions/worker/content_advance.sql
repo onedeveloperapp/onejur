@@ -1,5 +1,5 @@
--- A written piece's day is five days away (parity MK-041; mkt.art_ask): it goes to the lawyer, until the Artes come
--- with its texts only. Answers the piece's status.
+-- A written piece's day is five days away (parity MK-041; mkt.art_ask): OneJur draws its art, which takes it to the
+-- lawyer once drawn. Answers the piece's status.
 create or replace function worker.content_advance(p_piece uuid) returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -14,6 +14,6 @@ begin
      or p.planned_on - 5 > private.brasilia_today() then
     return p.status;
   end if;
-  return private.content_validate(p.id);
+  return private.art_ask(p.id, null);
 end
 $$;

@@ -3,8 +3,10 @@
 -- support visit), the firm's areas with the module each comes from, the lawyers who may approve, the pieces (of the
 -- area chosen, or of the firm's own areas by default: a piece of a module's area only once that area is chosen; the
 -- published ones of the last 30 days), each with the fingerprint a lawyer approves, the name and the OAB of who
--- approved; what OneJur did this week (its ledger, and the readings' counts); and whether the last reading of an area
--- failed. Null for whoever is not of the firm.
+-- approved, and its art (the latest version not replaced: what was asked, its files, what did not fit); the firm's
+-- brand as the Artes draw it (its colour, the theme chosen, its logo, its name, and whether this person chooses the
+-- theme: who manages the firm's account); what OneJur did this week (its ledger, and the readings' counts); and
+-- whether the last reading of an area failed. Null for whoever is not of the firm.
 create or replace function api.content_board(p_area uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -14,6 +16,7 @@ declare
   v_week timestamptz;
   -- Never null: a connection that no visit touched has no app.visit at all.
   v_visit boolean := current_setting('app.visit', true) is not distinct from 'on';
+  v_role core.firm_role := private.firm_role();
 begin
   if firm is null then
     return null;
@@ -30,6 +33,14 @@ begin
       'approve', private.content_may_approve(firm, auth.uid()) and not v_visit,
       'act', not v_visit),
     'area', p_area,
+    'brand', jsonb_build_object(
+      'color', (select b.color from core.firm_brands b where b.org_id = firm),
+      'theme', s.art_theme,
+      'logo_file_id', (select f.id from core.firm_brands b
+                       join docs.files f on f.id = b.logo_file_id and f.org_id = b.org_id and f.state = 'stored'
+                       where b.org_id = firm),
+      'firm_name', (select f.name from core.firms f where f.id = firm),
+      'may_theme', v_role is not null and v_role in ('owner', 'admin') and not v_visit),
     'areas', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name, 'own', l.module_key is null)
                                         order by l.module_key is not null, lower(a.name), a.id)
                        from core.firm_areas a left join ref.law_areas l on l.key = a.law_area
@@ -50,7 +61,20 @@ begin
                'planned_on', p.planned_on, 'hook', p.hook, 'hook_type', p.hook_type, 'caption', p.caption,
                'slides', p.slides, 'written_at', p.written_at, 'work', p.work,
                'work_failed', p.work_failed_at is not null, 'change_note', p.change_note, 'check', p.check_result,
-               'art_state', p.art_state, 'approved_by_name', ap.display_name,
+               'art_state', p.art_state, 'art_rounds', p.art_rounds, 'approved_art_version', p.approved_art_version,
+               'art', (select jsonb_build_object(
+                         'version', x.version, 'state', x.state, 'format', x.format, 'ratio', x.ratio,
+                         'slides', x.slides, 'color', x.color, 'theme_choice', x.theme_choice, 'theme', x.theme,
+                         'firm_name', x.firm_name, 'logo_file_id', x.logo_file_id,
+                         'files', coalesce((select jsonb_agg(jsonb_build_object('slide', f.slide, 'file_id', f.file_id,
+                                                     'width', f.width, 'height', f.height, 'bytes', f.bytes)
+                                                   order by f.slide)
+                                            from mkt.content_art_files f where f.art_id = x.id), '[]'::jsonb),
+                         'pdf_file_id', x.pdf_file_id, 'zip_file_id', x.zip_file_id, 'over', x.slides_over,
+                         'problem', x.problem, 'asked_at', x.asked_at, 'drawn_at', x.drawn_at)
+                       from mkt.content_arts x where x.piece_id = p.id and x.state <> 'substituida'
+                       order by x.version desc limit 1),
+               'approved_by_name', ap.display_name,
                'approved_oab', (select b.uf || ' ' || b.number from core.bar_registrations b
                                 where b.user_id = p.approved_by
                                 order by b.kind = 'principal' desc, b.created_at limit 1),
@@ -75,6 +99,8 @@ begin
                   where w.org_id = firm and w.kind = 'mkt.pauta_written' and w.at >= v_week and w.undone_at is null),
       'shortened', (select count(*) from ops.work_ledger w
                     where w.org_id = firm and w.kind = 'mkt.pauta_shortened' and w.at >= v_week and w.undone_at is null),
+      'drawn', (select count(*) from ops.work_ledger w
+                where w.org_id = firm and w.kind = 'mkt.art_drawn' and w.at >= v_week and w.undone_at is null),
       'checked', (select count(*) from ops.work_ledger w
                   where w.org_id = firm and w.kind in ('mkt.pauta_written', 'mkt.pauta_shortened')
                     and w.at >= v_week and w.undone_at is null),

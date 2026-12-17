@@ -24,6 +24,7 @@ begin
       change_by = auth.uid(), change_at = now(), shorten = null, art_rounds = 0, approved_by = null,
       approved_at = null, approved_hash = null, approved_art_version = null, updated_at = now()
   where id = p.id;
+  perform private.art_drop_asked(p.id);
   perform private.record_audit('mkt.content_change_requested', firm, 'content_piece', p.id::text,
     jsonb_build_object('from', p.status, 'was_approved', p.approved_at is not null, 'art_rounds', p.art_rounds));
   perform private.content_attention(firm);

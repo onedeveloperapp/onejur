@@ -2,9 +2,9 @@
 -- the OAB's rule, measured against the art and read by the AI, kept in the transaction that ends the job, only for the
 -- work it was asked (p_work_at; a new request since is written again). p_output {formato, gancho, tipo_gancho,
 -- legenda, slides, check}, as the rule conteudo-v1 kept it; null when the AI never wrote it: the piece says so and the
--- hourly net asks again six hours later. A writing goes to the lawyer when its day is five days away or less, else
--- waits for that day (mkt.art_ask); a rewriting of a piece that had gone to the lawyer goes back at once. On OneJur's
--- ledger. Answers what it did.
+-- hourly net asks again six hours later. A writing goes to its art (and from it to the lawyer) when its day is five days
+-- away or less, else waits for that day (mkt.art_ask); a shortening the art asked, and a rewriting of a piece that had
+-- gone to its art, go to the art again at once. On OneJur's ledger. Answers what it did.
 create or replace function worker.content_written(p_piece uuid, p_work_at timestamptz, p_output jsonb) returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -55,7 +55,7 @@ begin
     p.org_id, null, 'content_piece', p.id::text);
   if p.status = 'produzindo' or (p.work = 'rewrite' and p.art_state is not null)
      or p.planned_on - 5 <= v_today then
-    return coalesce(private.content_validate(p.id), 'gone');
+    return coalesce(private.art_ask(p.id, null), 'gone');
   end if;
   perform private.enqueue('mkt.art_ask', p.id::text, p.org_id, '{}'::jsonb,
     private.brasilia_start(p.planned_on - 5) + interval '6 hours');

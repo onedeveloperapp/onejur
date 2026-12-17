@@ -77,3 +77,10 @@ insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hour
   ('filing_screen', false, 5242880, array['image/png'], null,
    'A tela de resumo do tribunal que o navegador do OneJur guardou para a confirmação do advogado.')
 on conflict (purpose) do nothing;
+
+-- The firm's art OneJur draws of a piece of its Conteúdo (parity MK-050): each slide's JPEG (8 MB at most, what a feed
+-- takes), a carousel's PDF for LinkedIn and the ZIP of its JPEGs. Kept while a version of the art names it.
+insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hours, description) values
+  ('content_art', false, 41943040, array['image/jpeg', 'application/pdf', 'application/zip'], null,
+   'A arte de uma peça do Conteúdo que o OneJur desenhou.')
+on conflict (purpose) do nothing;

@@ -19,6 +19,7 @@ begin
       work_at = null, work_failed_at = null, approved_by = null, approved_at = null, approved_hash = null,
       approved_art_version = null, updated_at = now()
   where id = p.id;
+  perform private.art_drop_asked(p.id);
   perform private.record_audit('mkt.content_piece_dropped', firm, 'content_piece', p.id::text,
     jsonb_build_object('from', p.status));
   perform private.content_attention(firm);
