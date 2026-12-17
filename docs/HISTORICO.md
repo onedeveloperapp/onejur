@@ -5399,3 +5399,51 @@ CA-014 junto).
   ficha do contato, o cartão do Funil e as Origens do mês disseram a indicação, no computador e no celular, no claro e
   no escuro, com a sócia e com uma atendente: 6 passos, nada achado. O agradecimento depois do dinheiro pede um processo
   com dinheiro pago e ficou coberto pelo teste do banco, não pela caminhada.
+## A revisão independente de UI/UX das telas do OneJur (0148), 2026-12-17
+
+- **Por quê:** testando a primeira versão, a pessoa que testa revia problemas de UI/UX que o ONE já tinha resolvido. A
+  causa foi corrigida antes (o guarda e o lint das telas nas pastas do OneJur, acima). Esta revisão percorreu todas as
+  telas lado a lado com as regras do ONE (o `ARCHITECTURE.md`, o histórico, `app-ux.md` e a skill `product-screen`) e
+  com as capturas do computador e do celular. Os problemas que a pessoa já tinha achado foram para as sessões donas de
+  cada tela e ficaram fora daqui.
+- **O que achou:** 295 achados, 52 altos, 168 médios e 75 baixos. Por área: Atendimento 37, o caso 33, Biblioteca,
+  Aprovações e o link do cliente 32, o kit, a casca e o console do operador 32, Início, Casos e Pessoas 31, Tarefas,
+  Equipe e Números 31, Prazos, Agenda e Protocolo 30, Financeiro 28, Configurações e passo a passo 24, Marketing 17
+  (feitos pela sessão do Marketing, na entrada anterior).
+- **O kit:** o guarda do que foi digitado é o padrão do `Drawer` e do `Dialog` (`ui/unsaved.tsx`), com `PanelCancel` e
+  `usePanel().markUnsaved()` para a mudança feita por botão; um painel que pergunta por conta própria desliga o do kit
+  (`unsaved={false}`: o editor de roteiros e os quatro painéis do Marketing, até adotarem o do kit). Também entraram no
+  kit: o resultado de um ato do menu (`MenuAct.outcome`), o `ConfirmButton` com tamanho, desligado e `onDone`, a leitura
+  de documento que não desiste em dois minutos ("Parar de esperar"), o tom `attention`, `SectionTitle` com `hint`,
+  `PhoneField` e `DocumentField` controlados com `invalidMessage`, o `CodeField` que confere uma vez nos seis dígitos, o
+  `MenuButton`, a navegação da casca, o `ListBar` (ainda sem uso nas listas) e a dica do campo num `div`.
+- **As telas, em uma linha cada:** Configurações (marca sem preto falso, a nota de salvo ao fechar um painel, a senha
+  que confere as regras enquanto se digita, `NewPasswordField`, "Ver os planos" só com um plano à venda, `my_frame`
+  `plans_on_sale`, e em Atuação a escolha das formas de protocolo por quem decide, a inscrição incluída dita no cartão e
+  o ícone da assinatura em nuvem); o console do operador (a busca guardada num cookie, a trilha das contas, os
+  resultados de zerar, bloquear e tirar um módulo); a casca e o kit acima; Tarefas e Números (`task_board`,
+  `gestao_control_board`, `popCountsBefore`); o Financeiro (`books-gate`, o painel de lançamento, `fin_home`,
+  `fin_bill`, `fin_entries` com `line_id`); Início, Casos e Pessoas (`home_cases`, `cases_list` com o passo e desde
+  quando, `people_list`, `work_page`); Prazos, Publicações e Protocolo (o texto do tribunal sem HTML cru,
+  `courtText`/`courtExcerpt`, a fila com o que se aprende); o Atendimento (a resposta do OneJur aprovada,
+  `msg.messages.approved_by`, migração 0148, as contagens e a conversa paginadas, `team_owes_why`); o caso (as abas,
+  `caso-v2` das regras, o cartão do link com o que o cliente deve, o protocolo num cartão seu, "Responde pelo caso" uma
+  vez no topo com "Trocar", a peça que nunca é salva por cima de uma versão escrita no meio, `piece_save` com
+  `p_base`, o hash da assinatura dobrado sob o nome); a Biblioteca e as Aprovações (a fila, o guarda do modelo, "Registrar
+  na biblioteca" ao lado de cada fonte que falta, `link_marketing`), e no link do cliente o cartão "Mensagens do
+  escritório", com os avisos do caso e as novidades, cada um com a sua escolha.
+- **O protocolo com a main:** a escolha da forma de um advogado guarda a leitura do risco de TB-087 (d69ad8f); o diálogo
+  de confirmação que a correção tinha posto no lugar pulava essa leitura e saiu.
+- **Os testes:** os pgTAP de cada área tocada (fin/ 401, msg/ 461, cases/ 527, ops/ 726, lawsuits/ 393, core/ 926,
+  `core/moldura` 15, `ai/autonomia` 76, a biblioteca e o link), as regras (`caso-v2` 66, `publicacao` 73, `tarefa`
+  22), `trail.test.ts`, `list-bar.test.ts`, `kit-states.test.ts`, `hint-budget.test.ts`, `ready.test.ts` e
+  `uses.test.ts`, e `npm run conferir` inteiro.
+- **Ficam com outros donos:** o `filing_profile` que lista todos os sistemas a quem não tem inscrição nem processo
+  (settings-setup-5) e o aviso passivo e a aba Perfil dos roteiros são do Onboarding; os links de Resultados e os
+  eventos de perda e volta são do Marketing. **Ficam abertos**, por pedirem um dia ou mais: a leitura do contato de um
+  currículo, do contrato de honorários e de um comprovante; a busca de pessoa no formulário de caso; o `TallyTile`; os
+  passos do cliente; a conferência da foto no celular; o modelo do WhatsApp (o app da Meta é do dono); as respostas
+  rápidas; o `ListBar` nas sete listas (muda várias telas: canvas antes); `MoneyField`, `FactGrid`, o campo de arquivo,
+  `CollapsibleCard` e `ProgressBar`; e no caso o estado de cada documento com desde quando e "Enviar pelo cliente"
+  (caso-12). **Decisão do dono:** o desenho das telas vazias, no canvas "OneJur · Desenhos das telas vazias"
+  (https://claude.ai/artifact/BL798EmFGZSgHR6a5wNCvD), com a opção A recomendada.
