@@ -144,7 +144,7 @@ describe.skipIf(!url)("the Conteúdo's work", () => {
         insert into msg.conversation_flow (conversation_id, org_id, subject_area_id, subject_at)
         values (${conv!.id}, ${org!.id}, ${area!.id}, ${at})`;
     }
-    return { org: org!.id, area: area!.id };
+    return { org: org!.id, area: area!.id, person: person!.id };
   }
 
   it("reads the area, plans the idea, writes and corrects its pauta, and gives it to the lawyer", async () => {
@@ -270,5 +270,65 @@ describe.skipIf(!url)("the Conteúdo's work", () => {
     const [pieces] = await admin<{ n: number }[]>`
       select count(*)::int as n from mkt.content_pieces where org_id = ${c.org}`;
     expect(pieces!.n).toBe(0);
+  });
+
+  it("writes a piece a person asked for from their words, in the format they chose, asking again for another (MK-082)", async () => {
+    const STORY = {
+      ...CLEAN,
+      formato: "story",
+      slides: [slide("gancho", "INTERVALO", "Almoço é direito", ["Quem trabalha mais de 6 horas tem 1 hora."])],
+    };
+    let writings = 0;
+    const fake = new FakeChatProvider("anthropic", (output) => {
+      const properties = (output.schema as { properties?: Record<string, unknown> }).properties ?? {};
+      if ("pontos" in properties) return { pontos: [] };
+      writings += 1;
+      // The first answer is a carousel: the story asked is asked again.
+      return writings === 1 ? CLEAN : STORY;
+    });
+    const c = await firm("pedido", []);
+    await worker(fake);
+    const day = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10);
+    const [asked] = await admin.begin(async (tx) => {
+      await tx`select tests.sign_in(${c.person})`;
+      const rows = await tx<{ id: string }[]>`
+        select api.content_piece_request('Um story sobre o intervalo para almoço. Cite a CLT e o CPF 529.982.247-25.',
+          'Um story sobre o intervalo para almoço.', 'story', 'instagram', ${c.area}::uuid, ${day}::date) as id`;
+      await tx`select tests.sign_out()`;
+      return rows;
+    });
+
+    // The carousel was refused and the job waits for its next try: it is brought to now, as the hourly net would.
+    const retried = await until(
+      async () => {
+        const [row] = await admin<{ attempts: number }[]>`
+          select attempts from ops.jobs where kind = 'mkt.content_write' and key = ${asked!.id} and state = 'queued'`;
+        return row?.attempts ?? 0;
+      },
+      (attempts) => attempts >= 1,
+    );
+    expect(retried).toBe(1);
+    expect(writings).toBe(1);
+    await admin`select private.enqueue('mkt.content_write', ${asked!.id}, ${c.org}::uuid)`;
+
+    const piece = await until(
+      async () => {
+        const [row] = await admin<{ written: boolean; format: string; ratio: string; slides: unknown[] }[]>`
+          select written_at is not null as written, format, ratio, slides from mkt.content_pieces
+          where id = ${asked!.id}`;
+        return row ?? null;
+      },
+      (row) => row?.written === true,
+    );
+    expect(piece).toMatchObject({ written: true, format: "story", ratio: "9:16" });
+    expect(piece!.slides).toHaveLength(1);
+    const asks = fake.calls
+      .map((call) => String(call.messages[0]?.content ?? ""))
+      .filter((text) => text.startsWith("Modo: escrever."));
+    expect(asks).toHaveLength(2);
+    expect(asks[0]).toContain("Pedido de uma pessoa do escritório: Um story sobre o intervalo para almoço.");
+    expect(asks[0]).toContain("Formato pedido pelo escritório: story.");
+    expect(asks[0]).not.toContain("Quantos perguntaram");
+    expect(JSON.stringify(fake.calls.map((call) => call.messages))).not.toContain("529.982.247-25");
   });
 });

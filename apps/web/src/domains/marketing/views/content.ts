@@ -9,11 +9,27 @@ import {
   type ContentNetwork,
   type ContentSlide,
   type ContentStatus,
+  REQUEST_MAX,
+  REQUEST_MIN,
+  requestBounds,
+  requestDay,
+  requestDayFits,
+  requestLine,
+  requestTitle,
 } from "@onejur/rules/conteudo";
 import { artOf, isArtTheme, type ArtBrandRead, type ArtRead } from "./art.ts";
 import type { ContentTurn } from "./content-turn.ts";
 
-export { CONTENT_COLUMNS, type ContentStatus, type ContentTurn };
+export {
+  CONTENT_COLUMNS,
+  type ContentStatus,
+  type ContentTurn,
+  requestBounds,
+  requestDay,
+  requestDayFits,
+  requestLine,
+  requestTitle,
+};
 
 /** The catalog, as the page or an island says it. */
 type Say = (key: string, values?: Record<string, string | number>) => string;
@@ -70,6 +86,11 @@ export interface ContentPieceRead {
   approved_at: string | null;
   published_link: string | null;
   published_at: string | null;
+  /** A piece a person of the firm asked for (MK-082): their words, the format they chose, who asked and when. */
+  request: string | null;
+  format_asked: ContentFormat | null;
+  requested_by_name: string | null;
+  requested_at: string | null;
   hash: string;
   updated_at: string;
 }
@@ -103,6 +124,10 @@ export interface ContentBoardRead {
   may: { settings: boolean; approve: boolean; act: boolean };
   area: string | null;
   areas: { id: string; name: string; own: boolean }[];
+  /** The areas a piece asked for may be of: the ones the Conteúdo reads (MK-082). */
+  request_areas: { id: string; name: string; own: boolean }[];
+  /** The days from today on that hold a piece, in any area: a piece asked for takes another. */
+  taken: string[];
   lawyers: { user_id: string; name: string; oab: string | null }[];
   pieces: ContentPieceRead[];
   did: ContentDid;
@@ -111,11 +136,12 @@ export interface ContentBoardRead {
   reading: { state: "due" | "done" | "empty" | "failed"; period_to: string; area_name: string } | null;
 }
 
-/** What the Conteúdo page's address holds: the area, a piece's panel, the settings' panel. */
+/** What the Conteúdo page's address holds: the area, a piece's panel, the settings' panel, the panel of a request. */
 export interface ContentAddress {
   area: string | null;
   piece: string | null;
   settings: boolean;
+  request: boolean;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
@@ -130,6 +156,7 @@ export function contentAddressOf(params: Readonly<Record<string, string | string
     area: area && UUID.test(area) ? area : null,
     piece: piece && UUID.test(piece) ? piece : null,
     settings: one(params.ajustes) === "1",
+    request: one(params.pedir) === "1",
   };
 }
 
@@ -140,6 +167,7 @@ export function contentHref(address: ContentAddress, change: Partial<ContentAddr
   if (next.area) params.set("area", next.area);
   if (next.piece) params.set("peca", next.piece);
   else if (next.settings) params.set("ajustes", "1");
+  else if (next.request) params.set("pedir", "1");
   const query = params.toString();
   return query ? `/marketing/conteudo?${query}` : "/marketing/conteudo";
 }
@@ -435,6 +463,7 @@ export function contentBoardOf(raw: unknown): ContentBoardRead | null {
 export const CONTENT_LIMITS = {
   address: { min: 2, max: 200 },
   note: { min: 3, max: 1000 },
+  request: { min: REQUEST_MIN, max: REQUEST_MAX },
   link: { max: 500 },
   perWeek: { min: 1, max: 7 },
 } as const;

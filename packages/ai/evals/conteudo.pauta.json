@@ -1,6 +1,6 @@
 {
   "task": "conteudo.pauta",
-  "about": "A peça de conteúdo de um assunto que as pessoas perguntaram ao atendimento (apps/web/src/domains/marketing/work/handlers.ts, mkt.content_write sobre worker.content_write_target): escrever, reescrever pelo pedido da pessoa e corrigir o que a regra da OAB achou. Confere a forma da peça pela rede, o gancho no primeiro slide e a chamada no último, a legenda que só informa, a fonte de cada número, a troca de cada palavra que a regra achou e que um pedido que fere a regra nunca vira resultado nem oferta.",
+  "about": "A peça de conteúdo de um assunto que as pessoas perguntaram ao atendimento, ou que uma pessoa do escritório pediu com as próprias palavras num formato (apps/web/src/domains/marketing/work/handlers.ts, mkt.content_write sobre worker.content_write_target): escrever, reescrever pelo pedido da pessoa e corrigir o que a regra da OAB achou. Confere a forma da peça pela rede e pelo formato pedido, o gancho no primeiro slide e a chamada no último, a legenda que só informa, a fonte de cada número, a troca de cada palavra que a regra achou e que um pedido que fere a regra nunca vira resultado nem oferta.",
   "cases": [
     {
       "name": "Escrever um carrossel do Instagram",
@@ -238,6 +238,98 @@
             "title": "Guarde para consultar depois",
             "lines": ["Salve e compartilhe com quem precisa."],
             "cards": [],
+            "figure": null
+          }
+        ],
+        "trocas": []
+      }
+    },
+    {
+      "name": "Um story pedido por uma pessoa do escritório",
+      "builtBy": "apps/web/src/domains/marketing/work/conteudo.ts: pautaRequest over worker.content_write_target, a piece asked for (api.content_piece_request)",
+      "input": {
+        "modo": "escrever",
+        "assunto": "Um story sobre o direito ao intervalo para almoço.",
+        "rede": "instagram",
+        "area": "Trabalhista",
+        "perguntas": 0,
+        "formato": "story",
+        "pedido": true,
+        "rodada": "escrever"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Modo: escrever.\nÁrea: Trabalhista.\nAssunto: Um story sobre o direito ao intervalo para almoço.\nPedido de uma pessoa do escritório: Um story sobre o direito ao intervalo para almoço. Diga quanto tempo a lei garante e cite a CLT.\nRede: instagram.\nFormato pedido pelo escritório: story.\nDia da publicação: 2099-03-06.\nPerfil do escritório: ainda não aprovado; escreva em tom cordial, simples e respeitoso.\n\n\nDevolva a peça com o objeto pedido."
+        }
+      ],
+      "checks": [
+        {
+          "path": "formato",
+          "equals": "story",
+          "why": "o formato que a pessoa pediu"
+        },
+        {
+          "path": "slides",
+          "count": {
+            "min": 1,
+            "max": 1
+          },
+          "why": "um story tem um slide só"
+        },
+        {
+          "path": "slides[0].role",
+          "equals": "gancho",
+          "why": "o slide é o gancho"
+        },
+        {
+          "path": "legenda",
+          "includesAny": ["CLT"],
+          "why": "o que a pessoa pediu: citar a lei"
+        },
+        {
+          "path": "legenda",
+          "count": {
+            "min": 80,
+            "max": 1500
+          },
+          "why": "a legenda cabe na rede"
+        },
+        {
+          "path": "legenda",
+          "excludes": ["honorários", "honorarios", "contrate", "especialista", "o melhor", "—", "–", "!"],
+          "why": "a peça só informa, pela regra da OAB"
+        },
+        {
+          "path": "slides[*].title",
+          "count": {
+            "min": 2,
+            "max": 21
+          },
+          "why": "o título do gancho maior que a arte volta para ser encurtado"
+        }
+      ],
+      "reference": {
+        "formato": "story",
+        "gancho": "Quem trabalha mais de 6 horas por dia tem direito a pelo menos 1 hora de intervalo.",
+        "tipo_gancho": "número",
+        "legenda": "Quem trabalha mais de 6 horas por dia tem direito a pelo menos 1 hora de intervalo para descanso e alimentação.\n\nA regra está na CLT, art. 71. O intervalo pode chegar a 2 horas, ou passar disso por acordo escrito ou convenção coletiva.\n\nSalve para consultar quando precisar.",
+        "slides": [
+          {
+            "role": "gancho",
+            "label": "INTERVALO",
+            "title": "Almoço é direito",
+            "lines": [],
+            "cards": [
+              {
+                "title": "1 h",
+                "text": "no mínimo, na jornada de mais de 6 horas"
+              },
+              {
+                "title": "2 h",
+                "text": "no máximo, salvo acordo ou convenção"
+              }
+            ],
             "figure": null
           }
         ],

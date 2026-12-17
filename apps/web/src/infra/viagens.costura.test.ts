@@ -3573,6 +3573,22 @@ const CALLS: Record<string, Call> = {
     kind: "action",
     run: (d) => settle(fn(d, "marketing.saveArtTheme")({ theme: "escuro", piece: null })),
   },
+  "marketing.requestContentPiece": {
+    kind: "action",
+    run: (d) =>
+      settle(
+        fn(
+          d,
+          "marketing.requestContentPiece",
+        )({
+          request: "Um carrossel sobre o prazo de reclamar da bagagem extraviada",
+          format: "carrossel",
+          network: "instagram",
+          area: null,
+          day: "2099-03-05",
+        }),
+      ),
+  },
   "marketing.changeContentPiece": {
     kind: "action",
     run: (d) => settle(fn(d, "marketing.changeContentPiece")({ piece: randomUUID(), note: "Troque a chamada final" })),
@@ -3595,9 +3611,10 @@ const CALLS: Record<string, Call> = {
   "marketing.contentAddressOf": none("marketing.contentAddressOf", { ajustes: "1" }),
   "marketing.contentHref": none(
     "marketing.contentHref",
-    { area: null, piece: null, settings: false },
+    { area: null, piece: null, settings: false, request: false },
     { settings: true },
   ),
+  "marketing.requestDay": none("marketing.requestDay", "2099-03-02", ["2099-03-04"], 3),
   "marketing.contentDidLines": none("marketing.contentDidLines", {
     conversations: 3,
     areas: 1,

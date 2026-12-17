@@ -398,9 +398,18 @@ export function ContentPiecePanel({
 
         <Section
           title={w("cntp.origin_title")}
-          hint={{ text: w("cntp.origin_hint"), open: w("cntp.info_open"), close: w("cntp.info_close") }}
+          hint={
+            view.origin.request
+              ? undefined
+              : { text: w("cntp.origin_hint"), open: w("cntp.info_open"), close: w("cntp.info_close") }
+          }
         >
           <p className="text-text-secondary-dark m-0 text-sm">{view.origin.line}</p>
+          {view.origin.request ? (
+            <blockquote className="border-grey-100 text-text-primary m-0 border-l-4 pl-3 text-sm">
+              {view.origin.request}
+            </blockquote>
+          ) : null}
           {view.origin.examples.length > 0 ? (
             <ul className="text-text-primary m-0 flex list-disc flex-col gap-1 pl-5 text-sm">
               {view.origin.examples.map((example) => (

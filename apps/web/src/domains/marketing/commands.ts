@@ -5,7 +5,7 @@ import { z } from "zod";
 import { LOSE_MINUTES, REMARKETING_MOST, STEP_MINUTES } from "@onejur/rules/remarketing";
 import { action, refusalCode } from "../../infra/action.ts";
 import { write, type Claims } from "../../infra/db.ts";
-import { CONTENT_LIMITS } from "./views/content.ts";
+import { CONTENT_LIMITS, requestLine, requestTitle } from "./views/content.ts";
 import { FUNNEL_LIMITS } from "./views/funnel.ts";
 import { SITE_LIMITS } from "./views/site.ts";
 import {
@@ -298,6 +298,30 @@ export const saveArtTheme = action(
     const [row] = await tx<{ s: string | null }[]>`
       select api.content_art_theme_save(${input.theme}, ${input.piece}::uuid) as s`;
     return { did: row?.s ?? null };
+  },
+);
+
+/**
+ * A piece a person asks for in their own words (MK-082): the format (none: OneJur chooses), the network, the area and
+ * the day. OneJur writes it now, as every piece, and takes it to its art and to a lawyer; the title is the first sentence
+ * asked. Answers the piece, whose panel the page opens.
+ */
+export const requestContentPiece = action(
+  z.object({
+    request: z
+      .string()
+      .transform(requestLine)
+      .pipe(z.string().min(CONTENT_LIMITS.request.min).max(CONTENT_LIMITS.request.max)),
+    format: z.enum(["post", "carrossel", "story"]).nullable(),
+    network: z.enum(["instagram", "linkedin"]),
+    area: id.nullable(),
+    day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.content_piece_request(${input.request}, ${requestTitle(input.request)}, ${input.format},
+                                       ${input.network}, ${input.area}::uuid, ${input.day}::date) as id`;
+    return { piece: row?.id ?? null };
   },
 );
 

@@ -42,6 +42,8 @@ function piece(over: Partial<WriteTarget> = {}): WriteTarget {
     examples: ["Trabalhei sem bater ponto, como provo a hora extra?"],
     network: "instagram",
     format: null,
+    request: null,
+    format_asked: null,
     planned_on: "2099-03-05",
     hook: null,
     caption: null,
@@ -107,6 +109,24 @@ describe("the writing of a piece", () => {
   it("reads back only the slides the database keeps whole", () => {
     expect(slidesNow(piece({ slides: [SLIDE, { role: "outro" }, null] }))).toHaveLength(1);
     expect(slidesNow(piece({ slides: "nada" }))).toEqual([]);
+  });
+
+  it("writes a piece a person asked for from their words, masked, in the format they chose (MK-082)", () => {
+    const asked = piece({
+      title: "Um story sobre o prazo de reclamar da bagagem extraviada.",
+      request: "Um story sobre o prazo de reclamar da bagagem extraviada. O cliente 529.982.247-25 perguntou ontem",
+      format_asked: "story",
+      asked: 0,
+      examples: [],
+    });
+    const request = pautaRequest(asked, "escrever", [], "1:1");
+    expect(request.input).toMatchObject({ formato: "story", pedido: true });
+    expect(request.content).toContain("Assunto: Um story sobre o prazo de reclamar da bagagem extraviada.\n");
+    expect(request.content).toContain("Pedido de uma pessoa do escritório: Um story sobre o prazo");
+    expect(request.content).not.toContain("529.982.247-25");
+    expect(request.content).toContain("Formato pedido pelo escritório: story.");
+    expect(request.content).not.toContain("Quantos perguntaram");
+    expect(pautaRequest(piece(), "escrever", [], "1:1").input).not.toHaveProperty("formato");
   });
 
   it("keys each request by its mode and round, so an answer replayed for the same input never loops", () => {

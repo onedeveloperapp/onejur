@@ -57,6 +57,10 @@ function piece(over: Partial<ContentPieceRead> = {}): ContentPieceRead {
     approved_at: null,
     published_link: null,
     published_at: null,
+    request: null,
+    format_asked: null,
+    requested_by_name: null,
+    requested_at: null,
     hash: "abc",
     updated_at: "2099-03-01T09:00:00Z",
     ...over,
@@ -65,29 +69,37 @@ function piece(over: Partial<ContentPieceRead> = {}): ContentPieceRead {
 
 describe("the address of the Conteúdo", () => {
   it("reads the area, a piece and the settings, leaving out what is malformed", () => {
-    expect(contentAddressOf({ area: AREA, peca: PIECE, ajustes: "1" })).toEqual({
+    expect(contentAddressOf({ area: AREA, peca: PIECE, ajustes: "1", pedir: "1" })).toEqual({
       area: AREA,
       piece: PIECE,
       settings: true,
+      request: true,
     });
-    expect(contentAddressOf({ area: "x", peca: ["y"], ajustes: "sim" })).toEqual({
+    expect(contentAddressOf({ area: "x", peca: ["y"], ajustes: "sim", pedir: "2" })).toEqual({
       area: null,
       piece: null,
       settings: false,
+      request: false,
     });
   });
 
   it("keeps the area and opens one panel at a time", () => {
-    const here = { area: AREA, piece: null, settings: false };
+    const here = { area: AREA, piece: null, settings: false, request: false };
     expect(contentHref(here)).toBe(`/marketing/conteudo?area=${AREA}`);
     expect(contentHref(here, { piece: PIECE })).toBe(`/marketing/conteudo?area=${AREA}&peca=${PIECE}`);
     expect(contentHref({ ...here, settings: true }, { piece: PIECE })).toBe(
       `/marketing/conteudo?area=${AREA}&peca=${PIECE}`,
     );
-    expect(contentHref({ area: null, piece: null, settings: false }, { settings: true })).toBe(
+    expect(contentHref({ area: null, piece: null, settings: false, request: false }, { settings: true })).toBe(
       "/marketing/conteudo?ajustes=1",
     );
-    expect(contentHref({ area: null, piece: PIECE, settings: false }, { piece: null })).toBe("/marketing/conteudo");
+    expect(contentHref({ area: null, piece: PIECE, settings: false, request: false }, { piece: null })).toBe(
+      "/marketing/conteudo",
+    );
+    expect(contentHref(here, { request: true })).toBe(`/marketing/conteudo?area=${AREA}&pedir=1`);
+    expect(contentHref({ ...here, request: true }, { piece: PIECE })).toBe(
+      `/marketing/conteudo?area=${AREA}&peca=${PIECE}`,
+    );
   });
 });
 

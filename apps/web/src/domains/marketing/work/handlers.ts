@@ -435,8 +435,9 @@ const artMeasure = (): Measure => (measure ??= artWidths());
  * A piece's pauta (parity MK-042 to MK-044; conteudo.pauta, conteudo.leitura_oab), for what it owes: written,
  * rewritten as a person asked, or shortened; then what the OAB's rule finds is rewritten (twice at most, each swap kept
  * for the lawyer), what the art would not fit is shortened (twice at most, kept only when the rule finds nothing in
- * it), and the AI reads it as a lawyer would, only pointing. Kept for the work it was asked, in the job's last
- * transaction; a pauta never written is one of three tries, the last said on the board and asked again in six hours.
+ * it), and the AI reads it as a lawyer would, only pointing. A piece a person asked for in a format takes only a pauta
+ * in it (MK-082). Kept for the work it was asked, in the job's last transaction; a pauta never written is one of three
+ * tries, the last said on the board and asked again in six hours.
  */
 async function contentWrite(ctx: JobContext) {
   const id = ctx.job.key;
@@ -466,7 +467,7 @@ async function contentWrite(ctx: JobContext) {
       return null;
     }
     if (result.kind === "refused" || result.approval || result.shadow) return null;
-    return pautaOf(result.output, target.network);
+    return pautaOf(result.output, target.network, target.format_asked);
   };
   /** What of these slides the art would not fit, measured with its own layout and letter. */
   const missesOf = (format: string | null, slides: ContentSlide[]) => {

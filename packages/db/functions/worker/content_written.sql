@@ -4,7 +4,8 @@
 -- legenda, slides, check}, as the rule conteudo-v1 kept it; null when the AI never wrote it: the piece says so and the
 -- hourly net asks again six hours later. A writing goes to its art (and from it to the lawyer) when its day is five days
 -- away or less, else waits for that day (mkt.art_ask); a shortening the art asked, and a rewriting of a piece that had
--- gone to its art, go to the art again at once. On OneJur's ledger. Answers what it did.
+-- gone to its art, go to the art again at once. A piece a person asked for in a format keeps it (MK-082). On OneJur's
+-- ledger. Answers what it did.
 create or replace function worker.content_written(p_piece uuid, p_work_at timestamptz, p_output jsonb) returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -30,6 +31,7 @@ begin
   end if;
   if v_format is null or v_format not in ('post', 'carrossel', 'story')
      or (p.network = 'linkedin' and v_format = 'story')
+     or (p.format_asked is not null and v_format <> p.format_asked)
      or char_length(v_hook) not between 3 and 220 or char_length(v_caption) not between 10 and 2200
      or v_hook ~ '[—–!]' or v_caption ~ '[—–!]'
      or jsonb_typeof(v_slides) is distinct from 'array' or jsonb_array_length(v_slides) not between 1 and 10

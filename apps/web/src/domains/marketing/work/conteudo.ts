@@ -2,7 +2,13 @@
 // subjects asked (conteudo.temas), a piece to write, rewrite, correct or shorten (conteudo.pauta), and a pauta to read
 // as a lawyer would (conteudo.leitura_oab). Pure: the handlers read the database and call the AI; every identifier
 // (a CPF, a phone, an e-mail, a lawsuit's number) is masked before any of it reaches the model.
-import { type ContentNetwork, type ContentPauta, type ContentSlide, slideOf } from "@onejur/rules/conteudo";
+import {
+  type ContentFormat,
+  type ContentNetwork,
+  type ContentPauta,
+  type ContentSlide,
+  slideOf,
+} from "@onejur/rules/conteudo";
 import { maskIdentifiers } from "@onejur/rules/modelo-de-documento";
 import { profileForModel, profileOf } from "@onejur/rules/personality";
 
@@ -29,6 +35,9 @@ export interface WriteTarget {
   examples: unknown;
   network: ContentNetwork | null;
   format: string | null;
+  /** The words a person of the firm asked the piece in (MK-082), with the format they chose; null otherwise. */
+  request: string | null;
+  format_asked: ContentFormat | null;
   planned_on: string | null;
   hook: string | null;
   caption: string | null;
@@ -104,19 +113,31 @@ export const pieceText = (pauta: { gancho: string | null; legenda: string | null
 export const slidesNow = (target: Pick<WriteTarget, "slides">): ContentSlide[] =>
   (Array.isArray(target.slides) ? target.slides : []).map(slideOf).filter((slide): slide is ContentSlide => !!slide);
 
-/** What every request of a piece says of it: the area, the subject, the questions, the network, the day, the voice. */
+/** A line that ends as a sentence: a period added only where the words did not end one. */
+const sentence = (line: string): string => (/[.?!]$/u.test(line) ? line : `${line}.`);
+
+/**
+ * What every request of a piece says of it: the area, the subject, the questions or, for a piece a person of the firm
+ * asked for, their words and the format they chose (MK-082), the network, the day, the voice.
+ */
 export function pieceAbout(target: WriteTarget): string[] {
   const examples = (Array.isArray(target.examples) ? target.examples : [])
     .map((example) => maskIdentifiers(String(example ?? "")).slice(0, 200))
     .filter(Boolean)
     .slice(0, 5);
+  const request = target.request ? maskIdentifiers(target.request).slice(0, 1000) : "";
   const profile = profileOf(target.profile);
   return [
     `Área: ${target.area ?? "não dita"}.`,
-    `Assunto: ${target.title}.`,
-    `Quantos perguntaram ao atendimento: ${target.asked}.`,
-    ...(examples.length > 0 ? ["Perguntas resumidas:", ...examples.map((example) => `- ${example}`)] : []),
+    sentence(`Assunto: ${target.title}`),
+    ...(request
+      ? [sentence(`Pedido de uma pessoa do escritório: ${request}`)]
+      : [
+          `Quantos perguntaram ao atendimento: ${target.asked}.`,
+          ...(examples.length > 0 ? ["Perguntas resumidas:", ...examples.map((example) => `- ${example}`)] : []),
+        ]),
     `Rede: ${target.network ?? "instagram"}.`,
+    ...(target.format_asked ? [`Formato pedido pelo escritório: ${target.format_asked}.`] : []),
     `Dia da publicação: ${target.planned_on ?? "a definir"}.`,
     `Perfil do escritório: ${
       profile
@@ -140,6 +161,8 @@ export function pautaRequest(
       rede: target.network,
       area: target.area,
       perguntas: target.asked,
+      ...(target.format_asked ? { formato: target.format_asked } : {}),
+      ...(target.request ? { pedido: true } : {}),
       rodada: round,
     },
     content: [`Modo: ${mode}.`, ...pieceAbout(target), "", ...extra, "", "Devolva a peça com o objeto pedido."].join(

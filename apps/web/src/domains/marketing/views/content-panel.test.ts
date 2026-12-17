@@ -72,6 +72,10 @@ function piece(over: Partial<ContentPieceRead> = {}): ContentPieceRead {
     approved_at: null,
     published_link: null,
     published_at: null,
+    request: null,
+    format_asked: null,
+    requested_by_name: null,
+    requested_at: null,
     hash: "0123456789abcdef0123456789abcdef",
     updated_at: "2099-03-01T12:20:00Z",
     ...over,
@@ -84,6 +88,8 @@ function board(over: Partial<ContentBoardRead> = {}): ContentBoardRead {
     may: { settings: false, approve: true, act: true },
     area: null,
     areas: [],
+    request_areas: [],
+    taken: [],
     lawyers: [{ user_id: "u", name: "Ana Exemplo", oab: "GO 38301" }],
     pieces: [],
     did: { conversations: 0, areas: 0, topics: 0, written: 0, shortened: 0, drawn: 0, checked: 0, swapped: 0 },
@@ -92,6 +98,41 @@ function board(over: Partial<ContentBoardRead> = {}): ContentBoardRead {
     ...over,
   };
 }
+
+describe("a piece a person asked for, in its panel (MK-082)", () => {
+  it("says who asked and when, with their words, and the format they chose before it is written", () => {
+    const view = piecePanelView(
+      piece({
+        origin: "pessoa",
+        status: "em_fila",
+        work: "write",
+        written_at: null,
+        format: "carrossel",
+        format_asked: "story",
+        request: "Um story sobre o intervalo para almoço.",
+        requested_by_name: "Helena Prado Exemplo",
+        // 01:30 in UTC is still the day before in Brasília.
+        requested_at: "2099-03-02T01:30:00Z",
+        examples: ["não sai"],
+      }),
+      board(),
+      TODAY,
+      say,
+    );
+    expect(view.origin).toEqual({
+      line: 'cntp.origin_requested({"name":"Helena Prado Exemplo","day":"01/03/2099"})',
+      examples: [],
+      request: "Um story sobre o intervalo para almoço.",
+    });
+    expect(view.facts).toContainEqual({ name: "cntp.fact_format", value: "format.story" });
+  });
+
+  it("keeps the questions of a piece of the attendance, and no request", () => {
+    const view = piecePanelView(piece({ examples: ["Como provo?"] }), board(), TODAY, say);
+    expect(view.origin.request).toBeNull();
+    expect(view.origin.examples).toEqual(["Como provo?"]);
+  });
+});
 
 describe("a piece's art in its panel", () => {
   it("draws an art drawn, says what OneJur checked and gives each file by its one-minute address", () => {

@@ -7,6 +7,7 @@
 insert into ref.audit_actions (action, actor_types, description) values
   ('mkt.content_settings_saved', array['person'], 'Deu ou mudou os ajustes do Conteúdo do escritório.'),
   ('mkt.content_declined', array['person'], 'Deixou o Conteúdo do escritório para depois, na primeira vez.'),
+  ('mkt.content_requested', array['person'], 'Pediu ao OneJur uma peça do Conteúdo com as próprias palavras.'),
   ('mkt.content_piece_dropped', array['person'], 'Tirou uma peça do quadro do Conteúdo.'),
   ('mkt.content_validated_now', array['person'], 'Levou uma peça escrita à validação do advogado antes do dia.'),
   ('mkt.content_art_asked', array['person'], 'Pediu a arte de uma peça do Conteúdo antes do dia, ou de novo.'),

@@ -19,6 +19,7 @@ const config = { model: "fake", systemPrompt: "", maxTokens: 1000, effort: null 
 const said = (content: string): ChatMessage[] => [{ role: "user", content }];
 const TODAY = "2026-12-17";
 const SUBJECT_TASK = "atendimento.assunto";
+const PAUTA_TASK = "conteudo.pauta";
 
 function answerTo(kind: Reading | string) {
   const schema = reading?.outputSchema ?? {};
@@ -72,7 +73,9 @@ describe("the AI stand-in", () => {
   it("answers another document said, and every other task, with the schema's sample", () => {
     const { schema, answer } = answerTo("Tipo de documento que foi dito: bilhete de avião.");
     expect(answer).toEqual(sampleOf(schema));
-    for (const version of versions.filter((one) => ![DOCUMENT_READING_TASK, SUBJECT_TASK].includes(one.task))) {
+    for (const version of versions.filter(
+      (one) => ![DOCUMENT_READING_TASK, SUBJECT_TASK, PAUTA_TASK].includes(one.task),
+    )) {
       const output = { name: schemaName(version.task), schema: version.outputSchema };
       expect(standInAnswer(output, said(readingBriefing("identity")), config), version.task).toEqual(
         sampleOf(version.outputSchema),
@@ -86,6 +89,24 @@ describe("the AI stand-in", () => {
     const schema = subject?.outputSchema ?? {};
     const answer = standInAnswer({ name: schemaName(SUBJECT_TASK), schema }, said("Oi"), config);
     expect(answer).toEqual({ ...(sampleOf(schema) as Record<string, unknown>), indicado_por: "" });
+  });
+
+  it("writes a pauta with slides, in the format a person asked for, the sample's otherwise (MK-082)", () => {
+    const pauta = versions.find((version) => version.task === PAUTA_TASK && version.moduleKey === null);
+    const schema = pauta?.outputSchema ?? {};
+    const output = { name: schemaName(PAUTA_TASK), schema };
+    const asked = (format: string) =>
+      standInAnswer(output, said(`Rede: instagram.\nFormato pedido pelo escritório: ${format}.\n`), config) as {
+        formato: string;
+        slides: { role: string }[];
+      };
+    expect(asked("carrossel").formato).toBe("carrossel");
+    expect(asked("carrossel").slides.map((slide) => slide.role)).toEqual(["gancho", "ponto", "ponto", "chamada"]);
+    expect(asked("story").slides.map((slide) => slide.role)).toEqual(["gancho"]);
+    expect(asked("post").formato).toBe("post");
+    const plain = standInAnswer(output, said("Rede: instagram."), config) as { formato: string; slides: unknown[] };
+    expect(plain.formato).toBe((sampleOf(schema) as { formato: string }).formato);
+    expect(plain.slides).toHaveLength(1);
   });
 
   it("lacks no key any version in force requires", () => {

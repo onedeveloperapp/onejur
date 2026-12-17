@@ -13,6 +13,11 @@ import {
   ratioOf,
   readingPointsOf,
   recordedPauta,
+  requestBounds,
+  requestDay,
+  requestDayFits,
+  requestLine,
+  requestTitle,
   themesOf,
   topicKey,
 } from "./conteudo.ts";
@@ -207,6 +212,15 @@ describe("pautaOf", () => {
     ...over,
   });
 
+  it("takes only the format a person asked for (MK-082)", () => {
+    assert.equal(pautaOf(pauta(), "instagram", "carrossel")?.formato, "carrossel");
+    assert.equal(pautaOf(pauta(), "instagram", "story"), null);
+    const one = pauta({ formato: "story", slides: [slide("gancho", "Sem ponto, ainda há prova")] });
+    assert.equal(pautaOf(one, "instagram", "story")?.formato, "story");
+    assert.equal(pautaOf(one, "instagram", "post"), null);
+    assert.equal(pautaOf(one, "instagram", null)?.formato, "story");
+  });
+
   it("keeps the caption's paragraphs and the copy rules", () => {
     const read = pautaOf(pauta(), "instagram")!;
     assert.equal(
@@ -321,5 +335,49 @@ describe("checkPauta and recordedPauta", () => {
       (recordedPauta(pautaWith("A lei aceita testemunhas. Salve."), [], []).check as { ai: unknown }).ai,
       { pontos: [] },
     );
+  });
+});
+
+describe("a piece a person asks for (MK-082)", () => {
+  // 2099-03-02 is a Monday.
+  it("proposes the first free weekday from two days on", () => {
+    assert.equal(requestDay("2099-03-02", [], 3), "2099-03-04");
+    assert.equal(requestDay("2099-03-02", ["2099-03-04", "2099-03-05"], 3), "2099-03-06");
+    // Thursday: the weekend is skipped unless the firm publishes on it.
+    assert.equal(requestDay("2099-03-05", [], 3), "2099-03-09");
+    assert.equal(requestDay("2099-03-05", [], 6), "2099-03-07");
+  });
+
+  it("proposes nothing when every day of the 60 is taken", () => {
+    const taken = Array.from({ length: 61 }, (_, plus) => {
+      const at = new Date("2099-03-02T12:00:00Z");
+      at.setUTCDate(at.getUTCDate() + plus);
+      return at.toISOString().slice(0, 10);
+    });
+    assert.equal(requestDay("2099-03-02", taken, 7), null);
+  });
+
+  it("takes a day from tomorrow to 60 days ahead, free", () => {
+    assert.equal(requestDayFits("2099-03-03", "2099-03-02", []), true);
+    assert.equal(requestDayFits("2099-03-02", "2099-03-02", []), false);
+    assert.equal(requestDayFits("2099-05-01", "2099-03-02", []), true);
+    assert.equal(requestDayFits("2099-05-02", "2099-03-02", []), false);
+    assert.equal(requestDayFits("2099-03-03", "2099-03-02", ["2099-03-03"]), false);
+    assert.equal(requestDayFits("amanhã", "2099-03-02", []), false);
+    assert.deepEqual(requestBounds("2099-03-02"), { first: "2099-03-03", last: "2099-05-01" });
+  });
+
+  it("keeps the words on one line and takes the first sentence as the title", () => {
+    assert.equal(requestLine("  Um carrossel\nsobre o prazo  "), "Um carrossel sobre o prazo");
+    assert.equal(
+      requestTitle("Um carrossel sobre o prazo de reclamar da bagagem extraviada. Cite o CDC."),
+      "Um carrossel sobre o prazo de reclamar da bagagem extraviada.",
+    );
+    assert.equal(requestTitle("O que muda nas férias, com exemplos:"), "O que muda nas férias, com exemplos");
+    const long = `Explique ${"o direito de quem trabalha aos domingos ".repeat(6)}`;
+    const title = requestTitle(long);
+    assert.ok(title.length <= 140);
+    assert.ok(long.startsWith(title));
+    assert.ok(!title.endsWith(" "));
   });
 });

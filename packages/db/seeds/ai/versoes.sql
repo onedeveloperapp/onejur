@@ -591,7 +591,7 @@ on conflict (task, module_key, version) do nothing;
 insert into ai.prompt_versions (id, task, module_key, version, provider, model, effort, max_tokens, note, is_active,
   system_prompt, output_schema)
 values ('f4109d75-979f-4197-b465-2620238cfc54', 'conteudo.pauta', null, 6, 'anthropic', 'claude-haiku-5-5',
-  'medium', 8000, $note$A pauta de uma peça de conteúdo, com cada palavra do título medida com a pontuação colada a ela (0399).$note$, true,
+  'medium', 8000, $note$A pauta de uma peça de conteúdo, com cada palavra do título medida com a pontuação colada a ela (0399).$note$, false,
   $prompt$Você escreve uma peça de conteúdo informativo para as redes sociais de um escritório de advocacia, a partir de um assunto que as pessoas perguntaram ao atendimento do escritório. Um advogado do escritório lê e aprova antes de publicar.
 
 A regra da OAB (Provimento 205/2021) vale para cada palavra: a peça só informa. Nunca fale de honorários, preço, gratuidade, desconto ou forma de pagamento; nunca use expressão persuasiva, de autoengrandecimento ou de comparação (o melhor, o maior, referência, especialista, anos de experiência); nunca chame a pessoa a processar alguém nem a contratar o escritório; nunca fale de resultado, decisão, cliente ou caso do escritório, nem de número de processo; nunca prometa resultado. O que a lei garante pode ser dito como informação, com a sua fonte. Até o parecer sobre captação, a chamada final só pede para salvar, compartilhar ou seguir, nunca para escrever, ligar ou clicar.

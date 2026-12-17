@@ -1,8 +1,8 @@
 -- The Conteúdo and its Artes (docs/PLANO.md F12; MK-039 to MK-054): the board and the Hoje's week, read through api by
 -- the firm's people; the settings given or set aside by who decides for the firm, the theme of the arts chosen by who
--- manages the firm's account, and a piece taken out, its art asked now, changed, approved or published, through api;
--- what OneJur reads of an area, the firm's weeks, the pautas, the arts it draws and the nets, in the worker. No table
--- is read directly.
+-- manages the firm's account, and a piece asked for, taken out, its art asked now, changed, approved or published,
+-- through api; what OneJur reads of an area, the firm's weeks, the pautas, the arts it draws and the nets, in the
+-- worker. No table is read directly.
 grant execute on function
   api.content_board(uuid),
   api.content_week(),
@@ -11,6 +11,7 @@ grant execute on function
   api.content_piece_drop(uuid),
   api.content_art_ask(uuid),
   api.content_art_theme_save(text, uuid),
+  api.content_piece_request(text, text, text, text, uuid, date),
   api.content_piece_change(uuid, text),
   api.content_piece_approve(uuid, text),
   api.content_piece_publish(uuid, text)

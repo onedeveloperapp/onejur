@@ -6,14 +6,23 @@
 // place or sets them aside ("Agora não"); then "Só você decide" (the approvals for a lawyer who may, the publications)
 // beside "O que o OneJur fez esta semana", and the board, where OneJur moves the pieces and nobody drags. The pieces of
 // the firm's own areas show by default; a module's area only once a person chooses it (`?area=`). A piece opens its
-// panel by the address (`?peca=`, also from the bell, the agenda and the home), the settings by `?ajustes=1`. A read
-// that failed is said, never drawn as empty. The page follows the firm's Conteúdo by itself (the mark `conteudo`).
-import { GearSixIcon, KanbanIcon, NewspaperClippingIcon, RobotIcon, SealCheckIcon } from "@phosphor-icons/react/ssr";
+// panel by the address (`?peca=`, also from the bell, the agenda and the home), the settings by `?ajustes=1`, and a
+// piece asked for in a person's own words by `?pedir=1` (MK-082), with the next free day proposed. A read that failed
+// is said, never drawn as empty. The page follows the firm's Conteúdo by itself (the mark `conteudo`).
+import {
+  GearSixIcon,
+  KanbanIcon,
+  NewspaperClippingIcon,
+  PlusIcon,
+  RobotIcon,
+  SealCheckIcon,
+} from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   ContentBoard,
   ContentPieceGone,
   ContentPiecePanel,
+  ContentRequestPanel,
   ContentSettingsPanel,
   type ContentSettingsSave,
   type ContentTile,
@@ -34,6 +43,7 @@ import {
   piecePanelView,
   pieceArtToDraw,
   readContent,
+  requestDay,
   sentenceDay,
   slideWords,
   standingWords,
@@ -62,6 +72,7 @@ import {
   declineContentAction,
   dropPieceAction,
   publishPieceAction,
+  requestPieceAction,
   saveSettingsAction,
 } from "./actions.ts";
 
@@ -69,11 +80,16 @@ export const metadata = { title: t("cnt.title") };
 
 const PANEL_HEADS = ["cntp.", "arte.", "cnts.no_lawyer_go", "error."];
 const SETTINGS_HEADS = ["cnts.", "error."];
+const REQUEST_HEADS = ["cntr.", "format.", "network.", "error."];
 /** Where a lawyer registers their OAB: the first card of their professional settings. */
 const REGISTER_HREF = "/settings/atuacao";
 
 /** A key built from data, said by the catalog; nothing when it has none. */
 const say = (key: string, values?: Record<string, string | number>) => (marketingHas(key) ? t(key, values) : "");
+
+/** A day as a person reads it in a sentence: "sexta-feira, 19/12/2099". */
+const longDay = (iso: string): string =>
+  `${new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`))}, ${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 /** The settings the panel opens with: the firm's, or the platform's first proposal. */
 function settingsOf(board: ContentBoardRead): ContentSettingsSave {
@@ -256,12 +272,15 @@ function Pieces({
   address,
   today,
   manages,
+  askHref,
 }: {
   board: ContentBoardRead;
   address: ContentAddress;
   today: string;
   /** Who manages the account, who gives the areas in the setup's step. */
   manages: boolean;
+  /** Where a person asks for a piece in their own words; null for who may not (a support visit). */
+  askHref: string | null;
 }) {
   if (board.areas.length === 0) {
     return (
@@ -299,6 +318,13 @@ function Pieces({
                   : t("cnt.empty_title")
           }
           line={onlyModules ? t("cnt.empty_module_line") : readNothing ? t("cnt.empty_read_line") : t("cnt.empty_line")}
+          action={
+            askHref ? (
+              <ButtonLink href={askHref} variant="outline" size="sm" scroll={false}>
+                {t("cntr.open")}
+              </ButtonLink>
+            ) : undefined
+          }
         />
       </Card>
     );
@@ -350,7 +376,7 @@ export default async function ContentPage({
   const today = brasiliaDay(new Date());
   const settings = board.settings;
   const setUp = Boolean(settings?.since);
-  const closeHref = contentHref(address, { piece: null, settings: false });
+  const closeHref = contentHref(address, { piece: null, settings: false, request: false });
   const settingsPanel = (first: boolean) => (
     <ContentSettingsPanel
       first={first}
@@ -419,6 +445,9 @@ export default async function ContentPage({
     ((board.may.approve && board.pieces.some((piece) => piece.status === "em_validacao")) ||
       (board.may.act && board.pieces.some((piece) => piece.status === "aguardando")));
   const opened = address.piece ? (board.pieces.find((piece) => piece.id === address.piece) ?? null) : null;
+  const askHref = board.may.act && !readOnly ? contentHref(address, { request: true }) : null;
+  const proposed = requestDay(today, board.taken, settings?.per_week ?? 3);
+  const firmNetworks = (["instagram", "linkedin"] as const).filter((network) => Boolean(settings?.[network]));
 
   return (
     <>
@@ -426,11 +455,19 @@ export default async function ContentPage({
       {tabs}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-text-secondary-dark m-0 text-sm">{`${perWeek} · ${networks}`}</p>
-        {decides ? (
-          <ButtonLink href={contentHref(address, { settings: true })} variant="outline" size="sm" scroll={false}>
-            {t("cnt.settings_open")}
-          </ButtonLink>
-        ) : null}
+        <span className="flex flex-wrap items-center gap-2">
+          {askHref ? (
+            <ButtonLink href={askHref} variant="outline" size="sm" scroll={false}>
+              <PlusIcon size={16} aria-hidden />
+              {t("cntr.open")}
+            </ButtonLink>
+          ) : null}
+          {decides ? (
+            <ButtonLink href={contentHref(address, { settings: true })} variant="outline" size="sm" scroll={false}>
+              {t("cnt.settings_open")}
+            </ButtonLink>
+          ) : null}
+        </span>
       </div>
       {board.areas.length > 1 || board.areas.some((area) => !area.own) || address.area ? (
         <AreaFilter board={board} address={address} />
@@ -444,6 +481,7 @@ export default async function ContentPage({
         address={address}
         today={today}
         manages={!readOnly && (read.viewer.role === "owner" || read.viewer.role === "admin")}
+        askHref={askHref}
       />
       {address.piece ? (
         opened ? (
@@ -467,6 +505,20 @@ export default async function ContentPage({
         )
       ) : null}
       {address.settings && decides && !address.piece ? settingsPanel(false) : null}
+      {address.request && askHref && !address.piece && !address.settings ? (
+        <ContentRequestPanel
+          networks={firmNetworks}
+          areas={board.request_areas.map((area) => ({ id: area.id, name: area.name }))}
+          area={address.area}
+          today={today}
+          taken={board.taken}
+          proposed={proposed}
+          proposedWords={proposed ? longDay(proposed) : null}
+          closeHref={closeHref}
+          ask={requestPieceAction}
+          words={marketingIslandWords(REQUEST_HEADS)}
+        />
+      ) : null}
       <LiveTopics topics={["conteudo"]} />
     </>
   );

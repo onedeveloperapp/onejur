@@ -10,6 +10,7 @@ import { type ArtRead, themeChoices } from "./art.ts";
 import type { ArtThemeKey } from "./art-theme.ts";
 import {
   approversOf,
+  brasiliaDay,
   findingsOf,
   fullDay,
   pieceStanding,
@@ -40,7 +41,8 @@ export interface PiecePanelView {
   standing: string;
   turn: ContentTurn;
   facts: { name: string; value: string }[];
-  origin: { line: string; examples: string[] };
+  /** Where the piece came from: the questions summed up, or the words a person of the firm asked it in (MK-082). */
+  origin: { line: string; examples: string[]; request: string | null };
   changeAsked: string | null;
   pauta: { hook: string; caption: string; slides: PanelSlide[] } | null;
   notWritten: string | null;
@@ -249,7 +251,9 @@ export function piecePanelView(
   if (piece.area_name) facts.push({ name: say("cntp.fact_area"), value: piece.area_name });
   if (piece.planned_on) facts.push({ name: say("cntp.fact_day"), value: fullDay(piece.planned_on) });
   if (piece.network) facts.push({ name: say("cntp.fact_network"), value: say(`network.${piece.network}`) });
-  if (piece.format && written) facts.push({ name: say("cntp.fact_format"), value: say(`format.${piece.format}`) });
+  // The format a person chose is the piece's from the start; the one OneJur chooses, once written.
+  const format = piece.format_asked ?? (written ? piece.format : null);
+  if (format) facts.push({ name: say("cntp.fact_format"), value: say(`format.${format}`) });
   // The AI names the hook's kind in lower case ("mito"); a fact's value starts as the others do.
   if (piece.hook_type && written) {
     const kind = piece.hook_type.trim();
@@ -259,7 +263,12 @@ export function piecePanelView(
   const examples = piece.origin === "atendimento" ? (piece.examples ?? []) : [];
   const origin =
     piece.origin === "pessoa"
-      ? say("cntp.origin_person")
+      ? piece.request && piece.requested_by_name && piece.requested_at
+        ? say("cntp.origin_requested", {
+            name: piece.requested_by_name,
+            day: fullDay(brasiliaDay(new Date(piece.requested_at))),
+          })
+        : say("cntp.origin_person")
       : piece.asked > 0 && piece.asked_from && piece.asked_to
         ? piece.asked === 1
           ? say("cntp.origin_asked_one", { from: fullDay(piece.asked_from), to: fullDay(piece.asked_to) })
@@ -333,7 +342,7 @@ export function piecePanelView(
     standing: standingWords(standing, today, say),
     turn: standing.turn,
     facts,
-    origin: { line: origin, examples },
+    origin: { line: origin, examples, request: piece.origin === "pessoa" ? piece.request : null },
     changeAsked: piece.change_note && pending ? say("cntp.change_asked", { note: piece.change_note }) : null,
     pauta: written
       ? { hook: piece.hook ?? "", caption: piece.caption ?? "", slides: slidesOf(piece.slides, say) }

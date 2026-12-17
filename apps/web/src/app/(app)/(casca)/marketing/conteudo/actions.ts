@@ -1,9 +1,9 @@
 "use server";
 
-// The acts of the Conteúdo (parity MK-039, MK-045 to MK-047, MK-052): the settings, the "Agora não" of the first time,
-// a piece approved, changed, published, its art asked now or again, or out of the board, and the theme of the firm's
-// arts, each through the marketing domain's commands, which the database checks again. The page, the home and the agenda read again after one, and the live mark
-// `conteudo` moves the others' screens.
+// The acts of the Conteúdo (parity MK-039, MK-045 to MK-047, MK-052, MK-082): the settings, the "Agora não" of the first
+// time, a piece asked for, approved, changed, published, its art asked now or again, or out of the board, and the theme
+// of the firm's arts, each through the marketing domain's commands, which the database checks again. The page, the
+// home and the agenda read again after one, and the live mark `conteudo` moves the others' screens.
 import { revalidatePath } from "next/cache";
 import {
   approveContentPiece,
@@ -12,6 +12,7 @@ import {
   declineContent,
   dropContentPiece,
   publishContentPiece,
+  requestContentPiece,
   saveArtTheme,
   saveContentSettings,
 } from "../../../../../domains/marketing/index.ts";
@@ -40,6 +41,19 @@ export async function saveSettingsAction(input: {
 
 export async function declineContentAction(): Promise<Settled> {
   return settled(await declineContent({}));
+}
+
+export async function requestPieceAction(input: {
+  request: string;
+  format: "carrossel" | "post" | "story" | null;
+  network: "instagram" | "linkedin";
+  area: string | null;
+  day: string;
+}): Promise<Settled & { piece: string | null }> {
+  const result = await requestContentPiece(input);
+  if (!result.ok) return { code: result.code, piece: null };
+  settled(result);
+  return { code: null, piece: result.data.piece };
 }
 
 export async function approvePieceAction(piece: string, hash: string): Promise<Settled> {

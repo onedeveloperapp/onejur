@@ -117,6 +117,59 @@ export function planWeek({
   return slots;
 }
 
+// ---------- A piece a person asks for (MK-082) ----------
+
+/** How far ahead a piece asked for may go: from tomorrow to 60 days, as the database checks it. */
+export const REQUEST_FROM = 1;
+export const REQUEST_TO = 60;
+/** The words asked, as the database keeps them: on one line, 10 to 1000 characters. */
+export const REQUEST_MIN = 10;
+export const REQUEST_MAX = 1000;
+
+/** The words asked on one line, as the database keeps them. */
+export const requestLine = (typed: string): string => typed.replace(/[\s\p{Cc}]+/gu, " ").trim();
+
+/**
+ * The day OneJur proposes for a piece a person asks for: the first free day from two days on, so it has time to be
+ * written, drawn and approved, Monday to Friday (any day when the firm publishes six or seven a week), within the
+ * 60 days a request may go; null when every one is taken. The person may choose another free day.
+ */
+export function requestDay(today: string, taken: readonly string[], perWeek: number): string | null {
+  const busy = new Set(taken);
+  const weekend = contentWeekDays(perWeek).some((weekday) => weekday > 5);
+  for (let plus = PLAN_FROM; plus <= REQUEST_TO; plus += 1) {
+    const day = dayAt(today, plus);
+    if (busy.has(day) || (!weekend && isoDay(day) > 5)) continue;
+    return day;
+  }
+  return null;
+}
+
+/** The first and the last day a piece asked for may take: tomorrow and 60 days ahead. */
+export const requestBounds = (today: string): { first: string; last: string } => ({
+  first: dayAt(today, REQUEST_FROM),
+  last: dayAt(today, REQUEST_TO),
+});
+
+/** Whether a day may hold a piece asked for: from tomorrow to 60 days, and free. */
+export function requestDayFits(day: string, today: string, taken: readonly string[]): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(day)) return false;
+  const { first, last } = requestBounds(today);
+  return day >= first && day <= last && !taken.includes(day);
+}
+
+/**
+ * The title of a piece asked for, on the board and its panel: the first sentence of the words asked, cut after the last
+ * whole word within 140 characters, with no closing comma, colon or semicolon.
+ */
+export function requestTitle(request: string): string {
+  const line = requestLine(request);
+  const first = /^(.+?[.?!])(\s|$)/u.exec(line)?.[1] ?? line;
+  const sentence = first.length >= 3 ? first : line;
+  const cut = sentence.length <= 140 ? sentence : sentence.slice(0, 141).replace(/\s+\S*$/u, "");
+  return cut.replace(/[\s,;:]+$/u, "").slice(0, 140);
+}
+
 /** The art's ratio of a piece: a story 9:16, LinkedIn 1:1, else 4:5 (the database keeps the same). */
 export function ratioOf(format: ContentFormat, network: ContentNetwork | null): "4:5" | "1:1" | "9:16" {
   if (format === "story") return "9:16";
@@ -275,9 +328,14 @@ export function captionOf(raw: string): string {
 /**
  * A pauta the AI wrote, kept within the copy rules and the limits the Artes draw in (a title of 80 characters, three
  * lines, three cards, ten slides); null for one that is none (no hook, no caption, no slide, a story on LinkedIn). A
- * post and a story are one slide: one of more slides is a carousel.
+ * post and a story are one slide: one of more slides is a carousel. A piece a person asked for in a format (`wanted`,
+ * MK-082) takes only a pauta in that format: another is none, and OneJur asks again.
  */
-export function pautaOf(raw: unknown, network: ContentNetwork | null): ContentPauta | null {
+export function pautaOf(
+  raw: unknown,
+  network: ContentNetwork | null,
+  wanted: ContentFormat | null = null,
+): ContentPauta | null {
   if (typeof raw !== "object" || raw === null) return null;
   const row = raw as Record<string, unknown>;
   const asked = oneOf(row.formato, CONTENT_FORMATS);
@@ -309,8 +367,10 @@ export function pautaOf(raw: unknown, network: ContentNetwork | null): ContentPa
   const gancho = cut(row.gancho, 220);
   const legenda = captionOf(text(row.legenda));
   if (gancho.length < 3 || legenda.length < 10 || slides.length === 0) return null;
+  const formato: ContentFormat = slides.length > 1 ? "carrossel" : asked;
+  if (wanted && formato !== wanted) return null;
   return {
-    formato: slides.length > 1 ? "carrossel" : asked,
+    formato,
     gancho,
     tipo_gancho: cut(row.tipo_gancho, 40),
     legenda,

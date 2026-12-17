@@ -6,7 +6,9 @@
 -- approved, and its art (the latest version not replaced: what was asked, its files, what did not fit); the firm's
 -- brand as the Artes draw it (its colour, the theme chosen, its logo, its name, and whether this person chooses the
 -- theme: who manages the firm's account); what OneJur did this week (its ledger, and the readings' counts); and
--- whether the last reading of an area failed. Null for whoever is not of the firm.
+-- whether the last reading of an area failed. For a piece a person asks for (MK-082): the days from today on that hold
+-- a piece in any area, the areas the Conteúdo reads, and on a piece asked for, the words asked, the format chosen, who
+-- asked and when. Null for whoever is not of the firm.
 create or replace function api.content_board(p_area uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -45,6 +47,13 @@ begin
                                         order by l.module_key is not null, lower(a.name), a.id)
                        from core.firm_areas a left join ref.law_areas l on l.key = a.law_area
                        where a.org_id = firm and a.removed_at is null), '[]'::jsonb),
+    'request_areas', coalesce((select jsonb_agg(jsonb_build_object('id', c.area_id, 'name', c.name,
+                                                                  'own', c.module_key is null)
+                                                order by c.module_key is not null, lower(c.name), c.area_id)
+                               from private.content_areas(firm) c), '[]'::jsonb),
+    'taken', coalesce((select jsonb_agg(distinct p.planned_on order by p.planned_on) from mkt.content_pieces p
+                       where p.org_id = firm and p.planned_on >= private.brasilia_today() and p.status <> 'fora'),
+                      '[]'::jsonb),
     'lawyers', coalesce((
       select jsonb_agg(jsonb_build_object('user_id', m.user_id, 'name', coalesce(pr.display_name, ''),
                'oab', (select b.uf || ' ' || b.number from core.bar_registrations b where b.user_id = m.user_id
@@ -79,12 +88,15 @@ begin
                                 where b.user_id = p.approved_by
                                 order by b.kind = 'principal' desc, b.created_at limit 1),
                'approved_at', p.approved_at, 'published_link', p.published_link, 'published_at', p.published_at,
+               'request', p.request, 'format_asked', p.format_asked, 'requested_by_name', rq.display_name,
+               'requested_at', case when p.request is not null then p.created_at end,
                'hash', private.content_hash(p.hook, p.caption, p.slides), 'updated_at', p.updated_at)
              order by p.planned_on nulls last, p.asked desc, p.created_at, p.id)
       from mkt.content_pieces p
       left join core.firm_areas a on a.id = p.area_id
       left join ref.law_areas l on l.key = a.law_area
       left join core.profiles ap on ap.id = p.approved_by
+      left join core.profiles rq on rq.id = p.requested_by
       where p.org_id = firm and p.status <> 'fora'
         and (p.status <> 'publicado' or p.published_at >= now() - interval '30 days')
         and case when p_area is null then l.module_key is null else p.area_id = p_area end), '[]'::jsonb),
