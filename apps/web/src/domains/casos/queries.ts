@@ -517,18 +517,52 @@ export interface PeopleQuery {
   query: string | null;
   page: number;
   size: number;
+  /** Who the firm serves (MK-021), in one of its areas or in all (null); left out where nobody reads it. */
+  numbers?: { area: string | null };
+}
+
+/** One of the firm's areas, a module's (own false) only where the firm has it. */
+export interface PeopleArea {
+  id: string;
+  name: string;
+  own: boolean;
+}
+
+/** One tile of who the firm serves: its three largest parts, how many parts it has and the sum of them all. */
+export interface PeopleTally {
+  items: { key: string; name: string | null; count: number }[];
+  distinct: number;
+  whole: number;
+}
+
+export type PeopleDim = "channel" | "age" | "area" | "case_type" | "outcome" | "city" | "uf" | "profession";
+
+/**
+ * Who the firm serves (parity MK-021), read by `api.people_numbers`: with no area every person, else who has a case in
+ * the area chosen. The standing is the menu's own rule, so with no area its numbers are the menu's views.
+ */
+export interface PeopleNumbers {
+  area: PeopleArea | null;
+  areas: PeopleArea[];
+  registered: number;
+  standing: { open: number; none: number; marketing_off: number };
+  dims: Partial<Record<PeopleDim, PeopleTally>>;
 }
 
 export async function readPeople(
   claims: Claims,
   q: PeopleQuery,
-): Promise<{ viewer: Viewer; rows: PersonRow[]; counts: PeopleCounts }> {
+): Promise<{ viewer: Viewer; rows: PersonRow[]; counts: PeopleCounts; numbers: PeopleNumbers | null }> {
   const { viewer, results } = await read(
     claims,
     (tx) =>
       [
         tx<PersonRow[]>`select * from api.people_list(${q.view}, ${q.query}, ${q.page}, ${q.size})`,
         tx<Record<string, string | null>[]>`select * from api.people_counts()`,
+        // In the same pipeline: a search elsewhere (the books' client field) asks no numbers and runs nothing.
+        tx<{ numbers: PeopleNumbers | null }[]>`
+          select case when ${q.numbers !== undefined}::boolean
+                      then api.people_numbers(${q.numbers?.area ?? null}::uuid) end as numbers`,
       ] as const,
   );
   const raw = results[1][0];
@@ -539,7 +573,7 @@ export async function readPeople(
       return [v, v === "inadimplentes" && value == null ? null : Number(value ?? 0)];
     }),
   ) as PeopleCounts;
-  return { viewer, rows: results[0], counts };
+  return { viewer, rows: results[0], counts, numbers: results[2][0]?.numbers ?? null };
 }
 
 /** A field of the record read from a document: which document, of what kind. */

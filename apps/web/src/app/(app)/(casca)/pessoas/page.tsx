@@ -4,8 +4,9 @@
 // initials in the colour of their stage, the CPF by its middle, and one chip that says where they stand (a client says
 // whether active, former or in default); on a phone each person is a block, nothing cut off. Beside the search, the
 // list's other views in one menu (parity MK-021, MK-A11), each with how many it holds, in two groups whose titles are
-// no choice of their own and each view named in full. People come in as OneJur opens their cases: "Nova pessoa" is the
-// exception, offered in the empty state while there is nobody.
+// no choice of their own and each view named in full. After the list, who the firm serves in eight tiles, in one of its
+// areas or in all (numbers.tsx). People come in as OneJur opens their cases: "Nova pessoa" is the exception, offered in
+// the empty state while there is nobody.
 import { CaretDownIcon, ListBulletsIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -38,6 +39,7 @@ import { PageHeader } from "../../../../ui/page-header.tsx";
 import { DOT, TINT, type Tone } from "../../../../ui/tone.ts";
 import { say } from "../../../../ui/words.ts";
 import { searchPeopleAction } from "./actions.ts";
+import { NUMBERS_ANCHOR, PeopleNumbersCard } from "./numbers.tsx";
 import { PEOPLE_SEARCH_COOKIE, PEOPLE_SEARCH_MARK, PEOPLE_SEARCH_MAX } from "./search.ts";
 import { STAGE_TONE } from "./stage.ts";
 
@@ -48,11 +50,17 @@ const SIZE = 25;
 type Params = Record<string, string | string[] | undefined>;
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
-function hrefOf(current: { view: PeopleView; query: string | null }, change: Record<string, string | null>) {
+/** An area's id, as the address may carry it: anything else reads as every area. */
+const AREA = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+
+type Current = { view: PeopleView; query: string | null; area: string | null };
+
+function hrefOf(current: Current, change: Record<string, string | null>) {
   const next = new URLSearchParams();
   const merged: Record<string, string | null> = {
     ver: current.view === "todos" ? null : current.view,
     busca: current.query ? PEOPLE_SEARCH_MARK : null,
+    area: current.area,
     ...change,
   };
   for (const [key, value] of Object.entries(merged)) if (value) next.set(key, value);
@@ -113,7 +121,7 @@ const MENU_ITEM =
  * many it holds; the one in force is marked and named on the button. Who is in default is offered only once the books
  * are open.
  */
-function ViewsMenu({ current, counts }: { current: { view: PeopleView; query: string | null }; counts: PeopleCounts }) {
+function ViewsMenu({ current, counts }: { current: Current; counts: PeopleCounts }) {
   const inMenu = ([...PEOPLE_MENU.people, ...PEOPLE_MENU.clients] as readonly PeopleView[]).includes(current.view);
   return (
     <MenuButton
@@ -183,7 +191,8 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
     ? ((await cookies()).get(PEOPLE_SEARCH_COOKIE)?.value ?? "").trim().slice(0, PEOPLE_SEARCH_MAX) || null
     : null;
   const page = Math.max(1, Number.parseInt(one(params.pagina), 10) || 1);
-  const current = { view, query };
+  const area = AREA.test(one(params.area)) ? one(params.area) : null;
+  const current: Current = { view, query, area };
 
   const newPerson = (
     <ButtonLink href="/pessoas/nova" variant="outline" size="sm">
@@ -205,7 +214,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const header = headerWith(true);
   const claims = await currentClaims();
   if (!claims) return null;
-  const read = await readPeople(claims, { view, query, page, size: SIZE }).catch(() => null);
+  const read = await readPeople(claims, { view, query, page, size: SIZE, numbers: { area } }).catch(() => null);
   if (!read || !read.viewer.ok) {
     return (
       <>
@@ -214,7 +223,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
       </>
     );
   }
-  const { rows, counts } = read;
+  const { rows, counts, numbers } = read;
   const total = Number(rows[0]?.total ?? 0);
   const pages = Math.max(1, Math.ceil(total / SIZE));
   // The database gives the last page for one past it; the page says the page it shows.
@@ -400,6 +409,13 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             <span />
           )}
         </nav>
+      ) : null}
+      {numbers ? (
+        <PeopleNumbersCard
+          numbers={numbers}
+          areaHref={(id) => `${hrefOf(current, { area: id, pagina: null })}#${NUMBERS_ANCHOR}`}
+          viewHref={(v) => hrefOf(current, { ver: v, busca: null, pagina: null, area: null })}
+        />
       ) : null}
       <LiveTopics topics={["pessoas", "casos"]} />
     </>
