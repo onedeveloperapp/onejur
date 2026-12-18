@@ -186,7 +186,8 @@ export function ClassConfirm({
   const [topic, setTopic] = useState(subject);
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-end gap-3">
+      {/* The two fields take the columns of the facts above them, so a class's long name reads whole. */}
+      <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
         <Field
           name={`classe-${lawsuit}`}
           label={words.className}

@@ -4439,6 +4439,9 @@ const CALLS: Record<string, Call> = {
   "casos.casesCpf": none("casos.casesCpf", "52998224725"),
   "casos.casesCpfMiddle": none("casos.casesCpfMiddle", "52998224725"),
   "casos.casesPhone": none("casos.casesPhone", "62999990000"),
+  "casos.accountDays": none("casos.accountDays", ["01/01/2099: o voo atrasou"]),
+  "casos.moneyParts": none("casos.moneyParts", "gastei R$ 120,00"),
+  "casos.tidyAccount": none("casos.tidyAccount", "o voo atrasou\n\n\n"),
   "agenda.readAgenda": {
     kind: "loader",
     run: (d, who) => fn(d, "agenda.readAgenda")(who, { kind: "days", from: "2099-03-02", to: "2099-04-12" }),

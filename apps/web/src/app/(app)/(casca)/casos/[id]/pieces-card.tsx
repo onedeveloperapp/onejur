@@ -10,8 +10,13 @@
 // wrote themselves, in PDF or Word, and OneJur makes it the petition's PDF (the user, 2026-12-17): offered beside
 // asking OneJur again, and quietly at the foot of any piece whose lawsuit is not being filed. The proofs and documents
 // that go with it are the lawsuit's attachments, several at once, which the filing package takes after the client's
-// documents; a file that would take the place of the petition is asked first.
-import { DotsThreeVerticalIcon, NotePencilIcon } from "@phosphor-icons/react/ssr";
+// documents; a file that would take the place of the petition is asked first. Since the review of 2026-12-18: the card's
+// head says where the petition stands, and the piece says it in a line of its state; the petition's PDF is a file of its
+// own, with its pages and the file it came from, and "Trocar o arquivo da petição" beside it (a proof sent through
+// "Enviar outro arquivo" took the petition's place, and the card still said "Petição inicial"); the proofs and documents
+// are their own section at the foot, each saying what it repeats (the package takes each file once) or that its upload
+// did not finish.
+import { DotsThreeVerticalIcon, FilePdfIcon, FileTextIcon, NotePencilIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
   casesDay as day,
@@ -29,6 +34,7 @@ import { ActsMenu, type ActsWords, type MenuAct } from "../../../../../ui/acts-m
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
+import { StateLine, type StateTone } from "../../../../../ui/state-line.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
 import { discardPieceAction, removeAttachmentAction, reopenPieceAction, waiveFactsAction } from "./actions.ts";
 import { AttachFiles, type AttachWords } from "./attach-files.tsx";
@@ -55,6 +61,22 @@ const STATUS_TONE: Record<CasePiece["status"], Tone> = {
 };
 
 const word = (key: string): string | null => (has(key) ? t(key as CasosKey) : null);
+
+/** Where a piece stands, as a state: the line under it and, alone in the card, the card's head. */
+const PIECE_STATE: Record<CasePiece["status"] | "asked_client", StateTone> = {
+  writing: "doing",
+  receiving: "doing",
+  approved: "doing",
+  review: "attention",
+  failed: "attention",
+  asked_client: "waiting",
+  issued: "done",
+  discarded: "info",
+};
+const URGENCY: StateTone[] = ["attention", "failed", "waiting", "doing", "done", "info"];
+
+const pagesOf = (pages: number | null | undefined): string | null =>
+  pages ? (pages === 1 ? t("attach.page") : t("attach.pages", { pages })) : null;
 
 function words(): PieceWords {
   return {
@@ -203,51 +225,73 @@ async function Attachments({
     errors: casesRefusals(["not_allowed", "not_in_visit", "attachment_not_found", "piece_filing"]),
   };
   return (
-    <div className="flex flex-col gap-1 text-sm">
+    <section className="flex flex-col gap-2">
       {attachments.length > 0 ? (
         <>
-          <span className="text-text-muted text-xs">{t("attach.title", { count: attachments.length })}</span>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          <div className="flex flex-col gap-0.5">
+            <h3 className="text-text-primary-dark text-sm font-bold">
+              {t("attach.title", { count: attachments.length })}
+            </h3>
+            <p className="text-text-muted text-xs">{t("attach.order")}</p>
+          </div>
+          <ul className="m-0 flex list-none flex-col p-0">
             {attachments.map((a, index) => {
               const url = opened[index];
               const what =
                 a.state === "reserved"
-                  ? t("attach.measuring")
+                  ? a.lapsed
+                    ? null
+                    : t("attach.measuring")
                   : a.state === "rejected"
                     ? t("attach.rejected")
                     : a.mime === "application/pdf"
-                      ? a.pages === 1
-                        ? t("attach.page")
-                        : t("attach.pages", { pages: a.pages ?? 0 })
+                      ? pagesOf(a.pages)
                       : t("attach.photo");
+              const repeats = a.repeats
+                ? a.repeats.what === "document"
+                  ? t("attach.repeats.document", { kind: word(`kind.${a.repeats.kind}`) ?? a.repeats.kind })
+                  : a.repeats.what === "attachment"
+                    ? t("attach.repeats.attachment", { label: a.repeats.label })
+                    : t(`attach.repeats.${a.repeats.what}`)
+                : null;
+              const warn = a.lapsed ? t("attach.lapsed") : repeats;
               return (
-                <li key={a.id} className="flex flex-wrap items-center gap-2">
-                  {url ? (
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold">
-                      {a.label}
-                    </a>
-                  ) : (
-                    <span className="text-text-primary">{a.label}</span>
-                  )}
-                  <span className="text-text-muted text-xs">{what}</span>
-                  {canAttach ? (
-                    <span className="ml-auto">
-                      <ActsMenu
-                        label={t("attach.menu", { name: a.label })}
-                        icon={<DotsThreeVerticalIcon size={20} aria-hidden />}
-                        acts={[
-                          {
-                            key: `tirar-${a.id}`,
-                            label: t("attach.remove"),
-                            title: t("attach.remove"),
-                            line: t("attach.remove_hint"),
-                            confirm: t("attach.remove_confirm"),
-                            run: removeAttachmentAction.bind(null, caseId, a.id),
-                          },
-                        ]}
-                        words={actsWords}
-                      />
+                <li key={a.id} className="border-grey-100 flex items-start gap-3 border-t py-2.5 first:border-t-0">
+                  <FileTextIcon size={20} aria-hidden className="text-text-muted shrink-0" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex flex-wrap items-baseline gap-x-2">
+                      {url ? (
+                        <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold">
+                          {a.label}
+                        </a>
+                      ) : (
+                        <span className="text-text-primary font-semibold">{a.label}</span>
+                      )}
+                      {what ? <span className="text-text-muted text-xs">{what}</span> : null}
                     </span>
+                    {warn ? (
+                      <span className="text-text-primary flex items-start gap-2 text-xs">
+                        <span aria-hidden className="bg-warning mt-1 size-2 shrink-0 rounded-full" />
+                        {warn}
+                      </span>
+                    ) : null}
+                  </span>
+                  {canAttach ? (
+                    <ActsMenu
+                      label={t("attach.menu", { name: a.label })}
+                      icon={<DotsThreeVerticalIcon size={20} aria-hidden />}
+                      acts={[
+                        {
+                          key: `tirar-${a.id}`,
+                          label: t("attach.remove"),
+                          title: t("attach.remove"),
+                          line: t("attach.remove_hint"),
+                          confirm: t("attach.remove_confirm"),
+                          run: removeAttachmentAction.bind(null, caseId, a.id),
+                        },
+                      ]}
+                      words={actsWords}
+                    />
                   ) : null}
                 </li>
               );
@@ -256,6 +300,51 @@ async function Attachments({
         </>
       ) : null}
       {canAttach ? <AttachFiles caseId={caseId} lawsuit={lawsuit} words={attachWords()} /> : null}
+    </section>
+  );
+}
+
+/**
+ * The petition's PDF as a file of its own: its pages, the file a lawyer sent it from, the way to put another file in its
+ * place, and, when a proof attached to the lawsuit is that very file, the line that the petition may be the wrong one.
+ */
+function PetitionFile({
+  caseId,
+  piece,
+  open,
+  canWrite,
+}: {
+  caseId: string;
+  piece: CasePiece;
+  /** The link that opens the PDF; null when the store could not sign it now, the row then naming the file alone. */
+  open: string | null;
+  canWrite: boolean;
+}) {
+  const sameAsProof = (piece.attachments ?? []).find((a) => a.repeats?.what === "petition");
+  const from = piece.sent_at && piece.source?.name ? t("piece.file_from", { name: piece.source.name }) : null;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="border-grey-100 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3">
+        <FilePdfIcon size={24} aria-hidden className="text-primary shrink-0" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {open ? (
+            <a href={open} target="_blank" rel="noopener noreferrer" className="text-primary text-sm font-semibold">
+              {t("piece.open_pdf")}
+            </a>
+          ) : (
+            <span className="text-text-primary-dark text-sm font-semibold">{piece.file?.name}</span>
+          )}
+          <span className="text-text-muted text-xs">
+            {[pagesOf(piece.file?.pages ?? piece.source?.pages), from].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+        {canWrite && piece.may_send ? (
+          <SendPetition caseId={caseId} lawsuit={piece.lawsuit_id} again quiet replaces words={sendWords()} />
+        ) : null}
+      </div>
+      {sameAsProof ? (
+        <StateLine tone="attention" doing={t("piece.same_as_proof", { label: sameAsProof.label })} />
+      ) : null}
     </div>
   );
 }
@@ -297,7 +386,18 @@ function Dot({ children }: { children: string }) {
   );
 }
 
-async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CasePiece; canWrite: boolean }) {
+async function Piece({
+  caseId,
+  piece,
+  canWrite,
+  several,
+}: {
+  caseId: string;
+  piece: CasePiece;
+  canWrite: boolean;
+  /** The case has more than one piece: each says its state in a chip, the card's head the most urgent. */
+  several: boolean;
+}) {
   // A petition a lawyer sent ready is theirs: OneJur's versions, their reading and their facts are no longer it.
   const sent = piece.sent_at !== null;
   const current = sent ? null : piece.current;
@@ -312,6 +412,8 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
       .catch(() => null);
     open = signed?.ok ? signed.url : null;
   }
+  // With no PDF of the petition yet, the way to send one ready stays quiet at the foot; with one, beside it.
+  const sendQuiet = canWrite && piece.may_send && !piece.file;
   // OneJur asked the client what the version left to complete, and waits for the answers to write it again.
   const waitingClient = piece.asked_client && piece.status === "review";
   const state = waitingClient
@@ -393,12 +495,14 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
   return (
     <li className="border-grey-100 flex flex-col gap-3 border-t pt-4 first:border-t-0 first:pt-0">
       <span className="flex flex-wrap items-center gap-2">
-        <span className="text-text-primary font-semibold">{t("piece.kind.peticao")}</span>
-        {waitingClient ? (
-          <Chip tone="info">{t("piece.status.asked_client")}</Chip>
-        ) : (
-          <Chip tone={STATUS_TONE[piece.status]}>{t(`piece.status.${piece.status}`)}</Chip>
-        )}
+        <span className="text-text-primary-dark text-base font-bold">{t("piece.kind.peticao")}</span>
+        {several ? (
+          waitingClient ? (
+            <Chip tone="info">{t("piece.status.asked_client")}</Chip>
+          ) : (
+            <Chip tone={STATUS_TONE[piece.status]}>{t(`piece.status.${piece.status}`)}</Chip>
+          )
+        ) : null}
         {current ? <Chip>{t("piece.version", { version: current.number })}</Chip> : null}
         {acts.length > 0 ? (
           <span className="ml-auto">
@@ -411,9 +515,7 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
           </span>
         ) : null}
       </span>
-      <p role="status" className="text-text-primary m-0 text-sm">
-        {state}
-      </p>
+      <StateLine tone={PIECE_STATE[waitingClient ? "asked_client" : piece.status]} doing={state} />
       {piece.status === "failed" && piece.failure === "no_model" ? (
         <Link href="/biblioteca#do-documento" className="text-primary text-sm font-semibold">
           {t("piece.go_library")}
@@ -437,17 +539,7 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
           ))}
         </ul>
       ) : null}
-      {open ? (
-        <a href={open} target="_blank" rel="noopener noreferrer" className="text-primary text-sm font-semibold">
-          {t("piece.open_pdf")}
-        </a>
-      ) : null}
-      <Attachments
-        caseId={caseId}
-        lawsuit={piece.lawsuit_id}
-        attachments={piece.attachments ?? []}
-        canAttach={canWrite && piece.may_send}
-      />
+      {piece.file ? <PetitionFile caseId={caseId} piece={piece} open={open} canWrite={canWrite} /> : null}
       {current && piece.status === "review" ? (
         <>
           <span className="text-text-muted text-xs">
@@ -652,9 +744,15 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
           ) : null}
           {sent ? <PieceStart caseId={caseId} lawsuit={null} piece={piece.id} words={words()} /> : null}
         </div>
-      ) : canWrite && piece.may_send ? (
+      ) : sendQuiet ? (
         <SendPetition caseId={caseId} lawsuit={piece.lawsuit_id} again={sent} quiet replaces words={sendWords()} />
       ) : null}
+      <Attachments
+        caseId={caseId}
+        lawsuit={piece.lawsuit_id}
+        attachments={piece.attachments ?? []}
+        canAttach={canWrite && piece.may_send}
+      />
     </li>
   );
 }
@@ -663,28 +761,40 @@ export async function PiecesCard({ caseId, claims }: { caseId: string; claims: C
   const read = await readCasePieces(claims, caseId).catch(() => undefined);
   if (read === undefined) return <CardFailed title={t("piece.card_title")} what={t("piece.card_what")} />;
   if (read === null || (read.pieces.length === 0 && read.unstarted.length === 0)) return null;
+  const several = read.pieces.length + read.unstarted.length > 1;
+  // The card's head: the one piece's state, or the most urgent of several; a lawsuit with no piece yet waits.
+  const states = [
+    ...read.pieces.map((piece) => {
+      const key = piece.asked_client && piece.status === "review" ? "asked_client" : piece.status;
+      return { tone: PIECE_STATE[key], label: t(key === "issued" ? "piece.head.issued" : `piece.status.${key}`) };
+    }),
+    ...read.unstarted.map(() => ({ tone: "waiting" as StateTone, label: t("piece.head.unstarted") })),
+  ].sort((a, b) => URGENCY.indexOf(a.tone) - URGENCY.indexOf(b.tone));
   return (
     <Card id="pecas">
-      <CardTitle icon={<NotePencilIcon size={22} aria-hidden />} hint={t("piece.card_hint")}>
+      <CardTitle icon={<NotePencilIcon size={22} aria-hidden />} hint={t("piece.card_hint")} state={states[0]}>
         {t("piece.card_title")}
       </CardTitle>
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {read.pieces.map((piece) => (
-          <Piece key={piece.id} caseId={caseId} piece={piece} canWrite={read.can_write} />
+          <Piece key={piece.id} caseId={caseId} piece={piece} canWrite={read.can_write} several={several} />
         ))}
         {read.unstarted.map((lawsuit) => (
           <li
             key={lawsuit.lawsuit_id}
             className="border-grey-100 flex flex-col gap-3 border-t pt-4 first:border-t-0 first:pt-0"
           >
-            <span className="text-text-primary font-semibold">{t("piece.kind.peticao")}</span>
-            <p className="text-text-primary m-0 text-sm">
-              {!lawsuit.confirmed
-                ? t("piece.waits_plan")
-                : !lawsuit.opponent
-                  ? t("piece.waits_opponent")
-                  : t("piece.waits_account")}
-            </p>
+            <span className="text-text-primary-dark text-base font-bold">{t("piece.kind.peticao")}</span>
+            <StateLine
+              tone="waiting"
+              doing={
+                !lawsuit.confirmed
+                  ? t("piece.waits_plan")
+                  : !lawsuit.opponent
+                    ? t("piece.waits_opponent")
+                    : t("piece.waits_account")
+              }
+            />
             {read.can_write && lawsuit.confirmed && lawsuit.opponent ? (
               <div className="flex flex-wrap items-start gap-3">
                 <PieceStart caseId={caseId} lawsuit={lawsuit.lawsuit_id} piece={null} words={words()} />

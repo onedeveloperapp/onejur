@@ -6029,3 +6029,44 @@ ilustra. A decisão está em `docs/decisoes/2026-12-18-reunioes-e-indicadas-no-f
   O operador não recebe e-mail de um sistema novo: ele aparece no console.
 - **Os testes:** `lawsuits/tela_identificada.sql` (18 asserções, duas firmas) e a suíte inteira do banco (5.312 em 183
   arquivos), os testes da web (785), os tipos, o lint e a construção da extensão 0.9.0.
+
+## Os cartões da aba Ação e do relato, e o pacote que levava o mesmo arquivo duas vezes, 2026-12-18
+
+- **Por quê:** o usuário mandou as telas de O relato, Processos, Peças e Protocolo de um caso no TJBA: "muita
+  informação misturada, distribuição de componentes confusa, sem identificação correta, sinalizadores". O ONE tinha
+  resolvido isso no canvas "Cartões do caso, antes e depois" (2026-11-24), e o OneJur não seguiu.
+- **O que o banco mostrou no caso do usuário:** a petição de 41 páginas foi enviada, e depois os arquivos 2 a 6 por
+  "Enviar outro arquivo", que troca a petição; a petição ficou sendo "6- Conversas com Gustavo Almeida" (2 páginas), o
+  mesmo arquivo do anexo 6. O pacote levaria a CNH duas vezes e o comprovante de residência três (os documentos do
+  cliente e os anexos 3, 4 e 4, com os mesmos bytes). Contado ao usuário para enviar a petição de novo.
+- **O relato:** a cabeça diz onde ele está (Confirmado pelo cliente, Esperando respostas, Para aprovar); abre na ordem
+  dos fatos, com a parte contrária e o lugar, e os fatos por dia (o dia como título, cada valor em negrito, uma linha
+  sem dia fica sob o dia de antes: `accountDays`, `moneyParts` em `domains/casos/views/account-text.ts`); depois o
+  que o cliente respondeu; por último "O que o cliente contou", cada relato com quem mandou, "por escrito" ou "em
+  áudio" e a data, o texto fechado em "Ler o relato" quando já há ordem, as linhas vazias de uma imagem colada
+  fechadas numa (`tidyAccount`). O chip "Escrito" saiu: era um tipo, não um estado.
+- **Processos:** a cabeça diz Para conferir ou Conferido; o processo sem número tem o nome do tribunal e da comarca e
+  diz "sem número até o protocolo"; uma linha diz quem planejou e quem conferiu, e o "pode errar: confira" só aparece
+  enquanto ninguém conferiu (antes vinha ao lado de "Conferido por"); os fatos em Onde corre (com o sistema ao lado
+  do tribunal, "Projudi" e não "projudi", e quem o nomeou e aprovou), O que pede (o tipo só quando não há classe), As
+  partes (o "Valor pedido" com nome) e Quem assina; os campos de classe e assunto a confirmar tomam as colunas dos
+  fatos, e o nome inteiro de uma classe cabe neles.
+- **Peças:** a cabeça diz o estado da petição, e a peça o diz numa linha de estado; o PDF da petição é uma linha de
+  arquivo com as páginas e o arquivo de onde veio, com "Trocar o arquivo da petição" ao lado (era "Enviar outro
+  arquivo", no pé), a linha ficando com o nome do arquivo quando o link não pode ser assinado agora; quando a petição é o mesmo arquivo de um anexo, o cartão diz que ela pode ser a errada. "Provas e
+  documentos" é uma seção no pé, com a ordem em que vão ao tribunal; cada anexo diz o que repete (a petição, a
+  procuração assinada, um documento do cliente, outro anexo) ou que o envio não terminou.
+- **O pacote leva cada arquivo uma vez:** `worker.package_build_target` deixa de fora o anexo cujos bytes já vão
+  (a petição, enviada ou emitida, uma procuração assinada, um documento aceito do cliente, um anexo anterior), e
+  `api.case_pieces` diz o que cada anexo repete, se a reserva venceu, as páginas da petição e o arquivo de origem.
+- **Protocolo:** o ícone é o de envio, o mesmo da trilha (era a balança de Processos); a cabeça diz o estado (Pronto
+  para protocolar, Montando o pacote, No tribunal); quando o advogado protocola à mão, uma linha diz "Sua vez" e
+  "Guardar o recibo do protocolo" vem primeiro e cheio; o pacote é um bloco com quantos arquivos, se estão assinados,
+  Baixar o pacote, a lista dos arquivos e a ficha. A forma de protocolar dita uma vez é da sessão Casos (4c7633e).
+- **A folha de estilos:** nenhuma classe nova (o site não tem folga nos 15 kB); um verificador conferiu cada classe
+  dos cartões contra a folha construída.
+- **A lição** foi para `product-screen` (um lugar de um arquivo só mostra o arquivo e a troca diz que troca; arquivos
+  iguais vão uma vez; uma linha de conferência diz o que veio dela) e o exemplo para `.claude/rules/app-ux.md`.
+- **Conferido:** `npm run conferir` inteiro (pgTAP 183 arquivos, 5.304 testes, `cases/anexos_repetidos` 10/10 com duas
+  firmas; vitest 1.101; a costura com `accountDays`, `moneyParts` e `tidyAccount` na porta; a folha de "/" em 15 kB); a
+  varredura dos cartões no computador e no celular, num caso semeado com relato, resposta, processo, peça e cinco anexos.

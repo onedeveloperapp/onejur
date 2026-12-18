@@ -171,6 +171,7 @@ export {
   type CasosKey,
 } from "./views/words.ts";
 export type { DjenLawsuit } from "./queries.ts";
+export { accountDays, moneyParts, tidyAccount, type AccountDay } from "./views/account-text.ts";
 export {
   previousDayDifference,
   type DeadlineCounts,

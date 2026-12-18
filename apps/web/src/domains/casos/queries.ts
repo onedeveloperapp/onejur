@@ -1007,7 +1007,9 @@ export interface CasePiece {
   approved_alone: boolean;
   issue_missing: string[] | null;
   file_id: string | null;
-  file: { name: string; bucket: string; path: string } | null;
+  file: { name: string; bucket: string; path: string; pages?: number | null } | null;
+  /** The file a lawyer sent ready, by its name and pages, while it is kept (a day after it is made the petition). */
+  source?: { name: string; pages: number | null } | null;
   issued_at: string | null;
   updated_at: string;
   /** The petition a lawyer sent ready (2026-12-17): when and by whom; and whether its lawsuit still takes another. */
@@ -1090,6 +1092,11 @@ export interface LawsuitAttachment {
   name: string;
   bucket: string;
   path: string;
+  /** The upload was reserved and its time ran out before it finished: it is sent again. */
+  lapsed?: boolean;
+  /** What the file's bytes repeat, which the filing package leaves out: null for a file of its own. */
+  repeats?:
+    { what: "petition" | "power" } | { what: "document"; kind: string } | { what: "attachment"; label: string } | null;
 }
 
 /** A piece of another case of the firm like this one, by how much (IA-035). */

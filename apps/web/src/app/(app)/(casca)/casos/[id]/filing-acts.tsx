@@ -36,6 +36,7 @@ export function FilingActs({
   canRequest,
   rebuild,
   canReceipt,
+  receiptFirst = false,
   signPackage,
   words,
 }: {
@@ -46,6 +47,8 @@ export function FilingActs({
   signPackage?: string | null;
   rebuild: boolean;
   canReceipt: boolean;
+  /** Filed by hand with the package ready: keeping the receipt is the act that comes next, first and filled. */
+  receiptFirst?: boolean;
   words: FilingWords;
 }) {
   const router = useRouter();
@@ -70,6 +73,11 @@ export function FilingActs({
     <div className="flex flex-col gap-3">
       {!open ? (
         <span className="flex flex-wrap gap-2">
+          {canReceipt && receiptFirst ? (
+            <Button size="sm" disabled={busy} onClick={() => setOpen(true)}>
+              {words.receiptOpen}
+            </Button>
+          ) : null}
           {canRequest ? (
             <Button
               size="sm"
@@ -89,7 +97,7 @@ export function FilingActs({
               {busy ? words.working : words.sign}
             </Button>
           ) : null}
-          {canReceipt ? (
+          {canReceipt && !receiptFirst ? (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => setOpen(true)}>
               {words.receiptOpen}
             </Button>

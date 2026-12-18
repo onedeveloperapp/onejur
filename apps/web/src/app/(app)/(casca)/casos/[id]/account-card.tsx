@@ -1,15 +1,21 @@
-// The client's account of what happened (parity CA-030, CA-031, CA-032): each account with who sent it, its audio to
-// hear and its text (written, or transcribed by OneJur, which may err); the order of the facts OneJur wrote from them,
-// with what is still missing and the questions that ask it, the other party and the place it read, beside the line that
-// it may err; where the order waits for a person, the decision in place; and the firm's way to tell or send what the
-// client told them. Its own read: when it fails, only this card says so.
+// The client's account of what happened (parity CA-030, CA-031, CA-032; the review of 2026-12-18, as ONE drew it on the
+// owner's canvas "Cartões do caso, antes e depois" of 2026-11-24): the card's head says where the account stands; then
+// what waits on someone, the order of the facts OneJur wrote from the accounts (the other party and the place it read,
+// then the facts by their days, each amount stressed, beside the line that it may err), what is still missing and the
+// questions that ask it, what the client answered; and last the accounts themselves, each with who sent it and how, its
+// audio to hear and its text closed behind "Ler o relato" once there is an order to read (a pasted picture's empty lines
+// closed to one). The firm's way to tell or send what the client told them stays at the foot. Its own read: when it
+// fails, only this card says so.
 import { ChatTextIcon } from "@phosphor-icons/react/ssr";
 import {
+  accountDays,
   casesDay as day,
   casesHas as has,
   casesRefusals,
   casesWords as t,
+  moneyParts,
   readCaseAccounts,
+  tidyAccount,
   type CaseAccount,
   type CaseAccounts,
 } from "../../../../../domains/casos/index.ts";
@@ -18,8 +24,7 @@ import { objectStore } from "../../../../../infra/storage.ts";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
-import { StateLine } from "../../../../../ui/state-line.tsx";
-import type { Tone } from "../../../../../ui/tone.ts";
+import { StateLine, type StateTone } from "../../../../../ui/state-line.tsx";
 import {
   AccountActions,
   AnswerFor,
@@ -31,12 +36,6 @@ import {
 } from "./account-actions.tsx";
 
 const OPEN_SECONDS = 600;
-
-const ACCOUNT_TONE: Record<CaseAccount["state"], Tone> = {
-  transcribing: "primary",
-  ready: "success",
-  failed: "warning",
-};
 
 async function audioUrl(account: CaseAccount): Promise<string | null> {
   if (!account.file || account.file.state !== "stored") return null;
@@ -117,25 +116,112 @@ function sourceOf(account: CaseAccount): string {
   return t("case.account.by_chat");
 }
 
-async function Account({ account }: { account: CaseAccount }) {
+async function Account({ account, closed }: { account: CaseAccount; closed: boolean }) {
   const url = account.kind === "audio" ? await audioUrl(account) : null;
   const key = `case.account.failed.${account.failed_code ?? "other"}`;
   const failed = has(key) ? t(key) : t("case.account.failed.other");
+  const text = account.text ? tidyAccount(account.text) : "";
   return (
     <li className="border-grey-100 flex flex-col gap-2 border-t pt-3 first:border-t-0 first:pt-0">
-      <span className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <span className="text-text-primary font-semibold">{sourceOf(account)}</span>
-        <span className="text-text-muted">{day(account.created_at)}</span>
-        <Chip tone={ACCOUNT_TONE[account.state]}>
-          {account.kind === "audio" ? t(`case.account.state.audio_${account.state}`) : t("case.account.state.text")}
-        </Chip>
+        <span className="text-text-muted">
+          {[
+            account.kind === "audio" ? t("case.account.spoken") : t("case.account.written"),
+            day(account.created_at),
+          ].join(" · ")}
+        </span>
+        {account.state === "transcribing" ? (
+          <Chip tone="primary">{t("case.account.state.audio_transcribing")}</Chip>
+        ) : null}
       </span>
       {url ? <audio controls preload="none" src={url} className="w-full max-w-md" /> : null}
-      {account.state === "failed" ? <p className="text-text-secondary-dark text-sm">{failed}</p> : null}
-      {account.text ? (
-        <p className="text-text-primary text-sm leading-relaxed whitespace-pre-line">{account.text}</p>
+      {account.state === "failed" ? <StateLine tone="attention" doing={failed} /> : null}
+      {text ? (
+        <details open={!closed} className="text-sm">
+          <summary className="text-primary cursor-pointer font-semibold">
+            {account.kind === "audio" ? t("case.account.read_transcript") : t("case.account.read")}
+          </summary>
+          <p className="text-text-primary mt-2 leading-relaxed whitespace-pre-line">{text}</p>
+        </details>
       ) : null}
     </li>
+  );
+}
+
+/** Once OneJur set the facts in order, the accounts are where they came from: each closed behind "Ler o relato". */
+function ordered(data: CaseAccounts): boolean {
+  return Boolean(data.order?.chronology) && data.order?.state !== "ordering";
+}
+
+/** Where the account stands, for the card's head: one state in a word or two, its hue the state's. */
+function headState(data: CaseAccounts): { tone: StateTone; label: string } {
+  const order = data.order;
+  const say = (
+    tone: StateTone,
+    key:
+      | "none"
+      | "transcribing"
+      | "ordering"
+      | "to_hear"
+      | "to_complete"
+      | "to_approve"
+      | "contested"
+      | "answers"
+      | "to_decide"
+      | "confirmed"
+      | "with_client",
+  ) => ({ tone, label: t(`case.account.head.${key}`) });
+  if (data.accounts.length === 0) return say("waiting", "none");
+  if (data.accounts.some((account) => account.state === "transcribing")) return say("doing", "transcribing");
+  if (!order) {
+    return data.accounts.some((account) => account.state === "ready")
+      ? say("doing", "ordering")
+      : say("attention", "to_hear");
+  }
+  if (order.state === "ordering") return say("doing", "ordering");
+  if (order.state === "failed" || order.state === "rejected") return say("attention", "to_complete");
+  if (order.state === "to_approve") return say("attention", "to_approve");
+  if (order.client_answer === "contested") return say("attention", "contested");
+  const open = data.answers.some((answer) => !answer.answer);
+  if (open && !order.go_on_at) return say("waiting", "answers");
+  if (order.unanswered && !order.go_on_at) return say("attention", "to_decide");
+  if (order.client_answer === "confirmed") return say("done", "confirmed");
+  return say("waiting", "with_client");
+}
+
+/** The facts of the order by their days: the day over its facts, each fact a point on the line, money stressed. */
+function Facts({ chronology }: { chronology: string }) {
+  const days = accountDays(chronology.split("\n"));
+  return (
+    <div role="group" aria-label={t("case.order.title")} className="flex flex-col gap-3">
+      {days.map((group, index) => (
+        <div key={`${group.day ?? "sem-dia"}-${index}`} className="flex flex-col gap-2">
+          {group.day ? (
+            <h4 className="bg-grey-50 text-text-primary self-start rounded-full px-3 py-0.5 text-sm font-semibold">
+              {group.day}
+            </h4>
+          ) : null}
+          <ol className="border-grey-200 ml-1 flex flex-col gap-2 border-l pl-4">
+            {group.events.map((event, at) => (
+              <li key={at} className="text-text-primary relative text-sm">
+                <span aria-hidden className="bg-primary-fill absolute top-1.5 -left-[21px] size-2 rounded-full" />
+                {event.time ? <strong className="font-semibold tabular-nums">{`${event.time} `}</strong> : null}
+                {moneyParts(event.text).map((part, n) =>
+                  part.money ? (
+                    <strong key={n} className="font-semibold">
+                      {part.text}
+                    </strong>
+                  ) : (
+                    <span key={n}>{part.text}</span>
+                  ),
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -144,15 +230,9 @@ function Order({ caseId, data }: { caseId: string; data: CaseAccounts }) {
   // Whether the reader may go on without the answers: a sócio or an advogado (`api.case_accounts`).
   const canGoOn = data.can_go_on === true;
   if (!order) return null;
-  if (order.state === "ordering") {
-    return <p className="text-text-secondary-dark text-sm">{t("case.order.ordering")}</p>;
-  }
-  if (order.state === "failed") return <p className="text-text-secondary-dark text-sm">{t("case.order.failed")}</p>;
-  if (order.state === "rejected") return <p className="text-text-secondary-dark text-sm">{t("case.order.rejected")}</p>;
-  const lines = (order.chronology ?? "")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
+  if (order.state === "ordering") return <StateLine doing={t("case.order.ordering")} />;
+  if (order.state === "failed") return <StateLine tone="attention" doing={t("case.order.failed")} />;
+  if (order.state === "rejected") return <StateLine tone="attention" doing={t("case.order.rejected")} />;
   const questions = order.questions.filter((q): q is string => typeof q === "string");
   const open = data.answers.filter((answer) => !answer.answer);
   const answered = data.answers.filter((answer) => answer.answer);
@@ -169,9 +249,20 @@ function Order({ caseId, data }: { caseId: string; data: CaseAccounts }) {
         open.length === 1 ? t("case.order.wait_open_one") : t("case.order.wait_open", { count: String(open.length) }),
     });
   }
+  // Who set the order, and the client's word on it, in one line under its title: what OneJur did says it may err.
+  const confirmedOn = order.client_answer === "confirmed" ? day(order.client_at ?? order.state_since) : null;
+  const how =
+    order.state === "to_approve"
+      ? t("case.order.to_approve")
+      : order.decided_how === "person"
+        ? confirmedOn
+          ? t("case.order.by_person_confirmed", { day: confirmedOn })
+          : t("case.order.by_person")
+        : confirmedOn
+          ? t("case.order.by_one_confirmed", { day: confirmedOn })
+          : t("case.order.by_one");
   return (
-    <div className="flex flex-col gap-3">
-      <h3 className="text-text-primary-dark text-base font-bold">{t("case.order.title")}</h3>
+    <div className="flex flex-col gap-4">
       {waits.length > 0 ? (
         <div className="flex flex-col gap-1.5">
           {waits.map((wait) => (
@@ -217,52 +308,44 @@ function Order({ caseId, data }: { caseId: string; data: CaseAccounts }) {
           {canGoOn ? <GoOn caseId={caseId} words={goOnWords()} /> : null}
         </div>
       ) : null}
-      <div className="flex flex-col gap-2">
-        <span className="text-text-primary text-sm font-semibold">{t("case.order.facts")}</span>
-        <p className="text-text-muted text-xs">
-          {order.state === "to_approve"
-            ? t("case.order.to_approve")
-            : order.decided_how === "person"
-              ? t("case.order.by_person")
-              : t("case.order.by_one")}
-        </p>
-        <ol className="border-grey-200 ml-1 flex flex-col gap-2 border-l pl-4">
-          {lines.map((line, index) => (
-            <li key={index} className="text-text-primary relative text-sm">
-              <span aria-hidden className="bg-primary-fill absolute top-1.5 -left-[21px] size-2 rounded-full" />
-              {line}
-            </li>
-          ))}
-        </ol>
-      </div>
-      {order.opponent?.nome || order.place?.cidade ? (
-        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-          {order.opponent?.nome ? (
-            <div className="flex flex-col gap-0.5">
-              <dt className="text-text-muted text-xs">{t("case.order.opponent")}</dt>
-              <dd className="text-text-primary">{order.opponent.nome}</dd>
-            </div>
-          ) : null}
-          {order.place?.cidade ? (
-            <div className="flex flex-col gap-0.5">
-              <dt className="text-text-muted text-xs">{t("case.order.place")}</dt>
-              <dd className="text-text-primary">
-                {order.place.cidade}
-                {order.place.uf ? `, ${order.place.uf}` : ""}
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-      ) : null}
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h3 className="text-text-primary-dark text-base font-bold">{t("case.order.title")}</h3>
+          <p className="text-text-muted text-xs">
+            {how}
+            {clientConfirms && !confirmedOn ? ` ${t("case.order.client_confirms")}` : ""}
+          </p>
+        </div>
+        {order.opponent?.nome || order.place?.cidade ? (
+          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            {order.opponent?.nome ? (
+              <div className="flex flex-col gap-0.5">
+                <dt className="text-text-muted text-xs">{t("case.order.opponent")}</dt>
+                <dd className="text-text-primary">{order.opponent.nome}</dd>
+              </div>
+            ) : null}
+            {order.place?.cidade ? (
+              <div className="flex flex-col gap-0.5">
+                <dt className="text-text-muted text-xs">{t("case.order.place")}</dt>
+                <dd className="text-text-primary">
+                  {order.place.cidade}
+                  {order.place.uf ? `, ${order.place.uf}` : ""}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
+        {order.chronology ? <Facts chronology={order.chronology} /> : null}
+      </section>
       {order.state === "to_approve" ? <OrderDecision caseId={caseId} words={decisionWords()} /> : null}
       {answered.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          <span className="text-text-primary text-sm font-semibold">{t("case.order.answers")}</span>
+        <section className="flex flex-col gap-2">
+          <h3 className="text-text-primary-dark text-base font-bold">{t("case.order.answers")}</h3>
           <ul className="flex flex-col gap-3">
             {answered.map((answer) => (
               <li key={answer.id} className="flex flex-col gap-0.5 text-sm">
-                <span className="text-text-primary">{answer.question}</span>
-                <span className="text-text-secondary-dark whitespace-pre-line">{answer.answer}</span>
+                <span className="text-text-secondary-dark">{answer.question}</span>
+                <span className="text-text-primary whitespace-pre-line">{answer.answer}</span>
                 <span className="text-text-muted text-xs">
                   {answer.answered_by === "firm"
                     ? t("case.order.by_firm_answer")
@@ -273,14 +356,7 @@ function Order({ caseId, data }: { caseId: string; data: CaseAccounts }) {
               </li>
             ))}
           </ul>
-        </div>
-      ) : null}
-      {order.client_answer === "confirmed" ? (
-        <p className="text-text-secondary-dark text-sm">
-          {t("case.order.confirmed", { day: day(order.client_at ?? order.state_since) })}
-        </p>
-      ) : clientConfirms ? (
-        <p className="text-text-muted text-sm">{t("case.order.client_confirms")}</p>
+        </section>
       ) : null}
     </div>
   );
@@ -294,19 +370,25 @@ export async function AccountCard({ caseId, claims, asked }: { caseId: string; c
   if (empty && asked === false) return null;
   return (
     <Card id="relato">
-      <CardTitle icon={<ChatTextIcon size={22} aria-hidden />} hint={t("case.account.info")}>
+      <CardTitle icon={<ChatTextIcon size={22} aria-hidden />} hint={t("case.account.info")} state={headState(data)}>
         {t("case.account.title")}
       </CardTitle>
-      {empty ? (
-        <p className="text-text-secondary-dark text-sm">{t("case.account.none")}</p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {data.accounts.map((account) => (
-            <Account key={account.id} account={account} />
-          ))}
-        </ul>
-      )}
+      {empty ? <p className="text-text-secondary-dark text-sm">{t("case.account.none")}</p> : null}
       <Order caseId={caseId} data={data} />
+      {empty ? null : (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-text-primary-dark text-base font-bold">
+            {data.accounts.length === 1
+              ? t("case.account.sources_one")
+              : t("case.account.sources", { count: String(data.accounts.length) })}
+          </h3>
+          <ul className="flex flex-col gap-3">
+            {data.accounts.map((account) => (
+              <Account key={account.id} account={account} closed={ordered(data)} />
+            ))}
+          </ul>
+        </section>
+      )}
       <AccountActions caseId={caseId} words={accountWords()} />
     </Card>
   );

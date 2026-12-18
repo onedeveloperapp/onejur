@@ -5,7 +5,14 @@
 // code or the first filing's confirmation in place (caso-7); each card fails on its own, by its own title (caso-26);
 // a publication is a closed row with its state, the head counting what owes awareness (caso-14); a hearing whose
 // client a notice cannot reach says so on its head (caso-15); and the room is entered by a link of words (caso-30).
-import { ClockIcon, DotsThreeVerticalIcon, GavelIcon, NewspaperIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
+import {
+  ClockIcon,
+  DotsThreeVerticalIcon,
+  GavelIcon,
+  NewspaperIcon,
+  PackageIcon,
+  PaperPlaneRightIcon,
+} from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { cache, type ReactNode } from "react";
 import {
@@ -26,7 +33,7 @@ import type { Claims } from "../../../../../infra/db.ts";
 import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { EmptyState } from "../../../../../ui/empty-state.tsx";
-import { StateLine } from "../../../../../ui/state-line.tsx";
+import { StateLine, type StateTone } from "../../../../../ui/state-line.tsx";
 import { DeadlineItem, deadlineActsWords } from "../../prazos/deadline-item.tsx";
 import { popProposalsFor } from "../../tarefas/proposals.tsx";
 import { PublicationItem, publicationActsWords } from "../../publicacoes/publication-item.tsx";
@@ -538,17 +545,35 @@ function WayHere({ f, ready, term }: { f: FilingRow; ready: boolean; term: Filin
   );
 }
 
+/** Where a lawsuit still to file stands, as one state: the line of the next step and, alone in its card, the head. */
+function filingState(f: FilingRow): { tone: StateTone; label: string } | null {
+  const pkg = f.package;
+  if (f.status !== "planned") return null;
+  if (inCourse(f)) return { tone: "doing", label: k("filing.head.going") };
+  if (pkg?.status === "built" && pkg.checked) {
+    return pkg.holds.length === 0
+      ? { tone: "attention", label: k("filing.ready") }
+      : { tone: "attention", label: k("filing.held") };
+  }
+  if (pkg?.status === "failed") return { tone: "attention", label: k("filing.head.failed") };
+  if (pkg?.status === "building" || pkg?.status === "built") return { tone: "doing", label: k("filing.head.building") };
+  return { tone: "waiting", label: k("filing.head.waiting") };
+}
+
 function Filing({
   caseId,
   f,
   writes,
   term,
+  chip = true,
 }: {
   caseId: string;
   f: FilingRow;
   writes: boolean;
   /** The lawyer's filing term in force, for the way chosen here. */
   term: FilingTerm | null;
+  /** Its state in a chip beside its name; off where the card's head says it, the card holding only this one. */
+  chip?: boolean;
 }) {
   const pkg = f.package;
   const system =
@@ -556,8 +581,12 @@ function Filing({
   const going = inCourse(f);
   const built = pkg?.status === "built" && pkg.checked && !going;
   const ready = built && pkg?.holds.length === 0;
+  // Ready, by hand: the lawyer files on the court's screen with the package and the sheet, then keeps the receipt here.
+  const byHand = writes && ready && f.status === "planned" && f.mine && receiptByHand(f);
+  // Whose turn the package ready waits for: the reader's, filing by hand, or another lawyer's of the lawsuit.
+  const otherLawyer = ready && f.status === "planned" && f.mine === false;
   return (
-    <li className="border-grey-100 flex flex-col gap-2 border-b py-3 last:border-b-0">
+    <li className="border-grey-100 flex flex-col gap-3 border-b py-3 first:pt-0 last:border-b-0">
       <span className="flex flex-wrap items-center gap-2">
         <span className="text-text-primary text-sm font-bold">
           {f.cnj ? `${f.court} · ${cnjOf(f.cnj)}` : t("filing.lawsuit", { court: f.court, system })}
@@ -568,30 +597,20 @@ function Filing({
               ? t("filing.receipt", { day: courtDay(f.receipt.filed_on), number: cnjOf(f.receipt.number) })
               : k("filing.filed")}
           </Chip>
-        ) : built ? (
+        ) : built && chip ? (
           <Chip tone={ready ? "success" : "warning"}>{ready ? k("filing.ready") : k("filing.held")}</Chip>
         ) : null}
       </span>
       <Turn f={f} />
-      {ready && f.status === "planned" && !f.mine ? (
-        <span className="text-text-secondary-dark text-sm">{k("filing.turn.lawyer")}</span>
-      ) : null}
-      {f.status === "planned" && !f.confirmed ? (
-        <span className="text-text-secondary-dark text-sm">{k("filing.waits_check")}</span>
-      ) : null}
+      {byHand ? <StateLine tone="attention" doing={t("filing.turn.hand", { system, court: f.court })} /> : null}
+      {otherLawyer ? <StateLine tone="waiting" doing={k("filing.turn.lawyer")} /> : null}
+      {f.status === "planned" && !f.confirmed ? <StateLine tone="waiting" doing={k("filing.waits_check")} /> : null}
       {f.status === "planned" && f.confirmed && !f.piece_issued && !pkg ? (
-        <span className="text-text-secondary-dark text-sm">{k("filing.waits_piece")}</span>
+        <StateLine tone="waiting" doing={k("filing.waits_piece")} />
       ) : null}
-      {pkg?.status === "building" ? (
-        <span className="text-text-secondary-dark text-sm">{k("filing.building")}</span>
-      ) : null}
-      {pkg?.status === "built" && !pkg.checked ? (
-        <span className="text-text-secondary-dark text-sm">{k("filing.checking")}</span>
-      ) : null}
-      {pkg?.status === "failed" ? <span className="text-text-primary text-sm">{k("filing.failed")}</span> : null}
-      {pkg?.requested_alone && f.status === "planned" ? (
-        <span className="text-text-muted text-xs">{k("filing.alone")}</span>
-      ) : null}
+      {pkg?.status === "building" ? <StateLine doing={k("filing.building")} /> : null}
+      {pkg?.status === "built" && !pkg.checked ? <StateLine doing={k("filing.checking")} /> : null}
+      {pkg?.status === "failed" ? <StateLine tone="attention" doing={k("filing.failed")} /> : null}
       {f.status === "planned" && pkg?.status === "built" && pkg.holds.length > 0 ? (
         <ul className="flex flex-col gap-1">
           {pkg.holds.map((hold) => (
@@ -611,37 +630,49 @@ function Filing({
           ))}
         </ul>
       ) : null}
-      {pkg && pkg.items.length > 0 && f.status === "planned" ? (
-        <details className="text-sm">
-          <summary className="text-primary cursor-pointer font-semibold">
-            {t("filing.files", { count: pkg.items.length })}
-          </summary>
-          <ol className="text-text-secondary-dark mt-2 flex flex-col gap-1">
-            {pkg.items.map((item) => (
-              <li key={item.position}>{item.name}</li>
-            ))}
-          </ol>
-        </details>
-      ) : null}
       {f.status === "planned" && pkg?.sign_waits && pkg.sign_asked ? (
         <span className="text-text-secondary-dark text-sm">{k("filing.sign_asked")}</span>
       ) : f.status === "planned" && pkg?.sign_waits && pkg.i_sign === false ? (
         <span className="text-text-secondary-dark text-sm">{k("filing.sign_waits")}</span>
       ) : null}
-      {pkg && pkg.items.length > 0 && pkg.items.every((i) => i.signed) && f.status === "planned" ? (
-        <span>
-          <Chip tone="success">{k("filing.signed")}</Chip>
-        </span>
-      ) : null}
-      {pkg?.status === "built" && pkg.items.length > 0 && f.status === "planned" ? (
-        <a className="text-primary text-sm font-semibold" href={`/api/protocolo/pacote/${pkg.id}`} download>
-          {k("filing.download")}
-        </a>
-      ) : null}
-      {writes && ready && f.status === "planned" && pkg && receiptByHand(f) ? (
-        <Link className="text-primary text-sm font-semibold" href={`/casos/${caseId}/ficha/${pkg.id}`}>
-          {t("sheet.open")}
-        </Link>
+      {pkg && pkg.items.length > 0 && f.status === "planned" ? (
+        // The package as a thing of its own: what it is, how many files, signed or not, to download, its files in order
+        // and, by hand, the sheet that walks the court's screen.
+        <div className="border-grey-100 flex flex-col gap-2 rounded-lg border px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <PackageIcon size={24} aria-hidden className="text-primary shrink-0" />
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-text-primary text-sm font-semibold">{k("filing.package")}</span>
+              <span className="text-text-muted text-xs">
+                {[
+                  t("filing.package_files", { count: pkg.items.length }),
+                  pkg.items.every((i) => i.signed) ? k("filing.signed") : null,
+                  pkg.requested_alone ? k("filing.package_alone") : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </span>
+            {pkg.status === "built" ? (
+              <a className="text-primary text-sm font-semibold" href={`/api/protocolo/pacote/${pkg.id}`} download>
+                {k("filing.download")}
+              </a>
+            ) : null}
+          </div>
+          <details className="text-sm">
+            <summary className="text-primary cursor-pointer font-semibold">{k("filing.files_show")}</summary>
+            <ol className="text-text-secondary-dark mt-2 flex flex-col gap-1">
+              {pkg.items.map((item) => (
+                <li key={item.position}>{item.name}</li>
+              ))}
+            </ol>
+          </details>
+          {writes && ready && f.status === "planned" && receiptByHand(f) ? (
+            <Link className="text-primary text-sm font-semibold" href={`/casos/${caseId}/ficha/${pkg.id}`}>
+              {t("sheet.open")}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
       {f.receipt?.before ? <span className="text-text-muted text-xs">{k("filing.receipt_before")}</span> : null}
       {f.cnj ? <Course caseId={caseId} f={f} writes={writes} /> : null}
@@ -684,6 +715,7 @@ function Filing({
           canRequest={f.confirmed && f.piece_issued && !pkg?.holds.includes("may_be_at_court")}
           rebuild={Boolean(pkg)}
           canReceipt={f.confirmed && receiptByHand(f)}
+          receiptFirst={byHand}
           signPackage={pkg && pkg.sign_waits && !pkg.sign_asked && pkg.i_sign ? pkg.id : null}
           words={filingWords()}
         />
@@ -941,14 +973,27 @@ export async function FilingCard({ claims, caseId }: { claims: Claims; caseId: s
   if (court === null) return null;
   const planned = court.filing.filter((f) => f.status === "planned");
   if (planned.length === 0) return null;
+  // The head says where the one lawsuit stands, or the most urgent of several (each then says its own in a chip).
+  const order: StateTone[] = ["attention", "failed", "waiting", "doing", "done", "info"];
+  const head = planned
+    .map(filingState)
+    .filter((x): x is { tone: StateTone; label: string } => x !== null)
+    .sort((a, b) => order.indexOf(a.tone) - order.indexOf(b.tone))[0];
   return (
     <Card id="protocolo">
-      <CardTitle icon={<ScalesIcon size={22} aria-hidden />} hint={k("court.filing_hint")}>
+      <CardTitle icon={<PaperPlaneRightIcon size={22} aria-hidden />} hint={k("court.filing_hint")} state={head}>
         {k("court.filing")}
       </CardTitle>
       <ul className="flex flex-col">
         {planned.map((f) => (
-          <Filing key={f.lawsuit_id} caseId={caseId} f={f} writes={court.can_triage} term={court.filing_terms} />
+          <Filing
+            key={f.lawsuit_id}
+            caseId={caseId}
+            f={f}
+            writes={court.can_triage}
+            term={court.filing_terms}
+            chip={planned.length > 1}
+          />
         ))}
       </ul>
     </Card>
