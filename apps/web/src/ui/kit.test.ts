@@ -5,12 +5,31 @@ import { describe, expect, it } from "vitest";
 import { Board, type BoardCard, type BoardWords } from "./board.tsx";
 import { DayBars, type DayBar } from "./day-bars.tsx";
 import { ProgressBar, ProgressSteps, type ProgressStep } from "./progress-steps.tsx";
+import { Ring } from "./ring.tsx";
 import { SelectField } from "./select-field.tsx";
 
 const words = { show: "Ver como tabela", day: "Dia", value: "Custo" };
 const bar = (key: string, value: number): DayBar => ({ key, short: key, value, day: key, said: String(value) });
 
 describe("the kit", () => {
+  it("draws a share in a ring from the top, a small part a sliver, nothing of a whole of nothing", () => {
+    const ring = (part: number, whole: number) =>
+      renderToStaticMarkup(createElement(Ring, { part, whole, tone: "info", label: "parte do total" }));
+    expect(ring(3, 0)).toBe("");
+    const none = ring(0, 7);
+    expect(none).toContain("0%");
+    expect(none.match(/<circle/gu)).toHaveLength(1);
+    const small = ring(1, 200);
+    expect(small).toContain("1%");
+    expect(small).toContain('stroke-dasharray="3 97"');
+    const part = ring(2, 7);
+    expect(part).toContain('role="img"');
+    expect(part).toContain('aria-label="parte do total"');
+    expect(part).toContain("29%");
+    expect(part).toContain('stroke-dasharray="29 71"');
+    expect(part).toContain("stroke:hsl(var(--info))");
+  });
+
   it("draws no plot when every day is at zero, and the days when one is not", () => {
     const empty = renderToStaticMarkup(
       createElement(DayBars, { bars: [bar("01/12", 0), bar("02/12", 0)], label: "Custo", words }),

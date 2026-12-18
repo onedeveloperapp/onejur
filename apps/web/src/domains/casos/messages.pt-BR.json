@@ -531,6 +531,8 @@
   "people.views_group.people": "Pessoas",
   "people.views_group.clients": "Estado do cliente",
   "people.share": "{share} do total",
+  "people.of_one": "de 1 pessoa",
+  "people.of": "de {count} pessoas",
   "people.search": "Buscar por nome, CPF ou telefone",
   "people.search_go": "Buscar",
   "people.col.person": "Pessoa",

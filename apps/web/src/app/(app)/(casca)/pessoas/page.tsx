@@ -1,5 +1,5 @@
 // The firm's people (parity CA-092; docs/PLANO.md 4.6: a table on the server): four cards of the funnel, each with its
-// share of the total and opening the list it counts, over the list they filter; a search by name, CPF or phone that
+// share of everybody in a ring beside its x/y (MK-021) and opening the list it counts, over the list they filter; a search by name, CPF or phone that
 // never goes in the address; a page at a time (a page past the last one shows the last one). Each person shows their
 // initials in the colour of their stage, the CPF by its middle, and one chip that says where they stand (a client says
 // whether active, former or in default); on a phone each person is a block, nothing cut off. Beside the search, the
@@ -36,6 +36,7 @@ import { LiveLine } from "../../../../ui/live-line.tsx";
 import { MenuButton } from "../../../../ui/menu-button.tsx";
 import { liveWords } from "../../../../ui/live-words.ts";
 import { PageHeader } from "../../../../ui/page-header.tsx";
+import { Ring } from "../../../../ui/ring.tsx";
 import { DOT, TINT, type Tone } from "../../../../ui/tone.ts";
 import { say } from "../../../../ui/words.ts";
 import { searchPeopleAction } from "./actions.ts";
@@ -267,15 +268,19 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                 <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", DOT[STAGE_TONE[stage]])} />
                 {t(`people.view.${stage}`)}
               </span>
-              <span className="text-text-primary-dark text-3xl font-extrabold tabular-nums">{counts[stage]}</span>
-              <span aria-hidden className="bg-grey-50 h-1.5 overflow-hidden rounded-full">
-                <span
-                  className={cn("block h-full rounded-full", DOT[STAGE_TONE[stage]])}
-                  style={{ width: share(counts[stage], counts.todos) }}
+              <span className="flex items-center justify-between gap-3">
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="text-text-primary-dark text-3xl font-extrabold tabular-nums">{counts[stage]}</span>
+                  <span className="text-text-muted text-xs">
+                    {counts.todos === 1 ? t("people.of_one") : t("people.of", { count: counts.todos })}
+                  </span>
+                </span>
+                <Ring
+                  part={counts[stage]}
+                  whole={counts.todos}
+                  tone={STAGE_TONE[stage]}
+                  label={t("people.share", { share: share(counts[stage], counts.todos) })}
                 />
-              </span>
-              <span className="text-text-muted text-xs">
-                {t("people.share", { share: share(counts[stage], counts.todos) })}
               </span>
             </Link>
           );

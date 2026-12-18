@@ -13,6 +13,17 @@ export const DOT: Record<Tone, string> = {
   neutral: "bg-grey-500",
 };
 
+/** The token each tone's hue is, for a drawing that takes it inline (a ring's stroke): the very hue of its DOT. */
+export const HUE: Record<Tone, string> = {
+  primary: "--primary",
+  warning: "--warning",
+  info: "--info",
+  success: "--success",
+  error: "--error",
+  attention: "--accent-3",
+  neutral: "--grey-500",
+};
+
 export const ICON: Record<Tone, string> = {
   primary: "text-primary",
   warning: "text-warning-dark",
