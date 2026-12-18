@@ -5844,3 +5844,46 @@ nasceu já assim.
   - a costura dos três comandos em `viagens.costura.test.ts`;
   - a suíte inteira do banco (5.280 asserções em 181 arquivos), `test:costura` (1.096 em 38) e os testes da web
     (776).
+
+## F12, quem o escritório atende, depois da lista de Pessoas (MK-021), 2026-12-18
+
+Na worktree `onejur-f12`. Depois da lista de Pessoas, o OneJur novo ainda não contava quem o escritório atende (parte
+de MK-021), e o cartão nasceu em oito quadros, para qualquer pessoa do escritório.
+
+- **A tela (ef4c97c):** "Quem o escritório atende" vem depois da lista, com oito quadros de um só cartão. Cada quadro
+  tem o ícone numa coluna tingida, o nome, as três maiores partes com uma barra cada e "e mais N" quando há mais:
+  - Situação: com caso em andamento, sem caso em andamento e não querem marketing. Sem área escolhida, cada linha abre
+    a visão do menu que conta, com o mesmo número;
+  - Origem, com os nomes da página Resultados. Uma agência conta como indicação fora da área de um módulo;
+  - Faixa etária: menores de idade, quatro faixas, 60 anos ou mais e sem data de nascimento;
+  - Áreas, ou Tipos de caso com uma área escolhida;
+  - Resultado da ação: procedente, parcialmente procedente, improcedente ou acordo. Uma leitura corrigida fica fora;
+  - Cidades, Estados e Profissões.
+
+  Acima dos quadros, quando o escritório tem mais de uma área, ficam "Todas as áreas" e cada área sua (a de um módulo
+  só para quem o tem). Escolher uma área estreita os quadros a quem tem caso nela e volta a página ao cartão. Uma área
+  sem ninguém diz "Ninguém com caso nessa área ainda." com o desenho dos números.
+- **O banco:** `api.people_numbers(area)` lê tudo numa consulta, no mesmo pipeline da lista e das contagens (nenhuma
+  ida a mais ao banco). A situação usa a regra do menu, `private.people_view_ok`, e por isso, sem área, os três
+  números são as visões do menu. Uma área de outra firma é lida como nenhuma.
+- **Os testes:** `cases/pessoas_numeros.sql` (16, duas firmas) cobre:
+  - a situação igual a `api.people_counts`;
+  - a agência que vira indicação, as faixas, as áreas pelo nome, o resultado sem a leitura corrigida, as cidades com o
+    estado e as profissões com o total;
+  - os tipos de caso só com uma área;
+  - a área de outra firma e a firma B, que conta só a sua pessoa.
+
+  A suíte inteira do banco passou (5.253 asserções em 180 arquivos), e também `test:costura` (1.093) e os testes da
+  web (776). A folha de estilo, medida com e sem o cartão, ficou do mesmo tamanho (14.354 bytes em gzip): o cartão usa
+  só classes que já existiam.
+- **A caminhada** (dev.onejur.com.br, invenções apagadas no fim): 7 passos, no computador, no escuro e no celular, 0
+  achados.
+  - Os oito quadros vêm na ordem, depois da lista, com a situação 5, 2 e 1.
+  - Origem, idades, cidades, estados e profissões dão os números certos, com "e mais".
+  - "Sem caso em andamento" abre a visão com as 2 pessoas.
+  - Consumidor troca Áreas por Tipos de caso e conta só os seus 4 em andamento, e a situação deixa de abrir a lista,
+    que não filtra por área.
+  - Trabalhista, sem ninguém, mostra o estado vazio.
+- **Fica de MK-021:** o anel em cada cartão do funil e, com o módulo do passageiro escolhido, as companhias aéreas no
+  lugar dos estados, e os tipos de problema do módulo. O esquema ainda não tem os voos. Até lá, a área do módulo
+  mostra os quadros gerais, com os tipos de caso nomeados pelo roteiro publicado da área.
