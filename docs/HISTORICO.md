@@ -5776,3 +5776,31 @@ Resultados que abrem `/casos` com o período e a origem (marketing-6), e a perda
   - a costura dos dois comandos em `viagens.costura.test.ts` e o nome do trabalho no console;
   - a suíte inteira do banco (5.221 asserções em 178 arquivos), `test:costura` (1.093 em 38) e os testes da web
     (776).
+
+## F12, as outras visões de Pessoas num menu (MK-A11), 2026-12-17
+
+Na worktree `onejur-f12`, com a U4 que o usuário aceitou como recomendada: o título de grupo não se escolhe e cada
+visão tem o nome completo. O OneJur novo ainda não tinha o menu das outras visões de Pessoas (parte de MK-021), e ele
+nasceu já assim.
+
+- **A tela (784f530):** ao lado da busca de Pessoas, "Visões" abre as outras visões da lista em dois grupos:
+  - "Pessoas": Todas as pessoas, Com caso em andamento, Sem caso em andamento e Não querem marketing;
+  - "Estado do cliente": Clientes ativos, Inadimplentes e Ex-clientes.
+
+  O título de cada grupo é só um rótulo. Cada visão diz quantas pessoas tem, a escolhida fica marcada e o botão passa
+  a ter o nome dela. Os quatro cartões do funil seguem acima da lista, e escolher um troca a visão do menu.
+  "Inadimplentes" só aparece com os livros abertos.
+- **O banco:** `private.people_view_ok` é a regra única de cada visão, lida por `api.people_list` e por
+  `api.people_counts`, de modo que cada contagem abre uma lista do mesmo tamanho. O estado do cliente é o do chip da
+  linha: inadimplente quando os livros abertos dizem que uma conta venceu, senão ativo com caso em andamento, senão
+  ex-cliente. `api.people_counts` conta todas as visões, e as inadimplentes só com os livros abertos (antes, nulo).
+- **Os testes:** `cases/pessoas_visoes.sql` (16, duas firmas): cada visão, as contagens iguais às listas, as
+  inadimplentes antes e depois de abrir os livros, os três estados que somam os clientes e nada de outra firma. A
+  suíte inteira do banco passou (5.199 asserções em 178 arquivos), e também `test:costura` (1.091) e os testes do
+  domínio. A folha de estilo foi medida com e sem a tela nova e ficou do mesmo tamanho.
+- **A caminhada** (dev.onejur.com.br, invenções apagadas no fim): 7 passos, no computador, no escuro e no celular. Os
+  grupos têm só as suas visões, com os números certos. "Com caso em andamento" abre 2, e "Não querem marketing" e
+  "Ex-clientes" abrem a sua pessoa. Com os livros abertos, "Inadimplentes" aparece e a cliente que deve sai das
+  ativas. O cartão Leads e "Todas as pessoas" trocam a visão. Um achado, corrigido em 8f4c8a4 e 1b170cf: no celular,
+  "Visões" dividia a linha com a busca e espremia o campo. O formulário tem agora ao menos 16rem, e o botão desce.
+- **Fica de MK-021:** "Quem o escritório atende", as oito contagens depois da lista, e o anel em cada cartão do funil.
