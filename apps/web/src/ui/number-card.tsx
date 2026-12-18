@@ -60,6 +60,14 @@ export function NumberCard({
       {value}
     </span>
   );
+  const numberRow = visual ? (
+    <span className="flex items-center justify-between gap-3">
+      {number}
+      {visual}
+    </span>
+  ) : (
+    number
+  );
   const body = (
     <>
       {icon ? (
@@ -78,18 +86,19 @@ export function NumberCard({
           </span>
           <span className="text-text-secondary-dark text-sm">{pending}</span>
         </>
-      ) : visual ? (
-        <span className="flex items-center justify-between gap-3">
-          {number}
-          {visual}
-        </span>
+      ) : sharedRows ? (
+        // A container stops a subgrid (its layout containment), so the number's row is the container its size reads.
+        <span className="@container min-w-0">{numberRow}</span>
       ) : (
-        number
+        numberRow
       )}
       {line ? <span className="text-text-muted text-sm">{line}</span> : null}
     </>
   );
-  const box = "border-grey-100 bg-background-paper @container flex min-w-0 flex-col gap-2.5 rounded-xl border p-5";
+  const box = cn(
+    "border-grey-100 bg-background-paper flex min-w-0 flex-col gap-2.5 rounded-xl border p-5",
+    !sharedRows && "@container",
+  );
   // The title, the number (or its quiet bar) and the line; a number not counted yet says why in a row of its own.
   const span = pending !== undefined && line ? 4 : 3;
   const rows: CSSProperties | undefined = sharedRows

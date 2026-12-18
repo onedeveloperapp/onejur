@@ -79,6 +79,10 @@ describe("the kit says where things stand", () => {
     );
     expect(shared).toContain("grid-template-rows:subgrid");
     expect(shared).toContain("grid-row:span 3");
+    // A container's layout containment stops a subgrid: the number's row is the container, never the card.
+    expect(shared.slice(0, shared.indexOf(">"))).not.toContain("@container");
+    expect(shared).toContain('class="@container min-w-0"');
+    expect(alone.slice(0, alone.indexOf(">"))).toContain("@container");
     const linked = renderToStaticMarkup(
       createElement(NumberCard, { title: "Reuniões do mês", value: 2, href: "/agenda", sharedRows: true }),
     );
