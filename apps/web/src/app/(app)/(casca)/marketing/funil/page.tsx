@@ -120,12 +120,14 @@ function Filters({ address, board }: { address: FunnelAddress; board: FunnelBoar
 /** A share in percent, as the rings draw it. */
 const shareOf = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
+/** The month's numbers, side by side sharing their rows, so a title on two lines keeps every number at one height. */
 function Numbers({ board, area, today }: { board: FunnelBoardRead; area: string; today: string }) {
   const n = board.numbers;
   const met = n.meetings.done + n.meetings.scheduled;
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <NumberCard
+        sharedRows
         icon={<CurrencyCircleDollarIcon size={20} aria-hidden />}
         title={t("numbers.open")}
         value={n.open_value_cents > 0 ? reais(n.open_value_cents) : t("numbers.open_none")}
@@ -146,9 +148,15 @@ function Numbers({ board, area, today }: { board: FunnelBoardRead; area: string;
         }
       />
       {/* The month's cases and losses are the board's own columns: the card says the leads only (MK-006). */}
-      <NumberCard icon={<ChatCircleTextIcon size={20} aria-hidden />} title={t("numbers.leads")} value={n.leads} />
+      <NumberCard
+        sharedRows
+        icon={<ChatCircleTextIcon size={20} aria-hidden />}
+        title={t("numbers.leads")}
+        value={n.leads}
+      />
       {/* D37 (MK-081): the meetings with the area's people, opening the Agenda on them, the list the size of the number. */}
       <NumberCard
+        sharedRows
         icon={<CalendarCheckIcon size={20} aria-hidden />}
         title={t("numbers.meetings")}
         value={met}
@@ -173,6 +181,7 @@ function Numbers({ board, area, today }: { board: FunnelBoardRead; area: string;
         }
       />
       <NumberCard
+        sharedRows
         icon={<RobotIcon size={20} aria-hidden />}
         title={t("numbers.alone")}
         value={n.leads === 0 ? t("numbers.alone_none") : t("numbers.alone_value", { part: n.alone, whole: n.leads })}

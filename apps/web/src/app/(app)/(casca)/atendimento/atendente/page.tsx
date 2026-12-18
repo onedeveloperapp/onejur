@@ -57,6 +57,7 @@ import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import { cn } from "../../../../../ui/cn.ts";
 import { EmptyState } from "../../../../../ui/empty-state.tsx";
+import { IntoView } from "../../../../../ui/into-view.tsx";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { shownDay } from "../../../../../ui/time.ts";
@@ -285,7 +286,7 @@ const REFERRED_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/u;
 function ReferredMonth({ month, list }: { month: string; list: ReferralsMonth | null }) {
   const name = monthName(month);
   return (
-    <Card id="indicacoes">
+    <Card id="indicacoes" className="scroll-mt-24">
       <CardTitle icon={<HandshakeIcon size={22} aria-hidden />}>{t("attendant.referred_title")}</CardTitle>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-text-secondary-dark text-sm">{t("attendant.referred_cut")}</span>
@@ -860,10 +861,12 @@ export default async function AttendantPage({
               <p className="text-text-muted m-0 text-sm">{t("attendant.manager_only")}</p>
             )}
           </Card>
+          {/* A link from the Funil or the chip lands on the card it names, also after the page streamed in. */}
+          <IntoView key={referredMonth ?? "ultimas"} id="indicacoes" />
           {referredMonth ? (
             <ReferredMonth month={referredMonth} list={read.referrals} />
           ) : view.referrals.length > 0 ? (
-            <Card id="indicacoes">
+            <Card id="indicacoes" className="scroll-mt-24">
               <CardTitle icon={<HandshakeIcon size={22} aria-hidden />}>{t("attendant.referrals_title")}</CardTitle>
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {view.referrals.map((referral) => (

@@ -4,9 +4,10 @@
 // the number's size ("Nada medido" drawn as a value read as one, the product rule "a number that is not counted yet is
 // not a zero"). A card may lead with the icon of what it counts, as a CardTitle does, and draw beside its number what
 // the number is a share of (a Ring), so a part of a whole reads at a glance (the owner, 2026-12-18: what can be drawn
-// is drawn).
+// is drawn). Cards side by side may share their rows (`sharedRows`), so a title that wraps keeps every number of the
+// row at one height.
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "./cn.ts";
 
 export function NumberCard({
@@ -17,6 +18,7 @@ export function NumberCard({
   pending,
   line,
   href,
+  sharedRows,
   className,
 }: {
   title: string;
@@ -29,6 +31,12 @@ export function NumberCard({
   pending?: string;
   line?: ReactNode;
   href?: string;
+  /**
+   * In a grid of cards, the title, the number and the line take three rows the row's other cards share (a CSS
+   * subgrid), so a title on two lines never sets its number lower than its neighbours'. Inline, so the stylesheet of
+   * every page does not grow.
+   */
+  sharedRows?: boolean;
   className?: string;
 }) {
   // An amount of money, or any long value, never breaks across lines: it steps down to the width its card has, every
@@ -82,14 +90,22 @@ export function NumberCard({
     </>
   );
   const box = "border-grey-100 bg-background-paper @container flex min-w-0 flex-col gap-2.5 rounded-xl border p-5";
+  // The title, the number (or its quiet bar) and the line; a number not counted yet says why in a row of its own.
+  const span = pending !== undefined && line ? 4 : 3;
+  const rows: CSSProperties | undefined = sharedRows
+    ? { display: "grid", gridRow: `span ${span}`, gridTemplateRows: "subgrid", alignContent: "start" }
+    : undefined;
   return href ? (
     <Link
       href={href}
+      style={rows}
       className={cn(box, "text-text-primary hover:border-grey-300 hover:text-text-primary no-underline", className)}
     >
       {body}
     </Link>
   ) : (
-    <section className={cn(box, className)}>{body}</section>
+    <section style={rows} className={cn(box, className)}>
+      {body}
+    </section>
   );
 }

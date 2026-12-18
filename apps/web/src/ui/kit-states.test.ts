@@ -66,6 +66,29 @@ describe("the kit says where things stand", () => {
     expect(pending).not.toContain("data-ring");
   });
 
+  it("shares its rows with the cards beside it only when asked, a number not counted yet taking a row more", () => {
+    const alone = renderToStaticMarkup(createElement(NumberCard, { title: "Leads do mês", value: 3 }));
+    expect(alone).not.toContain("subgrid");
+    const shared = renderToStaticMarkup(
+      createElement(NumberCard, {
+        title: "O OneJur atendeu sozinho",
+        value: "3 de 3",
+        line: "Leads",
+        sharedRows: true,
+      }),
+    );
+    expect(shared).toContain("grid-template-rows:subgrid");
+    expect(shared).toContain("grid-row:span 3");
+    const linked = renderToStaticMarkup(
+      createElement(NumberCard, { title: "Reuniões do mês", value: 2, href: "/agenda", sharedRows: true }),
+    );
+    expect(linked).toContain("grid-template-rows:subgrid");
+    const waiting = renderToStaticMarkup(
+      createElement(NumberCard, { title: "Êxito", pending: "Ainda sem número", line: "No mês", sharedRows: true }),
+    );
+    expect(waiting).toContain("grid-row:span 4");
+  });
+
   it("draws a state line in its state's mark, the pulse only while OneJur works", () => {
     const doing = renderToStaticMarkup(createElement(StateLine, { doing: "Escrevendo a peça" }));
     expect(doing).toContain('role="status"');
