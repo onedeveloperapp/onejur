@@ -64,16 +64,17 @@ select results_eq($$ select key, name, host from ref.screen_systems where court 
 select private.screen_system_ensure('TJPR', 'projudi');
 select is((select count(*)::int from ref.screen_systems where court = 'TJPR'), 1, 'and a court''s system is registered once');
 
--- A lawsuit named before OneJur registered screens by itself gets its screen when its package starts.
+-- A lawsuit named before OneJur registered screens by itself gets its screen when its package starts. The case of
+-- firm A has four lawsuits, so its TJPR one is picked by its id (their order is not fixed).
 delete from ref.screen_systems where key = 'projudi-tjpr';
 select private.package_start(tests.id('lawsuit_a'), true);
 select is((select count(*)::int from ref.screen_systems where key = 'projudi-tjpr'), 1,
   'a package started for a lawsuit whose screen is missing registers it');
 
 select tests.sign_in(tests.id('person_a'));
-select is(api.case_court(tests.id('case_a')) -> 'filing' -> 0 -> 'screen_ways', '[]'::jsonb,
+select is((select f from jsonb_array_elements(api.case_court(tests.id('case_a')) -> 'filing') f where f ->> 'lawsuit_id' = tests.id('lawsuit_a')::text) -> 'screen_ways', '[]'::jsonb,
   'the firm''s case offers no way of the screen before its rules are read');
-select is(api.case_court(tests.id('case_a')) -> 'filing' -> 0 -> 'screen_reading', 'true'::jsonb,
+select is((select f from jsonb_array_elements(api.case_court(tests.id('case_a')) -> 'filing') f where f ->> 'lawsuit_id' = tests.id('lawsuit_a')::text) -> 'screen_reading', 'true'::jsonb,
   'and says OneJur waits for them to be read');
 select tests.sign_out();
 select tests.sign_in(tests.id('person_b'));
@@ -95,8 +96,9 @@ select results_eq($$ select ways, found_at is null, rule_read_on from ref.screen
   $$ values (array['browser', 'extension']::text[], true, '2026-12-18'::date) $$,
   'and it is no longer among the ones whose rules are to read');
 select tests.sign_in(tests.id('person_a'));
-select results_eq($$ select api.case_court(tests.id('case_a')) -> 'filing' -> 0 -> 'screen_ways',
-                            api.case_court(tests.id('case_a')) -> 'filing' -> 0 -> 'screen_reading' $$,
+select results_eq($$ select f -> 'screen_ways', f -> 'screen_reading'
+                     from jsonb_array_elements(api.case_court(tests.id('case_a')) -> 'filing') f
+                     where f ->> 'lawsuit_id' = tests.id('lawsuit_a')::text $$,
   $$ values ('["browser", "extension"]'::jsonb, 'false'::jsonb) $$, 'from then on the firm''s case offers them');
 select tests.sign_out();
 
