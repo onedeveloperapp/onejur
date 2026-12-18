@@ -3,8 +3,10 @@
 // (how the firm works not said, its profile not approved), each with its step; in tabs in the address (?aba=), its
 // profile (the name it presents itself by, with how it will say it, and the firm's profile in force, how OneJur talks
 // with the clients, changed in place by who manages the firm account) and the areas with the colleagues outside the firm,
-// each with the areas OneJur refers them in and how many referrals they had, and the latest referrals. Who manages the
-// firm or a sócio changes it; the others read it. The page follows the database (the mark conversas).
+// each with the areas OneJur refers them in and how many referrals they had, and the latest referrals, or the people
+// referred in a month when the Funil's line opens it (`?indicadas=yyyy-mm`, D37 and MK-080: the cut said in a chip, one
+// click away). Who manages the firm or a sócio changes it; the others read it. The page follows the database (the mark
+// conversas).
 import {
   CalendarCheckIcon,
   ChatCircleTextIcon,
@@ -28,6 +30,7 @@ import {
   atendimentoWords as t,
   readAttendant,
   readFirmMessages,
+  type ReferralsMonth,
   readMeetingHours,
   readTestCases,
   type FirmMessage,
@@ -35,6 +38,7 @@ import {
   type MeetingHoursView,
 } from "../../../../../domains/atendimento/index.ts";
 import { readFirmAutonomy } from "../../../../../domains/ia/index.ts";
+import { monthName } from "../../../../../domains/marketing/index.ts";
 import {
   identityWords as it,
   readFirmPersonality,
@@ -270,6 +274,67 @@ export const metadata = { title: t("attendant.title") };
 
 const TABS = ["perfil", "areas", "mensagens", "sozinho", "horarios", "teste"] as const;
 type Tab = (typeof TABS)[number];
+
+/** A month as the Funil's line says it (`?indicadas=2026-12`). */
+const REFERRED_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/u;
+
+/**
+ * The people referred to a colleague in a month (D37, MK-080), the list the Funil's line opens: the same count, the cut
+ * said in a chip that takes it away, one line per person with each referral of the month.
+ */
+function ReferredMonth({ month, list }: { month: string; list: ReferralsMonth | null }) {
+  const name = monthName(month);
+  return (
+    <Card id="indicacoes">
+      <CardTitle icon={<HandshakeIcon size={22} aria-hidden />}>{t("attendant.referred_title")}</CardTitle>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-text-secondary-dark text-sm">{t("attendant.referred_cut")}</span>
+        <Link
+          href="/atendimento/atendente?aba=areas#indicacoes"
+          aria-label={t("attendant.referred_remove", { month: name })}
+          className="bg-grey-50 text-text-primary hover:bg-grey-100 inline-flex h-9 items-center gap-1.5 rounded-full pr-2.5 pl-3 text-xs font-semibold no-underline"
+        >
+          {name}
+          <XIcon size={12} aria-hidden />
+        </Link>
+      </div>
+      {!list ? (
+        <p className="text-text-secondary-dark m-0 text-sm">{t("attendant.referred_failed")}</p>
+      ) : list.people === 0 ? (
+        <EmptyState
+          illustration="conversas"
+          layout="row"
+          title={t("attendant.referred_none", { month: name })}
+          line={t("attendant.referred_none_line")}
+        />
+      ) : (
+        <>
+          <p className="text-text-primary m-0 text-sm font-semibold">
+            {list.people === 1 ? t("attendant.referred_one") : t("attendant.referred_many", { count: list.people })}
+            {list.items.length < list.people
+              ? ` · ${t("attendant.referred_newest", { shown: list.items.length, count: list.people })}`
+              : ""}
+          </p>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {list.items.map((person) => (
+              <li key={person.conversation} className="flex flex-wrap gap-x-3 text-sm">
+                <Link href={`/atendimento?c=${person.conversation}`} className="text-primary font-semibold">
+                  {person.contact}
+                </Link>
+                <span className="text-text-secondary-dark">
+                  {person.lines
+                    .map((line) => t("attendant.referral_line", { area: line.area, colleague: line.colleague }))
+                    .join(" · ")}
+                </span>
+                <span className="text-text-muted">{when(person.at)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Card>
+  );
+}
 const CLOSE_ICON = <XIcon size={22} aria-hidden />;
 
 /**
@@ -408,6 +473,10 @@ export default async function AttendantPage({
   const params = await searchParams;
   const asked = params.aba;
   const tab: Tab = TABS.find((name) => name === asked) ?? "perfil";
+  const referredMonth =
+    tab === "areas" && typeof params.indicadas === "string" && REFERRED_MONTH.test(params.indicadas)
+      ? params.indicadas
+      : null;
   const header = (
     <PageHeader
       title={t("attendant.title")}
@@ -421,7 +490,7 @@ export default async function AttendantPage({
   );
   const claims = await currentClaims();
   if (!claims) return null;
-  const read = await readAttendant(claims).catch(() => null);
+  const read = await readAttendant(claims, referredMonth ? `${referredMonth}-01` : null).catch(() => null);
   if (!read || !read.viewer.ok || !read.view) {
     return (
       <>
@@ -791,8 +860,10 @@ export default async function AttendantPage({
               <p className="text-text-muted m-0 text-sm">{t("attendant.manager_only")}</p>
             )}
           </Card>
-          {view.referrals.length > 0 ? (
-            <Card>
+          {referredMonth ? (
+            <ReferredMonth month={referredMonth} list={read.referrals} />
+          ) : view.referrals.length > 0 ? (
+            <Card id="indicacoes">
               <CardTitle icon={<HandshakeIcon size={22} aria-hidden />}>{t("attendant.referrals_title")}</CardTitle>
               <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {view.referrals.map((referral) => (

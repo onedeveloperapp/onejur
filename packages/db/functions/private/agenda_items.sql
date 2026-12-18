@@ -4,11 +4,11 @@
 -- cancelled one too, in their own zone; the sessions of judgment with the limit to register for oral argument while
 -- the firm has not said whether it argues; each with who answers for it. With p_screen, also what only the screen
 -- draws: the publications on the day the DJEN made them available (what was triaged, never OneJur's reading nor the
--- text), the meetings with a lawyer set or held, and the courts' closed and suspended days with where the firm's
--- lawsuits still open run, so the screen keeps a day only when it touches one of them; the people's tasks with a day
--- (F11), never OneJur's own work; and the Conteúdo's pieces with a day (F12, parity MK-048), while the firm has it on:
--- of the firm's own areas only, since the Agenda has no module chosen (a module's area is read on the Conteúdo's board
--- once chosen), on the day planned, or the day a published one went out.
+-- text), the meetings with a lawyer set or held, each with the Funil's areas it is of, and the courts' closed and
+-- suspended days with where the firm's lawsuits still open run, so the screen keeps a day only when it touches one of
+-- them; the people's tasks with a day (F11), never OneJur's own work; and the Conteúdo's pieces with a day (F12,
+-- parity MK-048), while the firm has it on: of the firm's own areas only, since the Agenda has no module chosen (a
+-- module's area is read on the Conteúdo's board once chosen), on the day planned, or the day a published one went out.
 create or replace function private.agenda_items(p_org uuid, p_from date, p_to date, p_screen boolean)
 returns jsonb
 language sql stable security definer set search_path = ''
@@ -82,6 +82,11 @@ as $$
         'mode', m.mode, 'contact', coalesce(pe.full_name, v.profile_name, ''),
         'conversation_id', m.conversation_id, 'case_id', m.case_id, 'case_number', c.number,
         'is_test', coalesce(c.is_test, false), 'changed_at', m.updated_at,
+        -- The Funil's areas the meeting is of, for the cut its "Reuniões do mês" opens (D37, MK-081).
+        'areas', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name) order by lower(x.name), x.id)
+                           from core.firm_areas x
+                           where x.org_id = p_org and private.funnel_meeting_area(p_org, m.conversation_id, x.id)),
+                          '[]'::jsonb),
         'people', case when exists (select 1 from core.memberships ms where ms.org_id = p_org and ms.user_id = m.lawyer_id)
                        then array[m.lawyer_id] else '{}'::uuid[] end
       ) order by m.starts_at, m.id)

@@ -12,7 +12,7 @@
 // A month's grid of days (six weeks) is read at once: the week, the day and the month in small move within it without
 // asking again. The page reads the month on screen with the rest (`initial`), so the calendar arrives drawn; the
 // browser asks only for another month (GET /api/agenda/dias), or again when the page was read again behind it.
-import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, PlusIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, PlusIcon, XIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../../../ui/button.tsx";
@@ -31,6 +31,7 @@ import {
   bandsOn,
   calendarItems,
   itemsByDay,
+  meetingAreaName,
   visibleItems,
 } from "./calendars.ts";
 import { CALENDAR_LOOK, type IslandWords, wordOf } from "./look.ts";
@@ -202,10 +203,12 @@ export function AgendaCalendar({
     () => (ready ? calendarItems(ready.items, range.from, range.to, today) : []),
     [ready, range.from, range.to, today],
   );
+  const area = place.area ?? null;
   const shown = useMemo(
-    () => visibleItems(all, new Set(place.calendarsOff), new Set(place.peopleOff)),
-    [all, place.calendarsOff, place.peopleOff],
+    () => visibleItems(all, new Set(place.calendarsOff), new Set(place.peopleOff), area),
+    [all, place.calendarsOff, place.peopleOff, area],
   );
+  const areaName = useMemo(() => meetingAreaName(all, area), [all, area]);
   const byDay = useMemo(() => itemsByDay(shown), [shown]);
   const bands = useMemo(
     () => (ready && !place.calendarsOff.includes("recesso") ? agendaBands(ready.items, range.from, range.to) : []),
@@ -214,7 +217,7 @@ export function AgendaCalendar({
 
   const view = rangeOf(place.mode, day);
   const inView = shown.filter((item) => item.day >= view.from && item.day <= view.to).length;
-  const somethingOff = place.calendarsOff.length > 0 || place.peopleOff.length > 0;
+  const somethingOff = place.calendarsOff.length > 0 || place.peopleOff.length > 0 || area !== null;
   const title =
     place.mode === "dia"
       ? longDay(day)
@@ -358,7 +361,7 @@ export function AgendaCalendar({
             line={w(somethingOff ? "cal.empty_line_off" : "cal.empty_line")}
             action={
               somethingOff ? (
-                <Button variant="outline" size="sm" onClick={() => go({ calendarsOff: [], peopleOff: [] })}>
+                <Button variant="outline" size="sm" onClick={() => go({ calendarsOff: [], peopleOff: [], area: null })}>
                   {w("cal.empty_all_on")}
                 </Button>
               ) : undefined
@@ -533,6 +536,23 @@ export function AgendaCalendar({
 
       <div className="order-1 flex min-w-0 flex-col gap-3 lg:order-2">
         {toolbar}
+        {area ? (
+          // The Funil's "Reuniões do mês" opened the Agenda on its area's meetings (D37): the cut said, one click away.
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-text-secondary-dark text-sm">{w("cal.area_active")}</span>
+            <button
+              type="button"
+              aria-label={w("cal.area_remove", {
+                label: areaName ? w("cal.area_only", { area: areaName }) : w("cal.area_only_some"),
+              })}
+              onClick={() => go({ area: null })}
+              className="bg-grey-50 text-text-primary hover:bg-grey-100 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full pr-2.5 pl-3 text-xs font-semibold"
+            >
+              {areaName ? w("cal.area_only", { area: areaName }) : w("cal.area_only_some")}
+              <XIcon size={12} aria-hidden />
+            </button>
+          </div>
+        ) : null}
         {said ? (
           <p role="status" className="bg-success-tint text-text-primary rounded-md px-3.5 py-2.5 text-sm">
             {said}

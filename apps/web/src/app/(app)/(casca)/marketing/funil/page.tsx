@@ -1,11 +1,21 @@
 // The Funil (docs/PLANO.md F12; parity MK-001 to MK-013; the canvas "Funil, antes e depois" approved on 2026-12-04):
 // for any person of the firm (a support visit only reads), the board of one of the firm's own areas (`?area=`, the
 // first by name when none is asked, MK-008) with the month's numbers on top (`?mes=`, this one by default: the month
-// holds the cases opened and the cards lost, the open stages show today), the line of how OneJur moves the cards, the
-// month drawn as a funnel and where its leads came from. A card opens its panel by the address (`?cartao=`), and who
+// holds the cases opened and the cards lost, the open stages show today; each number with its icon, and a share drawn
+// in a ring), the month's meetings with the area's people opening the Agenda on them and the people referred to a
+// colleague in the month opening the Atendente's list (D37, approved on 2026-12-18; MK-080, MK-081), the line of how
+// OneJur moves the cards, the month drawn as a funnel and where its leads came from. A card opens its panel by the address (`?cartao=`), and who
 // decides for the firm opens the area's stages (`?etapas=1`). A Funil with nothing in it says so once (MK-010); a read
 // that failed is said, never drawn as empty. The page follows the firm's Funil by itself (the mark `funil`, MK-013).
-import { FunnelIcon, MegaphoneIcon } from "@phosphor-icons/react/ssr";
+import {
+  CalendarCheckIcon,
+  ChatCircleTextIcon,
+  CurrencyCircleDollarIcon,
+  FunnelIcon,
+  HandshakeIcon,
+  MegaphoneIcon,
+  RobotIcon,
+} from "@phosphor-icons/react/ssr";
 import { funnelSteps, originRate } from "@onejur/rules/funil";
 import Link from "next/link";
 import {
@@ -30,6 +40,7 @@ import {
   type FunnelBoardRead,
   type FunnelReachRead,
 } from "../../../../../domains/marketing/index.ts";
+import { meetingsOfAreaAddress } from "../../../../../domains/agenda/index.ts";
 import { casesHref } from "../../../../../domains/gestao/index.ts";
 import { readConversationTasks } from "../../../../../domains/tarefas/index.ts";
 import { LiveTopics } from "../../../../../infra/live/live-root.tsx";
@@ -45,6 +56,7 @@ import { LiveLine } from "../../../../../ui/live-line.tsx";
 import { liveWords } from "../../../../../ui/live-words.ts";
 import { NumberCard } from "../../../../../ui/number-card.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
+import { Ring } from "../../../../../ui/ring.tsx";
 import { MarketingTabs } from "../marketing-tabs.tsx";
 import { restartRemarketingAction, stopRemarketingAction, undoRemarketingAction } from "../remarketing/actions.ts";
 import {
@@ -61,6 +73,8 @@ export const metadata = { title: t("page.title") };
 const BOARD_HEADS = ["card.", "column.", "lose.", "done.", "error.", "origin.", "line.", "when.", "amount."];
 const PANEL_HEADS = [...BOARD_HEADS, "panel.", "fact.", "value.", "history.", "event.", "act."];
 const STAGES_HEADS = ["stages.", "panel.close", "lose.choose", "error."];
+/** What the page follows: the Funil's cards, and the meetings its top counts (D37). */
+const TOPICS = ["funil", "reunioes"] as const;
 
 /** Today's day in Brasília, yyyy-mm-dd: the months a person picks count back from it. */
 const brasiliaToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
@@ -103,13 +117,26 @@ function Filters({ address, board }: { address: FunnelAddress; board: FunnelBoar
   );
 }
 
-function Numbers({ board }: { board: FunnelBoardRead }) {
+/** A share in percent, as the rings draw it. */
+const shareOf = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+
+function Numbers({ board, area, today }: { board: FunnelBoardRead; area: string; today: string }) {
   const n = board.numbers;
+  const met = n.meetings.done + n.meetings.scheduled;
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <NumberCard
+        icon={<CurrencyCircleDollarIcon size={20} aria-hidden />}
         title={t("numbers.open")}
         value={n.open_value_cents > 0 ? reais(n.open_value_cents) : t("numbers.open_none")}
+        visual={
+          <Ring
+            part={n.open_with_value}
+            whole={n.open}
+            size={44}
+            label={t("numbers.open_ring", { share: shareOf(n.open_with_value, n.open) })}
+          />
+        }
         line={
           n.open === 0
             ? t("numbers.open_line_zero")
@@ -119,12 +146,77 @@ function Numbers({ board }: { board: FunnelBoardRead }) {
         }
       />
       {/* The month's cases and losses are the board's own columns: the card says the leads only (MK-006). */}
-      <NumberCard title={t("numbers.leads")} value={n.leads} />
+      <NumberCard icon={<ChatCircleTextIcon size={20} aria-hidden />} title={t("numbers.leads")} value={n.leads} />
+      {/* D37 (MK-081): the meetings with the area's people, opening the Agenda on them, the list the size of the number. */}
       <NumberCard
+        icon={<CalendarCheckIcon size={20} aria-hidden />}
+        title={t("numbers.meetings")}
+        value={met}
+        href={met > 0 ? meetingsOfAreaAddress(area, board.month.slice(0, 7), today) : undefined}
+        visual={
+          <Ring
+            part={n.meetings.done}
+            whole={met}
+            tone="success"
+            size={44}
+            label={t("numbers.meetings_ring", { share: shareOf(n.meetings.done, met) })}
+          />
+        }
+        line={
+          met === 0
+            ? t("numbers.meetings_none")
+            : `${n.meetings.done === 1 ? t("numbers.meetings_done_one") : t("numbers.meetings_done", { count: n.meetings.done })} · ${
+                n.meetings.scheduled === 1
+                  ? t("numbers.meetings_scheduled_one")
+                  : t("numbers.meetings_scheduled", { count: n.meetings.scheduled })
+              }`
+        }
+      />
+      <NumberCard
+        icon={<RobotIcon size={20} aria-hidden />}
         title={t("numbers.alone")}
         value={n.leads === 0 ? t("numbers.alone_none") : t("numbers.alone_value", { part: n.alone, whole: n.leads })}
+        visual={
+          <Ring
+            part={n.alone}
+            whole={n.leads}
+            tone="info"
+            size={44}
+            label={t("numbers.alone_ring", { share: shareOf(n.alone, n.leads) })}
+          />
+        }
         line={t("numbers.alone_line")}
       />
+    </div>
+  );
+}
+
+/**
+ * The people the attendant referred to a colleague in the month (D37, MK-080): one line under the numbers, no board of
+ * its own since the firm does not serve their areas, the whole firm's, opening the Atendente's list of the month.
+ */
+function Referred({ board }: { board: FunnelBoardRead }) {
+  if (board.referred === 0) return null;
+  const month = monthName(board.month);
+  return (
+    <div className="border-grey-100 bg-background-paper flex flex-wrap items-center justify-between gap-3 rounded-xl border px-5 py-3.5">
+      <p className="text-text-secondary-dark m-0 flex min-w-0 items-center gap-3 text-sm">
+        <span className="bg-primary-tint text-primary flex size-9 shrink-0 items-center justify-center rounded-full">
+          <HandshakeIcon size={20} aria-hidden />
+        </span>
+        <span className="min-w-0">
+          <strong className="text-text-primary font-semibold">
+            {board.referred === 1 ? t("referred.one", { month }) : t("referred.many", { count: board.referred, month })}
+          </strong>
+          {t("referred.why")}
+        </span>
+      </p>
+      <Link
+        href={`/atendimento/atendente?aba=areas&indicadas=${board.month.slice(0, 7)}#indicacoes`}
+        className="text-primary text-sm font-semibold"
+      >
+        {t("referred.open")}
+      </Link>
     </div>
   );
 }
@@ -371,6 +463,7 @@ export default async function FunnelPage({
         {header}
         {tabs}
         <Filters address={address} board={board} />
+        <Referred board={board} />
         <Card>
           <EmptyState
             illustration="funil"
@@ -380,7 +473,7 @@ export default async function FunnelPage({
           />
         </Card>
         {stagesPanel}
-        <LiveTopics topics={["funil"]} />
+        <LiveTopics topics={TOPICS} />
       </>
     );
   }
@@ -391,7 +484,8 @@ export default async function FunnelPage({
       {header}
       {tabs}
       <Filters address={address} board={board} />
-      <Numbers board={board} />
+      <Numbers board={board} area={area.id} today={brasiliaToday()} />
+      <Referred board={board} />
       <p className="text-text-secondary-dark text-sm">
         {board.mode === "approval" ? t("board.approval") : t("board.auto")}{" "}
         {decides ? (
@@ -434,7 +528,7 @@ export default async function FunnelPage({
       ) : null}
       <CardPanel address={address} />
       {stagesPanel}
-      <LiveTopics topics={["funil"]} />
+      <LiveTopics topics={TOPICS} />
     </>
   );
 }

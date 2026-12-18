@@ -21,9 +21,12 @@ import {
   agendaPlaceAddress,
   calendarItems,
   itemLanes,
+  meetingAreaName,
+  meetingsOfAreaAddress,
   modeOf,
   readCalendarsOff,
   readDay,
+  readMeetingArea,
   readPeopleOff,
   visibleItems,
 } from "./calendars.ts";
@@ -33,6 +36,8 @@ import { dayWords, lineWords, say } from "./words.ts";
 
 const ANA = "a1000000-0000-4000-8000-000000000001";
 const CAIO = "a1000000-0000-4000-8000-000000000002";
+const FAMILIA = "a2000000-0000-4000-8000-000000000001";
+const TRABALHISTA = "a2000000-0000-4000-8000-000000000002";
 const CNJ = "00000018820998090001";
 
 const raw = {
@@ -168,6 +173,10 @@ const raw = {
       case_number: null,
       is_test: false,
       people: [CAIO],
+      areas: [
+        { id: FAMILIA, name: "Família" },
+        { id: "x", name: "" },
+      ],
     },
     { id: "m2", status: "cancelled", starts_at: "2026-11-11T15:00:00Z" },
   ],
@@ -372,6 +381,19 @@ describe("the calendars", () => {
     expect(visibleItems(all, new Set(["prazos"]), new Set()).some((item) => item.calendar === "prazos")).toBe(false);
   });
 
+  it("cuts the meetings by the Funil's area they are of, the other calendars as they are, and names the cut (D37)", () => {
+    expect(readAgendaItems(raw).meetings[0]?.areas).toEqual([{ id: FAMILIA, name: "Família" }]);
+    const family = visibleItems(all, new Set(), new Set(), FAMILIA);
+    expect(family.some((item) => item.id === "meeting:m1")).toBe(true);
+    expect(family.some((item) => item.id === "fatal:d1")).toBe(true);
+    const labour = visibleItems(all, new Set(), new Set(), TRABALHISTA);
+    expect(labour.some((item) => item.calendar === "reunioes")).toBe(false);
+    expect(labour.some((item) => item.id === "fatal:d1")).toBe(true);
+    expect(meetingAreaName(all, FAMILIA)).toBe("Família");
+    expect(meetingAreaName(all, TRABALHISTA)).toBeNull();
+    expect(meetingAreaName(all, null)).toBeNull();
+  });
+
   it("puts the Conteúdo's pieces in their calendar, the whole firm's, with their state and no case", () => {
     const withContent = readAgendaItems({
       ...raw,
@@ -436,5 +458,20 @@ describe("the calendars", () => {
     expect(agendaPlaceAddress({ mode: "mes", day: "2026-11-10", calendarsOff: [], peopleOff: [] }, "2026-11-10")).toBe(
       "/agenda?modo=mes",
     );
+  });
+
+  it("opens a month on a Funil's area's meetings alone, and keeps the area in the address (D37)", () => {
+    expect(readMeetingArea(FAMILIA)).toBe(FAMILIA);
+    expect(readMeetingArea("família")).toBeNull();
+    expect(readMeetingArea(undefined)).toBeNull();
+    expect(meetingsOfAreaAddress(FAMILIA, "2026-10", "2026-11-10")).toBe(
+      `/agenda?modo=mes&dia=2026-10-01&desligar=prazos%2Caudiencias%2Cpublicacoes%2Ctarefas%2Cconteudo%2Crecesso&area=${FAMILIA}`,
+    );
+    expect(meetingsOfAreaAddress(FAMILIA, "2026-11", "2026-11-10")).toBe(
+      `/agenda?modo=mes&desligar=prazos%2Caudiencias%2Cpublicacoes%2Ctarefas%2Cconteudo%2Crecesso&area=${FAMILIA}`,
+    );
+    expect(
+      agendaPlaceAddress({ mode: "lista", day: null, calendarsOff: [], peopleOff: [], area: FAMILIA }, "2026-11-10"),
+    ).toBe("/agenda");
   });
 });

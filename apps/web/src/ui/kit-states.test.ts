@@ -45,6 +45,27 @@ describe("the kit says where things stand", () => {
     expect(counted).toContain("text-4xl");
   });
 
+  it("leads a number with its icon and draws its share beside it, never beside a number not counted yet", () => {
+    const icon = createElement("svg", { "data-icon": "reunioes" });
+    const ring = createElement("span", { "data-ring": "1" });
+    const drawn = renderToStaticMarkup(
+      createElement(NumberCard, {
+        title: "Reuniões do mês",
+        icon,
+        value: 3,
+        visual: ring,
+        line: "1 feita · 2 marcadas",
+      }),
+    );
+    expect(drawn.indexOf('data-icon="reunioes"')).toBeLessThan(drawn.indexOf("Reuniões do mês"));
+    expect(drawn.indexOf(">3<")).toBeLessThan(drawn.indexOf('data-ring="1"'));
+    expect(drawn).toContain("justify-between");
+    const pending = renderToStaticMarkup(
+      createElement(NumberCard, { title: "Êxito", pending: "Ainda sem número", visual: ring }),
+    );
+    expect(pending).not.toContain("data-ring");
+  });
+
   it("draws a state line in its state's mark, the pulse only while OneJur works", () => {
     const doing = renderToStaticMarkup(createElement(StateLine, { doing: "Escrevendo a peça" }));
     expect(doing).toContain('role="status"');

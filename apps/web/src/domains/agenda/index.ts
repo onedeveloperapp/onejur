@@ -24,9 +24,11 @@ export {
   todayInBrasilia,
 } from "./views/agenda.ts";
 export {
+  meetingsOfAreaAddress,
   modeOf as agendaModeOf,
   readCalendarsOff,
   readDay as readAgendaDay,
+  readMeetingArea,
   readPeopleOff,
 } from "./views/calendars.ts";
 export { agendaEvents, writeIcs } from "./views/ics.ts";

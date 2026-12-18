@@ -117,6 +117,8 @@ export interface AgendaMeeting {
   isTest: boolean;
   changedAt: string | null;
   people: string[];
+  /** The Funil's areas the meeting is of: its person has a card there (D37), for the cut "Reuniões do mês" opens. */
+  areas: { id: string; name: string }[];
 }
 
 /** A task of a person with a day (TR-040, F11): its owner's, open or done; never OneJur's own work. */
@@ -376,6 +378,11 @@ function readMeetings(raw: unknown): AgendaMeeting[] {
         isTest: row.is_test === true,
         changedAt: text(row.changed_at),
         people: ids(row.people),
+        areas: list(row.areas).flatMap((area) => {
+          const id = text(area.id);
+          const name = text(area.name);
+          return id && name ? [{ id, name }] : [];
+        }),
       },
     ];
   });

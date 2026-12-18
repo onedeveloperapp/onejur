@@ -2,21 +2,29 @@
 // under it. A card that counts a list opens that list, so its link goes where the number came from. A number not
 // counted yet (`pending`) is no number: a quiet bar holds its place and the reason is said in a line of text, never in
 // the number's size ("Nada medido" drawn as a value read as one, the product rule "a number that is not counted yet is
-// not a zero").
+// not a zero"). A card may lead with the icon of what it counts, as a CardTitle does, and draw beside its number what
+// the number is a share of (a Ring), so a part of a whole reads at a glance (the owner, 2026-12-18: what can be drawn
+// is drawn).
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "./cn.ts";
 
 export function NumberCard({
   title,
+  icon,
   value,
+  visual,
   pending,
   line,
   href,
   className,
 }: {
   title: string;
+  /** The icon of what the card counts, before its title. */
+  icon?: ReactNode;
   value?: number | string;
+  /** A drawing of the number beside it (a Ring of the share it is); never with `pending`. */
+  visual?: ReactNode;
   /** Why there is no number yet ("Até a sentença, com 5 processos julgados"): said in place of the number. */
   pending?: string;
   line?: ReactNode;
@@ -33,9 +41,27 @@ export function NumberCard({
       : text.length > 13
         ? "text-2xl @min-[19rem]:text-3xl"
         : "text-2xl @min-[15rem]:text-3xl @min-[19rem]:text-4xl";
+  const number = (
+    <span
+      className={cn(
+        "text-text-primary-dark font-extrabold tabular-nums",
+        /\d/u.test(text) && "whitespace-nowrap",
+        size,
+      )}
+    >
+      {value}
+    </span>
+  );
   const body = (
     <>
-      <span className="text-text-primary text-base font-bold">{title}</span>
+      {icon ? (
+        <span className="text-text-primary flex items-center gap-2 text-base font-bold">
+          <span className="text-primary flex shrink-0 items-center">{icon}</span>
+          {title}
+        </span>
+      ) : (
+        <span className="text-text-primary text-base font-bold">{title}</span>
+      )}
       {pending !== undefined ? (
         <>
           {/* The number's place, the height of its line, with nothing that reads as a value. */}
@@ -44,16 +70,13 @@ export function NumberCard({
           </span>
           <span className="text-text-secondary-dark text-sm">{pending}</span>
         </>
-      ) : (
-        <span
-          className={cn(
-            "text-text-primary-dark font-extrabold tabular-nums",
-            /\d/u.test(text) && "whitespace-nowrap",
-            size,
-          )}
-        >
-          {value}
+      ) : visual ? (
+        <span className="flex items-center justify-between gap-3">
+          {number}
+          {visual}
         </span>
+      ) : (
+        number
       )}
       {line ? <span className="text-text-muted text-sm">{line}</span> : null}
     </>

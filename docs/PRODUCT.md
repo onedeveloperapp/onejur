@@ -113,6 +113,7 @@ As decisões valem como o dono as tomou, e a reconstrução as leva com o nome t
 | 2026-12-16 | [Fora da produção, os simuladores só no escritório em que o operador os liga](decisoes/2026-12-16-simuladores-pelo-operador.md) |
 | 2026-12-16 | [O Gemini onde a Anthropic não atende, como o áudio do WhatsApp (D26)](decisoes/2026-12-16-gemini-no-audio.md) |
 | 2026-12-16 | [Remarketing, o nome do que o plano chamava de Retomadas](decisoes/2026-12-16-remarketing.md) |
+| 2026-12-18 | [As Reuniões do mês e as indicadas a colegas no Funil, com o desenho do funil mantido (D37)](decisoes/2026-12-18-reunioes-e-indicadas-no-funil.md) |
 
 **Regras de produto que valem em tudo**
 

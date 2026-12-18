@@ -56,6 +56,8 @@ grant execute on function api.link_notices(text, boolean) to app_server;
 -- manages it or a sócio.
 grant select on msg.settings, msg.colleagues, msg.colleague_areas, msg.referrals to authenticated;
 grant execute on function api.attendant_view() to authenticated;
+-- The people referred to a colleague in a month, the list the Funil's line opens (D37, parity MK-080).
+grant execute on function api.referrals_month(date) to authenticated;
 grant execute on function api.attendant_save(text) to authenticated;
 grant execute on function api.colleague_save(uuid, text, text, text, text, text, text, text[], boolean) to authenticated;
 grant execute on function api.colleague_remove(uuid) to authenticated;

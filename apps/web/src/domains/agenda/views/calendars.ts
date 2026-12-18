@@ -208,17 +208,33 @@ export function calendarItems(items: AgendaItems, from: string, to: string, toda
   );
 }
 
-/** What the screen shows: the calendars switched on, and of the people switched on (the whole firm's always). */
+/**
+ * What the screen shows: the calendars switched on, and of the people switched on (the whole firm's always); with a
+ * Funil's area asked, its meetings only (the other calendars as they are).
+ */
 export function visibleItems(
   items: readonly CalendarItem[],
   calendarsOff: ReadonlySet<AgendaCalendar>,
   peopleOff: ReadonlySet<string>,
+  area: string | null = null,
 ): CalendarItem[] {
   return items.filter(
     (item) =>
       !calendarsOff.has(item.calendar) &&
-      (item.people.length === 0 || item.people.some((person) => !peopleOff.has(person))),
+      (item.people.length === 0 || item.people.some((person) => !peopleOff.has(person))) &&
+      (area === null || item.source.kind !== "meeting" || item.source.meeting.areas.some((of) => of.id === area)),
   );
+}
+
+/** The name of the Funil's area asked, as the meetings read say it; null when none of them is of it. */
+export function meetingAreaName(items: readonly CalendarItem[], area: string | null): string | null {
+  if (!area) return null;
+  for (const item of items) {
+    if (item.source.kind !== "meeting") continue;
+    const found = item.source.meeting.areas.find((of) => of.id === area);
+    if (found) return found.name;
+  }
+  return null;
 }
 
 /** The items of each day. */
@@ -452,12 +468,16 @@ export function itemLanes(
 
 // ---------- The address ----------
 
-/** What the address keeps of the Agenda: the way it is seen, the day, the calendars and the people switched off. */
+/**
+ * What the address keeps of the Agenda: the way it is seen, the day, the calendars and the people switched off, and the
+ * Funil's area whose meetings alone are shown (D37: the Funil's "Reuniões do mês" opens the Agenda so, `?area=`).
+ */
 export interface AgendaPlace {
   mode: AgendaMode;
   day: string | null;
   calendarsOff: readonly AgendaCalendar[];
   peopleOff: readonly string[];
+  area?: string | null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
@@ -465,6 +485,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 /** The calendars switched off, as the address says them (`?desligar=publicacoes,recesso`). */
 export const readCalendarsOff = (value: string | null | undefined): AgendaCalendar[] =>
   [...new Set(String(value ?? "").split(","))].filter(isAgendaCalendar);
+
+/** The Funil's area whose meetings alone are shown, as the address says it (`?area=<id>`): an id or none. */
+export const readMeetingArea = (value: string | null | undefined): string | null =>
+  typeof value === "string" && UUID.test(value) ? value : null;
 
 /** The people switched off, as the address says them (`?sem=<id>,<id>`): only ids, at most fifty. */
 export const readPeopleOff = (value: string | null | undefined): string[] =>
@@ -496,6 +520,24 @@ export function agendaPlaceAddress(place: AgendaPlace, today: string): string {
     query.set("desligar", AGENDA_CALENDARS.filter((calendar) => place.calendarsOff.includes(calendar)).join(","));
   }
   if (place.mode !== "lista" && place.peopleOff.length > 0) query.set("sem", [...place.peopleOff].sort().join(","));
+  if (place.mode !== "lista" && place.area) query.set("area", place.area);
   const text = query.toString();
   return text ? `/agenda?${text}` : "/agenda";
+}
+
+/**
+ * The month of the Agenda with only the meetings of a Funil's area on (D37, MK-081): where the Funil's "Reuniões do
+ * mês" leads, so the list has the size the number said. `month` is yyyy-mm.
+ */
+export function meetingsOfAreaAddress(area: string, month: string, today: string): string {
+  return agendaPlaceAddress(
+    {
+      mode: "mes",
+      day: today.slice(0, 7) === month ? today : `${month}-01`,
+      calendarsOff: AGENDA_CALENDARS.filter((calendar) => calendar !== "reunioes"),
+      peopleOff: [],
+      area,
+    },
+    today,
+  );
 }

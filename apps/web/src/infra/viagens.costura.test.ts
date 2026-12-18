@@ -4268,7 +4268,10 @@ const CALLS: Record<string, Call> = {
     kind: "loader",
     run: (d, who) => fn(d, "atendimento.readCaseNotices")(who, randomUUID()),
   },
-  "atendimento.readAttendant": { kind: "loader", run: (d, who) => fn(d, "atendimento.readAttendant")(who) },
+  "atendimento.readAttendant": {
+    kind: "loader",
+    run: (d, who) => fn(d, "atendimento.readAttendant")(who, "2099-03-01"),
+  },
   "atendimento.saveAttendant": {
     kind: "action",
     run: async (d) => {
@@ -4459,6 +4462,8 @@ const CALLS: Record<string, Call> = {
   "agenda.readCalendarsOff": none("agenda.readCalendarsOff", "prazos"),
   "agenda.readAgendaDay": none("agenda.readAgendaDay", "2099-03-02"),
   "agenda.readPeopleOff": none("agenda.readPeopleOff", ""),
+  "agenda.readMeetingArea": none("agenda.readMeetingArea", ""),
+  "agenda.meetingsOfAreaAddress": none("agenda.meetingsOfAreaAddress", randomUUID(), "2099-03", "2099-03-02"),
   "agenda.agendaEvents": none(
     "agenda.agendaEvents",
     { deadlines: [], hearings: [], sessions: [], publications: [], meetings: [], courtDays: [], courtPlaces: [] },

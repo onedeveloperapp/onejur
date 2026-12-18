@@ -2,9 +2,11 @@
 -- board, by name, and how many of its areas have none; the area read (the one asked for, else the first, never an
 -- empty page) with its stages; each column's count and its newest cards (the open ones today, those that ended in the
 -- month, Brasília's); the numbers of the top (in negotiation with how many open cards have a value, the month's leads,
--- those OneJur attended alone, the cases and the losses of the month); the month's origins; the platform's reasons and
--- the firm's own; how OneJur moves the cards (the firm's decision move_funnel_card); and what the person may do. Never
--- a fee share. Null for whoever is not of the firm.
+-- those OneJur attended alone, the month's meetings with the area's people, held and set, D37 and MK-081, the cases and
+-- the losses of the month); the month's origins; how many people the attendant referred to a colleague in the month,
+-- of areas the firm does not serve, the whole firm's since such an area has no board (D37, MK-080); the platform's
+-- reasons and the firm's own; how OneJur moves the cards (the firm's decision move_funnel_card); and what the person may
+-- do. Never a fee share. Null for whoever is not of the firm.
 create or replace function api.funnel_board(p_area uuid default null, p_month date default null) returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -63,6 +65,12 @@ begin
         'leads', (select count(*) from private.funnel_leads(firm, v_from, v_to) l where l.area_id = a.id),
         'alone', count(*) filter (where f.created_at >= v_from and f.created_at < v_to and f.conversation_id is not null
                                     and f.person_wrote_at is null),
+        'meetings', (select jsonb_build_object('done', count(*) filter (where m.status = 'done'),
+                                               'scheduled', count(*) filter (where m.status = 'scheduled'))
+                     from work.client_meetings m
+                     where m.org_id = firm and m.status in ('scheduled', 'done')
+                       and m.starts_at >= v_from and m.starts_at < v_to
+                       and private.funnel_meeting_area(firm, m.conversation_id, a.id)),
         'won', count(*) filter (where f.outcome = 'won' and f.closed_at >= v_from and f.closed_at < v_to),
         'lost', count(*) filter (where f.outcome = 'lost' and f.closed_at >= v_from and f.closed_at < v_to))
       from mkt.funnel_cards f where f.org_id = firm and f.area_id = a.id),
@@ -74,6 +82,8 @@ begin
                                from private.funnel_leads(firm, v_from, v_to) f
                                where f.area_id = a.id
                                group by f.origin) o), '[]'::jsonb),
+    'referred', (select count(distinct r.conversation_id) from msg.referrals r
+                 where r.org_id = firm and r.created_at >= v_from and r.created_at < v_to),
     'reasons', coalesce((select private.knobs()) #> '{funnel,loss_reasons}', '[]'::jsonb),
     'firm_reasons', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'name', r.name) order by r.position, r.created_at)
                               from mkt.funnel_loss_reasons r where r.org_id = firm and r.removed_at is null), '[]'::jsonb),

@@ -68,6 +68,7 @@ export {
   type InboxFilter,
   type InboxView,
   type QuickReplies,
+  type ReferralsMonth,
   type RoomsView,
   type TeamRoom,
   type SimulatorThread,

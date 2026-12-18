@@ -78,3 +78,4 @@ arquivo nunca muda. Depois, `npm run decisoes` refaz este índice; `npm run harn
 | 2026-12-16 | [O Gemini onde a Anthropic não atende, como o áudio do WhatsApp (D26)](2026-12-16-gemini-no-audio.md) | em vigor |
 | 2026-12-16 | [Remarketing, o nome do que o plano chamava de Retomadas](2026-12-16-remarketing.md) | em vigor |
 | 2026-12-16 | [Fora da produção, os simuladores só no escritório em que o operador os liga](2026-12-16-simuladores-pelo-operador.md) | em vigor |
+| 2026-12-18 | [As Reuniões do mês e as indicadas a colegas no Funil, com o desenho do funil mantido (D37)](2026-12-18-reunioes-e-indicadas-no-funil.md) | em vigor |

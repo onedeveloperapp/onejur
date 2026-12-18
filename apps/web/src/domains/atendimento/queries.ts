@@ -390,13 +390,38 @@ export interface AttendantView {
   referrals: { at: string; colleague: string; area: string; contact: string; conversation: string }[];
 }
 
-/** The Atendente page (parity AT-057, AT-025, AT-028): the attendant, its areas and the colleagues outside the firm. */
-export async function readAttendant(claims: Claims): Promise<{ viewer: Viewer; view: AttendantView | null }> {
+/** The people referred to a colleague in a month (D37, MK-080): the list the Funil's line opens, with its count. */
+export interface ReferralsMonth {
+  /** The first day of the month, yyyy-mm-dd. */
+  month: string;
+  /** How many people, the Funil's count; `items` holds the newest 200. */
+  people: number;
+  items: {
+    conversation: string;
+    contact: string;
+    at: string;
+    lines: { area: string; colleague: string; at: string }[];
+  }[];
+}
+
+/**
+ * The Atendente page (parity AT-057, AT-025, AT-028): the attendant, its areas and the colleagues outside the firm;
+ * with a month (yyyy-mm-dd, its first day), also the people referred in it, in the same trip.
+ */
+export async function readAttendant(
+  claims: Claims,
+  referralsMonth: string | null = null,
+): Promise<{ viewer: Viewer; view: AttendantView | null; referrals: ReferralsMonth | null }> {
   const { viewer, results } = await read(
     claims,
-    (tx) => [tx<{ v: AttendantView | null }[]>`select api.attendant_view() as v`] as const,
+    (tx) =>
+      [
+        tx<{ v: AttendantView | null }[]>`select api.attendant_view() as v`,
+        tx<{ v: ReferralsMonth | null }[]>`
+          select case when ${referralsMonth !== null}::boolean then api.referrals_month(${referralsMonth}::date) end as v`,
+      ] as const,
   );
-  return { viewer, view: results[0][0]?.v ?? null };
+  return { viewer, view: results[0][0]?.v ?? null, referrals: results[1][0]?.v ?? null };
 }
 
 export interface MeetingSpan {

@@ -2,7 +2,7 @@
 // `semana` or `dia` draws the calendars (the menu opens the month): the deadlines with the internal day beside the
 // fatal one, the hearings and the sessions, the meetings, the publications, the tasks, the Conteúdo's pieces while the
 // firm has it on, and the days with no deadline, each calendar and each person switched on and off, `?dia=`,
-// `?desligar=` and `?sem=` kept in the address. With no mode it is the list of the hearings, where every count of
+// `?desligar=` and `?sem=` kept in the address, and `?area=` the Funil's area whose meetings alone show (D37). With no mode it is the list of the hearings, where every count of
 // hearings leads (`?ver=`, `?pagina=`), with the publications that still owe one above it. One read of the page: who
 // looks and the month on screen, or a page of the list. Everyone of the firm sees everyone's (D45). The person's e-mail
 // of the morning and calendar link are in a panel of the header, open from the start at `?assinar=1`.
@@ -20,6 +20,7 @@ import {
   readAgenda,
   readAgendaDay,
   readCalendarsOff,
+  readMeetingArea,
   readPeopleOff,
   todayInBrasilia,
   type AgendaMe,
@@ -128,6 +129,7 @@ export default async function AgendaPage({
             day: readAgendaDay(one("dia")),
             calendarsOff: readCalendarsOff(one("desligar")),
             peopleOff: readPeopleOff(one("sem")),
+            area: readMeetingArea(one("area")),
           }}
           today={me.today}
           meId={me.me.id}

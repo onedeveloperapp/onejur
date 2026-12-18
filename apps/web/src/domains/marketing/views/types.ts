@@ -81,6 +81,8 @@ export interface FunnelNumbers {
   open_value_cents: number;
   leads: number;
   alone: number;
+  /** The month's meetings with the area's people, held and set (D37, MK-081): the Agenda's cut by the area lists them. */
+  meetings: { done: number; scheduled: number };
   won: number;
   lost: number;
 }
@@ -105,6 +107,8 @@ export interface FunnelBoardRead {
   cards: FunnelCardView[];
   numbers: FunnelNumbers;
   origins: FunnelOriginLine[];
+  /** The people referred to a colleague in the month, of areas the firm does not serve: the whole firm's (D37, MK-080). */
+  referred: number;
   /** The platform's reasons a card is lost. */
   reasons: string[];
   firm_reasons: { id: string; name: string }[];
