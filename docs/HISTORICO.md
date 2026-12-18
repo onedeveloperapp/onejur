@@ -5928,3 +5928,45 @@ privado, até ser mostrado à dona. Tem quatro pranchetas e uma nota:
 
 Nada do código mudou. O MK-080 e o MK-081 se constroem depois do concordo, e as fontes já existem (`msg.referrals` e
 `work.client_meetings`, de F4).
+
+## F12, as Reuniões do mês e as indicadas a colegas no Funil (D37, MK-080, MK-081), 2026-12-18
+
+Na worktree `onejur-f12`. A dona aprovou o canvas da D37 na opção A, com duas palavras: o desenho do funil fica (o
+Depois A o resumia numa linha, e ela leu que saía), e tudo o que puder ser ilustrado para a análise e a navegação se
+ilustra. A decisão está em `docs/decisoes/2026-12-18-reunioes-e-indicadas-no-funil.md`.
+
+- **A tela (efa1337):** o topo do Funil tem quatro números, cada um com o seu ícone:
+  - Em negociação, com o anel dos cartões abertos que têm valor;
+  - Leads do mês;
+  - Reuniões do mês (MK-081): as feitas e as marcadas no mês com as pessoas da área, o anel das já feitas e "1 feita ·
+    1 marcada" embaixo. O cartão abre a Agenda no mês, só no calendário das reuniões, cortada pela área (`?area=`),
+    com o chip "Só as reuniões de Família" que tira o corte. A lista tem o tamanho do número;
+  - O OneJur atendeu sozinho, com o anel dos leads atendidos só por ele.
+
+  Embaixo dos números, uma linha diz quantas pessoas o atendente indicou a colegas no mês, de áreas que o escritório
+  não atende (MK-080), com "Ver no Atendente". Ela abre a aba Áreas e colegas do Atendente na lista do mês
+  (`?indicadas=`), com a mesma contagem, cada pessoa com as suas indicações numa linha e o chip do mês, que volta às
+  últimas indicações. Sem ninguém indicado no mês, a linha não aparece. O desenho "Do contato ao caso" segue como era.
+- **O banco:** `private.funnel_meeting_area` é a regra única de que uma reunião é de uma área (a conversa tem cartão
+  nela), lida pelo Funil e pela Agenda. `api.funnel_board` ganhou `numbers.meetings` e `referred`,
+  `private.agenda_items` diz as áreas de cada reunião, e `api.referrals_month(mês)` é nova. Nenhuma migração.
+- **O kit:** `NumberCard` ganhou `icon`, `visual` (o `Ring` ao lado do número) e `sharedRows`; `IntoView` é nova.
+- **Os testes:** `mkt/funil_d37.sql` (14, duas firmas) cobre as reuniões por área e por mês, as indicadas da firma no
+  mês, a lista do mês, o mês que falta, as áreas da Agenda e o isolamento. A suíte do banco passou (5.294 asserções em
+  182 arquivos), e também `test:costura` (1.098) e os testes da web (782). A folha de estilo ficou do mesmo tamanho
+  (14.354 bytes em gzip): só classes que já existiam e estilos inline.
+- **A caminhada** (dev.onejur.com.br, invenções apagadas no fim): 6 passos, no computador, no escuro e no celular.
+  Achou duas coisas, e as fotos uma terceira, todas corrigidas:
+  - com o ícone, "O OneJur atendeu sozinho" quebra em duas linhas e o seu número ficava abaixo dos outros. Os cartões
+    passaram a dividir as linhas numa subgrade (6ddedbc). Não pegou: um `@container` tem contenção de layout, e a
+    grade do CSS não deixa uma caixa assim ser subgrade, então o contêiner foi para a linha do número (3a85fae);
+  - um título de uma linha ficava meia linha abaixo do de duas, e agora começa no topo da linha (24edc99);
+  - "Ver no Atendente" deixava a pessoa no topo da página: a rota tem `loading.tsx`, e o roteador procura a âncora
+    antes de a página chegar. `IntoView` traz o cartão quando ela chega (6ddedbc).
+
+  Na última volta, 0 achados: os títulos começam a uma altura e os números e os anéis a outra (0%, 50% e 100%);
+  Reuniões do mês abre a Agenda com Ana e Carlos e sem Beto, que é de Trabalhista, e tirar o chip mostra Beto; o
+  Atendente diz "2 pessoas indicadas", Rita com as suas duas indicações, o cartão à vista, e tirar o chip mostra as
+  últimas indicações. O celular põe os números um sobre o outro, cada anel no seu cartão.
+- **A lição** foi para `product-screen` (um contêiner nunca é subgrade; um link para um cartão de uma página que chega
+  por partes só chega com a página trazendo o cartão), e o exemplo para `.claude/rules/app-ux.md`.
