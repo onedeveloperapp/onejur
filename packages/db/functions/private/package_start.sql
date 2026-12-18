@@ -13,8 +13,7 @@ begin
   if not found or l.status <> 'planned' or l.confirmed_at is null then
     return null;
   end if;
-  -- A lawsuit whose system was named before OneJur registered screens by itself gets its screen now (2026-12-18),
-  -- its ways off until its rules are read.
+  -- A lawsuit whose system was named before OneJur registered screens by itself gets its screen now (2026-12-18).
   perform private.screen_system_ensure(l.court,
     coalesce(l.system, private.court_system_on(l.court, l.kind, l.comarca, current_date)));
   select * into k from filing.packages x where x.lawsuit_id = l.id and x.status <> 'cancelled' for update;

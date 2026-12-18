@@ -58,7 +58,7 @@ begin
                                  and s.system = coalesce((select k.system from filing.packages k
                                                           where k.lawsuit_id = l.id and k.status <> 'cancelled'), l.system)),
                                 '[]'::jsonb),
-        -- A screen OneJur registered by itself, its ways waiting for the court's rules to be read (2026-12-18).
+        -- A screen OneJur registered by itself, its ways on before the court's rules were read (2026-12-18).
         'screen_reading', exists (select 1 from ref.screen_systems s where s.court = l.court and s.found_at is not null
                                   and s.system = coalesce((select k.system from filing.packages k
                                                            where k.lawsuit_id = l.id and k.status <> 'cancelled'), l.system)),

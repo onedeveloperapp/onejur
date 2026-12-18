@@ -262,7 +262,7 @@ export interface FilingRow {
   system_key: "projudi" | "eproc" | "pje" | "esaj" | "outro" | null;
   my_way: "browser" | "extension" | "hand" | "test_court" | "mni";
   screen_ways: ("browser" | "extension")[];
-  /** A screen OneJur registered by itself, its ways waiting for the court's rules to be read (2026-12-18). */
+  /** A screen OneJur registered by itself, its ways on before the court's rules were read (2026-12-18). */
   screen_reading: boolean;
   firm_ways: ("browser" | "extension" | "hand")[];
   amount: {
@@ -387,7 +387,7 @@ export interface QueueSystem {
   name: string | null;
   signed: boolean;
   screen_ways: ("browser" | "extension")[];
-  /** A screen OneJur registered by itself, its ways waiting for the court's rules to be read (2026-12-18). */
+  /** A screen OneJur registered by itself, its ways on before the court's rules were read (2026-12-18). */
   screen_reading: boolean;
   my_way: "browser" | "extension" | "hand" | "test_court" | "mni";
   chosen: boolean;

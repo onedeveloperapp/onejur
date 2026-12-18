@@ -28,7 +28,7 @@ begin
   else
     v_system := private.court_system_on(l.court, coalesce(l.kind, 'juizado'), l.comarca, current_date);
   end if;
-  -- A system OneJur has no screen of yet is registered now, its ways off until its rules are read (2026-12-18).
+  -- A system OneJur has no screen of yet is registered now, in the pattern of the Projudi of TJBA (2026-12-18).
   perform private.screen_system_ensure(l.court, v_system);
   if v_system is distinct from l.system then
     update lawsuits.lawsuits set system = v_system, system_by = case when v_system is not null then 'platform' end,

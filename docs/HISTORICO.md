@@ -6070,3 +6070,20 @@ ilustra. A decisão está em `docs/decisoes/2026-12-18-reunioes-e-indicadas-no-f
 - **Conferido:** `npm run conferir` inteiro (pgTAP 183 arquivos, 5.304 testes, `cases/anexos_repetidos` 10/10 com duas
   firmas; vitest 1.101; a costura com `accountDays`, `moneyParts` e `tidyAccount` na porta; a folha de "/" em 15 kB); a
   varredura dos cartões no computador e no celular, num caso semeado com relato, resposta, processo, peça e cinco anexos.
+
+## As formas de um tribunal cadastrado pelo OneJur ligadas antes da leitura das regras, 2026-12-18
+
+- **Por quê:** a parte anterior cadastrava o sistema com as formas desligadas até um operador ler as regras do
+  tribunal. Avisado disso, o usuário respondeu pelo dono: "pode ligar as formas antes de ler as regras"
+  ([a decisão](decisoes/2026-12-18-tribunal-cadastrado-ao-identificar.md), agora com as formas ligadas).
+- **Migração 0158:**
+  - a regra da tabela aceita formas ligadas sem a regra lida numa linha que o OneJur cadastrou sozinho (`found_at`);
+  - quando o operador salva a linha, a marca sai, e a regra e o dia da leitura voltam a ser pedidos como em todas;
+  - as linhas já cadastradas com as formas desligadas ganham as do padrão.
+- **No cadastro:** `private.screen_system_ensure` já liga o navegador do OneJur e a extensão onde o login é por senha,
+  e só a extensão onde é o certificado.
+- **Nas telas:** ao lado da escolha da forma, o caso e a página Protocolo dizem que o OneJur cadastrou o sistema sozinho
+  e ligou as formas antes de ler as regras escritas do tribunal (`screen_reading`). O console dos tribunais o mostra
+  primeiro, para o operador ler as regras e desligar a forma que alguma proibir.
+- **Os testes:** `lawsuits/tela_identificada.sql` (18 asserções, duas firmas), a suíte inteira do banco (5.322 em 184
+  arquivos), os testes da web, os tipos e o lint.

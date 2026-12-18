@@ -80,4 +80,4 @@ arquivo nunca muda. Depois, `npm run decisoes` refaz este índice; `npm run harn
 | 2026-12-16 | [Fora da produção, os simuladores só no escritório em que o operador os liga](2026-12-16-simuladores-pelo-operador.md) | em vigor |
 | 2026-12-18 | [No Projudi do TJBA, a extensão e o navegador do OneJur, com o risco aceito](2026-12-18-protocolo-na-tela-do-tjba.md) | em vigor |
 | 2026-12-18 | [As Reuniões do mês e as indicadas a colegas no Funil, com o desenho do funil mantido (D37)](2026-12-18-reunioes-e-indicadas-no-funil.md) | em vigor |
-| 2026-12-18 | [O sistema de um tribunal sem cadastro, cadastrado pelo OneJur ao identificá-lo, no padrão do TJBA](2026-12-18-tribunal-cadastrado-ao-identificar.md) | em vigor |
+| 2026-12-18 | [O sistema de um tribunal sem cadastro, cadastrado pelo OneJur ao identificá-lo, no padrão do TJBA e com as formas ligadas](2026-12-18-tribunal-cadastrado-ao-identificar.md) | em vigor |

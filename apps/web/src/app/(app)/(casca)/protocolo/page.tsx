@@ -105,7 +105,7 @@ function SystemCard({
             // Why the way cannot change here: the system not filed on its screen yet, or the firm keeping the hand.
             <p className="text-text-secondary-dark m-0 text-sm">
               {s.screen_ways.length === 0 ? (
-                k(s.screen_reading ? "queue.way_only_hand_reading" : "queue.way_only_hand_system")
+                k("queue.way_only_hand_system")
               ) : (
                 <>
                   {k("queue.way_only_hand_firm")}{" "}
@@ -139,6 +139,9 @@ function SystemCard({
           </span>
         </Notice>
       )}
+      {!testFirm && s.screen_reading && s.screen_ways.length > 0 ? (
+        <p className="text-text-secondary-dark m-0 text-sm">{k("queue.way_rules_unread")}</p>
+      ) : null}
       {!testFirm && s.my_way === "browser" ? (
         <section className="flex flex-col gap-2">
           <h3 className="text-text-primary m-0 text-base font-bold">{k("login.title")}</h3>

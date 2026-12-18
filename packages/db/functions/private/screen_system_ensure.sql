@@ -2,10 +2,11 @@
 -- registered is registered on identifying it, in the pattern of the Projudi of TJBA), when ref.screen_systems has none:
 -- its name, the address the court's publications gave (ref.court_systems, the DJEN's links), how the lawyer signs in
 -- (the Projudi by a code sent by e-mail, the eproc by an app's, the PJe and the e-SAJ by the certificate) and where its
--- screens start. Its ways stay off: no way is turned on before the court's written rules were read (2026-10-15,
--- 2026-11-20). found_at puts it first in the operator's console, with the ways of the pattern (OneJur's browser and the
--- extension where the login is a password, the extension alone where it is the certificate) to turn on once the rules
--- are read. A row already there is never changed, and a system with no address, or 'outro', gets none.
+-- screens start, and the ways of the pattern on at once (the owner's word of the same day, migration 0158: before the
+-- court's written rules are read): OneJur's browser and the extension where the login is a password, the extension
+-- alone where it is the certificate. found_at puts it first in the operator's console, its rules still to read, and
+-- the case says so beside the choice of the way. A row already there is never changed, and a system with no address, or
+-- 'outro', gets none.
 create or replace function private.screen_system_ensure(p_court text, p_system text) returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -31,7 +32,7 @@ begin
             || ' do ' || p_court,
           v_host,
           case p_system when 'projudi' then 'password_email' when 'eproc' then 'password_app' else 'certificate' end,
-          '{}',
+          case when p_system in ('projudi', 'eproc') then array['browser', 'extension'] else array['extension'] end::text[],
           case p_system when 'projudi' then '/projudi/' when 'eproc' then '/eproc/' end,
           now())
   on conflict do nothing;
