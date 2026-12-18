@@ -262,6 +262,8 @@ export interface FilingRow {
   system_key: "projudi" | "eproc" | "pje" | "esaj" | "outro" | null;
   my_way: "browser" | "extension" | "hand" | "test_court" | "mni";
   screen_ways: ("browser" | "extension")[];
+  /** A screen OneJur registered by itself, its ways waiting for the court's rules to be read (2026-12-18). */
+  screen_reading: boolean;
   firm_ways: ("browser" | "extension" | "hand")[];
   amount: {
     total: number;
@@ -385,6 +387,8 @@ export interface QueueSystem {
   name: string | null;
   signed: boolean;
   screen_ways: ("browser" | "extension")[];
+  /** A screen OneJur registered by itself, its ways waiting for the court's rules to be read (2026-12-18). */
+  screen_reading: boolean;
   my_way: "browser" | "extension" | "hand" | "test_court" | "mni";
   chosen: boolean;
   /** OneJur still learns this screen by the reader's way: the first filing stops at the court's summary. */
@@ -702,7 +706,10 @@ export interface ConsoleScreenMap {
   trusted_at: string | null;
 }
 
-/** A court screen OneJur files on, with the ways it allows, the rule read and the paths it learned there. */
+/**
+ * A court screen OneJur files on, with the ways it allows, the rule read and the paths it learned there; the ones OneJur
+ * registered by itself come first, their rules still to read.
+ */
 export interface ConsoleScreen {
   key: string;
   court: string;
@@ -714,6 +721,8 @@ export interface ConsoleScreen {
   asks_contact: boolean;
   rule_note: string | null;
   rule_read_on: string | null;
+  /** When OneJur registered it by itself on identifying it in a lawsuit, until an operator saves it (2026-12-18). */
+  found_at: string | null;
   maps: ConsoleScreenMap[];
 }
 

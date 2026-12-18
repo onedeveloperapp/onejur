@@ -3,7 +3,7 @@ import type { Dialog, Frame, Page } from "playwright-core";
 import { TARGET_MARK } from "./browser-marks.ts";
 import { courtDomainOf, type SignInState } from "./sign-in-page.ts";
 import type { ActExpect, ActOp } from "./act.ts";
-import type { MappedScreen } from "./capture.ts";
+import { batchScreen, type MappedScreen } from "./capture.ts";
 import type { Target } from "./plan.ts";
 import type { DriverFile, ScreenDriver } from "./runner.ts";
 
@@ -55,8 +55,8 @@ export type PageDriver = ScreenDriver & {
   close(): void;
 };
 
-export function pageDriver(page: Page, systemHost: string): PageDriver {
-  const domain = courtDomainOf(systemHost);
+export function pageDriver(page: Page, system: { key: string; host: string }): PageDriver {
+  const domain = courtDomainOf(system.host);
   const ofCourt = (frame: Frame) => {
     const host = hostOf(frame.url());
     return host === domain || host.endsWith(`.${domain}`);
@@ -104,8 +104,9 @@ export function pageDriver(page: Page, systemHost: string): PageDriver {
       const screens: MappedScreen[] = [];
       frames = [];
       all.forEach((frame, index) => {
-        const screen = read[index] as MappedScreen | null;
-        if (screen && screen.system !== null) {
+        // Only the frames of the batch's system, named by its key (2026-12-18: a system OneJur registered by itself).
+        const screen = batchScreen(read[index] as MappedScreen | null, system);
+        if (screen) {
           frames.push(frame);
           screens.push(screen);
         }
@@ -189,7 +190,7 @@ export function pageDriver(page: Page, systemHost: string): PageDriver {
       )) as SignInState | null;
       if (!state) return false;
       // A court's sign-in on the screen, or the court's code asked away from the system's own pages.
-      return state.kind === "form" || (hostOf(main.url()) !== systemHost && state.kind !== "in");
+      return state.kind === "form" || (hostOf(main.url()) !== system.host && state.kind !== "in");
     },
 
     expecting(expect: ActExpect | null) {

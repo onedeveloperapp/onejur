@@ -4,7 +4,8 @@
 -- OneJur, else by a person (a new system asks again; TB-113); the
 -- unit, when its comarca has only one of its kind and no person gave one; for a case of an area, the class and the
 -- subject a lawyer confirmed for its area, type of case and kind, or OneJur's proposal asked of the worker. Opens and
--- closes what waits for a person, and asks the client the contact the system's screen asks (TB-081).
+-- closes what waits for a person, and asks the client the contact the system's screen asks (TB-081). A system with no
+-- screen in ref.screen_systems gets one (private.screen_system_ensure).
 create or replace function private.lawsuit_derive(p_lawsuit uuid) returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -27,6 +28,8 @@ begin
   else
     v_system := private.court_system_on(l.court, coalesce(l.kind, 'juizado'), l.comarca, current_date);
   end if;
+  -- A system OneJur has no screen of yet is registered now, its ways off until its rules are read (2026-12-18).
+  perform private.screen_system_ensure(l.court, v_system);
   if v_system is distinct from l.system then
     update lawsuits.lawsuits set system = v_system, system_by = case when v_system is not null then 'platform' end,
       system_approved_at = null, system_approved_by = null, system_refused_reason = null

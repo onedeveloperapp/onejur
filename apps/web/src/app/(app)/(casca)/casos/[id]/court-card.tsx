@@ -511,7 +511,9 @@ function WayHere({ f, ready, term }: { f: FilingRow; ready: boolean; term: Filin
       )}
       {channel ? <span className="text-text-secondary-dark text-sm">{k("queue.mni_line")}</span> : null}
       {onlyHand && f.screen_ways.length === 0 ? (
-        <span className="text-text-secondary-dark text-sm">{k("queue.way_only_hand_system")}</span>
+        <span className="text-text-secondary-dark text-sm">
+          {k(f.screen_reading ? "queue.way_only_hand_reading" : "queue.way_only_hand_system")}
+        </span>
       ) : null}
       {onlyHand && f.screen_ways.length > 0 ? (
         <span className="text-text-secondary-dark text-sm">

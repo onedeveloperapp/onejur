@@ -2,17 +2,11 @@
   "manifest_version": 3,
   "name": "OneJur · Protocolo nos tribunais",
   "short_name": "OneJur",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Protocola nos tribunais os lotes que o advogado aprovou no OneJur, na sessão que ele mesmo abriu, com o próprio login.",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "scripting", "sidePanel"],
-  "host_permissions": [
-    "https://eproc1g.tjsp.jus.br/*",
-    "https://projudi.tjgo.jus.br/*",
-    "https://eproc1g.tjrj.jus.br/*",
-    "https://tjrj.pje.jus.br/*",
-    "https://projudi.tjba.jus.br/*"
-  ],
+  "host_permissions": ["https://*.jus.br/*"],
   "background": { "service_worker": "background.js" },
   "action": {
     "default_title": "OneJur · Protocolo nos tribunais",
@@ -22,13 +16,7 @@
   "icons": { "128": "icon-128.png" },
   "content_scripts": [
     {
-      "matches": [
-        "https://eproc1g.tjsp.jus.br/*",
-        "https://projudi.tjgo.jus.br/*",
-        "https://eproc1g.tjrj.jus.br/*",
-        "https://tjrj.pje.jus.br/*",
-        "https://projudi.tjba.jus.br/*"
-      ],
+      "matches": ["https://*.jus.br/*"],
       "js": ["content.js"],
       "all_frames": true,
       "run_at": "document_idle"

@@ -10,6 +10,7 @@ import { hashOf, mintToken } from "./extension-tokens.ts";
 import { objectStore } from "../../infra/storage.ts";
 import {
   EXTENSION_VERSION_HEADER,
+  extensionLeast,
   type ExtensionFile,
   type ExtensionFiling,
   linkCodeOf,
@@ -19,6 +20,8 @@ import {
   readSteps,
   REFUSAL_STATUS,
   TOKEN_PATTERN,
+  versionBelow,
+  WIDE_EXTENSION,
 } from "./robot/extension-protocol.ts";
 import { filingFactsOf, type ToSend } from "./robot/facts.ts";
 import { standInCourtPage } from "./robot/stand-in-court.ts";
@@ -75,6 +78,34 @@ interface NextRow {
 const num = (value: unknown): number => (typeof value === "number" && Number.isInteger(value) ? value : -1);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
+type Listed = { id?: unknown; system?: { host?: unknown } | null };
+const hostsOf = (batches: unknown): string[] =>
+  (Array.isArray(batches) ? (batches as Listed[]) : []).map((batch) =>
+    typeof batch.system?.host === "string" ? batch.system.host : "",
+  );
+
+/**
+ * The situation an extension reads, with the least version its batches ask (2026-12-18: an extension before 0.9.0 acts
+ * only on the hosts it named, and a system OneJur registered by itself is on another): one below it gets no batch, and
+ * its panel says how to update it.
+ */
+function reaching(situation: Record<string, unknown>, version: string | null): Record<string, unknown> {
+  const least = extensionLeast(hostsOf(situation.batches));
+  if (!least || !versionBelow(version, least)) return situation;
+  return { ...situation, batches: [], lookups: [], outdated: true, minimum: least };
+}
+
+/** Whether the batch about to start asks a newer extension than this one (a panel opened before the situation said). */
+async function below(call: Call, batch: string, version: string | null): Promise<boolean> {
+  if (!versionBelow(version, WIDE_EXTENSION)) return false;
+  const situation = await call("situation", {});
+  const listed = (Array.isArray(situation.batches) ? (situation.batches as Listed[]) : []).filter(
+    (b) => b.id === batch,
+  );
+  const least = extensionLeast(hostsOf(listed));
+  return least !== null && versionBelow(version, least);
+}
+
 /** One call of the extension: its path under /api/extensao/v1, its method, its token, its version and its body. */
 export async function handleExtensionCall(input: {
   method: "GET" | "POST";
@@ -106,7 +137,7 @@ export async function handleExtensionCall(input: {
     typeof r.error === "string" ? refused(r.error) : ok(shape(r));
 
   if (method === "GET" && path.length === 1 && path[0] === "situacao") {
-    return answer(await call("situation", {}), (r) => r);
+    return answer(await call("situation", {}), (r) => reaching(r, version));
   }
   const [kind, id, act] = path;
   if (method !== "POST" || path.length !== 3 || !id || !UUID.test(id)) return refused("not_found");
@@ -115,6 +146,7 @@ export async function handleExtensionCall(input: {
   if (kind === "lotes") {
     switch (act) {
       case "iniciar":
+        if (await below(call, id, version)) return refused("extension_outdated");
         return answer(await call("start", { batch: id }), (r) => ({
           claim: r.claim,
           system: r.system,

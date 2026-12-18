@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  extensionLeast,
   LINK_CODE_LETTERS,
   linkCodeOf,
   readDone,
@@ -94,6 +95,22 @@ describe("what OneJur takes from the lawyer's extension", () => {
     expect(readScreen([])).toBeNull();
     expect(readScreen("tela")).toBeNull();
     expect(readScreen(Array.from({ length: 9 }, () => FRAME))).toBeNull();
+  });
+
+  it("names a frame by the key of a system OneJur registered by itself, never by words (2026-12-18)", () => {
+    expect(readScreen([{ ...FRAME, system: "projudi-tjpr", host: "projudi.tjpr.jus.br" }])?.[0]?.system).toBe(
+      "projudi-tjpr",
+    );
+    expect(readScreen([{ ...FRAME, system: "pje-trf1" }])?.[0]?.system).toBe("pje-trf1");
+    expect(readScreen([{ ...FRAME, system: "Projudi do TJPR" }])?.[0]?.system).toBeNull();
+    expect(readScreen([{ ...FRAME, system: "projudi-tjpr; drop" }])?.[0]?.system).toBeNull();
+  });
+
+  it("asks 0.9.0 of the extension only for a batch in a system outside the hosts an older one named", () => {
+    expect(extensionLeast([])).toBeNull();
+    expect(extensionLeast(["eproc1g.tjsp.jus.br", "projudi.tjba.jus.br"])).toBeNull();
+    expect(extensionLeast(["eproc1g.tjsp.jus.br", "projudi.tjpr.jus.br"])).toBe("0.9.0");
+    expect(extensionLeast([""])).toBe("0.9.0");
   });
 
   it("takes a learned path whole, by targets, keys, codes and positions, without what the AI said of it", () => {

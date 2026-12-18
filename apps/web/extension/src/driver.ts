@@ -8,7 +8,7 @@ import type { ChromeApi } from "./chrome.ts";
 import { standInScreen } from "./stand-in.ts";
 
 import type { ActExpect, ActOp } from "../../src/domains/tribunais/robot/act.ts";
-import type { MappedScreen } from "../../src/domains/tribunais/robot/capture.ts";
+import { batchScreen, type MappedScreen } from "../../src/domains/tribunais/robot/capture.ts";
 import type { Target } from "../../src/domains/tribunais/robot/plan.ts";
 import type { DriverFile, ScreenDriver } from "../../src/domains/tribunais/robot/runner.ts";
 
@@ -38,11 +38,19 @@ export function base64Of(bytes: Uint8Array): string {
   return btoa(text);
 }
 
-/** A frame the robot reads: one of a court the extension knows, or of OneJur's stand-in court in a development build. */
-const courtFrame = (screen: MappedScreen | null | undefined): screen is MappedScreen =>
-  !!screen && (screen.system !== null || standInScreen(screen));
+/**
+ * A frame the robot reads: one of the batch's system, by its host and named by its key (from 0.9.0 a system OneJur
+ * registered by itself is in no list of the extension), or of OneJur's stand-in court in a development build.
+ */
+const courtFrame = (screen: MappedScreen | null | undefined, system: { key: string; host: string }) =>
+  batchScreen(screen ?? null, system) ?? (screen && standInScreen(screen) ? screen : null);
 
-export function tabDriver(ext: ChromeApi, tabId: number, stopped: () => boolean): ScreenDriver {
+export function tabDriver(
+  ext: ChromeApi,
+  tabId: number,
+  stopped: () => boolean,
+  system: { key: string; host: string },
+): ScreenDriver {
   // The frame of each place of the last reading of the screen.
   let frameIds: number[] = [];
   // What the robot read of the next action's element: the content script acts only where it still bears it.
@@ -79,10 +87,11 @@ export function tabDriver(ext: ChromeApi, tabId: number, stopped: () => boolean)
         CALL_MS,
       );
       const frames = (results ?? [])
-        .filter((entry) => courtFrame(entry.result as MappedScreen | null | undefined))
+        .map((entry) => ({ frameId: entry.frameId, screen: courtFrame(entry.result as MappedScreen | null, system) }))
+        .filter((entry): entry is { frameId: number; screen: MappedScreen } => entry.screen !== null)
         .sort((a, b) => a.frameId - b.frameId);
       frameIds = frames.map((entry) => entry.frameId);
-      return frames.map((entry) => entry.result as MappedScreen);
+      return frames.map((entry) => entry.screen);
     },
 
     async text() {

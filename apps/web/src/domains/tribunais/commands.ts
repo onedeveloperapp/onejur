@@ -798,7 +798,7 @@ export const checkCalendarYear = operatorAction(
 /** Sets the ways OneJur files on a court's screen, with the court's written rule and the day it was read. */
 export const saveScreenSystem = operatorAction(
   z.object({
-    key: z.string().regex(/^[a-z]+-[a-z]{4,5}$/u),
+    key: z.string().regex(/^[a-z]+-[a-z0-9]{3,6}$/u),
     ways: z.array(z.enum(["browser", "extension"])).max(2),
     ruleNote: text(2000),
     ruleReadOn: z.iso.date().nullable(),

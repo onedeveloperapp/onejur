@@ -1,6 +1,7 @@
 -- The operator sets the ways OneJur files on a court's screen, with the court's written rule read (parity TB-108,
 -- TB-087; the owner of ONE, 2026-10-15: no way before the rule was read): the table refuses a way with no rule, and
--- OneJur's browser where the login asks the certificate.
+-- OneJur's browser where the login asks the certificate. Saving a row OneJur registered by itself takes it out of the
+-- ones whose rules are still to read (found_at).
 create or replace function admin.screen_system_save(p_key text, p_ways text[], p_rule_note text, p_rule_read_on date,
   p_asks_contact boolean) returns void
 language plpgsql volatile security definer set search_path = ''
@@ -17,7 +18,8 @@ begin
   end if;
   begin
     update ref.screen_systems set ways = coalesce(p_ways, '{}'), rule_note = nullif(btrim(coalesce(p_rule_note, '')), ''),
-      rule_read_on = p_rule_read_on, asks_contact = coalesce(p_asks_contact, false), updated_by = auth.uid(),
+      rule_read_on = p_rule_read_on, asks_contact = coalesce(p_asks_contact, false), found_at = null,
+      updated_by = auth.uid(),
       updated_at = now()
     where key = p_key;
   exception when check_violation then

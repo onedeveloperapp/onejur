@@ -6001,3 +6001,31 @@ ilustra. A decisão está em `docs/decisoes/2026-12-18-reunioes-e-indicadas-no-f
   também como anexo) e a petição que virou o arquivo 6 ficam com a sessão de Otimização e Performance.
 - **Os testes:** `lawsuits/referencia.sql` conta cinco sistemas, o teste da lista do robô conhece o TJBA, e a suíte
   inteira do banco passou (5.284 asserções em 182 arquivos), com os testes da web (782) e o lint.
+
+## O sistema de um tribunal sem cadastro, cadastrado pelo OneJur ao identificá-lo, 2026-12-18
+
+- **Por quê:** depois do TJBA, o usuário pediu que o OneJur não dependa de alguém cadastrar cada tribunal: "senão
+  houver o tribunal cadastrado, o Onejur deve inserir ao identificar mantendo o padrão adicionado inicialmente para a
+  publicação". A tabela dos sistemas dos tribunais, montada das publicações do DJEN, já cobre os 27 tribunais de
+  justiça; a das telas em que o OneJur protocola tinha cinco, e o robô e a extensão só conheciam os endereços de uma
+  lista fixa no código.
+- **O cadastro** ([a decisão](decisoes/2026-12-18-tribunal-cadastrado-ao-identificar.md)), migração 0157:
+  - `private.screen_system_ensure`, chamada por `private.lawsuit_derive` ao identificar o sistema de um processo e por
+    `private.package_start` para um processo de antes, insere a tela no padrão do TJBA: nome, endereço do DJEN, como
+    o advogado entra (Projudi por e-mail, eproc por aplicativo, PJe e e-SAJ pelo certificado) e onde as telas começam;
+  - as formas ficam desligadas: nenhuma forma antes de a regra escrita do tribunal ser lida (2026-11-20). A coluna
+    `found_at` põe o sistema primeiro no console dos tribunais, com as formas do padrão já marcadas no formulário;
+    salvar com a regra e o dia da leitura liga as formas e limpa a marca;
+  - um sistema já cadastrado nunca muda (o eproc do TJRJ continua desligado), um sem endereço (TJRR) ou "outro" (TJSE)
+    fica sem cadastro, e a chave passa a aceitar qualquer tribunal (`pje-trf1`);
+  - o caso e a página Protocolo dizem que o OneJur cadastrou o sistema e espera a leitura das regras
+    (`screen_reading` em `api.case_court` e `api.filing_queue`).
+- **O robô e a extensão:** o navegador do OneJur e a extensão leem só os quadros do endereço do sistema do lote e os
+  chamam pela chave dele (`batchScreen` em `robot/capture.ts`), sem depender da lista fixa. A extensão passa à 0.9.0,
+  com `https://*.jus.br/*` no lugar dos cinco endereços; o servidor só entrega um lote num sistema fora desses cinco a
+  uma extensão 0.9.0 ou mais nova, e o painel da antiga diz como atualizar.
+- **O que ficou de fora:** ligar as formas de um sistema novo antes de alguém ler as regras do tribunal foi recusado
+  pela verificação automática desta sessão, por mudar uma regra do dono; fica como decisão do dono, se ele quiser.
+  O operador não recebe e-mail de um sistema novo: ele aparece no console.
+- **Os testes:** `lawsuits/tela_identificada.sql` (18 asserções, duas firmas) e a suíte inteira do banco (5.312 em 183
+  arquivos), os testes da web (785), os tipos, o lint e a construção da extensão 0.9.0.

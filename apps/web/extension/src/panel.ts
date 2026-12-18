@@ -366,7 +366,7 @@ async function runOn(tabId: number, batch: ExtensionBatch) {
   try {
     end = await runBatch({
       api,
-      driver: tabDriver(ext, tabId, () => stopping),
+      driver: tabDriver(ext, tabId, () => stopping, batch.system),
       batchId: batch.id,
       system: batch.system,
       started: started.value,

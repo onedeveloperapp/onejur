@@ -105,7 +105,7 @@ function SystemCard({
             // Why the way cannot change here: the system not filed on its screen yet, or the firm keeping the hand.
             <p className="text-text-secondary-dark m-0 text-sm">
               {s.screen_ways.length === 0 ? (
-                k("queue.way_only_hand_system")
+                k(s.screen_reading ? "queue.way_only_hand_reading" : "queue.way_only_hand_system")
               ) : (
                 <>
                   {k("queue.way_only_hand_firm")}{" "}

@@ -22,6 +22,11 @@
  * take new lawsuits until the eproc comes there: by the extension alone, since the lawyer signs with their certificate.
  * The Projudi of TJBA joined on 2026-12-18, where its small-claims courts take new lawsuits (the owner accepted there
  * the risk of OneJur's browser, as in TJGO).
+ *
+ * The list grows no more: from 2026-12-18 OneJur registers a court's system on identifying it in a lawsuit
+ * (`private.screen_system_ensure`), and its robot, in OneJur's browser and in the extension (from 0.9.0, which acts on
+ * every address of jus.br), knows the system by the batch that names it (`batchScreen`). These keep a key for a capture
+ * made outside a batch, and the hosts an extension before 0.9.0 acts on.
  */
 export type CourtSystemKey = "eproc-tjsp" | "projudi-tjgo" | "eproc-tjrj" | "pje-tjrj" | "projudi-tjba";
 
@@ -37,6 +42,18 @@ export const COURT_SYSTEMS: Record<CourtSystemKey, { host: string; name: string 
 export function courtSystemNames(): string {
   const names = Object.values(COURT_SYSTEMS).map((system) => `o ${system.name}`);
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} ou ${names[names.length - 1]}` : (names[0] ?? "");
+}
+
+/** A screen system's key, as `ref.screen_systems` keys it: its system and its court (projudi-tjba, pje-trf1). */
+export const SYSTEM_KEY = /^[a-z]+-[a-z0-9]{3,6}$/u;
+
+/**
+ * A frame the robot reads for a batch: one of the batch's system, by its host, named by its key (a system OneJur
+ * registered by itself is in no list of the code); null for any other frame (a page of another site the court shows).
+ */
+export function batchScreen(screen: MappedScreen | null, system: { key: string; host: string }): MappedScreen | null {
+  if (!screen || screen.host !== system.host.trim().toLowerCase()) return null;
+  return screen.system === system.key ? screen : { ...screen, system: system.key };
 }
 
 /** The system a host is, or null for a page the extension does not map. */
@@ -96,7 +113,8 @@ export type MappedTable = {
 };
 
 export type MappedScreen = {
-  system: CourtSystemKey | null;
+  /** The system's key: of `COURT_SYSTEMS` by the host, or of the batch's system on the frames of its host. */
+  system: string | null;
   host: string;
   path: string;
   /** Only the parameters that name the screen (`acao`, `PaginaAtual`...): never a hash, a token or a number. */

@@ -51,6 +51,8 @@ begin
                             and y.signed_files = 'p7s'),
           'screen_ways', coalesce((select to_jsonb(y.ways) from ref.screen_systems y
                                    where y.court = r.court and y.system = r.sys), '[]'::jsonb),
+          'screen_reading', exists (select 1 from ref.screen_systems y where y.court = r.court and y.system = r.sys
+                                    and y.found_at is not null),
           'my_way', private.filing_way_of(me, firm, private.filing_system_key(r.court, r.sys)),
           'chosen', exists (select 1 from filing.lawyer_ways w where w.user_id = me and w.org_id = firm
                             and w.system_key = private.filing_system_key(r.court, r.sys)),

@@ -37,20 +37,22 @@ if (manifest.description.length > 132) {
   throw new Error(`manifest.json's description has ${manifest.description.length} characters, over 132`);
 }
 
-// The courts the manifest names are the ones the robot's capture knows (`COURT_SYSTEMS`), no more and no fewer.
+// The manifest names the courts' addresses of jus.br alone (from 0.9.0, 2026-12-18: OneJur registers a court's system on
+// identifying it, so the extension acts where the batch's system is), and each system the capture knows is one of them.
+const COURTS = "https://*.jus.br/*";
 const { COURT_SYSTEMS } = await import(
   pathToFileURL(path.join(here, "..", "src", "domains", "tribunais", "robot", "capture.ts")).href
 );
-const known = Object.values(COURT_SYSTEMS)
-  .map((system) => `https://${system.host}/*`)
-  .sort();
 for (const [what, hosts] of [
   ["host_permissions", manifest.host_permissions],
   ["content_scripts", manifest.content_scripts[0].matches],
 ]) {
-  if (JSON.stringify([...hosts].sort()) !== JSON.stringify(known)) {
-    throw new Error(`manifest.json's ${what} differ from COURT_SYSTEMS in robot/capture.ts: ${known.join(", ")}`);
+  if (JSON.stringify(hosts) !== JSON.stringify([COURTS])) {
+    throw new Error(`manifest.json's ${what} must be ${COURTS} alone`);
   }
+}
+for (const system of Object.values(COURT_SYSTEMS)) {
+  if (!system.host.endsWith(".jus.br")) throw new Error(`${system.host} of COURT_SYSTEMS is outside ${COURTS}`);
 }
 
 rmSync(out, { recursive: true, force: true });

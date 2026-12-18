@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  batchScreen,
   captureScreen,
   COURT_SYSTEMS,
   courtSystemNames,
@@ -12,6 +13,8 @@ import {
   redact,
   screenParams,
   stepOf,
+  SYSTEM_KEY,
+  type MappedScreen,
 } from "./capture.ts";
 
 const NOW = new Date("2026-11-20T13:00:00Z");
@@ -94,6 +97,29 @@ describe("the map of a court's screen (the lawyer's extension)", () => {
     // Each system is found again by its own host (the extension's manifest, which asked for these hosts alone, is not
     // in this repository).
     for (const [key, system] of Object.entries(COURT_SYSTEMS)) expect(courtSystemOf(system.host)).toBe(key);
+  });
+
+  it("reads for a batch the frames of its system's host alone, named by its key (2026-12-18)", () => {
+    const screen = (host: string, system: string | null): MappedScreen => ({
+      system,
+      host,
+      path: "/projudi/",
+      params: {},
+      title: "Projudi",
+      headings: [],
+      fields: [],
+      tables: [],
+      capturedAt: "2026-12-18T12:00:00.000Z",
+    });
+    const tjpr = { key: "projudi-tjpr", host: "projudi.tjpr.jus.br" };
+    expect(batchScreen(screen("projudi.tjpr.jus.br", null), tjpr)?.system).toBe("projudi-tjpr");
+    expect(batchScreen(screen("projudi.tjba.jus.br", "projudi-tjba"), tjpr)).toBeNull();
+    expect(batchScreen(screen("anuncios.invalid", null), tjpr)).toBeNull();
+    expect(batchScreen(null, tjpr)).toBeNull();
+    const tjba = screen("projudi.tjba.jus.br", "projudi-tjba");
+    expect(batchScreen(tjba, { key: "projudi-tjba", host: "projudi.tjba.jus.br" })).toBe(tjba);
+    expect(SYSTEM_KEY.test("pje-trt10")).toBe(true);
+    expect(SYSTEM_KEY.test("PJe do TRT10")).toBe(false);
   });
 
   it("maps the fields, their labels, the system's own lists and the buttons of a step of the filing", () => {

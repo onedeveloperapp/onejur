@@ -1,6 +1,5 @@
 import {
   COURT_SYSTEMS,
-  type CourtSystemKey,
   isCodeTable,
   type MappedField,
   type MappedLine,
@@ -8,6 +7,7 @@ import {
   type MappedTable,
   redact,
   screenParams,
+  SYSTEM_KEY,
 } from "./capture.ts";
 import type { FilingFacts } from "./facts.ts";
 import type { LookupFacts } from "./lookup.ts";
@@ -63,6 +63,18 @@ export type ExtensionSystem = { key: string; name: string; host: string; entry?:
 export const EXTENSION_VERSION_HEADER = "X-OneJur-Extensao";
 
 export { versionBelow, versionParts } from "./versions.ts";
+
+/**
+ * The first version of the extension that acts on every address of jus.br (2026-12-18): one before it acts only on the
+ * hosts of `COURT_SYSTEMS`, so a batch in a system OneJur registered by itself asks for this one.
+ */
+export const WIDE_EXTENSION = "0.9.0";
+
+/** The least version a lawyer's batches ask of the extension: `WIDE_EXTENSION` for a system outside the old hosts. */
+export function extensionLeast(hosts: readonly string[]): string | null {
+  const known = new Set(Object.values(COURT_SYSTEMS).map((system) => system.host));
+  return hosts.every((host) => known.has(host.trim().toLowerCase())) ? null : WIDE_EXTENSION;
+}
 
 export type ExtensionBatch = {
   id: string;
@@ -312,10 +324,8 @@ export function readScreen(raw: unknown): MappedScreen[] | null {
     // Only the parameters that name a screen, as the capture keeps them: never a hash, a token or a number.
     const params = screenParams(paramsSearch(frame.params));
     frames.push({
-      system:
-        typeof frame.system === "string" && Object.hasOwn(COURT_SYSTEMS, frame.system)
-          ? (frame.system as CourtSystemKey)
-          : null,
+      // A key of ref.screen_systems: the extension names a frame by its batch's system (0.9.0, 2026-12-18).
+      system: typeof frame.system === "string" && SYSTEM_KEY.test(frame.system) ? frame.system : null,
       host: text(frame.host, 120),
       path: redact(text(frame.path, 200)),
       params,

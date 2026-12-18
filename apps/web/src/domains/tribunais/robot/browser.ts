@@ -139,7 +139,7 @@ export function courtBrowser(deps: WorkerDeps) {
   async function check(item: LoginCheck): Promise<void> {
     working = "check";
     const { context, page } = await newPage();
-    const driver = pageDriver(page, item.system.host);
+    const driver = pageDriver(page, item.system);
     try {
       await open(page, item.system, driver);
       const outcome = await signIn(page, {
@@ -200,7 +200,7 @@ export function courtBrowser(deps: WorkerDeps) {
       return;
     }
     const { context, page } = await newPage();
-    const driver = pageDriver(page, batch.system.host);
+    const driver = pageDriver(page, batch.system);
     const domain = courtDomainOf(batch.system.host);
     const enter = () =>
       signIn(page, {

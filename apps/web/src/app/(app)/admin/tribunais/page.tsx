@@ -368,6 +368,14 @@ function MapRow({ map, screen }: { map: ConsoleScreenMap; screen: ConsoleScreen 
   );
 }
 
+/**
+ * The ways of the pattern of a system OneJur registered by itself (2026-12-18, the Projudi of TJBA's): OneJur's browser
+ * and the extension where the login is a password, the extension alone where it is the certificate. They come ticked
+ * in the form, and are turned on only when the operator saves them with the court's rule read.
+ */
+const patternWays = (screen: ConsoleScreen): ConsoleScreen["ways"] =>
+  screen.login_kind === "certificate" ? ["extension"] : ["browser", "extension"];
+
 function ScreenCard({ screen }: { screen: ConsoleScreen }) {
   return (
     <Card>
@@ -375,10 +383,15 @@ function ScreenCard({ screen }: { screen: ConsoleScreen }) {
         {screen.name}
       </CardTitle>
       <p className="text-text-muted text-sm">{joined(screen.host, t(LOGIN[screen.login_kind]))}</p>
+      {screen.found_at ? (
+        <Notice tone="warning" icon={<WarningIcon size={18} />}>
+          {t("console.screen_found", { day: dayOf(screen.found_at) })}
+        </Notice>
+      ) : null}
       {screen.ways.length === 0 ? <p className="text-text-primary text-sm">{t("console.ways_none")}</p> : null}
       <ScreenForm
         screenKey={screen.key}
-        ways={screen.ways}
+        ways={screen.found_at ? patternWays(screen) : screen.ways}
         ruleNote={screen.rule_note ?? ""}
         ruleReadOn={screen.rule_read_on ?? ""}
         asksContact={screen.asks_contact}

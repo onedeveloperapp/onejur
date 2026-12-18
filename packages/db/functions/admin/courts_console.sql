@@ -47,13 +47,13 @@ begin
       select jsonb_agg(jsonb_build_object('key', s.key, 'court', s.court, 'system', s.system, 'name', s.name,
                                           'host', s.host, 'login_kind', s.login_kind, 'ways', to_jsonb(s.ways),
                                           'asks_contact', s.asks_contact, 'rule_note', s.rule_note,
-                                          'rule_read_on', s.rule_read_on,
+                                          'rule_read_on', s.rule_read_on, 'found_at', s.found_at,
                                           'maps', coalesce((select jsonb_agg(jsonb_build_object(
                                               'id', m.id, 'version', m.version, 'status', m.status,
                                               'steps', jsonb_array_length(m.steps), 'learned_at', m.learned_at,
                                               'trusted_at', m.trusted_at) order by m.version desc)
                                             from ref.screen_maps m where m.system_key = s.key), '[]'::jsonb))
-                       order by s.key)
+                       order by (s.found_at is null), s.key)
       from ref.screen_systems s), '[]'::jsonb),
     'channels', coalesce((
       select jsonb_agg(jsonb_build_object('court', m.court, 'system', m.system, 'endpoint', m.endpoint,

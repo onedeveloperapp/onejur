@@ -115,6 +115,7 @@ As decisões valem como o dono as tomou, e a reconstrução as leva com o nome t
 | 2026-12-16 | [Remarketing, o nome do que o plano chamava de Retomadas](decisoes/2026-12-16-remarketing.md) |
 | 2026-12-18 | [As Reuniões do mês e as indicadas a colegas no Funil, com o desenho do funil mantido (D37)](decisoes/2026-12-18-reunioes-e-indicadas-no-funil.md) |
 | 2026-12-18 | [No Projudi do TJBA, a extensão e o navegador do OneJur, com o risco aceito](decisoes/2026-12-18-protocolo-na-tela-do-tjba.md) |
+| 2026-12-18 | [O sistema de um tribunal sem cadastro, cadastrado pelo OneJur ao identificá-lo, no padrão do TJBA](decisoes/2026-12-18-tribunal-cadastrado-ao-identificar.md) |
 
 **Regras de produto que valem em tudo**
 
