@@ -44,9 +44,11 @@ Its permissions are `storage` (the link), `scripting` (reading and acting on the
 - **Projudi of TJGO** (`projudi.tjgo.jus.br`): CPF and password and a code by e-mail, the PDPJ, or a certificate. The files go already signed (`.p7s`), which OneJur does with the lawyer's cloud signature.
 - **eproc of TJRJ** (`eproc1g.tjrj.jus.br`): login, password and an authenticator app's code; the same five steps as TJSP's. Not turned on until its Aviso Normativo Conjunto TJ/CGJ 19/2026 is read.
 - **PJe of TJRJ** (`tjrj.pje.jus.br`): every document is signed with the lawyer's certificate on their own computer (PJeOffice), so OneJur files here by the extension alone, never from its own browser.
+- **Projudi of TJBA** (`projudi.tjba.jus.br`, since 0.8.0, 2026-12-18): login and password, where the small-claims courts take new lawsuits (the Projudi-BA's notice of 03/12/2026). Its screens are learned at the first filing there, which stops at the court's summary for the lawyer's word.
 
 ## The courts' written rules (checked before a screen is automated)
 
 - **The CNJ** (Portaria 316/2024, art. 9, § 1, II and V) lets a court block a lawyer for automated routines that simulate human behaviour or work around a system's restrictions. It does not forbid; the extension fills and sends at the pace the court's system takes, never disguised, never working around a restriction (no captcha solved, no limit dodged).
 - **TJSP** (Resolução 963/2025): the credentials' secrecy (art. 18, I) and no overload nor unauthorized consultation robots (art. 18, V); improper use is answered by a preventive block (art. 37).
 - **TJGO** (Resolução 59/2016, art. 11) and **TJRJ** (Ato Normativo TJ 9/2010): the credentials are personal and non-transferable, which the extension never touches.
+- **TJBA** (the lawyer's adhesion term to the Projudi-BA): the password is "de uso pessoal, intransferível e confidencial, não podendo ser revelada a quem quer que seja". The extension never touches it; OneJur's own browser holds it as the lawyer's sealed court login, a risk the owner accepted on 2026-12-18.

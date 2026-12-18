@@ -36,6 +36,31 @@ function typeOf(file: File): string {
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/gu, (_, key: string) => String(values[key] ?? ""));
 
+/**
+ * A refusal that may pass by itself: a request that did not come back, or the database too busy to answer within the
+ * web's limits (a lock waited past lock_timeout, a statement past statement_timeout, a serialization or deadlock). The
+ * user, 2026-12-18: files 7 and 8 failed while the worker built the lawsuit's package, and the first "4" seemed lost.
+ */
+function passing(code: string): boolean {
+  return code === "failed" || /^sql_(55P03|57014|40001|40P01|08)/u.test(code);
+}
+
+type Outcome<T> = { ok: true; data: T } | { ok: false; code: string };
+
+/**
+ * A call asked again, twice at most, while its refusal may pass by itself. Both calls are safe to repeat: a finish said
+ * twice is the same attachment, and a reservation never used is forgotten.
+ */
+async function again<T>(call: () => Promise<Outcome<T>>): Promise<Outcome<T>> {
+  let last: Outcome<T> = await call().catch(() => ({ ok: false, code: "failed" }));
+  for (const wait of [1500, 4000]) {
+    if (last.ok || !passing(last.code)) return last;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    last = await call().catch(() => ({ ok: false, code: "failed" }));
+  }
+  return last;
+}
+
 export function AttachFiles({ caseId, lawsuit, words }: { caseId: string; lawsuit: string; words: AttachWords }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -45,16 +70,19 @@ export function AttachFiles({ caseId, lawsuit, words }: { caseId: string; lawsui
 
   const sendOne = async (file: File): Promise<string | null> => {
     const mime = typeOf(file);
-    const started = await startAttachmentAction(caseId, {
-      lawsuit,
-      name: file.name.slice(0, 200) || "anexo",
-      mime,
-      bytes: file.size,
-    });
+    const started = await again(() =>
+      startAttachmentAction(caseId, {
+        lawsuit,
+        name: file.name.slice(0, 200) || "anexo",
+        mime,
+        bytes: file.size,
+      }),
+    );
     if (!started.ok) return started.code;
     const put = await putSigned(started.data.uploadUrl, file, mime);
     if (!put.ok) return "failed";
-    const done = await finishAttachmentAction(caseId, lawsuit, started.data.fileId);
+    const fileId = started.data.fileId;
+    const done = await again(() => finishAttachmentAction(caseId, lawsuit, fileId));
     return done.ok ? null : done.code;
   };
 

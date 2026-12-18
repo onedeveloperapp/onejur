@@ -497,22 +497,33 @@ function WayHere({ f, ready, term }: { f: FilingRow; ready: boolean; term: Filin
   const testCourt = f.my_way === "test_court";
   const channel = f.my_way === "mni";
   const current = f.my_way === "test_court" || f.my_way === "mni" ? "hand" : f.my_way;
+  const offered = offeredWays({ screenWays: f.screen_ways }, f.firm_ways);
+  // The way is said once: as the field, where there is a choice; else as a line, with why it cannot change here (the
+  // system not filed on its screen yet, or the firm keeping only the hand), never a list of one option.
+  const choice = !testCourt && !channel && offered.length > 1;
+  const onlyHand = !testCourt && !channel && !choice;
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-text-primary text-sm">
-        {k("queue.way")}: <strong>{k(`queue.way.${f.my_way}`)}</strong>
-      </span>
-      {channel ? <span className="text-text-secondary-dark text-sm">{k("queue.mni_line")}</span> : null}
-      {testCourt || channel ? null : (
-        <MyWay
-          court={f.court}
-          system={f.system_key}
-          current={current}
-          offered={offeredWays({ screenWays: f.screen_ways }, f.firm_ways)}
-          term={term}
-          words={words}
-        />
+      {choice ? null : (
+        <span className="text-text-primary text-sm">
+          {k("queue.way")}: <strong>{k(`queue.way.${f.my_way}`)}</strong>
+        </span>
       )}
+      {channel ? <span className="text-text-secondary-dark text-sm">{k("queue.mni_line")}</span> : null}
+      {onlyHand && f.screen_ways.length === 0 ? (
+        <span className="text-text-secondary-dark text-sm">{k("queue.way_only_hand_system")}</span>
+      ) : null}
+      {onlyHand && f.screen_ways.length > 0 ? (
+        <span className="text-text-secondary-dark text-sm">
+          {k("queue.way_only_hand_firm")}{" "}
+          <Link className="text-primary font-semibold" href="/settings/atuacao">
+            {k("queue.way_only_hand_firm_go")}
+          </Link>
+        </span>
+      ) : null}
+      {choice ? (
+        <MyWay court={f.court} system={f.system_key} current={current} offered={offered} term={term} words={words} />
+      ) : null}
       {ready && f.package && f.my_way !== "hand" ? (
         <Approve
           court={f.court}

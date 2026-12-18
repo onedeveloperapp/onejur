@@ -5970,3 +5970,34 @@ ilustra. A decisão está em `docs/decisoes/2026-12-18-reunioes-e-indicadas-no-f
   últimas indicações. O celular põe os números um sobre o outro, cada anel no seu cartão.
 - **A lição** foi para `product-screen` (um contêiner nunca é subgrade; um link para um cartão de uma página que chega
   por partes só chega com a página trazendo o cartão), e o exemplo para `.claude/rules/app-ux.md`.
+
+## O Projudi do TJBA na tela do OneJur e os anexos que não terminavam, 2026-12-18
+
+- **Por quê:** o usuário quis trocar a forma de protocolar de um processo no TJBA, e o cartão Protocolo só mostrava
+  uma lista com "À mão". O Projudi do TJBA não estava em `ref.screen_systems`, a tabela dos sistemas em que o OneJur
+  protocola pela tela, que tinha só quatro. No mesmo caso, ao anexar as provas, o primeiro "4" pareceu não entrar e
+  foi anexado de novo, o menu da linha não parecia ter como remover, e o 7 e o 8 deram erro.
+- **O TJBA:** o termo de adesão do advogado ao Projudi-BA diz que a senha é "de uso pessoal, intransferível e
+  confidencial, não podendo ser revelada a quem quer que seja". Perguntado, o usuário respondeu pelo dono: a extensão e
+  o navegador do OneJur, com o risco aceito ([a decisão](decisoes/2026-12-18-protocolo-na-tela-do-tjba.md)). O
+  comunicado do Projudi-BA de 03/12/2026 confirma que a ação nova dos juizados entra no Projudi.
+  - a semente de `ref.screen_systems` ganha o `projudi-tjba` (`projudi.tjba.jus.br`, a partir de `/projudi/`);
+  - a lista do robô (`COURT_SYSTEMS`) e a extensão, agora na 0.8.0, passam a conhecer o host;
+  - o primeiro protocolo do OneJur no sistema para no resumo do tribunal, para o advogado conferir.
+- **A forma dita uma vez:** onde há escolha, o cartão do caso mostra só a lista. Onde não há, mostra a forma em vigor
+  e o motivo, sem lista e sem "Escolher a forma": ou o OneJur ainda não protocola na tela do sistema, ou o escritório
+  deixou só à mão, com o link para as formas do escritório. A página Protocolo diz o mesmo motivo.
+- **Os anexos:** no dev, as seis conclusões que deram certo levaram em média 1,5 s, a mais lenta 2,9 s; a web desiste
+  de uma trava depois de 3 s. Os bytes do 7 e do 8 chegaram ao armazenamento, mas a conclusão de cada um foi desfeita.
+  Ambos caíram numa montagem de 59 s do pacote do mesmo processo, com o estado do caso e a conferência do pacote
+  rodando junto. O primeiro "4" foi uma conclusão lenta da mesma forma.
+  - `api.attachment_finish` lê o processo sem travá-lo; duas conclusões ao mesmo tempo tomam os lugares seguintes, um
+    de cada vez;
+  - o navegador pede de novo o início e a conclusão numa falha que passa sozinha (uma espera de trava, um tempo
+    esgotado, um pedido que não voltou), duas vezes no máximo; concluir duas vezes dá o mesmo anexo;
+  - o menu da linha diz "Remover do processo".
+
+  As duas reservas que ficaram sem conclusão expiram sozinhas. O que o pacote repete (a CNH e o comprovante enviados
+  também como anexo) e a petição que virou o arquivo 6 ficam com a sessão de Otimização e Performance.
+- **Os testes:** `lawsuits/referencia.sql` conta cinco sistemas, o teste da lista do robô conhece o TJBA, e a suíte
+  inteira do banco passou (5.284 asserções em 182 arquivos), com os testes da web (782) e o lint.

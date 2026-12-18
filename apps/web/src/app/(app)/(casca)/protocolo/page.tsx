@@ -101,7 +101,21 @@ function SystemCard({
               words={w}
               chosen
             />
-          ) : null}
+          ) : s.my_way === "test_court" ? null : (
+            // Why the way cannot change here: the system not filed on its screen yet, or the firm keeping the hand.
+            <p className="text-text-secondary-dark m-0 text-sm">
+              {s.screen_ways.length === 0 ? (
+                k("queue.way_only_hand_system")
+              ) : (
+                <>
+                  {k("queue.way_only_hand_firm")}{" "}
+                  <Link className="text-primary font-semibold" href="/settings/atuacao">
+                    {k("queue.way_only_hand_firm_go")}
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
         </div>
       ) : (
         <Notice tone="warning">

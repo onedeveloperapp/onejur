@@ -87,7 +87,10 @@ describe("the map of a court's screen (the lawyer's extension)", () => {
     expect(courtSystemOf("tjrj.pje.jus.br")).toBe("pje-tjrj");
     expect(courtSystemOf("pje.tjrj.jus.br")).toBeNull();
     expect(courtSystemOf("esaj.tjsp.jus.br")).toBeNull();
-    expect(courtSystemNames()).toBe("o eproc do TJSP, o Projudi do TJGO, o eproc do TJRJ ou o PJe do TJRJ");
+    expect(courtSystemOf("projudi.tjba.jus.br")).toBe("projudi-tjba");
+    expect(courtSystemNames()).toBe(
+      "o eproc do TJSP, o Projudi do TJGO, o eproc do TJRJ, o PJe do TJRJ ou o Projudi do TJBA",
+    );
     // Each system is found again by its own host (the extension's manifest, which asked for these hosts alone, is not
     // in this repository).
     for (const [key, system] of Object.entries(COURT_SYSTEMS)) expect(courtSystemOf(system.host)).toBe(key);
