@@ -5830,7 +5830,9 @@ nasceu já assim.
   deve um documento ou o OneJur confere; Assinatura enquanto os papéis são feitos, enviados ou assinados; Inicial
   enquanto a petição é escrita; Distribuição quando ela está emitida. No tribunal nada muda (`caso-v3`). O quadro, as
   contagens, a lista, a página inicial e a aba que o caso abre leem o mesmo passo gravado, e a 0156 pede de novo o
-  estado dos casos abertos ainda em outra versão da regra, em até 10 minutos.
+  estado dos casos abertos ainda em outra versão da regra: vencido 10 minutos depois da migração, ele é refeito na
+  conferência de hora em hora (`worker.reconcile_case_state`). No dev, o caso que o usuário mostrou, com a petição
+  emitida, passou de Documentos a Distribuição na conferência das 07:50 de 2026-12-18.
 - **A migração 0156:** a tabela `lawsuits.attachments`, com as marcas do cartão Peças, a finalidade
   `lawsuit_attachment` e as ações de auditoria `lawsuits.attachment_added` e `lawsuits.attachment_removed`.
 - **As funções:** `api.attachment_reserve`, `api.attachment_finish` e `api.attachment_remove`. `worker.file_measured`
