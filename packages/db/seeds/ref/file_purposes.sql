@@ -52,6 +52,13 @@ insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hour
    'A petição que um advogado do escritório manda pronta, em PDF ou Word.')
 on conflict (purpose) do nothing;
 
+-- The proofs and documents a lawyer attaches to a lawsuit (2026-12-17): kept while the lawsuit has them, and taken
+-- into its filing package after the client's documents.
+insert into ref.file_purposes (purpose, people, max_bytes, mimes, take_back_hours, description) values
+  ('lawsuit_attachment', true, 31457280, array['application/pdf', 'image/jpeg', 'image/png'], null,
+   'Uma prova ou um documento que um advogado anexa ao processo, em PDF ou foto.')
+on conflict (purpose) do nothing;
+
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('firm-files', 'firm-files', false, (select max(max_bytes) from ref.file_purposes))
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;

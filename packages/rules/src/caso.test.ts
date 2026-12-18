@@ -710,6 +710,50 @@ describe("caseState", () => {
   });
 });
 
+describe("the path before the court (caso-v4)", () => {
+  const settled = { ...NO_NEEDS, total: 2 };
+  const ordered = { ...NO_ACCOUNT, total: 1, ready: 1, order: "ready" as const, clientAnswer: "confirmed" as const };
+  const lawsuit = (piece: "writing" | "review" | "issued") =>
+    ({ planned: 1, toConfirm: 0, noOpponent: 0, piece, pieceSince: day(5) }) as const;
+  it("follows what holds the case now, never the stage nothing moves before the filing", () => {
+    assert.equal(caseState(facts(), day(0)).step, "documents");
+    assert.equal(caseState(facts({ link: openLink }), day(2)).step, "documents");
+    assert.equal(caseState(facts({ link: openLink, needs: settled }), day(3)).step, "signature");
+    const signing = { ...NO_PAPERS, total: 1, issued: 1, signing: 1, account: true, sendAuto: true };
+    assert.equal(caseState(facts({ link: openLink, needs: settled, papers: signing }), day(4)).step, "signature");
+    const account = { ...NO_ACCOUNT, total: 1, transcribing: 1 };
+    assert.equal(
+      caseState(facts({ link: openLink, needs: settled, papers: signedPapers, account }), day(5)).step,
+      "drafting",
+    );
+    const writing = facts({
+      link: openLink,
+      needs: settled,
+      papers: signedPapers,
+      account: ordered,
+      lawsuit: lawsuit("writing"),
+    });
+    assert.equal(caseState(writing, day(6)).step, "drafting");
+  });
+  it("is the filing once the petition is issued, even while the stage still says documents", () => {
+    const issued = facts({
+      link: openLink,
+      needs: settled,
+      papers: signedPapers,
+      account: ordered,
+      lawsuit: lawsuit("issued"),
+    });
+    const state = caseState(issued, day(6));
+    assert.equal(state.why, "filing_next");
+    assert.equal(state.step, "filing");
+  });
+  it("keeps the stage's own step and day for a case with nobody to act for", () => {
+    const state = caseState(facts({ authors: 0 }), day(0));
+    assert.equal(state.step, "documents");
+    assert.equal(state.stepSince, facts().stageSince);
+  });
+});
+
 describe("the court's side of the way", () => {
   const inCourt = (court: Partial<typeof NO_COURT>) =>
     caseState(facts({ stage: "filed", needs: NO_NEEDS, court: { ...NO_COURT, ...court } }), day(60));

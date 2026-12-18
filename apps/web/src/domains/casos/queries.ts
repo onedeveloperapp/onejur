@@ -1014,6 +1014,8 @@ export interface CasePiece {
   sent_at: string | null;
   sent_by: string | null;
   may_send: boolean;
+  /** The proofs and documents a lawyer attached to the piece's lawsuit, in their order (2026-12-17). */
+  attachments: LawsuitAttachment[];
   /** The facts of the petition for the client to check (IA-044). */
   facts: {
     status: "writing" | "ready" | "confirmed" | "corrected" | "waived" | "failed";
@@ -1051,7 +1053,13 @@ export interface CasePiece {
 export interface CasePieces {
   can_write: boolean;
   pieces: CasePiece[];
-  unstarted: { lawsuit_id: string; confirmed: boolean; opponent: boolean; may_send: boolean }[];
+  unstarted: {
+    lawsuit_id: string;
+    confirmed: boolean;
+    opponent: boolean;
+    may_send: boolean;
+    attachments: LawsuitAttachment[];
+  }[];
 }
 
 export async function readCasePieces(claims: Claims, id: string): Promise<CasePieces | null> {
@@ -1069,6 +1077,19 @@ export async function readCasePieces(claims: Claims, id: string): Promise<CasePi
   if (!view) return null;
   const alike = new Map(results[1].map((row) => [row.id, row.alike]));
   return { ...view, pieces: view.pieces.map((piece) => ({ ...piece, alike: alike.get(piece.id) ?? [] })) };
+}
+
+/** A proof or a document a lawyer attached to a lawsuit, with the state of its file. */
+export interface LawsuitAttachment {
+  id: string;
+  label: string;
+  state: "reserved" | "stored" | "rejected";
+  pages: number | null;
+  mime: string;
+  reason: string | null;
+  name: string;
+  bucket: string;
+  path: string;
 }
 
 /** A piece of another case of the firm like this one, by how much (IA-035). */

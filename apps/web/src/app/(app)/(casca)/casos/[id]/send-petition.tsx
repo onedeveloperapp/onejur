@@ -3,9 +3,13 @@
 // A lawyer sends the petition they wrote themselves, ready (the user, 2026-12-17: a case so specific that no model
 // fits): a PDF or a Word document, the bytes to the reserved address, and OneJur makes it the petition's PDF, which the
 // filing package takes as it takes OneJur's own. What came of it is said in its own line; the page then reads again.
+// A file that would take the place of a petition the lawsuit has is asked first: one file is the petition, and the
+// proofs and documents go in the lawsuit's attachments (the user, 2026-12-17: five proofs sent here, one after the
+// other, each took the place of the petition).
 import { putSigned } from "@onejur/storage/put";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
+import { Button } from "../../../../../ui/button.tsx";
 import { finishPieceSendAction, startPieceSendAction } from "./actions.ts";
 
 export interface SendPetitionWords {
@@ -15,6 +19,10 @@ export interface SendPetitionWords {
   sending: string;
   sent: string;
   failed: string;
+  /** "{name} passa a ser a petição do processo..." asked before a file takes the place of the petition it has. */
+  replace: string;
+  replaceYes: string;
+  replaceNo: string;
   errors: Record<string, string>;
 }
 
@@ -34,6 +42,7 @@ export function SendPetition({
   lawsuit,
   again,
   quiet,
+  replaces,
   words,
 }: {
   caseId: string;
@@ -42,12 +51,15 @@ export function SendPetition({
   again: boolean;
   /** Beside the piece's own work, a text action; where nothing else asks, an outlined button. */
   quiet: boolean;
+  /** The lawsuit has a petition this file would take the place of: asked first. */
+  replaces: boolean;
   words: SendPetitionWords;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ text: string; error: boolean } | null>(null);
+  const [pending, setPending] = useState<File | null>(null);
   const [, start] = useTransition();
 
   const fail = (code: string) => setSaid({ text: words.errors[code] ?? words.failed, error: true });
@@ -97,10 +109,43 @@ export function SendPetition({
           disabled={busy}
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
-            if (file) void send(file);
+            if (!file) return;
+            if (replaces) {
+              setSaid(null);
+              setPending(file);
+            } else void send(file);
           }}
         />
       </label>
+      {pending ? (
+        <div className="flex flex-col gap-2">
+          <p role="status" className="text-text-primary m-0 text-sm">
+            {words.replace.replace("{name}", pending.name)}
+          </p>
+          <span className="flex flex-wrap items-center gap-3">
+            <Button
+              size="sm"
+              onClick={() => {
+                const file = pending;
+                setPending(null);
+                void send(file);
+              }}
+            >
+              {words.replaceYes}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setPending(null);
+                if (input.current) input.current.value = "";
+              }}
+            >
+              {words.replaceNo}
+            </Button>
+          </span>
+        </div>
+      ) : null}
       {said ? (
         <p role="status" className="text-text-primary m-0 flex items-center gap-2 text-sm">
           <span aria-hidden className={`size-2 shrink-0 rounded-full ${said.error ? "bg-error" : "bg-success"}`} />

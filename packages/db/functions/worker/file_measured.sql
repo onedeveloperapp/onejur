@@ -69,6 +69,12 @@ begin
     perform private.enqueue('docs.take_back_upload', f.id::text, f.org_id, '{}'::jsonb,
       f.created_at + make_interval(hours => r.take_back_hours));
   end if;
+  -- An attachment of a lawsuit kept: the lawsuit's package, built without it, is checked again and built with it.
+  if v_reason is null and f.purpose = 'lawsuit_attachment' then
+    perform private.enqueue('filing.package_check', k.id::text, f.org_id)
+    from lawsuits.attachments a join filing.packages k on k.lawsuit_id = a.lawsuit_id and k.status = 'built'
+    where a.file_id = f.id;
+  end if;
   return case when v_reason is null then 'stored' else 'rejected' end;
 end
 $$;

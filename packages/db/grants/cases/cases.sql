@@ -147,7 +147,7 @@ grant execute on function api.case_lawsuits(uuid), api.lawsuit_save(uuid, jsonb)
 grant execute on function worker.lawsuit_plan_target(uuid), worker.lawsuit_plan_save(uuid, jsonb),
   worker.reconcile_lawsuit_plan() to app_worker;
 -- The piece of a planned lawsuit (IA-032 to IA-039): read and acted on through api; written and issued by the worker.
-grant select on lawsuits.pieces, lawsuits.piece_versions to authenticated;
+grant select on lawsuits.pieces, lawsuits.piece_versions, lawsuits.attachments to authenticated;
 grant execute on function api.case_pieces(uuid), api.piece_request(uuid), api.piece_revise(uuid, text),
   api.piece_save(uuid, text, jsonb, text, int), api.piece_approve(uuid, int, text), api.piece_library_keys(uuid)
   to authenticated;
@@ -166,6 +166,9 @@ grant execute on function api.piece_discard(uuid, text), api.piece_reopen(uuid) 
 -- The petition a lawyer sends ready (2026-12-17).
 grant execute on function api.piece_send_reserve(uuid, text, text, bigint), api.piece_send_finish(uuid, uuid)
   to authenticated;
+-- The proofs and documents a lawyer attaches to a lawsuit (2026-12-17).
+grant execute on function api.attachment_reserve(uuid, text, text, bigint), api.attachment_finish(uuid, uuid, text),
+  api.attachment_remove(uuid) to authenticated;
 grant execute on function worker.piece_receive_target(uuid), worker.piece_received(uuid, uuid, uuid, text) to app_worker;
 -- The contact a court's screen asks, read from the client's answer (TB-081).
 grant execute on function worker.contact_read_target(uuid), worker.contact_read_save(uuid, text, text, text),

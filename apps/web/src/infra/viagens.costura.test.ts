@@ -2619,6 +2619,41 @@ const CALLS: Record<string, Call> = {
       expect(["lawsuit_not_found", "not_allowed"]).toContain(done.code);
     },
   },
+  "casos.startAttachment": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(
+        d,
+        "casos.startAttachment",
+      )({
+        lawsuit: randomUUID(),
+        name: "prova.pdf",
+        mime: "application/pdf",
+        bytes: 1000,
+      })) as { ok: boolean; code?: string };
+      expect(["lawsuit_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
+  "casos.finishAttachment": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.finishAttachment")({ lawsuit: randomUUID(), file: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(["lawsuit_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
+  "casos.removeAttachment": {
+    kind: "action",
+    run: async (d) => {
+      const done = (await fn(d, "casos.removeAttachment")({ attachment: randomUUID() })) as {
+        ok: boolean;
+        code?: string;
+      };
+      expect(["attachment_not_found", "not_allowed"]).toContain(done.code);
+    },
+  },
   "casos.revisePiece": {
     kind: "action",
     run: async (d) => {

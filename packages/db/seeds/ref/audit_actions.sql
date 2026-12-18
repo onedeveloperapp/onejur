@@ -252,6 +252,8 @@ insert into ref.audit_actions (action, actor_types, description) values
   ('lawsuits.piece_issued', array['system'], 'O OneJur emitiu uma peça aprovada no papel do escritório.'),
   ('lawsuits.piece_sent', array['person'], 'Mandou pronta a petição de um processo, em PDF ou Word.'),
   ('lawsuits.piece_received', array['system'], 'O OneJur fez da petição mandada pronta o PDF da petição do processo.'),
+  ('lawsuits.attachment_added', array['person'], 'Anexou uma prova ou um documento a um processo.'),
+  ('lawsuits.attachment_removed', array['person'], 'Tirou um anexo de um processo.'),
   ('lawsuits.saved', array['person'], 'Mudou ou confirmou o processo planejado de um caso.'),
   ('docs.model_import_asked', array['person'], 'Pediu ao OneJur um modelo feito de um documento do escritório.'),
   ('docs.model_import_answered', array['person'], 'Respondeu às perguntas do OneJur sobre um modelo feito de um documento.'),

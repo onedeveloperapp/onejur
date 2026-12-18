@@ -728,6 +728,44 @@ export const finishPieceSend = action(z.object({ lawsuit: z.uuid(), file: z.uuid
   return { status: row?.status ?? "receiving" };
 });
 
+/**
+ * A lawyer attaches a proof or a document to a lawsuit (the user, 2026-12-17: the petition came ready with its
+ * proofs): a PDF or a photo reserved for the lawsuit, then sent straight to storage. The filing package takes it.
+ */
+export const startAttachment = action(
+  z.object({
+    lawsuit: z.uuid(),
+    name: z.string().trim().min(1).max(200),
+    mime: z.string().max(120),
+    bytes: z.number().int().positive(),
+  }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ file_id: string; bucket: string; path: string }[]>`
+      select file_id, bucket, path from api.attachment_reserve(${input.lawsuit}::uuid, ${input.name}, ${input.mime},
+        ${input.bytes})`;
+    if (!row) throw new Error("reserve_empty");
+    const signed = await objectStore(row.bucket).signUpload(row.path);
+    if (!signed.ok) throw new Error(signed.code === "unavailable" ? "storage_unavailable" : "storage_refused");
+    return { fileId: row.file_id, uploadUrl: signed.url };
+  },
+);
+
+/** The bytes of an attachment reached their address: it is the lawsuit's, after the ones it has. */
+export const finishAttachment = action(
+  z.object({ lawsuit: z.uuid(), file: z.uuid(), label: z.string().trim().max(120).optional() }),
+  async (input, { tx }) => {
+    const [row] = await tx<{ id: string }[]>`
+      select api.attachment_finish(${input.lawsuit}::uuid, ${input.file}::uuid, ${input.label ?? null}) as id`;
+    return { id: row?.id ?? "" };
+  },
+);
+
+/** A lawyer takes an attachment out of a lawsuit, and its file with it. */
+export const removeAttachment = action(z.object({ attachment: z.uuid() }), async (input, { tx }) => {
+  await tx`select api.attachment_remove(${input.attachment}::uuid)`;
+  return { id: input.attachment };
+});
+
 /** A lawyer asks OneJur for a new version, saying what to change (or a piece that failed, again). */
 export const revisePiece = action(
   z.object({ piece: z.uuid(), note: z.string().trim().max(2000) }),

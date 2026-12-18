@@ -10,6 +10,10 @@ as $$
     (select string_agg(c.party_id::text, ',' order by c.party_id) from lawsuits.claimants c where c.lawsuit_id = l.id),
     (select string_agg(w.user_id::text, ',' order by w.user_id) from lawsuits.lawyers w where w.lawsuit_id = l.id),
     (select p.file_id::text from lawsuits.pieces p where p.lawsuit_id = l.id and p.status = 'issued'
-     order by p.issued_at desc limit 1)))
+     order by p.issued_at desc limit 1),
+    -- The lawyer's attachments kept, in their order and with their words (2026-12-17).
+    (select string_agg(a.file_id::text || ':' || a.label, ',' order by a.position)
+     from lawsuits.attachments a join docs.files f on f.id = a.file_id and f.state = 'stored'
+     where a.lawsuit_id = l.id)))
   from lawsuits.lawsuits l where l.id = p_lawsuit
 $$;

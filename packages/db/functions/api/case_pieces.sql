@@ -1,7 +1,8 @@
 -- The pieces of a case (parity IA-050), for a person of the firm at aal2: each with its lawsuit, where it stands, the
 -- model it was written from, its current version (text, author, what the AI asked to check, its reading and hash), who
 -- approved which version, what the issue lacked, its PDF, who sent it ready and whether its lawsuit takes another;
--- the lawsuits that have no piece yet; and whether the reader may act (a sócio or an advogado). Null for no case.
+-- the lawsuits that have no piece yet; each lawsuit's attachments a lawyer sent, in their order, with the state of
+-- their file; and whether the reader may act (a sócio or an advogado). Null for no case.
 create or replace function api.case_pieces(p_case uuid) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -27,6 +28,12 @@ as $$
           'may_send', exists (select 1 from lawsuits.lawsuits l where l.id = p.lawsuit_id and l.status = 'planned')
                       and not exists (select 1 from filing.submissions s where s.lawsuit_id = p.lawsuit_id
                                       and s.state in ('reserved', 'sending', 'unknown', 'filed')),
+          'attachments', (select coalesce(jsonb_agg(jsonb_build_object(
+                          'id', a.id, 'label', a.label, 'state', f.state, 'pages', f.pages, 'mime', f.mime,
+                          'reason', f.rejected_reason, 'name', f.name, 'bucket', f.bucket, 'path', f.path)
+                          order by a.position), '[]'::jsonb)
+                        from lawsuits.attachments a join docs.files f on f.id = a.file_id
+                        where a.lawsuit_id = p.lawsuit_id),
           'facts', (select jsonb_build_object('status', f.status, 'version', f.version, 'body', f.body,
                                               'client_note', f.client_note, 'answered_at', f.answered_at,
                                               'ready_at', f.ready_at, 'waived_reason', f.waived_reason,
@@ -52,7 +59,13 @@ as $$
                                           'opponent', l.opponent_name is not null,
                                           'may_send', not exists (
                                             select 1 from filing.submissions s where s.lawsuit_id = l.id
-                                            and s.state in ('reserved', 'sending', 'unknown', 'filed'))))
+                                            and s.state in ('reserved', 'sending', 'unknown', 'filed')),
+                                          'attachments', (select coalesce(jsonb_agg(jsonb_build_object(
+                          'id', a.id, 'label', a.label, 'state', f.state, 'pages', f.pages, 'mime', f.mime,
+                          'reason', f.rejected_reason, 'name', f.name, 'bucket', f.bucket, 'path', f.path)
+                          order by a.position), '[]'::jsonb)
+                        from lawsuits.attachments a join docs.files f on f.id = a.file_id
+                        where a.lawsuit_id = l.id)))
       from lawsuits.lawsuits l
       where l.case_id = c.id and l.status = 'planned'
         and not exists (select 1 from lawsuits.pieces p where p.lawsuit_id = l.id)), '[]'::jsonb))

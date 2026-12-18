@@ -5804,3 +5804,43 @@ nasceu já assim.
   ativas. O cartão Leads e "Todas as pessoas" trocam a visão. Um achado, corrigido em 8f4c8a4 e 1b170cf: no celular,
   "Visões" dividia a linha com a busca e espremia o campo. O formulário tem agora ao menos 16rem, e o botão desce.
 - **Fica de MK-021:** "Quem o escritório atende", as oito contagens depois da lista, e o anel em cada cartão do funil.
+
+## Os anexos do processo e o caminho que segue o caso, 2026-12-17
+
+- **Por quê:** o usuário enviou cinco arquivos pelo "Enviar a petição pronta" de um caso: a inicial e as provas. Cada
+  um tomou o lugar da petição, e o processo ficou com um PDF de duas páginas, a última prova enviada, sem o texto da
+  peça e sem as outras provas. O PDF veio byte a byte como foi enviado: faltava onde pôr as provas. Na mesma tela, o
+  caminho do caso seguia em Documentos com a petição já emitida, porque o passo antes do tribunal vinha só do estágio
+  do caso, que não muda até o protocolo.
+- **Os anexos:** o sócio ou o advogado anexa ao processo as provas e os documentos que vão com a petição, vários de
+  uma vez, em PDF ou foto (até 30 MB cada), pelo "Anexar provas e documentos" do cartão Peças. Cada anexo:
+  - fica em `lawsuits.attachments` na ordem em que chegou, com o nome do arquivo ou o que o advogado escreveu;
+  - é medido como qualquer arquivo, e o cartão diz quantas páginas tem, se é foto, se ainda está sendo lido ou se foi
+    recusado;
+  - entra no pacote de protocolo como prova, depois dos documentos do cliente, e o pacote é conferido de novo quando
+    um anexo é guardado ou tirado (`private.lawsuit_fingerprint` passa a ler os anexos);
+  - sai pelo menu da linha, "Tirar do processo", e o arquivo vai junto; um arquivo que o processo ainda tem nunca é
+    recolhido.
+
+  Nada se anexa nem se tira enquanto o processo está sendo protocolado. A linha do tempo do caso registra cada anexo.
+- **A troca da petição pede confirmação:** num processo que já tem petição, o arquivo escolhido em "Enviar a petição
+  pronta" só segue depois de "Trocar a petição", com a frase de que as provas vão em Anexos. O cartão diz, depois do
+  envio, que o arquivo é a petição do processo.
+- **O caminho (`caso-v4`):** antes do tribunal, o passo segue o que segura o caso agora: Documentos enquanto o cliente
+  deve um documento ou o OneJur confere; Assinatura enquanto os papéis são feitos, enviados ou assinados; Inicial
+  enquanto a petição é escrita; Distribuição quando ela está emitida. No tribunal nada muda (`caso-v3`). O quadro, as
+  contagens, a lista, a página inicial e a aba que o caso abre leem o mesmo passo gravado, e a 0156 pede de novo o
+  estado dos casos abertos ainda em outra versão da regra, em até 10 minutos.
+- **A migração 0156:** a tabela `lawsuits.attachments`, com as marcas do cartão Peças, a finalidade
+  `lawsuit_attachment` e as ações de auditoria `lawsuits.attachment_added` e `lawsuits.attachment_removed`.
+- **As funções:** `api.attachment_reserve`, `api.attachment_finish` e `api.attachment_remove`. `worker.file_measured`
+  pede a conferência do pacote quando um anexo é guardado, `worker.package_build_target` leva os anexos e
+  `api.case_pieces` os lista em cada processo.
+- **Os testes:**
+  - `cases/anexos_do_processo.sql` (27, duas firmas): quem anexa, o tipo, a ordem e o nome, o pacote conferido e
+    montado com o anexo guardado, o arquivo nunca recolhido enquanto o processo o tem, tirar e recolher, o processo
+    sendo protocolado, e a firma B, que não lê nem tira nada;
+  - três testes da regra para o caminho antes do tribunal;
+  - a costura dos três comandos em `viagens.costura.test.ts`;
+  - a suíte inteira do banco (5.280 asserções em 181 arquivos), `test:costura` (1.096 em 38) e os testes da web
+    (776).

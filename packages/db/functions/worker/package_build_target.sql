@@ -1,6 +1,7 @@
 -- What the build of a filing package reads (parity TB-072): the system and its limits, and the sources in their
--- order: the issued petition, each claimant's signed power of attorney and their accepted documents, each file with
--- where it is stored. Null for a package no longer being built.
+-- order: the issued petition, each claimant's signed power of attorney and their accepted documents, then the proofs
+-- and documents a lawyer attached to the lawsuit (2026-12-17), each file with where it is stored. Null for a package
+-- no longer being built.
 create or replace function worker.package_build_target(p_package uuid) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -40,6 +41,13 @@ as $$
         join docs.case_documents d on d.case_id = l.case_id and d.party_id = cl.party_id and d.state = 'accepted'
         join docs.files f on f.id = d.file_id and f.state = 'stored'
         where cl.lawsuit_id = l.id
+        union all
+        select 3, a.position, jsonb_build_object('key', 'attachment:' || a.id, 'kind', 'evidence', 'label', a.label,
+                 'person', null, 'file_id', f.id, 'bucket', f.bucket, 'path', f.path, 'mime', f.mime,
+                 'bytes', f.bytes, 'pages', f.pages)
+        from lawsuits.attachments a
+        join docs.files f on f.id = a.file_id and f.state = 'stored'
+        where a.lawsuit_id = l.id
       ) x), '[]'::jsonb))
   from filing.packages k
   join lawsuits.lawsuits l on l.id = k.lawsuit_id

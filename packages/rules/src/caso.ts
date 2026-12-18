@@ -8,7 +8,7 @@
  * and a card in it). OneJur's own work is never a line of the firm's (the owner, 2026-11-03).
  */
 
-export const CASE_RULE_VERSION = "caso-v3";
+export const CASE_RULE_VERSION = "caso-v4";
 
 /** Where a case is before the court, set by OneJur as it advances and, as the exception, by a person. */
 export const CASE_STAGES = [
@@ -454,12 +454,16 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
   let holder: Holder;
   let why: string;
   let since: string;
+  // The step of the path before the court follows what holds the case now (caso-v4); a case with nobody to act for
+  // keeps the step of its stage.
+  let at: CaseStep = stepOf(facts.stage);
   if (facts.authors === 0) {
     holder = "firm";
     why = "wait:author_missing";
     since = facts.openedAt;
     lines.unshift({ kind: "holds", owner: "firm", code: "author_missing", tab: "cliente", card: "pessoas", since });
   } else if (linkHold) {
+    at = docsOwed ? "documents" : "drafting";
     // The link the client needs is OneJur's to write on the firm's WhatsApp (caso-1 of the review), or the firm's to
     // send, with why OneJur cannot.
     const wait = linkHold;
@@ -469,16 +473,19 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
     if (wait.line.kind === "doing") lines.push(wait.line);
     else lines.unshift(wait.line);
   } else if (clientOwes && facts.link.openedAt === null) {
+    at = docsOwed ? "documents" : "drafting";
     holder = "client";
     why = "wait:link_not_opened";
     since = facts.link.sentAt ?? facts.openedAt;
     lines.unshift({ kind: "holds", owner: "client", code: "link_not_opened", tab: "cliente", card: "link", since });
   } else if (accountOwed) {
+    at = "drafting";
     holder = "client";
     why = "wait:client_account";
     since = later(facts.link.openedAt, facts.stageSince) ?? facts.openedAt;
     lines.unshift({ kind: "holds", owner: "client", code: "client_account", tab: "cliente", card: "relato", since });
   } else if (clientOwes) {
+    at = "documents";
     holder = "client";
     const essential = needs.essentialOwed > 0;
     why = essential ? "wait:client_documents" : "wait:client_dispensable";
@@ -492,14 +499,17 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       since,
     });
   } else if (needs.toDecide > 0 || needs.failed > 0) {
+    at = "documents";
     holder = "firm";
     why = "wait:documents_to_decide";
     since = needs.decideSince ?? facts.stageSince;
   } else if (needs.checking > 0) {
+    at = "documents";
     holder = "platform";
     why = "documents_checking";
     since = facts.stageSince;
   } else if (papers.incomplete > 0 || papers.failed > 0) {
+    at = "signature";
     // A paper the client signs waits for the firm: a fact the record lacks, or an issue that failed.
     const incomplete = papers.incomplete > 0;
     holder = "firm";
@@ -514,6 +524,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       since,
     });
   } else if (papers.issuing > 0) {
+    at = "signature";
     holder = "platform";
     why = "papers_issuing";
     since = facts.stageSince;
@@ -526,6 +537,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       since: null,
     });
   } else if ((papers.ended ?? 0) > 0 || (papers.stuck ?? 0) > 0) {
+    at = "signature";
     // A request to sign ended (the client refused, its days passed, a person cancelled it) or got stuck (no answer
     // when sent, or the provider refused it): a person decides whether to send it again.
     const stuck = (papers.stuck ?? 0) > 0;
@@ -541,6 +553,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       since,
     });
   } else if ((papers.toSend ?? 0) > 0 && (!papers.account || !papers.sendAuto)) {
+    at = "signature";
     // An issued paper waits to be sent: with no signature account the firm connects one; where the firm asks a person
     // to send, a person sends it.
     holder = "firm";
@@ -555,6 +568,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       since,
     });
   } else if ((papers.toSend ?? 0) > 0 || (papers.sending ?? 0) > 0) {
+    at = "signature";
     holder = "platform";
     why = "papers_sending";
     since = facts.stageSince;
@@ -567,6 +581,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       since: null,
     });
   } else if ((papers.signing ?? 0) > 0) {
+    at = "signature";
     // The client signs at the provider, by the address on their link.
     holder = "client";
     why = "wait:client_signature";
@@ -580,17 +595,20 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       since,
     });
   } else if (papersSigned && (account.transcribing > 0 || account.order === "ordering" || account.order === "none")) {
+    at = "drafting";
     // The account came: OneJur transcribes it and puts its facts in order.
     holder = "platform";
     why = "account_ordering";
     since = account.since ?? facts.stageSince;
     lines.push({ kind: "doing", owner: "platform", code: "account_ordering", tab: "cliente", card: "relato", since });
   } else if (papersSigned && account.order === "to_approve") {
+    at = "drafting";
     holder = "firm";
     why = "wait:account_to_approve";
     since = account.since ?? facts.stageSince;
     lines.unshift({ kind: "holds", owner: "firm", code: "account_to_approve", tab: "cliente", card: "relato", since });
   } else if (papersSigned && (account.order === "failed" || account.order === "rejected")) {
+    at = "drafting";
     holder = "firm";
     why = account.order === "failed" ? "wait:account_failed" : "wait:account_rejected";
     since = account.since ?? facts.stageSince;
@@ -603,23 +621,27 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       since,
     });
   } else if (papersSigned && (account.questionsOpen ?? 0) > 0) {
+    at = "drafting";
     // The order says what the account lacks: the client answers it on the link (or a person of the firm for them).
     holder = "client";
     why = "wait:client_answers";
     since = account.since ?? facts.stageSince;
     lines.unshift({ kind: "holds", owner: "client", code: "client_answers", tab: "cliente", card: "relato", since });
   } else if (papersSigned && account.unanswered === true) {
+    at = "drafting";
     holder = "firm";
     why = "wait:account_unanswered";
     since = account.since ?? facts.stageSince;
     lines.unshift({ kind: "holds", owner: "firm", code: "account_unanswered", tab: "cliente", card: "relato", since });
   } else if (papersSigned && account.clientAnswer === "contested") {
+    at = "drafting";
     // The client said the order is wrong past the rounds the firm allows: a person of the firm reads what they said.
     holder = "firm";
     why = "wait:order_contested";
     since = account.since ?? facts.stageSince;
     lines.unshift({ kind: "holds", owner: "firm", code: "order_contested", tab: "cliente", card: "relato", since });
   } else if (papersSigned && account.clientAnswer === null && facts.link.state === "open") {
+    at = "drafting";
     // The order is ready: the client confirms it, or says what is wrong, on the link.
     holder = "client";
     why = "wait:client_confirms_order";
@@ -635,6 +657,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
   } else if (papersSigned) {
     // Every paper is signed and the account is in order: the lawsuit, then its petition, are OneJur's (TB-016, IA-032).
     const lawsuit = facts.lawsuit ?? NO_LAWSUIT;
+    at = lawsuit.piece === "issued" ? "filing" : "drafting";
     const pieceSince = lawsuit.pieceSince ?? facts.stageSince;
     const step: Step =
       lawsuit.toConfirm > 0
@@ -676,6 +699,7 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       });
     }
   } else if (papers.issued > 0) {
+    at = "signature";
     // The papers are issued: sending them to be signed is OneJur's next step.
     holder = "platform";
     why = "papers_issued";
@@ -689,6 +713,8 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
       since: null,
     });
   } else {
+    // Every document is settled: the papers the client signs are next.
+    at = "signature";
     // Everything the case asks is settled: what comes next is OneJur's (the papers the client signs).
     holder = "platform";
     why = "documents_done";
@@ -707,6 +733,9 @@ export function caseState(facts: CaseFacts, now: string): CaseState {
   if (Date.parse(stagnantAfter) <= nowMs) flags.push("stagnant");
   return {
     ...base,
+    step: at,
+    // Since when the step stands: the stage's day while the step is the stage's own, else since what holds it now.
+    stepSince: at === base.step ? facts.stageSince : since,
     holder,
     why,
     stagnantAfter,

@@ -14,7 +14,10 @@ import {
   finishAccountAudio,
   finishCaseUpload,
   finishPieceSend,
+  finishAttachment,
+  removeAttachment,
   startAccountAudio,
+  startAttachment,
   startCaseUpload,
   startPieceSend,
   writeAccount,
@@ -169,6 +172,32 @@ export async function finishPieceSendAction(caseId: string, lawsuit: string, fil
   if (!done.ok) return { ok: false, code: done.code };
   revalidatePath(`/casos/${caseId}`);
   return { ok: true, data: null };
+}
+
+export async function startAttachmentAction(
+  caseId: string,
+  input: { lawsuit: string; name: string; mime: string; bytes: number },
+): Promise<LinkOutcome<{ fileId: string; uploadUrl: string }>> {
+  const done = await startAttachment(input);
+  return done.ok ? { ok: true, data: done.data } : { ok: false, code: done.code };
+}
+
+export async function finishAttachmentAction(
+  caseId: string,
+  lawsuit: string,
+  file: string,
+): Promise<LinkOutcome<null>> {
+  const done = await finishAttachment({ lawsuit, file });
+  if (!done.ok) return { ok: false, code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { ok: true, data: null };
+}
+
+export async function removeAttachmentAction(caseId: string, attachment: string): Promise<{ code: string | null }> {
+  const done = await removeAttachment({ attachment });
+  if (!done.ok) return { code: done.code };
+  revalidatePath(`/casos/${caseId}`);
+  return { code: null };
 }
 
 export async function decideOrderAction(

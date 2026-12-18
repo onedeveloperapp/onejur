@@ -8,7 +8,9 @@
 // the text it is about to replace; the exception, completing it without the answers, says what that costs first
 // (the review of 2026-12-17, caso-9, biblioteca-21). Where no model fits the case, a lawyer sends the petition they
 // wrote themselves, in PDF or Word, and OneJur makes it the petition's PDF (the user, 2026-12-17): offered beside
-// asking OneJur again, and quietly at the foot of any piece whose lawsuit is not being filed.
+// asking OneJur again, and quietly at the foot of any piece whose lawsuit is not being filed. The proofs and documents
+// that go with it are the lawsuit's attachments, several at once, which the filing package takes after the client's
+// documents; a file that would take the place of the petition is asked first.
 import { DotsThreeVerticalIcon, NotePencilIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import {
@@ -19,6 +21,7 @@ import {
   readCasePieces,
   type CasePiece,
   type CasosKey,
+  type LawsuitAttachment,
 } from "../../../../../domains/casos/index.ts";
 import type { Claims } from "../../../../../infra/db.ts";
 import { objectStore } from "../../../../../infra/storage.ts";
@@ -27,7 +30,8 @@ import { Card, CardTitle } from "../../../../../ui/card.tsx";
 import { CardFailed } from "../../../../../ui/card-failed.tsx";
 import { Chip } from "../../../../../ui/chip.tsx";
 import type { Tone } from "../../../../../ui/tone.ts";
-import { discardPieceAction, reopenPieceAction, waiveFactsAction } from "./actions.ts";
+import { discardPieceAction, removeAttachmentAction, reopenPieceAction, waiveFactsAction } from "./actions.ts";
+import { AttachFiles, type AttachWords } from "./attach-files.tsx";
 import {
   PieceActions,
   PieceAssume,
@@ -114,6 +118,9 @@ function sendWords(): SendPetitionWords {
     sending: t("piece.sending"),
     sent: t("piece.sent_now"),
     failed: t("error.failed"),
+    replace: t("piece.replace", { name: "{name}" }),
+    replaceYes: t("piece.replace_yes"),
+    replaceNo: t("piece.replace_no"),
     errors: {
       ...casesRefusals([
         "not_allowed",
@@ -131,6 +138,126 @@ function sendWords(): SendPetitionWords {
       size_invalid: t("piece.send_type"),
     },
   };
+}
+
+function attachWords(): AttachWords {
+  return {
+    attach: t("attach.add"),
+    label: t("attach.label"),
+    sending: t("attach.sending", { done: "{done}", total: "{total}" }),
+    sent: t("attach.sent", { count: "{count}" }),
+    sentOne: t("attach.sent_one"),
+    failedOne: t("attach.failed_one", { name: "{name}", why: "{why}" }),
+    failed: t("error.failed"),
+    errors: {
+      ...casesRefusals([
+        "not_allowed",
+        "not_in_visit",
+        "lawsuit_not_found",
+        "lawsuit_not_planned",
+        "piece_filing",
+        "attachments_full",
+        "name_invalid",
+        "too_large",
+        "reservation_expired",
+        "file_not_found",
+        "storage_unavailable",
+      ]),
+      type_not_allowed: t("attach.type"),
+      size_invalid: t("attach.type"),
+    },
+  };
+}
+
+/**
+ * The proofs and documents a lawyer attached to a lawsuit, in their order, each opened where it is kept, with what its
+ * file holds and, in its "⋯", taking it out; and the way to attach more while the lawsuit is not being filed.
+ */
+async function Attachments({
+  caseId,
+  lawsuit,
+  attachments,
+  canAttach,
+}: {
+  caseId: string;
+  lawsuit: string;
+  attachments: LawsuitAttachment[];
+  canAttach: boolean;
+}) {
+  if (attachments.length === 0 && !canAttach) return null;
+  const opened = await Promise.all(
+    attachments.map(async (a) => {
+      if (a.state !== "stored") return null;
+      const signed = await objectStore(a.bucket)
+        .signDownload(a.path, OPEN_SECONDS, a.name)
+        .catch(() => null);
+      return signed?.ok ? signed.url : null;
+    }),
+  );
+  const actsWords: ActsWords = {
+    back: t("piece.cancel"),
+    confirm: t("attach.remove_confirm"),
+    save: t("attach.remove_confirm"),
+    working: t("piece.working"),
+    failed: t("error.failed"),
+    errors: casesRefusals(["not_allowed", "not_in_visit", "attachment_not_found", "piece_filing"]),
+  };
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      {attachments.length > 0 ? (
+        <>
+          <span className="text-text-muted text-xs">{t("attach.title", { count: attachments.length })}</span>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {attachments.map((a, index) => {
+              const url = opened[index];
+              const what =
+                a.state === "reserved"
+                  ? t("attach.measuring")
+                  : a.state === "rejected"
+                    ? t("attach.rejected")
+                    : a.mime === "application/pdf"
+                      ? a.pages === 1
+                        ? t("attach.page")
+                        : t("attach.pages", { pages: a.pages ?? 0 })
+                      : t("attach.photo");
+              return (
+                <li key={a.id} className="flex flex-wrap items-center gap-2">
+                  {url ? (
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold">
+                      {a.label}
+                    </a>
+                  ) : (
+                    <span className="text-text-primary">{a.label}</span>
+                  )}
+                  <span className="text-text-muted text-xs">{what}</span>
+                  {canAttach ? (
+                    <span className="ml-auto">
+                      <ActsMenu
+                        label={t("attach.menu", { name: a.label })}
+                        icon={<DotsThreeVerticalIcon size={20} aria-hidden />}
+                        acts={[
+                          {
+                            key: `tirar-${a.id}`,
+                            label: t("attach.remove"),
+                            title: t("attach.remove"),
+                            line: t("attach.remove_hint"),
+                            confirm: t("attach.remove_confirm"),
+                            run: removeAttachmentAction.bind(null, caseId, a.id),
+                          },
+                        ]}
+                        words={actsWords}
+                      />
+                    </span>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : null}
+      {canAttach ? <AttachFiles caseId={caseId} lawsuit={lawsuit} words={attachWords()} /> : null}
+    </div>
+  );
 }
 
 function fillWords(): FillWords {
@@ -315,6 +442,12 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
           {t("piece.open_pdf")}
         </a>
       ) : null}
+      <Attachments
+        caseId={caseId}
+        lawsuit={piece.lawsuit_id}
+        attachments={piece.attachments ?? []}
+        canAttach={canWrite && piece.may_send}
+      />
       {current && piece.status === "review" ? (
         <>
           <span className="text-text-muted text-xs">
@@ -508,12 +641,19 @@ async function Piece({ caseId, piece, canWrite }: { caseId: string; piece: CaseP
           {/* A file that did not serve is sent again first; asking OneJur to write it is then the other way. */}
           {sent ? null : <PieceStart caseId={caseId} lawsuit={null} piece={piece.id} words={words()} />}
           {piece.may_send ? (
-            <SendPetition caseId={caseId} lawsuit={piece.lawsuit_id} again={sent} quiet={false} words={sendWords()} />
+            <SendPetition
+              caseId={caseId}
+              lawsuit={piece.lawsuit_id}
+              again={sent}
+              quiet={false}
+              replaces={false}
+              words={sendWords()}
+            />
           ) : null}
           {sent ? <PieceStart caseId={caseId} lawsuit={null} piece={piece.id} words={words()} /> : null}
         </div>
       ) : canWrite && piece.may_send ? (
-        <SendPetition caseId={caseId} lawsuit={piece.lawsuit_id} again={sent} quiet words={sendWords()} />
+        <SendPetition caseId={caseId} lawsuit={piece.lawsuit_id} again={sent} quiet replaces words={sendWords()} />
       ) : null}
     </li>
   );
@@ -554,11 +694,18 @@ export async function PiecesCard({ caseId, claims }: { caseId: string; claims: C
                     lawsuit={lawsuit.lawsuit_id}
                     again={false}
                     quiet={false}
+                    replaces={false}
                     words={sendWords()}
                   />
                 ) : null}
               </div>
             ) : null}
+            <Attachments
+              caseId={caseId}
+              lawsuit={lawsuit.lawsuit_id}
+              attachments={lawsuit.attachments ?? []}
+              canAttach={read.can_write && lawsuit.confirmed && lawsuit.may_send}
+            />
           </li>
         ))}
       </ul>
