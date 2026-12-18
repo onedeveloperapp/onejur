@@ -60,6 +60,7 @@ export function NumberCard({
       {value}
     </span>
   );
+  const top: CSSProperties | undefined = sharedRows ? { alignSelf: "start" } : undefined;
   const numberRow = visual ? (
     <span className="flex items-center justify-between gap-3">
       {number}
@@ -70,13 +71,16 @@ export function NumberCard({
   );
   const body = (
     <>
+      {/* In shared rows a title on one line starts where its neighbour's two lines start. */}
       {icon ? (
-        <span className="text-text-primary flex items-center gap-2 text-base font-bold">
+        <span style={top} className="text-text-primary flex items-center gap-2 text-base font-bold">
           <span className="text-primary flex shrink-0 items-center">{icon}</span>
           {title}
         </span>
       ) : (
-        <span className="text-text-primary text-base font-bold">{title}</span>
+        <span style={top} className="text-text-primary text-base font-bold">
+          {title}
+        </span>
       )}
       {pending !== undefined ? (
         <>
