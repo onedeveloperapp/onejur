@@ -107,7 +107,7 @@ O plano põe este grupo em F13, mas a tabela da seção 4.5 e o "Leva" de F4 põ
 
 ### 1.11 No escopo pedido, mas de outro domínio
 
-- [ ] **AT-070** `packages/presence`: o diagnóstico do site do escritório (se o Google e os buscadores de IA o leem, velocidade, acessibilidade), chamado pelo Site; não tem relação com presença no atendimento. Para o escritório com site. Regras: o leitor de sites protegido contra SSRF (teste de F12). No ONE: `packages/presence` (5.386 linhas). Destino: depois do ar (F12), com o Site; vai como está (o "Leva" de F12); se o dono quiser um escopo menor, sai sem custo (10.2).
+- [x] **AT-070** `packages/presence`: o diagnóstico do site do escritório (se o Google e os buscadores de IA o leem, velocidade, acessibilidade), chamado pelo Site; não tem relação com presença no atendimento. Para o escritório com site. Regras: o leitor de sites protegido contra SSRF (teste de F12). No ONE: `packages/presence` (5.386 linhas). Destino: depois do ar (F12), com o Site; vai como está (o "Leva" de F12); se o dono quiser um escopo menor, sai sem custo (10.2). Feito em F12 (c7a56fb, 0146), o mesmo que MK-055: `@onejur/presence` veio como estava, com o leitor protegido contra SSRF (`ssrf.test.ts`), e o Site pede o diagnóstico (`site.diagnose`) na tela e toda semana.
 
 ## Andamento em F9
 
