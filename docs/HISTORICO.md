@@ -5910,3 +5910,21 @@ Na worktree `onejur-f12`. Os quatro cartões do funil sobre a lista de Pessoas m
   lista dos 3. O escuro e o celular foram vistos, cada anel dentro do seu cartão.
 - **Fica de MK-021:** com o módulo do passageiro escolhido, as companhias aéreas e os tipos de problema nos quadros de
   "Quem o escritório atende". Esperam os voos no esquema.
+
+## F12, o canvas da D37: as indicadas a colegas e as Reuniões no Funil, 2026-12-18
+
+Na worktree `onejur-f12`. O MK-080 e o MK-081 esperavam o canvas da D37 e o concordo da dona. O canvas "D37:
+Indicadas a colegas e Reuniões no Funil" (https://claude.ai/artifact/QH2dFu7p2dVURXqkXr4JK1) está pronto e ainda é
+privado, até ser mostrado à dona. Tem quatro pranchetas e uma nota:
+
+- **Antes:** a foto do Funil de hoje em dev.onejur.com.br, com pessoas inventadas, apagadas no fim.
+- **Depois A:** "Reuniões do mês" entra como o quarto número do topo, com as feitas e as marcadas no mês. Logo abaixo,
+  uma linha só, sem quadro próprio, diz quantas pessoas o atendente indicou a colegas no mês, de áreas que o escritório
+  não atende, com "Ver no Atendente". O resto do Funil fica como está.
+- **Depois B:** a mesma linha das indicadas no pé das Origens, em vez do topo.
+- **Depois A no celular:** os quatro números um sobre o outro e a linha das indicadas embaixo deles.
+- **A nota** faz as duas perguntas à dona (as Reuniões entram no topo? a linha fica no topo ou nas Origens?) e
+  recomenda A com as Reuniões. O colega nunca se chama Parceiro.
+
+Nada do código mudou. O MK-080 e o MK-081 se constroem depois do concordo, e as fontes já existem (`msg.referrals` e
+`work.client_meetings`, de F4).
