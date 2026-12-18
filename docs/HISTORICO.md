@@ -5887,3 +5887,24 @@ de MK-021), e o cartão nasceu em oito quadros, para qualquer pessoa do escritó
 - **Fica de MK-021:** o anel em cada cartão do funil e, com o módulo do passageiro escolhido, as companhias aéreas no
   lugar dos estados, e os tipos de problema do módulo. O esquema ainda não tem os voos. Até lá, a área do módulo
   mostra os quadros gerais, com os tipos de caso nomeados pelo roteiro publicado da área.
+
+## F12, o anel nos cartões do funil de Pessoas (MK-021), 2026-12-18
+
+Na worktree `onejur-f12`. Os quatro cartões do funil sobre a lista de Pessoas mostravam a parcela numa barra, com
+"x% do total" embaixo. O MK-021 e o canvas da dona de 2026-11-11 pediam um anel.
+
+- **A tela (87e6abe):** cada cartão diz agora quantas pessoas tem e de quantas ("2", "de 6 pessoas"), com a parcela
+  num anel ao lado do número, a porcentagem no centro e a cor do ponto do funil. O cartão segue abrindo a lista que
+  conta. O anel também aparece no celular, com dois cartões por linha.
+- **O kit:** `Ring` (`ui/ring.tsx`) desenha uma parte de um todo em SVG. As cores são as variáveis dos próprios tokens,
+  em estilo inline (`HUE` em `ui/tone.ts`, a mesma cor do ponto de cada tom). Assim a folha de estilo de todas as
+  páginas não cresce, e o anel segue o tema escuro. Uma parte que existe guarda uma lasca, para "pouco" nunca parecer
+  "nenhum", e um todo vazio não desenha anel.
+- **Os testes:** um teste do kit cobre o todo vazio, o zero com só o trilho, a lasca de 1 em 200, a parcela, o nome
+  para leitor de tela e a cor do tom. Os testes da web passaram (777) e o CI também. A folha de estilo, medida com e
+  sem o anel, ficou igual (14.354 bytes em gzip).
+- **A caminhada** (dev.onejur.com.br, invenções apagadas no fim): 4 passos, 0 achados. Com seis pessoas, os cartões
+  dizem 2, 1, 0 e 3 "de 6 pessoas", com os anéis de 33%, 17%, 0% (só o trilho) e 50% numa mesma linha. Contatos abre a
+  lista dos 3. O escuro e o celular foram vistos, cada anel dentro do seu cartão.
+- **Fica de MK-021:** com o módulo do passageiro escolhido, as companhias aéreas e os tipos de problema nos quadros de
+  "Quem o escritório atende". Esperam os voos no esquema.
